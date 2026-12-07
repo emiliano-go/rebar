@@ -10,7 +10,7 @@ Two repos carry the LOOM research:
 
 - **this repo** — the standard branch: the model, the tool organ, the
   intent decoder, benchmark harnesses, training arms, and the viability
-  research lineage (553 root scripts).
+  research lineage (521 probe scripts under `research/`).
 - **`../loom-code/`** — the codegen branch: codebase-conditioned
   generation, open-book retrieval, and the attention-reach experiments
   (`mem_tokens`).
@@ -27,12 +27,14 @@ Two repos carry the LOOM research:
 | `tool_system/grammar.py` | FSM decoders (battery templates + bench grammar, strict UTF-8) constraining decoder output |
 | `tool_system/paraphrase_battery.py` + `.json` | The frozen 162+18 battery (recall + precision) |
 | `tool_system/{args,pair}_battery.py` | Slot-extraction and pair-join batteries |
+| `tool_system/slot_extractor.py` + `train_slot.py`, `extract_slot_data.py` | The args-wall front: copy-only span tagger (LOOM_SLOT=1) + its trainer/data-gen (full SNIPS corpora, 13.5k rows) |
+| `tool_system/dense_route.py` | Closed-form hashed n-gram tool router (calibrated; NOT integrated — 40% wrong on the 369-tool BFCL registry, see megaplan) |
 | `tool_system/bfcl_run.py`, `snips_run.py`, `longmemeval_run.py` | External benchmark harnesses |
 | `tool_system/loom_api.py` | OpenAI-compatible HTTP server (production, port 8791) |
 | `tool_system/loom_mcp.py`, `loom_access.py`, `loom_plan.py`, `loom_pr.py`, `loom_code.py`, `loom_dev.py`, `loom_hunt.py` | Organ surfaces: MCP server, access control, planning, PR review, code mode, dev tooling, knowledge hunt |
 | `train_intent.py`, `intent_data.py`, `extract_data.py`, `eval_intent.py` | Decoder-arm training: data generation (battery arm, cross-tool arm), fine-tuning, evaluation |
 | `tool_system/*_test.py` | The regression suites (run from `tool_system/`) |
-| root scripts (`bench_*`, `arm_*`, `audit_*`, …) | The viability research lineage: probes, arms, and audits over the base model. Interdependent — run from the repo root. |
+| `research/` | 521 one-off research probes + 44 run artifacts (the viability research lineage; cwd-relative — run from inside `research/`) |
 
 ## Where data lives (outside this repo)
 
@@ -70,10 +72,14 @@ doorman-only behavior.
 | Gate | Result |
 |---|---|
 | Frozen battery | 154/162 recall @ 18/18 precision (v3d decoder) |
-| BFCL v3 action | 92/399 = 23.1% (bar 22.3%) — route 39.8%, args 5.5% |
-| SNIPS action | 201/700 = 28.7% (bar 26.7%) — route 91.3% |
+| BFCL v3 action | 94/399 = 23.6% (bar 22.3%) — route 40.3%, args 31/399 = 7.8% with slot extractor (pre-trim run) |
+| SNIPS action | 191/700 = 27.3% (bar 26.7%) — route 91.3%, args 60/700 = 8.6% with slot extractor |
 | LongMemEval | 76.7% abstention-first correctness |
 | tau2 (entity slice) | 168/200 (session probes; recorded in the research megaplan) |
+
+Slot-extractor and anchor-proximity runs are in flight (07/12/26); the
+megaplan (`research/investigate-if-this-model-is-viable/loom/MEGAPLAN.md`)
+is the primary record for the current round's numbers.
 
 ## Doctrine
 

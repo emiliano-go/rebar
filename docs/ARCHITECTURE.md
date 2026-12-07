@@ -93,7 +93,24 @@ The byte model as a repair loop, never as an authority:
 - `loom8_intent_v4z.pt` — 201-family cross-tool dataset, undertrained
   at 3,000 steps (val exact 0.300).
 - `loom8_intent_v3e.pt` — accented-value coverage (facts, items,
-  names) + expense-query canonicals (in training).
+  names) + expense-query canonicals; first bake used the 800-step
+  default (undertrained: decodes `none` on battery-shaped ASCII
+  repairs), 4,000-step retrain in flight to match the v3d recipe.
+
+**The slot extractor (args wall)** (`slot_extractor.py`, `LOOM_SLOT=1`):
+a copy-only span tagger (same byte model class, no generation) that
+marks value spans in the request text. `_slot_fill` in `tool_ctl.py`
+fills only the fields the deterministic extractor missed, in two
+passes: anchor-proximity first (a span binds to the nearest missing
+field whose anchor word precedes it within 40 bytes — "base 10,
+height 5"), order-based only as fallback (SNIPS-style text without
+anchors). String spans never cross commas (bench pair separator);
+numeric spans parse to int/float. Spans are copies, never generations
+— the hallucination class cannot occur by construction. `LOOM_SLOT_CKPT`
+defaults to `/data/ornith-byte/loom8_slot_v1.pt`; a wrong path makes
+the fill silently inert (measured trap: a gate run attributed a
+regression to a filter change when in fact the tagger never loaded —
+`available()` checks file existence).
 
 **Training** (`train_intent.py`, data from `intent_data.py` /
 `extract_data.py`): every training pair is verified through the organ
@@ -115,7 +132,8 @@ exactly.
 **Environment**: `LOOM_API_PORT`, `LOOM_API_KEY`, `LOOM_DATA_ROOT`
 (production pins `/data/loom/tool_data`), `LOOM_REGISTRY_FILE`,
 `LOOM_TOTEM`, `LOOM_TOTEM_PROJECT`, `LOOM_DECODER`,
-`LOOM_INTENT_CKPT`, `LOOM_CONSTRAIN`.
+`LOOM_INTENT_CKPT`, `LOOM_CONSTRAIN`, `LOOM_SLOT`,
+`LOOM_SLOT_CKPT`.
 
 **Testing discipline**: every suite runs in an isolated env — tmp
 registry copy, tmp data root, `LOOM_TOTEM=0`, explicit tmp `data=`.
@@ -133,5 +151,12 @@ Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
 - `snips_run.py` — SNIPS NLU 2017 custom-intent engines (700
   utterances, 7 intents), same ladder.
 - `longmemeval_run.py` — LongMemEval over the facts/organ memory.
-- The args wall (trained slot extractor) is the open front:
-  BFCL args 5.5%, SNIPS args 1.1%.
+- The args wall (trained slot extractor) is the open front: SNIPS
+  args 60/700 = 8.6% with the tagger (was 1.1%); BFCL args 31/399 =
+  7.8% on the pre-trim run. Anchor-proximity runs in flight.
+- Dense router (`dense_route.py`): closed-form hashed n-gram
+  retrieval, calibrated but NOT integrated — 2% wrong on SNIPS's 7
+  intents but 38-43% wrong on BFCL's 369 near-duplicate tools at
+  every threshold. ToolRet's finding live: untrained retrievers are
+  not tool-savvy; the trained contrastive embedder (organ-verified
+  pairs as training data) is the justified path.
