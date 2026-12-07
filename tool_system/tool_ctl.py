@@ -58,6 +58,7 @@ import re
 import sys
 import threading
 
+import capture
 import rebar_access
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -3836,6 +3837,7 @@ class ToolCtl:
                 {"step": "intent decoder", "verdict": "error: %s" % e}]
             return r
         if not prop or prop.strip().lower() == text.strip().lower():
+            capture.record(text, r.get("reason"), "no_proposal")
             trace.append({"step": "intent decoder",
                           "verdict": "no proposal for this phrasing"})
             r["fallback_trace"] = trace
@@ -3843,6 +3845,7 @@ class ToolCtl:
         trace.append({"step": "intent decoder", "verdict": "proposed",
                       "proposal": prop})
         if not self._copy_ok(text, prop):
+            capture.record(text, r.get("reason"), "copy_rejected", prop)
             trace.append({"step": "copy gate",
                           "verdict": "rejected - the proposal invents or "
                                      "mangles your words"})
@@ -3856,12 +3859,19 @@ class ToolCtl:
         finally:
             self._in_fallback = False
         if r2.get("status") != "abstain":
+            capture.record(text, r.get("reason"), "accepted", prop,
+                           replay={"status": r2.get("status"),
+                                   "tool": r2.get("tool"),
+                                   "action": r2.get("action")})
             trace.append({"step": "replay", "verdict": "%s - %s.%s" % (
                 r2.get("status"), r2.get("tool"), r2.get("action"))})
             r2["fallback_trace"] = trace
             r2["proposed_by"] = "rebar_intent"
             r2["original"] = text
             return r2
+        capture.record(text, r.get("reason"), "rejected", prop,
+                       replay={"status": "abstain",
+                               "reason": r2.get("reason")})
         trace.append({"step": "replay",
                       "verdict": "abstained (%s) - the repaired phrasing "
                                  "still fails a gate, so the original "
