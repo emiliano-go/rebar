@@ -820,11 +820,20 @@ def render(r):
         if reason == "no_tool":
             # every refusal is a dead end unless it names the exit:
             # point at the help card, which teaches the canonical grammar
-            out += "\n\nSay **help** to see everything I can do."
+            out += ("\n\nSay **help** to see everything I can do, or "
+                    "**search the web for it** to look it up online.")
         return out
     if st == "done" and r.get("tool") == "web":
         # live fetch, extractive condensation: say both, so the user
-        # never mistakes a web result for something on record
+        # never mistakes a web result for something on record. A
+        # last-resort lookup (the switch was on and routing placed
+        # nothing) says so, with the query that actually left the box
+        if r.get("resort"):
+            return ("**Web lookup, last resort - %s:**\n%s\n\n*Neither a "
+                    "tool nor a repair fit, so the question left for the "
+                    "web; fetched live through the local search proxy and "
+                    "nothing was recorded.*"
+                    % (r.get("query", "?"), r.get("value", "")))
         return ("**Web lookup - %s:**\n%s\n\n*Fetched live through the "
                 "local search proxy; nothing was recorded.*"
                 % (r.get("query", "?"), r.get("value", "")))
