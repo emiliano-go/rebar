@@ -137,5 +137,41 @@ try:
 except ValueError:
     chk("empty topic raises", True)
 
+messy = ("[ 19 ] La extensión del framework de cálculo de reservoir hacia el "
+         "Aprendizaje Profundo .")
+chk("a foreign-language fragment is not a claim",
+    research_loop.usable(research_loop.clean_line(messy)) is False)
+
+cited = ('The method was introduced in 2001 by [ 19 ] Jaeger and Maass.')
+cleaned = research_loop.clean_line(cited)
+chk("citation markers go, the words stay",
+    "[ 19 ]" not in cleaned and "introduced in 2001 by" in cleaned
+    and cleaned.endswith("Jaeger and Maass."), cleaned)
+
+fragment = ') The name "reservoir computing" was coined in Refs.'
+chk("a leading bracket does not survive",
+    research_loop.clean_line(fragment).startswith("The name"))
+
+good = ("Reservoir computing uses a fixed dynamical system and trains only "
+        "the readout layer on the recorded states.")
+chk("a real sentence is a claim", research_loop.usable(good) is True)
+
+def blocked_search(query, limit=4):
+    research_loop.note("engines suspended: brave")
+    return []
+
+
+stuck = research_loop.run(TOPIC, blocked_search, fetch, target_words=100,
+                          max_rounds=2)
+chk("a suspended engine is reported, not hidden",
+    isinstance(stuck["blocked"], str) and "suspended" in stuck["blocked"],
+    stuck["blocked"])
+
+research_loop.note("stale message from a previous run")
+clean = research_loop.run(TOPIC, search, fetch, target_words=100000,
+                          max_rounds=1)
+chk("a run clears the previous run's problem", clean["blocked"] is None,
+    clean["blocked"])
+
 print("RESEARCH-LOOP-TEST-DONE %d/%d" % (checks[0] - len(fails), checks[0]))
 sys.exit(1 if fails else 0)

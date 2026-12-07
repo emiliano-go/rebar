@@ -18,8 +18,14 @@ testable without a network and the organ can hand it its own fetcher.
 
 from __future__ import annotations
 
+import json
+import os
 import re
+import urllib.parse
+import urllib.request
 from collections import Counter
+from html import unescape
+from urllib.parse import urlencode
 
 WORDS_PER_PAGE = 500
 MIN_SENTENCE = 40
@@ -62,14 +68,60 @@ def keywords(texts, limit, exclude=()):
             if w not in skip][:limit]
 
 
-def summarise(sources, focus, limit, per_source=8):
-    """Sentences that speak to the focus, one copy each, best first."""
+CITATION = re.compile(r"\[\s*\d+(?:\s*[,;-]\s*\d+)*\s*\]")
+LEAD_NOISE = re.compile(r"^[\s\)\]\}(\[\.,;:•·\-–—|]*")
+ENGLISH = frozenset("""the of and that this these those is are was were be been
+being has have had do does did not but if then than which who whom whose what
+when where while with without from into onto over under between among during
+before after above below against about as at by for in on to via
+can could may might must shall should will would""".split())
+
+
+def clean_line(text):
+    """Drop citation markers and leading bracket noise from one sentence."""
+    text = CITATION.sub(" ", text or "")
+    text = re.sub(r"\s+", " ", text).strip()
+    return LEAD_NOISE.sub("", text).strip()
+
+
+def usable(text):
+    """Whether a sentence is fit to carry a claim.
+
+    A fragment is verbatim and still worthless: the point of this gate is
+    that a reader can follow the sentence on its own. It must start at a
+    sentence boundary, end at one, be long enough to say something and
+    short enough to stay a sentence, and be written in the working
+    language (a stray Spanish paragraph in an English report is not a
+    claim, it is a defect).
+    """
+    if not text or not text[0].isupper():
+        return False
+    if not text.endswith((".", "!", "?")):
+        return False
+    words = text.split()
+    if not 8 <= len(words) <= 80:
+        return False
+    hits = sum(1 for word in words
+               if word.lower().strip(".,;:()\"'") in ENGLISH)
+    return hits >= 2
+
+
+def summarise(sources, focus, limit, per_source=8, skip=None):
+    """Sentences that speak to the focus, one copy each, best first.
+
+    ``skip`` carries the sentences earlier rounds already claimed, so a
+    round spends its budget on new material instead of re-ranking the same
+    top sentences and throwing them away afterwards.
+    """
     want = set(focus)
     picked = []
-    seen = set()
+    seen = set(skip or ())
     for src in sources:
         scored = []
-        for line in sentences(src["text"]):
+        for raw in sentences(src["text"]):
+            line = clean_line(raw)
+            if not usable(line):
+                continue
             hit = len(set(terms(line)) & want)
             if hit:
                 scored.append((hit, len(line), line))
@@ -155,6 +207,7 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
     if not topic or not topic.strip():
         raise ValueError("no topic to research")
 
+    del PROBLEM[:]
     focus = set(terms(topic))
     tried = set()
     seen_urls = set()
@@ -204,7 +257,8 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
 
         sources.extend(fresh)
         round_focus = focus | set(terms(" ".join(done)))
-        found = summarise(sources, round_focus, claims_per_round)
+        found = summarise(sources, round_focus, claims_per_round,
+                          skip=seen_claims)
         kept = []
         for claim in found:
             key = " ".join(terms(claim["text"]))
@@ -241,8 +295,95 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
             "pages": round(words / float(WORDS_PER_PAGE), 1),
             "target_words": target_words,
             "met": words >= target_words,
+            "blocked": PROBLEM[-1] if PROBLEM else None,
             "markdown": _markdown(topic, rounds, claims, sources,
                                   target_words)}
+
+
+SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
+UA = "rebar-organ/1.0 (local research)"
+TIMEOUT = 12
+MAX_BYTES = 512 * 1024
+MAX_TEXT = 200000
+SNIPPETS = {}
+
+
+def _get(url):
+    request = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as handle:
+        return handle.read(MAX_BYTES).decode("utf-8", "replace")
+
+
+def paragraphs(markup, limit=MAX_TEXT):
+    """Prose only: <p> blocks long enough to be sentences, chrome removed."""
+    markup = re.sub(r"(?is)<(script|style|noscript|nav|header|footer|aside"
+                    r"|form)[^>]*>.*?</\1>", " ", markup or "")
+    out = []
+    used = 0
+    for match in re.finditer(r"(?is)<p[^>]*>(.*?)</p>", markup):
+        text = re.sub(r"(?is)<[^>]+>", " ", match.group(1))
+        text = re.sub(r"\s+", " ", unescape(text)).strip()
+        if len(text) <= 120:
+            continue
+        out.append(text)
+        used += len(text)
+        if used >= limit:
+            break
+    return "\n".join(out)
+
+
+PROBLEM = []
+
+
+def note(text):
+    """Record why a lookup gave nothing, once per distinct message.
+
+    An empty result has two meanings that must not be confused: "nothing
+    was written about this" and "the engines are refusing us". A caller
+    that cannot tell them apart reports a rate limit as an empty topic.
+    """
+    if text and (not PROBLEM or PROBLEM[-1] != text):
+        PROBLEM.append(text)
+
+
+def searx_search(query, limit=6):
+    """Search the local proxy; [] on any failure, never an exception."""
+    url = "%s/search?%s" % (SEARX.rstrip("/"),
+                            urlencode({"q": query, "format": "json"}))
+    try:
+        data = json.loads(_get(url))
+    except Exception as exc:
+        note("search unreachable: %s" % (str(exc) or exc.__class__.__name__))
+        return []
+    hits = []
+    for row in (data or {}).get("results") or []:
+        href = (row.get("url") or "").strip()
+        if not href.startswith("http"):
+            continue
+        title = (row.get("title") or "").strip() or href
+        snippet = (row.get("content") or "").strip()
+        if snippet:
+            SNIPPETS[href] = snippet
+        hits.append({"title": title, "url": href, "snippet": snippet})
+        if len(hits) >= limit:
+            break
+    if not hits:
+        stuck = [row[0] for row in (data or {}).get("unresponsive_engines")
+                 or [] if row and row[0]]
+        if stuck:
+            note("engines suspended: %s" % ", ".join(stuck[:3]))
+    return hits
+
+
+def page_text(url, limit=MAX_TEXT):
+    """Prose from one page; the search snippet when the page gives none."""
+    try:
+        text = paragraphs(_get(url), limit)
+    except Exception:
+        text = ""
+    if len(text) >= 200:
+        return text
+    return SNIPPETS.get(url, "") or text
 
 
 def main(argv):
@@ -256,14 +397,7 @@ def main(argv):
     parser.add_argument("--out", default="")
     args = parser.parse_args(argv)
 
-    try:
-        from web_fetch import fetch as web_fetch_one
-        from web_fetch import search as web_search
-    except Exception as exc:                        # pragma: no cover
-        print("no fetcher wired: %s" % exc)
-        return 2
-
-    result = run(args.topic, web_search, web_fetch_one,
+    result = run(args.topic, searx_search, page_text,
                  target_words=args.target, max_rounds=args.rounds)
     if args.out:
         with open(args.out, "w", encoding="utf-8") as handle:

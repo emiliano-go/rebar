@@ -1567,6 +1567,7 @@ class ToolCtl:
                         else g
         self._save(tool, records + [rec])
         self._journal(tool, "create", None, rec)
+        self._remember(tool, rec)
         return rec
 
     def do_edit(self, tool, rec, changes):
@@ -1578,6 +1579,7 @@ class ToolCtl:
                 r.update(changes)
                 self._save(tool, records)
                 self._journal(tool, "edit", before, r)
+                self._remember(tool, r)
                 return r
         return None
 
@@ -1590,6 +1592,42 @@ class ToolCtl:
         self._save(tool, kept)
         self._journal(tool, "delete", rec, None)
         return True
+
+    # -- session subject ---------------------------------------------
+    # The organ is single-turn: it never reads the messages array, so
+    # "it" / "that" has no referent unless this session remembers the
+    # record the previous turn touched. One rule: the last record any
+    # mutation resolved stands in for the pronoun.
+    ANAPHOR_RE = re.compile(r"\b(?:it|that|this|them|those|these)\b", re.I)
+
+    def _remember(self, tool, rec):
+        """Note the record a turn just created or changed."""
+        fields = self.tools.get(tool, {}).get("fields") or {}
+        for name in ("item", "title", "who"):
+            if name in fields and rec.get(name):
+                label = str(rec[name])
+                # a fact is addressed with its possessive: "update my wifi"
+                # routes to facts, while a bare "update wifi" reaches a
+                # different tool, so the standing label carries the "my"
+                if name == "title" and "value" in fields:
+                    label = "my " + label
+                self._last_record = {"tool": tool, "id": rec.get("id"),
+                                     "label": label}
+                return
+
+    def _resolve_anaphor(self, text):
+        """Make 'move it to Monday' a sentence that stands alone.
+
+        Only an edit/delete carrying a pronoun is rewritten: creates name
+        their own subject, and ordinary prose ("what is that noise") must
+        never be doctored.
+        """
+        rec = getattr(self, "_last_record", None)
+        if not rec or not self.ANAPHOR_RE.search(text):
+            return text
+        if not _verb_hit(text.lower(), EDIT_VERBS + DELETE_VERBS):
+            return text
+        return self.ANAPHOR_RE.sub(rec["label"], text, count=1)
 
     # -- Totem memory mirror -----------------------------------------
     # When REBAR_TOTEM=1 and a tool declares "totem_mirror", its records
@@ -3011,14 +3049,33 @@ class ToolCtl:
         """Classify an edit target ('to X') against the tool's field types."""
         t = self.tools[tool]
         for f, ftype in t["fields"].items():
-            if f in ("item", "title"):
+            # A meta field is never something a user edits. Taking the first
+            # extractor that fired handed "update my wifi to net7" the change
+            # {"source": "user"}: a fact update quietly rewrote provenance
+            # instead of the value.
+            if f in ("item", "title", "id", "source"):
                 continue
             fn = getattr(self, "ex_" + ftype, None)
             if not fn:
                 continue
             v = fn(target)
             if v is not None:
-                return {f: v}
+                changes = {f: v}
+                # "to Monday at 9am" names a day AND a clock; taking only the
+                # date moved the meeting and silently dropped 09:00
+                if f == "date" and "time" in t["fields"]:
+                    tv = getattr(self, "ex_" + t["fields"]["time"], None)
+                    if tv is not None:
+                        tvv = tv(target)
+                        if tvv is not None:
+                            changes["time"] = tvv
+                return changes
+        # A fact's target IS its value: "update my wifi to net7" has no
+        # amount, date or name to parse, and the value parser wants an
+        # "is X" shape. Falling back to the raw target keeps the update
+        # addressable instead of abstaining with unsupported_field.
+        if "value" in t["fields"] and target and target.strip():
+            return {"value": target.strip()}
         return None
 
     # ---------- main entry ----------
@@ -4029,9 +4086,21 @@ class ToolCtl:
             # runs in the same turn - cancel must never need two messages
             if self.plan is None or " ".join(re.sub(
                     r"[.!?,;:'\"]+", " ", low).split()) not in PLAN_CMD:
-                return {"status": "declined",
-                        "note": "pending action declined; only a bare "
-                                "confirm executes"}
+                # The pending change never executes on a mixed sentence -
+                # that is the injection rule and it stays. But the turn is
+                # still ANSWERED: dropping the gate and answering beats
+                # replying "declined" to a question the user did ask, which
+                # is how one lost "confirm" turned every follow-up into noise.
+                lost = dict(self.pending or {})
+                self.pending = None
+                out = self.handle(text)
+                if isinstance(out, dict) and "dropped" not in out:
+                    out["dropped"] = {
+                        "action": lost.get("action"),
+                        "tool": lost.get("tool"),
+                        "note": "not applied: only a bare confirmation "
+                                "executes a pending change"}
+                return out
 
         # 1.5 docs ask-back: "Want to know about H059?" followed by "yes"
         #     resolves to the proposed question; "no" drops it; any other
@@ -4067,6 +4136,14 @@ class ToolCtl:
         _lt, _ls = self._learn_rewrite(text)
         if _lt != text:
             text = _lt
+            low = text.lower().strip()
+
+        # 1.75 session subject: a pronoun edit/delete ("move it to Monday")
+        #      inherits the record the last turn touched, because the organ
+        #      never reads the conversation history
+        _rt = self._resolve_anaphor(text)
+        if _rt != text:
+            text = _rt
             low = text.lower().strip()
 
         # 1.8 help/status organ: onboarding and state, anchored phrases
