@@ -99,7 +99,10 @@ STRIP = {"meeting", "appointment", "date", "time", "name", "last", "week",
          "check", "checks", "series", "item", "items"}
 
 def content_words(q):
-    return [w for w in re.findall(r"[a-z]{2,}", q.lower()) if w not in STOPQ]
+    # letter-led alphanumeric tokens ("r116", "g7", "sha256") are IDs - a
+    # question about "R116" must anchor on the id, not on a stray kind word
+    return [w for w in re.findall(r"[a-z]+[0-9][a-z0-9]*|[a-z]{2,}", q.lower())
+            if w not in STOPQ]
 
 def subject_words(q):
     """Content words minus question-structure words. If nothing survives (a question made
@@ -122,8 +125,21 @@ def stem5(w):
             break
     return w[:5] if len(w) > 5 else w
 
+_ID_TOKEN_RE = re.compile(r"^[a-z]+[0-9][a-z0-9]*$")
+
+def token_stem(w):
+    """Stem one token. Letter-led alphanumeric ids (r116, q12, h059) keep
+    their letters and strip padding zeros, so the question side and the
+    corpus side agree regardless of pad width ('what is Q12' anchors on
+    Q012's span); every other token stems as a word."""
+    low = w.lower()
+    if _ID_TOKEN_RE.match(low):
+        m = re.match(r"^([a-z]+)(0*[0-9][a-z0-9]*)$", low)
+        return m.group(1) + m.group(2).lstrip("0") if m else low
+    return stem5(low)
+
 def anchor_stems(q):
-    return {stem5(w) for w in subject_words(q)}
+    return {token_stem(w) for w in subject_words(q)}
 
 def _fold(q):
     """ASCII-fold the question. Spanish questions arrive with accents in any mix
@@ -166,8 +182,9 @@ def anchor_positions(text, stems):
     """Byte positions of the tokens whose stem is one of the anchor stems."""
     if not stems:
         return []
-    return [m.start() for m in re.finditer(r"[A-Za-z]{2,}", text)
-            if stem5(m.group(0)) in stems]
+    return [m.start() for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*"
+                                          r"|[A-Za-z]{2,}", text)
+            if token_stem(m.group(0)) in stems]
 
 def stemvocab(ctx):
     """Stems of every token in the archive, computed once per corpus and cached on ctx.
@@ -183,8 +200,9 @@ def stemvocab(ctx):
     word absent from the whole archive is not."""
     sv = ctx.get("_stemvocab")
     if sv is None:
-        sv = {stem5(m.group(0)) for m in re.finditer(r"[A-Za-z]{2,}",
-                                                    ctx["doc"].decode("latin-1"))}
+        sv = {token_stem(m.group(0)) for m in
+              re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}",
+                          ctx["doc"].decode("latin-1"))}
         ctx["_stemvocab"] = sv
     return sv
 

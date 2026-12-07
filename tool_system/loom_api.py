@@ -120,6 +120,19 @@ def format_trace():
     return "\n".join(lines)
 
 
+def _diagram_envelope(text):
+    """Re-emit mermaid fences as JSON-marked diagram blocks: the native
+    harness renders ```diagram {"type":"diagram","mermaid":...} fences as
+    rendered diagrams, enabling text -> diagram -> text answers. Plain
+    OpenAI consumers still see the full mermaid source inside the JSON."""
+    def repl(m):
+        return ("```diagram\n"
+                + json.dumps({"type": "diagram", "mermaid": m.group(1)},
+                             ensure_ascii=False)
+                + "\n```")
+    return re.sub(r"```mermaid[^\n]*\n([\s\S]*?)\n```", repl, text)
+
+
 def ctl():
     global _CTL
     if _CTL is None:
@@ -966,6 +979,11 @@ def compaction_checkpoint(messages):
 
 
 DSH_NOTICE_RE = re.compile(r"^\s*time sampled while preparing turn\b", re.I)
+# the harness can wrap that same per-turn notice (and other turn-local
+# metadata) in <system-reminder> tags - a wrapped user-role message is
+# never the human's command
+SYS_REM_RE = re.compile(r"^\s*<system-reminder>.*</system-reminder>\s*$",
+                        re.I | re.S)
 
 
 def extract_user_text(messages):
@@ -982,6 +1000,8 @@ def extract_user_text(messages):
         if isinstance(c, list):  # OpenAI multimodal shape
             c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
         c = _normalize(c or "")
+        if SYS_REM_RE.match(c):
+            c = re.sub(r"<system-reminder>|</system-reminder>", "", c).strip()
         if DSH_NOTICE_RE.match(c):
             if notice is None:
                 notice = c
@@ -1108,6 +1128,7 @@ class Handler(BaseHTTPRequestHandler):
         # LOOM is a byte-level LM: one token is one byte. usage reports the
         # bytes the organ actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
+        out = _diagram_envelope(out)
         ctok = len(out.encode("utf-8", "replace"))
         usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
                  "total_tokens": ptok + ctok}
