@@ -905,6 +905,18 @@ def ui_metadata(r, text=""):
         elif reason == "no_tool":
             ui.append({"kind": "button", "label": "Show me what you can do",
                        "send": "help", "style": "muted"})
+            # a question the organ cannot answer from its own tools can
+            # still leave for the web - but privacy is routing policy:
+            # the button carries the explicit web phrasing, the organ
+            # never fires a network lookup on its own
+            qtext = (text or "").strip().rstrip(" ?!.")
+            if qtext and ((text or "").strip().endswith("?") or re.match(
+                    r"^(?:who|what|when|where|which|why|how|whose)\b",
+                    qtext.lower())):
+                ui.append({"kind": "button",
+                           "label": "Search the web for this",
+                           "send": "search the web for %s" % qtext,
+                           "style": "choice"})
     if r.get("tool") == "web" and r.get("source"):
         ui.append({"kind": "cite", "label": "web: %s" % r.get("query", ""),
                    "path": r.get("source"), "detail": "live fetch"})
