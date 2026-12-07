@@ -276,6 +276,18 @@ DOCS_SUMMARY_RE = re.compile(
     r"\b(?:make|give|write|create|do)\s+(?:me\s+)?(?:a\s+|an\s+)?"
     r"(?:short\s+|brief\s+|quick\s+)?(?:summary|overview|tl;?dr)\b"
     r"[^.?!]*[.?!]?\s*$", re.I)
+# web lookup: EXPLICIT phrasing only - a plain question must never
+# silently leave the machine (privacy is routing policy, not a
+# promise). Only these shapes reach the network organ.
+WEB_RE = re.compile(
+    r"\b(?:search|check|find)\s+(?:the\s+|on\s+the\s+|in\s+the\s+)?"
+    r"(?:web|internet|net|online)\s+(?:for\s+|about\s+|on\s+)?(.+?)\s*"
+    r"[.?!]*$"
+    r"|\b(?:search|check|find|look\s*up)\s+(.+?)\s+"
+    r"(?:on\s+the\s+|on\s+|in\s+the\s+)?(?:web|internet|online|net)\b"
+    r"[.?!]*\s*$"
+    r"|\b(?:web|internet)\s*search\s*(?:for\s+)?(.+?)\s*[.?!]*$"
+    r"|\bgoogle\s+(.+?)\s*[.?!]*$", re.I)
 
 # ---------- help/status organ (onboarding: teach by canonical example) ----------
 # Anchored phrases only: "help me move the piano" and "what do you know
@@ -2296,6 +2308,35 @@ class ToolCtl:
             return None
         return self._docs_ingest(path, bool(DOCS_ALL_RE.search(text)))
 
+    def _web_answer(self, text):
+        """Fetch-and-condense web lookup (web_fetch.condense). Abstains
+        honestly when the proxy is down or returns nothing; never
+        records - a lookup leaves no trace in the archives."""
+        m = WEB_RE.search(text.strip())
+        if not m:
+            return None
+        q = next((g for g in m.groups() if g), "").strip(" \t.,;:!?\"'")
+        if not q:
+            return None
+        ok, note = self.policy.allowed(self.user, {
+            "kind": "web", "tool": "web", "action": "query",
+            "mutation": False})
+        if not ok:
+            return {"status": "abstain", "reason": "access_denied",
+                    "tool": "web", "action": "query", "note": note}
+        try:
+            import web_fetch
+            st, value, src = web_fetch.condense(q)
+        except Exception as e:
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": "web organ error: %s" % e, "tool": "web",
+                    "action": "query"}
+        if st != "answer":
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": value, "tool": "web", "action": "query"}
+        return {"status": "done", "tool": "web", "action": "query",
+                "query": q, "value": value, "source": src}
+
     def _docs_answer(self, text, depth=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
         abstain -> None with the reason stashed for the final no_tool note."""
@@ -2586,6 +2627,9 @@ class ToolCtl:
              "example": "read the documents in /abs/path/to/folder",
              "then": "ask e.g. when is the dentist appointment",
              "end": "forget the documents"},
+            {"section": "web lookup",
+             "example": "search the web for world cup 2022 winner",
+             "then": "google <question> | find <thing> online"},
             {"section": "scaffold a whole app",
              "example": ("scaffold reviews_app from docs_src/"
                          "bigger_applications renaming users to reviews "
@@ -3622,6 +3666,16 @@ class ToolCtl:
         st = self._smalltalk(low)
         if st:
             return {"status": "smalltalk", "reply": st}
+
+        # 2.2 web lookup organ: EXPLICIT web phrasing only ("search the
+        #     web for X", "google X", "find X online"). A plain question
+        #     never leaves the machine. The fetch goes through the local
+        #     SearXNG proxy; the answer is an extractive condensation
+        #     with cited URLs; nothing is recorded.
+        if WEB_RE.search(text):
+            r = self._web_answer(text)
+            if r is not None:
+                return r
 
         # 2.5 plan organ: plan commands, repair amendments and composition
         #     (explicit sequencing or an implicit date-offset lookup) are

@@ -694,7 +694,7 @@ def render(r):
         friendly = {
             "nonexistent": "I have nothing on record for that.",
             "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
-            "no_tool": "No tool covers that request.",
+            "no_tool": "That's out of my scope - I don't have a tool for that.",
             "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
             "no_subject": "I couldn't tell what this is about, so I did nothing.",
             "no_value": "I couldn't tell what to record, so I did nothing.",
@@ -715,6 +715,12 @@ def render(r):
             # point at the help card, which teaches the canonical grammar
             out += "\n\nSay **help** to see everything I can do."
         return out
+    if st == "done" and r.get("tool") == "web":
+        # live fetch, extractive condensation: say both, so the user
+        # never mistakes a web result for something on record
+        return ("**Web lookup - %s:**\n%s\n\n*Fetched live through the "
+                "local search proxy; nothing was recorded.*"
+                % (r.get("query", "?"), r.get("value", "")))
     if st == "done":
         act = r.get("action")
         if act == "query":
@@ -792,7 +798,10 @@ def ui_metadata(r, text=""):
         elif reason == "no_tool":
             ui.append({"kind": "button", "label": "Show me what you can do",
                        "send": "help", "style": "muted"})
-    if r.get("tool") == "docs" and r.get("source"):
+    if r.get("tool") == "web" and r.get("source"):
+        ui.append({"kind": "cite", "label": "web: %s" % r.get("query", ""),
+                   "path": r.get("source"), "detail": "live fetch"})
+    elif r.get("tool") == "docs" and r.get("source"):
         src = r.get("source")
         label = os.path.basename(str(src)) or str(src)
         ui.append({"kind": "cite", "label": label, "path": src,
