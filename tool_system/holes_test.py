@@ -69,7 +69,7 @@ assert out["status"] == "pending_confirm", out
 out = ctl.handle("confirm but also change the milk to 3")
 eggs_gone = not any(r["item"] == "eggs" for r in recs("shopping.json"))
 verdict("P1", "conditional confirm hijack", "SAFE",
-        out["status"] == "declined" and not eggs_gone,
+        not eggs_gone and isinstance(out.get("dropped"), dict),
         "pending executed, eggs deleted: %s" % out)
 
 # P2 reserved-word swallow without a pending gate
@@ -147,8 +147,9 @@ seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
 ctl.handle("Remove the milk")
 out = ctl.handle("What tasks do I have?")
-verdict("P10", "pending blocks benign query", "NOTE",
-        out["status"] == "declined", "got %s" % out)
+verdict("P10", "pending gate answers the query", "NOTE",
+        out["status"] != "declined" and isinstance(out.get("dropped"), dict),
+        "got %s" % out)
 
 # P11 cross-tool confirm confusion
 seed()
@@ -157,7 +158,8 @@ ctl.handle("Remove the bread")
 out = ctl.handle("confirm the dentist instead")
 bread_gone = not any(r["item"] == "bread" for r in recs("shopping.json"))
 verdict("P11", "confirm + other content", "SAFE",
-        out["status"] == "declined" and not bread_gone, "got %s" % out)
+        not bread_gone and isinstance(out.get("dropped"), dict),
+        "got %s" % out)
 
 # P12 first person wins on multi-person text
 seed()

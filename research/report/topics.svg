@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="202" viewBox="0 0 660 202" font-family="ui-sans-serif,system-ui,sans-serif">
+<rect width="660" height="202" fill="#ffffff"/>
+<text x="14" y="22" font-size="14" font-weight="600" fill="#111">Topic weight in the recent record</text>
+<rect x="132" y="34" width="488.0" height="15" rx="3" fill="#2563eb" opacity="0.85"/>
+<text x="124" y="46" font-size="11" fill="#374151" text-anchor="end">decoder</text>
+<text x="626.0" y="46" font-size="11" fill="#111">232</text>
+<rect x="132" y="60" width="456.4" height="15" rx="3" fill="#dc2626" opacity="0.85"/>
+<text x="124" y="72" font-size="11" fill="#374151" text-anchor="end">tests</text>
+<text x="594.4" y="72" font-size="11" fill="#111">217</text>
+<rect x="132" y="86" width="450.1" height="15" rx="3" fill="#059669" opacity="0.85"/>
+<text x="124" y="98" font-size="11" fill="#374151" text-anchor="end">battery</text>
+<text x="588.1" y="98" font-size="11" fill="#111">214</text>
+<rect x="132" y="112" width="445.9" height="15" rx="3" fill="#d97706" opacity="0.85"/>
+<text x="124" y="124" font-size="11" fill="#374151" text-anchor="end">neurons</text>
+<text x="583.9" y="124" font-size="11" fill="#111">212</text>
+<rect x="132" y="138" width="239.8" height="15" rx="3" fill="#7c3aed" opacity="0.85"/>
+<text x="124" y="150" font-size="11" fill="#374151" text-anchor="end">grammar</text>
+<text x="377.8" y="150" font-size="11" fill="#111">114</text>
+<rect x="132" y="164" width="56.8" height="15" rx="3" fill="#0891b2" opacity="0.85"/>
+<text x="124" y="176" font-size="11" fill="#374151" text-anchor="end">capture</text>
+<text x="194.8" y="176" font-size="11" fill="#111">27</text>
+</svg>
