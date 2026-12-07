@@ -1001,7 +1001,15 @@ def extract_user_text(messages):
             c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
         c = _normalize(c or "")
         if SYS_REM_RE.match(c):
-            c = re.sub(r"<system-reminder>|</system-reminder>", "", c).strip()
+            # a wrapped user-role message is NEVER the human's command:
+            # per-turn time notices, runtime context, AGENTS.md, skill
+            # catalogs and compaction checkpoints all ride this wrapper.
+            # Keep one only as the last-resort fallback so handle()
+            # answers a reminder-only turn gracefully.
+            if notice is None:
+                notice = re.sub(
+                    r"<system-reminder>|</system-reminder>", "", c).strip()
+            continue
         if DSH_NOTICE_RE.match(c):
             if notice is None:
                 notice = c
