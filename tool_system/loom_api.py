@@ -88,6 +88,33 @@ def compose_trace(text, r):
     return ev
 
 
+def format_event_line(i, e):
+    """One trace event rendered as its numbered readable line - shared by
+    format_trace() and the live streaming emitter, so a streamed turn's
+    accumulated reasoning is byte-identical to the non-stream payload."""
+    step = e.get("step", "?")
+    if step == "you":
+        return '%d. you said: "%s"' % (i, e.get("text", ""))
+    if step == "doorman":
+        bits = [str(e.get("verdict"))]
+        for k in ("tool", "action", "reason"):
+            if e.get(k):
+                bits.append("%s %s" % (k, e[k]))
+        if e.get("detail"):
+            bits.append("- %s" % e["detail"])
+        if e.get("note"):
+            bits.append("(%s)" % e["note"])
+        if e.get("ms") is not None:
+            bits.append("%dms" % e["ms"])
+        return "%d. doorman: %s" % (i, " - ".join(bits))
+    v = str(e.get("verdict", ""))
+    if e.get("proposal"):
+        v = '%s - "%s"' % (v, e["proposal"])
+    if e.get("ms") is not None:
+        v = "%s - %dms" % (v, e["ms"])
+    return "%d. %s: %s" % (i, step, v)
+
+
 def format_trace():
     """The last decision's path, rendered for the chat."""
     evs = LAST_TRACE.get("events") or []
@@ -95,24 +122,7 @@ def format_trace():
         return ("Nothing to explain yet - ask me something first.")
     lines = ["How I decided your last message:", ""]
     for i, e in enumerate(evs, 1):
-        step = e.get("step", "?")
-        if step == "you":
-            lines.append('%d. you said: "%s"' % (i, e.get("text", "")))
-        elif step == "doorman":
-            bits = [str(e.get("verdict"))]
-            for k in ("tool", "action", "reason"):
-                if e.get(k):
-                    bits.append("%s %s" % (k, e[k]))
-            if e.get("detail"):
-                bits.append("- %s" % e["detail"])
-            if e.get("note"):
-                bits.append("(%s)" % e["note"])
-            lines.append("%d. doorman: %s" % (i, " - ".join(bits)))
-        else:
-            v = str(e.get("verdict", ""))
-            if e.get("proposal"):
-                v = '%s - "%s"' % (v, e["proposal"])
-            lines.append("%d. %s: %s" % (i, step, v))
+        lines.append(format_event_line(i, e))
     lines.append("")
     lines.append("(the thinking is a fixed pipeline - route, abstain, "
                   "repair, gates - every step above is replayable and "
@@ -1075,6 +1085,48 @@ class Handler(BaseHTTPRequestHandler):
         text = ""
         ptok = 0
         r = None
+        # live trace streaming: the SSE channel opens before the pipeline
+        # runs, and every decision event leaves as a reasoning delta the
+        # moment it happens - the harness shows the running decision
+        # instead of a bare "thinking" placeholder. The accumulated
+        # deltas are byte-identical to the non-stream reasoning payload.
+        sse = None
+        live_n = [0]
+        live_parts = []
+
+        def emit_reasoning(part):
+            live_parts.append(part)
+            if sse is not None:
+                sse({"id": cid_holder[0], "object": "chat.completion.chunk",
+                     "created": created_holder[0], "model": model,
+                     "choices": [{"index": 0,
+                                  "delta": {"reasoning_content": part},
+                                  "finish_reason": None}]})
+
+        def emit_event(ev):
+            live_n[0] += 1
+            emit_reasoning(format_event_line(live_n[0], ev) + "\n")
+
+        cid_holder = ["chatcmpl-loom-%d" % int(time.time() * 1000)]
+        created_holder = [int(time.time())]
+        if stream:
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Transfer-Encoding", "chunked")
+            self.end_headers()
+
+            def _chunk(obj):
+                data = (b"data: " + json.dumps(obj).encode() + b"\n\n")
+                self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
+                self.wfile.flush()
+
+            sse = _chunk
+            sse({"id": cid_holder[0], "object": "chat.completion.chunk",
+                 "created": created_holder[0], "model": model,
+                 "choices": [{"index": 0,
+                              "delta": {"role": "assistant"},
+                              "finish_reason": None}]})
         try:
             text = extract_user_text(req.get("messages"))
             sys.stderr.write("%s loom-api in: %r\n" % (time.strftime("%H:%M:%S"), text))
@@ -1098,16 +1150,38 @@ class Handler(BaseHTTPRequestHandler):
                          for m in FILE_HANDLE_RE.findall(text)]
                 if files:
                     text = FILE_HANDLE_RE.sub("", text).strip()
-                r = ctl().handle(text, files=files)
-                out = render(r)
-                LAST_TRACE["events"] = compose_trace(text, r)
+                t0 = time.time()
+                emit_reasoning("How I decided your last message:\n\n")
+                emit_event({"step": "you", "text": text, "ms": 0})
+                intake_ev = None
                 if files:
                     # the intake step shows in the flowchart before the
                     # doorman: the file is filed and searchable either way
-                    LAST_TRACE["events"].insert(1, {
+                    intake_ev = {
                         "step": "file intake",
                         "verdict": ("%d file(s) received - filed to the "
-                                    "searchable inbox" % len(files))})
+                                    "searchable inbox" % len(files)),
+                        "ms": int((time.time() - t0) * 1000)}
+                    emit_event(intake_ev)
+
+                def on_event(ev):
+                    ev["ms"] = int((time.time() - t0) * 1000)
+                    if sse is not None:
+                        emit_event(ev)
+
+                r = ctl().handle(text, files=files, on_event=on_event)
+                out = render(r)
+                LAST_TRACE["events"] = compose_trace(text, r)
+                LAST_TRACE["events"][0]["ms"] = 0
+                LAST_TRACE["events"][-1]["ms"] = int(
+                    (time.time() - t0) * 1000)
+                if intake_ev is not None:
+                    LAST_TRACE["events"].insert(1, intake_ev)
+                if sse is not None:
+                    # the final doorman verdict streams last, after every
+                    # repair/gate event, so the live numbering equals
+                    # format_trace()'s
+                    emit_event(LAST_TRACE["events"][-1])
                 sys.stderr.write("%s loom-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
                 # honest accounting: the organ reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
@@ -1131,8 +1205,8 @@ class Handler(BaseHTTPRequestHandler):
                         if os.path.basename(str(f)) == str(it["path"]):
                             it["path"] = f
                             break
-        cid = "chatcmpl-loom-%d" % int(time.time() * 1000)
-        created = int(time.time())
+        cid = cid_holder[0]
+        created = created_holder[0]
         # LOOM is a byte-level LM: one token is one byte. usage reports the
         # bytes the organ actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
@@ -1147,8 +1221,20 @@ class Handler(BaseHTTPRequestHandler):
         # gate buttons. Nothing is hidden; the trace IS the thinking.
         payload = {"events": LAST_TRACE.get("events", []),
                    "ui": [u for u in ui if isinstance(u, dict)]}
-        reasoning = (format_trace() + "\n```loom-trace\n"
-                     + json.dumps(payload, ensure_ascii=False) + "\n```")
+        fence = ("\n```loom-trace\n"
+                 + json.dumps(payload, ensure_ascii=False) + "\n```")
+        reasoning = format_trace() + fence
+        if sse is not None and live_parts:
+            # the live deltas already carried the readable trace lines;
+            # close the reasoning channel with the footer + the fence
+            emit_reasoning("\n(the thinking is a fixed pipeline - route, "
+                           "abstain, repair, gates - every step above is "
+                           "replayable and none of it is hidden)")
+            emit_reasoning(fence)
+        elif sse is not None:
+            # why / compaction / error turns carry no live events: the
+            # full readable trace + fence leave as one delta
+            emit_reasoning(reasoning)
         if not stream:
             return self._json(200, {
                 "id": cid, "object": "chat.completion", "created": created, "model": model,
@@ -1160,32 +1246,18 @@ class Handler(BaseHTTPRequestHandler):
                              "finish_reason": "stop"}],
                 "usage": usage,
             })
-        # SSE stream
-        self.send_response(200)
-        self.send_header("Content-Type", "text/event-stream")
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("Transfer-Encoding", "chunked")
-        self.end_headers()
-
-        def chunk(obj):
-            data = (b"data: " + json.dumps(obj).encode() + b"\n\n")
-            self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
-            self.wfile.flush()
-
-        chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-               "ui": ui, "trace": LAST_TRACE.get("events", []),
-               "choices": [{"index": 0,
-                            "delta": {"role": "assistant",
-                                      "reasoning_content": reasoning},
-                            "finish_reason": None}]})
-        chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-               "choices": [{"index": 0, "delta": {"content": out},
-                            "finish_reason": None}]})
-        chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-               "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
+        # SSE stream: the headers and the role delta left before the
+        # pipeline ran; the reasoning deltas carried the live trace. What
+        # remains is the answer, the stop marker, and honest usage.
+        sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
+             "ui": ui, "trace": LAST_TRACE.get("events", []),
+             "choices": [{"index": 0, "delta": {"content": out},
+                          "finish_reason": None}]})
+        sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
+             "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
         if (req.get("stream_options") or {}).get("include_usage"):
-            chunk({"id": cid, "object": "chat.completion.chunk", "created": created,
-                   "model": model, "choices": [], "usage": usage})
+            sse({"id": cid, "object": "chat.completion.chunk", "created": created,
+                 "model": model, "choices": [], "usage": usage})
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
 

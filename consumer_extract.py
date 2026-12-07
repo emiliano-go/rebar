@@ -1550,6 +1550,45 @@ def answer(q, L, ctx, depth=False):
             return ("abstain", rerr, None)
         q = rq
     stems = anchor_stems(q)
+    # a named ident (H064, R116) IS the subject for a retrieval question:
+    # the span whose heading defines it outranks any topical retrieval -
+    # "H064 architecture" must answer from H064's own page, not from the
+    # system architecture page that matches the topic word alone. The
+    # what-is machinery (renames, dispositions, ask-backs) keeps its own
+    # ident flow; idents here compare zero-padding-free (q12 == q012).
+    if t in ("doc", "diagram"):
+        idm = re.findall(r"\b[A-Za-z]\d{1,4}[A-Za-z0-9]*\b", q)
+        if idm and ctx.get("spans"):
+            want = {re.sub(r"^([A-Za-z])0+(?=\d)", r"\1", i).lower()
+                    for i in idm}
+            first = None      # first span with any heading for the ident
+            titled = None     # first span whose heading carries a title
+            # (a hub page lists every id: its FIRST ident heading is some
+            # other rule, so every heading in every span must be checked;
+            # a bare "{#anchor}" stub points at a definition elsewhere and
+            # loses to the span whose heading names the rule)
+            for a, b, hdr in ctx["spans"]:
+                tx = ctx["doc"][a:b].decode("latin-1")
+                for hm in re.finditer(
+                        r"^#{1,6}\s+([A-Z]\d{1,4})\s*[:\-]?\s*(.*)$",
+                        tx, re.M):
+                    key = re.sub(r"^([A-Za-z])0+(?=\d)", r"\1",
+                                 hm.group(1)).lower()
+                    if key not in want:
+                        continue
+                    if first is None:
+                        first = (hdr, tx)
+                    if titled is None:
+                        title = hm.group(2).strip()
+                        if title != "" and not title.startswith("{"):
+                            titled = (hdr, tx)
+                if titled is not None:
+                    break
+            if (titled or first) is not None:
+                # the named rule IS the subject: hand it to the what-is
+                # machinery, which renders the definition extract (renames
+                # and dispositions included) instead of a bare file name
+                return answer("what is %s" % idm[0], L, ctx, depth=depth)
     if t == "doc":
         topic = " ".join(w for w in re.findall(r"[a-z]+", q.lower()) if w not in FILLER)
         spans = ranked_spans(topic, L, ctx)

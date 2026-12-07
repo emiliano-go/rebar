@@ -308,7 +308,11 @@ HELP_RE = re.compile(
     r"|what can you do\b|what can you help with\b|what can i ask you\b"
     r"|show me what you can do\b|how do i use you\b|how to use you\b"
     r"|how does this work\b|how do i talk to you\b|help me get started\b"
-    r"|what are your commands\b|what do you do[?.!]*$", re.I)
+    r"|what are your commands\b|what do you do[?.!]*$"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?tools?\b"
+    r"|what tools\b|which tools\b"
+    r"|do you have\b.{0,60}\btools?\b"
+    r"|\btools?\b.{0,30}\bdo you have\b", re.I)
 STATUS_RE = re.compile(
     r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
     re.I)
@@ -653,6 +657,25 @@ DIAGRAM_ANAPHORA = {"", "it", "that", "this", "them", "those", "these",
                     "the same thing", "it please", "please"}
 
 
+class _LiveTrace(list):
+    """A trace list that also notifies an observer per appended event, so
+    the API can stream the decision live while the pipeline runs instead
+    of showing a bare "thinking" placeholder. The observer failure is
+    never fatal: the trace itself is the source of truth."""
+
+    def __init__(self, on_event=None):
+        super().__init__()
+        self.on_event = on_event
+
+    def append(self, ev):
+        super().append(ev)
+        if self.on_event is not None:
+            try:
+                self.on_event(ev)
+            except Exception:
+                pass
+
+
 class ToolCtl:
     def __init__(self, user="default", data=None, registry=None,
                  policy=None):
@@ -708,6 +731,7 @@ class ToolCtl:
         self._docs_topic = None  # bare subject of that question, for "diagram it"
         self.docs_cta = None    # pending ask-back topic ("Want to know about X?")
         self._in_fallback = False  # intent-decoder replay guard (no recursion)
+        self._on_event = None  # live per-event observer (streaming trace)
         self._gram_cache = None    # registry grammar tokens for _copy_ok
         self.docs_shown = []    # terms already answered this session - the
         # ask-back never re-proposes one, so R104 -> R099 -> R104 ping-pong dies
@@ -2518,6 +2542,20 @@ class ToolCtl:
                 self._docs_topic = subj
                 q = "explain %s" % subj
                 depth = True
+        # a possessive anaphor binds to the last what-is subject: after
+        # "what is H064", "explain its architecture" is about H064, not
+        # whatever the archive ranks first for "architecture" alone
+        if (self._docs_topic and re.search(r"\b(?:its|it)\b", q)
+                and re.search(r"\b(?:explain|describe|architecture|"
+                              r"diagram|flow|pipeline|scope)\b", q)):
+            tail = re.sub(r"\b(?:can|could|you|please|explain|"
+                          r"describe|tell|me|about|its|it|the|of|is|"
+                          r"what|how)\b", " ", q.lower())
+            tail = " ".join(tail.split()).strip(" ?!.,")
+            if tail:
+                q = "%s %s" % (self._docs_topic, tail)
+            else:
+                q = "what is %s" % self._docs_topic
         try:
             status, value, span = ce.answer(q, self.docs["L"], self.docs["ctx"],
                                             depth=depth)
@@ -3358,8 +3396,9 @@ class ToolCtl:
                     else "no alias for '%s'" % q}
         return None
 
-    def handle(self, text, files=None):
+    def handle(self, text, files=None, on_event=None):
         with self._lock:
+            self._on_event = on_event
             try:
                 # received uploads (harness-staged read-only copies) are
                 # filed into the documents inbox first, so they are
@@ -3395,6 +3434,8 @@ class ToolCtl:
                 return {"status": "abstain", "reason": "access_denied",
                         "tool": e.tool, "action": e.action,
                         "note": e.note}
+            finally:
+                self._on_event = None
 
     # ---------- intent decoder fallback (build-order item 2) ----------
     # The doorman refused for a recoverable reason (routing/action/subject
@@ -3613,7 +3654,7 @@ class ToolCtl:
         # API keeps the last one so "why" can show the full path: what
         # the doorman refused, what the decoder proposed, what the
         # gates said. The organ's thinking is inspectable, not hidden.
-        trace = []
+        trace = _LiveTrace(self._on_event)
         if self._in_fallback:
             return r
         if (r.get("status") != "abstain"
@@ -3820,6 +3861,10 @@ class ToolCtl:
                 self.docs_cta = None
                 return {"status": "smalltalk",
                         "reply": "No problem - ask whenever you want."}
+            # NOTE: an anaphor follow-up ("explain its architecture") must
+            # NOT bind here - the pending ask-back is a PROPOSAL the user
+            # has not accepted; "its" refers to the subject actually
+            # discussed (_docs_topic), which _docs_answer resolves.
             self.docs_cta = None
 
         # a bare confirm with no gate outstanding is a named abstain;
