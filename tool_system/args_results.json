@@ -1,0 +1,1248 @@
+{
+ "recall": 98,
+ "recall_total": 113,
+ "precision": 11,
+ "precision_total": 11,
+ "rows": [
+  {
+   "id": "A001",
+   "kind": "recall",
+   "text": "i spent 25 dollars on lunch",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A002",
+   "kind": "recall",
+   "text": "i paid 25 bucks for lunch",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A003",
+   "kind": "recall",
+   "text": "lunch cost me 25 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A004",
+   "kind": "recall",
+   "text": "i blew 25 dollars on lunch",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A005",
+   "kind": "recall",
+   "text": "spent 25 dollars on lunch",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A006",
+   "kind": "recall",
+   "text": "i spent 18 dollars on taxi",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A007",
+   "kind": "recall",
+   "text": "i paid 18 bucks for taxi",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A008",
+   "kind": "recall",
+   "text": "taxi cost me 18 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A009",
+   "kind": "recall",
+   "text": "i blew 18 dollars on taxi",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A010",
+   "kind": "recall",
+   "text": "i need you to spent 18 dollars on taxi",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A011",
+   "kind": "recall",
+   "text": "i spent 4.25 dollars on coffee",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A012",
+   "kind": "recall",
+   "text": "i paid 4.25 bucks for coffee",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A013",
+   "kind": "recall",
+   "text": "coffee cost me 4.25 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A014",
+   "kind": "recall",
+   "text": "i blew 4.25 dollars on coffee",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A015",
+   "kind": "recall",
+   "text": "spent 4.25 dollars on coffee",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A016",
+   "kind": "recall",
+   "text": "i spent 12.5 dollars on bus",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A017",
+   "kind": "recall",
+   "text": "i paid 12.5 bucks for bus",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A018",
+   "kind": "recall",
+   "text": "bus cost me 12.5 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A019",
+   "kind": "recall",
+   "text": "i blew 12.5 dollars on bus",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A020",
+   "kind": "recall",
+   "text": "quick one: spent 12.5 dollars on bus",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A021",
+   "kind": "recall",
+   "text": "i spent 250 dollars on groceries",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A022",
+   "kind": "recall",
+   "text": "i paid 250 bucks for groceries",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A023",
+   "kind": "recall",
+   "text": "groceries cost me 250 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A024",
+   "kind": "recall",
+   "text": "i blew 250 dollars on groceries",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A025",
+   "kind": "recall",
+   "text": "spent 250 dollars on groceries",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A026",
+   "kind": "recall",
+   "text": "i spent 60 dollars on dinner",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A027",
+   "kind": "recall",
+   "text": "i paid 60 bucks for dinner",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A028",
+   "kind": "recall",
+   "text": "dinner cost me 60 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A029",
+   "kind": "recall",
+   "text": "i blew 60 dollars on dinner",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A030",
+   "kind": "recall",
+   "text": "i need you to spent 60 dollars on dinner",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A031",
+   "kind": "recall",
+   "text": "i spent 15 dollars on ride",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A032",
+   "kind": "recall",
+   "text": "i paid 15 bucks for ride",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A033",
+   "kind": "recall",
+   "text": "ride cost me 15 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A034",
+   "kind": "recall",
+   "text": "i blew 15 dollars on ride",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A035",
+   "kind": "recall",
+   "text": "spent 15 dollars on ride",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A036",
+   "kind": "recall",
+   "text": "i spent 40 dollars on bill",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A037",
+   "kind": "recall",
+   "text": "i paid 40 bucks for bill",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A038",
+   "kind": "recall",
+   "text": "bill cost me 40 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A039",
+   "kind": "recall",
+   "text": "i blew 40 dollars on bill",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A040",
+   "kind": "recall",
+   "text": "quick one: spent 40 dollars on bill",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A041",
+   "kind": "recall",
+   "text": "i spent $12 on coffee",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A042",
+   "kind": "recall",
+   "text": "i spent 12.50 dollars on bus ride",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A043",
+   "kind": "recall",
+   "text": "i paid $9.50 for lunch",
+   "status": "done",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A044",
+   "kind": "recall",
+   "text": "schedule a meeting with Nina on 2026-12-15 at 3pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A045",
+   "kind": "recall",
+   "text": "book a meeting with Nina on 2026-12-15 at 3pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A046",
+   "kind": "recall",
+   "text": "hey, can you set up a meeting with Nina at 3pm on 2026-12-15",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A047",
+   "kind": "recall",
+   "text": "schedule a meeting with Leo on 15/12/26 at 15:30",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A048",
+   "kind": "recall",
+   "text": "could you book a meeting with Leo on 15/12/26 at 15:30 for me",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A049",
+   "kind": "recall",
+   "text": "set up a meeting with Leo at 15:30 on 15/12/26",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A050",
+   "kind": "recall",
+   "text": "schedule a meeting with Mia on 12/12/26 at noon please",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A051",
+   "kind": "recall",
+   "text": "book a meeting with Mia on 12/12/26 at noon",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A052",
+   "kind": "recall",
+   "text": "set up a meeting with Mia at noon on 12/12/26",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A053",
+   "kind": "recall",
+   "text": "schedule a meeting with Omar on 2027-01-05 at 09:00",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A054",
+   "kind": "recall",
+   "text": "book a meeting with Omar on 2027-01-05 at 09:00",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A055",
+   "kind": "recall",
+   "text": "quick one: set up a meeting with Omar at 09:00 on 2027-01-05",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A056",
+   "kind": "recall",
+   "text": "schedule a meeting with Sara on 05/01/27 at 10pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A057",
+   "kind": "recall",
+   "text": "quick one: book a meeting with Sara on 05/01/27 at 10pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A058",
+   "kind": "recall",
+   "text": "set up a meeting with Sara at 10pm on 05/01/27",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A059",
+   "kind": "recall",
+   "text": "i need you to schedule a meeting with Tom on 31/12/26 at 8am",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A060",
+   "kind": "recall",
+   "text": "book a meeting with Tom on 31/12/26 at 8am",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A061",
+   "kind": "recall",
+   "text": "set up a meeting with Tom at 8am on 31/12/26",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A062",
+   "kind": "recall",
+   "text": "schedule a meeting with Zoe on 2026-12-15 at 3pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A063",
+   "kind": "recall",
+   "text": "book a meeting with Zoe on 2026-12-15 at 3pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A064",
+   "kind": "recall",
+   "text": "i need you to set up a meeting with Zoe at 3pm on 2026-12-15",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A065",
+   "kind": "recall",
+   "text": "schedule a meeting with Ivan on 15/12/26 at 15:30",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A066",
+   "kind": "recall",
+   "text": "could you book a meeting with Ivan on 15/12/26 at 15:30 for me",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A067",
+   "kind": "recall",
+   "text": "set up a meeting with Ivan at 15:30 on 15/12/26",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A068",
+   "kind": "recall",
+   "text": "quick one: schedule a meeting with Lena on 12/12/26 at noon",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A069",
+   "kind": "recall",
+   "text": "book a meeting with Lena on 12/12/26 at noon",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A070",
+   "kind": "recall",
+   "text": "set up a meeting with Lena at noon on 12/12/26",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A071",
+   "kind": "recall",
+   "text": "schedule a meeting with Ravi on 2027-01-05 at 09:00",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A072",
+   "kind": "recall",
+   "text": "book a meeting with Ravi on 2027-01-05 at 09:00",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A073",
+   "kind": "recall",
+   "text": "could you set up a meeting with Ravi at 09:00 on 2027-01-05 for me",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A074",
+   "kind": "recall",
+   "text": "log my amoxicillin dose at 3pm please",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A075",
+   "kind": "recall",
+   "text": "log my insulin dose at 15:30",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A076",
+   "kind": "recall",
+   "text": "please log my amoxicillin dose at noon",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A077",
+   "kind": "recall",
+   "text": "log my insulin dose at 09:00",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A078",
+   "kind": "recall",
+   "text": "i took my amoxicillin at 3pm",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A079",
+   "kind": "recall",
+   "text": "i took my insulin at 15:30",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A080",
+   "kind": "recall",
+   "text": "i took my amoxicillin at noon",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A081",
+   "kind": "recall",
+   "text": "i took my insulin at 09:00",
+   "status": "done",
+   "tool": "meds",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A082",
+   "kind": "recall",
+   "text": "add milk to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A083",
+   "kind": "recall",
+   "text": "add bread to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A084",
+   "kind": "recall",
+   "text": "hey, can you add eggs to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A085",
+   "kind": "recall",
+   "text": "add soap to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A086",
+   "kind": "recall",
+   "text": "put juice down on my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A087",
+   "kind": "recall",
+   "text": "add apples to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A088",
+   "kind": "recall",
+   "text": "add butter to my shopping list please",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A089",
+   "kind": "recall",
+   "text": "add cheese to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A090",
+   "kind": "recall",
+   "text": "my shopping list to, add flour",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A091",
+   "kind": "recall",
+   "text": "add detergent to my shopping list",
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A092",
+   "kind": "recall",
+   "text": "we need mlik from the store",
+   "status": "abstain",
+   "tool": null,
+   "action": null,
+   "ok": false,
+   "why": "tool None != shopping"
+  },
+  {
+   "id": "A093",
+   "kind": "recall",
+   "text": "we need bread from the store",
+   "status": "abstain",
+   "tool": "shopping",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A094",
+   "kind": "recall",
+   "text": "we need eggs form the store",
+   "status": "abstain",
+   "tool": "shopping",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A095",
+   "kind": "recall",
+   "text": "we need soap from the store",
+   "status": "abstain",
+   "tool": "shopping",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A096",
+   "kind": "recall",
+   "text": "add dune to my reading list",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A097",
+   "kind": "recall",
+   "text": "add iliad to my reading list",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A098",
+   "kind": "recall",
+   "text": "put odyssey down on my reading list",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A099",
+   "kind": "recall",
+   "text": "add quixote to my reading list",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A100",
+   "kind": "recall",
+   "text": "my reading list to, add dune",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A101",
+   "kind": "recall",
+   "text": "add iliad to my reading list",
+   "status": "done",
+   "tool": "books",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A102",
+   "kind": "recall",
+   "text": "remember that my wifi is net5 please",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A103",
+   "kind": "recall",
+   "text": "remember that my office is acme tower",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A104",
+   "kind": "recall",
+   "text": "quick one: remember that my sister is Maria",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A105",
+   "kind": "recall",
+   "text": "remember that my car is a blue 2014 golf",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A106",
+   "kind": "recall",
+   "text": "quick one: remember that my allergy is penicillin",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A107",
+   "kind": "recall",
+   "text": "remember that my doctor is Dr. House",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A108",
+   "kind": "recall",
+   "text": "i need you to remember that my neighbor is Ana",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A109",
+   "kind": "recall",
+   "text": "remember that my dentist is Dra. Rodriguez",
+   "status": "done",
+   "tool": "facts",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A110",
+   "kind": "recall",
+   "text": "note that my wifi is net5 please",
+   "status": "abstain",
+   "tool": "facts",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A111",
+   "kind": "recall",
+   "text": "note that my office is acme tower",
+   "status": "abstain",
+   "tool": "facts",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A112",
+   "kind": "recall",
+   "text": "could you note that my sister is Maria for me",
+   "status": "abstain",
+   "tool": "facts",
+   "action": null,
+   "ok": false,
+   "why": "action None != create"
+  },
+  {
+   "id": "A113",
+   "kind": "precision",
+   "text": "i spent dollars on lunch",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A114",
+   "kind": "precision",
+   "text": "i spent 25 dollars on",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A115",
+   "kind": "precision",
+   "text": "schedule a meeting with Nina",
+   "status": "abstain",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A116",
+   "kind": "precision",
+   "text": "add to my shopping list",
+   "status": "abstain",
+   "tool": "shopping",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A117",
+   "kind": "precision",
+   "text": "add to my reading list",
+   "status": "abstain",
+   "tool": "books",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A118",
+   "kind": "precision",
+   "text": "remember that my wifi",
+   "status": "abstain",
+   "tool": "facts",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A119",
+   "kind": "precision",
+   "text": "log my dose at 8am",
+   "status": "abstain",
+   "tool": "meds",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A120",
+   "kind": "precision",
+   "text": "i paid bucks for taxi",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A121",
+   "kind": "precision",
+   "text": "note that my office",
+   "status": "abstain",
+   "tool": "facts",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A122",
+   "kind": "precision",
+   "text": "i spent 25 dollars",
+   "status": "abstain",
+   "tool": "expenses",
+   "action": null,
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A123",
+   "kind": "precision",
+   "text": "book a meeting with Leo at 3pm",
+   "status": "abstain",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  },
+  {
+   "id": "A124",
+   "kind": "recall",
+   "text": "schedule a meeting on 2026-12-15 at 3pm",
+   "status": "done",
+   "tool": "meetings",
+   "action": "create",
+   "ok": true,
+   "why": ""
+  }
+ ]
+}
