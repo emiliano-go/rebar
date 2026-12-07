@@ -138,6 +138,29 @@ chk("bare notice still falls back to itself",
     "Time sampled" in loom_api.extract_user_text(
         [{"role": "user", "content": _wrapped}]))
 
+# the harness injects runtime context (working dir, checkout, GUI url) as
+# its own wrapped user message AFTER the command; measured live 07/12/26:
+# the wrapped runtime context was unwrapped and returned as the command,
+# the real 'Read <repo>' was dropped and the organ declined the context
+# text (measured live 16:30)
+_runtime_ctx = (
+    "<system-reminder>\nThe following information describes your current "
+    "session. It replaces earlier versions of this context, including any "
+    "retained in conversation summaries.\n\n"
+    "Current working directory: \"/home/eclipse/Documents/GitHub\".\n"
+    "Current DeepSeek Harness implementation checkout: "
+    "\"/home/eclipse/Documents/GitHub/dsh-loom/\".\n"
+    "</system-reminder>")
+chk("wrapped runtime context never swallows the command",
+    loom_api.extract_user_text([
+        {"role": "user",
+         "content": "Read /home/eclipse/Documents/GitHub/trustsight/trustsight"},
+        {"role": "user", "content": _runtime_ctx}])
+    == "Read /home/eclipse/Documents/GitHub/trustsight/trustsight")
+chk("reminder-only turn falls back to the reminder (graceful decline)",
+    "describes your current session" in loom_api.extract_user_text(
+        [{"role": "user", "content": _runtime_ctx}]))
+
 # the organ marks mermaid as a JSON diagram block the native harness renders
 chk("diagram envelope: mermaid fence re-emitted as json",
     loom_api._diagram_envelope("x\n```mermaid\ngraph LR;\n  A-->B;\n```\ny")
