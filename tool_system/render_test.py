@@ -97,7 +97,8 @@ a1 = render({"status": "abstain", "reason": "no_tool",
 gate("abstain detail italic",
      a1.startswith("That's out of my scope - I don't have a tool for that.")
      and "\n\n*(documents say:" in a1
-     and a1.endswith("Say **help** to see everything I can do."), a1)
+     and a1.endswith("Say **help** to see everything I can do, or "
+                     "**search the web for it** to look it up online."), a1)
 
 # 11. declined unchanged
 gate("declined", render({"status": "declined"}) == "Declined - nothing was changed.")

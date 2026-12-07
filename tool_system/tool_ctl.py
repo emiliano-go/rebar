@@ -732,6 +732,11 @@ class ToolCtl:
         self.docs_cta = None    # pending ask-back topic ("Want to know about X?")
         self._in_fallback = False  # intent-decoder replay guard (no recursion)
         self._last_question = None  # last question-shaped turn (pronoun binding)
+        # last-resort web search: when routing and the decoder both find
+        # nothing, the question may leave for the web instead of a
+        # dead-end refusal. Off unless LOOM_AUTO_WEB=1 - a network
+        # lookup is never fired on the user's behalf by default.
+        self._auto_web = os.environ.get("LOOM_AUTO_WEB", "0") == "1"
         self._on_event = None  # live per-event observer (streaming trace)
         self._gram_cache = None    # registry grammar tokens for _copy_ok
         self.docs_shown = []    # terms already answered this session - the
@@ -2482,6 +2487,14 @@ class ToolCtl:
             # pronoun binding: "search the web for it" carries the last
             # question the user asked, not the literal word "it"
             q = self._last_question
+        return self._web_lookup(q, resort=False)
+
+    def _web_lookup(self, q, resort=False):
+        """One read-only search-proxy lookup, shared by the explicit web
+        command and the last-resort fallback. Nothing is ever recorded."""
+        q = (q or "").strip(" \t.,;:!?\"'")
+        if not q:
+            return None
         ok, note = self.policy.allowed(self.user, {
             "kind": "web", "tool": "web", "action": "query",
             "mutation": False})
@@ -2498,8 +2511,11 @@ class ToolCtl:
         if st != "answer":
             return {"status": "abstain", "reason": "no_tool",
                     "detail": value, "tool": "web", "action": "query"}
-        return {"status": "done", "tool": "web", "action": "query",
-                "query": q, "value": value, "source": src}
+        out = {"status": "done", "tool": "web", "action": "query",
+               "query": q, "value": value, "source": src}
+        if resort:
+            out["resort"] = True
+        return out
 
     def _docs_answer(self, text, depth=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
@@ -3438,6 +3454,22 @@ class ToolCtl:
                                                  "inbox"),
                             "note": ("say 'save this with the reports' "
                                      "to file it where its siblings live")}
+                # last resort: with LOOM_AUTO_WEB=1 a question that neither
+                # routing nor the decoder could place leaves for the web
+                # instead of a dead-end refusal. The lookup is read-only,
+                # cited, and never fired for a one-word junk fragment.
+                if (self._auto_web and isinstance(r, dict)
+                        and r.get("status") == "abstain"
+                        and r.get("reason") == "no_tool"):
+                    tq2 = (text or "").strip()
+                    shaped = (tq2.endswith("?") or len(tq2.split()) >= 3
+                              or re.match(r"^(?:who|what|when|where|"
+                                          r"which|why|how|whose)\b",
+                                          tq2.lower()))
+                    if shaped and tq2:
+                        w = self._web_lookup(tq2, resort=True)
+                        if isinstance(w, dict) and w.get("status") == "done":
+                            return w
                 return r
             except loom_access.AccessDenied as e:
                 # the one public entry converts a policy refusal into an
