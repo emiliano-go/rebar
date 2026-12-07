@@ -24,7 +24,17 @@ against a full prefill before quoting either.
 """
 import torch
 
-KEEP = 200  # window 128 + band 64 + the new byte, rounded up
+KEEP = 200  # smallest comfortable carry: window 128 + band 64, rounded up
+
+
+def keep_for(window: int, band: int) -> int:
+    """Carry width holding every key any byte may see, for this window.
+
+    The 200 above was sized for window 128 and silently under-sizes any
+    larger window, which drops keys the mask still expects and answers from
+    a truncated past rather than failing.
+    """
+    return max(KEEP, int(window) + int(band) + 8)
 
 
 def visible_from(t: int, tile: int, window: int, band: int) -> int:
@@ -61,7 +71,8 @@ def _step(ids, kb, vb, pos, model, mask=None):
 
 
 class Stepper:
-    def __init__(self, model, window: int = 128, band: int = 64, keep: int = KEEP):
+    def __init__(self, model, window: int = 128, band: int = 64,
+                 keep: "int | None" = None):
         self.m = model
         self.dev = next(model.parameters()).device
         self.tile = int(getattr(model, "tile", 1024))
@@ -70,7 +81,7 @@ class Stepper:
         # the buffer has to hold the visible window (window + band) plus a whole
         # round. KEEP covers width 32 only: at width 64 the loop stops reproducing
         # serial greedy at byte 73 with 200 or 224 keys, and is exact at 256.
-        self.keep = keep
+        self.keep = keep_for(window, band) if keep is None else int(keep)
         self.t = 0
         self.k = [None] * len(model.blocks)
         self.v = [None] * len(model.blocks)
@@ -303,7 +314,7 @@ class Compiled(Stepper):
     """
 
     def __init__(self, model, window: int = 128, band: int = 64, mode: str = "default",
-                 dynamic: bool = True, keep: int = KEEP):
+                 dynamic: bool = True, keep: "int | None" = None):
         super().__init__(model, window, band, keep)
         # The carry is one fixed width, so every call has the same shape and
         # dynamo keeps one graph. window + band bounds what any byte may see:

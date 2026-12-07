@@ -60,6 +60,7 @@ import threading
 
 import capture
 import rebar_access
+import rebar_window
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = os.path.join(HERE, "tools_registry.json")
@@ -685,6 +686,12 @@ AUTOWEB_RE = re.compile(
     r"^(?:auto[\s-]?web|web[\s-]?search[\s-]?on[\s-]?miss)"
     r"[\s:=-]*(on|off|status|toggle)?[.!]?\s*$", re.I)
 
+# 'window 2048', 'context window 1024', 'reach status' - the reach of the
+# model, which is a build-time property and therefore applies at next start.
+WINDOW_RE = re.compile(
+    r"^(?:window|reach|context[\s-]?(?:window|size))"
+    r"[\s:=-]*(\d+|status)?[.!]?\s*$", re.I)
+
 
 class ToolCtl:
     def __init__(self, user="default", data=None, registry=None,
@@ -826,6 +833,32 @@ class ToolCtl:
         st["auto_web"] = self._auto_web
         self._settings_save(st)
         return self._autoweb_result()
+
+    def _window_result(self):
+        want = rebar_window.configured(self.data)
+        return {"status": "done", "tool": "settings", "action": "edit",
+                "window": want, "value": str(want),
+                "note": rebar_window.describe(self.data)}
+
+    def _window_cmd(self, text):
+        """'window 2048' / 'window status' -> a settings result, else None.
+
+        The window sizes the carried keys and the mask, so it is fixed when the
+        model is built: this records the choice and says when it takes effect
+        rather than implying a running decoder changed its reach.
+        """
+        m = WINDOW_RE.match((text or "").strip())
+        if not m:
+            return None
+        want = (m.group(1) or "").lower()
+        if want in ("", "status"):
+            return self._window_result()
+        st = self._settings_load()
+        st[rebar_window.SETTING] = rebar_window.clamp(want)
+        saved = self._settings_save(st)
+        res = self._window_result()
+        res["applies"] = "next start" if saved else "unsaved"
+        return res
 
     # ---------- access control --------------------------------------
     # Every mutation funnels through do_create/do_edit/do_delete; every
@@ -3532,6 +3565,9 @@ class ToolCtl:
                 aw = self._autoweb_cmd(text)
                 if aw is not None:
                     return aw
+                win = self._window_cmd(text)
+                if win is not None:
+                    return win
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
                 # a received file whose words matched nothing else: the
