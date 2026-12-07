@@ -64,6 +64,10 @@ def compose_trace(text, r):
     ev = [{"step": "you", "text": text}]
     if not isinstance(r, dict):
         return ev
+    # the repair path first (refusal -> proposal -> gates -> replay),
+    # the final doorman verdict last - the trace reads like it happened
+    for e in r.get("fallback_trace") or []:
+        ev.append(e)
     d = {"step": "doorman", "verdict": r.get("status")}
     for k in ("tool", "action", "reason", "detail"):
         if r.get(k) is not None:
@@ -71,11 +75,9 @@ def compose_trace(text, r):
     if r.get("status") == "pending_confirm":
         d["note"] = "mutation gated - waiting for your confirm"
     if r.get("proposed_by"):
-        d["note"] = ("the doorman refused the phrasing; the intent "
-                     "decoder's repaired version passed all gates")
+        d["note"] = ("the repaired phrasing passed all gates - this is "
+                     "the outcome")
     ev.append(d)
-    for e in r.get("fallback_trace") or []:
-        ev.append(e)
     return ev
 
 
