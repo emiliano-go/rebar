@@ -36,11 +36,32 @@ import web_fetch
 
 def fake_condense(query):
     if query == "boom":
-        return ("abstain", "web unreachable: connection refused", None)
+        return ("abstain", "web unreachable: connection refused", None, [])
+    hits = [
+        {"title": "2022 FIFA World Cup final - Wikipedia",
+         "snippet": "The final was played at Lusail Stadium in Qatar on 18 "
+                    "December 2022 and was contested by Argentina and "
+                    "France.",
+         "url": "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final"},
+        # the same article again under another title: one citation, not two
+        {"title": "Final (2022 World Cup)",
+         "snippet": "The final was played at Lusail Stadium in Qatar on 18 "
+                    "December 2022 and was contested by Argentina and "
+                    "France.",
+         "url": "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup"},
+        # the proxy's relative redirect has no host: never cited
+        {"title": "Champions",
+         "snippet": "Champions: Argentina (3rd title).",
+         "url": "http:///go/v1/AUwnL19vKeFAaxcRMAEaJEof"},
+        {"title": "La final del Mundial",
+         "snippet": "Argentina venció a Francia en los penales y ganó su "
+                    "tercera copa del mundo.",
+         "url": "https://es.wikipedia.org/wiki/Final_del_Mundial_2022"},
+    ]
     return ("answer",
             "- Wikipedia - Argentina won the 2022 final on penalties. "
             "(https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final)",
-            "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final")
+            "https://en.wikipedia.org/wiki/2022_FIFA_World_Cup_final", hits)
 
 
 calls = []
@@ -81,6 +102,21 @@ for phrase in ("search the web for world cup winners",
 r = ctl.handle("search the web for world cup winners")
 chk("query extracted, not the phrase",
     r.get("query") == "world cup winners")
+
+# --- the answer is a cited summary, not a snippet dump: inline [n]
+#     markers, a numbered source list, duplicates collapsed, and a
+#     hostless redirect URL never cited
+chk("summary carries a numbered citation", "[1]" in (r.get("summary") or ""))
+srcs = r.get("sources") or ""
+chk("duplicate article cited once", srcs.count("\n") == 1)
+chk("dead redirect url dropped", "/go/v1/" not in srcs)
+chk("sources are markdown links", "](https://es.wikipedia.org" in srcs)
+import loom_api
+md = loom_api.render(r)
+chk("render shows the Sources block", "**Sources**" in md)
+chk("render cites inline", "[1]" in md and "[2]" in md)
+chk("the summary, not the bullet dump, is rendered",
+    "Champions: Argentina" not in md)
 
 # --- doctrine: plain questions never touch the network
 calls.clear()

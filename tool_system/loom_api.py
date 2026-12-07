@@ -833,19 +833,25 @@ def render(r):
                     "**search the web for it** to look it up online.")
         return out
     if st == "done" and r.get("tool") == "web":
-        # live fetch, extractive condensation: say both, so the user
-        # never mistakes a web result for something on record. A
-        # last-resort lookup (the switch was on and routing placed
-        # nothing) says so, with the query that actually left the box
+        # live fetch, extractive summary with numbered citations: say
+        # both, so the user never mistakes a web result for something on
+        # record. A last-resort lookup (the switch was on and routing
+        # placed nothing) says so, with the query that actually left
+        # the box
+        body = r.get("value", "")
+        if r.get("summary"):
+            body = "%s\n\n**Sources**\n%s" % (r["summary"],
+                                              r.get("sources") or "")
         if r.get("resort"):
-            return ("**Web lookup, last resort - %s:**\n%s\n\n*Neither a "
-                    "tool nor a repair fit, so the question left for the "
-                    "web; fetched live through the local search proxy and "
-                    "nothing was recorded.*"
-                    % (r.get("query", "?"), r.get("value", "")))
-        return ("**Web lookup - %s:**\n%s\n\n*Fetched live through the "
-                "local search proxy; nothing was recorded.*"
-                % (r.get("query", "?"), r.get("value", "")))
+            note = ("Last resort: neither a tool nor a repair fit, so the "
+                    "question left for the web; fetched live through the "
+                    "local search proxy and nothing was recorded.")
+            head = "**Web answer, last resort - %s:**"
+        else:
+            note = ("Fetched live through the local search proxy; nothing "
+                    "was recorded.")
+            head = "**Web lookup - %s:**"
+        return "%s\n\n%s\n\n*%s*" % (head % r.get("query", "?"), body, note)
     if st == "done":
         act = r.get("action")
         if act == "query":
