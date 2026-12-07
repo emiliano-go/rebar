@@ -120,6 +120,35 @@ chk("why command does not capture real questions",
     not any(loom_api.WHY_RE.match(x) for x in
             ("why is my list empty", "add milk to my shopping list",
              "whats the weather", "why not add milk")))
+
+# the harness wraps its per-turn time notice in <system-reminder> tags and
+# appends it AFTER the user's text as another user-role message; the organ
+# must answer the command, never the wrapper (measured live 07/12/26:
+# 'Read <repo>' was swallowed by the wrapped notice and answered no_action)
+_wrapped = ("<system-reminder>\nTime sampled while preparing turn 1, "
+            "step 1: 2026-12-07T16:13:48-03:00[America/Montevideo]\n"
+            "Elapsed since the preceding model-visible message: "
+            "unavailable.\n</system-reminder>")
+chk("wrapped reminder never swallows the command",
+    loom_api.extract_user_text([
+        {"role": "user", "content": "Read /tmp/docs-folder"},
+        {"role": "user", "content": _wrapped}])
+    == "Read /tmp/docs-folder")
+chk("bare notice still falls back to itself",
+    "Time sampled" in loom_api.extract_user_text(
+        [{"role": "user", "content": _wrapped}]))
+
+# the organ marks mermaid as a JSON diagram block the native harness renders
+chk("diagram envelope: mermaid fence re-emitted as json",
+    loom_api._diagram_envelope("x\n```mermaid\ngraph LR;\n  A-->B;\n```\ny")
+    == 'x\n```diagram\n{"type": "diagram", "mermaid": "graph LR;\\n  A-->B;"}\n```\ny')
+chk("diagram envelope: idempotent",
+    "```mermaid" not in loom_api._diagram_envelope(
+        loom_api._diagram_envelope("```mermaid\ngraph LR;\n A-->B;\n```")))
+chk("diagram envelope: unterminated fence stays raw",
+    loom_api._diagram_envelope("```mermaid\ngraph LR;") == "```mermaid\ngraph LR;")
+
+
 loom_api.LAST_TRACE["events"] = []
 chk("empty state: honest note",
     "Nothing to explain" in loom_api.format_trace())

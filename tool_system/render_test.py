@@ -91,12 +91,13 @@ k1 = render({"status": "conflict", "tool": "docs",
 gate("docs conflict markdown",
      k1.startswith("**Conflict on file:**") and "*delivery-update.md*" in k1, k1)
 
-# 10. abstain with docs note: italic detail on its own line
+# 10. abstain with docs note: italic detail on its own line, plus the exit
 a1 = render({"status": "abstain", "reason": "no_tool",
              "detail": "documents say: subject not in archive: color, mar, teapo"})
 gate("abstain detail italic",
-     a1.startswith("No tool covers that request.")
-     and "\n\n*(" in a1 and a1.endswith(")*"), a1)
+     a1.startswith("That's out of my scope - I don't have a tool for that.")
+     and "\n\n*(documents say:" in a1
+     and a1.endswith("Say **help** to see everything I can do."), a1)
 
 # 11. declined unchanged
 gate("declined", render({"status": "declined"}) == "Declined - nothing was changed.")
