@@ -1,5 +1,14 @@
 # LOOM architecture
 
+The assembly is named **REBAR** — Rules-first, Echo-gated, Byte-masked,
+Abstain-triggered Repair. LOOM is the tiny engine; REBAR is the frame
+that makes it production-safe. The doctrine: rules decide everything
+they can; the model only repairs refusals; every byte it emits is
+grammar-masked during decode; every value it proposes must echo the
+user's own words; and every proposal replays through the same doorman
+before it counts. The network has no trusted path. (Prose shorthand:
+RAR — Repair-Augmented Rules, the RAG inversion.)
+
 ## 1. The model (`v6.py`)
 
 Byte-level transformer, 3,104,220 parameters.

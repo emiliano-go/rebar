@@ -6,6 +6,15 @@ all user ground truth lives in the organ's JSON archives, and the model is
 only ever a translator between messy human phrasing and canonical tool
 commands.
 
+The organ assembly is named **REBAR** — Rules-first, Echo-gated,
+Byte-masked, Abstain-triggered Repair. LOOM is the tiny engine; REBAR is
+the frame that makes it production-safe: the deterministic doorman decides
+everything it can, the model is only ever a repair organ that fires on the
+doorman's abstain, it can only emit grammar-legal bytes, it may only echo
+the user's own words, and its proposal must survive the full doorman
+replay before it counts. (Prose shorthand for the doctrine: RAR —
+Repair-Augmented Rules, the RAG inversion.)
+
 Two repos carry the LOOM research:
 
 - **this repo** — the standard branch: the model, the tool organ, the

@@ -31,6 +31,15 @@ ROOT = "/tmp/loom_suites/slot_fill_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 
+# Registry isolation: register_tool persists into LOOM_REGISTRY_FILE.
+# Without this the SHIPPED tools_registry.json absorbs test specs - it
+# happened once and a gate run routed irrelevance probes to the leaked
+# test tool. ToolCtl reads this env at init, so set it before building.
+REG = os.path.join(ROOT, "registry.json")
+with open(REG, "w") as fh:
+    json.dump({"tools": []}, fh)
+os.environ["LOOM_REGISTRY_FILE"] = REG
+
 SPEC = {
     "name": "triangle_probe",
     "keywords": ["triangle_probe", "triangle", "area"],
