@@ -3,3 +3,4 @@ __pycache__/
 .ruff_cache/
 tool_data/
 *.log
+tool_system/paraphrase_results.json
