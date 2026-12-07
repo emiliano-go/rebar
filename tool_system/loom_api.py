@@ -58,6 +58,13 @@ WHY_RE = re.compile(
     r"^\s*(?:why|trace|show your work|show me the trace|"
     r"how did you decide(?: that)?)\s*[?.!]*\s*$", re.I)
 
+# DSH rides uploaded files as handle text naming the durable local copy
+# ("verbatim read-only copy saved at <path>"); the organ files those
+# copies into its searchable documents tree
+FILE_HANDLE_RE = re.compile(
+    r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-f]+\): '
+    r'verbatim read-only copy saved at "([^"]+)"\.[^\]]*\]')
+
 
 def compose_trace(text, r):
     """The reasoning path of one handle() call, as event dicts."""
@@ -1049,9 +1056,20 @@ class Handler(BaseHTTPRequestHandler):
                 sys.stderr.write("%s loom-api out: <decision trace, %d chars>\n"
                                  % (time.strftime("%H:%M:%S"), len(out)))
             else:
-                r = ctl().handle(text)
+                files = [(m[0], m[2])
+                         for m in FILE_HANDLE_RE.findall(text)]
+                if files:
+                    text = FILE_HANDLE_RE.sub("", text).strip()
+                r = ctl().handle(text, files=files)
                 out = render(r)
                 LAST_TRACE["events"] = compose_trace(text, r)
+                if files:
+                    # the intake step shows in the flowchart before the
+                    # doorman: the file is filed and searchable either way
+                    LAST_TRACE["events"].insert(1, {
+                        "step": "file intake",
+                        "verdict": ("%d file(s) received - filed to the "
+                                    "searchable inbox" % len(files))})
                 sys.stderr.write("%s loom-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
                 # honest accounting: the organ reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
@@ -1083,13 +1101,23 @@ class Handler(BaseHTTPRequestHandler):
         ctok = len(out.encode("utf-8", "replace"))
         usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
                  "total_tokens": ptok + ctok}
+        # The decision pipeline rides reasoning_content: readable text first
+        # (any OpenAI consumer shows it as thinking), then a fenced
+        # ```loom-trace JSON block with the structured events and UI
+        # affordances a native harness renders as a flowchart, cites, and
+        # gate buttons. Nothing is hidden; the trace IS the thinking.
+        payload = {"events": LAST_TRACE.get("events", []),
+                   "ui": [u for u in ui if isinstance(u, dict)]}
+        reasoning = (format_trace() + "\n```loom-trace\n"
+                     + json.dumps(payload, ensure_ascii=False) + "\n```")
         if not stream:
             return self._json(200, {
                 "id": cid, "object": "chat.completion", "created": created, "model": model,
                 "choices": [{"index": 0,
                              "message": {"role": "assistant", "content": out,
                                          "ui": ui,
-                                         "trace": LAST_TRACE.get("events", [])},
+                                         "trace": LAST_TRACE.get("events", []),
+                                         "reasoning_content": reasoning},
                              "finish_reason": "stop"}],
                 "usage": usage,
             })
@@ -1107,7 +1135,12 @@ class Handler(BaseHTTPRequestHandler):
 
         chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
                "ui": ui, "trace": LAST_TRACE.get("events", []),
-               "choices": [{"index": 0, "delta": {"role": "assistant", "content": out},
+               "choices": [{"index": 0,
+                            "delta": {"role": "assistant",
+                                      "reasoning_content": reasoning},
+                            "finish_reason": None}]})
+        chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
+               "choices": [{"index": 0, "delta": {"content": out},
                             "finish_reason": None}]})
         chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
                "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})

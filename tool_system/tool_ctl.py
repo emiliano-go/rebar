@@ -267,6 +267,14 @@ DOCS_BARE_RE = re.compile(
     r"\b(?:read|load|ingest|index|open)\s+([^\s*<>|]*/[^\s*<>|]+?)\s*$", re.I)
 DOCS_ANSWER_RE = re.compile(
     r"\banswer(?:\s+questions)?\s+(?:from|about|based on|using)\s+(.+?)\s*$", re.I)
+# file save: "save this file/report with the Xs" - a received upload
+# moves into the named kind folder of the documents tree ("with the
+# reports" -> documents/reports/); "with the others" infers the kind
+# from the file's own name or type
+DOCS_SAVE_RE = re.compile(
+    r"\b(?:save|file|keep|put|store)\s+(?:this|that|the|it)\b"
+    r"[^.?!]*?\b(?:with|among|next\s+to)\s+(?:the\s+|my\s+|our\s+)?"
+    r"(.+?)\s*[.?!]*$", re.I)
 DOCS_FORGET_RE = re.compile(
     r"\b(?:forget|clear|drop|unload)\b[^.?!]*\b(?:docs?|documents?|archive|"
     r"files?|notes?)\b", re.I)
@@ -2269,7 +2277,133 @@ class ToolCtl:
             os.remove(self._docs_manifest_path())
         return {"status": "done", "tool": "docs", "action": "forget"}
 
+    # ---------- received files (harness uploads) ----------
+    # The harness stages an upload on local disk (a verbatim read-only
+    # copy) and hands the organ its path. Filing it into the documents
+    # tree makes it searchable by the archive organ; "save this with
+    # the Xs" then moves it where its siblings live.
+
+    def _docs_tree(self):
+        return os.path.join(self.data, "documents")
+
+    def _docs_inbox_files(self):
+        """Inbox contents oldest-first, so the newest received file is
+        the natural target of a follow-up 'save it with the others'."""
+        d = os.path.join(self._docs_tree(), "inbox")
+        if not os.path.isdir(d):
+            return []
+        out = []
+        for n in os.listdir(d):
+            p = os.path.join(d, n)
+            if os.path.isfile(p):
+                out.append((n, p))
+        out.sort(key=lambda np: os.path.getmtime(np[1]))
+        return out
+
+    def _docs_receive(self, files):
+        """Copy received (name, path) uploads into documents/inbox and
+        make the documents tree part of the searchable archive."""
+        import shutil
+        inbox = os.path.join(self._docs_tree(), "inbox")
+        os.makedirs(inbox, exist_ok=True)
+        kept = []
+        for name, src in files or []:
+            try:
+                if not os.path.isfile(src):
+                    continue
+                leaf = os.path.basename(name or "file")
+                dst = os.path.join(inbox, leaf)
+                stem, ext = os.path.splitext(leaf)
+                i = 2
+                while os.path.exists(dst):
+                    dst = os.path.join(inbox, "%s-%d%s" % (stem, i, ext))
+                    i += 1
+                shutil.copy2(src, dst)
+                kept.append(leaf)
+            except Exception:
+                continue
+        if kept:
+            self._docs_cover_tree()
+        return kept
+
+    def _docs_cover_tree(self):
+        """The documents tree (uploads and kind folders) joins the
+        archive manifest, so searches cover every filed file."""
+        tree = self._docs_tree()
+        mp = self._docs_manifest_path()
+        try:
+            man = json.load(open(mp))
+        except Exception:
+            man = {}
+        if not isinstance(man, dict):
+            man = {}
+        paths = [p for p in man.get("paths", []) if p != tree]
+        man["paths"] = paths + [tree]
+        json.dump(man, open(mp, "w"))
+        # a loaded archive must see the new tree on its next search
+        if self.docs is not None:
+            self.docs = None
+
+    def _docs_kind_folder(self, target, name):
+        """The folder a save names: 'the reports' -> reports; 'the
+        others' infers the kind from the file's own name or type."""
+        words = re.sub(r"\b(?:the|my|our|other|others|same|files?|"
+                       r"docs?|documents?)\b", " ", (target or "").lower())
+        words = re.sub(r"[^a-z0-9 -]", " ", words).split()
+        if words:
+            return " ".join(words)[:40]
+        low = os.path.basename(name or "").lower()
+        for hint, folder in (("report", "reports"),
+                             ("invoice", "invoices"),
+                             ("receipt", "receipts"),
+                             ("ticket", "tickets"),
+                             ("photo", "photos"),
+                             ("note", "notes")):
+            if hint in low:
+                return folder
+        ext = os.path.splitext(low)[1].lstrip(".")
+        return {"txt": "notes", "md": "notes"}.get(ext, "documents")
+
+    def _docs_save(self, target):
+        ok, note = self.policy.allowed(self.user, {
+            "kind": "docs", "tool": "docs", "action": "save",
+            "mutation": True})
+        if not ok:
+            return {"status": "abstain", "reason": "access_denied",
+                    "tool": "docs", "action": "save", "note": note}
+        inbox = self._docs_inbox_files()
+        if not inbox:
+            return {"status": "abstain", "reason": "no_subject",
+                    "tool": "docs", "action": "save",
+                    "detail": "no received file to save - attach one "
+                              "first"}
+        import shutil
+        pend = set(self._pending_files or [])
+        pick = [np for np in inbox if np[0] in pend] or [inbox[-1]]
+        folder = self._docs_kind_folder(target, pick[0][0])
+        dst_dir = os.path.join(self._docs_tree(), folder)
+        os.makedirs(dst_dir, exist_ok=True)
+        moved = []
+        for n, p in pick:
+            dst = os.path.join(dst_dir, n)
+            stem, ext = os.path.splitext(n)
+            i = 2
+            while os.path.exists(dst):
+                dst = os.path.join(dst_dir, "%s-%d%s" % (stem, i, ext))
+                i += 1
+            shutil.move(p, dst)
+            moved.append(dst)
+        self._docs_cover_tree()
+        self._pending_files = []
+        return {"status": "done", "tool": "docs", "action": "save",
+                "folder": folder, "files": [os.path.basename(p)
+                                            for p in moved],
+                "path": moved[0] if len(moved) == 1 else dst_dir}
+
     def _docs_command(self, text, low):
+        m = DOCS_SAVE_RE.search(text)
+        if m:
+            return self._docs_save(m.group(1).strip().strip(".,;:!?"))
         if DOCS_FORGET_RE.search(text):
             if self.docs is None and not os.path.exists(self._docs_manifest_path()):
                 return {"status": "abstain", "reason": "no_tool",
@@ -3224,11 +3358,33 @@ class ToolCtl:
                     else "no alias for '%s'" % q}
         return None
 
-    def handle(self, text):
+    def handle(self, text, files=None):
         with self._lock:
             try:
+                # received uploads (harness-staged read-only copies) are
+                # filed into the documents inbox first, so they are
+                # searchable even before the user organizes them
+                self._pending_files = []
+                if files:
+                    kept = self._docs_receive(files)
+                    self._pending_files = kept
                 r = self._handle(text)
-                return self._intent_fallback(text, r)
+                r = self._intent_fallback(text, r)
+                # a received file whose words matched nothing else: the
+                # honest ack - it is filed to inbox and searchable, the
+                # save hint rides along
+                if (self._pending_files and isinstance(r, dict)
+                        and r.get("status") == "abstain"
+                        and r.get("reason") in ("no_tool", "no_action",
+                                                "no_subject")):
+                    return {"status": "done", "tool": "docs",
+                            "action": "receive",
+                            "files": self._pending_files,
+                            "path": os.path.join(self._docs_tree(),
+                                                 "inbox"),
+                            "note": ("say 'save this with the reports' "
+                                     "to file it where its siblings live")}
+                return r
             except loom_access.AccessDenied as e:
                 # the one public entry converts a policy refusal into an
                 # honest abstain - every internal path (dispatch, confirm
