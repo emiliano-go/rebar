@@ -25,6 +25,8 @@ import sys
 import numpy as np
 import torch
 import torch.nn as nn
+from functools import partial
+from torch.utils.checkpoint import checkpoint
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
@@ -458,10 +460,17 @@ class Rebar6(Rebar5):
                         if base.dim() == 2:      # the v2 builder indexes (T, K)
                             base = base[None, None]
                         m = base & keep[:, None, None, :]
-                    x, k, v = blk(x, pos, wbufs[li][0], wbufs[li][1],
-                                  bank=bank, pool=self.pool, layer=li,
-                                  g_bank=g.get("bank", zero), g_moe=g.get("moe", zero),
-                                  mask=m)
+                    call = partial(blk, bank=bank, pool=self.pool, layer=li,
+                                   g_bank=g.get("bank", zero),
+                                   g_moe=g.get("moe", zero), mask=m)
+                    if self.grad_ckpt and self.training:
+                        # recompute the block on the way back; the same weights
+                        # and the same numbers, without keeping every layer's
+                        # sequence-wide intermediates alive at once
+                        x, k, v = checkpoint(call, x, pos, wbufs[li][0],
+                                             wbufs[li][1], use_reentrant=False)
+                    else:
+                        x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
                     eb = getattr(self, "expertbank", None)
                     if eb is not None:
                         # Inert by default: with no active slot this returns x
