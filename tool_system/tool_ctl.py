@@ -248,6 +248,18 @@ LEARN_STOP = {"my", "your", "the", "a", "an", "to", "on", "for", "of",
 # Meaningful generics ("schedule a meeting" -> title 'meeting') stay.
 NONAME_GEN = {"dose", "reading", "stuff", "thing", "item", "fact",
               "note", "detail", "med", "novel"}
+# Tools whose records are a SET, not a ledger: naming the same thing twice
+# describes one thing. Expenses and meetings are the opposite - two lunches at
+# 25 dollars are two lunches - so they keep every record they are given.
+SET_TOOLS = {"shopping", "books", "facts"}
+
+
+def _same_subject(left, right):
+    """Do two records name the same thing? Case, spacing and articles do not matter."""
+    def key(value):
+        words = str(value or "").lower().replace("'s", "").split()
+        return " ".join(w for w in words if w not in ("a", "an", "the"))
+    return key(left) == key(right) and key(left) != ""
 
 
 def _now_iso():
@@ -1565,10 +1577,37 @@ class ToolCtl:
                     who = fields.get("who")
                     rec[name_field] = "%s with %s" % (g, who) if who \
                         else g
+        if tool in SET_TOOLS and name_field and rec.get(name_field):
+            folded = self._fold_set(tool, records, rec, name_field)
+            if folded is not None:
+                return folded
         self._save(tool, records + [rec])
         self._journal(tool, "create", None, rec)
         self._remember(tool, rec)
         return rec
+
+    def _fold_set(self, tool, records, rec, name_field):
+        """Fold a repeated subject into the record already there.
+
+        A shopping list is a set: "add milk" said twice leaves one milk, not a
+        list the gate cannot tell apart when it asks which one you meant. Only
+        fields the caller actually supplied can change, so restating an item
+        never clears a flag set earlier.
+        """
+        for r in records:
+            if not _same_subject(r.get(name_field), rec.get(name_field)):
+                continue
+            grew = {k: v for k, v in rec.items()
+                    if k not in ("id", "created") and v is not None
+                    and r.get(k) != v}
+            if grew:
+                before = dict(r)
+                r.update(grew)
+                self._save(tool, records)
+                self._journal(tool, "edit", before, r)
+            self._remember(tool, r)
+            return r
+        return None
 
     def do_edit(self, tool, rec, changes):
         self._authorize(tool, "edit")

@@ -91,14 +91,14 @@ ids = [r["id"] for r in recs("shopping.json")]
 verdict("P3", "id reuse after deletion", "SAFE",
         "s5" not in ids, "ids now %s" % ids)
 
-# P4 duplicate creates are allowed (accepted v0 behavior; seed already has
-# one milk, so two adds make three)
+# P4 a repeated subject folds into the record already there (a list is a set:
+# the seed already holds one milk, so two adds leave exactly one)
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
 ctl.handle("Add the milk to the shopping list")
 ctl.handle("Add the milk to the shopping list")
 n = sum(1 for r in recs("shopping.json") if r["item"] == "milk")
-verdict("P4", "duplicate creates allowed", "NOTE", n == 3, "n=%d" % n)
+verdict("P4", "repeated subject folds", "SAFE", n == 1, "n=%d" % n)
 
 # P5 create-verb hijacks edit intent (non-destructive, accepted)
 seed()
