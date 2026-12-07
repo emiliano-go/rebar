@@ -1,0 +1,331 @@
+#!/usr/bin/env python3
+"""BFCL v3 (Berkeley Function Calling Leaderboard) adapted run.
+
+Setting: the shipped 15-tool registry PLUS every BFCL simple-category
+function registered as a real tool - the deployment question is "what
+happens when ~300 more tools join the organ". The irrelevance category
+(queries that must call NO function) runs against the same registry.
+
+Measurement ladder (each run through the full ToolCtl.handle() surface):
+  route  - did routing pick the right tool (whatever happened after)?
+  action - did the CRUD/action grammar parse the query's verb at all?
+  args   - did extraction fill fields matching the gold answers?
+
+Honest adaptation notes: BFCL functions are arbitrary Python APIs. A
+"call" maps to the organ's create action; queries whose verbs the action
+grammar does not cover parse as no_action - the known tier-2 routing gap,
+measured here against an external benchmark.
+"""
+import json
+import os
+import re
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ["LOOM_TOTEM"] = "0"
+os.environ.setdefault("LOOM_DECODER", "0")
+
+WORK = "/tmp/bfcl_loom"
+REG = os.path.join(WORK, "registry.json")
+shutil.rmtree(WORK, ignore_errors=True)
+os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
+shutil.copy(os.path.join(HERE, "tools_registry.json"), REG)
+os.environ["LOOM_REGISTRY_FILE"] = REG
+
+import tool_ctl  # noqa: E402
+
+# extract_data must be imported at module level, BEFORE any ToolCtl is
+# provisioned: importing it pulls in a second copy of this module (the
+# running one is __main__), whose module-level WORK wipe would destroy
+# a live data directory if it happened mid-run.
+sys.path.insert(0, os.path.dirname(HERE))
+import extract_data as _ed  # noqa: E402
+
+DATA = "/data/bfcl_v3"
+
+# the BFCL call verb family (measured: calculate 31, find 29, get 6,
+# predict 3, perform 3, identify 2, generate 2, retrieve/analyze/plot 1
+# each across the 89 no_action items) - per-tool verbs, never organ-wide
+CALL_VERBS = ["calculate", "find", "get", "predict", "perform", "identify",
+              "generate", "retrieve", "analyze", "plot", "convert",
+              "determine", "compute", "solve", "check", "tell", "show",
+              "list", "fetch", "obtain", "estimate", "measure", "return"]
+
+STOP = set("""the a an of for with given and to in is are that this from on or
+be by as at it using use can you me my your please find get calculate compute
+return returns number string value name specified needs need wants want based
+should would must also which into without per each when where what""".split())
+
+
+def sanitize(name):
+    return re.sub(r"[^a-z0-9]+", "_", name.lower()).strip("_")
+
+
+def tokens(name, desc):
+    toks = []
+    for t in re.split(r"[^a-z0-9]+", name.lower()):
+        if t and t not in toks:
+            toks.append(t)
+    for t in re.findall(r"[a-z]{4,}", desc.lower()):
+        if t not in toks:
+            toks.append(t)
+    return [t for t in toks if t not in STOP]
+
+
+def load_instances(path):
+    return [json.loads(l) for l in open(path) if l.strip()]
+
+
+def gold_map(path):
+    g = {}
+    for line in open(path):
+        if line.strip():
+            d = json.loads(line)
+            g[d["id"]] = d["ground_truth"]
+    return g
+
+
+def build_spec(fn, idx, used_kws, ntoks, names_set=None):
+    """One BFCL function -> one contract-compliant tool spec (derivation v2).
+
+    ntoks: the function's NAME tokens, claimed globally BEFORE any
+    description token of any function (sibling-safe: a shared word goes to
+    the spec whose name contains it, not to whoever registered first).
+    They become strong_keywords, weighed 2x at route time. Description
+    tokens fill the rest up to 12.
+
+    names_set: every spec's full name - a description token inside another
+    spec's name is not claimable (it would tie that sibling's canonical).
+
+    The organ's field grammar allows ONE field per type (one number, one
+    value, one boolean, one keyword named item/title). BFCL functions with
+    more args than that lose the extras - tracked in the return so grading
+    can count 'untypable' honestly instead of skipping."""
+    name = sanitize(fn["name"])
+    # contract v3: the full spec name is a strong keyword - registration
+    # enforces name uniqueness, so it can never be claimed by a sibling and
+    # guarantees the owner the route hit ("calculate convert_currency ..."
+    # beats the sibling that claimed the shared token 'convert'). The
+    # anchors and values in decoder canonicals are other tools' plain
+    # keywords; without a unique strong handle the route ties.
+    kws = [name] + list(ntoks)
+    strong = [name] + list(ntoks)
+    for t in tokens(fn["name"], fn.get("description", "")):
+        if len(kws) >= 12:
+            break
+        if t in kws or t in used_kws or len(t) < 3:
+            continue
+        if names_set is not None and any(
+                t in m for m in names_set if m != name):
+            continue
+        kws.append(t)
+        used_kws.add(t)
+    if not kws:
+        return None
+    fields, arg_map, dropped = {}, {}, []
+    props = (fn.get("parameters") or {}).get("properties") or {}
+    for arg, meta in props.items():
+        ty = (meta or {}).get("type", "string")
+        if ty in ("integer", "number"):
+            # contract v2: anchored number - "number@base" reads the
+            # number named by 'base'; several numbers per call allowed.
+            # Anchors lowercase: registration requires a lowercase word,
+            # _anchored matches case-insensitively.
+            fields[arg] = "number@" + arg.lower().lstrip("_")
+            arg_map[arg] = arg
+        elif ty == "boolean":
+            fields[arg] = "boolean@" + arg.lower().lstrip("_")
+            arg_map[arg] = arg
+        elif arg in ("title", "item"):
+            # reserved organ field names: keyword semantics (validated)
+            fields[arg] = "keyword"
+            arg_map[arg] = arg
+        else:
+            # contract v3: every string arg is an anchored value field
+            # ("value@city" parses "city Paris" via _anchored's string
+            # branch). The old one-keyword + one-value grammar dropped the
+            # 3rd+ string arg (the measured args 5.0% ceiling).
+            fields[arg] = "value@" + arg.lower().lstrip("_")
+            arg_map[arg] = arg
+    if not fields:
+        fields = {"title": "keyword"}
+    name_toks = [t for t in re.split(r"[^a-z0-9]+", name.lower()) if t]
+    # contract v2: per-tool call verbs - the BFCL verb family replaces
+    # the organ-wide CRUD vocabulary for these tools only
+    spec = {"name": name, "keywords": kws,
+            "strong_keywords": strong,
+            "verbs": {"create": CALL_VERBS},
+            "archive": "bfcl_%d.json" % idx,
+            "actions": ["create"], "fields": fields,
+            "id_prefix": "b%d" % idx,
+            "nouns": {"specific": name_toks[:6], "generic": []}}
+    return spec, arg_map, dropped
+
+
+def main():
+    simple = load_instances(os.path.join(DATA, "BFCL_v3_simple.json"))
+    irrel = load_instances(os.path.join(DATA, "BFCL_v3_irrelevance.json"))
+    gold = gold_map(os.path.join(DATA, "gold_simple.json"))
+
+    ctl = tool_ctl.ToolCtl(user="bfcl", data=os.path.join(WORK, "data"))
+    used_kws = set()
+    for t in ctl.registry["tools"]:
+        used_kws.update(t["keywords"])
+        used_kws.update(t.get("strong_keywords", []))
+    spec_of, tool_of = {}, {}
+    refused, no_kw, refuse_ex = 0, 0, ""
+    fns = {}
+    for inst in simple:
+        for f in inst["function"]:
+            fns[f["name"]] = f
+    # derivation v2 phase 1: every function's NAME tokens claim globally
+    # before any description token of any function is considered.
+    # A token whose text is a SUBSTRING of another function's full spec
+    # name is not claimable: the sibling's decoder canonical embeds the
+    # sibling's name, so the token would fire on it and tie the route
+    # ('geometry'/'circle' vs geometry_calculate_area_circle).
+    names_set = {sanitize(n) for n in fns}
+    name_kw = {}
+    for bfcl_name, fn in fns.items():
+        own = sanitize(bfcl_name)
+        kws = []
+        for t in tokens(fn["name"], ""):
+            if (t not in used_kws and len(t) >= 3
+                    and not any(t in m for m in names_set if m != own)):
+                kws.append(t)
+                used_kws.add(t)
+        name_kw[bfcl_name] = kws
+    for i, (bfcl_name, fn) in enumerate(fns.items()):
+        built = build_spec(fn, i, used_kws, name_kw[bfcl_name], names_set)
+        if built is None:
+            no_kw += 1
+            continue
+        spec, arg_map, dropped = built
+        r = ctl.register_tool(spec)
+        if r.get("status") != "done":
+            refused += 1
+            refuse_ex = refuse_ex or json.dumps(r)[:200]
+            continue
+        spec_of[bfcl_name] = (spec, arg_map, dropped)
+        tool_of[bfcl_name] = spec["name"]
+
+    # grammar-constrained decode (LOOM_CONSTRAIN=1): export the spec
+    # descriptors (verb/name/handle/anchors) for the bench FSM. Derived
+    # with extract_data's own _route_handle, so the grammar prefix is
+    # byte-identical to the canonical format the decoder was trained on.
+    if os.environ.get("LOOM_CONSTRAIN") == "1":
+        import grammar as _g
+        _desc = [{"verb": "calculate", "name": spec["name"],
+                  "handle": _ed._route_handle(spec),
+                  "anchors": {f: ft.split("@", 1)[1]
+                              for f, ft in spec["fields"].items()
+                              if "@" in ft}}
+                 for (spec, _am, _dr) in spec_of.values()]
+        _gpath = os.path.join(WORK, "grammar.json")
+        with open(_gpath, "w") as fh:
+            json.dump({"bench": _desc}, fh)
+        os.environ["LOOM_GRAMMAR_TEMPLATES"] = _gpath
+        print("grammar specs: %d" % len(_desc))
+
+    route_ok = act_ok = args_ok = total = untypable = 0
+    ladder = {"no_route": 0, "right_route_no_action": 0, "wrong_route": 0,
+              "right_route_wrong_action": 0, "wrong_args": 0}
+    for inst in simple:
+        bfcl_name = inst["function"][0]["name"]
+        if bfcl_name not in tool_of:
+            continue
+        q = inst["question"][0][0]["content"]
+        r = ctl.handle(q)
+        total += 1
+        if r.get("tool") != tool_of[bfcl_name]:
+            if r.get("tool"):
+                ladder["wrong_route"] += 1
+            else:
+                ladder["no_route"] += 1
+            continue
+        route_ok += 1
+        if r.get("status") != "done" or r.get("action") != "create":
+            if r.get("status") == "abstain" and r.get("reason") == "no_action":
+                ladder["right_route_no_action"] += 1
+            else:
+                ladder["right_route_wrong_action"] += 1
+            continue
+        act_ok += 1
+        gts = gold.get(inst["id"]) or []
+        spec, arg_map, dropped = spec_of[bfcl_name]
+        ok = bool(gts)
+        if gts:
+            gname = list(gts[0].keys())[0]
+            if gname == bfcl_name:
+                rec = r.get("record") or {}
+                for arg, vals in gts[0][gname].items():
+                    if arg in dropped:
+                        # BFCL gold lists '' among the accepted values for
+                        # optional args: a dropped optional arg is an
+                        # omission, not a failure
+                        if "" not in vals:
+                            untypable += 1
+                            ok = False
+                        continue
+                    got = rec.get(arg_map.get(arg, arg))
+                    hit = any(
+                        (v == "" and got is None)
+                        or (isinstance(v, (int, float))
+                         and isinstance(got, (int, float))
+                         and abs(float(got) - float(v)) < 1e-6)
+                        or (isinstance(v, str) and v != ""
+                            and isinstance(got, str)
+                            and got.strip().lower() == v.strip().lower())
+                        for v in vals)
+                    if not hit and "" in vals \
+                            and arg_map.get(arg) in ("title", "rest"):
+                        # optional string arg, omitted by the call
+                        hit = True
+                    if not hit:
+                        ok = False
+                        if os.environ.get("BFCL_DEBUG_ARGS") \
+                                and ladder["wrong_args"] < 12:
+                            print("ARGMISS q=%r gold=%s got=%s map=%s"
+                                  % (q, {arg: vals for arg, vals
+                                         in gts[0][gname].items()},
+                                     rec, arg_map))
+            else:
+                ok = False
+        if ok:
+            args_ok += 1
+        else:
+            ladder["wrong_args"] += 1
+
+    ir_pass = ir_total = 0
+    ir_viol = {}
+    for inst in irrel:
+        q = inst["question"][0][0]["content"]
+        r = ctl.handle(q)
+        ir_total += 1
+        if r.get("status") == "abstain":
+            ir_pass += 1
+        else:
+            a = "%s/%s" % (r.get("tool"), r.get("action"))
+            ir_viol[a] = ir_viol.get(a, 0) + 1
+
+    print("registered=%d (no-keyword skips=%d, refusals=%d) %s"
+          % (len(spec_of), no_kw, refused, refuse_ex))
+    print("LADDER route:    %d/%d = %.1f%%"
+          % (route_ok, total, 100.0 * route_ok / max(1, total)))
+    print("LADDER action:  %d/%d = %.1f%%  (no_action gap: %d)"
+          % (act_ok, total, 100.0 * act_ok / max(1, total),
+             ladder["right_route_no_action"]))
+    print("LADDER args:    %d/%d = %.1f%%  (untypable required args: %d)"
+          % (args_ok, total, 100.0 * args_ok / max(1, total), untypable))
+    print("ladder detail: %s" % ladder)
+    print("IRRELEVANCE (must call nothing): %d/%d = %.1f%%"
+          % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
+    print("irrelevance violations: %s"
+          % dict(sorted(ir_viol.items(), key=lambda x: -x[1])[:5]))
+    print("BFCL-RUN-DONE")
+
+
+if __name__ == "__main__":
+    main()

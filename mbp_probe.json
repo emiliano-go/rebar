@@ -1,0 +1,13 @@
+{
+ "baseline|none": 2.664,
+ "cad64|unmasked": {
+  "bpb_all": 2.846,
+  "bpb_real": 2.798
+ },
+ "cad64|masked": 2.734,
+ "verse|unmasked": {
+  "bpb_all": 2.577,
+  "bpb_real": 2.665
+ },
+ "verse|masked": 2.7216058224738435
+}

@@ -1,0 +1,290 @@
+[
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.662109375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.66015625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.64453125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.64453125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.6484375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.634765625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.642578125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.65625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.654296875,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.640625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.634765625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.650390625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.65234375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.658203125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.646484375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.640625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "random",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.63671875,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.5390625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.564453125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.5390625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.556640625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.578125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "none",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.5625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.564453125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.521484375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.54296875,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.5625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.548828125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "occasional",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.55078125,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 0,
+  "recall": 0.59375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 1,
+  "recall": 0.56640625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "std",
+  "seed": 2,
+  "recall": 0.54296875,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 0,
+  "recall": 0.59765625,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 1,
+  "recall": 0.583984375,
+  "false_ans": 0.0
+ },
+ {
+  "keys": "correlated",
+  "rebind": "frequent",
+  "rule": "ia",
+  "seed": 2,
+  "recall": 0.552734375,
+  "false_ans": 0.0
+ }
+]

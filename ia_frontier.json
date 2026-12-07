@@ -1,0 +1,130 @@
+[
+ {
+  "facts": 256,
+  "per_level": 0.25,
+  "rebind": "none",
+  "rule": "std",
+  "recall": 0.6080729166666666,
+  "false_ans": 0.0013020833333333333
+ },
+ {
+  "facts": 256,
+  "per_level": 0.25,
+  "rebind": "none",
+  "rule": "ia",
+  "recall": 0.64453125,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 256,
+  "per_level": 0.25,
+  "rebind": "frequent",
+  "rule": "std",
+  "recall": 0.62109375,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 256,
+  "per_level": 0.25,
+  "rebind": "frequent",
+  "rule": "ia",
+  "recall": 0.6354166666666667,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 512,
+  "per_level": 0.5,
+  "rebind": "none",
+  "rule": "std",
+  "recall": 0.5475260416666666,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 512,
+  "per_level": 0.5,
+  "rebind": "none",
+  "rule": "ia",
+  "recall": 0.5657552083333334,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 512,
+  "per_level": 0.5,
+  "rebind": "frequent",
+  "rule": "std",
+  "recall": 0.5677083333333334,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 512,
+  "per_level": 0.5,
+  "rebind": "frequent",
+  "rule": "ia",
+  "recall": 0.578125,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 1024,
+  "per_level": 1.0,
+  "rebind": "none",
+  "rule": "std",
+  "recall": 0.4384765625,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 1024,
+  "per_level": 1.0,
+  "rebind": "none",
+  "rule": "ia",
+  "recall": 0.45475260416666663,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 1024,
+  "per_level": 1.0,
+  "rebind": "frequent",
+  "rule": "std",
+  "recall": 0.453125,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 1024,
+  "per_level": 1.0,
+  "rebind": "frequent",
+  "rule": "ia",
+  "recall": 0.45279947916666663,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 2048,
+  "per_level": 2.0,
+  "rebind": "none",
+  "rule": "std",
+  "recall": 0.26692708333333337,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 2048,
+  "per_level": 2.0,
+  "rebind": "none",
+  "rule": "ia",
+  "recall": 0.2698567708333333,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 2048,
+  "per_level": 2.0,
+  "rebind": "frequent",
+  "rule": "std",
+  "recall": 0.2633463541666667,
+  "false_ans": 0.0
+ },
+ {
+  "facts": 2048,
+  "per_level": 2.0,
+  "rebind": "frequent",
+  "rule": "ia",
+  "recall": 0.26611328125,
+  "false_ans": 0.0
+ }
+]

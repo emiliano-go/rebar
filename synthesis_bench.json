@@ -1,0 +1,3126 @@
+{
+ "source": "/home/eclipse/Documents/GitHub/loom/_paper/kjv.txt",
+ "size_bytes": 4141812,
+ "items": [
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Eber?",
+   "a": "Arphaxad",
+   "evidence": [
+    1066,
+    1081,
+    1448
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Nahshon?",
+   "a": "Ram",
+   "evidence": [
+    4675,
+    4721,
+    3459824
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Salma?",
+   "a": "Amminadab",
+   "evidence": [
+    4735,
+    4746,
+    8054
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of David?",
+   "a": "Obed",
+   "evidence": [
+    4947,
+    8696,
+    9446
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Bezaleel?",
+   "a": "Hur",
+   "evidence": [
+    5383,
+    465940,
+    1462261
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Zabad?",
+   "a": "Attai",
+   "evidence": [
+    6956,
+    6967,
+    29010
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ephlal?",
+   "a": "Nathan",
+   "evidence": [
+    6979,
+    6991
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Eleasah?",
+   "a": "Azariah",
+   "evidence": [
+    7096,
+    7109,
+    33365
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Jehozadak?",
+   "a": "Azariah",
+   "evidence": [
+    19933,
+    19948
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Joab?",
+   "a": "Azariah",
+   "evidence": [
+    5045,
+    8437,
+    12179
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Sisamai?",
+   "a": "Helez",
+   "evidence": [
+    7123,
+    7136
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Elishama?",
+   "a": "Shallum",
+   "evidence": [
+    7206,
+    9312,
+    9376
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ahumai?",
+   "a": "Shobal",
+   "evidence": [
+    10863
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Abishua?",
+   "a": "Eleazar",
+   "evidence": [
+    19348,
+    19361,
+    22938
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Bukki?",
+   "a": "Phinehas",
+   "evidence": [
+    19375,
+    19386,
+    22955
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Uzzi?",
+   "a": "Abishua",
+   "evidence": [
+    15343,
+    19180,
+    19398
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Zerahiah?",
+   "a": "Bukki",
+   "evidence": [
+    19419,
+    19433,
+    22984
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Meraioth?",
+   "a": "Uzzi",
+   "evidence": [
+    19448,
+    19458,
+    23002
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Zadok?",
+   "a": "Amariah",
+   "evidence": [
+    19525,
+    19536,
+    19802
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ahimaaz?",
+   "a": "Ahitub",
+   "evidence": [
+    19548,
+    19561,
+    23068
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Saul?",
+   "a": "Ner",
+   "evidence": [
+    16544,
+    33015,
+    33025
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Alemeth?",
+   "a": "Ahaz",
+   "evidence": [
+    23769,
+    33268,
+    38826
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Binea?",
+   "a": "Zimri",
+   "evidence": [
+    33339,
+    38897
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Methusael?",
+   "a": "Irad",
+   "evidence": [
+    1780985,
+    1781000
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Lamech?",
+   "a": "Mehujael",
+   "evidence": [
+    66,
+    1781016,
+    1781028
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Phares?",
+   "a": "Jacob",
+   "evidence": [
+    3049535,
+    3254290,
+    3254321
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Esrom?",
+   "a": "Judas",
+   "evidence": [
+    3049507,
+    3254334,
+    3254345
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Aram?",
+   "a": "Phares",
+   "evidence": [
+    974,
+    5645,
+    28292
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Aminadab?",
+   "a": "Esrom",
+   "evidence": [
+    3049449,
+    3254378,
+    3254392
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Naasson?",
+   "a": "Aram",
+   "evidence": [
+    3049419,
+    3254407,
+    3254420
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Abia?",
+   "a": "Solomon",
+   "evidence": [
+    5863,
+    9546,
+    20880
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Asa?",
+   "a": "Roboam",
+   "evidence": [
+    5055,
+    9560,
+    12405
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Josaphat?",
+   "a": "Abia",
+   "evidence": [
+    3254714,
+    3254728
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Joram?",
+   "a": "Asa",
+   "evidence": [
+    9594,
+    95527,
+    538361
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ozias?",
+   "a": "Josaphat",
+   "evidence": [
+    3254766,
+    3254777
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Joatham?",
+   "a": "Joram",
+   "evidence": [
+    3254789,
+    3254802
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Achaz?",
+   "a": "Ozias",
+   "evidence": [
+    3254816,
+    3254827
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ezekias?",
+   "a": "Joatham",
+   "evidence": [
+    3254839,
+    3254852
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Manasses?",
+   "a": "Achaz",
+   "evidence": [
+    3254866,
+    3254880,
+    3974291
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Amon?",
+   "a": "Ezekias",
+   "evidence": [
+    9741,
+    87181,
+    94112
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Josias?",
+   "a": "Manasses",
+   "evidence": [
+    3254916,
+    3254928
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Jechonias?",
+   "a": "Amon",
+   "evidence": [
+    3254941,
+    3255059
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Salathiel?",
+   "a": "Josias",
+   "evidence": [
+    9981,
+    3048681,
+    3255075
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Zorobabel?",
+   "a": "Jechonias",
+   "evidence": [
+    3048649,
+    3255106,
+    3255121
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Abiud?",
+   "a": "Salathiel",
+   "evidence": [
+    3255137,
+    3255148
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Eliakim?",
+   "a": "Zorobabel",
+   "evidence": [
+    600855,
+    722429,
+    723728
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Azor?",
+   "a": "Abiud",
+   "evidence": [
+    3255187,
+    3255197
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Sadoc?",
+   "a": "Eliakim",
+   "evidence": [
+    3255208,
+    3255219
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Achim?",
+   "a": "Azor",
+   "evidence": [
+    3255231,
+    3255242
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Eliud?",
+   "a": "Sadoc",
+   "evidence": [
+    3255254,
+    3255265
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Eleazar?",
+   "a": "Achim",
+   "evidence": [
+    19287,
+    19309,
+    22903
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Phinehas?",
+   "a": "Eliud",
+   "evidence": [
+    19323,
+    19333,
+    22920
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Matthan?",
+   "a": "Eliud",
+   "evidence": [
+    3255304,
+    3255317
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Jephthah?",
+   "a": "Machir",
+   "evidence": [
+    354842,
+    2836445,
+    2836546
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Ram?",
+   "a": "Pharez",
+   "evidence": [
+    4611,
+    4634,
+    5977
+   ]
+  },
+  {
+   "type": "multi-hop",
+   "q": "Who was the grandfather of Amminadab?",
+   "a": "Hezron",
+   "evidence": [
+    4644,
+    4659,
+    20489
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Whosoever smiteth the Jebusites first shall be chief and captain. So Joab the son of Zeruiah went first up, and was chief.'?",
+   "a": "David",
+   "evidence": [
+    41867
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This is the house of the LORD God, and this is the altar of the burnt offering for Israel.'?",
+   "a": "David",
+   "evidence": [
+    79897
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'The LORD God of Israel hath given rest unto his people, that they may dwell in Jerusalem for ever:'?",
+   "a": "David",
+   "evidence": [
+    85466
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Blessed be thou, LORD God of Israel our father, for ever and ever.'?",
+   "a": "David",
+   "evidence": [
+    107750
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'My lord, O king, hast thou said, Adonijah shall reign after me, and he shall sit upon my throne?'?",
+   "a": "Nathan",
+   "evidence": [
+    176114
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Call me Zadok the priest, and Nathan the prophet, and Benaiah the son of Jehoiada. And they came before the king.'?",
+   "a": "David",
+   "evidence": [
+    177308
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Well; I will speak for thee unto the king.'?",
+   "a": "Bathsheba",
+   "evidence": [
+    183409
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'As the LORD of hosts liveth, before whom I stand, I will surely shew myself unto him to day.'?",
+   "a": "Elijah",
+   "evidence": [
+    270976
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'As the LORD liveth, what the LORD saith unto me, that will I speak.'?",
+   "a": "Micaiah",
+   "evidence": [
+    294153
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, thou shalt see in that day, when thou shalt go into an inner chamber to hide thyself.'?",
+   "a": "Micaiah",
+   "evidence": [
+    295815
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Take Micaiah, and carry him back unto Amon the governor of the city, and to Joash the king\u00e2\u0080\u0099s son;'?",
+   "a": "Israel",
+   "evidence": [
+    295939
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If thou return at all in peace, the LORD hath not spoken by me. And he said, Hearken, O people, every one of you.'?",
+   "a": "Micaiah",
+   "evidence": [
+    296208
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Who is able to stand before this holy LORD God? and to whom shall he go up from us?'?",
+   "a": "Bethshemesh",
+   "evidence": [
+    335316
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Gather all Israel to Mizpeh, and I will pray for you unto the LORD.'?",
+   "a": "Samuel",
+   "evidence": [
+    336309
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'How shall this man save us? And they despised him, and brought him no presents. But he held his peace.'?",
+   "a": "Belial",
+   "evidence": [
+    350327
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'What aileth the people that they weep? And they told him the tidings of the men of Jabesh.'?",
+   "a": "Saul",
+   "evidence": [
+    351183
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'To morrow we will come out unto you, and ye shall do with us all that seemeth good unto you.'?",
+   "a": "Jabesh",
+   "evidence": [
+    352078
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'There shall not a man be put to death this day: for to day the LORD hath wrought salvation in Israel.'?",
+   "a": "Saul",
+   "evidence": [
+    352607
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Bring hither a burnt offering to me, and peace offerings. And he offered the burnt offering.'?",
+   "a": "Saul",
+   "evidence": [
+    358421
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Lest the Hebrews make them swords or spears:'?",
+   "a": "Philistines",
+   "evidence": [
+    360205
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, the Hebrews come forth out of the holes where they had hid themselves.'?",
+   "a": "Philistines",
+   "evidence": [
+    362531
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Draw ye near hither, all the chief of the people: and know and see wherein this sin hath been this day.'?",
+   "a": "Saul",
+   "evidence": [
+    367060
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Cast lots between me and Jonathan my son. And Jonathan was taken.'?",
+   "a": "Saul",
+   "evidence": [
+    367635
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'What meaneth then this bleating of the sheep in mine ears, and the lowing of the oxen which I hear?'?",
+   "a": "Samuel",
+   "evidence": [
+    371248
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'When thou wast little in thine own sight, wast thou not made the head of the tribes of Israel, and the LORD anointed thee king over Israel?'?",
+   "a": "Samuel",
+   "evidence": [
+    371688
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'How can I go? if Saul hear it, he will kill me. And the LORD said, Take an heifer with thee, and say, I am come to sacrifice to the LORD.'?",
+   "a": "Samuel",
+   "evidence": [
+    374682
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I defy the armies of Israel this day; give me a man, that we may fight together.'?",
+   "a": "Philistine",
+   "evidence": [
+    379333
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'What have I now done? Is there not a cause?'?",
+   "a": "David",
+   "evidence": [
+    382187
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'As thy soul liveth, O king, I cannot tell.'?",
+   "a": "Abner",
+   "evidence": [
+    386433
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let not mine hand be upon him, but let the hand of the Philistines be upon him.'?",
+   "a": "Saul",
+   "evidence": [
+    389093
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Seemeth it to you a light thing to be a king\u00e2\u0080\u0099s son in law, seeing that I am a poor man, and lightly esteemed?'?",
+   "a": "David",
+   "evidence": [
+    390031
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Far be it from thee: for if I knew certainly that evil were determined by my father to come upon thee, then would not I tell it thee?'?",
+   "a": "Jonathan",
+   "evidence": [
+    396352
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Hear now, thou son of Ahitub. And he answered, Here I am, my lord.'?",
+   "a": "Saul",
+   "evidence": [
+    405973
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'God hath delivered him into mine hand; for he is shut in, by entering into a town that hath gates and bars.'?",
+   "a": "Saul",
+   "evidence": [
+    408857
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Blessed be ye of the LORD; for ye have compassion on me.'?",
+   "a": "Saul",
+   "evidence": [
+    410889
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Is this thy voice, my son David? And Saul lifted up his voice, and wept.'?",
+   "a": "Saul",
+   "evidence": [
+    414774
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Against the south of Judah, and against the south of the Jerahmeelites, and against the south of the Kenites.'?",
+   "a": "David",
+   "evidence": [
+    428996
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'As the LORD liveth, even what my God saith, that will I speak.'?",
+   "a": "Micaiah",
+   "evidence": [
+    522728
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Thou shalt entice him, and thou shalt also prevail: go out, and do even so.'?",
+   "a": "Lord",
+   "evidence": [
+    524010
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, thou shalt see on that day when thou shalt go into an inner chamber to hide thyself.'?",
+   "a": "Micaiah",
+   "evidence": [
+    524393
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Take ye Micaiah, and carry him back to Amon the governor of the city, and to Joash the king\u00e2\u0080\u0099s son;'?",
+   "a": "Israel",
+   "evidence": [
+    524517
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If thou certainly return in peace, then hath not the LORD spoken by me. And he said, Hearken, all ye people.'?",
+   "a": "Micaiah",
+   "evidence": [
+    524789
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I pray thee, let a double portion of thy spirit be upon me.'?",
+   "a": "Elisha",
+   "evidence": [
+    642904
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Alas! that the LORD hath called these three kings together, to deliver them into the hand of Moab!'?",
+   "a": "Israel",
+   "evidence": [
+    646884
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'The word of the LORD is with him. So the king of Israel and Jehoshaphat and the king of Edom went down to him.'?",
+   "a": "Jehoshaphat",
+   "evidence": [
+    647243
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let her alone; for her soul is vexed within her: and the LORD hath hid it from me, and hath not told me.'?",
+   "a": "God",
+   "evidence": [
+    653794
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Where fell it? And he shewed him the place. And he cut down a stick, and cast it in thither; and the iron did swim.'?",
+   "a": "God",
+   "evidence": [
+    662143
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'My lord, O king, this is the woman, and this is her son, whom Elisha restored to life.'?",
+   "a": "Gehazi",
+   "evidence": [
+    671668
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Unto which of all us? And he said, To thee, O captain.'?",
+   "a": "Jehu",
+   "evidence": [
+    676295
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If it be your minds, then let none go forth nor escape out of the city to go to tell it in Jezreel.'?",
+   "a": "Jehu",
+   "evidence": [
+    677937
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Take an horseman, and send to meet them, and let him say, Is it peace?'?",
+   "a": "Joram",
+   "evidence": [
+    678299
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'What hast thou to do with peace? turn thee behind me. And the watchman told, saying, The messenger came to them, but he cometh not again.'?",
+   "a": "Jehu",
+   "evidence": [
+    678474
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Proclaim a solemn assembly for Baal. And they proclaimed it.'?",
+   "a": "Jehu",
+   "evidence": [
+    685164
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Take a lump of figs. And they took and laid it on the boil, and he recovered.'?",
+   "a": "Isaiah",
+   "evidence": [
+    732896
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'They are come from a far country, even from Babylon.'?",
+   "a": "Hezekiah",
+   "evidence": [
+    734186
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Whither shall I go up? And he said, Unto Hebron.'?",
+   "a": "David",
+   "evidence": [
+    771415
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'As God liveth, unless thou hadst spoken, surely then in the morning the people had gone up every one from following his brother.'?",
+   "a": "Joab",
+   "evidence": [
+    775231
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Is there yet any that is left of the house of Saul, that I may shew him kindness for Jonathan\u00e2\u0080\u0099s sake?'?",
+   "a": "David",
+   "evidence": [
+    798112
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Mephibosheth. And he answered, Behold thy servant!'?",
+   "a": "David",
+   "evidence": [
+    798959
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Have out all men from me. And they went out every man from him.'?",
+   "a": "Amnon",
+   "evidence": [
+    814131
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'O LORD, I pray thee, turn the counsel of Ahithophel into foolishness.'?",
+   "a": "David",
+   "evidence": [
+    829036
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If thou passest on with me, then thou shalt be a burden unto me:'?",
+   "a": "David",
+   "evidence": [
+    829313
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I humbly beseech thee that I may find grace in thy sight, my lord, O king.'?",
+   "a": "Ziba",
+   "evidence": [
+    830873
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Wherefore wilt thou run, my son, seeing that thou hast no tidings ready?'?",
+   "a": "Joab",
+   "evidence": [
+    842509
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Tidings, my lord the king: for the LORD hath avenged thee this day of all them that rose up against thee.'?",
+   "a": "Cushi",
+   "evidence": [
+    843925
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'and the man who was raised up on high, the anointed of the God of Jacob, and the sweet psalmist of Israel, said,'?",
+   "a": "Jesse",
+   "evidence": [
+    865186
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'the Rock of Israel spake to me, He that ruleth over men must be just, ruling in the fear of God.'?",
+   "a": "Israel",
+   "evidence": [
+    865389
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'To buy the threshingfloor of thee, to build an altar unto the LORD, that the plague may be stayed from the people.'?",
+   "a": "David",
+   "evidence": [
+    873316
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Silver and gold have I none; but such as I have give I thee: In the name of Jesus Christ of Nazareth rise up and walk.'?",
+   "a": "Peter",
+   "evidence": [
+    899972
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Ananias, why hath Satan filled thine heart to lie to the Holy Ghost, and to keep back part of the price of the land?'?",
+   "a": "Peter",
+   "evidence": [
+    907637
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, I see the heavens opened, and the Son of man standing on the right hand of God.'?",
+   "a": "And",
+   "evidence": [
+    921720
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If thou believest with all thine heart, thou mayest. And he answered and said, I believe that Jesus Christ is the Son of God.'?",
+   "a": "Philip",
+   "evidence": [
+    926532
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I am Jesus whom thou persecutest: it is hard for thee to kick against the pricks.'?",
+   "a": "Lord",
+   "evidence": [
+    927598
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Not so, Lord; for I have never eaten any thing that is common or unclean.'?",
+   "a": "Peter",
+   "evidence": [
+    934057
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Cornelius, thy prayer is heard, and thine alms are had in remembrance in the sight of God.'?",
+   "a": "And",
+   "evidence": [
+    936172
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Separate me Barnabas and Saul for the work whereunto I have called them.'?",
+   "a": "Ghost",
+   "evidence": [
+    945712
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I am a man which am a Jew of Tarsus, a city in Cilicia, a citizen of no mean city: and, I beseech thee, suffer me to speak unto the people.'?",
+   "a": "Paul",
+   "evidence": [
+    989627
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I would to God, that not only thou, but also all that hear me this day, were both almost, and altogether such as I am, except these bonds.'?",
+   "a": "Paul",
+   "evidence": [
+    1009989
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'The adversary and enemy is this wicked Haman. Then Haman was afraid before the king and the queen.'?",
+   "a": "Esther",
+   "evidence": [
+    1326186
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I will now turn aside, and see this great sight, why the bush is not burnt.'?",
+   "a": "Moses",
+   "evidence": [
+    1342679
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Who is the LORD, that I should obey his voice to let Israel go? I know not the LORD, neither will I let Israel go.'?",
+   "a": "Pharaoh",
+   "evidence": [
+    1350840
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, the people of the land now are many, and ye make them rest from their burdens.'?",
+   "a": "Pharaoh",
+   "evidence": [
+    1351319
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I will let you go, that ye may sacrifice to the LORD your God in the wilderness; only ye shall not go very far away: intreat for me.'?",
+   "a": "Pharaoh",
+   "evidence": [
+    1365505
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Thou must give us also sacrifices and burnt offerings, that we may sacrifice unto the LORD our God.'?",
+   "a": "Moses",
+   "evidence": [
+    1375196
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Thou hast spoken well, I will see thy face again no more.'?",
+   "a": "Moses",
+   "evidence": [
+    1375721
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Thus saith the LORD, About midnight will I go out into the midst of Egypt:'?",
+   "a": "Moses",
+   "evidence": [
+    1376349
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Lest peradventure the people repent when they see war, and they return to Egypt:'?",
+   "a": "God",
+   "evidence": [
+    1387845
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let us flee from the face of Israel; for the LORD fighteth for them against the Egyptians.'?",
+   "a": "Egyptians",
+   "evidence": [
+    1392450
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let no man leave of it till the morning.'?",
+   "a": "Moses",
+   "evidence": [
+    1400362
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Eat that to day; for to day is a sabbath unto the LORD: to day ye shall not find it in the field.'?",
+   "a": "Moses",
+   "evidence": [
+    1401219
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let not the anger of my lord wax hot: thou knowest the people, that they are set on mischief.'?",
+   "a": "Aaron",
+   "evidence": [
+    1468034
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let there be light: and there was light.'?",
+   "a": "God",
+   "evidence": [
+    1768359
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let there be a firmament in the midst of the waters, and let it divide the waters from the waters.'?",
+   "a": "God",
+   "evidence": [
+    1768616
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let the waters under the heaven be gathered together unto one place, and let the dry land appear: and it was so.'?",
+   "a": "God",
+   "evidence": [
+    1768964
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'It is not good that the man should be alone; I will make him an help meet for him.'?",
+   "a": "God",
+   "evidence": [
+    1774312
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This is now bone of my bones, and flesh of my flesh: she shall be called Woman, because she was taken out of Man.'?",
+   "a": "Adam",
+   "evidence": [
+    1775030
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Ye shall not eat of every tree of the garden?'?",
+   "a": "God",
+   "evidence": [
+    1775468
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This is the token of the covenant which I make between me and you and every living creature that is with you, for perpetual generations:'?",
+   "a": "God",
+   "evidence": [
+    1795073
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'LORD God, what wilt thou give me, seeing I go childless, and the steward of my house is this Eliezer of Damascus?'?",
+   "a": "Abram",
+   "evidence": [
+    1811496
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, to me thou hast given no seed: and, lo, one born in my house is mine heir.'?",
+   "a": "Abram",
+   "evidence": [
+    1811626
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'My LORD, if now I have found favour in thy sight, pass not away, I pray thee, from thy servant:'?",
+   "a": "And",
+   "evidence": [
+    1819732
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I pray you, brethren, do not so wickedly.'?",
+   "a": "And",
+   "evidence": [
+    1824815
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Because I thought, Surely the fear of God is not in this place; and they will slay me for my wife\u00e2\u0080\u0099s sake.'?",
+   "a": "Abraham",
+   "evidence": [
+    1830970
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, my land is before thee: dwell where it pleaseth thee.'?",
+   "a": "Abimelech",
+   "evidence": [
+    1831572
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'God hath made me to laugh, so that all that hear will laugh with me.'?",
+   "a": "Sarah",
+   "evidence": [
+    1832533
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I wot not who hath done this thing: neither didst thou tell me, neither yet heard I of it, but to day.'?",
+   "a": "Abimelech",
+   "evidence": [
+    1835133
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'My son, God will provide himself a lamb for a burnt offering: so they went both of them together.'?",
+   "a": "Abraham",
+   "evidence": [
+    1837169
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'By myself have I sworn, saith the LORD, for because thou hast done this thing, and hast not withheld thy son, thine only son:'?",
+   "a": "And",
+   "evidence": [
+    1838238
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Whose daughter art thou? tell me, I pray thee: is there room in thy father\u00e2\u0080\u0099s house for us to lodge in?'?",
+   "a": "And",
+   "evidence": [
+    1845262
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, I am at the point to die: and what profit shall this birthright do to me?'?",
+   "a": "Esau",
+   "evidence": [
+    1854684
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Swear to me this day; and he sware unto him: and he sold his birthright unto Jacob.'?",
+   "a": "Jacob",
+   "evidence": [
+    1854781
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'It is better that I give her to thee, than that I should give her to another man: abide with me.'?",
+   "a": "Laban",
+   "evidence": [
+    1871349
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'It must not be so done in our country, to give the younger before the firstborn.'?",
+   "a": "Laban",
+   "evidence": [
+    1872128
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'God hath judged me, and hath also heard my voice, and hath given me a son: therefore called she his name Dan.'?",
+   "a": "Rachel",
+   "evidence": [
+    1873874
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'With great wrestlings have I wrestled with my sister, and I have prevailed: and she called his name Naphtali.'?",
+   "a": "Rachel",
+   "evidence": [
+    1874074
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'A troop cometh: and she called his name Gad.'?",
+   "a": "Leah",
+   "evidence": [
+    1874339
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Happy am I, for the daughters will call me blessed: and she called his name Asher.'?",
+   "a": "Leah",
+   "evidence": [
+    1874449
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Therefore he shall lie with thee to night for thy son\u00e2\u0080\u0099s mandrakes.'?",
+   "a": "Rachel",
+   "evidence": [
+    1874872
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'God hath given me my hire, because I have given my maiden to my husband: and she called his name Issachar.'?",
+   "a": "Leah",
+   "evidence": [
+    1875240
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'God hath endued me with a good dowry; now will my husband dwell with me, because I have born him six sons: and she called his name Zebulun.'?",
+   "a": "Leah",
+   "evidence": [
+    1875418
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Thou shalt not give me any thing: if thou wilt do this thing for me, I will again feed and keep thy flock.'?",
+   "a": "Jacob",
+   "evidence": [
+    1876681
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Behold, I would it might be according to thy word.'?",
+   "a": "Laban",
+   "evidence": [
+    1877252
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This heap is a witness between me and thee this day. Therefore was the name of it called Galeed;'?",
+   "a": "Laban",
+   "evidence": [
+    1885039
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'If Esau come to the one company, and smite it, then the other company which is left shall escape.'?",
+   "a": "And",
+   "evidence": [
+    1886949
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I have enough, my brother; keep that thou hast unto thyself.'?",
+   "a": "Esau",
+   "evidence": [
+    1891227
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let me now leave with thee some of the folk that are with me. And he said, What needeth it? let me find grace in the sight of my lord.'?",
+   "a": "Esau",
+   "evidence": [
+    1892142
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Let her take it to her, lest we be shamed: behold, I sent this kid, and thou hast not found her.'?",
+   "a": "Judah",
+   "evidence": [
+    1912707
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Wherefore dealt ye so ill with me, as to tell the man whether ye had yet a brother?'?",
+   "a": "Israel",
+   "evidence": [
+    1933028
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'O sir, we came indeed down at the first time to buy food:'?",
+   "a": "And",
+   "evidence": [
+    1935155
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'It is enough; Joseph my son is yet alive: I will go and see him before I die.'?",
+   "a": "Israel",
+   "evidence": [
+    1945299
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Give your cattle; and I will give you for your cattle, if money fail.'?",
+   "a": "Joseph",
+   "evidence": [
+    1951770
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Go up, and bury thy father, according as he made thee swear.'?",
+   "a": "Pharaoh",
+   "evidence": [
+    1962604
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Yet I am become rich, I have found me out substance: in all my labours they shall find none iniquity in me that were sin.'?",
+   "a": "Ephraim",
+   "evidence": [
+    2039269
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I will not ask, neither will I tempt the LORD.'?",
+   "a": "Ahaz",
+   "evidence": [
+    2062631
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'They are come from a far country unto me, even from Babylon.'?",
+   "a": "Hezekiah",
+   "evidence": [
+    2154704
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'The LORD hath forsaken me, and my Lord hath forgotten me.'?",
+   "a": "Zion",
+   "evidence": [
+    2189592
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'There is: for, said he, thou shalt be delivered into the hand of the king of Babylon.'?",
+   "a": "Jeremiah",
+   "evidence": [
+    2402950
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'It may be that my sons have sinned, and cursed God in their hearts. Thus did Job continually.'?",
+   "a": "Job",
+   "evidence": [
+    2474358
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Hitherto shalt thou come, but no further: and here shall thy proud waves be stayed?'?",
+   "a": "And",
+   "evidence": [
+    2555853
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Make the men sit down. Now there was much grass in the place. So the men sat down, in number about five thousand.'?",
+   "a": "Jesus",
+   "evidence": [
+    2602206
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This is the Christ. But some said, Shall Christ come out of Galilee?'?",
+   "a": "Others",
+   "evidence": [
+    2613283
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'No man, Lord. And Jesus said unto her, Neither do I condemn thee: go, and sin no more.'?",
+   "a": "She",
+   "evidence": [
+    2615392
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'This is he: others said, He is like him: but he said, I am he.'?",
+   "a": "Some",
+   "evidence": [
+    2621598
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'How can a man that is a sinner do such miracles? And there was a division among them.'?",
+   "a": "Others",
+   "evidence": [
+    2622352
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'For judgment I am come into this world, that they which see not might see; and that they which see might be made blind.'?",
+   "a": "Jesus",
+   "evidence": [
+    2624765
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'These are not the words of him that hath a devil. Can a devil open the eyes of the blind?'?",
+   "a": "Others",
+   "evidence": [
+    2627258
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Where have ye laid him? They said unto him, Lord, come and see.'?",
+   "a": "And",
+   "evidence": [
+    2632512
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Now is the Son of man glorified, and God is glorified in him.'?",
+   "a": "Jesus",
+   "evidence": [
+    2644097
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'Hail, King of the Jews! and they smote him with their hands.'?",
+   "a": "And",
+   "evidence": [
+    2663847
+   ]
+  },
+  {
+   "type": "attribution",
+   "q": "Who said 'I cried by reason of mine affliction unto the LORD, and he heard me; out of the belly of hell cried I, and thou heardest my voice.'?",
+   "a": "And",
+   "evidence": [
+    2679332
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Abia mentioned?",
+   "a": "4",
+   "evidence": [
+    9546,
+    3031545,
+    3254674
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Abishua mentioned?",
+   "a": "5",
+   "evidence": [
+    19348,
+    19361,
+    22938
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Ahimaaz mentioned?",
+   "a": "15",
+   "evidence": [
+    19548,
+    19561,
+    23068
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Ahitub mentioned?",
+   "a": "15",
+   "evidence": [
+    19500,
+    19512,
+    19777
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Alemeth mentioned?",
+   "a": "3",
+   "evidence": [
+    23769,
+    33268,
+    38826
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Amariah mentioned?",
+   "a": "16",
+   "evidence": [
+    19473,
+    19486,
+    19750
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Aminadab mentioned?",
+   "a": "3",
+   "evidence": [
+    3049449,
+    3254378,
+    3254392
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Amminadab mentioned?",
+   "a": "13",
+   "evidence": [
+    4644,
+    4659,
+    20489
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Amon mentioned?",
+   "a": "19",
+   "evidence": [
+    9741,
+    295990,
+    524569
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Amram mentioned?",
+   "a": "15",
+   "evidence": [
+    2637,
+    19150,
+    19208
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Aram mentioned?",
+   "a": "10",
+   "evidence": [
+    974,
+    5645,
+    30427
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Arphaxad mentioned?",
+   "a": "10",
+   "evidence": [
+    951,
+    1026,
+    1430
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Attai mentioned?",
+   "a": "4",
+   "evidence": [
+    6908,
+    6919,
+    47426
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Bela mentioned?",
+   "a": "13",
+   "evidence": [
+    2872,
+    2942,
+    16268
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Bethuel mentioned?",
+   "a": "10",
+   "evidence": [
+    13880,
+    1839063,
+    1839076
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Bezaleel mentioned?",
+   "a": "9",
+   "evidence": [
+    5383,
+    465940,
+    1462261
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Boaz mentioned?",
+   "a": "24",
+   "evidence": [
+    4758,
+    4768,
+    208006
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Booz mentioned?",
+   "a": "3",
+   "evidence": [
+    3049363,
+    3254459,
+    3254479
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Bukki mentioned?",
+   "a": "5",
+   "evidence": [
+    19375,
+    19386,
+    22955
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Cush mentioned?",
+   "a": "7",
+   "evidence": [
+    345,
+    397,
+    505
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Eber mentioned?",
+   "a": "13",
+   "evidence": [
+    1066,
+    1081,
+    1448
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Eleasah mentioned?",
+   "a": "4",
+   "evidence": [
+    7096,
+    7109,
+    33365
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Eliakim mentioned?",
+   "a": "15",
+   "evidence": [
+    600855,
+    722429,
+    723728
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Eliashib mentioned?",
+   "a": "17",
+   "evidence": [
+    10658,
+    88095,
+    1747723
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Elishama mentioned?",
+   "a": "17",
+   "evidence": [
+    7206,
+    9312,
+    9376
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Esrom mentioned?",
+   "a": "3",
+   "evidence": [
+    3049507,
+    3254334,
+    3254345
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Haran mentioned?",
+   "a": "19",
+   "evidence": [
+    7610,
+    7642,
+    83865
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Heber mentioned?",
+   "a": "14",
+   "evidence": [
+    12610,
+    16960,
+    30154
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Helez mentioned?",
+   "a": "5",
+   "evidence": [
+    7073,
+    7084,
+    44961
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Hezron mentioned?",
+   "a": "18",
+   "evidence": [
+    4306,
+    4563,
+    5166
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Hilkiah mentioned?",
+   "a": "34",
+   "evidence": [
+    19852,
+    19865,
+    22366
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Hur mentioned?",
+   "a": "16",
+   "evidence": [
+    5345,
+    5354,
+    7986
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jaddua mentioned?",
+   "a": "3",
+   "evidence": [
+    3441287,
+    3449213,
+    3449783
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jahath mentioned?",
+   "a": "8",
+   "evidence": [
+    10838,
+    10850,
+    20376
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jair mentioned?",
+   "a": "10",
+   "evidence": [
+    5560,
+    5669,
+    74631
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Japhlet mentioned?",
+   "a": "3",
+   "evidence": [
+    30223,
+    30295,
+    30363
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jephthah mentioned?",
+   "a": "29",
+   "evidence": [
+    354842,
+    2836445,
+    2836546
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jeshua mentioned?",
+   "a": "29",
+   "evidence": [
+    577945,
+    1713750,
+    1714109
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Johanan mentioned?",
+   "a": "27",
+   "evidence": [
+    9814,
+    10696,
+    19602
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Joiada mentioned?",
+   "a": "4",
+   "evidence": [
+    3449159,
+    3449171,
+    3449758
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Joiakim mentioned?",
+   "a": "4",
+   "evidence": [
+    3449102,
+    3449111,
+    3449240
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Jokshan mentioned?",
+   "a": "4",
+   "evidence": [
+    1829,
+    1900,
+    1851306
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Joktan mentioned?",
+   "a": "6",
+   "evidence": [
+    1209,
+    1221,
+    1416
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Joram mentioned?",
+   "a": "29",
+   "evidence": [
+    9594,
+    95527,
+    538361
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Judas mentioned?",
+   "a": "33",
+   "evidence": [
+    892323,
+    892755,
+    893848
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Kish mentioned?",
+   "a": "21",
+   "evidence": [
+    32819,
+    32994,
+    33004
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Kohath mentioned?",
+   "a": "32",
+   "evidence": [
+    19106,
+    19142,
+    20084
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Lamech mentioned?",
+   "a": "12",
+   "evidence": [
+    66,
+    1781016,
+    1781028
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Lot mentioned?",
+   "a": "37",
+   "evidence": [
+    762529,
+    1122671,
+    1123948
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Machir mentioned?",
+   "a": "22",
+   "evidence": [
+    5441,
+    5780,
+    28307
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Manasses mentioned?",
+   "a": "3",
+   "evidence": [
+    3254866,
+    3254880,
+    3974291
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Meraioth mentioned?",
+   "a": "7",
+   "evidence": [
+    19448,
+    19458,
+    23002
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Meribbaal mentioned?",
+   "a": "4",
+   "evidence": [
+    33117,
+    33132,
+    38680
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Micah mentioned?",
+   "a": "31",
+   "evidence": [
+    15984,
+    33148,
+    33171
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Mikloth mentioned?",
+   "a": "4",
+   "evidence": [
+    32883,
+    38424,
+    38437
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Mizraim mentioned?",
+   "a": "4",
+   "evidence": [
+    355,
+    566,
+    1797539
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Moza mentioned?",
+   "a": "5",
+   "evidence": [
+    7621,
+    33318,
+    33328
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Naasson mentioned?",
+   "a": "3",
+   "evidence": [
+    3049419,
+    3254407,
+    3254420
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Nahshon mentioned?",
+   "a": "9",
+   "evidence": [
+    4675,
+    4721,
+    3459824
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Ner mentioned?",
+   "a": "16",
+   "evidence": [
+    32984,
+    38368,
+    38547
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Nimrod mentioned?",
+   "a": "4",
+   "evidence": [
+    516,
+    1797707,
+    1797827
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Obed mentioned?",
+   "a": "13",
+   "evidence": [
+    4779,
+    4789,
+    7004
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Ophrah mentioned?",
+   "a": "8",
+   "evidence": [
+    12153,
+    359940,
+    2755154
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Phares mentioned?",
+   "a": "3",
+   "evidence": [
+    3049535,
+    3254290,
+    3254321
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Pharez mentioned?",
+   "a": "12",
+   "evidence": [
+    4235,
+    4298,
+    10755
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Phinehas mentioned?",
+   "a": "25",
+   "evidence": [
+    19323,
+    19333,
+    22920
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Ram mentioned?",
+   "a": "7",
+   "evidence": [
+    4611,
+    4634,
+    5977
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Rebekah mentioned?",
+   "a": "30",
+   "evidence": [
+    1839090,
+    1844234,
+    1845901
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Rekem mentioned?",
+   "a": "5",
+   "evidence": [
+    7415,
+    7483,
+    2736121
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Salah mentioned?",
+   "a": "6",
+   "evidence": [
+    1799087,
+    1799098,
+    1801251
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Salathiel mentioned?",
+   "a": "4",
+   "evidence": [
+    9981,
+    3048681,
+    3255075
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Salma mentioned?",
+   "a": "4",
+   "evidence": [
+    4735,
+    4746,
+    8054
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Salmon mentioned?",
+   "a": "6",
+   "evidence": [
+    3049390,
+    3254434,
+    3254446
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Segub mentioned?",
+   "a": "3",
+   "evidence": [
+    5537,
+    5548,
+    265614
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Seraiah mentioned?",
+   "a": "20",
+   "evidence": [
+    12090,
+    12165,
+    14359
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shallum mentioned?",
+   "a": "27",
+   "evidence": [
+    7150,
+    7163,
+    9876
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shammai mentioned?",
+   "a": "6",
+   "evidence": [
+    6230,
+    6265,
+    6586
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Sheba mentioned?",
+   "a": "32",
+   "evidence": [
+    483,
+    1347,
+    1909
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shelah mentioned?",
+   "a": "11",
+   "evidence": [
+    1041,
+    1053,
+    1440
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shem mentioned?",
+   "a": "17",
+   "evidence": [
+    80,
+    923,
+    1424
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shema mentioned?",
+   "a": "6",
+   "evidence": [
+    7426,
+    7437,
+    16301
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shimeah mentioned?",
+   "a": "4",
+   "evidence": [
+    32897,
+    813081,
+    817495
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shobal mentioned?",
+   "a": "9",
+   "evidence": [
+    2342,
+    2490,
+    8018
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Shuah mentioned?",
+   "a": "5",
+   "evidence": [
+    1877,
+    11897,
+    1851354
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Sidon mentioned?",
+   "a": "14",
+   "evidence": [
+    944756,
+    1010826,
+    1798280
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Terah mentioned?",
+   "a": "11",
+   "evidence": [
+    1480,
+    1802119,
+    1802157
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Uri mentioned?",
+   "a": "8",
+   "evidence": [
+    5364,
+    5373,
+    194487
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Uzzi mentioned?",
+   "a": "11",
+   "evidence": [
+    19398,
+    19408,
+    22970
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Zabad mentioned?",
+   "a": "8",
+   "evidence": [
+    6956,
+    6967,
+    29010
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Zerahiah mentioned?",
+   "a": "5",
+   "evidence": [
+    19419,
+    19433,
+    22984
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Zidon mentioned?",
+   "a": "21",
+   "evidence": [
+    721,
+    266603,
+    870768
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Zimri mentioned?",
+   "a": "15",
+   "evidence": [
+    4348,
+    33295,
+    33306
+   ]
+  },
+  {
+   "type": "counting",
+   "q": "How many times is the name Zorobabel mentioned?",
+   "a": "3",
+   "evidence": [
+    3048649,
+    3255106,
+    3255121
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Lamech or Noah?",
+   "a": "Lamech",
+   "evidence": [
+    66,
+    74
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Shem or Cush?",
+   "a": "Shem",
+   "evidence": [
+    80,
+    345
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Mizraim or Canaan?",
+   "a": "Mizraim",
+   "evidence": [
+    355,
+    373
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Sheba or Nimrod?",
+   "a": "Sheba",
+   "evidence": [
+    483,
+    516
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ludim or Zidon?",
+   "a": "Ludim",
+   "evidence": [
+    580,
+    721
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Arphaxad or Aram?",
+   "a": "Arphaxad",
+   "evidence": [
+    951,
+    974
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Shelah or Eber?",
+   "a": "Shelah",
+   "evidence": [
+    1041,
+    1066
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Joktan or Almodad?",
+   "a": "Joktan",
+   "evidence": [
+    1209,
+    1234
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Terah or Abram?",
+   "a": "Terah",
+   "evidence": [
+    1480,
+    1487
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Abraham or Isaac?",
+   "a": "Abraham",
+   "evidence": [
+    1506,
+    1536
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Jokshan or Shuah?",
+   "a": "Jokshan",
+   "evidence": [
+    1829,
+    1877
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Shobal or Amram?",
+   "a": "Shobal",
+   "evidence": [
+    2342,
+    2637
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Bela or Joseph?",
+   "a": "Bela",
+   "evidence": [
+    2872,
+    3947
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Benjamin or Pharez?",
+   "a": "Benjamin",
+   "evidence": [
+    3959,
+    4235
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Hezron or Zimri?",
+   "a": "Hezron",
+   "evidence": [
+    4306,
+    4348
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Azariah or Ram?",
+   "a": "Azariah",
+   "evidence": [
+    4537,
+    4611
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Amminadab or Nahshon?",
+   "a": "Amminadab",
+   "evidence": [
+    4644,
+    4675
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Salma or Boaz?",
+   "a": "Salma",
+   "evidence": [
+    4735,
+    4758
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Obed or Jesse?",
+   "a": "Obed",
+   "evidence": [
+    4779,
+    4800
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, David or Joab?",
+   "a": "David",
+   "evidence": [
+    4947,
+    5045
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Hur or Uri?",
+   "a": "Hur",
+   "evidence": [
+    5345,
+    5364
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Bezaleel or Machir?",
+   "a": "Bezaleel",
+   "evidence": [
+    5383,
+    5441
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Gilead or Segub?",
+   "a": "Gilead",
+   "evidence": [
+    5462,
+    5537
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Jair or Shammai?",
+   "a": "Jair",
+   "evidence": [
+    5560,
+    6230
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Jonathan or Attai?",
+   "a": "Jonathan",
+   "evidence": [
+    6607,
+    6908
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Nathan or Zabad?",
+   "a": "Nathan",
+   "evidence": [
+    6931,
+    6956
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ephlal or Jehu?",
+   "a": "Ephlal",
+   "evidence": [
+    6979,
+    7025
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Helez or Eleasah?",
+   "a": "Helez",
+   "evidence": [
+    7073,
+    7096
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Sisamai or Shallum?",
+   "a": "Sisamai",
+   "evidence": [
+    7123,
+    7150
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Jekamiah or Elishama?",
+   "a": "Jekamiah",
+   "evidence": [
+    7177,
+    7206
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Rekem or Shema?",
+   "a": "Rekem",
+   "evidence": [
+    7415,
+    7426
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Raham or Haran?",
+   "a": "Raham",
+   "evidence": [
+    7449,
+    7610
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Moza or Gazez?",
+   "a": "Moza",
+   "evidence": [
+    7621,
+    7631
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Solomon or Abia?",
+   "a": "Solomon",
+   "evidence": [
+    9245,
+    9546
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Asa or Joram?",
+   "a": "Asa",
+   "evidence": [
+    9560,
+    9594
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ahaz or Amon?",
+   "a": "Ahaz",
+   "evidence": [
+    9691,
+    9741
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Johanan or Salathiel?",
+   "a": "Johanan",
+   "evidence": [
+    9814,
+    9981
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Eliashib or Jahath?",
+   "a": "Eliashib",
+   "evidence": [
+    10658,
+    10838
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ahumai or Coz?",
+   "a": "Ahumai",
+   "evidence": [
+    10863,
+    11409
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Anub or Mehir?",
+   "a": "Anub",
+   "evidence": [
+    11419,
+    11909
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Eshton or Bethrapha?",
+   "a": "Eshton",
+   "evidence": [
+    11940,
+    11965
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Seraiah or Meonothai?",
+   "a": "Seraiah",
+   "evidence": [
+    12090,
+    12137
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ophrah or Heber?",
+   "a": "Ophrah",
+   "evidence": [
+    12153,
+    12610
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Bethuel or Micah?",
+   "a": "Bethuel",
+   "evidence": [
+    13880,
+    15984
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Saul or Kohath?",
+   "a": "Saul",
+   "evidence": [
+    16544,
+    19106
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Eleazar or Phinehas?",
+   "a": "Eleazar",
+   "evidence": [
+    19287,
+    19323
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Abishua or Bukki?",
+   "a": "Abishua",
+   "evidence": [
+    19348,
+    19375
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Uzzi or Zerahiah?",
+   "a": "Uzzi",
+   "evidence": [
+    19398,
+    19419
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Meraioth or Amariah?",
+   "a": "Meraioth",
+   "evidence": [
+    19448,
+    19473
+   ]
+  },
+  {
+   "type": "first-use",
+   "q": "Which is mentioned first in the text, Ahitub or Zadok?",
+   "a": "Ahitub",
+   "evidence": [
+    19500,
+    19525
+   ]
+  }
+ ]
+}

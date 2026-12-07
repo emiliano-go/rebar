@@ -1,0 +1,804 @@
+{
+ "auto": [
+  {
+   "form": "who_did",
+   "q": "Who did Philistines slay?",
+   "a": "Jonathan",
+   "verse": "And the Philistines followed hard after Saul, and after his sons; and the Philistines slew Jonathan, and Abinadab, and Malchishua, the sons of Saul."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did David smote?",
+   "a": "Hadarezer",
+   "verse": "And David smote Hadarezer king of Zobah unto Hamath, as he went to stablish his dominion by the river Euphrates."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Hanun took?",
+   "a": "David",
+   "verse": "Wherefore Hanun took David\u2019s servants, and shaved them, and cut off their garments in the midst hard by their buttocks, and sent them away."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joab smote?",
+   "a": "Rabbah",
+   "verse": "And it came to pass, that after the year was expired, at the time that kings go out to battle, Joab led forth the power of the army, and wasted the country of the children of Ammon, and came and besieged Rabbah. But David tarried at Jerusalem. And Joab smote Rabbah, and destroyed it."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Hushathite slay?",
+   "a": "Sippai",
+   "verse": "And it came to pass after this, that there arose war at Gezer with the Philistines; at which time Sibbechai the Hushathite slew Sippai, that was of the children of the giant: and they were subdued."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jair slay?",
+   "a": "Lahmi",
+   "verse": "And there was war again with the Philistines; and Elhanan the son of Jair slew Lahmi the brother of Goliath the Gittite, whose spear staff was like a weaver\u2019s beam."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Solomon sent?",
+   "a": "Benaiah",
+   "verse": "And it was told king Solomon that Joab was fled unto the tabernacle of the LORD; and, behold, he is by the altar. Then Solomon sent Benaiah the son of Jehoiada, saying, Go, fall upon him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God gave?",
+   "a": "Solomon",
+   "verse": "And God gave Solomon wisdom and understanding exceeding much, and largeness of heart, even as the sand that is on the sea shore."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Hiram gave?",
+   "a": "Solomon",
+   "verse": "So Hiram gave Solomon cedar trees and fir trees according to all his desire."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Solomon gave?",
+   "a": "Hiram",
+   "verse": "And Solomon gave Hiram twenty thousand measures of wheat for food to his household, and twenty measures of pure oil: thus gave Solomon to Hiram year by year."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Rehoboam sent?",
+   "a": "Adoram",
+   "verse": "Then king Rehoboam sent Adoram, who was over the tribute; and all Israel stoned him with stones, that he died. Therefore king Rehoboam made speed to get him up to his chariot, to flee to Jerusalem."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ahab called?",
+   "a": "Obadiah",
+   "verse": "And Ahab called Obadiah, which was the governor of his house. (Now Obadiah feared the LORD greatly:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ahab told?",
+   "a": "Jezebel",
+   "verse": "And Ahab told Jezebel all that Elijah had done, and withal how he had slain all the prophets with the sword."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Elkanah know?",
+   "a": "Hannah",
+   "verse": "And they rose up in the morning early, and worshipped before the LORD, and returned, and came to their house to Ramah: and Elkanah knew Hannah his wife; and the LORD remembered her."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Eli blessed?",
+   "a": "Elkanah",
+   "verse": "And Eli blessed Elkanah and his wife, and said, The LORD give thee seed of this woman for the loan which is lent to the LORD. And they went unto their own home."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Eli called?",
+   "a": "Samuel",
+   "verse": "Then Eli called Samuel, and said, Samuel, my son. And he answered, Here am I."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Samuel answered?",
+   "a": "Saul",
+   "verse": "And Samuel answered Saul, and said, I am the seer: go up before me unto the high place; for ye shall eat with me to day, and to morrow I will let thee go, and will tell thee all that is in thine heart."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Samuel took?",
+   "a": "Saul",
+   "verse": "And Samuel took Saul and his servant, and brought them into the parlour, and made them sit in the chiefest place among them that were bidden, which were about thirty persons."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Samuel called?",
+   "a": "Saul",
+   "verse": "And they arose early: and it came to pass about the spring of the day, that Samuel called Saul to the top of the house, saying, Up, that I may send thee away. And Saul arose, and they went out both of them, he and Samuel, abroad."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jesse called?",
+   "a": "Abinadab",
+   "verse": "Then Jesse called Abinadab, and made him pass before Samuel. And he said, Neither hath the LORD chosen this."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Philistine cursed?",
+   "a": "David",
+   "verse": "And the Philistine said unto David, Am I a dog, that thou comest to me with staves? And the Philistine cursed David by his gods."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Judah loved?",
+   "a": "David",
+   "verse": "But all Israel and Judah loved David, because he went out and came in before them."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jonathan told?",
+   "a": "David",
+   "verse": "But Jonathan Saul\u2019s son delighted much in David: and Jonathan told David, saying, Saul my father seeketh to kill thee: now therefore, I pray thee, take heed to thyself until the morning, and abide in a secret place, and hide thyself:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jonathan called?",
+   "a": "David",
+   "verse": "And Jonathan called David, and Jonathan shewed him all those things. And Jonathan brought David to Saul, and he was in his presence, as in times past."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jonathan brought?",
+   "a": "David",
+   "verse": "And Jonathan called David, and Jonathan shewed him all those things. And Jonathan brought David to Saul, and he was in his presence, as in times past."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Michal answered?",
+   "a": "Saul",
+   "verse": "And Saul said unto Michal, Why hast thou deceived me so, and sent away mine enemy, that he is escaped? And Michal answered Saul, He said unto me, Let me go; why should I kill thee?"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jonathan answered?",
+   "a": "Saul",
+   "verse": "And Jonathan answered Saul, David earnestly asked leave of me to go to Bethlehem:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Nabal answered?",
+   "a": "David",
+   "verse": "And Nabal answered David\u2019s servants, and said, Who is David? and who is the son of Jesse? there be many servants now a days that break away every man from his master."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Saul know?",
+   "a": "David",
+   "verse": "And Saul knew David\u2019s voice, and said, Is this thy voice, my son David? And David said, It is my voice, my lord, O king."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Achish called?",
+   "a": "David",
+   "verse": "Then Achish called David, and said unto him, Surely, as the LORD liveth, thou hast been upright, and thy going out and thy coming in with me in the host is good in my sight: for I have not found evil in thee since the day of thy coming unto me unto this day: nevertheless the lords favour thee not."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God loved?",
+   "a": "Israel",
+   "verse": "Blessed be the LORD thy God, which delighted in thee to set thee on his throne, to be king for the LORD thy God: because thy God loved Israel, to establish them for ever, therefore made he thee king over them, to do judgment and justice."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Rehoboam loved?",
+   "a": "Maachah",
+   "verse": "And Rehoboam loved Maachah the daughter of Absalom above all his wives and his concubines: (for he took eighteen wives, and threescore concubines; and begat twenty and eight sons, and threescore daughters.)"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God smote?",
+   "a": "Jeroboam",
+   "verse": "Then the men of Judah gave a shout: and as the men of Judah shouted, it came to pass, that God smote Jeroboam and all Israel before Abijah and Judah."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Philistines brought?",
+   "a": "Jehoshaphat",
+   "verse": "Also some of the Philistines brought Jehoshaphat presents, and tribute silver; and the Arabians brought him flocks, seven thousand and seven hundred rams, and seven thousand and seven hundred he goats."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Syrians smote?",
+   "a": "Joram",
+   "verse": "He walked also after their counsel, and went with Jehoram the son of Ahab king of Israel to war against Hazael king of Syria at Ramothgilead: and the Syrians smote Joram."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel took?",
+   "a": "Amaziah",
+   "verse": "And Joash the king of Israel took Amaziah king of Judah, the son of Joash, the son of Jehoahaz, at Bethshemesh, and brought him to Jerusalem, and brake down the wall of Jerusalem from the gate of Ephraim to the corner gate, four hundred cubits."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Judah took?",
+   "a": "Uzziah",
+   "verse": "Then all the people of Judah took Uzziah, who was sixteen years old, and made him king in the room of his father Amaziah."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Necho took?",
+   "a": "Jehoahaz",
+   "verse": "And the king of Egypt made Eliakim his brother king over Judah and Jerusalem, and turned his name to Jehoiakim. And Necho took Jehoahaz his brother, and carried him to Egypt."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Syrians wounded?",
+   "a": "Joram",
+   "verse": "And he went with Joram the son of Ahab to the war against Hazael king of Syria in Ramothgilead; and the Syrians wounded Joram."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ahab served?",
+   "a": "Baal",
+   "verse": "And Jehu gathered all the people together, and said unto them, Ahab served Baal a little; but Jehu shall serve him much."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Menahem smote?",
+   "a": "Tiphsah",
+   "verse": "Then Menahem smote Tiphsah, and all that were therein, and the coasts thereof from Tirzah: because they opened not to him, therefore he smote it; and all the women therein that were with child he ripped up."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Menahem gave?",
+   "a": "Pul",
+   "verse": "And Pul the king of Assyria came against the land: and Menahem gave Pul a thousand talents of silver, that his hand might be with him to confirm the kingdom in his hand."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ahaz commanded?",
+   "a": "Urijah",
+   "verse": "And king Ahaz commanded Urijah the priest, saying, Upon the great altar burn the morning burnt offering, and the evening meat offering, and the king\u2019s burnt sacrifice, and his meat offering, with the burnt offering of all the people of the land, and their meat offering, and their drink offerings; and sprinkle upon it all the blood of the burnt offering, and all the blood of the sacrifice: and the brasen altar shall be for me to enquire by."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Assyria took?",
+   "a": "Samaria",
+   "verse": "In the ninth year of Hoshea the king of Assyria took Samaria, and carried Israel away into Assyria, and placed them in Halah and in Habor by the river of Gozan, and in the cities of the Medes."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Assyria sent?",
+   "a": "Tartan",
+   "verse": "And the king of Assyria sent Tartan and Rabsaris and Rabshakeh from Lachish to king Hezekiah with a great host against Jerusalem. And they went up and came to Jerusalem. And when they were come up, they came and stood by the conduit of the upper pool, which is in the highway of the fuller\u2019s field."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Judah followed?",
+   "a": "David",
+   "verse": "Ishbosheth Saul\u2019s son was forty years old when he began to reign over Israel, and reigned two years. But the house of Judah followed David."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did David sent?",
+   "a": "Abner",
+   "verse": "And Abner said unto David, I will arise and go, and will gather all Israel unto my lord the king, that they may make a league with thee, and that thou mayest reign over all that thine heart desireth. And David sent Abner away; and he went in peace."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did David answered?",
+   "a": "Rechab",
+   "verse": "And David answered Rechab and Baanah his brother, the sons of Rimmon the Beerothite, and said unto them, As the LORD liveth, who hath redeemed my soul out of all adversity,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did David took?",
+   "a": "Methegammah",
+   "verse": "And after this it came to pass that David smote the Philistines, and subdued them: and David took Methegammah out of the hand of the Philistines."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Toi sent?",
+   "a": "Joram",
+   "verse": "Then Toi sent Joram his son unto king David, to salute him, and to bless him, because he had fought against Hadadezer, and smitten him: for Hadadezer had wars with Toi. And Joram brought with him vessels of silver, and vessels of gold, and vessels of brass:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joab sent?",
+   "a": "Uriah",
+   "verse": "And David sent to Joab, saying, Send me Uriah the Hittite. And Joab sent Uriah to David."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Who smote?",
+   "a": "Abimelech",
+   "verse": "Who smote Abimelech the son of Jerubbesheth? did not a woman cast a piece of a millstone upon him from the wall, that he died in Thebez? why went ye nigh the wall? then say thou, Thy servant Uriah the Hittite is dead also."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Absalom hated?",
+   "a": "Amnon",
+   "verse": "And Absalom spake unto his brother Amnon neither good nor bad: for Absalom hated Amnon, because he had forced his sister Tamar."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Absalom answered?",
+   "a": "Joab",
+   "verse": "And Absalom answered Joab, Behold, I sent unto thee, saying, Come hither, that I may send thee to the king, to say, Wherefore am I come from Geshur? it had been good for me to have been there still: now therefore let me see the king\u2019s face; and if there be any iniquity in me, let him kill me."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joab took?",
+   "a": "Amasa",
+   "verse": "And Joab said to Amasa, Art thou in health, my brother? And Joab took Amasa by the beard with the right hand to kiss him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joseph called?",
+   "a": "Barsabas",
+   "verse": "And they appointed two, Joseph called Barsabas, who was surnamed Justus, and Matthias."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Caesarea called?",
+   "a": "Cornelius",
+   "verse": "There was a certain man in Caesarea called Cornelius, a centurion of the band called the Italian band,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God anointed?",
+   "a": "Jesus",
+   "verse": "How God anointed Jesus of Nazareth with the Holy Ghost and with power: who went about doing good, and healing all that were oppressed of the devil; for God was with him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Barnabas took?",
+   "a": "Mark",
+   "verse": "And the contention was so sharp between them, that they departed asunder one from the other: and so Barnabas took Mark, and sailed unto Cyprus;"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Greeks took?",
+   "a": "Sosthenes",
+   "verse": "Then all the Greeks took Sosthenes, the chief ruler of the synagogue, and beat him before the judgment seat. And Gallio cared for none of those things."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Lord gave?",
+   "a": "Jehoiakim",
+   "verse": "And the Lord gave Jehoiakim king of Judah into his hand, with part of the vessels of the house of God: which he carried into the land of Shinar to the house of his god; and he brought the vessels into the treasure house of his god."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ahasuerus commanded?",
+   "a": "Vashti",
+   "verse": "For this deed of the queen shall come abroad unto all women, so that they shall despise their husbands in their eyes, when it shall be reported, The king Ahasuerus commanded Vashti the queen to be brought in before him, but she came not."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Haman told?",
+   "a": "Zeresh",
+   "verse": "And Haman told Zeresh his wife and all his friends every thing that had befallen him. Then said his wise men and Zeresh his wife unto him, If Mordecai be of the seed of the Jews, before whom thou hast begun to fall, thou shalt not prevail against him, but shalt surely fall before him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Esther set?",
+   "a": "Mordecai",
+   "verse": "And the king took off his ring, which he had taken from Haman, and gave it unto Mordecai. And Esther set Mordecai over the house of Haman."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Moses told?",
+   "a": "Aaron",
+   "verse": "And Moses told Aaron all the words of the LORD who had sent him, and all the signs which he had commanded him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Moses brought?",
+   "a": "Israel",
+   "verse": "So Moses brought Israel from the Red sea, and they went out into the wilderness of Shur; and they went three days in the wilderness, and found no water."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Moses called?",
+   "a": "Bezaleel",
+   "verse": "And Moses called Bezaleel and Aholiab, and every wise hearted man, in whose heart the LORD had put wisdom, even every one whose heart stirred him up to come unto the work to do it:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Adam know?",
+   "a": "Eve",
+   "verse": "And Adam knew Eve his wife; and she conceived, and bare Cain, and said, I have gotten a man from the LORD."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God blessed?",
+   "a": "Noah",
+   "verse": "And God blessed Noah and his sons, and said unto them, Be fruitful, and multiply, and replenish the earth."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Terah took?",
+   "a": "Abram",
+   "verse": "And Terah took Abram his son, and Lot the son of Haran his son\u2019s son, and Sarai his daughter in law, his son Abram\u2019s wife; and they went forth with them from Ur of the Chaldees, to go into the land of Canaan; and they came unto Haran, and dwelt there."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Abram took?",
+   "a": "Sarai",
+   "verse": "And Abram took Sarai his wife, and Lot his brother\u2019s son, and all their substance that they had gathered, and the souls that they had gotten in Haran; and they went forth to go into the land of Canaan; and into the land of Canaan they came."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Pharaoh called?",
+   "a": "Abram",
+   "verse": "And Pharaoh called Abram, and said, What is this that thou hast done unto me? why didst thou not tell me that she was thy wife?"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Abraham took?",
+   "a": "Ishmael",
+   "verse": "And Abraham took Ishmael his son, and all that were born in his house, and all that were bought with his money, every male among the men of Abraham\u2019s house; and circumcised the flesh of their foreskin in the selfsame day, as God had said unto him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Abimelech called?",
+   "a": "Abraham",
+   "verse": "Then Abimelech called Abraham, and said unto him, What hast thou done unto us? and what have I offended thee, that thou hast brought on me and on my kingdom a great sin? thou hast done deeds unto me that ought not to be done."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God healed?",
+   "a": "Abimelech",
+   "verse": "So Abraham prayed unto God: and God healed Abimelech, and his wife, and his maidservants; and they bare children."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Heth answered?",
+   "a": "Abraham",
+   "verse": "And the children of Heth answered Abraham, saying unto him,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Hittite answered?",
+   "a": "Abraham",
+   "verse": "And Ephron dwelt among the children of Heth: and Ephron the Hittite answered Abraham in the audience of the children of Heth, even of all that went in at the gate of his city, saying,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Ephron answered?",
+   "a": "Abraham",
+   "verse": "And Ephron answered Abraham, saying unto him,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Abraham buried?",
+   "a": "Sarah",
+   "verse": "And after this, Abraham buried Sarah his wife in the cave of the field of Machpelah before Mamre: the same is Hebron in the land of Canaan."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Isaac loved?",
+   "a": "Esau",
+   "verse": "And Isaac loved Esau, because he did eat of his venison: but Rebekah loved Jacob."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Rebekah loved?",
+   "a": "Jacob",
+   "verse": "And Isaac loved Esau, because he did eat of his venison: but Rebekah loved Jacob."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jacob gave?",
+   "a": "Esau",
+   "verse": "Then Jacob gave Esau bread and pottage of lentiles; and he did eat and drink, and rose up, and went his way: thus Esau despised his birthright."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Esau hated?",
+   "a": "Jacob",
+   "verse": "And Esau hated Jacob because of the blessing wherewith his father blessed him: and Esau said in his heart, The days of mourning for my father are at hand; then will I slay my brother Jacob."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Isaac called?",
+   "a": "Jacob",
+   "verse": "And Isaac called Jacob, and blessed him, and charged him, and said unto him, Thou shalt not take a wife of the daughters of Canaan."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jacob told?",
+   "a": "Rachel",
+   "verse": "And Jacob told Rachel that he was her father\u2019s brother, and that he was Rebekah\u2019s son: and she ran and told her father."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jacob loved?",
+   "a": "Rachel",
+   "verse": "And Jacob loved Rachel; and said, I will serve thee seven years for Rachel thy younger daughter."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jacob answered?",
+   "a": "Shechem",
+   "verse": "And the sons of Jacob answered Shechem and Hamor his father deceitfully, and said, because he had defiled Dinah their sister:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel loved?",
+   "a": "Joseph",
+   "verse": "Now Israel loved Joseph more than all his children, because he was the son of his old age: and he made him a coat of many colours."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joseph answered?",
+   "a": "Pharaoh",
+   "verse": "And Joseph answered Pharaoh, saying, It is not in me: God shall give Pharaoh an answer of peace."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel carried?",
+   "a": "Jacob",
+   "verse": "And Jacob rose up from Beersheba: and the sons of Israel carried Jacob their father, and their little ones, and their wives, in the wagons which Pharaoh had sent to carry him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jacob blessed?",
+   "a": "Pharaoh",
+   "verse": "And Joseph brought in Jacob his father, and set him before Pharaoh: and Jacob blessed Pharaoh."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Isaac blessed?",
+   "a": "Jacob",
+   "verse": "By faith Isaac blessed Jacob and Esau concerning things to come."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Who gave?",
+   "a": "Jacob",
+   "verse": "Who gave Jacob for a spoil, and Israel to the robbers? did not the LORD, he against whom we have sinned? for they would not walk in his ways, neither were they obedient unto his law."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Pashur smote?",
+   "a": "Jeremiah",
+   "verse": "Then Pashur smote Jeremiah the prophet, and put him in the stocks that were in the high gate of Benjamin, which was by the house of the LORD."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jeremiah called?",
+   "a": "Baruch",
+   "verse": "Then Jeremiah called Baruch the son of Neriah: and Baruch wrote from the mouth of Jeremiah all the words of the LORD, which he had spoken unto him, upon a roll of a book."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jeremiah commanded?",
+   "a": "Baruch",
+   "verse": "And Jeremiah commanded Baruch, saying, I am shut up; I cannot go into the house of the LORD:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Irijah took?",
+   "a": "Jeremiah",
+   "verse": "Then said Jeremiah, It is false; I fall not away to the Chaldeans. But he hearkened not to him: so Irijah took Jeremiah, and brought him to the princes."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Pharaoh smote?",
+   "a": "Gaza",
+   "verse": "The word of the LORD that came to Jeremiah the prophet against the Philistines, before that Pharaoh smote Gaza."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jesus loved?",
+   "a": "Martha",
+   "verse": "Now Jesus loved Martha, and her sister, and Lazarus."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Jews took?",
+   "a": "Jesus",
+   "verse": "Then the band and the captain and officers of the Jews took Jesus, and bound him,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Peter followed?",
+   "a": "Jesus",
+   "verse": "And Simon Peter followed Jesus, and so did another disciple: that disciple was known unto the high priest, and went in with Jesus into the palace of the high priest."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Thomas called?",
+   "a": "Didymus",
+   "verse": "There were together Simon Peter, and Thomas called Didymus, and Nathanael of Cana in Galilee, and the sons of Zebedee, and two other of his disciples."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Moses commanded?",
+   "a": "Joshua",
+   "verse": "For the priests which bare the ark stood in the midst of Jordan, until everything was finished that the LORD commanded Joshua to speak unto the people, according to all that Moses commanded Joshua: and the people hasted and passed over."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Achan answered?",
+   "a": "Joshua",
+   "verse": "And Achan answered Joshua, and said, Indeed I have sinned against the LORD God of Israel, and thus and thus have I done:"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Joshua took?",
+   "a": "Makkedah",
+   "verse": "And that day Joshua took Makkedah, and smote it with the edge of the sword, and the king thereof he utterly destroyed, them, and all the souls that were therein; he let none remain: and he did to the king of Makkedah as he did unto the king of Jericho."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel blessed?",
+   "a": "God",
+   "verse": "And the thing pleased the children of Israel; and the children of Israel blessed God, and did not intend to go up against them in battle, to destroy the land wherein the children of Reuben and Gad dwelt."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel served?",
+   "a": "Chushanrishathaim",
+   "verse": "Therefore the anger of the LORD was hot against Israel, and he sold them into the hand of Chushanrishathaim king of Mesopotamia: and the children of Israel served Chushanrishathaim eight years."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Barak called?",
+   "a": "Zebulun",
+   "verse": "And Barak called Zebulun and Naphtali to Kedesh; and he went up with ten thousand men at his feet: and Deborah went up with him."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did God delivered?",
+   "a": "Midian",
+   "verse": "And his fellow answered and said, This is nothing else save the sword of Gideon the son of Joash, a man of Israel: for into his hand hath God delivered Midian, and all the host."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Israel delivered?",
+   "a": "Sihon",
+   "verse": "And the LORD God of Israel delivered Sihon and all his people into the hand of Israel, and they smote them: so Israel possessed all the land of the Amorites, the inhabitants of that country."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Gilead smote?",
+   "a": "Ephraim",
+   "verse": "Then Jephthah gathered together all the men of Gilead, and fought with Ephraim: and the men of Gilead smote Ephraim, because they said, Ye Gileadites are fugitives of Ephraim among the Ephraimites, and among the Manassites."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Simon called?",
+   "a": "Zelotes",
+   "verse": "Matthew and Thomas, James the son of Alphaeus, and Simon called Zelotes,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Mary called?",
+   "a": "Magdalene",
+   "verse": "And certain women, which had been healed of evil spirits and infirmities, Mary called Magdalene, out of whom went seven devils,"
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Herod feared?",
+   "a": "John",
+   "verse": "For Herod feared John, knowing that he was a just man and an holy, and observed him; and when he heard him, he did many things, and heard him gladly."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Balak took?",
+   "a": "Balaam",
+   "verse": "And it came to pass on the morrow, that Balak took Balaam, and brought him up into the high places of Baal, that thence he might see the utmost part of the people."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Balak brought?",
+   "a": "Balaam",
+   "verse": "And Balak brought Balaam unto the top of Peor, that looketh toward Jeshimon."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Moses gave?",
+   "a": "Gilead",
+   "verse": "And Moses gave Gilead unto Machir the son of Manasseh; and he dwelt therein."
+  },
+  {
+   "form": "who_did",
+   "q": "Who did Boaz took?",
+   "a": "Ruth",
+   "verse": "So Boaz took Ruth, and she was his wife: and when he went in unto her, the LORD gave her conception, and she bare a son."
+  }
+ ],
+ "hand": [
+  {
+   "form": "who_did",
+   "q": "Who did Adam know?",
+   "a": "Eve",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who slew Goliath?",
+   "a": "David",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who betrayed Jesus?",
+   "a": "Judas",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who was the mother of Isaac?",
+   "a": "Sarah",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who built the ark?",
+   "a": "Noah",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who wrestled with an angel?",
+   "a": "Jacob",
+   "verse": ""
+  },
+  {
+   "form": "who_did",
+   "q": "Who baptised Jesus?",
+   "a": "John",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Abraham?",
+   "a": "father",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Moses?",
+   "a": "prophet",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is David?",
+   "a": "king",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Noah?",
+   "a": "righteous",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Jonah?",
+   "a": "prophet",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Paul?",
+   "a": "apostle",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Peter?",
+   "a": "apostle",
+   "verse": ""
+  },
+  {
+   "form": "who_is",
+   "q": "Who is Sarah?",
+   "a": "wife",
+   "verse": ""
+  }
+ ]
+}

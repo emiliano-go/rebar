@@ -1,0 +1,23 @@
+[
+ {
+  "position": "start",
+  "offset_mb": 0.0,
+  "correct": 27,
+  "wrong": 0,
+  "abstain": 73
+ },
+ {
+  "position": "middle",
+  "offset_mb": 14.70631,
+  "correct": 27,
+  "wrong": 1,
+  "abstain": 72
+ },
+ {
+  "position": "end",
+  "offset_mb": 29.41262,
+  "correct": 27,
+  "wrong": 0,
+  "abstain": 73
+ }
+]

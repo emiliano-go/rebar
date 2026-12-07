@@ -1,0 +1,173 @@
+"""Totem MCP client for LOOM.
+
+Speaks JSON-RPC 2.0 over stdio to the `totem-mcp` server (the dsh-totem
+memory store). One lazy long-lived connection per process; every call is
+synchronous. All failures raise TotemError - callers decide whether that
+is fatal. LOOM uses this as a mirror for its facts organ, so a Totem
+failure must never break the deterministic path.
+"""
+import json
+import os
+import subprocess
+
+DEFAULT_COMMAND = "totem-mcp"
+# The harness's LIVE store lives at the git root /home/eclipse/Documents/GitHub
+# (.totem/totem.db there). /home/eclipse/.totem is a STALE legacy store whose
+# FTS index rejects writes; never default to it.
+DEFAULT_PROJECT = os.environ.get("LOOM_TOTEM_PROJECT", "/home/eclipse/Documents/GitHub")
+
+
+class TotemError(Exception):
+    pass
+
+
+class TotemClient:
+    def __init__(self, command=None, project=None, timeout=30):
+        self.command = command or os.environ.get("LOOM_TOTEM_CMD", DEFAULT_COMMAND)
+        self.project = project or DEFAULT_PROJECT
+        self.timeout = timeout
+        self.proc = None
+        self._id = 0
+
+    # -- transport ----------------------------------------------------
+
+    def connect(self):
+        if self.proc is not None and self.proc.poll() is None:
+            return
+        self.proc = subprocess.Popen(
+            [self.command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL, text=True, bufsize=1)
+        self._id = 0
+        res = self._rpc("initialize", {
+            "protocolVersion": "2024-11-05",
+            "capabilities": {},
+            "clientInfo": {"name": "loom", "version": "1.0"}})
+        if "result" not in res:
+            raise TotemError("initialize failed: %s" % json.dumps(res)[:200])
+        self._notify("notifications/initialized")
+
+    def close(self):
+        if self.proc is not None:
+            try:
+                self.proc.stdin.close()
+            except Exception:
+                pass
+            self.proc.terminate()
+            self.proc = None
+
+    def _send(self, obj):
+        self.proc.stdin.write(json.dumps(obj) + "\n")
+        self.proc.stdin.flush()
+
+    def _read(self):
+        line = self.proc.stdout.readline()
+        if not line:
+            raise TotemError("totem server closed the pipe")
+        return json.loads(line)
+
+    def _rpc(self, method, params):
+        self._id += 1
+        self._send({"jsonrpc": "2.0", "id": self._id,
+                    "method": method, "params": params})
+        while True:
+            res = self._read()
+            if res.get("id") == self._id:
+                return res
+            # ignore server-initiated messages
+
+    def _notify(self, method):
+        self._send({"jsonrpc": "2.0", "method": method})
+
+    # -- tool calls ---------------------------------------------------
+
+    def _call(self, tool, args):
+        self.connect()
+        res = self._rpc("tools/call", {"name": tool, "arguments": args})
+        if res.get("error"):
+            raise TotemError(res["error"].get("message", "tool error"))
+        out = res.get("result", {})
+        if out.get("isError"):
+            raise TotemError("tool %s failed" % tool)
+        text = ""
+        for c in out.get("content", []):
+            if c.get("type") == "text":
+                text = c.get("text", "")
+                break
+        try:
+            parsed = json.loads(text)
+        except (ValueError, TypeError):
+            return text
+        if isinstance(parsed, dict) and "error" in parsed:
+            # embedded errors come shaped either way: {"error":
+            # {"message": ...}} or a bare string - handle both
+            e = parsed["error"]
+            msg = e.get("message", e) if isinstance(e, dict) else e
+            raise TotemError(str(msg)[:300])
+        return parsed
+
+    # -- memory API used by LOOM --------------------------------------
+
+    def memory_create(self, mtype, title, statement, tags, metadata=None,
+                      asserted_by="user", project=None):
+        """Create a memory item; returns the raw tool result (dict/str)."""
+        args = {"type": mtype, "title": title, "statement": statement,
+                "tags": tags, "asserted_by": asserted_by,
+                "project": project or self.project}
+        if metadata:
+            args["metadata"] = metadata
+        return self._call("memory_create_tool", args)
+
+    def memory_search(self, query, tags=None, limit=10, types=None,
+                      project=None, require_all_tags=False):
+        args = {"query": query, "limit": limit,
+                "project": project or self.project}
+        if tags:
+            args["tags"] = tags
+        if types:
+            args["types"] = types
+        res = self._call("memory_search_tool", args)
+        items = self._items(res)
+        if require_all_tags and tags:
+            need = set(tags)
+            items = [it for it in items
+                     if need.issubset(set(it.get("tags", [])))]
+        return items
+
+    @staticmethod
+    def _items(res):
+        """Search results come as a list or as {'results': [...]}."""
+        if isinstance(res, list):
+            return res
+        if isinstance(res, dict):
+            for key in ("results", "items", "memories"):
+                if isinstance(res.get(key), list):
+                    return res[key]
+            if "id" in res:
+                return [res]
+        return []
+
+    def memory_update(self, mid, statement=None, reason="loom update",
+                       metadata=None, project=None):
+        args = {"id": mid, "reason": reason,
+                "project": project or self.project}
+        if statement is not None:
+            args["statement"] = statement
+        if metadata is not None:
+            args["metadata"] = metadata
+        return self._call("memory_update_tool", args)
+
+    def memory_delete(self, mid, reason, project=None):
+        return self._call("memory_delete_tool",
+                          {"id": mid, "reason": reason,
+                           "project": project or self.project})
+
+
+# process-wide shared client (LOOM_TOTEM gate lives in tool_ctl)
+_SHARED = None
+
+
+def shared_client():
+    global _SHARED
+    if _SHARED is None:
+        _SHARED = TotemClient()
+    return _SHARED

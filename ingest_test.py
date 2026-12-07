@@ -1,0 +1,113 @@
+"""Ingest tests. Three evidence classes, per the anti-circularity rule:
+  1. passthrough exactness - md/csv/json/txt come out byte-identical (no decoder ran).
+  2. container decoders vs THIRD-PARTY files - system PDFs authored by strangers
+     (Ghostscript manual, IJS spec), not files authored here: the decoder is tested
+     against documents its author never made.
+  3. end-to-end - a mixed archive (md + docx + csv + third-party pdf) through
+     consumer_extract.answer with planted questions; every gate must pass, twice
+     (determinism).
+Exit 0 iff all gates green.
+"""
+import os
+import sys
+import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from ingest import read_file, ingest_files
+import consumer_extract as CE
+
+TMP = "/tmp/loom_ingest"
+os.makedirs(TMP, exist_ok=True)
+GATES = []
+
+
+def gate(name, cond, detail=""):
+    GATES.append((name, bool(cond)))
+    print("%-24s %s %s" % (name, "PASS" if cond else "FAIL", detail), flush=True)
+
+
+# --- synthetic files (the archive contents; decoders are tested against real files) ---
+MD = b"""# Personal notes
+
+## Dentist
+My dentist appointment is on 09/12/26 at 10:00. Do not forget the insurance card.
+
+## Kitchen
+The carpenter quote for the shelves arrived; thinking it over.
+"""
+CSV = b"""item,value,note
+preferred_delivery_date,15/12/26,desk order
+plumber_visit,20/12/26,fix kitchen tap
+"""
+JSON = b'{"warranty_months": 24, "owner": "Emiliano"}'
+md_p, csv_p, json_p = TMP + "/test.md", TMP + "/test.csv", TMP + "/data.json"
+for p, b in [(md_p, MD), (csv_p, CSV), (json_p, JSON)]:
+    open(p, "wb").write(b)
+
+# docx: minimal-but-real container, with xml attributes, entities, tabs
+DOC_XML = (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+    "<w:body>"
+    "<w:p><w:r><w:t>Email about the kitchen mixer warranty.</w:t></w:r></w:p>"
+    '<w:p><w:r><w:t xml:space="preserve">The two-year warranty started on 03/09/26. '
+    "Keep the receipt &amp; the box.</w:t></w:r></w:p>"
+    "<w:p><w:r><w:tab/><w:t>Renewal reminder set for the mixer.</w:t></w:r></w:p>"
+    "</w:body></w:document>"
+)
+docx_p = TMP + "/notes.docx"
+with zipfile.ZipFile(docx_p, "w") as z:
+    z.writestr("[Content_Types].xml",
+               '<?xml version="1.0"?><Types xmlns="http://schemas.openxmlformats.org/'
+               'package/2006/content-types"><Default Extension="xml" ContentType="application/'
+               'xml"/></Types>')
+    z.writestr("_rels/.rels", '<?xml version="1.0"?><Relationships/>')
+    z.writestr("word/document.xml", DOC_XML)
+
+# --- 1. passthrough exactness ---
+for p, raw in [(md_p, MD), (csv_p, CSV), (json_p, JSON)]:
+    blob, kind = read_file(p)
+    gate("passthrough %s" % os.path.basename(p),
+         blob == raw and kind == "text",
+         "kind=%s" % kind)
+
+# --- 2. decoders vs third-party files ---
+blob, kind = read_file(docx_p)
+gate("docx decode", kind == "docx"
+     and b"two-year warranty" in blob and b"03/09/26" in blob
+     and b"receipt & the box" in blob and b"\t" in blob,
+     "%d bytes, entity+tab roundtrip" % len(blob))
+
+GS = "/usr/share/doc/ghostscript/Ghostscript.pdf"
+IJS = "/usr/share/doc/ijs/ijs_spec.pdf"
+blob, kind = read_file(GS)
+gate("pdf Ghostscript.pdf", kind == "pdf" and len(blob) > 100_000
+     and b"Ghostscript" in blob, "%d bytes extracted" % len(blob))
+blob, kind = read_file(IJS)
+gate("pdf ijs_spec.pdf", kind == "pdf" and len(blob) > 10_000
+     and (b"IJS" in blob or b"ijs" in blob), "%d bytes extracted" % len(blob))
+
+# --- 3. end-to-end: mixed archive through the controller, twice ---
+QS = [
+    ("When is my dentist appointment?", lambda k, v: k == "answer" and "09/12/26" in str(v)),
+    ("Find the document where I discussed the warranty.",
+     lambda k, v: k == "answer" and v == "notes.docx"),
+    ("Did I ever mention a preferred delivery date?",
+     lambda k, v: k in ("answer", "conflict") and "15/12/26" in str(v)),
+    ("Find the document about the ijs protocol.",
+     lambda k, v: k == "answer" and v == "ijs_spec.pdf"),
+]
+doc, L, ctx = ingest_files([md_p, docx_p, csv_p, IJS])
+run1 = []
+for q, check in QS:
+    k, v, sp = CE.answer(q, L, ctx)
+    run1.append((k, v))
+    gate("e2e %r" % q[:38], check(k, v), "kind=%s val=%r" % (k, str(v)[:60]))
+
+doc2, L2, ctx2 = ingest_files([md_p, docx_p, csv_p, IJS])
+run2 = [CE.answer(q, L2, ctx2)[:2] for q, _ in QS]
+gate("e2e determinism", run1 == run2 and doc == doc2)
+
+print("INGEST-TEST %s (%d/%d)" % ("PASS" if all(c for _, c in GATES) else "FAIL",
+                                  sum(c for _, c in GATES), len(GATES)))
+sys.exit(0 if all(c for _, c in GATES) else 1)

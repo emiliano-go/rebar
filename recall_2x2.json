@@ -1,0 +1,6 @@
+{
+ "no-repeat | all tokens": 0.375,
+ "no-repeat | answer-only": 0.875,
+ "repeat | all tokens": 0.734375,
+ "repeat | answer-only": 0.28125
+}
