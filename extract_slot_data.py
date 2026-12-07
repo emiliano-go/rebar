@@ -44,8 +44,17 @@ def kind_of(v):
 def snips_rows():
     rows, skipped = [], 0
     for intent in INTENTS:
-        p = os.path.join(SNIPS, intent, "train_%s.json" % intent)
-        data = json.load(open(p))[intent]
+        # the _full train corpora (~2k utterances per intent, the
+        # 13k benchmark) - the plain train_*.json is a 300-row subset.
+        # One intent's full file is Latin-1 encoded (known corpus quirk):
+        # read bytes and try utf-8 then latin-1. The validate splits stay
+        # untouched as the honest gate.
+        p = os.path.join(SNIPS, intent, "train_%s_full.json" % intent)
+        raw = open(p, "rb").read()
+        try:
+            data = json.loads(raw.decode("utf-8"))[intent]
+        except UnicodeDecodeError:
+            data = json.loads(raw.decode("latin-1"))[intent]
         for item in data:
             text, spans = "", []
             for seg in item["data"]:
