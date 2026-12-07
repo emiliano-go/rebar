@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xctx import build, forward, answer_loss, PAD  # noqa: E402
 
 SEQ = 2048

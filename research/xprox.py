@@ -38,7 +38,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xtrace import (DEV, NNODE, PAD, VOCAB, answer_loss, build,  # noqa: E402
                     forward, gen_one)
 
@@ -245,7 +245,7 @@ def main():
         with open(a.log, "a") as f:
             f.write(json.dumps(rec) + "\n")
     if a.out:
-        torch.save({"model": model.state_dict(), "head": head.state_dict(), "arch": "Loom6",
+        torch.save({"model": model.state_dict(), "head": head.state_dict(), "arch": "Rebar6",
                     "d": 256, "layers": 8, "heads": 8, "acc": acc, **cfg}, a.out)
         print("WROTE", a.out, flush=True)
 

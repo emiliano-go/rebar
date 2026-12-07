@@ -18,8 +18,8 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 from v6 import PersistentIndex        # noqa: E402
 
@@ -74,7 +74,7 @@ check(p3.tolist() == [-1, -1, -1],
       "a store without positions must leave them unset, got %s" % (p3.tolist(),))
 
 # --------------------------------------------------------- 5. wiring in fwd
-src = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+src = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check("def retrieve_pos(self, keys)" in src,
       "the index must expose retrieve_pos")
 check("positions=(t_off + t0 + sel).repeat(B)" in src,

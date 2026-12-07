@@ -1,4 +1,4 @@
-"""How many bits do Loom's weights need before the cross-entropy moves?
+"""How many bits do Rebar's weights need before the cross-entropy moves?
 
 "Fits in 4 GB" is only interesting if the model is still the model after the
 bytes come off. Published 4-bit numbers are for fp16-trained dense
@@ -29,10 +29,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 
 dev = "cuda" if torch.cuda.is_available() else "cpu"
 
@@ -86,7 +86,7 @@ def evaluate(model, docs):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--docs", type=int, default=8)
     ap.add_argument("--seq", type=int, default=1024)
     ap.add_argument("--groups", default="32,128")

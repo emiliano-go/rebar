@@ -1,6 +1,6 @@
 """The v6 training run: persistent index + predictive-coding loss + sleep.
 
-Trains the grafted model (loom5_graft.pt) with:
+Trains the grafted model (rebar5_graft.pt) with:
 1. The persistent cross-stream index — snapshots survive stream boundaries;
    retrieval events at log-uniform[64,8192] distances, >=35% beyond 2048.
 2. The predictive-coding loss — the bank read is graded on predicting
@@ -19,9 +19,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex, sample_far_distances  # noqa: E402
+from v6 import Rebar6, PersistentIndex, sample_far_distances  # noqa: E402
 from sleep import FullSleepCycle  # noqa: E402
 from runv4 import plant_random_repeats, make_variant  # noqa: E402
 
@@ -30,7 +30,7 @@ dev = "cuda"
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom5_graft.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar5_graft.pt")
     ap.add_argument("--steps", type=int, default=1200)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=6e-5)
@@ -38,7 +38,7 @@ def main():
     ap.add_argument("--sleep_every", type=int, default=100)
     ap.add_argument("--sleep_replay", type=int, default=32)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--out", default="/data/ornith-byte/loom8_v6.pt",
+    ap.add_argument("--out", default="/data/ornith-byte/rebar8_v6.pt",
                     help="checkpoint path; smoke runs MUST pass --out to a "
                          "scratch name so they never clobber the real artifact")
     a = ap.parse_args()
@@ -50,8 +50,8 @@ def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
-    model = Loom6(d=128, layers=8, **ck["arm_kw"]).to(dev)
-    # load the graft weights; Loom6 adds pc_head on top (not in the graft)
+    model = Rebar6(d=128, layers=8, **ck["arm_kw"]).to(dev)
+    # load the graft weights; Rebar6 adds pc_head on top (not in the graft)
     graft_sd = ck["model"]
     model_sd = model.state_dict()
     loaded = {k: v for k, v in graft_sd.items() if k in model_sd}

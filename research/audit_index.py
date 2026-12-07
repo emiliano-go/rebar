@@ -15,8 +15,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 DEV = "cpu"
 torch.manual_seed(0)
@@ -28,7 +28,7 @@ def main():
     rng = np.random.default_rng(0)
     n = 100_000
     ids = torch.as_tensor(rng.integers(0, 260, (n, 8)), dtype=torch.long)
-    m = Loom6(d=32, layers=1, levels=0, use_index=False)
+    m = Rebar6(d=32, layers=1, levels=0, use_index=False)
     keys = m.pack_keys(ids)[:, 7]
     snaps = torch.randn(n, 32)
     idx.store(keys, snaps)
@@ -84,10 +84,10 @@ def main():
 
     # --- 4. pack_keys overflow ---
     big = torch.full((1, 8), 255, dtype=torch.long)
-    kb = Loom6(d=32, layers=1, use_index=False).pack_keys(big)[0, 7]
+    kb = Rebar6(d=32, layers=1, use_index=False).pack_keys(big)[0, 7]
     rand_ids = torch.as_tensor(rng.integers(0, 260, (100000, 8)),
                               dtype=torch.long)
-    kr = Loom6(d=32, layers=1, use_index=False).pack_keys(rand_ids)[:, 7]
+    kr = Rebar6(d=32, layers=1, use_index=False).pack_keys(rand_ids)[:, 7]
     neg = int((kr < 0).sum())
     uniq = len(set(kr.tolist()))
     print(f"S4 pack_keys: all-255 key={kb.item()} (int64 max "

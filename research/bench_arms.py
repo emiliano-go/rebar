@@ -3,7 +3,7 @@
 The run is clock-bound, so every organ has to justify its share of the step
 in bytes/second, not in principle. This builds the same model at d=256 and
 switches one organ off at a time, timing a real optimize step for each.
-Flags come straight from Loom2.__init__ (levels, branch, gdn2, use_index,
+Flags come straight from Rebar2.__init__ (levels, branch, gdn2, use_index,
 exact_every, moe, zp), so nothing here is a different model class.
 
     python bench_arms.py --d 256 --layers 8 --tile 1024
@@ -22,9 +22,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
 
 FULL = dict(ARMS["full"])
@@ -50,7 +50,7 @@ def measure(a, tr, rng, kw, steps=2):
     heads = max(1, a.d // 32)
     arm = dict(FULL)
     arm.update(kw)
-    model = Loom6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **arm).to("cuda")
+    model = Rebar6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **arm).to("cuda")
     nparam = sum(p.numel() for p in model.parameters())
     pidx = PersistentIndex(table_bits=18, d=a.d, device="cuda")
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)

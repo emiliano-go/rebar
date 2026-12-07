@@ -17,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-ROOT = "/tmp/loom_suites/facts_test"  # isolated: suites never touch production workspaces
+ROOT = "/tmp/rebar_suites/facts_test"  # isolated: suites never touch production workspaces
 shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)

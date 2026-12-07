@@ -6,7 +6,7 @@ fixed selection rules, leading finished sentences, every line cited to
 its source URL. Nothing is recorded.
 
 The backend is the local SearXNG instance (docker dsh-searxng on :8888,
-overridable via LOOM_SEARX_URL): queries leave through the self-hosted
+overridable via REBAR_SEARX_URL): queries leave through the self-hosted
 proxy, not through a direct integration with any engine. When the proxy
 is down, the organ abstains honestly ("web unreachable") - it never
 guesses from thin air.
@@ -17,8 +17,8 @@ import re
 import urllib.parse
 import urllib.request
 
-SEARX = os.environ.get("LOOM_SEARX_URL", "http://localhost:8888")
-UA = "loom-organ/1.0 (local recall engine)"
+SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
+UA = "rebar-organ/1.0 (local recall engine)"
 TIMEOUT = 8
 MAX_BYTES = 512 * 1024
 TOP = 3            # results condensed into the answer

@@ -1,4 +1,4 @@
-"""The full Sleep cycle from Behrouz et al. 2606.03979, mapped to LOOM.
+"""The full Sleep cycle from Behrouz et al. 2606.03979, mapped to REBAR.
 
 The paper's two integrated stages:
 
@@ -17,7 +17,7 @@ The paper's two integrated stages:
     and fine-tunes on the selected samples. Random expert selection mixes
     knowledge from irrelevant domains to explore novel connections.
 
-LOOM's mapping (the paper's CMS blocks → our organs):
+REBAR's mapping (the paper's CMS blocks → our organs):
   faster block  = the summary bank (episodic, per-stream, high-frequency)
   slower block = the delta-rule levels (working set, persistent)
   Knowledge Seeding = distil the bank's content into the delta state

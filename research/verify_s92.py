@@ -15,11 +15,11 @@ import json
 import os
 import sys
 
-os.environ["LOOM_DEV"] = "cpu"
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+os.environ["REBAR_DEV"] = "cpu"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 ROOT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable"
 R = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
+sys.path.insert(0, REBAR)
 
 check_n = 0
 
@@ -31,7 +31,7 @@ def check(cond, msg):
 
 
 def load(name):
-    path = os.path.join(LOOM, name)
+    path = os.path.join(REBAR, name)
     assert os.path.exists(path), "missing artefact %s" % path
     with open(path) as f:
         return json.load(f)
@@ -109,7 +109,7 @@ for k, sym, cnt in ((2, "5", 20), (3, "5", 19), (4, "0", 19), (5, "0", 20), (6, 
     check(cnt < 56, "one pass already collapses as hard as eight at depth %d" % k)
 
 # ------------------------------------------------ the probe reproduces its artefact
-import torch  # noqa: E402  (after LOOM_DEV is set)
+import torch  # noqa: E402  (after REBAR_DEV is set)
 import xhops_probe as P  # noqa: E402
 
 fresh = P.probe(os.path.join(R, "think2_static_hops.pt"), "static", 1, 2, N, 128, 5)

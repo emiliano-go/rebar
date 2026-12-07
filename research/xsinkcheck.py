@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xtrace import gen_one, node_name  # noqa: E402
 
 N = 400

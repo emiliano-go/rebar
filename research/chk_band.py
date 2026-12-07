@@ -2,12 +2,12 @@
 
 §75 measured the default geometry as a staircase: reach sawtooths between
 `window` and `window + 64` because the anchor moves every 64 rows. The knob
-added to `v2.LoomBlock._attn_mask` is meant to make the band uniform, so the
+added to `v2.RebarBlock._attn_mask` is meant to make the band uniform, so the
 arm `ctx_band128` can ask whether irregularity or reach is what a trained model
 cares about. This checks the geometry before any GPU is spent, and checks the
 default is untouched.
 
-    LOOM_DEV=cpu python chk_band.py
+    REBAR_DEV=cpu python chk_band.py
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ def reach_by_row(mode, window=128, T=1024, bw=128):
         blk.anchor_mode = mode
     S = blk.sinks
     K = T + bw + S
-    m = v2.LoomBlock._attn_mask(blk, T, K, torch.device("cpu"))[0, 0]
+    m = v2.RebarBlock._attn_mask(blk, T, K, torch.device("cpu"))[0, 0]
     out = {}
     for r in ROWS:
         vis = m[r].nonzero().flatten().tolist()

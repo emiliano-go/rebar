@@ -236,11 +236,11 @@ def model_score(items, ckpt_path, device):
     import torch  # lazy: the lexical mode needs no torch
     sys.path.insert(0, os.path.dirname(os.path.dirname(
         os.path.abspath(__file__))))
-    from v6 import Loom6
+    from v6 import Rebar6
     EOT = 256
     dev = torch.device(device)
     ck = torch.load(ckpt_path, map_location=dev, weights_only=False)
-    m = Loom6(d=128, layers=8, **ck["arm_kw"]).to(dev)
+    m = Rebar6(d=128, layers=8, **ck["arm_kw"]).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():

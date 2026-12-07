@@ -12,7 +12,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from consolidate2 import (consolidate, gate_stat, load,  # noqa: E402
                            surprise_tiles)
@@ -34,7 +34,7 @@ def ce_list(model, va, idxs):
 def main():
     tr = TargetDataset("/data/ornith-byte/targets/train-full", seq_len=1024)
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    model = load("/data/ornith-byte/loom8_v7.pt").eval()
+    model = load("/data/ornith-byte/rebar8_v7.pt").eval()
 
     dev_idx = list(range(16))
     can_idx = list(range(100, 132))

@@ -10,7 +10,7 @@ racing the corners of our own Net under a matched budget (same data, steps, seed
     loop-2x4  (2,4)  our arch
     loop-2x8  (2,8)  our arch
 
-The architecture-superiority question ("would a scaled LOOM win due to its architecture?")
+The architecture-superiority question ("would a scaled REBAR win due to its architecture?")
 then becomes two numbers: does the loop beat a plain transformer at EQUAL PARAMETERS
 (plain-2 vs loop-2x8), and does it hold when the plain model gets the same layer-execution
 budget with MORE parameters (plain-8 vs loop-2x8)?

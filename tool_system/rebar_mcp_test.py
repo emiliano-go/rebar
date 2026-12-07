@@ -1,4 +1,4 @@
-"""loom_mcp.py protocol test: the server the harness will connect to.
+"""rebar_mcp.py protocol test: the server the harness will connect to.
 
 Isolated data root + totem project; talks real JSON-RPC over stdio.
 """
@@ -10,7 +10,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = tempfile.mkdtemp(prefix="loom_mcp_")
+ROOT = tempfile.mkdtemp(prefix="rebar_mcp_")
 sys.path.insert(0, HERE)
 from totem_client import TotemClient  # noqa: E402
 
@@ -24,10 +24,10 @@ def check(name, cond, note=""):
 
 
 ENV = dict(os.environ)
-ENV["LOOM_DATA_ROOT"] = os.path.join(ROOT, "data")
-ENV["LOOM_TOTEM_PROJECT"] = ROOT
+ENV["REBAR_DATA_ROOT"] = os.path.join(ROOT, "data")
+ENV["REBAR_TOTEM_PROJECT"] = ROOT
 
-p = subprocess.Popen([sys.executable, os.path.join(HERE, "loom_mcp.py")],
+p = subprocess.Popen([sys.executable, os.path.join(HERE, "rebar_mcp.py")],
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                      stderr=subprocess.PIPE, text=True, bufsize=1, env=ENV)
 
@@ -68,59 +68,59 @@ try:
     r = send("initialize", {"protocolVersion": "2024-11-05",
                             "capabilities": {},
                             "clientInfo": {"name": "t", "version": "0"}})
-    check("M1 initialize", "loom" in json.dumps(r.get("result", {})), "")
+    check("M1 initialize", "rebar" in json.dumps(r.get("result", {})), "")
     send("notifications/initialized", notify=True)
     r = send("tools/list")
     names = [t["name"] for t in r["result"]["tools"]]
-    check("M1 tools/list", "loom_handle" in names and "loom_status" in names,
+    check("M1 tools/list", "rebar_handle" in names and "rebar_status" in names,
           str(names))
 
     # M2 small talk through MCP
-    r = tool("loom_handle", {"text": "Hi"})
+    r = tool("rebar_handle", {"text": "Hi"})
     check("M2 smalltalk", r.get("status") == "smalltalk", r.get("status"))
 
     # M3 teach as emiliano (mirrored to isolated totem)
-    r = tool("loom_handle", {"text": "Remember that my office wifi is net7",
+    r = tool("rebar_handle", {"text": "Remember that my office wifi is net7",
                              "user": "emiliano"})
     check("M3 teach", r.get("status") == "done", r.get("status"))
     check("M3 totem mirrored", bool(r.get("record", {}).get("totem_id")), "")
 
     # M4 query back
-    r = tool("loom_handle", {"text": "What is my office wifi",
+    r = tool("rebar_handle", {"text": "What is my office wifi",
                              "user": "emiliano"})
     vals = [x.get("value") for x in r.get("records", [])]
     check("M4 query net7", "net7" in vals, str(vals)[:80])
 
     # M5 supersede through the gate
-    r = tool("loom_handle", {"text": "Remember that my office wifi is net9",
+    r = tool("rebar_handle", {"text": "Remember that my office wifi is net9",
                              "user": "emiliano"})
     check("M5 pending", r.get("status") == "pending_confirm", r.get("status"))
-    r = tool("loom_handle", {"text": "confirm", "user": "emiliano"})
+    r = tool("rebar_handle", {"text": "confirm", "user": "emiliano"})
     check("M5 confirmed", r.get("status") == "done", r.get("status"))
 
     # M6 totem has the new value
     tc = TotemClient(project=ROOT)
     tc._call("totem_init_tool", {"project": ROOT})
-    hits = tc.memory_search("wifi", tags=["loom", "fact", "user:emiliano"],
+    hits = tc.memory_search("wifi", tags=["rebar", "fact", "user:emiliano"],
                             require_all_tags=True)
     blob = json.dumps(hits)
     check("M6 totem updated to net9", "net9" in blob and "net7" not in blob,
           blob[:80])
 
     # M7 user isolation through MCP
-    r = tool("loom_handle", {"text": "What is my office wifi",
+    r = tool("rebar_handle", {"text": "What is my office wifi",
                              "user": "bob"})
     check("M7 bob isolated", r.get("status") == "abstain", r.get("status"))
 
     # M8 status
-    r = tool("loom_status", {})
+    r = tool("rebar_status", {})
     check("M8 status", r.get("totem") is True and r.get("tools", 0) >= 15,
           json.dumps(r)[:100])
 
     p.stdin.close()
     p.terminate()
     tc.close()
-    print("LOOMMCP-%s" % ("DONE" if ok else "FAIL"))
+    print("REBARMCP-%s" % ("DONE" if ok else "FAIL"))
     sys.exit(0 if ok else 1)
 finally:
     shutil.rmtree(ROOT, ignore_errors=True)

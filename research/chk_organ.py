@@ -2,7 +2,7 @@
 
 The mask gives row 1023 a lookback of about 190 at window 128, yet report §65
 measured influence 0.061 at distance 256. One of the two has to be wrong, and
-the cheap discriminator is Loom5.close_gates(): with every organ gate closed the
+the cheap discriminator is Rebar5.close_gates(): with every organ gate closed the
 only path left is attention plus the sinks.
 """
 from __future__ import annotations

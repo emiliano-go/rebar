@@ -23,9 +23,9 @@ import sys
 import numpy as np
 import torch
 
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from xagent import gen_one  # noqa: E402
 import xagent_flip  # noqa: E402

@@ -18,10 +18,10 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-REPO = os.path.dirname(LOOM)
-sys.path.insert(0, LOOM)
-os.environ.setdefault("LOOM_DEV", "cuda")
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+REPO = os.path.dirname(REBAR)
+sys.path.insert(0, REBAR)
+os.environ.setdefault("REBAR_DEV", "cuda")
 
 import kvcache
 from kvcache import KEEP, Compiled, Stepper

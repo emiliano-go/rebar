@@ -5,14 +5,14 @@ as a bounded-bandwidth channel. Two things can produce that number, and the
 report never separated them:
 
   * ``v6.forward`` keeps only the last ``win_kv`` (128) keys across a tile join;
-  * ``LoomBlock._attn_mask`` additionally clamps every query to
+  * ``RebarBlock._attn_mask`` additionally clamps every query to
     ``tile_start - window`` — so even keys that survive the buffer are invisible.
 
 Measured here, same weights and same intervention, by turning each knob alone:
 ``win_kv`` moves nothing, ``window`` moves the wall. Printing in scientific
 notation because the difference between 1e-7 and exact 0 is the whole claim.
 
-    LOOM_DEV=cpu python xreachwin.py
+    REBAR_DEV=cpu python xreachwin.py
 """
 from __future__ import annotations
 

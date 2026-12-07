@@ -8,7 +8,7 @@ import argparse, json, sys
 import numpy as np, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import bench_qa as Q
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--ckpt", default="/data/ornith-byte/runs/ro_next2_fixed.pt")

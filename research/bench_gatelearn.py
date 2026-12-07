@@ -21,9 +21,9 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 from retriever import SeedIndex, candidates  # noqa: E402
 
 FAR = 192
@@ -106,7 +106,7 @@ def main():
     total = int(sys.argv[1]) if len(sys.argv) > 1 else 32768
     stream = longest_document()[:total]
     recs = collect(stream, 99999)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
 
     by_pos = {r["p"]: r for r in recs}
     loop = FastLoop(model, 1, use_graph=True)

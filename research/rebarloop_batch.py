@@ -17,11 +17,11 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402
-from loomloop import LoomLoop  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from rebarloop import RebarLoop  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 dev = "cuda"
 BANK_CAP = 64
@@ -166,8 +166,8 @@ class BatchLoop:
 
 
 def load_model():
-    ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev, weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev, weights_only=False)
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:
@@ -186,7 +186,7 @@ def main():
     model = load_model()
     docs = [torch.as_tensor(va[i][0])[:a.ctx].tolist() for i in range(8)]
 
-    ref = LoomLoop(model)
+    ref = RebarLoop(model)
     lp1 = None
     for b in docs[0]:
         lp1 = ref.step(b)

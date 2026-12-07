@@ -5,7 +5,7 @@ at, the elapsed time), then re-runs `chk_seq2048.py` and asserts the table it
 prints, so the section cannot survive a probe that stops separating the two
 explanations. Then asserts the prose that carries the claim.
 
-    LOOM_DEV=cpu python verify_s77.py
+    REBAR_DEV=cpu python verify_s77.py
 """
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import subprocess
 import sys
 
 R = "/data/ornith-byte/runs"
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 D = ("32", "96", "192", "384", "704", "1024", "1536", "1900")
 fails = []
@@ -55,7 +55,7 @@ check("no eval at any step ever read above zero",
 
 # --- the probe that separates the two explanations ------------------------
 proc = subprocess.run([sys.executable, "chk_seq2048.py"], capture_output=True, text=True,
-                      cwd=HERE, env={"LOOM_DEV": "cpu", "PATH": "/usr/bin:/bin"},
+                      cwd=HERE, env={"REBAR_DEV": "cpu", "PATH": "/usr/bin:/bin"},
                       timeout=1800)
 check("chk_seq2048.py passes: the 2,048 forward reproduces the 768 reach",
       proc.returncode == 0,

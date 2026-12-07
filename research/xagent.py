@@ -246,7 +246,7 @@ def main():
              "answer_bytes": abytes, "elapsed_s": round(time.time() - t0, 1)}
     log(final)
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "tile": 1024, "steps": a.steps, "acc": acc,
                     "tool": a.tool, "kmax": a.kmax}, a.out)
         print("WROTE", a.out, flush=True)

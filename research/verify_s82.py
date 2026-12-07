@@ -13,7 +13,7 @@ wrong are checked explicitly:
   * `ctx_far` reaches 1.000 at 704 bytes, so the contrast is between a solved
     arm and a chance arm and not between two budget effects.
 
-    LOOM_DEV=cpu python verify_s82.py
+    REBAR_DEV=cpu python verify_s82.py
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ import math
 import os
 import sys
 
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 RUNS = "/data/ornith-byte/runs"
 fails = []

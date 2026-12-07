@@ -5,10 +5,10 @@ import os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-TMP = tempfile.mkdtemp(prefix="loom_prio_")
-os.environ["LOOM_DATA_ROOT"] = TMP
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_TOTEM_PROJECT"] = TMP
+TMP = tempfile.mkdtemp(prefix="rebar_prio_")
+os.environ["REBAR_DATA_ROOT"] = TMP
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_TOTEM_PROJECT"] = TMP
 import tool_ctl
 
 FOLDER = os.path.join(TMP, "docs")

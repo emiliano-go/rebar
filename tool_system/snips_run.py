@@ -23,10 +23,10 @@ from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ.setdefault("LOOM_DECODER", "0")
+os.environ["REBAR_TOTEM"] = "0"
+os.environ.setdefault("REBAR_DECODER", "0")
 
-WORK = "/tmp/snips_loom"
+WORK = "/tmp/snips_rebar"
 REG = os.path.join(WORK, "registry.json")
 
 
@@ -42,7 +42,7 @@ def _setup_work():
     # shipped tools
     base_reg["tools"] = []
     json.dump(base_reg, open(REG, "w"))
-    os.environ["LOOM_REGISTRY_FILE"] = REG
+    os.environ["REBAR_REGISTRY_FILE"] = REG
 
 
 import tool_ctl  # noqa: E402
@@ -231,12 +231,12 @@ def main():
             text, slots = utt_and_slots(u)
             golds.append((intent, text, slots))
 
-    # grammar-constrained decode (LOOM_CONSTRAIN=1): export spec
+    # grammar-constrained decode (REBAR_CONSTRAIN=1): export spec
     # descriptors for the bench FSM. Name is the snake_case intent (the
     # canonical handle, not the registered camelCase name), handle via
     # extract_data's own _route_handle - byte-identical to the training
     # canonical prefix.
-    if os.environ.get("LOOM_CONSTRAIN") == "1":
+    if os.environ.get("REBAR_CONSTRAIN") == "1":
         import grammar as _g
         _desc = [{"verb": _ed.INTENT_VERBS[k][0],
                   "name": re.sub(r"(?<=[a-z])(?=[A-Z])", "_", k).lower(),
@@ -248,7 +248,7 @@ def main():
         _gpath = os.path.join(WORK, "grammar.json")
         with open(_gpath, "w") as fh:
             json.dump({"bench": _desc}, fh)
-        os.environ["LOOM_GRAMMAR_TEMPLATES"] = _gpath
+        os.environ["REBAR_GRAMMAR_TEMPLATES"] = _gpath
         print("grammar specs: %d" % len(_desc))
 
     total = route_ok = act_ok = args_ok = 0

@@ -5,11 +5,11 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_paths import longest_document
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
-model = load_model("/data/ornith-byte/loom8_v7.pt")
+model = load_model("/data/ornith-byte/rebar8_v7.pt")
 doc = longest_document()
 out = {}
 for n in (4096, 8192, 16384):

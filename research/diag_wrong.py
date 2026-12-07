@@ -2,12 +2,12 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
-from loom_system import LoomSystem, parse_question
+from rebar_system import RebarSystem, parse_question
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)
 pairs = json.load(open(os.path.join(DIR, "spike_weights/qa_expanded.json")))["test"][:200]
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 ok = wrong = abst = 0
 for it in pairs:
     a = S.answer(it["q"])

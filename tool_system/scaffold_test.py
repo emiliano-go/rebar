@@ -6,7 +6,7 @@ import os
 import shutil
 import sys
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import tool_ctl
@@ -26,8 +26,8 @@ def gate(label, cond, detail=""):
         print("FAIL  %s  %s" % (label, detail))
 
 
-DATA = "/tmp/loom_scaffold_test/data"
-shutil.rmtree("/tmp/loom_scaffold_test", ignore_errors=True)
+DATA = "/tmp/rebar_scaffold_test/data"
+shutil.rmtree("/tmp/rebar_scaffold_test", ignore_errors=True)
 os.makedirs(DATA, exist_ok=True)
 ctl = tool_ctl.ToolCtl(user="scaffold", data=DATA)
 
@@ -133,14 +133,14 @@ gate("R2 no archive -> guidance",
      str(r5.get("detail", "")), json.dumps(r5)[:200])
 
 # ---- renderer: the scaffold must render as a manifest, not as generate ----
-import loom_api
-txt = loom_api.render(r3)
+import rebar_api
+txt = rebar_api.render(r3)
 gate("V1 renderer shows the scaffold manifest",
      "Boilerplated" in txt and "my_todo/src/Todo.jsx" in txt
      and "Todo.jsx" in txt, txt[:200])
 gate("V2 generate render unaffected",
      ctl.handle("read the whole repo at %s" % FASTAPI) is not None
-     and "Generated" in loom_api.render(ctl.handle(
+     and "Generated" in rebar_api.render(ctl.handle(
          "generate items2 from bigger_applications/app/routers/items.py "
          "renaming items to items2"))[:60], None)
 

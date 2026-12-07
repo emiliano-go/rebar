@@ -28,7 +28,7 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, ".")
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 from v6 import PersistentIndex        # noqa: E402
 
 DEV = "cuda"
@@ -93,7 +93,7 @@ def score(lp, correct):
 
 
 def run(total, distances, bits, val_mode, needles, seed=0,
-        ckpt="/data/ornith-byte/loom8_v7.pt"):
+        ckpt="/data/ornith-byte/rebar8_v7.pt"):
     from byte_agent.shards import TargetDataset
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
     docs = [torch.as_tensor(va[i][0]).tolist() for i in range(8)]
@@ -161,7 +161,7 @@ def main():
     ap.add_argument("--val_mode", default="tile", choices=["tile", "next"])
     ap.add_argument("--needles", type=int, default=8)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     a = ap.parse_args()
 
     rows = run(a.total, [int(x) for x in a.distances.split(",")],

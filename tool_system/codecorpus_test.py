@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, HERE)
 
 import tool_ctl  # noqa: E402
@@ -44,7 +44,7 @@ ok = abstain = wrong = 0
 for path, qs in REPOS:
     name = os.path.basename(path)
     print("\n=== %s (%s) ===" % (name, path))
-    data = tempfile.mkdtemp(prefix="loom_codecorpus_")
+    data = tempfile.mkdtemp(prefix="rebar_codecorpus_")
     ctl = tool_ctl.ToolCtl(user="cc", data=data)
     r = ctl.handle("read the documents in %s" % path)
     if r.get("status") != "done" or r.get("tool") != "docs":

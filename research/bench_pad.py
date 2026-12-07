@@ -5,7 +5,7 @@ anything if the padded batch emits the same bytes as serving each stream by
 itself. Before this change it did not: left-padding aligns every row's cursor,
 which shifts its real content right by the pad width, and RoPE then rotates
 each token by that width, so the bytes change (report §114 measured 2 of 5
-identical). Two things are needed and both are now in `Loom6.forward`:
+identical). Two things are needed and both are now in `Rebar6.forward`:
 
     pos_off   per-row positions, so a padded row is rotated as if unpadded
     valid     a key mask, so a real token cannot attend to a pad column, plus
@@ -28,15 +28,15 @@ import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, ".")
 import xtalk as X                      # noqa: E402
-from loomloop_fast import load_model   # noqa: E402
+from rebarloop_fast import load_model   # noqa: E402
 from runwide import ARM_OVERRIDES      # noqa: E402
-from v6 import Loom6                   # noqa: E402
+from v6 import Rebar6                   # noqa: E402
 
 DEV = "cuda"
 
 
 def lean_model():
-    return Loom6(d=128, layers=8, heads=4, tile=1024,
+    return Rebar6(d=128, layers=8, heads=4, tile=1024,
                  **ARM_OVERRIDES["lean"]).to(DEV).eval()
 
 
@@ -97,7 +97,7 @@ def main():
               f"argmax rows identical {s_new}/{n}", flush=True)
 
     try:
-        v7 = load_model("/data/ornith-byte/loom8_v7.pt")
+        v7 = load_model("/data/ornith-byte/rebar8_v7.pt")
     except Exception as exc:                    # noqa: BLE001
         print("v7 skipped:", exc, flush=True)
         return

@@ -16,8 +16,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 dev = "cuda"
 # the arm runv6 trains: every organ on
@@ -26,7 +26,7 @@ FULL = dict(levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=Tru
 
 def build(d, layers=8):
     heads = max(1, d // 32)
-    m = Loom6(d=d, layers=layers, heads=heads, **FULL).to(dev)
+    m = Rebar6(d=d, layers=layers, heads=heads, **FULL).to(dev)
     return m
 
 

@@ -1,4 +1,4 @@
-"""LOOM v3 — the curriculum arm: training streams that contain retrieval events.
+"""REBAR v3 — the curriculum arm: training streams that contain retrieval events.
 
 Diagnosis this fixes (grid arm m4gi): the verbatim index is deterministic and
 fires at eval, but its injection pathway is untrained — real text within a
@@ -22,9 +22,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v2 import Loom2  # noqa: E402
+from v2 import Rebar2  # noqa: E402
 from runv2 import CONFIGS, build_stream, forward_ce  # noqa: E402
 
 
@@ -64,7 +64,7 @@ def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
     kw = CONFIGS[a.config]
-    model = Loom2(d=a.d, layers=a.layers, **kw).to(dev)
+    model = Rebar2(d=a.d, layers=a.layers, **kw).to(dev)
     print(json.dumps({"config": a.config, "stage": "init",
                       "repeat_frac": a.repeat_frac,
                       "params": sum(p.numel() for p in model.parameters())}), flush=True)
@@ -130,7 +130,7 @@ def main():
                           "delta": round(far[False] - far[True], 4)}), flush=True)
     torch.save({"model": model.state_dict(), "config": a.config, "kw": kw,
                 "curriculum": a.repeat_frac},
-               f"/data/ornith-byte/loom3_{a.config}.pt")
+               f"/data/ornith-byte/rebar3_{a.config}.pt")
     print(json.dumps({"config": a.config, "stage": "done"}), flush=True)
 
 

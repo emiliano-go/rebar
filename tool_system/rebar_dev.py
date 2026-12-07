@@ -1,11 +1,11 @@
-"""loom_dev: loom-code round 3 - the organs the usage data says matter.
+"""rebar_dev: rebar-code round 3 - the organs the usage data says matter.
 
 Built from measured developer usage (07/12/26), Stack Overflow Developer
 Survey 2026 AI chapter (https://survey.stackoverflow.co/2026/ai,
 n=12,547): the ranked reasons developers use agents are familiar-area
 generation 69.3%, debugging 63.8%, technical questions 59.4%, test writing
 58.1%, unfamiliar-area 56.0%, documentation 51.1%, PR review 40.5%,
-security 34.6% (highest expected growth, +37.9%). LOOM already covers
+security 34.6% (highest expected growth, +37.9%). REBAR already covers
 generation, questions, onboarding and review; this module fills the
 measured gaps, in that priority order:
 
@@ -32,8 +32,8 @@ import os
 import re
 import tempfile
 
-import loom_code
-import loom_pr
+import rebar_code
+import rebar_pr
 import skeleton
 
 TEST_RE = re.compile(
@@ -147,7 +147,7 @@ def _materialized_copy(files, extra=None):
         if len(pairs) >= MAX_TREE_FILES or total > MAX_TREE_BYTES:
             return None
         pairs[os.path.relpath(f, root)] = code
-    td = tempfile.mkdtemp(prefix="loomdev_tree_")
+    td = tempfile.mkdtemp(prefix="rebardev_tree_")
     for rel, code in pairs.items():
         p = os.path.join(td, rel)
         d = os.path.dirname(p)
@@ -428,14 +428,14 @@ def test_organ(files, text, source=None):
         out_rel = (rel_dir + "/" + out_name) if rel_dir else out_name
         tree_dir = _materialized_copy(files, {out_rel: new_code})
         if tree_dir:
-            interp = loom_code._pytest_interp()
+            interp = rebar_code._pytest_interp()
             if interp:
-                loom_rc, txt = loom_code._run(
+                rebar_rc, txt = rebar_code._run(
                     [interp, "-m", "pytest", "-q", out_rel,
                      "--no-header"], cwd=tree_dir,
                     env=_py_path_env(tree_dir),
-                    timeout=loom_code.TESTS_TIMEOUT)
-                gate["rc"] = loom_rc
+                    timeout=rebar_code.TESTS_TIMEOUT)
+                gate["rc"] = rebar_rc
                 gate["output"] = txt.strip()[-400:]
                 mm = re.search(r"(\d+) passed", txt)
                 fm = re.search(r"(\d+) failed", txt)
@@ -605,11 +605,11 @@ def merge_organ(files, text):
         parses = False
     gate = {"parses": parses}
     if parses:
-        td = tempfile.mkdtemp(prefix="loomdev_merge_")
+        td = tempfile.mkdtemp(prefix="rebardev_merge_")
         tmp = os.path.join(td, new_name)
         with open(tmp, "w", encoding="utf-8") as fh:
             fh.write(out_code)
-        pf = loom_code._pyflakes_findings(tmp)
+        pf = rebar_code._pyflakes_findings(tmp)
         gate["pyflakes"] = ("na" if pf is None else
                             [f.get("code") or f.get("detail", "")
                              for f in pf])
@@ -645,14 +645,14 @@ def debug_organ(text, source):
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "no repository in context - load a folder "
                           "first ('read the documents in <folder>')"}
-    repo = loom_pr._repo_root(source) or source
-    interp = loom_code._pytest_interp()
+    repo = rebar_pr._repo_root(source) or source
+    interp = rebar_code._pytest_interp()
     if not interp:
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "na: no interpreter with pytest available"}
     # pytest 9.2: --tb=long no longer emits File frames (native does),
     # and -q omits the final count line on all-green runs - run plain
-    rc, txt = loom_code._run([interp, "-m", "pytest", "--no-header",
+    rc, txt = rebar_code._run([interp, "-m", "pytest", "--no-header",
                               "--tb=native"], cwd=repo,
                              env=_py_path_env(repo), timeout=180)
     out = txt.strip()
@@ -681,7 +681,7 @@ def debug_organ(text, source):
             code = lines[ln - 1].strip() if 0 < ln <= len(lines) else ""
             lc = ""
             try:
-                grc, gout, _ = loom_pr._git(
+                grc, gout, _ = rebar_pr._git(
                     repo, "log", "-1", "--format=%h %ad %s",
                     "--date=short", "--", rel)
                 lc = (gout or "").strip()[:120] if grc == 0 else ""
@@ -689,8 +689,8 @@ def debug_organ(text, source):
                 pass
             in_diff = False
             try:
-                ranges = loom_pr._added_ranges(repo, "HEAD", rel)
-                in_diff = loom_pr._in_ranges(ln, ranges)
+                ranges = rebar_pr._added_ranges(repo, "HEAD", rel)
+                in_diff = rebar_pr._in_ranges(ln, ranges)
             except Exception:
                 pass
             frames.append({"file": rel, "line": ln, "code": code[:160],
@@ -763,9 +763,9 @@ def doc_inventory(files, text):
 
 def handle(text, files=None, source=None):
     """Route to the round-3 organs. None = not mine, fall through."""
-    import loom_hunt
-    if loom_hunt.HUNT_RE.search(text):
-        return loom_hunt.hunt(files, text, source)
+    import rebar_hunt
+    if rebar_hunt.HUNT_RE.search(text):
+        return rebar_hunt.hunt(files, text, source)
     if MERGE_RE.search(text):
         return merge_organ(files or [], text)
     if TEST_RE.search(text):

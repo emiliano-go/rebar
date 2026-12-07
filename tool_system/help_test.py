@@ -2,7 +2,7 @@
 status correctness, renderer cards. Run with the venv python (the docs
 gates need the consumer organ).
 
-Env: LOOM_TOTEM=0 (hermetic), isolated data root.
+Env: REBAR_TOTEM=0 (hermetic), isolated data root.
 """
 import json
 import os
@@ -12,12 +12,12 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import tool_ctl
-import loom_api
+import rebar_api
 
-ROOT = tempfile.mkdtemp(prefix="loom_help_test_")
+ROOT = tempfile.mkdtemp(prefix="rebar_help_test_")
 FOLDER = os.path.join(ROOT, "docs")
 os.makedirs(FOLDER, exist_ok=True)
 with open(os.path.join(FOLDER, "meeting-notes.md"), "w") as fh:
@@ -128,15 +128,15 @@ gate("H8b bare confirm still clears it (gate precedence)",
      alice.handle("confirm").get("status") == "done", "")
 
 # ---- H9: renderer ----
-txt = loom_api.render(alice.handle("help"))
+txt = rebar_api.render(alice.handle("help"))
 gate("H9a help card renders with commands in backticks",
      "`remember that my sister is Maria`" in txt and "tools:" in txt,
      txt[:200])
-stxt = loom_api.render(alice.handle("status"))
+stxt = rebar_api.render(alice.handle("status"))
 gate("H9b status renders loaded archive + counts",
      "Documents loaded" in stxt and "facts 1" in stxt
      and "Pending confirm: none." in stxt, stxt[:300])
-ftxt = loom_api.render(alice.handle("what color is the teapot on mars"))
+ftxt = rebar_api.render(alice.handle("what color is the teapot on mars"))
 gate("H9c no_tool refusal points at help",
      "Say **help**" in ftxt, ftxt[:200])
 

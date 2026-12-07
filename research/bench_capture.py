@@ -22,10 +22,10 @@ import sys
 import time
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 from bench_indexvalue import LastWriter, fold, prose  # noqa: E402
 
 
@@ -75,7 +75,7 @@ def main():
 
     s = prose(a.total)
     fl = flags(s)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     print(json.dumps({"stage": "setup", "bytes": len(s)}), flush=True)
 
     ce_on, ms_on = run(s, model, True)

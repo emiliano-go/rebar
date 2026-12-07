@@ -1,4 +1,4 @@
-"""LOOM v1 harness: train a config, then measure the context-scaling curve.
+"""REBAR v1 harness: train a config, then measure the context-scaling curve.
 
 The monotonicity protocol: one fixed 64k stream; for each context length L the
 model sees prefix = S[:L-1024] followed by the SAME final 1024 target bytes.
@@ -17,10 +17,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loom.model import Loom, EntropyModel, segment  # noqa: E402
+from rebar.model import Rebar, EntropyModel, segment  # noqa: E402
 
 TRIGRAM = "/data/ornith-byte/psam_trigram.npy"
 
@@ -69,11 +69,11 @@ def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
     if a.config == "window":
-        model = Loom(d=a.d, layers=a.layers, use_memory=False).to(dev)
+        model = Rebar(d=a.d, layers=a.layers, use_memory=False).to(dev)
     elif a.config == "flat":
-        model = Loom(d=a.d, layers=a.layers, use_memory=True, levels=1, branch=1).to(dev)
+        model = Rebar(d=a.d, layers=a.layers, use_memory=True, levels=1, branch=1).to(dev)
     else:
-        model = Loom(d=a.d, layers=a.layers, use_memory=True, levels=4, branch=4).to(dev)
+        model = Rebar(d=a.d, layers=a.layers, use_memory=True, levels=4, branch=4).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(json.dumps({"config": a.config, "stage": "init", "params": n_params}), flush=True)
 
@@ -135,7 +135,7 @@ def main():
             print(json.dumps({"config": a.config, "stage": "random_control", "L": L,
                               "ce_fixed_target": round(ce, 4)}), flush=True)
     torch.save({"model": model.state_dict(), "config": a.config},
-               f"/data/ornith-byte/loom_{a.config}.pt")
+               f"/data/ornith-byte/rebar_{a.config}.pt")
     print(json.dumps({"config": a.config, "stage": "done"}), flush=True)
 
 

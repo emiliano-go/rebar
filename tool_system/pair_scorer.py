@@ -1,4 +1,4 @@
-"""LOOM pair scorer - inference side (plan B3, 07/12/26).
+"""REBAR pair scorer - inference side (plan B3, 07/12/26).
 
 Loads the pair-tuned byte model (train_pair.py output) and answers one
 question: is this user record RELATED to this document span? It is the
@@ -9,8 +9,8 @@ refuse shared-word traps (zero wrong joins is its battery gate,
 pair_battery.json).
 
 Weights-only doctrine: no persistent index at train or inference time.
-Enabled by env LOOM_PAIRS=1; checkpoint LOOM_PAIRS_CKPT (default
-/data/ornith-byte/loom8_pairs.pt).
+Enabled by env REBAR_PAIRS=1; checkpoint REBAR_PAIRS_CKPT (default
+/data/ornith-byte/rebar8_pairs.pt).
 """
 import os
 import sys
@@ -30,14 +30,14 @@ def _load():
     import torch  # lazy: heavy
     sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
     sys.path.insert(0, PARENT)
-    from v6 import Loom6
-    ckpt = os.environ.get("LOOM_PAIRS_CKPT",
-                          "/data/ornith-byte/loom8_pairs.pt")
+    from v6 import Rebar6
+    ckpt = os.environ.get("REBAR_PAIRS_CKPT",
+                          "/data/ornith-byte/rebar8_pairs.pt")
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     kw = dict(ck.get("arm_kw") or
               dict(levels=4, gdn2=True, use_index=False, exact_every=4,
                    moe=True, zp=True))
-    m = Loom6(d=128, layers=8, **kw)
+    m = Rebar6(d=128, layers=8, **kw)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
@@ -62,7 +62,7 @@ def related(doc_span, title, value, max_new=4):
     try:
         m, torch = _load()
     except Exception as e:  # pragma: no cover - env-dependent
-        sys.stderr.write("loom pair scorer unavailable: %s\n" % e)
+        sys.stderr.write("rebar pair scorer unavailable: %s\n" % e)
         return False
     prompt = ("doc: %s\nrec: %s = %s\nrelated: "
               % (span, str(title), str(value)))
@@ -81,4 +81,4 @@ def related(doc_span, title, value, max_new=4):
 
 def available():
     return os.path.exists(os.environ.get(
-        "LOOM_PAIRS_CKPT", "/data/ornith-byte/loom8_pairs.pt"))
+        "REBAR_PAIRS_CKPT", "/data/ornith-byte/rebar8_pairs.pt"))

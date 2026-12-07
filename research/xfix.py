@@ -72,7 +72,7 @@ def main():
     ap.add_argument("--reps", type=int, default=24)
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     kw = setup(a.variant)
 
     import xspec

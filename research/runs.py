@@ -7,9 +7,9 @@ are opened append-mode, so the second run appends a fresh `init` and restarts
 its step numbering at 100. Splitting on `init` keeps the two visible instead of
 letting a later run's numbers silently overwrite an earlier one's meaning.
 
-    python loom/runs.py                       # every arm, newest first
-    python loom/runs.py --filter think        # substring on the file name
-    python loom/runs.py --running             # only arms with no final row
+    python rebar/runs.py                       # every arm, newest first
+    python rebar/runs.py --filter think        # substring on the file name
+    python rebar/runs.py --running             # only arms with no final row
 """
 import argparse
 import glob

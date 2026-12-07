@@ -46,8 +46,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from loomloop_fast import load_model  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from rebarloop_fast import load_model  # noqa: E402
 from bench_reason import corpus, NAMES, STOP, sentences, terms, rank, digits_in  # noqa: E402
 from bench_reason import score_candidates, cell, load_any  # noqa: E402
 

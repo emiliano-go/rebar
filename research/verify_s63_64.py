@@ -3,7 +3,7 @@
 Section 63 is the init table, section 64 the corpus counts. Both are cheap to
 recheck; if a number here drifts, the prose is wrong.
 
-Run:  LOOM_DEV=cpu python verify_s63_64.py
+Run:  REBAR_DEV=cpu python verify_s63_64.py
 """
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
@@ -35,7 +35,7 @@ def init_stats(emb_std):
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES["lean"])
     torch.manual_seed(0)
-    m = Loom6(d=256, layers=8, heads=8, tile=1024, **kw).eval()
+    m = Rebar6(d=256, layers=8, heads=8, tile=1024, **kw).eval()
     if emb_std:
         torch.nn.init.normal_(m.emb.weight, std=emb_std)
     ids = torch.randint(0, 256, (2, 128))

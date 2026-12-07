@@ -7,15 +7,15 @@ could turn into wrong answers (the 0-wrong gate decides, not this preview).
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import loom_system
-from loom_system import LoomSystem
+import rebar_system
+from rebar_system import RebarSystem
 
 qs = json.load(open("corpus_shift_questions.json"))
 raw = open("_paper/bom.txt", encoding="utf-8", errors="ignore").read()
 doc = raw.encode("utf-8", errors="ignore")
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 
-orig = LoomSystem.search_entity
+orig = RebarSystem.search_entity
 def full(self, name, limit=200):
     hit = self._name_pos.get(name.lower())
     return list(hit) if hit is not None else []
@@ -30,13 +30,13 @@ def outcome(a):
 flips_gain, flips_risk, unchanged = [], [], []
 for it in qs:
     GOLD = it["a"]
-    LoomSystem.search_entity = orig
+    RebarSystem.search_entity = orig
     a1 = S.answer(it["q"])
-    LoomSystem.search_entity = full
+    RebarSystem.search_entity = full
     t0 = time.perf_counter()
     a2 = S.answer(it["q"])
     dt = (time.perf_counter() - t0) * 1000
-    LoomSystem.search_entity = orig
+    RebarSystem.search_entity = orig
     o1, o2 = outcome(a1), outcome(a2)
     if o1 == o2:
         unchanged.append((o1, it["q"], dt))

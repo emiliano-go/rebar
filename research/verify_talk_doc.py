@@ -7,7 +7,7 @@ quoting the old one. So every quoted number must still appear in report.md, ever
 section reference must still be a heading, and every identifier the note leans on
 for a claim must be one that was actually resolved.
 
-    LOOM_DEV=cpu python verify_talk_doc.py
+    REBAR_DEV=cpu python verify_talk_doc.py
 """
 
 import os
@@ -69,7 +69,7 @@ for h in ("## 1. What is already measured", "## 2. The literature",
 check(doc.count("If ") >= 3, "the falsifiers section lost its conditions")
 
 # the corpus name in the plan must be a file name, not prose
-check("loom/xqa.py" in doc, "the plan does not name the corpus file")
+check("rebar/xqa.py" in doc, "the plan does not name the corpus file")
 check("xbab i" not in doc, "the typo came back")
 
 # ---- 5. the note must not present an untested thing as measured -------------

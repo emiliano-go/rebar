@@ -8,7 +8,7 @@ Checks:
 import sys
 import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 fails, count = [], 0
 def check(cond, msg):

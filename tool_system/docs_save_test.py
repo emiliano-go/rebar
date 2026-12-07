@@ -17,7 +17,7 @@ Evidence classes:
   3. search    - the filed file's content is answerable from the
                  documents archive.
   4. honesty   - a save with nothing received abstains no_subject; the
-                 loom_api handle parse strips the boilerplate.
+                 rebar_api handle parse strips the boilerplate.
 """
 import json
 import os
@@ -26,11 +26,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import tool_ctl  # noqa: E402
 
-ROOT = "/tmp/loom_docs_save_test"
+ROOT = "/tmp/rebar_docs_save_test"
 TMP_DATA = os.path.join(ROOT, "data")
 STAGE = os.path.join(ROOT, "stage")
 
@@ -139,18 +139,18 @@ r = ctl.handle("how much did the acme invoice cost")
 gate("invoice content answerable", "250" in json.dumps(r.get("value", "")),
      json.dumps(r)[:200])
 
-# --- 4. loom_api handle parse ---
-import loom_api  # noqa: E402
+# --- 4. rebar_api handle parse ---
+import rebar_api  # noqa: E402
 
 HANDLE = ('[File "Q3-report.txt" (42 bytes, sha256:deadbeef): verbatim '
           'read-only copy saved at "%s". Read that path with your file '
           'tools when its contents are needed; copy it to a writable '
           'location before modifying it.]' % p_report)
-found = loom_api.FILE_HANDLE_RE.findall(HANDLE)
+found = rebar_api.FILE_HANDLE_RE.findall(HANDLE)
 gate("handle parsed",
      found and found[0][0] == "Q3-report.txt" and found[0][2] == p_report,
      str(found)[:120])
-clean = loom_api.FILE_HANDLE_RE.sub("", HANDLE + "\nsave this file").strip()
+clean = rebar_api.FILE_HANDLE_RE.sub("", HANDLE + "\nsave this file").strip()
 gate("handle stripped from the command", clean == "save this file",
      repr(clean))
 

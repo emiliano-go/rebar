@@ -13,8 +13,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from sleep import FullSleepCycle  # noqa: E402
 
 DEV = "cpu"
@@ -22,7 +22,7 @@ torch.manual_seed(0)
 
 
 def main():
-    m = Loom6(d=64, layers=2, levels=2, gdn2=True, use_index=True,
+    m = Rebar6(d=64, layers=2, levels=2, gdn2=True, use_index=True,
               exact_every=2, moe=False, zp=False).to(DEV)
     idx = PersistentIndex(table_bits=10, d=64, device=DEV)
 

@@ -4,13 +4,13 @@ The trained pair scorer bridges the recall gap the lexical join cannot
 see: same subject, disjoint surface vocabulary. Its deployment shape is
 tested here end to end through the docs organ:
 
-  1. env off (LOOM_PAIRS unset)  -> disjoint facts stay silent (B1 only)
+  1. env off (REBAR_PAIRS unset)  -> disjoint facts stay silent (B1 only)
   2. env on  + disjoint fact     -> the scorer attaches it, cited
   3. env on  + shared-word trap  -> the scorer refuses, silence
   4. env on  + another user      -> isolation unchanged
   5. env on  + no checkpoint     -> fails safe to B1 behavior
 
-Requires /data/ornith-byte/loom8_pairs.pt (train_pair.py output) for
+Requires /data/ornith-byte/rebar8_pairs.pt (train_pair.py output) for
 gates 2-3; runs on the venv python (torch + sklearn).
 """
 import json
@@ -20,11 +20,11 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ.pop("LOOM_PAIRS", None)
+os.environ["REBAR_TOTEM"] = "0"
+os.environ.pop("REBAR_PAIRS", None)
 import tool_ctl  # noqa: E402
 
-TMP = "/tmp/loom_pair_join"
+TMP = "/tmp/rebar_pair_join"
 FOLDER = os.path.join(TMP, "docs")
 GATES = []
 
@@ -46,8 +46,8 @@ open(os.path.join(FOLDER, "park.md"), "w").write(
     "The office park has a fountain and benches. Lunch crowds gather "
     "there at noon.\n")
 
-CKPT = os.environ.get("LOOM_PAIRS_CKPT",
-                      "/data/ornith-byte/loom8_pairs.pt")
+CKPT = os.environ.get("REBAR_PAIRS_CKPT",
+                      "/data/ornith-byte/rebar8_pairs.pt")
 HAVE_CKPT = os.path.exists(CKPT)
 
 # --- 1. env off: the lexical join only (B1 baseline) -------------------
@@ -69,7 +69,7 @@ if not HAVE_CKPT:
          "run train_pair.py first")
 else:
     # --- 2. env on: the scorer bridges the disjoint fact ---------------
-    os.environ["LOOM_PAIRS"] = "1"
+    os.environ["REBAR_PAIRS"] = "1"
     r = alice.handle("what is the fitness center")
     v = r.get("value", "")
     gate("stage-2 join attached", "gym = Fitness One" in v,
@@ -97,7 +97,7 @@ else:
          json.dumps(v)[-100:])
 
     # --- 5. fails safe when the checkpoint vanishes ---------------------
-    os.environ["LOOM_PAIRS_CKPT"] = "/data/ornith-byte/does_not_exist.pt"
+    os.environ["REBAR_PAIRS_CKPT"] = "/data/ornith-byte/does_not_exist.pt"
     import pair_scorer
     pair_scorer._M = None  # drop any cached model
     r = alice.handle("what is the fitness center")

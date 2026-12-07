@@ -29,9 +29,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from v2 import SharedPool  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
@@ -62,7 +62,7 @@ def build(a, arm):
     heads = max(1, a.d // 32)
     ov = dict(ARMS["full"])
     ov.update(ARM_OVERRIDES[arm])
-    model = Loom6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **ov).to("cuda")
+    model = Rebar6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **ov).to("cuda")
     if arm == "smallmoe":
         model.pool = SharedPool(a.d, a.layers, experts=2, hidden=2 * a.d).to("cuda")
     model.train()

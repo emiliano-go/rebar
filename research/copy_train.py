@@ -34,7 +34,7 @@ import torch.nn.functional as F
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, ".")
 import bench_qa as Q                     # noqa: E402  (corpus loader)
-from loomloop_fast import load_model     # noqa: E402
+from rebarloop_fast import load_model     # noqa: E402
 
 PAD = 32
 TEMPLATES = [
@@ -265,7 +265,7 @@ def main():
                 # load_state_dict fail because the arms are what build the
                 # differently-shaped modules. Copy, do not invent.
                 torch.save({"model": model.state_dict(),
-                            "arch": _src.get("arch", "Loom7"),
+                            "arch": _src.get("arch", "Rebar7"),
                             "arm_kw": _src.get("arm_kw"),
                             "overrides": _src.get("overrides"),
                             "gates": _src.get("gates"),

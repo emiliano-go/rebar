@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fused CUDA kernel for the LOOM rolling-index lookup + injection.
+Fused CUDA kernel for the REBAR rolling-index lookup + injection.
 
 Replaces the per-step Python path:
 
@@ -287,7 +287,7 @@ def build_cuda_module(verbose: bool = False):
     assert "@TILE_POS@" not in src
 
     return load_inline(
-        name=f"loom_fused_index_t{TILE_T}",
+        name=f"rebar_fused_index_t{TILE_T}",
         cpp_sources=CPP_DECL,
         cuda_sources=src,
         functions=["fused_index_inject"],
@@ -497,7 +497,7 @@ def main():
     dev_name = torch.cuda.get_device_name(0)
     cap = torch.cuda.get_device_capability(0)
     print("=" * 78)
-    print("LOOM fused index kernel -- gather + gate + proj + add in one launch")
+    print("REBAR fused index kernel -- gather + gate + proj + add in one launch")
     print("=" * 78)
     print(f"torch {torch.__version__} (cuda {torch.version.cuda}) | "
           f"{dev_name} sm_{cap[0]}{cap[1]}")

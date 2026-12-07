@@ -14,11 +14,11 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_paths import longest_document  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 
-CKPT = "/data/ornith-byte/loom8_v7.pt"
+CKPT = "/data/ornith-byte/rebar8_v7.pt"
 
 
 def timed(model, ids):

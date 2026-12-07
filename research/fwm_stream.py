@@ -24,7 +24,7 @@ sys.path.insert(0, ".")
 import bench_qa as Q          # noqa: E402
 import fwm                    # noqa: E402
 import recall_ep              # noqa: E402
-from loomloop_fast import load_model   # noqa: E402
+from rebarloop_fast import load_model   # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--ckpt", default="/data/ornith-byte/runs/copy_w2048.pt")

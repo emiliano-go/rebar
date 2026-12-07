@@ -9,7 +9,7 @@ import os
 import re
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 import ingest
 
 VERBS = ("watches|monitors|observes|sees|feeds|fed to|calls|invokes|uses|"

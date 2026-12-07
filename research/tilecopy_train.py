@@ -1,4 +1,4 @@
-"""In-window copy curriculum A/B from loom8_v6_clean.pt (base TRAINABLE).
+"""In-window copy curriculum A/B from rebar8_v6_clean.pt (base TRAINABLE).
 
 Hypothesis under test: the adjacent-copy failure is an UNTRAINED induction
 pathway (attention probe: mass on the source block is 0.90 but equals the
@@ -37,13 +37,13 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from tilecopy_diag import load_trainable  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
 
 
 def plant_near_repeats(ids, rng, frac=0.35, lo=16, hi=64, L=16):

@@ -19,15 +19,15 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "tests"))
 
-ROOT = tempfile.mkdtemp(prefix="loom_access_")
-os.environ["LOOM_TOTEM"] = "0"
+ROOT = tempfile.mkdtemp(prefix="rebar_access_")
+os.environ["REBAR_TOTEM"] = "0"
 # isolated shared registry: admin-gate tests really register/unregister
 REG_TMP = os.path.join(ROOT, "registry.json")
 shutil.copy(os.path.join(HERE, "tools_registry.json"), REG_TMP)
-os.environ["LOOM_REGISTRY_FILE"] = REG_TMP
+os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 
 import tool_ctl  # noqa: E402
-import loom_access  # noqa: E402
+import rebar_access  # noqa: E402
 
 SEED = {
     "shopping.json": [{"id": "s1", "item": "milk", "qty": 1,
@@ -70,7 +70,7 @@ gate("open query sees seeded", r.get("status") == "done"
      json.dumps(r)[:200])
 
 # 2. tool deny: alice loses meetings, keeps shopping
-pol = loom_access.RulePolicy({"alice": {"deny": ["meetings:*"]}})
+pol = rebar_access.RulePolicy({"alice": {"deny": ["meetings:*"]}})
 c = ctl("alice", pol)
 r = c.handle("schedule a meeting with Nina on 2026-12-15 at 3pm")
 gate("tool deny", r.get("status") == "abstain"
@@ -81,7 +81,7 @@ gate("tool deny leaves others open", r.get("status") == "done",
      json.dumps(r)[:200])
 
 # 3. action deny: expenses create refused, query allowed
-pol = loom_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
+pol = rebar_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
 c = ctl("alice", pol)
 r = c.handle("i spent 25 dollars on lunch")
 gate("action deny create", r.get("status") == "abstain"
@@ -91,7 +91,7 @@ gate("action deny keeps query", r.get("status") == "done"
      and r.get("tool") == "expenses", json.dumps(r)[:200])
 
 # 4. default-deny with an allow list: only granted capabilities work
-pol = loom_access.RulePolicy({"alice": {"allow": ["shopping:*",
+pol = rebar_access.RulePolicy({"alice": {"allow": ["shopping:*",
                                                   "expenses:query"]}})
 c = ctl("alice", pol)
 r = c.handle("add eggs to my shopping list")
@@ -101,7 +101,7 @@ gate("unlisted tool denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
 # 5. admin gate: the shared registry needs an explicit grant
-pol = loom_access.RulePolicy({"*": {"deny": ["admin:*"]}})
+pol = rebar_access.RulePolicy({"*": {"deny": ["admin:*"]}})
 c = ctl("alice", pol)
 spec = {"name": "workouts", "keywords": ["workout", "exercise"],
         "archive": "z_workouts.json", "actions": ["create", "query"],
@@ -118,7 +118,7 @@ r = c.handle("confirm")
 gate("admin deny at confirm", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 gate("admin pending consumed", c.pending is None, repr(c.pending))
-pol2 = loom_access.RulePolicy({"*": {"deny": ["admin:*"]},
+pol2 = rebar_access.RulePolicy({"*": {"deny": ["admin:*"]},
                                "boss": {"allow": ["admin:*"]}})
 c = ctl("boss", pol2)
 # validate_tool requires the archive file to exist in the user's data
@@ -133,7 +133,7 @@ gate("admin unregister boss", r.get("status") == "done"
      and "workouts" not in c.tools, json.dumps(r)[:200])
 
 # 6. read filter: hidden records are invisible everywhere, never lost
-pol = loom_access.RulePolicy({"alice": {"hide": {"shopping": ["bread"],
+pol = rebar_access.RulePolicy({"alice": {"hide": {"shopping": ["bread"],
                                                  "facts": ["wifi"]}}})
 c = ctl("alice", pol)
 r = c.handle("what is on my shopping list")
@@ -242,26 +242,26 @@ gate("flip: record untouched",
      json.dumps(recs))
 
 # 9. docs gate
-pol = loom_access.RulePolicy({"alice": {"deny": ["docs:*"]}})
+pol = rebar_access.RulePolicy({"alice": {"deny": ["docs:*"]}})
 c = ctl("alice", pol)
 r = c.handle("read the documents in %s" % ROOT)
 gate("docs ingest denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 
 # 10. decoder replay cannot bypass a denial (venv + checkpoint only)
-if os.environ.get("LOOM_DECODER") == "1" and \
-        os.path.exists(os.environ.get("LOOM_INTENT_CKPT", "")):
-    pol = loom_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
+if os.environ.get("REBAR_DECODER") == "1" and \
+        os.path.exists(os.environ.get("REBAR_INTENT_CKPT", "")):
+    pol = rebar_access.RulePolicy({"alice": {"deny": ["expenses:create"]}})
     c = ctl("alice", pol)
     r = c.handle("lunch cost me 25 dollars")
     gate("decoder replay gated", r.get("status") == "abstain"
          and r.get("reason") == "access_denied", json.dumps(r)[:200])
 else:
-    print("decoder replay gate: skipped (no LOOM_DECODER/ckpt)")
+    print("decoder replay gate: skipped (no REBAR_DECODER/ckpt)")
 
 # 11. RulePolicy construction: a malformed config raises at boot
 try:
-    loom_access.RulePolicy({"alice": {"alow": ["x"]}})
+    rebar_access.RulePolicy({"alice": {"alow": ["x"]}})
     gate("bad config raises", False, "no ValueError")
 except ValueError:
     gate("bad config raises", True)

@@ -26,11 +26,11 @@ import sys
 import numpy as np
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 import xtalk as x  # noqa: E402
 
-REPORT = os.path.join(LOOM, "..", "report.md")
+REPORT = os.path.join(REBAR, "..", "report.md")
 RUNS = "/data/ornith-byte/runs"
 N = 96
 

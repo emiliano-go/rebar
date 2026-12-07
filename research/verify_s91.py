@@ -14,11 +14,11 @@ import math
 import os
 import sys
 
-os.environ["LOOM_DEV"] = "cpu"
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+os.environ["REBAR_DEV"] = "cpu"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 ROOT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable"
 R = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
+sys.path.insert(0, REBAR)
 
 check_n = 0
 
@@ -102,7 +102,7 @@ check([1024 * 4 ** l for l in (1, 2, 3)] == [4096, 16384, 65536],
 # a 2,048-byte example is two tiles, so the largest tile index is 1
 check(2048 // 1024 == 2 and (2048 // 1024) - 1 == 1, "2048 bytes is not 2 tiles")
 
-src_v2 = open(f"{LOOM}/v2.py").read()
+src_v2 = open(f"{REBAR}/v2.py").read()
 check("torch.zeros(B, self.d, self.d" in src_v2, "fresh_mems no longer zero-initialises")
 check("(tile_idx + 1) % (self.branch ** lvl) == 0" in src_v2, "level_for modulus changed")
 
@@ -129,7 +129,7 @@ check(n4[2] == 0.0 and n4[3] == 0.0, f"levels 2-3 fired early: {n4}")
 _, n0 = probe(1024, levels=0)
 check(n0 is None, "levels 0 still builds a slow path")
 
-src_x = open(f"{LOOM}/xcode.py").read()
+src_x = open(f"{REBAR}/xcode.py").read()
 check('ap.add_argument("--levels"' in src_x, "xcode.py has no --levels")
 check('ap.add_argument("--gdn2"' in src_x, "xcode.py has no --gdn2")
 check('rec["mem"] = model.slow.norms()' in src_x, "xcode.py does not log mem")

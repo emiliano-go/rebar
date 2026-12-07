@@ -1,4 +1,4 @@
-"""LOOM v1 — patch-by-patch carried state. No unbounded intermediates anywhere.
+"""REBAR v1 — patch-by-patch carried state. No unbounded intermediates anywhere.
 
 Invariants enforced by this file:
   1. every attention call sees at most (sinks + window + patch) keys — never a
@@ -71,7 +71,7 @@ def segment(ent: torch.Tensor, min_len=4, max_len=48, hi=1.0):
     return patches
 
 
-class LoomBlock(nn.Module):
+class RebarBlock(nn.Module):
     """Fast clock: sinks + bounded window + this patch, own softmax."""
 
     def __init__(self, d, heads, window, sinks=4, hidden=None):
@@ -149,12 +149,12 @@ class SlowPath(nn.Module):
         return torch.tanh(self.read_proj(read))   # bounded feedback into the residual
 
 
-class Loom(nn.Module):
+class Rebar(nn.Module):
     def __init__(self, vocab=260, d=128, layers=4, heads=4, window=128, sinks=4,
                  levels=4, branch=4, use_memory=True):
         super().__init__()
         self.emb = nn.Embedding(vocab, d)
-        self.blocks = nn.ModuleList([LoomBlock(d, heads, window, sinks) for _ in range(layers)])
+        self.blocks = nn.ModuleList([RebarBlock(d, heads, window, sinks) for _ in range(layers)])
         self.slow = SlowPath(d, levels, branch) if use_memory else None
         self.norm = RMSNorm(d)
         self.window = window

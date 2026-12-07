@@ -2,7 +2,7 @@
 import sys, numpy as np, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import bench_qa as Q
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from v6 import PersistentIndex
 DEV="cuda"
 TOTAL=1048576; FACTS=32; T=2048

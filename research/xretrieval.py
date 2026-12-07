@@ -1,4 +1,4 @@
-"""Retrieval-versus-distance probe for the lean LOOM arm.
+"""Retrieval-versus-distance probe for the lean REBAR arm.
 
 A needle byte sits at position 0. The model must predict that same byte at the
 final position, D+7 bytes later, with the filler scrubbed of the needle so there

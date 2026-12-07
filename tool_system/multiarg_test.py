@@ -10,13 +10,13 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = "/tmp/loom_multiarg"
-os.environ["LOOM_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
-os.environ["LOOM_TOTEM"] = "0"
+ROOT = "/tmp/rebar_multiarg"
+os.environ["REBAR_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
+os.environ["REBAR_TOTEM"] = "0"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 shutil.copy(os.path.join(HERE, "tools_registry.json"),
-            os.environ["LOOM_REGISTRY_FILE"])
+            os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
 from tool_ctl import ToolCtl  # noqa: E402
 

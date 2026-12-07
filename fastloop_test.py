@@ -2,7 +2,7 @@
 import sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch
-from loomloop_fast import FastLoop, load_model
+from rebarloop_fast import FastLoop, load_model
 
 if hasattr(torch, "set_float32_matmul_precision"):
     torch.set_float32_matmul_precision("high")

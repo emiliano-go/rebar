@@ -1,29 +1,29 @@
-"""LOOM MCP server - exposes the tool organ to the DSH harness.
+"""REBAR MCP server - exposes the tool organ to the DSH harness.
 
 Speaks JSON-RPC 2.0 over stdio (line-delimited), the same as the
 dsh-mcp-client transport. One controller per user, cached across calls
 so pending confirmation gates survive within a conversation.
 
 Tools:
-  loom_handle(text, user="default")
+  rebar_handle(text, user="default")
       Full conversation turn: small talk, tool routing, fact teaching
       (Totem-mirrored), queries, abstentions. Returns the engine
       response as JSON.
-  loom_status()
+  rebar_status()
       Engine + wiring state.
-  loom_register_tool(spec, user="default")
+  rebar_register_tool(spec, user="default")
       Install a tool spec (JSON object, see TOOL_API.md) into the shared
       registry at runtime. Validated against the executable contract;
       refusals return the error list.
-  loom_unregister_tool(name, user="default")
+  rebar_unregister_tool(name, user="default")
       Remove a tool definition. Records and journals stay on disk.
-  loom_list_tools()
+  rebar_list_tools()
       The registered tools with their keywords and nouns.
 
 Environment:
-  LOOM_TOTEM=1            mirror facts into dsh-totem (default: on here)
-  LOOM_TOTEM_PROJECT      totem project root (default: /home/eclipse)
-  LOOM_DATA_ROOT          tool workspaces root (default: tool_data/)
+  REBAR_TOTEM=1            mirror facts into dsh-totem (default: on here)
+  REBAR_TOTEM_PROJECT      totem project root (default: /home/eclipse)
+  REBAR_DATA_ROOT          tool workspaces root (default: tool_data/)
 """
 import json
 import os
@@ -32,18 +32,18 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-os.environ.setdefault("LOOM_TOTEM", "1")
+os.environ.setdefault("REBAR_TOTEM", "1")
 
 import tool_ctl  # noqa: E402
-import loom_access  # noqa: E402
+import rebar_access  # noqa: E402
 
 _CONTROLLERS = {}
 
 TOOLS = [
     {
-        "name": "loom_handle",
+        "name": "rebar_handle",
         "description": (
-            "Send one conversational turn to the LOOM local recall "
+            "Send one conversational turn to the REBAR local recall "
             "engine. Handles greetings (with steering), tool actions "
             "on records (meetings, expenses, shopping, contacts, "
             "facts...), fact teaching ('remember that my sister is "
@@ -51,7 +51,7 @@ TOOLS = [
             "memory), queries, and returns honest abstentions when "
             "a request is unsupported, ambiguous or not attested. "
             "Destructive actions come back as pending_confirm - a "
-            "second loom_handle with the bare text 'confirm' executes."),
+            "second rebar_handle with the bare text 'confirm' executes."),
         "inputSchema": {
             "type": "object",
             "properties": {
@@ -64,15 +64,15 @@ TOOLS = [
         },
     },
     {
-        "name": "loom_status",
-        "description": ("Report LOOM engine state: tool count, "
+        "name": "rebar_status",
+        "description": ("Report REBAR engine state: tool count, "
                         "Totem wiring, registry path."),
         "inputSchema": {"type": "object", "properties": {}},
     },
     {
-        "name": "loom_register_tool",
+        "name": "rebar_register_tool",
         "description": (
-            "Install a new tool into the LOOM organ at runtime. The spec "
+            "Install a new tool into the REBAR organ at runtime. The spec "
             "is a JSON object following the tool contract (see "
             "TOOL_API.md next to the server). Required keys: name, "
             "keywords (unique across tools - collisions are refused), "
@@ -91,7 +91,7 @@ TOOLS = [
         },
     },
     {
-        "name": "loom_unregister_tool",
+        "name": "rebar_unregister_tool",
         "description": ("Remove a tool definition from the shared "
                         "registry. The user's records and journal stay "
                         "on disk. Locked tools (facts) are refused."),
@@ -105,7 +105,7 @@ TOOLS = [
         },
     },
     {
-        "name": "loom_list_tools",
+        "name": "rebar_list_tools",
         "description": ("List the registered tools: name, keywords, "
                         "nouns, actions, archive file."),
         "inputSchema": {"type": "object", "properties": {}},
@@ -116,40 +116,40 @@ TOOLS = [
 def controller(user):
     user = (user or "default").strip().lower().replace(" ", "_") or "default"
     if user not in _CONTROLLERS:
-        data = os.environ.get("LOOM_DATA_ROOT") or None
-        # LOOM_POLICY='module:factory' - the harness's access policy,
+        data = os.environ.get("REBAR_DATA_ROOT") or None
+        # REBAR_POLICY='module:factory' - the harness's access policy,
         # same injection point as the HTTP organ
-        pol = loom_access.load_policy()
+        pol = rebar_access.load_policy()
         _CONTROLLERS[user] = tool_ctl.ToolCtl(user=user, data=data,
                                              policy=pol)
     return _CONTROLLERS[user]
 
 
-def call_loom_handle(args):
+def call_rebar_handle(args):
     text = (args or {}).get("text", "")
     user = (args or {}).get("user", "default")
     if not text.strip():
         return {"isError": True,
                 "content": [{"type": "text",
-                             "text": "loom_handle needs non-empty text"}]}
+                             "text": "rebar_handle needs non-empty text"}]}
     resp = controller(user).handle(text)
     return {"isError": False,
             "content": [{"type": "text", "text": json.dumps(resp)}]}
 
 
-def call_loom_status(args):
+def call_rebar_status(args):
     ctl = controller("default")
     state = {"tools": len(ctl.tools),
-             "totem": os.environ.get("LOOM_TOTEM") == "1",
+             "totem": os.environ.get("REBAR_TOTEM") == "1",
              "totem_project": os.environ.get(
-                 "LOOM_TOTEM_PROJECT", "/home/eclipse"),
+                 "REBAR_TOTEM_PROJECT", "/home/eclipse"),
              "registry": os.path.join(HERE, "tools_registry.json"),
              "users_cached": sorted(_CONTROLLERS)}
     return {"isError": False,
             "content": [{"type": "text", "text": json.dumps(state)}]}
 
 
-def call_loom_register_tool(args):
+def call_rebar_register_tool(args):
     spec = (args or {}).get("spec")
     user = (args or {}).get("user", "default")
     resp = controller(user).register_tool(spec)
@@ -157,7 +157,7 @@ def call_loom_register_tool(args):
             "content": [{"type": "text", "text": json.dumps(resp)}]}
 
 
-def call_loom_unregister_tool(args):
+def call_rebar_unregister_tool(args):
     name = (args or {}).get("name", "")
     user = (args or {}).get("user", "default")
     resp = controller(user).unregister_tool(name)
@@ -165,7 +165,7 @@ def call_loom_unregister_tool(args):
             "content": [{"type": "text", "text": json.dumps(resp)}]}
 
 
-def call_loom_list_tools(args):
+def call_rebar_list_tools(args):
     ctl = controller("default")
     out = [{"name": t["name"], "keywords": t["keywords"],
             "actions": t["actions"], "archive": t["archive"],
@@ -175,11 +175,11 @@ def call_loom_list_tools(args):
             "content": [{"type": "text", "text": json.dumps(out)}]}
 
 
-DISPATCH = {"loom_handle": call_loom_handle,
-            "loom_status": call_loom_status,
-            "loom_register_tool": call_loom_register_tool,
-            "loom_unregister_tool": call_loom_unregister_tool,
-            "loom_list_tools": call_loom_list_tools}
+DISPATCH = {"rebar_handle": call_rebar_handle,
+            "rebar_status": call_rebar_status,
+            "rebar_register_tool": call_rebar_register_tool,
+            "rebar_unregister_tool": call_rebar_unregister_tool,
+            "rebar_list_tools": call_rebar_list_tools}
 
 
 def result(req_id, payload):
@@ -203,7 +203,7 @@ def main():
             result(rid, {
                 "protocolVersion": "2024-11-05",
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "loom", "version": "1.0.0"}})
+                "serverInfo": {"name": "rebar", "version": "1.0.0"}})
         elif method == "notifications/initialized":
             pass
         elif method == "tools/list":
@@ -222,7 +222,7 @@ def main():
                 except Exception as e:
                     result(rid, {"isError": True,
                                  "content": [{"type": "text",
-                                              "text": "loom error: %s" % e}]})
+                                              "text": "rebar error: %s" % e}]})
         elif rid is not None:
             result(rid, {"error": {"code": -32601,
                                    "message": "method not found"}})

@@ -1,6 +1,6 @@
-"""LOOM copy fix — content-preserving index + kNN-LM-style output mixing.
+"""REBAR copy fix — content-preserving index + kNN-LM-style output mixing.
 
-Diagnosis (readout_diag.py, clean ckpt loom8_v6_clean.pt):
+Diagnosis (readout_diag.py, clean ckpt rebar8_v6_clean.pt):
   * the persistent index KEYS hit (56/57 on the far-copy query), but the
     stored VALUES are tanh means over 64 byte-embeddings — a linear probe
     z->phrase-bytes scores 0.0013 top-1 vs 0.0039 chance. The content is
@@ -34,7 +34,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 
 class ByteIndex:

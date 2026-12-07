@@ -6,10 +6,10 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
-from loomloop import LoomLoop  # noqa: E402
+from v7 import Rebar7  # noqa: E402
+from rebarloop import RebarLoop  # noqa: E402
 
 dev = "cuda"
 FLOPS_PER_BYTE = 6 * 3.1e6
@@ -17,14 +17,14 @@ FLOPS_PER_BYTE = 6 * 3.1e6
 
 def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev, weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev, weights_only=False)
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:
             model.gates.open_(n, value=v)
 
-    loop = LoomLoop(model)
+    loop = RebarLoop(model)
     stream = torch.as_tensor(va[0][0])[:1024].tolist()
     lp = None
     for b in stream:

@@ -12,7 +12,7 @@ import json, sys
 import numpy as np, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import packed_table as PT
-from loomloop_fast import FastLoop, load_model
+from rebarloop_fast import FastLoop, load_model
 
 W, T = 16, 1024
 rng = np.random.default_rng(0)

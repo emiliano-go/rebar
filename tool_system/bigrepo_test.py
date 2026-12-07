@@ -4,11 +4,11 @@ Both repos trip the documents-only heuristic (>=100 doc files), so 'Read
 <repo>' means their documentation corpus. Gates are grep-verified ground
 truth; every miss is printed with the organ's actual answer for eyeballing.
 
-Run: LOOM_TOTEM=0 python3 bigrepo_test.py
+Run: REBAR_TOTEM=0 python3 bigrepo_test.py
 """
 import os, sys, time, tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 

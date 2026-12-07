@@ -18,8 +18,8 @@ C. Cost and speed. Warmups first, then several runs with the tile order rotated
    rotated matched pairs does not. The 64-byte arm is measured in this same run,
    never against a stored baseline.
 
-The visibility rule lives in v2.LoomBlock._attn_mask, not here: a runner that
-loads Loom7 and sets model.tile without importing this file gets the same mask.
+The visibility rule lives in v2.RebarBlock._attn_mask, not here: a runner that
+loads Rebar7 and sets model.tile without importing this file gets the same mask.
 """
 import argparse
 import json
@@ -30,13 +30,13 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 from v2 import TILE  # noqa: E402
 
-CKPT = "/data/ornith-byte/loom8_v7.pt"
+CKPT = "/data/ornith-byte/rebar8_v7.pt"
 SUB = TILE      # the reference tile width
 
 

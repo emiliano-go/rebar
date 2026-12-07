@@ -10,7 +10,7 @@ B) "WHO DID X?" -- a natural-language question whose answer is implied but never
 import sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch, fwm
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 dev = "cuda"
 T, W = 1024, 16

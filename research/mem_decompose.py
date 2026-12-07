@@ -13,9 +13,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 dev = "cuda"
 
@@ -51,9 +51,9 @@ def ce(model, ids):
 
 
 def main():
-    ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev,
+    ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev,
                     weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:

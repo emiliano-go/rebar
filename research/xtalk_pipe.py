@@ -31,16 +31,16 @@ import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xtalk as X                      # noqa: E402
-from v6 import Loom6                   # noqa: E402
+from v6 import Rebar6                   # noqa: E402
 from runwide import ARM_OVERRIDES      # noqa: E402
 import mbhead                          # noqa: E402
 
 DEV = "cuda"
 
 
-def load_arm(ckpt: str) -> Loom6:
+def load_arm(ckpt: str) -> Rebar6:
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
-    model = Loom6(d=256, layers=8, heads=8, tile=1024,
+    model = Rebar6(d=256, layers=8, heads=8, tile=1024,
                   **ARM_OVERRIDES["lean"]).to(DEV).eval()
     # a multi-byte arm carries head parameters, so the strict load needs the head
     # built first; skipping it would make this reader stop scoring the newest arm

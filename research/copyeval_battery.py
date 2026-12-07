@@ -3,7 +3,7 @@
 runcopyfix.py's battery reused the z-index AFTER its own 400 training steps
 mutated it (v6.forward stores during training), so the no_copy base CE
 shifted (14.60 vs runv6's 16.35). This script reloads the index state
-exactly as saved in loom8_v6_clean.pt and re-measures everything against
+exactly as saved in rebar8_v6_clean.pt and re-measures everything against
 the same baseline conditions as runv6's battery.
 
 Run: python copyeval_battery.py
@@ -16,15 +16,15 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from copyfix import ByteIndex, CopyGate, stream_hits, mixed_log_probs, farcopy_stream  # noqa: E402
 from runcopyfix import load_model  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
-GATE_CKPT = "/data/ornith-byte/loom8_copygate.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
+GATE_CKPT = "/data/ornith-byte/rebar8_copygate.pt"
 
 
 def main():

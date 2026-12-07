@@ -26,21 +26,21 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 REPO = "/home/eclipse/Documents/GitHub/eclipse"
-CKPT = "/data/ornith-byte/loom8_v7.pt"
+CKPT = "/data/ornith-byte/rebar8_v7.pt"
 SUBPATH = "./v6.py"
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, LOOM)
+sys.path.insert(0, REBAR)
 
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 import v6  # noqa: E402
 
 
 def old_forward():
-    """The committed Loom6.forward, imported beside the live one."""
+    """The committed Rebar6.forward, imported beside the live one."""
     src = subprocess.run(["git", "-C", REPO, "show", f"HEAD:{SUBPATH}"],
                          capture_output=True, text=True, check=True).stdout
     path = "/tmp/v6_old.py"
@@ -50,7 +50,7 @@ def old_forward():
     mod = importlib.util.module_from_spec(spec)
     sys.modules["v6_old"] = mod
     spec.loader.exec_module(mod)
-    return mod.Loom6.forward
+    return mod.Rebar6.forward
 
 
 def document(n):
@@ -94,7 +94,7 @@ def main():
     # 1. tile 64: identical to the implementation it replaces
     ids = torch.tensor([doc], dtype=torch.long, device=dev)
     la, _, ia = capture(model, ids, 64, old)
-    lb, cb, ib = capture(model, ids, 64, v6.Loom6.forward)
+    lb, cb, ib = capture(model, ids, 64, v6.Rebar6.forward)
     report["tile64"] = {
         "max_abs_logit_diff": float((la - lb).abs().max()),
         "table_equal": bool(torch.equal(ia.table, ib.table)),
@@ -112,9 +112,9 @@ def main():
     # 2. tile 512: per reference tile, against one vector per block before
     n = 512
     ids5 = torch.tensor([doc[:n]], dtype=torch.long, device=dev)
-    _, cnew, _ = capture(model, ids5, n, v6.Loom6.forward)
+    _, cnew, _ = capture(model, ids5, n, v6.Rebar6.forward)
     _, cold, _ = capture(model, ids5, n, old)
-    _, c64, _ = capture(model, ids5, 64, v6.Loom6.forward)
+    _, c64, _ = capture(model, ids5, 64, v6.Rebar6.forward)
     k_new, z_new = cnew[0]
     k_old, z_old = cold[0]
     k_64 = torch.cat([k for k, _ in c64])

@@ -1,7 +1,7 @@
 import sys, numpy as np, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import bench_qa as Q
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from v6 import PersistentIndex
 dev="cuda"
 doc, planted = Q.document(1<<20, 64, 1)

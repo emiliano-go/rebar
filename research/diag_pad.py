@@ -2,9 +2,9 @@ import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import xtalk as X
 from runwide import ARM_OVERRIDES
-from v6 import Loom6
+from v6 import Rebar6
 DEV="cuda"
-m = Loom6(d=128, layers=8, heads=4, tile=1024, **ARM_OVERRIDES["lean"]).to(DEV).eval()
+m = Rebar6(d=128, layers=8, heads=4, tile=1024, **ARM_OVERRIDES["lean"]).to(DEV).eval()
 
 def solo(row):
     ids = torch.tensor([row], dtype=torch.long, device=DEV)

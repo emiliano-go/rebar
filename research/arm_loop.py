@@ -1,4 +1,4 @@
-"""Trained recurrence over the final two LOOM blocks.
+"""Trained recurrence over the final two REBAR blocks.
 
 v6 already repeats its block stack differentiably for ``n_passes > 1``. This
 arm keeps the earlier trunk single-pass, loops the final two blocks, and mixes

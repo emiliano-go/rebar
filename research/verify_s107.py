@@ -26,14 +26,14 @@ deterministic-algorithm flag is not.
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import numpy as np  # noqa: E402
 import xqa  # noqa: E402
 from xqa import ENTS, MARK_A, TEMPLATES, episode  # noqa: E402
 
 REP = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 RUNS = "/data/ornith-byte/runs"
 
 fails = []
@@ -278,7 +278,7 @@ check("dev=cuda det=1" in det and "2.333e-03" in det,
       "the deterministic flag must be recorded as differing by 2.3e-3")
 check("non-deterministic algorithm" in det,
       "the attention-backward warning must be in the log")
-src_det = open("%s/xdet.py" % LOOM).read()
+src_det = open("%s/xdet.py" % REBAR).read()
 check("use_deterministic_algorithms" in src_det, "xdet must drive the flag")
 check(src_det.count("once(") >= 3, "xdet must train twice and compare")
 
@@ -298,7 +298,7 @@ new_gap = 0.5229 - 0.3706
 check(new_gap > 5 * old_gap, "the 2048-draw gap must be far larger than the 64-row one")
 
 # 13. the flags and the stage arithmetic exist in the code
-src = open("%s/xqa.py" % LOOM).read()
+src = open("%s/xqa.py" % REBAR).read()
 check('"--anneal"' in src and '"--anneal_start"' in src,
       "xqa must carry both schedule flags")
 check("mid = (a.anneal_start + a.ndistractor) // 2" in src,

@@ -1,6 +1,6 @@
 """Question answering over a context, with the question's wording held out.
 
-Why this file exists (TALK-ANSWER-THINK.md section 3): nothing in loom/ asks a
+Why this file exists (TALK-ANSWER-THINK.md section 3): nothing in rebar/ asks a
 question whose answer has to be found in a context. xtalk.py asks about a
 payload that is in the prompt but is never framed as a question; xagent.py asks
 a predicate about a value the model can compute; xctx.py retrieves a byte with

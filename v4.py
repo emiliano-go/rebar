@@ -1,4 +1,4 @@
-"""LOOM v4 — the shift-invariant GPU rolling index (297x faster than the dict).
+"""REBAR v4 — the shift-invariant GPU rolling index (297x faster than the dict).
 
 The 8-gram index is now fully GPU-resident: keys are packed base-256 into
 int64 (8 shifted multiply-adds, vectorized over the full (B, T) stream),
@@ -15,11 +15,11 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v2 import Loom2, segment_tiles  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v2 import Rebar2, segment_tiles  # noqa: E402
 
 
-class Loom4(Loom2):
+class Rebar4(Rebar2):
     """v2 with the shift-invariant GPU rolling index."""
 
     NGRAM = 8

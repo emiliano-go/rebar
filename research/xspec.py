@@ -200,7 +200,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="/data/ornith-byte/runs/final_ts.pt")
     ap.add_argument("--k", type=int, default=16)
-    ap.add_argument("--heads", default="random,file:loom/xcode.py")
+    ap.add_argument("--heads", default="random,file:rebar/xcode.py")
     ap.add_argument("--T", type=int, default=256, help="ground-truth bytes")
     ap.add_argument("--budget", type=int, default=128)
     ap.add_argument("--budget_compiled", type=int, default=48)
@@ -208,7 +208,7 @@ def main():
     ap.add_argument("--out", default="")
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     k = a.k
     # A round drafts k bytes and hands the rejected ones back, so the carry has to
     # hold the visible window (window + band) plus a whole round.

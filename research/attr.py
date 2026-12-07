@@ -1,8 +1,8 @@
 """The attribution grid: which organ actually earns the BPB gap?
 
-Reviewer design (LOOM.md, the four-qualification critique): the headline
+Reviewer design (REBAR.md, the four-qualification critique): the headline
 v6 number conflates previous training, organs, and extra optimization.
-This runs the controlled ladder from the SAME start (loom5_graft.pt),
+This runs the controlled ladder from the SAME start (rebar5_graft.pt),
 SAME data/batch/seed/steps for every arm — only the mechanism toggles:
 
   A plain    : continued training only (no pc, no index, no sleep)
@@ -30,9 +30,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from sleep import FullSleepCycle  # noqa: E402
 from runv4 import plant_random_repeats  # noqa: E402
 from bpb import compute_bpb  # noqa: E402
@@ -47,7 +47,7 @@ def train_arm(arm, a, tr, va, rng_seed_state):
     rng = np.random.default_rng(a.seed)
 
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
-    model = Loom6(d=128, layers=8, **ck.get("arm_kw", dict(
+    model = Rebar6(d=128, layers=8, **ck.get("arm_kw", dict(
         levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True)))
     model = model.to(dev)
     graft_sd = ck["model"]
@@ -145,7 +145,7 @@ def train_arm(arm, a, tr, va, rng_seed_state):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom5_graft.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar5_graft.pt")
     ap.add_argument("--steps", type=int, default=1200)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=6e-5)

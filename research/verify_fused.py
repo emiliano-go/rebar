@@ -3,7 +3,7 @@ a correctness comparison is not evidence."""
 import sys
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch
-from loomloop_fast import FastLoop, load_model
+from rebarloop_fast import FastLoop, load_model
 
 model = load_model("/data/ornith-byte/runs/copy_w2048.pt")
 for b in model.blocks:

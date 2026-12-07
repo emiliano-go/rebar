@@ -1,8 +1,8 @@
-"""Can Loom7 WRITE, or can it only copy? Free generation from a short prompt."""
+"""Can Rebar7 WRITE, or can it only copy? Free generation from a short prompt."""
 import sys
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch
-from loomloop_fast import FastLoop, load_model
+from rebarloop_fast import FastLoop, load_model
 
 model = load_model("/data/ornith-byte/runs/copy_w2048.pt")
 for b in model.blocks:

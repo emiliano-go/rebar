@@ -13,11 +13,11 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 from tool_ctl import ToolCtl  # noqa: E402
 
-ROOT = tempfile.mkdtemp(prefix="loom_registry_")
+ROOT = tempfile.mkdtemp(prefix="rebar_registry_")
 passed, failed = 0, 0
 
 
@@ -87,8 +87,8 @@ gate("R4a the py 'list' hazard warns on python templates",
      str(w4)[:300])
 
 # ---- R5: the renderer surfaces the warning ----
-import loom_api  # noqa: E402
-txt = loom_api.render(r4)
+import rebar_api  # noqa: E402
+txt = rebar_api.render(r4)
 gate("R5a the chat render shows MEASURED HAZARD",
      "MEASURED HAZARD" in txt and "'list'" in txt, txt[:250])
 

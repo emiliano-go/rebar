@@ -11,9 +11,9 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ.setdefault("LOOM_DATA_ROOT", "/tmp/loom_summ_test")
-BASE = "/tmp/loom_summ_test"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ.setdefault("REBAR_DATA_ROOT", "/tmp/rebar_summ_test")
+BASE = "/tmp/rebar_summ_test"
 shutil.rmtree(BASE, ignore_errors=True)
 
 import tool_ctl  # noqa: E402

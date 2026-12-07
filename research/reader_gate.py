@@ -10,7 +10,7 @@ Data is generated from the KJV itself, so the answer is always a real span of th
 import re, sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import numpy as np, torch
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 dev = "cuda"
 W = 256

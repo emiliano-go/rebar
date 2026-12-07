@@ -1,4 +1,4 @@
-"""Fine-tune loom8_v6_clean.pt as the intent decoder (build-order item 2).
+"""Fine-tune rebar8_v6_clean.pt as the intent decoder (build-order item 2).
 
 Task: messy user text -> canonical doorman command, byte-level SFT. The skill
 must live in WEIGHTS (the shipped-skill doctrine), so the persistent index is
@@ -21,8 +21,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 EOT = 256
 TOOL_PREFIX = b"\ntool> "
@@ -33,7 +33,7 @@ def load_model(ckpt, dev, use_index=False):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
               moe=True, zp=True)
-    m = Loom6(d=128, layers=8, **kw).to(dev)
+    m = Rebar6(d=128, layers=8, **kw).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
     if unexpected:
         print("unexpected keys (ok, index organs):", len(unexpected))
@@ -112,8 +112,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--seq", type=int, default=1024)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v6_clean.pt")
-    ap.add_argument("--out", default="/data/ornith-byte/loom8_intent.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6_clean.pt")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar8_intent.pt")
     ap.add_argument("--data", default="/data/ornith-byte/intent")
     ap.add_argument("--use_index", action="store_true",
                     help="index-organ variant: live PersistentIndex during "

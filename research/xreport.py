@@ -23,7 +23,7 @@ RUNS = Path("/data/ornith-byte/runs")
 
 
 def split_runs(lines: list[dict]) -> list[list[dict]]:
-    """A second `init` starts a new run in the same file (see loom/runs.py)."""
+    """A second `init` starts a new run in the same file (see rebar/runs.py)."""
     out: list[list[dict]] = []
     for rec in lines:
         if rec.get("stage") == "init" or not out:

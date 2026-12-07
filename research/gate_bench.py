@@ -11,7 +11,7 @@ Three measurements over the fastapi clone-family corpus:
   M3 ceiling       - the gate cannot add lines: recall is identical with
                      or without it (it is a detector, not a generator).
 
-Run: LOOM_VERIFY_PYTHON=/tmp/loomboot/bin/python python3 gate_bench.py
+Run: REBAR_VERIFY_PYTHON=/tmp/rebarboot/bin/python python3 gate_bench.py
 """
 import os
 import sys
@@ -52,8 +52,8 @@ def recall(gen, tgt):
 
 
 def main():
-    os.environ.setdefault("LOOM_VERIFY_PYTHON",
-                          "/tmp/loomboot/bin/python")
+    os.environ.setdefault("REBAR_VERIFY_PYTHON",
+                          "/tmp/rebarboot/bin/python")
     codegate._CACHE.pop("pf", None)
     fams = families()
     rows = []

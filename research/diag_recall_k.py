@@ -9,7 +9,7 @@ import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from lexical_index import LexicalIndex
-from loom_system import parse_question
+from rebar_system import parse_question
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)

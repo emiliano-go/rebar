@@ -9,8 +9,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import plant_random_repeats  # noqa: E402
 
 DEV = "cpu"
@@ -18,7 +18,7 @@ torch.manual_seed(0)
 
 
 def roundtrip():
-    m = Loom6(d=64, layers=2, levels=2, gdn2=True, use_index=True,
+    m = Rebar6(d=64, layers=2, levels=2, gdn2=True, use_index=True,
               exact_every=2, moe=False, zp=False).to(DEV)
     idx = PersistentIndex(table_bits=12, d=64, device=DEV)
     # fill via real forwards (the only production writer)
@@ -29,10 +29,10 @@ def roundtrip():
     # save exactly like runv6.py:154-158
     ck = {"index": {"table": idx.table, "seen": idx.seen, "fp": idx.fp,
                     "age": idx.age, "tick": idx.tick}}
-    torch.save(ck, "/tmp/loom_rt.pt")
+    torch.save(ck, "/tmp/rebar_rt.pt")
 
     # load exactly like bpb.py:93-101
-    ix = torch.load("/tmp/loom_rt.pt", map_location=DEV,
+    ix = torch.load("/tmp/rebar_rt.pt", map_location=DEV,
                     weights_only=False)["index"]
     idx2 = PersistentIndex(table_bits=12, d=64, device=DEV)
     idx2.table = ix["table"].to(DEV)

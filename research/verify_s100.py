@@ -12,8 +12,8 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-sys.path.insert(0, LOOM)
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+sys.path.insert(0, REBAR)
 
 import xgrap  # noqa: E402
 import v2  # noqa: E402
@@ -79,7 +79,7 @@ for i, m in enumerate(st["mems"] or []):
 check(st["t"] == 2048, f"state_out t is {st['t']}, expected 2048")
 
 # -- 5. runwide still defaults one sample to one tile ------------------------
-src = open(f"{LOOM}/runwide.py").read()
+src = open(f"{REBAR}/runwide.py").read()
 m_seq = re.search(r'"--seq",\s*type=int,\s*default=(\d+)', src)
 m_tile = re.search(r'"--tile",\s*type=int,\s*default=(\d+)', src)
 check(m_seq is not None and m_tile is not None, "runwide lost --seq or --tile")

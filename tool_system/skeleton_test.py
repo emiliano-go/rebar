@@ -12,7 +12,7 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import tool_ctl
 
@@ -25,7 +25,7 @@ def gate(name, cond, detail=""):
     print("%s %s%s" % ("ok  " if cond else "FAIL", name,
                        (" -> " + str(detail)[:180]) if not cond else ""))
 
-tmp = tempfile.mkdtemp(prefix="loom_skel_")
+tmp = tempfile.mkdtemp(prefix="rebar_skel_")
 ctl = tool_ctl.ToolCtl(user="skel", data=tmp)
 
 # S1: no archive loaded -> honest abstain with guidance
@@ -131,7 +131,7 @@ gate("S11c everywhere output parses",
      _p11 := (lambda: [ast.parse(r.get("code", "x")), True][1] if r.get("code") else False)())
 
 # S8: isolation - a different user's generate sees no archive
-tmp2 = tempfile.mkdtemp(prefix="loom_skel2_")
+tmp2 = tempfile.mkdtemp(prefix="rebar_skel2_")
 ctl2 = tool_ctl.ToolCtl(user="bob", data=tmp2)
 r = ctl2.handle("generate audit_cmd from check_cmd")
 gate("S8 cross-user isolation", r["status"] == "abstain" and "archive" in str(r), r)

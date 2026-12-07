@@ -216,7 +216,7 @@ def score(handler=None):
     data = json.load(open(BATTERY))
     rows = []
     for it in data["items"]:
-        ROOT = "/tmp/loom_suites/paraphrase_item"
+        ROOT = "/tmp/rebar_suites/paraphrase_item"
         shutil.rmtree(ROOT, ignore_errors=True)
         user = os.path.join(ROOT, "users", "default")
         os.makedirs(user, exist_ok=True)

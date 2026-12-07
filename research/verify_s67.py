@@ -6,7 +6,7 @@ pairing between the chain and control corpora, the shard round trip, and the
 scorer's own behaviour on models whose right answer is known in advance.
 
 Run:
-  LOOM_DEV=cpu python verify_s66.py
+  REBAR_DEV=cpu python verify_s66.py
 """
 from __future__ import annotations
 

@@ -5,7 +5,7 @@ change the applied mask inside `xcode.build` (not just set an attribute nobody
 reads), and the default must leave the tensors bit-identical to a model built
 before the knob existed.
 
-    LOOM_DEV=cpu python chk_bandx.py
+    REBAR_DEV=cpu python chk_bandx.py
 """
 from __future__ import annotations
 

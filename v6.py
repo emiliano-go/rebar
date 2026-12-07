@@ -1,4 +1,4 @@
-"""LOOM v6 — persistent cross-stream index + predictive-coding loss + sleep.
+"""REBAR v6 — persistent cross-stream index + predictive-coding loss + sleep.
 
 Three changes over v5, each from a measured diagnosis:
 
@@ -27,8 +27,8 @@ import torch
 import torch.nn as nn
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v5 import Loom5  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v5 import Rebar5  # noqa: E402
 from v2 import TILE   # noqa: E402
 
 
@@ -194,7 +194,7 @@ def sample_far_distances(rng, n, d_min=64, d_max=8192, far_min=2048, far_frac=0.
     return all_d.astype(int)
 
 
-class Loom6(Loom5):
+class Rebar6(Rebar5):
     """v5 + persistent index + predictive-coding loss + sleep."""
 
     def __init__(self, *args, **kw):
@@ -692,7 +692,7 @@ class Loom6(Loom5):
 def arch_from_state(state_dict):
     """Read the constructor arguments back out of a checkpoint's state dict.
 
-    The checkpoints in ``/data/ornith-byte`` are not one size: the ``loom8``
+    The checkpoints in ``/data/ornith-byte`` are not one size: the ``rebar8``
     lineage is ``d=128`` with four heads, ``ab_lean256`` is ``d=256`` with
     eight.  A sweep that assumes one of those loads the other at best by
     crashing on a size mismatch and at worst leaves the base at its
@@ -703,7 +703,7 @@ def arch_from_state(state_dict):
     passing it.
     """
     if "emb.weight" not in state_dict:
-        raise KeyError("not a Loom6 state dict: no emb.weight")
+        raise KeyError("not a Rebar6 state dict: no emb.weight")
     d = int(state_dict["emb.weight"].shape[1])
     layers = 1 + max(int(k.split(".")[1]) for k in state_dict
                      if k.startswith("blocks."))

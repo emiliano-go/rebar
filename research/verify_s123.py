@@ -15,12 +15,12 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 import expertbank                      # noqa: E402,F401
 from runwide import ARM_OVERRIDES      # noqa: E402
-from v6 import Loom6                   # noqa: E402
+from v6 import Rebar6                   # noqa: E402
 
 fails = []
 count = 0
@@ -44,7 +44,7 @@ check(float(logits[0, 1, 5]) == 0.0, "an unmatched slot must add nothing")
 check(float(logits.sum()) == 100.0, "exactly the two matched slots may change")
 
 # ---------------------------------------------------- 2. the source wiring
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check('if mode in ("next", "logit", "byte"):' in v6,
       "byte and logit modes must share the position-local store path")
 check("vals = nxt.to(torch.float32).unsqueeze(-1)" in v6,
@@ -60,7 +60,7 @@ check('getattr(self, "index_val", "tile") == "logit"' in v6,
 
 # ------------------------------------- 3. inertness of the default modes
 torch.manual_seed(0)
-model = Loom6(d=64, layers=2, heads=2, tile=1024,
+model = Rebar6(d=64, layers=2, heads=2, tile=1024,
               **ARM_OVERRIDES["lean"]).to("cpu").eval()
 ids2 = torch.randint(33, 126, (1, 32), dtype=torch.long)
 with torch.no_grad():

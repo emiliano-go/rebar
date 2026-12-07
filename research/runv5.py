@@ -1,7 +1,7 @@
-"""LOOM v5 driver — phases 0-3 of graft-then-align, JSON per phase.
+"""REBAR v5 driver — phases 0-3 of graft-then-align, JSON per phase.
 
 The model side (identity gates, organ parameter ownership, the gated forward)
-lives in ``loom/v5.py``.  This file owns data, probes, the four phases and the
+lives in ``rebar/v5.py``.  This file owns data, probes, the four phases and the
 report.  Data loading is the project's existing one: ``TargetDataset`` and the
 ``ARMS`` flag sets from ``runv4.py``, the stream builder from ``runv2.py``.
 
@@ -27,15 +27,15 @@ Phases
 
 Usage
 -----
-    python loom/runv5.py --smoke                 # ~1-2 min end-to-end check
-    python loom/runv5.py                         # full run, all five organs
-    python loom/runv5.py --organs bank,slow      # subset
-    python loom/runv5.py --base-ckpt /data/ornith-byte/loom4_base.pt \
+    python rebar/runv5.py --smoke                 # ~1-2 min end-to-end check
+    python rebar/runv5.py                         # full run, all five organs
+    python rebar/runv5.py --organs bank,slow      # subset
+    python rebar/runv5.py --base-ckpt /data/ornith-byte/rebar4_base.pt \
                          --base-ce 0.7677 --base-ce-tol 0.01
 
 The base checkpoint the recipe means is the clean window model
-(``/data/ornith-byte/loom2_base.pt``, 0.7119 on the 8-doc tail-1024 protocol).
-``loom4_base.pt`` also loads, but it was trained on the planted-repeat
+(``/data/ornith-byte/rebar2_base.pt``, 0.7119 on the 8-doc tail-1024 protocol).
+``rebar4_base.pt`` also loads, but it was trained on the planted-repeat
 curriculum and measures 0.7677, so it needs its own ``--base-ce``.
 """
 from __future__ import annotations
@@ -60,8 +60,8 @@ for _p in ("/home/eclipse/Documents/GitHub/eclipse/src",
 from byte_agent.shards import TargetDataset          # noqa: E402
 from runv2 import build_stream                       # noqa: E402
 from runv4 import ARMS                               # noqa: E402
-from v4 import Loom4                                 # noqa: E402
-from v5 import (Loom5, ORGAN_ORDER, ORGAN_WHERE, base_parameters,  # noqa: E402
+from v4 import Rebar4                                 # noqa: E402
+from v5 import (Rebar5, ORGAN_ORDER, ORGAN_WHERE, base_parameters,  # noqa: E402
                 freeze_all, graft_init, load_base_weights, organ_parameter_ids,
                 organ_parameters, unfreeze_organ)
 
@@ -595,8 +595,8 @@ def phase3(model, va, args, p1, base_ce) -> dict:
 # ---------------------------------------------------------------------------
 
 def parse_args():
-    ap = argparse.ArgumentParser(description="LOOM v5 graft-then-align")
-    ap.add_argument("--base-ckpt", default="/data/ornith-byte/loom2_base.pt")
+    ap = argparse.ArgumentParser(description="REBAR v5 graft-then-align")
+    ap.add_argument("--base-ckpt", default="/data/ornith-byte/rebar2_base.pt")
     ap.add_argument("--arm", default="full", choices=sorted(ARMS.keys()))
     ap.add_argument("--organs", default=None,
                     help="comma list subset of " + ",".join(ORGAN_ORDER))
@@ -642,8 +642,8 @@ def parse_args():
     ap.add_argument("--log-every", type=int, default=50)
 
     ap.add_argument("--loo-tol", type=float, default=0.002)
-    ap.add_argument("--out", default="/data/ornith-byte/loom5_graft.pt")
-    ap.add_argument("--results", default="/data/ornith-byte/loom5_results.json")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar5_graft.pt")
+    ap.add_argument("--results", default="/data/ornith-byte/rebar5_results.json")
     ap.add_argument("--smoke", action="store_true")
     return ap.parse_args()
 
@@ -666,8 +666,8 @@ def build_models(args):
         if "zp" not in want:
             kw["zp"] = False
 
-    model = Loom5(d=args.d, layers=args.layers, **kw).to(DEV)
-    teacher = Loom4(d=args.d, layers=args.layers, levels=0, gdn2=False,
+    model = Rebar5(d=args.d, layers=args.layers, **kw).to(DEV)
+    teacher = Rebar4(d=args.d, layers=args.layers, levels=0, gdn2=False,
                     use_index=False, exact_every=0, moe=False, zp=False).to(DEV)
 
     ck = torch.load(args.base_ckpt, map_location="cpu", weights_only=False)

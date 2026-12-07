@@ -1,15 +1,15 @@
 import json, sys
 import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset
-from v7 import Loom7
-from loomloop import LoomLoop
+from v7 import Rebar7
+from rebarloop import RebarLoop
 
 dev = "cuda"
 va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev, weights_only=False)
-model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev, weights_only=False)
+model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
 model.load_state_dict(ck["model"])
 for n, v in ck.get("gates", {}).items():
     if n in model.gates.names:
@@ -19,7 +19,7 @@ d0 = torch.as_tensor(va[0][0])[:1024].tolist()
 d1 = torch.as_tensor(va[2][0])[:2048].tolist()
 stream = d0 + d1 + d0[311:311+24]
 
-loop = LoomLoop(model)
+loop = RebarLoop(model)
 log = []
 orig = loop.bidx.store
 def spy(keys, vals):

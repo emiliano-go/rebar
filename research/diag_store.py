@@ -1,7 +1,7 @@
 import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import bench_million as M
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from v6 import PersistentIndex
 DEV="cuda"
 total=1310720; D=1048576
@@ -18,7 +18,7 @@ for k in range(3):
 stream=list(bg)
 for r in recs:
     stream.extend(r["needle"][:8]); r["q"]=len(stream)-1; stream.extend(M.SEP)
-model=load_model("/data/ornith-byte/loom8_v7.pt"); model.index_val="next"
+model=load_model("/data/ornith-byte/rebar8_v7.pt"); model.index_val="next"
 pi=PersistentIndex(table_bits=18,d=model.d,device=DEV)
 lp_all,cut,tail,model,pi=M.prefill(model,stream,pi)
 w=model.emb.weight.float()

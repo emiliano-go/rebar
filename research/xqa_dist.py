@@ -7,7 +7,7 @@ place turns an arm into a reach curve, and the curve can be compared across
 rungs at equal distance — which is the only way to tell "too far to reach"
 from "too many look-alikes to pick".
 
-Run: LOOM_DEV=cpu python xqa_dist.py --ckpt /data/ornith-byte/runs/qa_d12_s1.pt --ndist 12
+Run: REBAR_DEV=cpu python xqa_dist.py --ckpt /data/ornith-byte/runs/qa_d12_s1.pt --ndist 12
 """
 import argparse
 import os

@@ -1,11 +1,11 @@
-"""The QA set the 250M baseline is scored on: the SAME questions LOOM was scored on.
+"""The QA set the 250M baseline is scored on: the SAME questions REBAR was scored on.
 
 Two forms, deliberately kept separate because they fail differently:
   "who_did"  built from the text's own name-verb-name statements (118 auto) + 7 hand-written
   "who_is"   8 hand-written identity questions
 
 Every item carries the supporting verse so the baseline can be given retrieval context rather than
-the whole Bible, which is what a fair comparison against LOOM's table requires.
+the whole Bible, which is what a fair comparison against REBAR's table requires.
 """
 import json, re, sys
 

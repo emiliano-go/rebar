@@ -1,4 +1,4 @@
-"""Decode-speed profile for the LOOM inference path (CPU, production route).
+"""Decode-speed profile for the REBAR inference path (CPU, production route).
 
 Times a no-KV-cache greedy decode (the same re-prefill loop the intent
 fallback uses) over prompts of several lengths, and one train-style forward
@@ -8,13 +8,13 @@ import sys, os, time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 import v6
 
-CK = "/data/ornith-byte/loom8_v6_clean.pt"
+CK = "/data/ornith-byte/rebar8_v6_clean.pt"
 ck = torch.load(CK, map_location="cpu", weights_only=False)
 kw = dict(levels=4, gdn2=True, use_index=False, exact_every=4, moe=True, zp=True)
-model = v6.Loom6(d=128, layers=8, **kw)
+model = v6.Rebar6(d=128, layers=8, **kw)
 sd = {k: v for k, v in ck["model"].items() if k in model.state_dict()}
 model.load_state_dict(sd, strict=False)
 model.eval()

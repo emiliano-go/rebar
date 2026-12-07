@@ -1,7 +1,7 @@
 import sys, traceback
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 dev="cuda"
 model = load_model("/data/ornith-byte/runs/copy_w2048.pt")
 for b in model.blocks: b.window = 8

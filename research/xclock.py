@@ -30,7 +30,7 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 
 BRANCH = 4  # SlowPath.branch, the multiplier in 4**lvl
@@ -68,7 +68,7 @@ def probe(tile, seq, levels=4, d=128, layers=2, seed=0):
     heads = max(1, d // 32)
     kw = dict(ARMS["full"])
     kw["levels"] = levels
-    model = Loom6(d=d, layers=layers, heads=heads, tile=tile, **kw).to("cuda").eval()
+    model = Rebar6(d=d, layers=layers, heads=heads, tile=tile, **kw).to("cuda").eval()
     for name in model.gates.names if hasattr(model, "gates") else []:
         model.gates.open_(name)
     ids = real_bytes(seq).to("cuda")

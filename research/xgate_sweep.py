@@ -20,7 +20,7 @@ the lineage carries constructor-initialised organ weights, because §100 shows
 the gates never opened during training -- that is the finding this curve is
 measuring around, not an accident of the script.
 
-Run: python loom/xgate_sweep.py [--n 8] [--out /data/ornith-byte/runs/xgate_sweep.out]
+Run: python rebar/xgate_sweep.py [--n 8] [--out /data/ornith-byte/runs/xgate_sweep.out]
 """
 from __future__ import annotations
 
@@ -33,11 +33,11 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from byte_agent.shards import TargetDataset  # noqa: E402
 from runv4 import ARMS  # noqa: E402
-from v6 import Loom6, PersistentIndex, arch_from_state  # noqa: E402
+from v6 import Rebar6, PersistentIndex, arch_from_state  # noqa: E402
 
 OUT = "/data/ornith-byte/runs/xgate_sweep.out"
 VAL_DIR = "/data/ornith-byte/targets/val-full"
@@ -102,14 +102,14 @@ def main():
     torch.manual_seed(0)
     state = torch.load(a.init, map_location=dev, weights_only=False)["model"]
     arch = arch_from_state(state)
-    model = Loom6(**arch, tile=a.tile, **ARMS["full"]).to(dev)
+    model = Rebar6(**arch, tile=a.tile, **ARMS["full"]).to(dev)
     missing, _ = model.load_state_dict(state, strict=False)
     if a.scramble:
         # Same shapes, same constructor distribution, none of the training: if
         # this curve matches the trained one, the gain was the extra residual
         # path and not what the organs learned.
         torch.manual_seed(1234)
-        fresh = Loom6(**arch, tile=a.tile, **ARMS["full"]).state_dict()
+        fresh = Rebar6(**arch, tile=a.tile, **ARMS["full"]).state_dict()
         base = ("emb.", "blocks.", "norm.", "pc_head.", "gates.")
         with torch.no_grad():
             own = model.state_dict()

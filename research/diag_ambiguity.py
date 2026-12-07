@@ -7,7 +7,7 @@ between them from a bare question - the information is not present. That fractio
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
-from loom_system import parse_question, VERB_FAMILY
+from rebar_system import parse_question, VERB_FAMILY
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)

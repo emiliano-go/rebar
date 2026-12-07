@@ -1,6 +1,6 @@
 """Phase 3.2: does a trainable n-gram table reduce the digit deficit?
 
-The claim to test is narrow and falsifiable: LOOM's digit weakness (probability mass
+The claim to test is narrow and falsifiable: REBAR's digit weakness (probability mass
 9.07e-3 on digits) is a FREQUENCY problem, so a table that sees every 2-4-gram in the
 corpus many times should fix it even with the trunk frozen. If it cannot, the deficit is
 not frequency and the engram is the wrong organ.
@@ -13,7 +13,7 @@ import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import bench_qa as Q
 import engram as E
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--ckpt", default="/data/ornith-byte/runs/copy_w2048.pt")

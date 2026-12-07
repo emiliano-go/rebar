@@ -39,7 +39,7 @@ def main():
     ap.add_argument("--out", default="")
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     m = load(a.ckpt, dev)
     path = a.head[5:] if a.head.startswith("file:") else a.head
     with open(path, "rb") as f:

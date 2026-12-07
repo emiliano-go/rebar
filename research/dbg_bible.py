@@ -1,7 +1,7 @@
 import sys
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch, fwm
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 dev="cuda"; T,W=1024,16
 text = open("_paper/kjv.txt","rb").read()
 text = bytes(b if b<128 else 32 for b in text)

@@ -11,15 +11,15 @@ sys.path.insert(0, os.path.join(HERE, "tool_system"))
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 
 import torch  # noqa: E402
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 
 EOT = 256
-CKPT = "/data/ornith-byte/loom8_pairs.pt"
+CKPT = "/data/ornith-byte/rebar8_pairs.pt"
 
 ck = torch.load(CKPT, map_location="cpu", weights_only=False)
 kw = dict(ck.get("arm_kw") or dict(levels=4, gdn2=True, use_index=False,
                                    exact_every=4, moe=True, zp=True))
-m = Loom6(d=128, layers=8, **kw)
+m = Rebar6(d=128, layers=8, **kw)
 m.load_state_dict(ck["model"], strict=False)
 if "gates" in ck and hasattr(m, "gates"):
     for n, v in ck["gates"].items():

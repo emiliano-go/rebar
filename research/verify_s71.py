@@ -9,7 +9,7 @@ Four kinds of claim, each checked against a source on disk:
      wide_rand.jsonl
 
 Run:
-  LOOM_DEV=cpu python verify_s71.py
+  REBAR_DEV=cpu python verify_s71.py
 """
 from __future__ import annotations
 

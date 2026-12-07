@@ -6,7 +6,7 @@ comparing the two `init` rows field for field. The table is re-derived from the
 two logs, and so are the deltas, the ordering and the mean.
 
 Run:
-  LOOM_DEV=cpu python verify_s69.py
+  REBAR_DEV=cpu python verify_s69.py
 """
 from __future__ import annotations
 

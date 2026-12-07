@@ -28,9 +28,9 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 dev = "cuda"
 WINDOW = 192          # the model's own reach: the ring is S + 192
@@ -137,7 +137,7 @@ def main():
 
     stream = prose(a.total)
     flags = repeat_flags(stream, 8, a.slots_log2)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
 
     counts = {}
     for b, _ in flags:

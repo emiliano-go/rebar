@@ -1,11 +1,11 @@
 import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from byte_agent.shards import TargetDataset
 DEV="cuda"
 ds = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 ids = torch.stack([torch.as_tensor(ds[i][0])[:1024] for i in range(4)]).to(DEV)
-for tag, ck in (("v7","/data/ornith-byte/loom8_v7.pt"),
+for tag, ck in (("v7","/data/ornith-byte/rebar8_v7.pt"),
                 ("readout","/data/ornith-byte/runs/ro_next2_fixed.pt")):
     m = load_model(ck)
     with torch.no_grad():

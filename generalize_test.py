@@ -7,7 +7,7 @@ Bible-shaped hack.
 """
 import os, random, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 
 ALPHA = "abcdefghijklmnopqrstuvwxyz"
 def name(rng, used):
@@ -38,7 +38,7 @@ def build(seed=0, n=300, filler=40):
 def main():
     doc, qa = build(n=300)
     print("synthetic document: %.1f MB, %d facts asked" % (len(doc) / 1e6, len(qa)), flush=True)
-    S = LoomSystem(doc)
+    S = RebarSystem(doc)
     ok = wrong = abst = 0
     for q, gold in qa[:150]:
         a = S.answer(q)

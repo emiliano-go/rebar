@@ -1,4 +1,4 @@
-"""Train the byte-level slot tagger: Loom6 trunk + a 5-way BIO head
+"""Train the byte-level slot tagger: Rebar6 trunk + a 5-way BIO head
 (O, B-num, I-num, B-str, I-str) on the norm output that feeds the vocab
 projection (v6.py line ~620: logits = linear(norm(h), emb.weight) - a
 forward hook on self.norm taps exactly that). CE over all bytes,
@@ -7,7 +7,7 @@ weights-only doctrine: use_index off at train AND inference time.
 
 Usage:
   python3 train_slot.py --data /data/ornith-byte/slot_x \
-      --out /data/ornith-byte/loom8_slot_v1.pt
+      --out /data/ornith-byte/rebar8_slot_v1.pt
 """
 import argparse
 import json
@@ -22,9 +22,9 @@ import torch.nn.functional as F
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tool_system"))
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 
-BASE = "/data/ornith-byte/loom8_v6_clean.pt"
+BASE = "/data/ornith-byte/rebar8_v6_clean.pt"
 MAXLEN = 192
 TAG = {"O": 0, "B-num": 1, "I-num": 2, "B-str": 3, "I-str": 4}
 PAD = 259
@@ -70,7 +70,7 @@ def spans_of(tags):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="/data/ornith-byte/slot_x")
-    ap.add_argument("--out", default="/data/ornith-byte/loom8_slot_v1.pt")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar8_slot_v1.pt")
     ap.add_argument("--steps", type=int, default=2500)
     ap.add_argument("--bs", type=int, default=16)
     ap.add_argument("--lr", type=float, default=2e-4)
@@ -94,7 +94,7 @@ def main():
     print("tag counts", cnt.long().tolist(), "weights",
           [round(float(x), 2) for x in w], flush=True)
 
-    m = Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
+    m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
               exact_every=4, moe=True, zp=True)
     ck = torch.load(BASE, map_location="cpu", weights_only=False)
     m.load_state_dict(ck["model"], strict=False)

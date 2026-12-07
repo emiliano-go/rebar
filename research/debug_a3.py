@@ -6,7 +6,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "tool_system"))
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import intent_data as idata  # noqa: E402
 
@@ -27,7 +27,7 @@ cases = [
     ("remember that my {c} is {v}", {"c": "wifi", "v": "net5"}),
 ]
 for canon, kw in cases:
-    ctl = idata._fresh_ctl("/tmp/loom_dbg_a3")
+    ctl = idata._fresh_ctl("/tmp/rebar_dbg_a3")
     text = canon.format(**kw)
     r = ctl.handle(text)
     ok = idata.verify_combo(canon, kw)

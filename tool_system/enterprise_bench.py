@@ -1,4 +1,4 @@
-"""Enterprise-scale bench for the LOOM tool organ.
+"""Enterprise-scale bench for the REBAR tool organ.
 
 Builds an enterprise registry (Jira-like boards, calendar, reminders,
 contacts, expenses, helpdesk, HR, pipelines ... up to N tools incl.
@@ -9,7 +9,7 @@ measures: routing accuracy, action accuracy, field extraction, confirm
 gate integrity (zero unconfirmed mutations), decline correctness,
 abstention honesty, ambiguity honesty, and latency percentiles.
 
-Hermetic: tmp data roots, LOOM_TOTEM=0, no docs archive, no network.
+Hermetic: tmp data roots, REBAR_TOTEM=0, no docs archive, no network.
 
 Run:  python3 enterprise_bench.py --scale 15|30|200|500 [--seed 7]
       python3 enterprise_bench.py --write-registry 30 /tmp/ent_bench/registry_31.json
@@ -26,7 +26,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 from tool_ctl import ToolCtl  # noqa: E402
 

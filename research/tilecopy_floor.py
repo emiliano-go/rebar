@@ -5,7 +5,7 @@ Measures on the given ckpt, empty persistent index, seed-fixed:
   floor    CE over a FRESH 16-byte phrase occurring once (unguessable)
   adjacent CE over the SECOND occurrence of a 16-byte phrase at d=16/24/33
 Copy lift = floor - adjacent (positive = real copy signal).
-Run: python tilecopy_floor.py --ckpt /data/ornith-byte/loom8_tilecopy_near.pt
+Run: python tilecopy_floor.py --ckpt /data/ornith-byte/rebar8_tilecopy_near.pt
 """
 import argparse
 import json
@@ -15,7 +15,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from v6 import PersistentIndex  # noqa: E402
 from tilecopy_diag import load_trainable  # noqa: E402

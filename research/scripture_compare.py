@@ -4,8 +4,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 
 doc, _ = build_doc(32)
-from loom_system import LoomSystem
-S = LoomSystem(doc)
+from rebar_system import RebarSystem
+S = RebarSystem(doc)
 pairs = json.load(open("spike_weights/qa_expanded.json"))["test"][:150]
 TILE = 1024
 

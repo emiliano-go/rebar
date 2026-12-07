@@ -1,4 +1,4 @@
-"""MATH-BOOKS QA battery for the LOOM consumer QA organ.
+"""MATH-BOOKS QA battery for the REBAR consumer QA organ.
 
 Covers the real math books at /home/eclipse/Documents/Books plus small
 synthetic archives for the YEARCTX and TOC mechanisms that the big
@@ -30,13 +30,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"            # hermetic: no totem writes from this test
-TMP = "/tmp/loom_mathbooks_test"          # own isolated root: NEVER the real tool_data
+os.environ["REBAR_TOTEM"] = "0"            # hermetic: no totem writes from this test
+TMP = "/tmp/rebar_mathbooks_test"          # own isolated root: NEVER the real tool_data
 TMP_DATA = TMP + "/data"
-os.environ["LOOM_DATA_ROOT"] = TMP_DATA
+os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
 import tool_ctl
-import loom_api
+import rebar_api
 
 BOOKS = "/home/eclipse/Documents/Books"
 

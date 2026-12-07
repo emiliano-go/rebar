@@ -24,14 +24,14 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 import bench_mem_decode as B   # noqa: E402
 import xtalk_pipe as P         # noqa: E402
 import xtalk as X              # noqa: E402
 
-REPORT = os.path.join(LOOM, "..", "report.md")
+REPORT = os.path.join(REBAR, "..", "report.md")
 RUNS = "/data/ornith-byte/runs"
 CLOSED = os.path.join(RUNS, "qa_nset0.pt")
 SPELLED = os.path.join(RUNS, "talk_skill.pt")

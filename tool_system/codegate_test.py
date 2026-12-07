@@ -6,7 +6,7 @@ missing, never faked. The good scaffolded app must pass everything
 (no false positives) and constructed breakage must be caught with a
 diagnosis (sensitivity).
 
-Run: LOOM_VERIFY_PYTHON=/tmp/loomboot/bin/python <venv> codegate_test.py
+Run: REBAR_VERIFY_PYTHON=/tmp/rebarboot/bin/python <venv> codegate_test.py
 """
 import os
 import sys
@@ -20,7 +20,7 @@ import skeleton  # noqa: E402
 
 FASTAPI = "/tmp/fastapi"
 VITE = "/tmp/vite/packages/create-vite"
-BOOT = "/tmp/loomboot/bin/python"
+BOOT = "/tmp/rebarboot/bin/python"
 
 FAILS = []
 
@@ -52,14 +52,14 @@ v = codegate.verify_python("import os\n")
 gate("G4 unused import caught",
      v["undefined"] is False and any("os" in e for e in v["errors"]), v)
 
-# ---- na honesty without LOOM_VERIFY_PYTHON ----
-os.environ.pop("LOOM_VERIFY_PYTHON", None)
+# ---- na honesty without REBAR_VERIFY_PYTHON ----
+os.environ.pop("REBAR_VERIFY_PYTHON", None)
 codegate._CACHE.pop("pf", None)
 v = codegate.verify_python("x = 1\n")
 gate("G5 undefined is na without a pyflakes interpreter",
      v["undefined"] == "na", v)
 t = codegate.verify_tree({"app/main.py": "x = 1\n"}, entry="app/main:app")
-gate("G6 import smoke is na without LOOM_VERIFY_PYTHON",
+gate("G6 import smoke is na without REBAR_VERIFY_PYTHON",
      t["import_smoke"] == "na", t)
 
 # ---- js ladder ----
@@ -69,16 +69,16 @@ v = codegate.verify_js("const a = {\n")
 gate("G8 js parse error caught", v["parse"] is False, v)
 
 # ---- the real unit: a scaffolded fastapi app tree ----
-os.environ["LOOM_VERIFY_PYTHON"] = BOOT
+os.environ["REBAR_VERIFY_PYTHON"] = BOOT
 codegate._CACHE.pop("pf", None)
 
 import tool_ctl  # noqa: E402
 import tempfile  # noqa: E402
 import json  # noqa: E402
 
-tmp = tempfile.mkdtemp(prefix="loom_gate_test_")
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_DATA_ROOT"] = tmp
+tmp = tempfile.mkdtemp(prefix="rebar_gate_test_")
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_DATA_ROOT"] = tmp
 ctl = tool_ctl.ToolCtl(user="gtester", data=tmp)
 
 r = ctl.handle("read the whole repo at %s" % FASTAPI)

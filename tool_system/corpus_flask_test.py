@@ -15,13 +15,13 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 from tool_ctl import ToolCtl  # noqa: E402
 
 FLASK = "/tmp/flask"
-BOOT = "/tmp/loomboot/bin/python"   # has flask + pytest installed
-ROOT = tempfile.mkdtemp(prefix="loom_flask_")
+BOOT = "/tmp/rebarboot/bin/python"   # has flask + pytest installed
+ROOT = tempfile.mkdtemp(prefix="rebar_flask_")
 
 passed, failed = 0, 0
 

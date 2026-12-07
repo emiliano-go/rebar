@@ -10,7 +10,7 @@ Evidence classes:
                      merely mentions a diagram is NOT hijacked.
   4. session scope - a fresh ToolCtl (new session) has no topic until it
                      answers a question; then the anaphor works again.
-  5. rendering     - loom_api.render fences the mermaid and names the source.
+  5. rendering     - rebar_api.render fences the mermaid and names the source.
 Run with the venv python (numpy+sklearn). Exit 0 iff all gates green.
 """
 import json
@@ -20,13 +20,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-TMP = "/tmp/loom_diag_test"
+os.environ["REBAR_TOTEM"] = "0"
+TMP = "/tmp/rebar_diag_test"
 TMP_DATA = TMP + "/data"
-os.environ["LOOM_DATA_ROOT"] = TMP_DATA
+os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
 import tool_ctl
-import loom_api
+import rebar_api
 
 FOLDER = TMP + "/folder"
 FILES = {
@@ -108,7 +108,7 @@ def main():
     # --- rendering ---
     d = c.handle("what is r097")
     r = c.handle("make a diagram explaining it")
-    txt = loom_api.render(r)
+    txt = rebar_api.render(r)
     gate("render-mermaid",
          txt.startswith("```mermaid") and "```" in txt[10:]
          and "r097.md" in txt and "nothing invented" in txt, txt[:160])

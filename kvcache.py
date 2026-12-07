@@ -1,6 +1,6 @@
 """Per-byte decode over the keys the model actually attends to.
 
-Loom6.forward re-runs every tile of the prefix on every call, so decoding one
+Rebar6.forward re-runs every tile of the prefix on every call, so decoding one
 byte at context L costs a forward over all L positions: measured 8.42 ms per
 byte at 512 bytes against 9.15 us per byte for bulk prefill.
 
@@ -141,7 +141,7 @@ class Stepper:
 
 
 class SlowStepper(Stepper):
-    """Stepper for the full Loom6 assembly under the decoder doctrine.
+    """Stepper for the full Rebar6 assembly under the decoder doctrine.
 
     Carries everything Stepper carries plus the tile-keyed organs: the z
     summary per 64-byte tile, the bank those summaries append to, the

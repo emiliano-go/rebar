@@ -1,9 +1,9 @@
-"""Totem MCP client for LOOM.
+"""Totem MCP client for REBAR.
 
 Speaks JSON-RPC 2.0 over stdio to the `totem-mcp` server (the dsh-totem
 memory store). One lazy long-lived connection per process; every call is
 synchronous. All failures raise TotemError - callers decide whether that
-is fatal. LOOM uses this as a mirror for its facts organ, so a Totem
+is fatal. REBAR uses this as a mirror for its facts organ, so a Totem
 failure must never break the deterministic path.
 """
 import json
@@ -14,7 +14,7 @@ DEFAULT_COMMAND = "totem-mcp"
 # The harness's LIVE store lives at the git root /home/eclipse/Documents/GitHub
 # (.totem/totem.db there). /home/eclipse/.totem is a STALE legacy store whose
 # FTS index rejects writes; never default to it.
-DEFAULT_PROJECT = os.environ.get("LOOM_TOTEM_PROJECT", "/home/eclipse/Documents/GitHub")
+DEFAULT_PROJECT = os.environ.get("REBAR_TOTEM_PROJECT", "/home/eclipse/Documents/GitHub")
 
 
 class TotemError(Exception):
@@ -23,7 +23,7 @@ class TotemError(Exception):
 
 class TotemClient:
     def __init__(self, command=None, project=None, timeout=30):
-        self.command = command or os.environ.get("LOOM_TOTEM_CMD", DEFAULT_COMMAND)
+        self.command = command or os.environ.get("REBAR_TOTEM_CMD", DEFAULT_COMMAND)
         self.project = project or DEFAULT_PROJECT
         self.timeout = timeout
         self.proc = None
@@ -41,7 +41,7 @@ class TotemClient:
         res = self._rpc("initialize", {
             "protocolVersion": "2024-11-05",
             "capabilities": {},
-            "clientInfo": {"name": "loom", "version": "1.0"}})
+            "clientInfo": {"name": "rebar", "version": "1.0"}})
         if "result" not in res:
             raise TotemError("initialize failed: %s" % json.dumps(res)[:200])
         self._notify("notifications/initialized")
@@ -105,7 +105,7 @@ class TotemClient:
             raise TotemError(str(msg)[:300])
         return parsed
 
-    # -- memory API used by LOOM --------------------------------------
+    # -- memory API used by REBAR --------------------------------------
 
     def memory_create(self, mtype, title, statement, tags, metadata=None,
                       asserted_by="user", project=None):
@@ -146,7 +146,7 @@ class TotemClient:
                 return [res]
         return []
 
-    def memory_update(self, mid, statement=None, reason="loom update",
+    def memory_update(self, mid, statement=None, reason="rebar update",
                        metadata=None, project=None):
         args = {"id": mid, "reason": reason,
                 "project": project or self.project}
@@ -162,7 +162,7 @@ class TotemClient:
                            "project": project or self.project})
 
 
-# process-wide shared client (LOOM_TOTEM gate lives in tool_ctl)
+# process-wide shared client (REBAR_TOTEM gate lives in tool_ctl)
 _SHARED = None
 
 

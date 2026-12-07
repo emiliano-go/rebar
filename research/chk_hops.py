@@ -15,7 +15,7 @@ Falsifiable prediction: cut the depth and the reach must shrink roughly in
 proportion, and no single-hop path may exceed ``window + 64``. Measured here by
 truncating ``model.blocks`` and repeating the same intervention, same seed.
 
-    LOOM_DEV=cpu python chk_hops.py
+    REBAR_DEV=cpu python chk_hops.py
 """
 from __future__ import annotations
 
@@ -53,7 +53,7 @@ def staircase(model):
     t0 = READ - 1
     row = t0 % 1024
     K = 1024 + 128 + model.blocks[0].sinks
-    m = v2.LoomBlock._attn_mask(model.blocks[0], 1024, K, torch.device("cpu"))[0, 0]
+    m = v2.RebarBlock._attn_mask(model.blocks[0], 1024, K, torch.device("cpu"))[0, 0]
     S = model.blocks[0].sinks
     bw = K - S - 1024
     out = []

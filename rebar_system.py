@@ -1,4 +1,4 @@
-"""LOOM as a hybrid retrieval-and-generation system, not a router with exclusive paths.
+"""REBAR as a hybrid retrieval-and-generation system, not a router with exclusive paths.
 
 External review of 05/12/26 asked for five things, and each is a hard rule here:
 
@@ -132,7 +132,7 @@ def parse_question(q: str):
     return {"subject": subject, "verbs": verb, "kin": kin}
 
 
-class LoomSystem:
+class RebarSystem:
     """Document + tile index + exact search + verifier."""
 
     def __init__(self, doc, tile: int = 1024):

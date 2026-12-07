@@ -42,8 +42,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
@@ -126,7 +126,7 @@ def gen_batch(bs, kmax, n_edges, rng, seq):
 def build(kmax, n_edges, steppred, d=256, layers=8, seq=192):
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES["lean"])
-    model = Loom6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
+    model = Rebar6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
     head = None
     captured = {}
     if steppred:
@@ -299,7 +299,7 @@ def main():
         with open(a.log, "a") as f:
             f.write(json.dumps(rec) + "\n")
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "tile": 1024, "steps": a.steps, "acc": acc,
                     "steppred": a.steppred, "kmax": a.kmax, "nedges": a.nedges}, a.out)
         print("WROTE", a.out, flush=True)

@@ -58,14 +58,14 @@ import re
 import sys
 import threading
 
-import loom_access
+import rebar_access
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REG = os.path.join(HERE, "tools_registry.json")
 # tests, benches and isolated deployments point the engine at another
-# registry with LOOM_REGISTRY_FILE; production leaves the default and
+# registry with REBAR_REGISTRY_FILE; production leaves the default and
 # every mutation (register/unregister) lands in the shared file
-REG = os.environ.get("LOOM_REGISTRY_FILE") or REG
+REG = os.environ.get("REBAR_REGISTRY_FILE") or REG
 DATA = os.path.join(HERE, "tool_data")
 
 BASE_DATE = "2026-12-07"  # a Monday; all relative dates resolve against this
@@ -679,7 +679,7 @@ class _LiveTrace(list):
 # The auto-web switch has two faces - the composer chip and the typed command
 # - and both speak this one grammar: 'autoweb on', 'auto web off',
 # 'autoweb status'. The state is persisted in the settings file so a restart
-# keeps the choice; LOOM_AUTO_WEB only seeds a fresh install.
+# keeps the choice; REBAR_AUTO_WEB only seeds a fresh install.
 AUTOWEB_RE = re.compile(
     r"^(?:auto[\s-]?web|web[\s-]?search[\s-]?on[\s-]?miss)"
     r"[\s:=-]*(on|off|status|toggle)?[.!]?\s*$", re.I)
@@ -694,7 +694,7 @@ class ToolCtl:
         # <data_root>/users/<uid>/ - one instance NEVER touches another
         # user's files. the uid comes from the server (init), never from
         # message text, so no request can switch users.
-        # policy: the harness's access-control plug-in (loom_access).
+        # policy: the harness's access-control plug-in (rebar_access).
         # None = default open (workspace isolation is the boundary);
         # anything injected is wrapped fail-closed by SafePolicy.
         self.user = user
@@ -745,7 +745,7 @@ class ToolCtl:
         # nothing, the question may leave for the web instead of a
         # dead-end refusal. The switch is runtime (the composer chip and the
         # typed command flip it) and persists in the settings file - env
-        # LOOM_AUTO_WEB only seeds a fresh install. A network lookup is
+        # REBAR_AUTO_WEB only seeds a fresh install. A network lookup is
         # never fired on the user's behalf by default.
         self._auto_web = self._autoweb_initial()
         self._on_event = None  # live per-event observer (streaming trace)
@@ -759,7 +759,7 @@ class ToolCtl:
         self._plan_load()
         # access control: enforcement lives at the choke points, the
         # policy decides. SafePolicy fails closed on any misbehavior.
-        self.policy = loom_access.SafePolicy(policy)
+        self.policy = rebar_access.SafePolicy(policy)
 
     # ---------- runtime settings ------------------------------------
     # One small JSON file next to the data root: the choices that must
@@ -770,7 +770,7 @@ class ToolCtl:
         # workspace-scoped: a test instance (isolated data root) never
         # inherits the choices of the live organ, and the switch travels
         # with the user's records
-        return os.environ.get("LOOM_SETTINGS_FILE") or os.path.join(
+        return os.environ.get("REBAR_SETTINGS_FILE") or os.path.join(
             self.data, "settings.json")
 
     def _settings_load(self):
@@ -797,7 +797,7 @@ class ToolCtl:
         st = self._settings_load()
         if "auto_web" in st:
             return bool(st.get("auto_web"))
-        return os.environ.get("LOOM_AUTO_WEB", "0") == "1"
+        return os.environ.get("REBAR_AUTO_WEB", "0") == "1"
 
     def _autoweb_result(self):
         return {"status": "done", "tool": "settings", "action": "edit",
@@ -843,7 +843,7 @@ class ToolCtl:
         req.update(ctx)
         ok, note = self.policy.allowed(self.user, req)
         if not ok:
-            raise loom_access.AccessDenied(tool, action, note)
+            raise rebar_access.AccessDenied(tool, action, note)
 
     def _read(self, tool):
         """Load the tool's archive through the policy's visibility
@@ -1558,7 +1558,7 @@ class ToolCtl:
         return True
 
     # -- Totem memory mirror -----------------------------------------
-    # When LOOM_TOTEM=1 and a tool declares "totem_mirror", its records
+    # When REBAR_TOTEM=1 and a tool declares "totem_mirror", its records
     # are duplicated into the dsh-totem memory store: teach writes a
     # durable memory, supersede keeps it in sync, forget removes it, and
     # queries fall back to it when the local record is gone. The
@@ -1569,7 +1569,7 @@ class ToolCtl:
     # OR, not AND).
 
     def _totem(self):
-        if os.environ.get("LOOM_TOTEM") != "1":
+        if os.environ.get("REBAR_TOTEM") != "1":
             return None
         try:
             import totem_client
@@ -1589,14 +1589,14 @@ class ToolCtl:
         try:
             r = c.memory_create(
                 "observation",
-                "loom fact: %s (user:%s)" % (title, self.user),
+                "rebar fact: %s (user:%s)" % (title, self.user),
                 self._totem_statement(rec),
-                ["loom", "fact", "user:" + self.user, "topic:" + title],
-                metadata={"loom": True, "loom_user": self.user,
+                ["rebar", "fact", "user:" + self.user, "topic:" + title],
+                metadata={"rebar": True, "rebar_user": self.user,
                           "topic": title, "value": rec.get("value", ""),
                           "observation":
                           "user-stated personal fact, taught via the "
-                          "LOOM facts tool"},
+                          "REBAR facts tool"},
                 asserted_by="user")
             mid = r.get("id") if isinstance(r, dict) else None
             if mid:
@@ -1608,7 +1608,7 @@ class ToolCtl:
                 rec["totem_id"] = mid
             return mid
         except Exception as e:
-            sys.stderr.write("loom totem mirror create failed: %s\n" % e)
+            sys.stderr.write("rebar totem mirror create failed: %s\n" % e)
             return None
 
     def _totem_mirror_update(self, tool, rec):
@@ -1623,15 +1623,15 @@ class ToolCtl:
                 title = rec.get("title", rec.get("item", rec["id"]))
                 return c.memory_update(
                     mid, statement=self._totem_statement(rec),
-                    metadata={"loom": True, "loom_user": self.user,
+                    metadata={"rebar": True, "rebar_user": self.user,
                               "topic": title, "value": rec.get("value", ""),
                               "observation":
                               "user-stated personal fact, taught via the "
-                              "LOOM facts tool"},
-                    reason="loom supersede by user:%s" % self.user)
+                              "REBAR facts tool"},
+                    reason="rebar supersede by user:%s" % self.user)
             return self._totem_mirror_create(tool, rec)
         except Exception as e:
-            sys.stderr.write("loom totem mirror update failed: %s\n" % e)
+            sys.stderr.write("rebar totem mirror update failed: %s\n" % e)
             return None
 
     def _totem_mirror_delete(self, tool, rec):
@@ -1643,9 +1643,9 @@ class ToolCtl:
             return None
         try:
             return c.memory_delete(mid,
-                                   reason="loom forget by user:%s" % self.user)
+                                   reason="rebar forget by user:%s" % self.user)
         except Exception as e:
-            sys.stderr.write("loom totem mirror delete failed: %s\n" % e)
+            sys.stderr.write("rebar totem mirror delete failed: %s\n" % e)
             return None
 
     def _facts_rescue(self, fields):
@@ -1676,10 +1676,10 @@ class ToolCtl:
             return None
         try:
             hits = c.memory_search(
-                text, tags=["loom", "fact", "user:" + self.user],
+                text, tags=["rebar", "fact", "user:" + self.user],
                 limit=5, require_all_tags=True)
         except Exception as e:
-            sys.stderr.write("loom totem fallback search failed: %s\n" % e)
+            sys.stderr.write("rebar totem fallback search failed: %s\n" % e)
             return None
         if not hits:
             return None
@@ -1721,7 +1721,7 @@ class ToolCtl:
             else:
                 json.dump(self.plan, open(self._plan_path(), "w"))
         except Exception as e:
-            sys.stderr.write("loom plan save failed: %s\n" % e)
+            sys.stderr.write("rebar plan save failed: %s\n" % e)
 
     def _plan_summary(self):
         return ["%d. [%s] %s" % (i + 1, s["status"], s["text"])
@@ -2369,7 +2369,7 @@ class ToolCtl:
             for p in man.get("paths", []):
                 self._docs_ingest(p, ev)
         except Exception as e:
-            sys.stderr.write("loom docs reload failed: %s\n" % e)
+            sys.stderr.write("rebar docs reload failed: %s\n" % e)
 
     def _docs_forget(self):
         ok, note = self.policy.allowed(self.user, {
@@ -2670,7 +2670,7 @@ class ToolCtl:
             status, value, span = ce.answer(q, self.docs["L"], self.docs["ctx"],
                                             depth=depth)
         except Exception as e:
-            sys.stderr.write("loom docs answer failed: %s\n" % e)
+            sys.stderr.write("rebar docs answer failed: %s\n" % e)
             self._docs_note = "docs organ error: %s" % e
             return None
         if status == "abstain":
@@ -2733,7 +2733,7 @@ class ToolCtl:
             if join:
                 value += "\n\n" + join
         except Exception as e:
-            sys.stderr.write("loom docs join failed: %s\n" % e)
+            sys.stderr.write("rebar docs join failed: %s\n" % e)
         return {"status": "done" if status == "answer" else "conflict",
                 "tool": "docs", "action": "query", "value": value, "source": src}
 
@@ -2765,10 +2765,10 @@ class ToolCtl:
                     break
         # stage 2 (plan B3): the trained pair scorer bridges same-subject
         # records whose surface vocabulary is disjoint from the question -
-        # the lexical stage cannot see those. Gated by LOOM_PAIRS=1; the
+        # the lexical stage cannot see those. Gated by REBAR_PAIRS=1; the
         # scorer's own battery gate (pair_battery.json) demands zero wrong
         # joins on traps, and its failures fail-safe to "not related".
-        if (os.environ.get("LOOM_PAIRS") == "1" and len(lines) < 3
+        if (os.environ.get("REBAR_PAIRS") == "1" and len(lines) < 3
                 and value):
             try:
                 import pair_scorer
@@ -2857,7 +2857,7 @@ class ToolCtl:
             status, value, span = ce.answer("what is %s" % subject,
                                             self.docs["L"], self.docs["ctx"])
         except Exception as e:
-            sys.stderr.write("loom docs diagram failed: %s\n" % e)
+            sys.stderr.write("rebar docs diagram failed: %s\n" % e)
             return None
         if status != "answer" or not span:
             return {"status": "abstain", "reason": "no_tool",
@@ -3284,7 +3284,7 @@ class ToolCtl:
         return fp
 
     def run_due_jobs(self, now=None):
-        """Execute due standing jobs once. Called by the loom_api tick
+        """Execute due standing jobs once. Called by the rebar_api tick
         thread, jobs_tick.py (systemd timer) or tests with an injected
         now. Deterministic, budgeted, journaled; returns one record per
         attempted run."""
@@ -3547,7 +3547,7 @@ class ToolCtl:
                                                  "inbox"),
                             "note": ("say 'save this with the reports' "
                                      "to file it where its siblings live")}
-                # last resort: with LOOM_AUTO_WEB=1 a question that neither
+                # last resort: with REBAR_AUTO_WEB=1 a question that neither
                 # routing nor the decoder could place leaves for the web
                 # instead of a dead-end refusal. The lookup is read-only,
                 # cited, and never fired for a one-word junk fragment.
@@ -3564,7 +3564,7 @@ class ToolCtl:
                         if isinstance(w, dict) and w.get("status") == "done":
                             return w
                 return r
-            except loom_access.AccessDenied as e:
+            except rebar_access.AccessDenied as e:
                 # the one public entry converts a policy refusal into an
                 # honest abstain - every internal path (dispatch, confirm
                 # gate, decoder replay, plan step) funnels its writes
@@ -3584,7 +3584,7 @@ class ToolCtl:
     # never bypasses the secret scan, validators or confirm gates. A proposal
     # that also refuses leaves the original refusal standing, and a "none"
     # proposal (trained on doorman-refused negatives) means the refusal was
-    # right. Enabled only with LOOM_DECODER=1; failures degrade to the
+    # right. Enabled only with REBAR_DECODER=1; failures degrade to the
     # doorman's answer.
 
     _COPY_STOP = {"my", "the", "a", "an", "to", "on", "at", "as", "is",
@@ -3684,14 +3684,14 @@ class ToolCtl:
         """Trained slot extractor: copy-only span fills for anchored
         fields the deterministic parsers missed. Fires only for
         call-style specs (the caller gates on t["verbs"]) and only when
-        LOOM_SLOT=1. A span binds to the nearest missing field whose
+        REBAR_SLOT=1. A span binds to the nearest missing field whose
         ANCHOR word precedes it in the text (bench questions carry
         their anchors); fields with no anchor in the text fall back to
         declaration order, the same convention extract()'s positional
         fill uses. Spans are exact substrings of the request, so the
         tagger cannot inject a value that was not typed; any failure
         degrades to the parsed fields untouched."""
-        if os.environ.get("LOOM_SLOT") != "1":
+        if os.environ.get("REBAR_SLOT") != "1":
             return fields
         ftypes = self.tools[tool].get("fields", {})
         miss_n = [f for f, ty in ftypes.items()
@@ -3818,7 +3818,7 @@ class ToolCtl:
         trace.append({"step": "doorman", "verdict": "abstain",
                       "reason": r.get("reason"),
                       "detail": r.get("detail")})
-        if os.environ.get("LOOM_DECODER") != "1":
+        if os.environ.get("REBAR_DECODER") != "1":
             r["fallback_trace"] = trace + [
                 {"step": "intent decoder", "verdict": "disabled"}]
             return r
@@ -3831,7 +3831,7 @@ class ToolCtl:
                 return r
             prop = intent_decoder.decode(text)
         except Exception as e:
-            sys.stderr.write("loom intent decoder failed: %s\n" % e)
+            sys.stderr.write("rebar intent decoder failed: %s\n" % e)
             r["fallback_trace"] = trace + [
                 {"step": "intent decoder", "verdict": "error: %s" % e}]
             return r
@@ -3859,7 +3859,7 @@ class ToolCtl:
             trace.append({"step": "replay", "verdict": "%s - %s.%s" % (
                 r2.get("status"), r2.get("tool"), r2.get("action"))})
             r2["fallback_trace"] = trace
-            r2["proposed_by"] = "loom_intent"
+            r2["proposed_by"] = "rebar_intent"
             r2["original"] = text
             return r2
         trace.append({"step": "replay",
@@ -4073,15 +4073,15 @@ class ToolCtl:
         dc = self._docs_command(text, low)
         if dc is not None:
             return dc
-        # 3.5z plan organ (loom_plan): the reasoning layer - a plan block
+        # 3.5z plan organ (rebar_plan): the reasoning layer - a plan block
         #     is pseudocode whose lines are component declarations; each
         #     resolves deterministically through the organs below or is
         #     recorded as UNRESOLVED, never guessed. Checked FIRST so a
         #     plan whose body mentions 'scaffold ...' is not captured by
         #     the single-phrase organs; requires the 'end' line so plain
         #     sentences never land here.
-        import loom_plan
-        if loom_plan.is_plan(text):
+        import rebar_plan
+        if rebar_plan.is_plan(text):
             if self.docs is None:
                 self._docs_reload()
             if self.docs is None:
@@ -4090,7 +4090,7 @@ class ToolCtl:
                                   "'read the documents in <folder>' first"}
 
             def _plan_step(t):
-                if loom_plan.is_plan(t):
+                if rebar_plan.is_plan(t):
                     return {"status": "abstain", "reason": "no_tool",
                             "detail": "plans cannot nest"}
                 return self.handle(t)
@@ -4144,8 +4144,8 @@ class ToolCtl:
                                                    or [])
                                                   if f not in ps]
 
-            _chain = _Chain(loom_plan.plan_name(text) or "plan", self)
-            pl = loom_plan.compile_plan(text, _plan_step, chain=_chain)
+            _chain = _Chain(rebar_plan.plan_name(text) or "plan", self)
+            pl = rebar_plan.compile_plan(text, _plan_step, chain=_chain)
             _chain.finalize()
             if pl is not None:
                 return pl
@@ -4156,7 +4156,7 @@ class ToolCtl:
         #     (the template lives in it) and validates that the result
         #     still parses before emitting anything.
         import skeleton
-        import loom_code
+        import rebar_code
         if skeleton.GEN_RE.search(text) or skeleton.SCAF_RE.search(text):
             if self.docs is None:
                 self._docs_reload()
@@ -4165,21 +4165,21 @@ class ToolCtl:
                         "detail": "no document archive loaded - say "
                                   "'read the documents in <folder>' first"}
             if skeleton.SCAF_RE.search(text):
-                # loom-code: CEGIS repair - when the tree gate names a
+                # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
                 # (terminates: each pass removes >= 1 segment); then L5 -
                 # run the tree's own tests when it carries any
-                sk = loom_code.scaffold_cegis(self.docs["files"], text)
+                sk = rebar_code.scaffold_cegis(self.docs["files"], text)
                 if (isinstance(sk, dict) and sk.get("status") == "done"
                         and isinstance(sk.get("gate"), dict)
                         and not sk["gate"].get("error")):
-                    sk["gate"]["tests"] = loom_code.verify_tests(
+                    sk["gate"]["tests"] = rebar_code.verify_tests(
                         sk.get("output") or {})
             else:
                 sk = skeleton.generate(self.docs["files"], text)
             if sk is not None:
                 return sk
-        # 3.5b-pr organ (loom-pr): PR assistance and maintainer triage over
+        # 3.5b-pr organ (rebar-pr): PR assistance and maintainer triage over
         #     the repository behind the loaded archive. git is READ-ONLY
         #     here (diff/status/show/ls-files/rev-parse only - never any
         #     write, stage, commit or checkout): 'what changed [since
@@ -4188,33 +4188,33 @@ class ToolCtl:
         #     lines this diff actually touches, 'what needs review' ranks
         #     files by deterministic risk, 'todo list' inventories
         #     TODO/FIXME markers.
-        import loom_pr
-        if (loom_pr.PR_REVIEW_RE.search(text)
-                or loom_pr.DIFF_RE.search(text)
-                or loom_pr.TRIAGE_RE.search(text)
-                or loom_pr.TODO_RE.search(text)):
+        import rebar_pr
+        if (rebar_pr.PR_REVIEW_RE.search(text)
+                or rebar_pr.DIFF_RE.search(text)
+                or rebar_pr.TRIAGE_RE.search(text)
+                or rebar_pr.TODO_RE.search(text)):
             if self.docs is None:
                 self._docs_reload()
-            pr = loom_pr.handle(text,
+            pr = rebar_pr.handle(text,
                                 (self.docs or {}).get("source")
                                 if self.docs is not None else None)
             if pr is not None:
                 return pr
-        # 3.5b-outline (loom-code): 'outline <file>' / 'explain <file>' -
+        # 3.5b-outline (rebar-code): 'outline <file>' / 'explain <file>' -
         #     the module structure as the parser sees it (docstring,
         #     imports, classes with methods, functions with spans). Every
         #     line comes from the AST; non-file-shaped targets fall
         #     through to the docs organ unchanged.
-        if loom_code.OUTLINE_RE.search(text):
-            _ot = loom_code.OUTLINE_RE.search(text).group(1)
+        if rebar_code.OUTLINE_RE.search(text):
+            _ot = rebar_code.OUTLINE_RE.search(text).group(1)
             _ofileish = ("." in _ot or "/" in _ot)
-            ov = loom_code.outline(
+            ov = rebar_code.outline(
                 self.docs["files"] if self.docs is not None else None,
                 text)
             if ov is not None and (ov.get("status") == "done"
                                    or _ofileish):
                 return ov
-        # 3.5b-dev (loom-dev, round 3 - built from measured usage,
+        # 3.5b-dev (rebar-dev, round 3 - built from measured usage,
         #     SO-2026 survey n=12,547): the ranked gaps - 'write tests
         #     for <file>' (58.1% of devs use agents for tests),
         #     'what broke'/'run the tests'/'debug' (debugging, 63.8%),
@@ -4222,35 +4222,35 @@ class ToolCtl:
         #     review mode ('review X for security', 34.6% use / highest
         #     growth) rides the review organ. git stays read-only;
         #     nothing writes to the repository.
-        import loom_dev
-        import loom_hunt
-        if (loom_dev.MERGE_RE.search(text) or loom_dev.TEST_RE.search(text)
-                or loom_dev.DEBUG_RE.search(text)
-                or loom_dev.DOCINV_RE.search(text)
-                or loom_hunt.HUNT_RE.search(text)):
+        import rebar_dev
+        import rebar_hunt
+        if (rebar_dev.MERGE_RE.search(text) or rebar_dev.TEST_RE.search(text)
+                or rebar_dev.DEBUG_RE.search(text)
+                or rebar_dev.DOCINV_RE.search(text)
+                or rebar_hunt.HUNT_RE.search(text)):
             if self.docs is None:
                 self._docs_reload()
-            dev = loom_dev.handle(
+            dev = rebar_dev.handle(
                 text,
                 self.docs["files"] if self.docs is not None else None,
                 (self.docs or {}).get("source")
                 if self.docs is not None else None)
             if dev is not None:
                 return dev
-        # 3.5b review organ (loom-code): 'review <file>' / 'lint <file>' /
+        # 3.5b review organ (rebar-code): 'review <file>' / 'lint <file>' /
         #     'review the app' - ruff + pyflakes + node --check + structural
         #     AST checks. Findings are engine-emitted only, ranked
         #     deterministically; an unresolvable target falls through to
         #     the normal pipeline unless it is clearly file-shaped
         #     (dot/slash/whole-phrase), in which case the honest abstain
         #     names what could not be resolved.
-        if loom_code.REVIEW_RE.search(text):
+        if rebar_code.REVIEW_RE.search(text):
             if self.docs is None:
                 self._docs_reload()
-            _tgt = loom_code.REVIEW_RE.search(text).group(1)
+            _tgt = rebar_code.REVIEW_RE.search(text).group(1)
             _fileish = ("." in _tgt or "/" in _tgt
-                        or _tgt.strip().lower() in loom_code.REVIEW_WHOLE)
-            rv = loom_code.review(
+                        or _tgt.strip().lower() in rebar_code.REVIEW_WHOLE)
+            rv = rebar_code.review(
                 self.docs["files"] if self.docs is not None else None, text)
             if rv is not None and (rv.get("status") == "done" or _fileish):
                 return rv

@@ -6,13 +6,13 @@ switches a learned gate multiplies.  ``runv4.ARMS`` says they differ in six:
 
     levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True
 
-Three of those are gated by name in ``Loom6`` (``bank``, ``moe``, ``zp``).  The
+Three of those are gated by name in ``Rebar6`` (``bank``, ``moe``, ``zp``).  The
 others change the block stack, so this measures CE with every gate at zero and
 one switch at a time flipped, against the lean arm.  A variant that is not
 equal to the lean arm with the gates shut is an ungated difference, and any
 full-vs-lean comparison inherits it.
 
-Run: python loom/xgraft_ablate.py [--n 6] [--seq 2048]
+Run: python rebar/xgraft_ablate.py [--n 6] [--seq 2048]
 """
 from __future__ import annotations
 
@@ -24,11 +24,11 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from byte_agent.shards import TargetDataset  # noqa: E402
 from runv4 import ARMS  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 OUT = "/data/ornith-byte/runs/xgraft_ablate_ts.out"
 INIT = "/data/ornith-byte/runs/final_ts.pt"
@@ -65,7 +65,7 @@ def main():
     lines = []
     for name, kw in variants():
         torch.manual_seed(0)
-        model = Loom6(d=256, layers=8, heads=8, tile=1024, **kw).to(dev)
+        model = Rebar6(d=256, layers=8, heads=8, tile=1024, **kw).to(dev)
         missing, unexpected = model.load_state_dict(prev, strict=False)
         if hasattr(model, "gates") and model.gates.names:
             model.close_gates()

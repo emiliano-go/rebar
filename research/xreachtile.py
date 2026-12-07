@@ -1,7 +1,7 @@
 """How far back does one byte reach? Measured by intervention, inside and across tiles.
 
 v6.forward loops over tiles of 1024 and calls the block with at most one tile, so
-inside a tile the mask is a plain causal triangle (v2.LoomBlock._attn_mask). Across
+inside a tile the mask is a plain causal triangle (v2.RebarBlock._attn_mask). Across
 a tile boundary only the last 128 keys are carried, but those keys are
 *contextualised* — every one of them already summarises everything before it — so
 the channel is bounded bandwidth, not a cutoff. This prints the decay curve.
@@ -17,7 +17,7 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
@@ -29,7 +29,7 @@ def build(window=128):
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES["lean"])
     torch.manual_seed(0)
-    m = Loom6(d=256, layers=8, heads=8, window=window, tile=TILE, **kw)
+    m = Rebar6(d=256, layers=8, heads=8, window=window, tile=TILE, **kw)
     torch.nn.init.normal_(m.emb.weight, std=0.02)
     return m.eval()
 

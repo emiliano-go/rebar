@@ -1,4 +1,4 @@
-"""LOOM Tool Organ as an OpenAI-compatible chat model.
+"""REBAR Tool Organ as an OpenAI-compatible chat model.
 
 Serves /v1/models and /v1/chat/completions (stream and non-stream) on a
 localhost port, backed by tool_ctl.ToolCtl.handle(). This is the surface the
@@ -14,10 +14,10 @@ not a chat transcript (this is the byte-level LM design: facts live in
 retrieval, not in weights).
 
 Env:
-  LOOM_TOTEM=1            mirror facts into dsh-totem (set by the profile)
-  LOOM_TOTEM_PROJECT      Totem project root for mirrors
-  LOOM_CHAT_USER          workspace user for chat turns (default "default")
-  LOOM_DATA_ROOT          ToolCtl data root override (tests only)
+  REBAR_TOTEM=1            mirror facts into dsh-totem (set by the profile)
+  REBAR_TOTEM_PROJECT      Totem project root for mirrors
+  REBAR_CHAT_USER          workspace user for chat turns (default "default")
+  REBAR_DATA_ROOT          ToolCtl data root override (tests only)
 """
 
 import json
@@ -33,15 +33,15 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-MODEL_ID = os.environ.get("LOOM_API_MODEL", "rebar")
-PORT = int(os.environ.get("LOOM_API_PORT", "8791"))
-API_KEY = os.environ.get("LOOM_API_KEY", "")  # Bearer token; empty = accept all
+MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
+PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
+API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
 
-os.environ.setdefault("LOOM_TOTEM", "1")
-CHAT_USER = os.environ.get("LOOM_CHAT_USER", "default")
+os.environ.setdefault("REBAR_TOTEM", "1")
+CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
 import tool_ctl  # noqa: E402  (after env + path setup)
-import loom_access  # noqa: E402
+import rebar_access  # noqa: E402
 
 _CTL = None
 
@@ -147,17 +147,17 @@ def ctl():
     global _CTL
     if _CTL is None:
         reg = None
-        rp = os.environ.get("LOOM_REGISTRY")
+        rp = os.environ.get("REBAR_REGISTRY")
         if rp:  # bench instances serve a generated enterprise registry
             with open(rp) as fh:
                 reg = json.load(fh)
-        # LOOM_POLICY='module:factory' lets the harness inject its access
+        # REBAR_POLICY='module:factory' lets the harness inject its access
         # policy; unset = default open (single-user workspace isolation).
         # A configured policy that fails to load refuses to boot - it
         # never silently downgrades to open.
-        pol = loom_access.load_policy()
+        pol = rebar_access.load_policy()
         _CTL = tool_ctl.ToolCtl(
-            user=CHAT_USER, data=os.environ.get("LOOM_DATA_ROOT") or None,
+            user=CHAT_USER, data=os.environ.get("REBAR_DATA_ROOT") or None,
             registry=reg, policy=pol)
     return _CTL
 
@@ -967,7 +967,7 @@ def compaction_checkpoint(messages):
     """Mechanical checkpoint for DSH's compaction requests. The organ cannot
     condense semantics, but the raw conversation rides in the request: the
     human turns and recent answers are preserved verbatim (truncated) in the
-    exact section structure the harness requires, so a compaction of a LOOM
+    exact section structure the harness requires, so a compaction of a REBAR
     session never loses content."""
     humans, answers = [], []
     for m in messages or []:
@@ -1078,7 +1078,7 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
     def log_message(self, fmt, *args):
-        sys.stderr.write("%s loom-api %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
+        sys.stderr.write("%s rebar-api %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
 
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
@@ -1101,7 +1101,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, {
                 "object": "list",
-                "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "loom"}],
+                "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "rebar"}],
             })
         return self._json(404, {"error": {"message": "not found"}})
 
@@ -1143,7 +1143,7 @@ class Handler(BaseHTTPRequestHandler):
             live_n[0] += 1
             emit_reasoning(format_event_line(live_n[0], ev) + "\n")
 
-        cid_holder = ["chatcmpl-loom-%d" % int(time.time() * 1000)]
+        cid_holder = ["chatcmpl-rebar-%d" % int(time.time() * 1000)]
         created_holder = [int(time.time())]
         if stream:
             self.send_response(200)
@@ -1165,7 +1165,7 @@ class Handler(BaseHTTPRequestHandler):
                               "finish_reason": None}]})
         try:
             text = extract_user_text(req.get("messages"))
-            sys.stderr.write("%s loom-api in: %r\n" % (time.strftime("%H:%M:%S"), text))
+            sys.stderr.write("%s rebar-api in: %r\n" % (time.strftime("%H:%M:%S"), text))
             if COMPACTION_MARK in text:
                 # DSH compacts through the session model; the organ cannot
                 # condense, so preserve the conversation mechanically
@@ -1173,13 +1173,13 @@ class Handler(BaseHTTPRequestHandler):
                 # the checkpoint genuinely reads every message
                 ptok = sum(len(str(m.get("content") or "").encode("utf-8", "replace"))
                            for m in req.get("messages", []))
-                sys.stderr.write("%s loom-api out: <compaction checkpoint, %d chars>\n"
+                sys.stderr.write("%s rebar-api out: <compaction checkpoint, %d chars>\n"
                                   % (time.strftime("%H:%M:%S"), len(out)))
             elif WHY_RE.match(text):
                 # meta question: explain the previous decision's path
                 out = format_trace()
                 ptok = len(text.encode("utf-8", "replace"))
-                sys.stderr.write("%s loom-api out: <decision trace, %d chars>\n"
+                sys.stderr.write("%s rebar-api out: <decision trace, %d chars>\n"
                                  % (time.strftime("%H:%M:%S"), len(out)))
             else:
                 files = [(m[0], m[2])
@@ -1218,7 +1218,7 @@ class Handler(BaseHTTPRequestHandler):
                     # repair/gate event, so the live numbering equals
                     # format_trace()'s
                     emit_event(LAST_TRACE["events"][-1])
-                sys.stderr.write("%s loom-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
+                sys.stderr.write("%s rebar-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
                 # honest accounting: the organ reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
                 # prompt tokens made the GUI divide ~50K context bytes by a
@@ -1243,7 +1243,7 @@ class Handler(BaseHTTPRequestHandler):
                             break
         cid = cid_holder[0]
         created = created_holder[0]
-        # LOOM is a byte-level LM: one token is one byte. usage reports the
+        # REBAR is a byte-level LM: one token is one byte. usage reports the
         # bytes the organ actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
         out = _diagram_envelope(out)
@@ -1252,12 +1252,12 @@ class Handler(BaseHTTPRequestHandler):
                  "total_tokens": ptok + ctok}
         # The decision pipeline rides reasoning_content: readable text first
         # (any OpenAI consumer shows it as thinking), then a fenced
-        # ```loom-trace JSON block with the structured events and UI
+        # ```rebar-trace JSON block with the structured events and UI
         # affordances a native harness renders as a flowchart, cites, and
         # gate buttons. Nothing is hidden; the trace IS the thinking.
         payload = {"events": LAST_TRACE.get("events", []),
                    "ui": [u for u in ui if isinstance(u, dict)]}
-        fence = ("\n```loom-trace\n"
+        fence = ("\n```rebar-trace\n"
                  + json.dumps(payload, ensure_ascii=False) + "\n```")
         reasoning = format_trace() + fence
         if sse is not None and live_parts:
@@ -1314,11 +1314,11 @@ def _tick_loop():
 
 
 def main():
-    if os.environ.get("LOOM_TICK", "1") == "1":
+    if os.environ.get("REBAR_TICK", "1") == "1":
         threading.Thread(target=_tick_loop, daemon=True).start()
     srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
-    sys.stderr.write("loom-api serving model %s on 127.0.0.1:%d (user %s, totem %s)\n"
-                     % (MODEL_ID, PORT, CHAT_USER, os.environ.get("LOOM_TOTEM")))
+    sys.stderr.write("rebar-api serving model %s on 127.0.0.1:%d (user %s, totem %s)\n"
+                     % (MODEL_ID, PORT, CHAT_USER, os.environ.get("REBAR_TOTEM")))
     srv.serve_forever()
 
 

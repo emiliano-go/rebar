@@ -136,8 +136,8 @@ def find_template(files, name):
     # derivation coherence, shape-family size) - measured better than
     # plain alphabetical order on the docs_src LOO bench (n=364)
     try:
-        import loom_code
-        return loom_code.rank_templates(pool, want)[0]
+        import rebar_code
+        return rebar_code.rank_templates(pool, want)[0]
     except Exception:
         return sorted(pool)[0]
 
@@ -611,7 +611,7 @@ def scaffold(files, text, seg=None, vals=None, everywhere=None):
     request); other text files use identifier-boundary renaming; binary
     files are skipped and reported. Copy+substitute only - nothing is
     freely generated. seg/vals/everywhere override the text-parsed maps
-    (used by the CEGIS repair loop in loom_code)."""
+    (used by the CEGIS repair loop in rebar_code)."""
     m = SCAF_RE.search(text)
     if not m:
         return None

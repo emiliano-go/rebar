@@ -1,4 +1,4 @@
-"""Train the lean Loom6 from scratch on any plain-symbol shards, same loop everywhere.
+"""Train the lean Rebar6 from scratch on any plain-symbol shards, same loop everywhere.
 
 The point is a fair code-versus-prose number. Both corpora go through one loop,
 one model, one learning-rate schedule, one eval, so the only difference is the
@@ -25,15 +25,15 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-LOOM = str(Path(__file__).resolve().parent)
+REBAR = str(Path(__file__).resolve().parent)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, LOOM)
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, REBAR)
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 from textshards import PlainDataset  # noqa: E402
 
-DEV = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEV = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
 VOCAB = 260
 EOT = 256
 
@@ -45,7 +45,7 @@ def build(d=256, layers=8, emb_std=0.02, anchor="block64", levels=0, gdn2=False)
     # it is opt-in here so those arms stay bit-identical
     kw["levels"] = levels
     kw["gdn2"] = gdn2
-    model = Loom6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
+    model = Rebar6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
     # unset for the default so the mask cache key and the tensors stay identical
     # to every arm that trained before the knob existed (report §75, §76)
     if anchor != "block64":
@@ -199,7 +199,7 @@ def main():
         final["val2"] = evaluate(model, v2, a.seq, a.eval_n * 2, 16)
     log(final)
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "tile": 1024, "train": a.train, "steps": a.steps}, a.out)
         print("WROTE", a.out, flush=True)
 

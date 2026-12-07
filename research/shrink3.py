@@ -14,7 +14,7 @@ import argparse
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from shrink2 import TinyByteLMWide, count_params, run_arm  # noqa: E402
 
 SHAPES3 = {

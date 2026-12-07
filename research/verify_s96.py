@@ -13,9 +13,9 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-sys.path.insert(0, LOOM)
-os.environ["LOOM_DEV"] = "cuda"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+sys.path.insert(0, REBAR)
+os.environ["REBAR_DEV"] = "cuda"
 
 import v2
 from xctx import build, DEV

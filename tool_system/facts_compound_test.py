@@ -5,9 +5,9 @@ import os, shutil, sys, tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-TMP = tempfile.mkdtemp(prefix="loom_compound_")
-os.environ["LOOM_DATA_ROOT"] = TMP
-os.environ["LOOM_TOTEM"] = "0"
+TMP = tempfile.mkdtemp(prefix="rebar_compound_")
+os.environ["REBAR_DATA_ROOT"] = TMP
+os.environ["REBAR_TOTEM"] = "0"
 import tool_ctl
 
 P = F = 0

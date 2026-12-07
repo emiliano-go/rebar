@@ -8,7 +8,7 @@ import sys
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import os
 import torch, bench_qa as Q, fwm
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 SEED = int(os.environ.get("DOC_SEED", "12345"))
 STR = float(os.environ.get("COPY_STRENGTH", "12"))

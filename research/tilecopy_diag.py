@@ -14,7 +14,7 @@ head): mean attention mass from copy rows onto (a) the 16-byte source block,
 (b) the exact induction column p-16, (c) the sinks. Control: the same rows
 on a no-repeat stream (second occurrence replaced by a DIFFERENT phrase).
 
-Run: python tilecopy_diag.py [--ckpt /data/ornith-byte/loom8_v6_clean.pt]
+Run: python tilecopy_diag.py [--ckpt /data/ornith-byte/rebar8_v6_clean.pt]
 """
 import argparse
 import json
@@ -25,9 +25,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 dev = "cuda"
 SINKS = 4
@@ -37,7 +37,7 @@ def load_trainable(ckpt, kw_default=dict(levels=4, gdn2=True, use_index=True,
                                          exact_every=4, moe=True, zp=True)):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = ck.get("arm_kw") or kw_default
-    m = Loom6(d=128, layers=8, **kw).to(dev)
+    m = Rebar6(d=128, layers=8, **kw).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if hasattr(m, "gates") and "gates" in ck:
         for n, v in ck["gates"].items():
@@ -119,7 +119,7 @@ def mass_on_rows(captured, rows, layers, src_lo_fn, tile=64, heads=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v6_clean.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6_clean.pt")
     a = ap.parse_args()
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
     model, ck = load_trainable(a.ckpt)

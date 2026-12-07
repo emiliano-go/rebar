@@ -1,7 +1,7 @@
 """Clean-index battery for the STREAMING copy fix (copyfix2).
 
 Mirrors copyeval_battery.py (index state EXACTLY as saved in
-loom8_v6_clean.pt) and adds the two batteries the streaming timing was
+rebar8_v6_clean.pt) and adds the two batteries the streaming timing was
 built for:
 
   (a) MQAR-adjacent: 16-byte value at [64,80), repeat at d in
@@ -29,16 +29,16 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from copyfix2 import (ByteIndex, CopyGate, stream_hits, mixed_log_probs,  # noqa: E402
                       mixed_lp_full, farcopy_stream, mqar_stream)
 from runcopyfix2 import load_model  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
-GATE_CKPT = "/data/ornith-byte/loom8_copygate2.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
+GATE_CKPT = "/data/ornith-byte/rebar8_copygate2.pt"
 
 
 def main():

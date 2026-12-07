@@ -7,7 +7,7 @@ STEER_FIND = ("Hello. I am the local recall engine - I search your archives, ans
               "What should I find?")
 STEER_HOW = ("All systems nominal: retrieval, archives and tool actions are online. "
              "Point me at something to find.")
-STEER_WHO = ("A deterministic local engine - LOOM's recall and tool layer. I answer "
+STEER_WHO = ("A deterministic local engine - REBAR's recall and tool layer. I answer "
              "only from your archives with provenance; I do not generate open-ended prose.")
 STEER_CAN = ("I can: search your archives and answer with exact sources; create, edit "
              "and query records in 14 registered tools (destructive actions need a bare "

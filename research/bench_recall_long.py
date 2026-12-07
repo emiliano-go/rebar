@@ -1,6 +1,6 @@
 """Exact-copy recall at length: does a byte stored D bytes back come back?
 
-The 4 MiB benchmark proved LOOM can ingest and score a million tokens. It did
+The 4 MiB benchmark proved REBAR can ingest and score a million tokens. It did
 not prove that anything in that context can influence a later answer, because
 the prefill discarded its state and this script's question needs a stream that
 can be *asked* something.
@@ -39,10 +39,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from copyfix2 import ByteIndex, mixed_lp_full  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 
 dev = "cuda"
 ALPHA = [b for b in range(33, 127) if b not in (34, 39, 92)]
@@ -185,7 +185,7 @@ def score(model, needles, cap, bits):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--lengths", default="65536,262144,1048576,4194304")
     ap.add_argument("--distances", default="1536,4096,33792,132096,528384,2097152")
     ap.add_argument("--bits", default="16,20,22,23")

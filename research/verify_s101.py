@@ -11,10 +11,10 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 REP = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 RUNS = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
+sys.path.insert(0, REBAR)
 
 import xgrap  # noqa: E402
 
@@ -119,7 +119,7 @@ check(abs(pts[4]["val_ce"] - 0.4389) < 1e-3,
       "the pinned arm's logged start does not match the sweep's g=0.25 point")
 
 # -- 6. the flags the figures depend on --------------------------------------
-src = open(f"{LOOM}/runwide.py").read()
+src = open(f"{REBAR}/runwide.py").read()
 check("--base_lr_scale" in src, "runwide lost --base_lr_scale")
 check("default=0.2" in src, "the base scale default is not 0.2")
 check("--pin_gates" in src, "runwide lost --pin_gates")

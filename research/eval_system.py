@@ -11,7 +11,7 @@ footprint, and runs the oracle ablations.
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 from common import build_doc
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -21,7 +21,7 @@ def main():
     print("document: %.1f MB (kjv %d bytes embedded at offset %d)"
           % (len(doc) / 1e6, info["kjv"], info["kjv_offset"]), flush=True)
     t0 = time.perf_counter()
-    sysm = LoomSystem(doc, tile=1024)
+    sysm = RebarSystem(doc, tile=1024)
     build_s = time.perf_counter() - t0
     print("tile index: %d tiles, %.1f MB, built in %.1f s"
           % (sysm.index.keys.shape[0], sysm.index.keys.nbytes / 1e6, build_s), flush=True)
@@ -69,7 +69,7 @@ def main():
     # oracle: hand the system the exact passage, so only extraction is under test
     orc_ok = orc_n = 0
     for it in pairs:
-        m2 = LoomSystem(it["passage"], tile=max(64, len(it["passage"])))
+        m2 = RebarSystem(it["passage"], tile=max(64, len(it["passage"])))
         a = m2.answer(it["q"])
         orc_n += 1
         if not a.abstained and a.text and a.text.lower() == it["a"].lower():

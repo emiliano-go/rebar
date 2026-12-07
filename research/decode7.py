@@ -1,4 +1,4 @@
-"""LOOM v7 writes: autoregressive generation with the copy gate LIVE.
+"""REBAR v7 writes: autoregressive generation with the copy gate LIVE.
 
 The first demonstration of actual predictions (not teacher-forced CE):
 given a 128-byte prompt from a held-out val doc, generate 256 bytes
@@ -17,9 +17,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402
 
 dev = "cuda"
@@ -27,7 +27,7 @@ dev = "cuda"
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--prompt_doc", type=int, default=0)
     ap.add_argument("--prompt_len", type=int, default=128)
     ap.add_argument("--gen_len", type=int, default=256)
@@ -36,7 +36,7 @@ def main():
 
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:

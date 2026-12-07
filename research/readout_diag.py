@@ -21,20 +21,20 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import make_variant  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
 
 
 def load_model(ckpt):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = ck.get("arm_kw", dict(levels=4, gdn2=True, use_index=True,
                                exact_every=4, moe=True, zp=True))
-    m = Loom6(d=128, layers=8, **kw).to(dev)
+    m = Rebar6(d=128, layers=8, **kw).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if hasattr(m, "gates") and "gates" in ck:
         for n, v in ck["gates"].items():

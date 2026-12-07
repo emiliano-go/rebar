@@ -7,16 +7,16 @@ model, measured by building both), and the level coverage at 2,048 positions
 (level 3 never fires, so the 4,096-byte memory is untestable this round). The
 fourth -- whether the channel buys reach -- is an arm and not a check.
 
-    LOOM_DEV=cpu python verify_s85.py
+    REBAR_DEV=cpu python verify_s85.py
 """
 from __future__ import annotations
 
 import os
 import sys
 
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 sys.path.insert(0, HERE)
 fails = []
 

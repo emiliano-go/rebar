@@ -1,6 +1,6 @@
 """Is the organ set priced, or is it gated shut?
 
-Loom5 registers one scalar per organ with alpha=0, so tanh(alpha)=0 and the
+Rebar5 registers one scalar per organ with alpha=0, so tanh(alpha)=0 and the
 organ contributes exactly nothing until something calls open_(). runwide.py
 never did, so every "full" arm measured so far paid the organ compute while
 delivering ~0% of the organ output. This loads such a checkpoint and evaluates
@@ -17,18 +17,18 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 from v2 import SharedPool  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 
 
-def build(ck: dict, dev: str) -> Loom6:
+def build(ck: dict, dev: str) -> Rebar6:
     d, heads = ck["d"], ck["heads"]
     kw = dict(ARMS["full"])
     kw.update(ck.get("overrides") or {})
-    model = Loom6(d=d, layers=ck["layers"], heads=heads, tile=ck["tile"], **kw)
+    model = Rebar6(d=d, layers=ck["layers"], heads=heads, tile=ck["tile"], **kw)
     if ck.get("smallmoe"):
         model.pool = SharedPool(d, ck["layers"], experts=2, hidden=2 * d)
     missing, unexpected = model.load_state_dict(ck["model"], strict=False)

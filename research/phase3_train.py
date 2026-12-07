@@ -3,7 +3,7 @@ import json, sys
 import numpy as np, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import engram as EG
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 dev = "cuda"
 T = 1024

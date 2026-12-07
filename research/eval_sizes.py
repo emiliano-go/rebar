@@ -5,7 +5,7 @@ KJV is always embedded so the facts are present at every size; stories fill the 
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 from common import build_doc
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ rows = []
 for mb in (1, 4, 8, 16, 32):
     doc, _ = build_doc(mb)
     t0 = time.perf_counter()
-    S = LoomSystem(doc)
+    S = RebarSystem(doc)
     bt = time.perf_counter() - t0
     ok = wrong = abst = 0
     lat = []

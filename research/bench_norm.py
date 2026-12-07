@@ -13,9 +13,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_indexvalue import prose  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 TOL = 1e-4
 
@@ -23,7 +23,7 @@ TOL = 1e-4
 def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 8192
     stream = prose(n)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
 
     loop = FastLoop(model, 1, use_graph=True)
     worst_mass, worst_pos = 0.0, -1

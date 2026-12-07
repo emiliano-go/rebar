@@ -10,7 +10,7 @@ import sys
 
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xprox import build_prox, eval_passes  # noqa: E402
 from xhalt import eval_horizon  # noqa: E402
 

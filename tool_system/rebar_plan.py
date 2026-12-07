@@ -1,4 +1,4 @@
-# loom_plan.py - the reasoning layer, done honestly.
+# rebar_plan.py - the reasoning layer, done honestly.
 #
 # "The model thinks in pseudocode and writes in code": a plan is a block
 # of component declarations (pseudocode). Each line resolves DETERMIN-

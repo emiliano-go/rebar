@@ -24,10 +24,10 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ.setdefault("LOOM_DECODER", "0")
+os.environ["REBAR_TOTEM"] = "0"
+os.environ.setdefault("REBAR_DECODER", "0")
 
-WORK = "/tmp/bfcl_loom"
+WORK = "/tmp/bfcl_rebar"
 REG = os.path.join(WORK, "registry.json")
 
 
@@ -42,7 +42,7 @@ def _setup_work():
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
     shutil.copy(os.path.join(HERE, "tools_registry.json"), REG)
-    os.environ["LOOM_REGISTRY_FILE"] = REG
+    os.environ["REBAR_REGISTRY_FILE"] = REG
 
 
 import tool_ctl  # noqa: E402
@@ -223,11 +223,11 @@ def main():
         spec_of[bfcl_name] = (spec, arg_map, dropped)
         tool_of[bfcl_name] = spec["name"]
 
-    # grammar-constrained decode (LOOM_CONSTRAIN=1): export the spec
+    # grammar-constrained decode (REBAR_CONSTRAIN=1): export the spec
     # descriptors (verb/name/handle/anchors) for the bench FSM. Derived
     # with extract_data's own _route_handle, so the grammar prefix is
     # byte-identical to the canonical format the decoder was trained on.
-    if os.environ.get("LOOM_CONSTRAIN") == "1":
+    if os.environ.get("REBAR_CONSTRAIN") == "1":
         import grammar as _g
         _desc = [{"verb": "calculate", "name": spec["name"],
                   "handle": _ed._route_handle(spec),
@@ -238,7 +238,7 @@ def main():
         _gpath = os.path.join(WORK, "grammar.json")
         with open(_gpath, "w") as fh:
             json.dump({"bench": _desc}, fh)
-        os.environ["LOOM_GRAMMAR_TEMPLATES"] = _gpath
+        os.environ["REBAR_GRAMMAR_TEMPLATES"] = _gpath
         print("grammar specs: %d" % len(_desc))
 
     route_ok = act_ok = args_ok = total = untypable = 0
@@ -321,7 +321,7 @@ def main():
         else:
             a = "%s/%s" % (r.get("tool"), r.get("action"))
             ir_viol[a] = ir_viol.get(a, 0) + 1
-            if os.environ.get("LOOM_DEBUG_IRREL"):
+            if os.environ.get("REBAR_DEBUG_IRREL"):
                 print("IRREL-VIOL [%s] %s" % (a, q[:110]))
 
     print("registered=%d (no-keyword skips=%d, refusals=%d) %s"

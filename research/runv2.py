@@ -1,4 +1,4 @@
-"""LOOM v2 grid — the assembly tested individually and in full.
+"""REBAR v2 grid — the assembly tested individually and in full.
 
 Ten configs, one protocol for all: batch 8 x 1024-byte streams of randomly
 sampled docs (corrected after the v1 single-pass starvation diagnosis),
@@ -17,9 +17,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v2 import Loom2, EntropyModel  # noqa: E402
+from v2 import Rebar2, EntropyModel  # noqa: E402
 
 CONFIGS = {
     "base":      dict(levels=0, gdn2=False, use_index=False, exact_every=0, moe=False, zp=False),
@@ -80,7 +80,7 @@ def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
     kw = CONFIGS[a.config]
-    model = Loom2(d=a.d, layers=a.layers, **kw).to(dev)
+    model = Rebar2(d=a.d, layers=a.layers, **kw).to(dev)
     n_params = sum(p.numel() for p in model.parameters())
     print(json.dumps({"config": a.config, "stage": "init", "params": n_params, "kw": str(kw)}), flush=True)
 
@@ -164,7 +164,7 @@ def main():
         print(json.dumps({"config": a.config, "stage": "far_delta",
                           "delta": round(far[False] - far[True], 4)}), flush=True)
     torch.save({"model": model.state_dict(), "config": a.config, "kw": kw},
-               f"/data/ornith-byte/loom2_{a.config}.pt")
+               f"/data/ornith-byte/rebar2_{a.config}.pt")
     print(json.dumps({"config": a.config, "stage": "done"}), flush=True)
 
 

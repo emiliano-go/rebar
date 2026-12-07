@@ -1,4 +1,4 @@
-"""Causality gold test for Loom6 (v6.forward + PersistentIndex), CPU-only.
+"""Causality gold test for Rebar6 (v6.forward + PersistentIndex), CPU-only.
 
 Two streams identical on [0, p], divergent after. logits[:, 0..p] must be
 bit-identical. Configs: no index / index pre-populated / slow path on /
@@ -10,8 +10,8 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 DEV = "cpu"
 T, P = 256, 200
@@ -54,12 +54,12 @@ def main():
     ok = True
 
     # 1. defaults: slow path ON (levels=4 gdn2=True), NO index
-    m = Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
+    m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
               exact_every=4, moe=True, zp=True).to(DEV)
     ok &= compare("slow on, no index", run(m, a, None), run(m, b, None))
 
     # 2. + persistent index (fresh, empty), storing during the pass
-    m2 = Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=True,
+    m2 = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=True,
                exact_every=4, moe=True, zp=True).to(DEV)
     ok &= compare("index on, empty, per-stream copy",
                   run(m2, a, fresh_index(m2)), run(m2, b, fresh_index(m2)))
@@ -70,7 +70,7 @@ def main():
     ok &= compare("index pre-populated", run(m2, a, ia), run(m2, b, ib))
 
     # 4. same 3 but slow path OFF (levels=0) — index is the only organ
-    m3 = Loom6(d=128, layers=8, levels=0, gdn2=False, use_index=True,
+    m3 = Rebar6(d=128, layers=8, levels=0, gdn2=False, use_index=True,
                exact_every=4, moe=False, zp=False).to(DEV)
     ia3 = fresh_index(m3, pre_populate=True, seed_stream=seed_stream)
     ok &= compare("index pre-pop, slow off", run(m3, a, ia3),

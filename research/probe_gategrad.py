@@ -1,9 +1,9 @@
 """Which organ gates receive a learning signal in the actual training path.
 
-``runwide`` trains ``Loom6`` with ``persistent_index=`` and no ``state``, at
+``runwide`` trains ``Rebar6`` with ``persistent_index=`` and no ``state``, at
 ``T = tile = 1024``, so every sample is a single tile.  That matters: the bank
 and the slow read vector are written *after* the blocks run, so within one tile
-they are still empty when the blocks consume them, and ``Loom6.forward`` adds
+they are still empty when the blocks consume them, and ``Rebar6.forward`` adds
 the slow read vector and the zp mixture without consulting their gates at all.
 A gate that is never multiplied into the graph cannot learn, whatever curve it
 is parameterised with.
@@ -12,7 +12,7 @@ The probe therefore reports, per gate: whether the parameter is in the autograd
 graph, the raw gradient at a fully open gate, and how far 200 AdamW steps move
 it compared with what decoupled weight decay alone would do.
 
-Run: python loom/probe_gategrad.py [--steps 200] [--lr 1e-3]
+Run: python rebar/probe_gategrad.py [--steps 200] [--lr 1e-3]
 """
 from __future__ import annotations
 
@@ -23,9 +23,9 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
-from v6 import Loom6, PersistentIndex, TILE  # noqa: E402
+from v6 import Rebar6, PersistentIndex, TILE  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
@@ -36,7 +36,7 @@ def build(dev, d=256, layers=8, tile=1024):
     arm = dict(ARMS["full"])
     arm.update(ARM_OVERRIDES["full"])
     heads = max(1, d // 32)
-    model = Loom6(d=d, layers=layers, heads=heads, tile=tile, **arm).to(dev)
+    model = Rebar6(d=d, layers=layers, heads=heads, tile=tile, **arm).to(dev)
     prev = torch.load(CKPT, map_location=dev, weights_only=False)
     missing, _ = model.load_state_dict(prev["model"], strict=False)
     print(f"[probe] loaded {CKPT}: base val_ce {prev.get('val_ce')}, "
@@ -90,7 +90,7 @@ def main():
     for n in names:
         g = grads[n]
         if g is None:
-            print(f"        {n:<7} NOT IN GRAPH -- Loom6.forward never "
+            print(f"        {n:<7} NOT IN GRAPH -- Rebar6.forward never "
                   f"multiplies this organ by its gate")
         else:
             print(f"        {n:<7} grad {g:+.6f}   (old tanh(3.8002) path "

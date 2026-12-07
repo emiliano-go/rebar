@@ -9,7 +9,7 @@ recall is compared against naive suffix-stripped query expansion.
 import os, sys, json, re
 import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 from lexical_index import LexicalIndex
 
 TILE = 1024
@@ -150,7 +150,7 @@ for it in BENCH:
           str(r_raw), str(r_exp)))
 print("\nretrieval top-5: raw %d/%d | suffix-expanded %d/%d" % (raw_ok, tot, exp_ok, tot))
 
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 print("\n%-54s %-9s %s" % ("question", "abstain", "outcome"))
 ans_ok = ans_tot = 0
 for it in BENCH:

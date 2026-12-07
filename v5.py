@@ -1,10 +1,10 @@
-"""LOOM v5 — graft-then-align: per-organ identity gates + the four-phase recipe.
+"""REBAR v5 — graft-then-align: per-organ identity gates + the four-phase recipe.
 
 Why this file exists
 --------------------
 v4 measured the failure cleanly.  The plain window model reaches val CE 0.7119
-(``/data/ornith-byte/loom2_base.pt``, 8 val docs, tail 1024), while the full
-assembly trained from scratch lands at 1.02-1.10 (``loom4_full.pt``).  Every
+(``/data/ornith-byte/rebar2_base.pt``, 8 val docs, tail 1024), while the full
+assembly trained from scratch lands at 1.02-1.10 (``rebar4_full.pt``).  Every
 organ is non-identity at graft time, so each one writes an untrained vector into
 the residual stream from step 0 and the base spends its whole budget repairing
 that instead of learning.
@@ -59,7 +59,7 @@ Non-negotiables, encoded in the code and in ``_self_test``
   objective and why Phase 1 is gated on the diagnostic surviving: it is the
   check that catches a lobotomised organ.
 
-Run ``python loom/v5.py`` for the self-test (identity, wiring, gradient
+Run ``python rebar/v5.py`` for the self-test (identity, wiring, gradient
 reaching each organ, and zero organ gradient at gate 0).
 """
 from __future__ import annotations
@@ -77,8 +77,8 @@ for _p in ("/home/eclipse/Documents/GitHub/eclipse/src",
         sys.path.insert(0, _p)
 
 from index2 import RollingIndex           # noqa: E402
-from v2 import LoomBlock, segment_tiles   # noqa: E402
-from v4 import Loom4                      # noqa: E402
+from v2 import RebarBlock, segment_tiles   # noqa: E402
+from v4 import Rebar4                      # noqa: E402
 
 ORGAN_ORDER = ("bank", "index", "slow", "moe", "zp")
 
@@ -149,7 +149,7 @@ class OrganGates(nn.Module):
         return ", ".join(f"{n}={self.scalar(n):.3f}" for n in self.names)
 
 
-class LoomBlock5(LoomBlock):
+class RebarBlock5(RebarBlock):
     """v2/v4 block with the bank and MoE organ outputs gated.
 
     Everything up to and including the window+sinks attention is v4 verbatim.
@@ -190,12 +190,12 @@ class LoomBlock5(LoomBlock):
         return x, k, v
 
 
-class Loom5(Loom4):
+class Rebar5(Rebar4):
     """v4 with one identity gate per organ and the identity-preserving paths.
 
-    Accepts every Loom4/Loom2 keyword (``levels``, ``gdn2``, ``use_index``,
+    Accepts every Rebar4/Rebar2 keyword (``levels``, ``gdn2``, ``use_index``,
     ``exact_every``, ``moe``, ``zp``, ``tile``, ...) so it can be built from
-    ``runv4.ARMS`` directly:  ``Loom5(d=128, layers=8, **ARMS["full"])``.
+    ``runv4.ARMS`` directly:  ``Rebar5(d=128, layers=8, **ARMS["full"])``.
     """
 
     def __init__(self, *args, alpha_open: float = 1.0, **kwargs):
@@ -204,7 +204,7 @@ class Loom5(Loom4):
         # base checkpoint still loads key-for-key
         blocks = []
         for blk in self.blocks:
-            nb = LoomBlock5(self.d, blk.h, blk.window, blk.sinks, exact=blk.exact)
+            nb = RebarBlock5(self.d, blk.h, blk.window, blk.sinks, exact=blk.exact)
             nb.load_state_dict(blk.state_dict(), strict=True)
             blocks.append(nb)
         self.blocks = nn.ModuleList(blocks)
@@ -336,7 +336,7 @@ class Loom5(Loom4):
 # organ parameter ownership
 # ---------------------------------------------------------------------------
 
-def organ_parameters(model: Loom5, organ: str) -> list:
+def organ_parameters(model: Rebar5, organ: str) -> list:
     """The parameters that belong to one organ (never the base, never a gate)."""
     if organ not in getattr(model, "organ_names", ()):
         return []
@@ -357,14 +357,14 @@ def organ_parameters(model: Loom5, organ: str) -> list:
     raise KeyError(f"unknown organ {organ!r}")
 
 
-def organ_parameter_ids(model: Loom5) -> set:
+def organ_parameter_ids(model: Rebar5) -> set:
     ids = set()
     for o in getattr(model, "organ_names", ()):
         ids |= {id(p) for p in organ_parameters(model, o)}
     return ids
 
 
-def base_parameters(model: Loom5) -> list:
+def base_parameters(model: Rebar5) -> list:
     """Everything the graft started from: embedding, window blocks, norms."""
     organ_ids = organ_parameter_ids(model)
     gate_ids = {id(p) for p in model.gates.parameters()}
@@ -377,7 +377,7 @@ def freeze_all(model: nn.Module) -> None:
         p.requires_grad_(False)
 
 
-def unfreeze_organ(model: Loom5, organ: str, include_gate: bool = False) -> None:
+def unfreeze_organ(model: Rebar5, organ: str, include_gate: bool = False) -> None:
     for p in organ_parameters(model, organ):
         p.requires_grad_(True)
     if include_gate and organ in model.gates.names:
@@ -393,7 +393,7 @@ def is_organ_key(key: str) -> bool:
     return False
 
 
-def graft_init(model: Loom5, organ: str, bank_gate_bias: float = -6.0) -> dict:
+def graft_init(model: Rebar5, organ: str, bank_gate_bias: float = -6.0) -> dict:
     """Zero the organ's OUT-PROJECTION, the second half of "identity at graft".
 
     The gate alone already makes the model the base, but a gate of 1 on a
@@ -433,7 +433,7 @@ def graft_init(model: Loom5, organ: str, bank_gate_bias: float = -6.0) -> dict:
     return applied
 
 
-def load_base_weights(model: Loom5, state_dict: dict, verbose: bool = True):
+def load_base_weights(model: Rebar5, state_dict: dict, verbose: bool = True):
     """Load a trained base into a gated model; never silently drop a base key.
 
     Returns ``(loaded_keys, organ_keys_missing)``.  Raises if the checkpoint has
@@ -468,8 +468,8 @@ def _self_test(verbose: bool = True) -> bool:
                    moe=False, zp=False)
     graft_kw = dict(levels=2, gdn2=True, use_index=True, exact_every=1,
                     moe=True, zp=True)
-    ref = Loom4(d=32, layers=2, heads=2, window=32, **base_kw).eval()
-    model = Loom5(d=32, layers=2, heads=2, window=32, **graft_kw).eval()
+    ref = Rebar4(d=32, layers=2, heads=2, window=32, **base_kw).eval()
+    model = Rebar5(d=32, layers=2, heads=2, window=32, **graft_kw).eval()
     missing, _ = load_base_weights(model, ref.state_dict(), verbose=verbose)
 
     # 4 tiles: the slow path can only influence the output from the third tile

@@ -14,8 +14,8 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_ctl
 
-os.environ["LOOM_TOTEM"] = "0"
-ROOT = tempfile.mkdtemp(prefix="loom_plan_and_")
+os.environ["REBAR_TOTEM"] = "0"
+ROOT = tempfile.mkdtemp(prefix="rebar_plan_and_")
 FAILS = []
 
 

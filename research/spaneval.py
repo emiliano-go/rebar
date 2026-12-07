@@ -14,9 +14,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v4 import Loom4  # noqa: E402
+from v4 import Rebar4  # noqa: E402
 from runv4 import ARMS, make_variant  # noqa: E402
 
 dev = "cuda"
@@ -36,8 +36,8 @@ def main():
     ap.add_argument("--arm", choices=ARMS.keys(), required=True)
     a = ap.parse_args()
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load(f"/data/ornith-byte/loom4_{a.arm}.pt", map_location=dev)
-    model = Loom4(d=128, layers=8, **ck["kw"]).to(dev)
+    ck = torch.load(f"/data/ornith-byte/rebar4_{a.arm}.pt", map_location=dev)
+    model = Rebar4(d=128, layers=8, **ck["kw"]).to(dev)
     model.load_state_dict(ck["model"])
     model.eval()
     gp = torch.Generator().manual_seed(1234)
