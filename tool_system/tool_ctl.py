@@ -731,6 +731,7 @@ class ToolCtl:
         self._docs_topic = None  # bare subject of that question, for "diagram it"
         self.docs_cta = None    # pending ask-back topic ("Want to know about X?")
         self._in_fallback = False  # intent-decoder replay guard (no recursion)
+        self._last_question = None  # last question-shaped turn (pronoun binding)
         self._on_event = None  # live per-event observer (streaming trace)
         self._gram_cache = None    # registry grammar tokens for _copy_ok
         self.docs_shown = []    # terms already answered this session - the
@@ -2476,6 +2477,11 @@ class ToolCtl:
         q = next((g for g in m.groups() if g), "").strip(" \t.,;:!?\"'")
         if not q:
             return None
+        if q.lower() in ("it", "that", "this", "them", "him", "her") \
+                and (self._last_question or ""):
+            # pronoun binding: "search the web for it" carries the last
+            # question the user asked, not the literal word "it"
+            q = self._last_question
         ok, note = self.policy.allowed(self.user, {
             "kind": "web", "tool": "web", "action": "query",
             "mutation": False})
@@ -3407,6 +3413,15 @@ class ToolCtl:
                 if files:
                     kept = self._docs_receive(files)
                     self._pending_files = kept
+                # a question-shaped turn is remembered so a bare pronoun
+                # can bind to it later: after "who won the world cup in
+                # 2022?", "search the web for it" means the question -
+                # the literal word "it" is never a useful query
+                tq = (text or "").strip()
+                if tq and (tq.endswith("?") or re.match(
+                        r"^(?:who|what|when|where|which|why|how|"
+                        r"whose)\b", tq.lower())):
+                    self._last_question = tq.rstrip(" ?!.")
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
                 # a received file whose words matched nothing else: the
