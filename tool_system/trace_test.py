@@ -1,0 +1,129 @@
+"""Decision-trace regression tests (07/12/26).
+
+The organ's "thinking" is a fixed pipeline - route, abstain, repair,
+gates - and it must be inspectable:
+1. every decoder repair carries its full path on the response
+   (fallback_trace): what the doorman refused, what was proposed,
+   what the copy gate said, what the replay did;
+2. a rejected proposal records WHY the repair was refused;
+3. the API keeps the last decision (message.trace) and renders it on
+   "why" - in the harness, thinking is visible, not hidden.
+The decoder is monkeypatched: no checkpoint, no network, fully
+deterministic.
+"""
+import json
+import os
+import shutil
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ["LOOM_TOTEM"] = "0"
+os.environ["LOOM_DECODER"] = "1"
+
+import tool_ctl
+import intent_decoder
+import loom_api
+
+fail = 0
+def chk(name, cond):
+    global fail
+    print(("PASS " if cond else "FAIL ") + name)
+    if not cond:
+        fail += 1
+
+ROOT = "/tmp/loom_suites/trace_test"  # isolated: never touch production
+shutil.rmtree(ROOT, ignore_errors=True)
+os.makedirs(os.path.join(ROOT, "data", "users", "default"), exist_ok=True)
+REG = os.path.join(ROOT, "registry.json")
+with open(REG, "w") as fh:
+    json.dump({"tools": []}, fh)
+os.environ["LOOM_REGISTRY_FILE"] = REG
+DATA = os.path.join(ROOT, "data")
+
+ctl = tool_ctl.ToolCtl(user="default", data=DATA)
+
+# 1. repair path: doorman refuses the typo, decoder proposes, gates pass
+intent_decoder.available = lambda: True
+intent_decoder.decode = lambda t: "add milk to my shopping list"
+r = ctl.handle("add mlik to my shopping list")
+tr = r.get("fallback_trace") or []
+steps = [e.get("step") for e in tr]
+chk("repair carries a trace", r.get("status") in ("done", "pending_confirm")
+    and len(tr) == 4)
+chk("trace steps in pipeline order",
+    steps == ["doorman", "intent decoder", "copy gate", "replay"])
+chk("doorman refusal recorded with reason",
+    tr[0].get("verdict") == "abstain"
+    and tr[0].get("reason") in ("no_tool", "no_action", "no_subject",
+                                "no_value", "action_not_allowed",
+                                "ambiguous", "unsupported_field"))
+chk("proposal recorded verbatim",
+    tr[2 - 1].get("proposal") == "add milk to my shopping list")
+chk("copy gate verdict recorded",
+    tr[2].get("verdict", "").startswith("ok"))
+chk("replay outcome recorded",
+    tr[3].get("verdict", "").split(" - ")[0] in ("done", "pending_confirm")
+    and "shopping" in tr[3].get("verdict", ""))
+ctl.handle("decline")
+
+# 2. copy gate rejection: the proposal invents a word -> refused, trace says so
+intent_decoder.decode = lambda t: "add milk and eggs to my shopping list"
+r = ctl.handle("add mlik to my shopping list")
+tr = r.get("fallback_trace") or []
+steps = [e.get("step") for e in tr]
+chk("invented word: repair refused, original abstain stands",
+    r.get("status") == "abstain" and "fallback_trace" in r)
+chk("rejection trace ends at the copy gate",
+    steps == ["doorman", "intent decoder", "copy gate"]
+    and tr[2].get("verdict", "").startswith("rejected"))
+chk("the refusing proposal is recorded",
+    tr[1].get("proposal") == "add milk and eggs to my shopping list")
+
+# 3. no proposal: the decoder has nothing -> trace says so
+intent_decoder.decode = lambda t: ""
+r = ctl.handle("add mlik to my shopping list")
+tr = r.get("fallback_trace") or []
+chk("no proposal recorded", r.get("status") == "abstain"
+    and tr[-1].get("verdict") == "no proposal for this phrasing")
+
+# 4. decoder disabled: honest note in the trace
+os.environ["LOOM_DECODER"] = "0"
+r = ctl.handle("add mlik to my shopping list")
+tr = r.get("fallback_trace") or []
+chk("disabled decoder noted", r.get("status") == "abstain"
+    and tr[-1].get("verdict") == "disabled")
+os.environ["LOOM_DECODER"] = "1"
+
+# 5. API layer: compose + render + the why command
+evs = loom_api.compose_trace("add mlik to my shopping list",
+                             {"status": "done", "tool": "shopping",
+                              "action": "create"})
+chk("compose: you + doorman events",
+    evs[0].get("step") == "you"
+    and evs[1].get("step") == "doorman"
+    and evs[1].get("tool") == "shopping")
+r = ctl.handle("add mlik to my shopping list")  # repair again
+intent_decoder.decode = lambda t: "add bread to my shopping list"
+r = ctl.handle("add bredd to my shopping list")  # repair again
+loom_api.LAST_TRACE["events"] = loom_api.compose_trace(
+    "add mlik to my shopping list", r)
+txt = loom_api.format_trace()
+chk("why renders the whole path",
+    "you said" in txt and "doorman" in txt and "intent decoder" in txt
+    and "copy gate" in txt and "replay" in txt)
+chk("why command recognizes the meta asks",
+    all(loom_api.WHY_RE.match(x) for x in
+        ("why", "why?", "show your work", "how did you decide",
+         "How did you decide that?")))
+chk("why command does not capture real questions",
+    not any(loom_api.WHY_RE.match(x) for x in
+            ("why is my list empty", "add milk to my shopping list",
+             "whats the weather", "why not add milk")))
+loom_api.LAST_TRACE["events"] = []
+chk("empty state: honest note",
+    "Nothing to explain" in loom_api.format_trace())
+ctl.handle("decline")
+
+print("TRACE-TEST %s" % ("PASS" if fail == 0 else "FAIL (fail=%d)" % fail))
+sys.exit(0 if fail == 0 else 1)
