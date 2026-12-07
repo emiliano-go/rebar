@@ -3453,6 +3453,11 @@ class ToolCtl:
         return fields
 
     def _intent_fallback(self, text, r):
+        # decision events ride on the response as "fallback_trace"; the
+        # API keeps the last one so "why" can show the full path: what
+        # the doorman refused, what the decoder proposed, what the
+        # gates said. The organ's thinking is inspectable, not hidden.
+        trace = []
         if self._in_fallback:
             return r
         if (r.get("status") != "abstain"
@@ -3473,29 +3478,58 @@ class ToolCtl:
                                            "ambiguous",
                                            "unsupported_field")):
             return r
+        trace.append({"step": "doorman", "verdict": "abstain",
+                      "reason": r.get("reason"),
+                      "detail": r.get("detail")})
         if os.environ.get("LOOM_DECODER") != "1":
+            r["fallback_trace"] = trace + [
+                {"step": "intent decoder", "verdict": "disabled"}]
             return r
         try:
             import intent_decoder
             if not intent_decoder.available():
+                r["fallback_trace"] = trace + [
+                    {"step": "intent decoder",
+                     "verdict": "no checkpoint loaded"}]
                 return r
             prop = intent_decoder.decode(text)
         except Exception as e:
             sys.stderr.write("loom intent decoder failed: %s\n" % e)
+            r["fallback_trace"] = trace + [
+                {"step": "intent decoder", "verdict": "error: %s" % e}]
             return r
         if not prop or prop.strip().lower() == text.strip().lower():
+            trace.append({"step": "intent decoder",
+                          "verdict": "no proposal for this phrasing"})
+            r["fallback_trace"] = trace
             return r
+        trace.append({"step": "intent decoder", "verdict": "proposed",
+                      "proposal": prop})
         if not self._copy_ok(text, prop):
+            trace.append({"step": "copy gate",
+                          "verdict": "rejected - the proposal invents or "
+                                     "mangles your words"})
+            r["fallback_trace"] = trace
             return r
+        trace.append({"step": "copy gate",
+                      "verdict": "ok - the proposal only echoes your words"})
         self._in_fallback = True
         try:
             r2 = self._handle(prop)
         finally:
             self._in_fallback = False
         if r2.get("status") != "abstain":
+            trace.append({"step": "replay", "verdict": "%s - %s.%s" % (
+                r2.get("status"), r2.get("tool"), r2.get("action"))})
+            r2["fallback_trace"] = trace
             r2["proposed_by"] = "loom_intent"
             r2["original"] = text
             return r2
+        trace.append({"step": "replay",
+                      "verdict": "abstained (%s) - the repaired phrasing "
+                                 "still fails a gate, so the original "
+                                 "refusal stands" % r2.get("reason")})
+        r["fallback_trace"] = trace
         return r
 
     def _handle(self, text):

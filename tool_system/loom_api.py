@@ -45,6 +45,71 @@ import loom_access  # noqa: E402
 
 _CTL = None
 
+# ---------------------------------------------------------------------------
+# Decision trace: the organ's "thinking" is a fixed pipeline (route, abstain,
+# repair, gates), and every step of it is recorded per turn. The last
+# decision's events ride on each response as message.trace (structured, for
+# programmatic analysis) and the user can type "why" to see the path of the
+# previous decision rendered in chat - inspectable, not hidden.
+# ---------------------------------------------------------------------------
+LAST_TRACE = {"events": []}
+
+WHY_RE = re.compile(
+    r"^\s*(?:why|trace|show your work|show me the trace|"
+    r"how did you decide(?: that)?)\s*[?.!]*\s*$", re.I)
+
+
+def compose_trace(text, r):
+    """The reasoning path of one handle() call, as event dicts."""
+    ev = [{"step": "you", "text": text}]
+    if not isinstance(r, dict):
+        return ev
+    d = {"step": "doorman", "verdict": r.get("status")}
+    for k in ("tool", "action", "reason", "detail"):
+        if r.get(k) is not None:
+            d[k] = r.get(k)
+    if r.get("status") == "pending_confirm":
+        d["note"] = "mutation gated - waiting for your confirm"
+    if r.get("proposed_by"):
+        d["note"] = ("the doorman refused the phrasing; the intent "
+                     "decoder's repaired version passed all gates")
+    ev.append(d)
+    for e in r.get("fallback_trace") or []:
+        ev.append(e)
+    return ev
+
+
+def format_trace():
+    """The last decision's path, rendered for the chat."""
+    evs = LAST_TRACE.get("events") or []
+    if not evs:
+        return ("Nothing to explain yet - ask me something first.")
+    lines = ["How I decided your last message:", ""]
+    for i, e in enumerate(evs, 1):
+        step = e.get("step", "?")
+        if step == "you":
+            lines.append('%d. you said: "%s"' % (i, e.get("text", "")))
+        elif step == "doorman":
+            bits = [str(e.get("verdict"))]
+            for k in ("tool", "action", "reason"):
+                if e.get(k):
+                    bits.append("%s %s" % (k, e[k]))
+            if e.get("detail"):
+                bits.append("- %s" % e["detail"])
+            if e.get("note"):
+                bits.append("(%s)" % e["note"])
+            lines.append("%d. doorman: %s" % (i, " - ".join(bits)))
+        else:
+            v = str(e.get("verdict", ""))
+            if e.get("proposal"):
+                v = '%s - "%s"' % (v, e["proposal"])
+            lines.append("%d. %s: %s" % (i, step, v))
+    lines.append("")
+    lines.append("(the thinking is a fixed pipeline - route, abstain, "
+                  "repair, gates - every step above is replayable and "
+                  "none of it is hidden)")
+    return "\n".join(lines)
+
 
 def ctl():
     global _CTL
@@ -975,9 +1040,16 @@ class Handler(BaseHTTPRequestHandler):
                            for m in req.get("messages", []))
                 sys.stderr.write("%s loom-api out: <compaction checkpoint, %d chars>\n"
                                   % (time.strftime("%H:%M:%S"), len(out)))
+            elif WHY_RE.match(text):
+                # meta question: explain the previous decision's path
+                out = format_trace()
+                ptok = len(text.encode("utf-8", "replace"))
+                sys.stderr.write("%s loom-api out: <decision trace, %d chars>\n"
+                                 % (time.strftime("%H:%M:%S"), len(out)))
             else:
                 r = ctl().handle(text)
                 out = render(r)
+                LAST_TRACE["events"] = compose_trace(text, r)
                 sys.stderr.write("%s loom-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
                 # honest accounting: the organ reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
@@ -1014,7 +1086,8 @@ class Handler(BaseHTTPRequestHandler):
                 "id": cid, "object": "chat.completion", "created": created, "model": model,
                 "choices": [{"index": 0,
                              "message": {"role": "assistant", "content": out,
-                                         "ui": ui},
+                                         "ui": ui,
+                                         "trace": LAST_TRACE.get("events", [])},
                              "finish_reason": "stop"}],
                 "usage": usage,
             })
@@ -1031,7 +1104,7 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
         chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-               "ui": ui,
+               "ui": ui, "trace": LAST_TRACE.get("events", []),
                "choices": [{"index": 0, "delta": {"role": "assistant", "content": out},
                             "finish_reason": None}]})
         chunk({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
