@@ -70,6 +70,8 @@ import sys
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+from functools import partial
+from torch.utils.checkpoint import checkpoint
 
 for _p in ("/home/eclipse/Documents/GitHub/eclipse/src",
            os.path.dirname(os.path.abspath(__file__))):
@@ -198,6 +200,12 @@ class Rebar5(Rebar4):
     ``runv4.ARMS`` directly:  ``Rebar5(d=128, layers=8, **ARMS["full"])``.
     """
 
+    # Recompute each block on the backward pass instead of retaining its
+    # intermediates. Training-only, and off by default so inference and every
+    # existing checkpoint stay bit-identical: a 16k sequence keeps 16k-wide
+    # tensors for all eight blocks, which is the whole of the memory bill.
+    grad_ckpt = False
+
     def __init__(self, *args, alpha_open: float = 1.0, **kwargs):
         super().__init__(*args, **kwargs)
         # swap in the gated block class, carrying every weight across so the
@@ -290,9 +298,13 @@ class Rebar5(Rebar4):
             hs = []
             newkv = []
             for li, blk in enumerate(self.blocks):
-                x, k, v = blk(x, pos, wbufs[li][0], wbufs[li][1],
-                              bank=bank, pool=self.pool, layer=li,
-                              g_bank=g["bank"], g_moe=g["moe"])
+                call = partial(blk, bank=bank, pool=self.pool, layer=li,
+                               g_bank=g["bank"], g_moe=g["moe"])
+                if self.grad_ckpt and self.training:
+                    x, k, v = checkpoint(call, x, pos, wbufs[li][0],
+                                         wbufs[li][1], use_reentrant=False)
+                else:
+                    x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
                 hs.append(x)
                 newkv.append((k, v))
             for li, (k, v) in enumerate(newkv):

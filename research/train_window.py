@@ -11,9 +11,22 @@ carries them across.
 
     python research/train_window.py --seq 2048 --window 2048 --steps 400
 
-Measured on the 8 GB card that also runs other work: seq 512 = 424 MB,
-1024 = 677 MB, 2048 = 1298 MB, 4096 = 3043 MB, 8192 = OOM. The default
-keeps a training step under 1.4 GB.
+Sequence length and window are separate costs and it is easy to conflate them.
+With the two held equal on the 8 GB card that also runs other work: 512 = 424 MB,
+1024 = 677 MB, 2048 = 1298 MB, 4096 = 3043 MB. At a fixed 16384 bytes, the
+window alone is the whole bill:
+
+    16384 / window  128     606 MB
+    16384 / window  512    1355 MB
+    16384 / window 1024    2342 MB
+    16384 / window 1536    3286 MB
+    16384 / window 2048    4270 MB
+    16384 / window 4096     OOM
+
+That is with ``--grad-ckpt``, which recomputes each block on the backward pass
+instead of holding all eight blocks' sequence-wide intermediates at once.
+Without it a 16384 step needs about 6.9 GB and fails here. The price is time:
+roughly 23 s a step at 16k against 2.7 s at 2048.
 """
 
 import argparse
@@ -79,6 +92,9 @@ def main():
     ap.add_argument("--steps", type=int, default=400)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--batch", type=int, default=1)
+    ap.add_argument("--grad-ckpt", action="store_true",
+                    help="recompute blocks on the backward pass: the only way "
+                         "a long sequence fits, at about 23 s a 16k step")
     ap.add_argument("--eval-every", type=int, default=50)
     ap.add_argument("--save-every", type=int, default=100)
     ap.add_argument("--seed", type=int, default=7)
@@ -90,6 +106,7 @@ def main():
     kw = dict(levels=4, gdn2=True, use_index=False, exact_every=4,
               moe=True, zp=True, window=a.window)
     model, ck = load(a.ckpt, kw)
+    model.grad_ckpt = bool(a.grad_ckpt)
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=0.1)
 
@@ -137,6 +154,7 @@ def main():
                     "gates": ck.get("gates") or {},
                     "steps": step,
                     "window": a.window,
+                    "grad_ckpt": bool(a.grad_ckpt),
                     "trained_from": os.path.basename(a.ckpt)}
             tmp = a.out + ".tmp"
             torch.save(save, tmp)
