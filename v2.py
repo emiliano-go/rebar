@@ -310,6 +310,15 @@ class Rebar2(nn.Module):
         self.zp_w = nn.Parameter(torch.zeros(layers)) if zp else None
         self.norm = RMSNorm(d)
         self.d, self.tile, self.layers = d, tile, layers
+        # how far back a byte may look, and therefore how many keys the tile
+        # loop must carry between tiles. Read by the carry below; a caller that
+        # wants a longer reach builds the model with a bigger window.
+        self.window = int(window)
+        self.carry = int(window)
+        # v6 carries under its own name and defaults to 128 when absent, so a
+        # model built with a wider window must say so here as well or the
+        # extra reach is silently dropped at the tile join.
+        self.win_kv = int(window)
 
     def forward(self, ids, ids_cpu=None, ent=None):
         B, T = ids.shape
@@ -346,8 +355,8 @@ class Rebar2(nn.Module):
                 wk_buf, wv_buf = wbufs[li]
                 wk = torch.cat([wk_buf, k], dim=2) if wk_buf is not None else k
                 wv = torch.cat([wv_buf, v], dim=2) if wv_buf is not None else v
-                if wk.shape[2] > 128:
-                    wk, wv = wk[:, :, -128:], wv[:, :, -128:]
+                if wk.shape[2] > self.carry:
+                    wk, wv = wk[:, :, -self.carry:], wv[:, :, -self.carry:]
                 wbufs[li] = (wk, wv)
             outs.append(x)
             if (self.slow is not None or self.pool is not None

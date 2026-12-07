@@ -299,8 +299,9 @@ class Rebar5(Rebar4):
                 wk_buf, wv_buf = wbufs[li]
                 wk = torch.cat([wk_buf, k], dim=2) if wk_buf is not None else k
                 wv = torch.cat([wv_buf, v], dim=2) if wv_buf is not None else v
-                if wk.shape[2] > 128:
-                    wk, wv = wk[:, :, -128:], wv[:, :, -128:]
+                carry = int(getattr(self, "carry", 128))
+                if wk.shape[2] > carry:
+                    wk, wv = wk[:, :, -carry:], wv[:, :, -carry:]
                 wbufs[li] = (wk, wv)
             outs.append(x)
             # v5: the summary bank must exist whenever an exact block exists,

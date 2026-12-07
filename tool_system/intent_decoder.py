@@ -35,8 +35,19 @@ def _load():
                           "/data/ornith-byte/rebar8_intent.pt")
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     use_ix = "index_state" in ck
+    # The window is built in, not tuned later: it sizes the carried keys and
+    # the mask. An arm records what it was trained with in arm_kw; the user's
+    # setting may ask for more, which is extrapolation and is logged as such.
+    try:
+        import rebar_window
+    except Exception:                      # imported from a different cwd
+        rebar_window = None
+    arm_kw = ck.get("arm_kw") if isinstance(ck.get("arm_kw"), dict) else {}
+    trained = int(arm_kw.get("window", 128))
+    window = (rebar_window.configured(default=trained)
+              if rebar_window is not None else trained)
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
-              moe=True, zp=True)
+              moe=True, zp=True, window=window)
     m = Rebar6(d=128, layers=8, **kw)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
