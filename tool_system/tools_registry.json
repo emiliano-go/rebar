@@ -828,6 +828,39 @@
       "secret_scan": true,
       "unique_topic": true,
       "totem_mirror": true
+    },
+    {
+      "name": "triangle_probe",
+      "keywords": [
+        "triangle_probe",
+        "triangle",
+        "area"
+      ],
+      "strong_keywords": [
+        "triangle_probe",
+        "triangle"
+      ],
+      "verbs": {
+        "create": [
+          "calculate"
+        ]
+      },
+      "archive": "triangle_probe.json",
+      "actions": [
+        "create"
+      ],
+      "fields": {
+        "base": "number@base",
+        "height": "number@height",
+        "unit": "value@unit"
+      },
+      "id_prefix": "tp",
+      "nouns": {
+        "specific": [
+          "triangle"
+        ],
+        "generic": []
+      }
     }
   ],
   "smalltalk": {
