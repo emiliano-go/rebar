@@ -33,7 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-MODEL_ID = os.environ.get("LOOM_API_MODEL", "loom-tool-organ")
+MODEL_ID = os.environ.get("LOOM_API_MODEL", "rebar")
 PORT = int(os.environ.get("LOOM_API_PORT", "8791"))
 API_KEY = os.environ.get("LOOM_API_KEY", "")  # Bearer token; empty = accept all
 
@@ -727,6 +727,16 @@ def render(r):
             if r.get("note"):
                 base += ". %s" % r["note"]
             return base
+        if act == "save":
+            files = r.get("files") or []
+            return ("Saved with the **%s** - %s. It is searchable "
+                    "now." % (r.get("folder", "documents"),
+                              ", ".join("`%s`" % f for f in files[:5])))
+        if act == "receive":
+            files = r.get("files") or []
+            return ("Filed %s to the searchable inbox. %s"
+                    % (", ".join("`%s`" % f for f in files[:5]),
+                       r.get("note", "")))
         if act == "query":
             src = r.get("source")
             v = r.get("value", "")
