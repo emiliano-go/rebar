@@ -52,17 +52,20 @@ def _fetch(query):
 
 
 def condense(query):
-    """query -> (status, value, provenance); status in ("answer",
+    """query -> (status, value, provenance, hits); status in ("answer",
     "abstain"). The value is a fixed-format condensation of the top
-    results; provenance is the first result's URL (None on abstain)."""
+    results; provenance is the first result's URL (None on abstain); hits
+    is the same selection as structured rows, so a caller can cite them
+    ([1], [2]) instead of pasting raw bullet lines."""
     try:
         data = _fetch(query)
     except Exception as e:
         return ("abstain",
                 "web unreachable: %s" % (str(e) or e.__class__.__name__),
-                None)
+                None, [])
     results = (data or {}).get("results") or []
     lines = []
+    hits = []
     src = None
     for r in results[:TOP]:
         title = (r.get("title") or "").strip()
@@ -72,11 +75,93 @@ def condense(query):
             continue
         if src is None:
             src = href
+        hits.append({"title": title, "snippet": body, "url": href})
         if title:
             lines.append("- %s - %s (%s)" % (title, body or "(no text)",
                                              href))
         else:
             lines.append("- %s (%s)" % (body or "(no text)", href))
     if not lines:
-        return ("abstain", "no web results for '%s'" % query, None)
-    return ("answer", "\n".join(lines), src)
+        return ("abstain", "no web results for '%s'" % query, None, [])
+    return ("answer", "\n".join(lines), src, hits)
+
+
+def _clean_url(url):
+    """Only absolute http(s) URLs are citable: the proxy occasionally
+    returns a relative redirect (``http:///go/v1/...``) with no host, and
+    citing that would hand the reader a dead link."""
+    u = (url or "").strip()
+    try:
+        p = urllib.parse.urlsplit(u)
+    except ValueError:
+        return ""
+    if p.scheme not in ("http", "https") or not p.netloc:
+        return ""
+    return u
+
+
+def _host(url):
+    try:
+        return urllib.parse.urlsplit(url).netloc or url
+    except ValueError:
+        return url
+
+
+def _lead_sentence(snippet, title=""):
+    """The first finished sentence of a snippet, with a repeated leading
+    title stripped: one claim per source, no ellipsis soup."""
+    s = re.sub(r"\s+", " ", snippet or "").strip()
+    if title and s.lower().startswith(title.lower()):
+        s = s[len(title):].lstrip(" -:–—")
+    m = re.match(r"(.+?[.!?])(?:\s|$)", s + " ")
+    s = (m.group(1) if m else s).strip().rstrip(" .!?")
+    if len(s) > 260:
+        # a snippet the proxy already clipped mid-sentence reads badly as
+        # a quote: end the claim at the last complete clause instead of
+        # mid-phrase, so every cited claim is a finished thought
+        cut = s[:260]
+        i = max(cut.rfind(", "), cut.rfind("; "))
+        if i < 120:
+            i = cut.rfind(" ")
+        s = (cut[:i] if i > 0 else cut).rstrip(" ,;:")
+    return s
+
+
+def _same_claim(a, b):
+    """Near-duplicate snippets (the proxy often returns the same article
+    under two titles) collapse to one citation instead of two lookalike
+    bullets."""
+    x, y = (a or "").lower(), (b or "").lower()
+    if not x or not y:
+        return False
+    if x[:80] == y[:80]:
+        return True
+    short, long = (x, y) if len(x) <= len(y) else (y, x)
+    return len(short) >= 40 and short in long
+
+
+def digest(query, hits):
+    """hits -> (summary_markdown, sources_markdown). Deterministic
+    extractive summary, docs-organ doctrine: one leading finished
+    sentence per distinct source, each cited ``[n]``, and the numbered
+    source list underneath. No generation, no ranking invention."""
+    kept = []
+    for h in hits or []:
+        url = _clean_url((h or {}).get("url"))
+        snip = re.sub(r"\s+", " ", ((h or {}).get("snippet") or "")).strip()
+        if not url or not snip:
+            continue
+        if any(_same_claim(snip, s) for _t, s, _u in kept):
+            continue
+        kept.append(((h or {}).get("title") or "", snip, url))
+        if len(kept) >= TOP:
+            break
+    if not kept:
+        return ("", "")
+    claims = []
+    for i, (title, snip, _url) in enumerate(kept, 1):
+        sent = _lead_sentence(snip, title)
+        claims.append("%s [%d]." % (sent, i))
+    sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
+                        for i, (t, _s, u) in enumerate(kept, 1))
+    return (" ".join(claims), sources)

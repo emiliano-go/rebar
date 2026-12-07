@@ -2579,7 +2579,9 @@ class ToolCtl:
                     "tool": "web", "action": "query", "note": note}
         try:
             import web_fetch
-            st, value, src = web_fetch.condense(q)
+            res = web_fetch.condense(q)
+            st, value, src = res[0], res[1], res[2]
+            hits = res[3] if len(res) > 3 else []
         except Exception as e:
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "web organ error: %s" % e, "tool": "web",
@@ -2589,6 +2591,16 @@ class ToolCtl:
                     "detail": value, "tool": "web", "action": "query"}
         out = {"status": "done", "tool": "web", "action": "query",
                "query": q, "value": value, "source": src}
+        # a cited summary when the condenser handed back structured rows;
+        # the raw condensation stays on the dict as the fallback view
+        try:
+            if hits:
+                summ, srcs = web_fetch.digest(q, hits)
+                if summ:
+                    out["summary"] = summ
+                    out["sources"] = srcs
+        except Exception:
+            pass
         if resort:
             out["resort"] = True
         return out
