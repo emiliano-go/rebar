@@ -3303,12 +3303,13 @@ class ToolCtl:
         """Trained slot extractor: copy-only span fills for anchored
         fields the deterministic parsers missed. Fires only for
         call-style specs (the caller gates on t["verbs"]) and only when
-        LOOM_SLOT=1. Numeric spans fill missing number@ fields, string
-        spans missing value@ fields, in declaration order - the same
-        convention extract()'s positional fill uses. Spans are exact
-        substrings of the request, so the tagger cannot inject a value
-        that was not typed; any failure degrades to the parsed fields
-        untouched."""
+        LOOM_SLOT=1. A span binds to the nearest missing field whose
+        ANCHOR word precedes it in the text (bench questions carry
+        their anchors); fields with no anchor in the text fall back to
+        declaration order, the same convention extract()'s positional
+        fill uses. Spans are exact substrings of the request, so the
+        tagger cannot inject a value that was not typed; any failure
+        degrades to the parsed fields untouched."""
         if os.environ.get("LOOM_SLOT") != "1":
             return fields
         ftypes = self.tools[tool].get("fields", {})
@@ -3336,18 +3337,75 @@ class ToolCtl:
             spans = slot_extractor.decode(text)
         except Exception:
             return fields
-        nums = [v for (_s, _e, k, v) in spans if k == "num"]
-        strs = [v for (_s, _e, k, v) in spans if k == "str"]
-        for f, v in zip(miss_n, nums):
+
+        # Pass 1 - anchor proximity: bench questions carry their field
+        # anchors ("the base is 10 and height of 5"), so a span binds to
+        # the nearest missing field whose anchor word precedes it. This
+        # is what keeps junk spans out on anchored benches: a generic
+        # noun with no anchor ahead of it binds to nothing. Pass 2 -
+        # order-based zip for fields whose anchor never appears (SNIPS
+        # utterances never say "entity_name"): the original convention.
+        low = text.encode("utf-8").lower()
+
+        def _anchor_pos(a):
+            best, start = -1, 0
+            ab = a.encode("utf-8")
+            while True:
+                i = low.find(ab, start)
+                if i < 0:
+                    return best
+                before = chr(low[i - 1]) if i else " "
+                j = i + len(ab)
+                after = chr(low[j]) if j < len(low) else " "
+                if not (before.isalnum() or after.isalnum()):
+                    best = i
+                start = i + 1
+
+        def _bind(missing, pool):
+            bound, used, left_f = {}, set(), []
+            for f in missing:
+                ty = ftypes[f]
+                a = ty.split("@", 1)[1] if "@" in ty else ""
+                p = _anchor_pos(a) if a else -1
+                if p < 0:
+                    left_f.append(f)
+                    continue
+                best_i, best_d = -1, 41
+                for i, sp in enumerate(pool):
+                    if i in used:
+                        continue
+                    d = sp[0] - p
+                    if 0 <= d <= 40 and d < best_d:
+                        best_i, best_d = i, d
+                if best_i < 0:
+                    left_f.append(f)
+                else:
+                    used.add(best_i)
+                    bound[f] = pool[best_i][3]
+            left_sp = [sp for i, sp in enumerate(pool) if i not in used]
+            return bound, left_f, left_sp
+
+        pool_n = [sp for sp in spans if sp[2] == "num"]
+        pool_s = [sp for sp in spans if sp[2] == "str"]
+        bn, lfn, lsn = _bind(miss_n, pool_n)
+        bs2, lfs, lss = _bind(miss_s, pool_s)
+        for f, v in bn.items():
             fv = float(v)
             fields[f] = int(fv) if fv == int(fv) else fv
-        for f, v in zip(miss_s, strs):
+        for f, v in bs2.items():
             if re.search(r"[,;]", v):
                 # comma-values mirror the extractor-data BAD_VAL rule:
                 # a comma in a copied span usually means the span ran
                 # past the value into the next clause
                 continue
             fields[f] = v
+        for f, sp in zip(lfn, lsn):
+            fv = float(sp[3])
+            fields[f] = int(fv) if fv == int(fv) else fv
+        for f, sp in zip(lfs, lss):
+            if re.search(r"[,;]", sp[3]):
+                continue
+            fields[f] = sp[3]
         return fields
 
     def _intent_fallback(self, text, r):
