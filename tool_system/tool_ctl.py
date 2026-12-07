@@ -676,6 +676,15 @@ class _LiveTrace(list):
                 pass
 
 
+# The auto-web switch has two faces - the composer chip and the typed command
+# - and both speak this one grammar: 'autoweb on', 'auto web off',
+# 'autoweb status'. The state is persisted in the settings file so a restart
+# keeps the choice; LOOM_AUTO_WEB only seeds a fresh install.
+AUTOWEB_RE = re.compile(
+    r"^(?:auto[\s-]?web|web[\s-]?search[\s-]?on[\s-]?miss)"
+    r"[\s:=-]*(on|off|status|toggle)?[.!]?\s*$", re.I)
+
+
 class ToolCtl:
     def __init__(self, user="default", data=None, registry=None,
                  policy=None):
@@ -734,9 +743,11 @@ class ToolCtl:
         self._last_question = None  # last question-shaped turn (pronoun binding)
         # last-resort web search: when routing and the decoder both find
         # nothing, the question may leave for the web instead of a
-        # dead-end refusal. Off unless LOOM_AUTO_WEB=1 - a network
-        # lookup is never fired on the user's behalf by default.
-        self._auto_web = os.environ.get("LOOM_AUTO_WEB", "0") == "1"
+        # dead-end refusal. The switch is runtime (the composer chip and the
+        # typed command flip it) and persists in the settings file - env
+        # LOOM_AUTO_WEB only seeds a fresh install. A network lookup is
+        # never fired on the user's behalf by default.
+        self._auto_web = self._autoweb_initial()
         self._on_event = None  # live per-event observer (streaming trace)
         self._gram_cache = None    # registry grammar tokens for _copy_ok
         self.docs_shown = []    # terms already answered this session - the
@@ -749,6 +760,71 @@ class ToolCtl:
         # access control: enforcement lives at the choke points, the
         # policy decides. SafePolicy fails closed on any misbehavior.
         self.policy = loom_access.SafePolicy(policy)
+
+    # ---------- runtime settings ------------------------------------
+    # One small JSON file next to the data root: the choices that must
+    # outlive a process (the auto-web switch today). Reads are per-call and
+    # cheap; writes are atomic so a crash never leaves half a file.
+
+    def _settings_path(self):
+        # workspace-scoped: a test instance (isolated data root) never
+        # inherits the choices of the live organ, and the switch travels
+        # with the user's records
+        return os.environ.get("LOOM_SETTINGS_FILE") or os.path.join(
+            self.data, "settings.json")
+
+    def _settings_load(self):
+        try:
+            with open(self._settings_path()) as fh:
+                d = json.load(fh)
+            return d if isinstance(d, dict) else {}
+        except Exception:
+            return {}
+
+    def _settings_save(self, d):
+        try:
+            p = self._settings_path()
+            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
+            tmp = p + ".tmp"
+            with open(tmp, "w") as fh:
+                json.dump(d, fh, indent=1, sort_keys=True)
+            os.replace(tmp, p)
+            return True
+        except Exception:
+            return False
+
+    def _autoweb_initial(self):
+        st = self._settings_load()
+        if "auto_web" in st:
+            return bool(st.get("auto_web"))
+        return os.environ.get("LOOM_AUTO_WEB", "0") == "1"
+
+    def _autoweb_result(self):
+        return {"status": "done", "tool": "settings", "action": "edit",
+                "auto_web": bool(self._auto_web),
+                "value": "on" if self._auto_web else "off"}
+
+    def _autoweb_cmd(self, text):
+        """'autoweb on|off|status' -> a settings result, else None.
+
+        The composer chip submits exactly this line, so the chip and the
+        typed form share one code path and one persisted state."""
+        m = AUTOWEB_RE.match((text or "").strip())
+        if not m:
+            return None
+        want = (m.group(1) or "").lower()
+        if want == "status":
+            return self._autoweb_result()
+        if want == "on":
+            self._auto_web = True
+        elif want == "off":
+            self._auto_web = False
+        else:  # bare 'autoweb' / 'autoweb toggle'
+            self._auto_web = not self._auto_web
+        st = self._settings_load()
+        st["auto_web"] = self._auto_web
+        self._settings_save(st)
+        return self._autoweb_result()
 
     # ---------- access control --------------------------------------
     # Every mutation funnels through do_create/do_edit/do_delete; every
@@ -3438,6 +3514,11 @@ class ToolCtl:
                         r"^(?:who|what|when|where|which|why|how|"
                         r"whose)\b", tq.lower())):
                     self._last_question = tq.rstrip(" ?!.")
+                # the auto-web switch, from the composer chip or typed:
+                # a settings write, never a request for a tool
+                aw = self._autoweb_cmd(text)
+                if aw is not None:
+                    return aw
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
                 # a received file whose words matched nothing else: the
