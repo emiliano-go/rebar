@@ -164,12 +164,15 @@ def check(text, facts):
     return {"ok": not problems, "problems": problems[:8]}
 
 
-def _compose(facts, temperature, rng):
+def _compose(facts, temperature, rng, framing=True, continues=None):
     first, last = facts[0].year, facts[-1].year
     count = NUM.get(len(facts), str(len(facts)))
-    parts = [_fill(_pick(rng, LEAD, temperature), None, first, last, count)]
+    parts = []
+    if framing:
+        parts.append(_fill(_pick(rng, LEAD, temperature), None, first, last,
+                           count))
 
-    prev_year = None
+    prev_year = continues
     prev_tpl = None
     prev_joined = False
     for f in facts:
@@ -185,8 +188,9 @@ def _compose(facts, temperature, rng):
             else:
                 palette = OPEN_GAP
 
-        joinable = (gap is not None and 0 < gap <= 2 and not prev_joined
-                    and temperature > 0 and rng.random() < 0.3)
+        joinable = (bool(parts) and gap is not None and 0 < gap <= 2
+                    and not prev_joined and temperature > 0
+                    and rng.random() < 0.3)
         if joinable:
             tpl = _pick(rng, JOIN, temperature, exclude=prev_tpl)
             sentence = _fill(tpl, f, first, last, count)
@@ -201,13 +205,20 @@ def _compose(facts, temperature, rng):
 
         prev_year, prev_tpl, prev_joined = f.year, tpl, joined
 
-    parts.append(_fill(_pick(rng, CLOSE, temperature), None, first, last,
-                       count))
+    if framing:
+        parts.append(_fill(_pick(rng, CLOSE, temperature), None, first, last,
+                           count))
     return " ".join(parts)
 
 
-def render(facts, temperature=0.7, seed=None):
-    """Compose the record into prose. Facts are copied, only the glue varies."""
+def render(facts, temperature=0.7, seed=None, framing=True, continues=None):
+    """Compose the record into prose. Facts are copied, only the glue varies.
+
+    ``framing=False`` omits the opening and closing sentences, so a document
+    layer can stack several paragraphs under one section heading.
+    ``continues`` names the year the previous paragraph ended on, so a later
+    paragraph cannot reintroduce the record as though it were new.
+    """
     if not facts:
         raise ValueError("no facts to render")
 
@@ -229,7 +240,7 @@ def render(facts, temperature=0.7, seed=None):
     tried = 0
     for attempt in range(5):
         temp = temperature if attempt < 4 else 0.0
-        text = _compose(ordered, temp, rng)
+        text = _compose(ordered, temp, rng, framing, continues)
         verdict = check(text, ordered)
         tried = attempt + 1
         if verdict["ok"]:
