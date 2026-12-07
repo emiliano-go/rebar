@@ -830,39 +830,6 @@
    "totem_mirror": true
   },
   {
-   "name": "triangle_probe",
-   "keywords": [
-    "triangle_probe",
-    "triangle",
-    "area"
-   ],
-   "strong_keywords": [
-    "triangle_probe",
-    "triangle"
-   ],
-   "verbs": {
-    "create": [
-     "calculate"
-    ]
-   },
-   "archive": "triangle_probe.json",
-   "actions": [
-    "create"
-   ],
-   "fields": {
-    "base": "number@base",
-    "height": "number@height",
-    "unit": "value@unit"
-   },
-   "id_prefix": "tp",
-   "nouns": {
-    "specific": [
-     "triangle"
-    ],
-    "generic": []
-   }
-  },
-  {
    "name": "calculate_triangle_area",
    "keywords": [
     "calculate_triangle_area",
@@ -21720,6 +21687,39 @@
     "specific": [
      "restaurant",
      "search"
+    ],
+    "generic": []
+   }
+  },
+  {
+   "name": "triangle_probe",
+   "keywords": [
+    "triangle_probe",
+    "triangle",
+    "area"
+   ],
+   "strong_keywords": [
+    "triangle_probe",
+    "triangle"
+   ],
+   "verbs": {
+    "create": [
+     "calculate"
+    ]
+   },
+   "archive": "triangle_probe.json",
+   "actions": [
+    "create"
+   ],
+   "fields": {
+    "base": "number@base",
+    "height": "number@height",
+    "unit": "value@unit"
+   },
+   "id_prefix": "tp",
+   "nouns": {
+    "specific": [
+     "triangle"
     ],
     "generic": []
    }
