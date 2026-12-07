@@ -21,6 +21,7 @@ a cycle trains on them with no glue code.
 import json
 import os
 import sys
+import time
 
 ACCEPTED = "accepted"
 VERDICTS = (ACCEPTED, "rejected", "copy_rejected", "no_proposal")
@@ -37,7 +38,8 @@ def record(text, reason, verdict, proposal=None, replay=None):
         return None
     if verdict not in VERDICTS:
         raise ValueError("unknown capture verdict: %r" % (verdict,))
-    row = {"text": text, "reason": reason, "verdict": verdict}
+    row = {"ts": round(time.time(), 3), "text": text, "reason": reason,
+           "verdict": verdict}
     if proposal is not None:
         row["proposal"] = proposal
     if replay:
