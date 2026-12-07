@@ -3299,6 +3299,57 @@ class ToolCtl:
             prev = cur
         return prev[lb] <= k
 
+    def _slot_fill(self, tool, text, fields):
+        """Trained slot extractor: copy-only span fills for anchored
+        fields the deterministic parsers missed. Fires only for
+        call-style specs (the caller gates on t["verbs"]) and only when
+        LOOM_SLOT=1. Numeric spans fill missing number@ fields, string
+        spans missing value@ fields, in declaration order - the same
+        convention extract()'s positional fill uses. Spans are exact
+        substrings of the request, so the tagger cannot inject a value
+        that was not typed; any failure degrades to the parsed fields
+        untouched."""
+        if os.environ.get("LOOM_SLOT") != "1":
+            return fields
+        ftypes = self.tools[tool].get("fields", {})
+        miss_n = [f for f, ty in ftypes.items()
+                  if ty.startswith("number@") and f not in fields]
+        miss_s = [f for f, ty in ftypes.items()
+                  if ty.startswith("value@") and f not in fields]
+        if not miss_n and not miss_s:
+            return fields
+        if not fields:
+            # the extractor COMPLETES a partially-parsed call, it never
+            # starts one: a request where not a single declared field
+            # parsed deterministically is not evidence of a call shape,
+            # and filling it would turn a wrong route into a committed
+            # record. (Measured against the >=2-keyword-hits variant:
+            # the borderline irrelevance questions are legitimate
+            # keyword matches - a global 369-tool registry cannot see
+            # the benchmark's per-question candidate sets - so that
+            # gate bought zero violations and cost 5 real args.)
+            return fields
+        try:
+            import slot_extractor
+            if not slot_extractor.available():
+                return fields
+            spans = slot_extractor.decode(text)
+        except Exception:
+            return fields
+        nums = [v for (_s, _e, k, v) in spans if k == "num"]
+        strs = [v for (_s, _e, k, v) in spans if k == "str"]
+        for f, v in zip(miss_n, nums):
+            fv = float(v)
+            fields[f] = int(fv) if fv == int(fv) else fv
+        for f, v in zip(miss_s, strs):
+            if re.search(r"[,;]", v):
+                # comma-values mirror the extractor-data BAD_VAL rule:
+                # a comma in a copied span usually means the span ran
+                # past the value into the next clause
+                continue
+            fields[f] = v
+        return fields
+
     def _intent_fallback(self, text, r):
         if self._in_fallback:
             return r
@@ -3917,6 +3968,12 @@ class ToolCtl:
 
         # 6. extract + act
         fields = self.extract(ident_text, tool)
+        if t.get("verbs"):
+            # trained slot extractor (copy-only spans) may fill anchored
+            # fields the deterministic parsers missed. Personal organ
+            # tools never carry "verbs", so this cannot touch them and
+            # the battery's precision surface is unchanged by design.
+            fields = self._slot_fill(tool, ident_text, fields)
         if action == "create":
             if t.get("secret_scan") and SECRET_RE.search(text):
                 # songe rule: keys and passwords are never learned. this

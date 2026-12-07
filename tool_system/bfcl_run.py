@@ -309,6 +309,8 @@ def main():
         else:
             a = "%s/%s" % (r.get("tool"), r.get("action"))
             ir_viol[a] = ir_viol.get(a, 0) + 1
+            if os.environ.get("LOOM_DEBUG_IRREL"):
+                print("IRREL-VIOL [%s] %s" % (a, q[:110]))
 
     print("registered=%d (no-keyword skips=%d, refusals=%d) %s"
           % (len(spec_of), no_kw, refused, refuse_ex))
