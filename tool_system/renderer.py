@@ -164,7 +164,8 @@ def check(text, facts):
     return {"ok": not problems, "problems": problems[:8]}
 
 
-def _compose(facts, temperature, rng, framing=True, continues=None):
+def _compose(facts, temperature, rng, framing=True, continues=None,
+             pair_cycle=0):
     first, last = facts[0].year, facts[-1].year
     count = NUM.get(len(facts), str(len(facts)))
     parts = []
@@ -175,6 +176,7 @@ def _compose(facts, temperature, rng, framing=True, continues=None):
     prev_year = continues
     prev_tpl = None
     prev_joined = False
+    sentences = 0
     for f in facts:
         if prev_year is None:
             palette = OPEN_FIRST
@@ -188,9 +190,12 @@ def _compose(facts, temperature, rng, framing=True, continues=None):
             else:
                 palette = OPEN_GAP
 
-        joinable = (bool(parts) and gap is not None and 0 < gap <= 2
-                    and not prev_joined and temperature > 0
-                    and rng.random() < 0.3)
+        force_pair = (pair_cycle > 0 and sentences > 0
+                      and sentences % pair_cycle == 0)
+        joinable = (bool(parts) and gap is not None and 0 <= gap <= 2
+                    and not prev_joined
+                    and (force_pair or (temperature > 0
+                                        and rng.random() < 0.3)))
         if joinable:
             tpl = _pick(rng, JOIN, temperature, exclude=prev_tpl)
             sentence = _fill(tpl, f, first, last, count)
@@ -203,6 +208,8 @@ def _compose(facts, temperature, rng, framing=True, continues=None):
             parts.append(_fill(tpl, f, first, last, count))
             joined = False
 
+        if not joined:
+            sentences += 1
         prev_year, prev_tpl, prev_joined = f.year, tpl, joined
 
     if framing:
@@ -211,7 +218,8 @@ def _compose(facts, temperature, rng, framing=True, continues=None):
     return " ".join(parts)
 
 
-def render(facts, temperature=0.7, seed=None, framing=True, continues=None):
+def render(facts, temperature=0.7, seed=None, framing=True, continues=None,
+           pair_cycle=0):
     """Compose the record into prose. Facts are copied, only the glue varies.
 
     ``framing=False`` omits the opening and closing sentences, so a document
@@ -240,7 +248,7 @@ def render(facts, temperature=0.7, seed=None, framing=True, continues=None):
     tried = 0
     for attempt in range(5):
         temp = temperature if attempt < 4 else 0.0
-        text = _compose(ordered, temp, rng, framing, continues)
+        text = _compose(ordered, temp, rng, framing, continues, pair_cycle)
         verdict = check(text, ordered)
         tried = attempt + 1
         if verdict["ok"]:

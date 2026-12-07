@@ -29,6 +29,8 @@ import renderer
 
 WORDS_PER_PAGE = 500
 CHUNK = 5
+SIZES = (5, 3, 6, 4)
+PAIR_EVERY = 2
 
 FIELD_TEMPLATES = {
     "shopping.json": ("{item}", "Shopping"),
@@ -281,13 +283,25 @@ def render_report(records, title="Record report", temperature=0.7, seed=None):
 
         dated = section["dated"]
         continues = None
-        for start in range(0, len(dated), CHUNK):
-            chunk = dated[start:start + CHUNK]
+        last_decade = None
+        spans = (dated[-1].year - dated[0].year) if dated else 0
+        cursor = 0
+        paragraph_i = 0
+        while cursor < len(dated):
+            size = SIZES[paragraph_i % len(SIZES)]
+            chunk = dated[cursor:cursor + size]
+            cursor += size
+            paragraph_i += 1
+            decade = (chunk[0].year // 10) * 10 if chunk else None
+            if spans >= 30 and decade is not None and decade != last_decade:
+                blocks.append(("### %ss" % decade, False))
+                last_decade = decade
             if not chunk:
                 continue
             out = renderer.render([r.fact() for r in chunk],
                                   temperature, seed=rng.randrange(1 << 30),
-                                  framing=False, continues=continues)
+                                  framing=False, continues=continues,
+                                  pair_cycle=PAIR_EVERY)
             continues = chunk[-1].year
             paragraphs += 1
             if out["gate"]["ok"]:
