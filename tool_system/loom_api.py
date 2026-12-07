@@ -225,6 +225,15 @@ def render(r):
         return "\n".join(out)
     if r.get("tool") == "jobs":
         return r.get("reply") or r.get("note", "")
+    if st == "done" and r.get("tool") == "settings" and "auto_web" in r:
+        if r.get("auto_web"):
+            return ("**Web on miss: on**\n\nWhen routing and the decoder "
+                    "both find nothing, the question is looked up on the "
+                    "web as a last resort. Nothing is recorded, the page "
+                    "is cited, and the answer says it came from a lookup.")
+        return ("**Web on miss: off**\n\nAn unmatched request stays a "
+                "refusal - no network lookup happens unless you ask for "
+                "one. The switch sits in the composer tool row.")
     if st == "plan_repair":
         pl = r.get("plan") or []
         base = "**One step needs you:** %s" % r.get("question", "")
