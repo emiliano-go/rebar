@@ -1,0 +1,130 @@
+"""Contacts tool - the fourth-tool proof.
+
+'contacts' was added as pure data (registry entry + empty archive); the
+engine was not touched for it. This scenario runs it through the same
+ToolCtl and checks every contract behaviour the tool inherits:
+creates with noun-titled records, gated edits, the declined gate,
+action_not_allowed enforcement (contacts declares no delete),
+nonexistent abstention, and hard-field queries.
+"""
+
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import tool_ctl
+
+ROOT = "/tmp/loom_suites/contacts_test"  # isolated: suites never touch production workspaces
+import shutil
+shutil.rmtree(ROOT, ignore_errors=True)
+DATA = os.path.join(ROOT, "users", "default")
+os.makedirs(DATA, exist_ok=True)
+
+
+# fresh archive for a repeatable run
+with open(os.path.join(DATA, "contacts.json"), "w") as fh:
+    json.dump([], fh)
+for j in os.listdir(DATA):
+    if j.startswith("journal_contacts"):
+        os.remove(os.path.join(DATA, j))
+
+ctl = tool_ctl.ToolCtl(data=ROOT)
+P = []
+F = 0
+
+
+def check(out, gold, note):
+    global F
+    for k, v in gold.items():
+        got = out.get(k)
+        if callable(v):
+            ok, why = v(got), "predicate"
+        else:
+            ok, why = got == v, "%r != %r" % (got, v)
+        if not ok:
+            F += 1
+            print("FAIL  %-44s %s: %s" % (note, k, why))
+            return
+    print("PASS  %s" % note)
+    P.append(note)
+
+
+def n_records(n):
+    return lambda got: isinstance(got, list) and len(got) == n
+
+
+def title_of(name):
+    return lambda got: (isinstance(got, list) and len(got) == 1
+                        and got[0].get("title") == name)
+
+
+def rec_field(field, val):
+    return lambda got: got is not None and got.get(field) == val
+
+
+# 1. create from data: noun-titled record, date field filled
+r = ctl.handle("Add a contact for Pablo with a birthday on Friday")
+check(r, {"status": "done", "action": "create", "tool": "contacts",
+          "record": rec_field("title", "pablo")}, "create Pablo (noun title)")
+check(r, {"record": rec_field("birthday", "2026-12-11")},
+      "  -> birthday resolved to 2026-12-11")
+
+# 2. create with a place field (hard field for this tool)
+r = ctl.handle("Add a contact for Lucia with a birthday on Wednesday in Montevideo")
+check(r, {"status": "done", "action": "create",
+          "record": rec_field("city", "Montevideo")}, "create Lucia (city)")
+
+# 3. create Ana
+r = ctl.handle("Add a contact for Ana with a birthday on Saturday in Berlin")
+check(r, {"status": "done", "record": rec_field("title", "ana")},
+      "create Ana")
+
+# 4. gated edit: target classified by the date type
+r = ctl.handle("Change the Pablo contact to Tuesday")
+check(r, {"status": "pending_confirm", "action": "edit"},
+      "edit Pablo -> pending gate")
+r = ctl.handle("confirm")
+check(r, {"status": "done", "record": rec_field("birthday", "2026-12-08")},
+      "  -> confirmed, birthday now Tuesday")
+
+# 5. query: list all
+r = ctl.handle("What contacts do I have?")
+check(r, {"status": "done", "action": "query", "records": n_records(3)},
+      "query all (3 records)")
+
+# 6. declared action set is enforced: contacts has no delete
+r = ctl.handle("Delete the Ana contact")
+check(r, {"status": "abstain", "reason": "action_not_allowed",
+          "action": "delete"}, "delete refused (not in actions)")
+
+# 7. nonexistent record
+r = ctl.handle("Change the Pedro contact to Sunday")
+check(r, {"status": "abstain", "reason": "nonexistent"},
+      "edit Pedro -> nonexistent")
+
+# 8. gate decline leaves state untouched
+r = ctl.handle("Change the Ana contact to Sunday")
+check(r, {"status": "pending_confirm"}, "edit Ana -> pending gate")
+r = ctl.handle("never mind")
+check(r, {"status": "declined"}, "  -> declined")
+with open(os.path.join(DATA, "contacts.json")) as fh:
+    state = json.load(fh)
+ana = [x for x in state if x.get("title") == "ana"][0]
+check({"v": ana.get("birthday")}, {"v": "2026-12-12"},
+      "  -> Ana birthday unchanged")
+
+# 9. hard-field query: city excludes non-matching records
+r = ctl.handle("Show the contacts in Berlin")
+check(r, {"status": "done", "records": title_of("ana")},
+      "query hard field (city=Berlin -> Ana only)")
+
+# journal: 3 creates + 1 confirmed edit = 4 entries, no more
+with open(os.path.join(DATA, "journal_contacts.jsonl")) as fh:
+    entries = [json.loads(l) for l in fh if l.strip()]
+check({"v": len(entries)}, {"v": 4},
+      "journal has exactly 4 entries (decline wrote nothing)")
+
+print("contacts scenario: %d pass, %d fail" % (len(P), F))
+sys.exit(1 if F else 0)

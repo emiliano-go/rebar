@@ -1,0 +1,1571 @@
+{
+ "items": [
+  {
+   "id": "A001",
+   "kind": "recall",
+   "text": "i spent 25 dollars on lunch",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 25.0,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A002",
+   "kind": "recall",
+   "text": "i paid 25 bucks for lunch",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 25.0,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A003",
+   "kind": "recall",
+   "text": "lunch cost me 25 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 25.0,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A004",
+   "kind": "recall",
+   "text": "i blew 25 dollars on lunch",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 25.0,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A005",
+   "kind": "recall",
+   "text": "spent 25 dollars on lunch",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 25.0,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A006",
+   "kind": "recall",
+   "text": "i spent 18 dollars on taxi",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 18.0,
+     "item": "taxi"
+    }
+   }
+  },
+  {
+   "id": "A007",
+   "kind": "recall",
+   "text": "i paid 18 bucks for taxi",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 18.0,
+     "item": "taxi"
+    }
+   }
+  },
+  {
+   "id": "A008",
+   "kind": "recall",
+   "text": "taxi cost me 18 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 18.0,
+     "item": "taxi"
+    }
+   }
+  },
+  {
+   "id": "A009",
+   "kind": "recall",
+   "text": "i blew 18 dollars on taxi",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 18.0,
+     "item": "taxi"
+    }
+   }
+  },
+  {
+   "id": "A010",
+   "kind": "recall",
+   "text": "i need you to spent 18 dollars on taxi",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 18.0,
+     "item": "taxi"
+    }
+   }
+  },
+  {
+   "id": "A011",
+   "kind": "recall",
+   "text": "i spent 4.25 dollars on coffee",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 4.25,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A012",
+   "kind": "recall",
+   "text": "i paid 4.25 bucks for coffee",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 4.25,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A013",
+   "kind": "recall",
+   "text": "coffee cost me 4.25 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 4.25,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A014",
+   "kind": "recall",
+   "text": "i blew 4.25 dollars on coffee",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 4.25,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A015",
+   "kind": "recall",
+   "text": "spent 4.25 dollars on coffee",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 4.25,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A016",
+   "kind": "recall",
+   "text": "i spent 12.5 dollars on bus",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus"
+    }
+   }
+  },
+  {
+   "id": "A017",
+   "kind": "recall",
+   "text": "i paid 12.5 bucks for bus",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus"
+    }
+   }
+  },
+  {
+   "id": "A018",
+   "kind": "recall",
+   "text": "bus cost me 12.5 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus"
+    }
+   }
+  },
+  {
+   "id": "A019",
+   "kind": "recall",
+   "text": "i blew 12.5 dollars on bus",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus"
+    }
+   }
+  },
+  {
+   "id": "A020",
+   "kind": "recall",
+   "text": "quick one: spent 12.5 dollars on bus",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus"
+    }
+   }
+  },
+  {
+   "id": "A021",
+   "kind": "recall",
+   "text": "i spent 250 dollars on groceries",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 250.0,
+     "item": "groceries"
+    }
+   }
+  },
+  {
+   "id": "A022",
+   "kind": "recall",
+   "text": "i paid 250 bucks for groceries",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 250.0,
+     "item": "groceries"
+    }
+   }
+  },
+  {
+   "id": "A023",
+   "kind": "recall",
+   "text": "groceries cost me 250 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 250.0,
+     "item": "groceries"
+    }
+   }
+  },
+  {
+   "id": "A024",
+   "kind": "recall",
+   "text": "i blew 250 dollars on groceries",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 250.0,
+     "item": "groceries"
+    }
+   }
+  },
+  {
+   "id": "A025",
+   "kind": "recall",
+   "text": "spent 250 dollars on groceries",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 250.0,
+     "item": "groceries"
+    }
+   }
+  },
+  {
+   "id": "A026",
+   "kind": "recall",
+   "text": "i spent 60 dollars on dinner",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 60.0,
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "A027",
+   "kind": "recall",
+   "text": "i paid 60 bucks for dinner",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 60.0,
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "A028",
+   "kind": "recall",
+   "text": "dinner cost me 60 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 60.0,
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "A029",
+   "kind": "recall",
+   "text": "i blew 60 dollars on dinner",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 60.0,
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "A030",
+   "kind": "recall",
+   "text": "i need you to spent 60 dollars on dinner",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 60.0,
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "A031",
+   "kind": "recall",
+   "text": "i spent 15 dollars on ride",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 15.0,
+     "item": "ride"
+    }
+   }
+  },
+  {
+   "id": "A032",
+   "kind": "recall",
+   "text": "i paid 15 bucks for ride",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 15.0,
+     "item": "ride"
+    }
+   }
+  },
+  {
+   "id": "A033",
+   "kind": "recall",
+   "text": "ride cost me 15 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 15.0,
+     "item": "ride"
+    }
+   }
+  },
+  {
+   "id": "A034",
+   "kind": "recall",
+   "text": "i blew 15 dollars on ride",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 15.0,
+     "item": "ride"
+    }
+   }
+  },
+  {
+   "id": "A035",
+   "kind": "recall",
+   "text": "spent 15 dollars on ride",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 15.0,
+     "item": "ride"
+    }
+   }
+  },
+  {
+   "id": "A036",
+   "kind": "recall",
+   "text": "i spent 40 dollars on bill",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 40.0,
+     "item": "bill"
+    }
+   }
+  },
+  {
+   "id": "A037",
+   "kind": "recall",
+   "text": "i paid 40 bucks for bill",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 40.0,
+     "item": "bill"
+    }
+   }
+  },
+  {
+   "id": "A038",
+   "kind": "recall",
+   "text": "bill cost me 40 dollars",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 40.0,
+     "item": "bill"
+    }
+   }
+  },
+  {
+   "id": "A039",
+   "kind": "recall",
+   "text": "i blew 40 dollars on bill",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 40.0,
+     "item": "bill"
+    }
+   }
+  },
+  {
+   "id": "A040",
+   "kind": "recall",
+   "text": "quick one: spent 40 dollars on bill",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 40.0,
+     "item": "bill"
+    }
+   }
+  },
+  {
+   "id": "A041",
+   "kind": "recall",
+   "text": "i spent $12 on coffee",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.0,
+     "item": "coffee"
+    }
+   }
+  },
+  {
+   "id": "A042",
+   "kind": "recall",
+   "text": "i spent 12.50 dollars on bus ride",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 12.5,
+     "item": "bus ride"
+    }
+   }
+  },
+  {
+   "id": "A043",
+   "kind": "recall",
+   "text": "i paid $9.50 for lunch",
+   "gold": {
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": 9.5,
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "A044",
+   "kind": "recall",
+   "text": "schedule a meeting with Nina on 2026-12-15 at 3pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Nina",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A045",
+   "kind": "recall",
+   "text": "book a meeting with Nina on 2026-12-15 at 3pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Nina",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A046",
+   "kind": "recall",
+   "text": "hey, can you set up a meeting with Nina at 3pm on 2026-12-15",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Nina",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A047",
+   "kind": "recall",
+   "text": "schedule a meeting with Leo on 15/12/26 at 15:30",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A048",
+   "kind": "recall",
+   "text": "could you book a meeting with Leo on 15/12/26 at 15:30 for me",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A049",
+   "kind": "recall",
+   "text": "set up a meeting with Leo at 15:30 on 15/12/26",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A050",
+   "kind": "recall",
+   "text": "schedule a meeting with Mia on 12/12/26 at noon please",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Mia",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A051",
+   "kind": "recall",
+   "text": "book a meeting with Mia on 12/12/26 at noon",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Mia",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A052",
+   "kind": "recall",
+   "text": "set up a meeting with Mia at noon on 12/12/26",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Mia",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A053",
+   "kind": "recall",
+   "text": "schedule a meeting with Omar on 2027-01-05 at 09:00",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Omar",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A054",
+   "kind": "recall",
+   "text": "book a meeting with Omar on 2027-01-05 at 09:00",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Omar",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A055",
+   "kind": "recall",
+   "text": "quick one: set up a meeting with Omar at 09:00 on 2027-01-05",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Omar",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A056",
+   "kind": "recall",
+   "text": "schedule a meeting with Sara on 05/01/27 at 10pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Sara",
+     "date": "2027-01-05",
+     "time": "22:00"
+    }
+   }
+  },
+  {
+   "id": "A057",
+   "kind": "recall",
+   "text": "quick one: book a meeting with Sara on 05/01/27 at 10pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Sara",
+     "date": "2027-01-05",
+     "time": "22:00"
+    }
+   }
+  },
+  {
+   "id": "A058",
+   "kind": "recall",
+   "text": "set up a meeting with Sara at 10pm on 05/01/27",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Sara",
+     "date": "2027-01-05",
+     "time": "22:00"
+    }
+   }
+  },
+  {
+   "id": "A059",
+   "kind": "recall",
+   "text": "i need you to schedule a meeting with Tom on 31/12/26 at 8am",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Tom",
+     "date": "2026-12-31",
+     "time": "08:00"
+    }
+   }
+  },
+  {
+   "id": "A060",
+   "kind": "recall",
+   "text": "book a meeting with Tom on 31/12/26 at 8am",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Tom",
+     "date": "2026-12-31",
+     "time": "08:00"
+    }
+   }
+  },
+  {
+   "id": "A061",
+   "kind": "recall",
+   "text": "set up a meeting with Tom at 8am on 31/12/26",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Tom",
+     "date": "2026-12-31",
+     "time": "08:00"
+    }
+   }
+  },
+  {
+   "id": "A062",
+   "kind": "recall",
+   "text": "schedule a meeting with Zoe on 2026-12-15 at 3pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Zoe",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A063",
+   "kind": "recall",
+   "text": "book a meeting with Zoe on 2026-12-15 at 3pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Zoe",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A064",
+   "kind": "recall",
+   "text": "i need you to set up a meeting with Zoe at 3pm on 2026-12-15",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Zoe",
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A065",
+   "kind": "recall",
+   "text": "schedule a meeting with Ivan on 15/12/26 at 15:30",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ivan",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A066",
+   "kind": "recall",
+   "text": "could you book a meeting with Ivan on 15/12/26 at 15:30 for me",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ivan",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A067",
+   "kind": "recall",
+   "text": "set up a meeting with Ivan at 15:30 on 15/12/26",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ivan",
+     "date": "2026-12-15",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A068",
+   "kind": "recall",
+   "text": "quick one: schedule a meeting with Lena on 12/12/26 at noon",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Lena",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A069",
+   "kind": "recall",
+   "text": "book a meeting with Lena on 12/12/26 at noon",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Lena",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A070",
+   "kind": "recall",
+   "text": "set up a meeting with Lena at noon on 12/12/26",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Lena",
+     "date": "2026-12-12",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A071",
+   "kind": "recall",
+   "text": "schedule a meeting with Ravi on 2027-01-05 at 09:00",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ravi",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A072",
+   "kind": "recall",
+   "text": "book a meeting with Ravi on 2027-01-05 at 09:00",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ravi",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A073",
+   "kind": "recall",
+   "text": "could you set up a meeting with Ravi at 09:00 on 2027-01-05 for me",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Ravi",
+     "date": "2027-01-05",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A074",
+   "kind": "recall",
+   "text": "log my amoxicillin dose at 3pm please",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "amoxicillin",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A075",
+   "kind": "recall",
+   "text": "log my insulin dose at 15:30",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "insulin",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A076",
+   "kind": "recall",
+   "text": "please log my amoxicillin dose at noon",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "amoxicillin",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A077",
+   "kind": "recall",
+   "text": "log my insulin dose at 09:00",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "insulin",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A078",
+   "kind": "recall",
+   "text": "i took my amoxicillin at 3pm",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "amoxicillin",
+     "time": "15:00"
+    }
+   }
+  },
+  {
+   "id": "A079",
+   "kind": "recall",
+   "text": "i took my insulin at 15:30",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "insulin",
+     "time": "15:30"
+    }
+   }
+  },
+  {
+   "id": "A080",
+   "kind": "recall",
+   "text": "i took my amoxicillin at noon",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "amoxicillin",
+     "time": "12:00"
+    }
+   }
+  },
+  {
+   "id": "A081",
+   "kind": "recall",
+   "text": "i took my insulin at 09:00",
+   "gold": {
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "insulin",
+     "time": "09:00"
+    }
+   }
+  },
+  {
+   "id": "A082",
+   "kind": "recall",
+   "text": "add milk to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "milk"
+    }
+   }
+  },
+  {
+   "id": "A083",
+   "kind": "recall",
+   "text": "add bread to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "bread"
+    }
+   }
+  },
+  {
+   "id": "A084",
+   "kind": "recall",
+   "text": "hey, can you add eggs to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "A085",
+   "kind": "recall",
+   "text": "add soap to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "A086",
+   "kind": "recall",
+   "text": "put juice down on my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "juice"
+    }
+   }
+  },
+  {
+   "id": "A087",
+   "kind": "recall",
+   "text": "add apples to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "apples"
+    }
+   }
+  },
+  {
+   "id": "A088",
+   "kind": "recall",
+   "text": "add butter to my shopping list please",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "butter"
+    }
+   }
+  },
+  {
+   "id": "A089",
+   "kind": "recall",
+   "text": "add cheese to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "cheese"
+    }
+   }
+  },
+  {
+   "id": "A090",
+   "kind": "recall",
+   "text": "my shopping list to, add flour",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "flour"
+    }
+   }
+  },
+  {
+   "id": "A091",
+   "kind": "recall",
+   "text": "add detergent to my shopping list",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "detergent"
+    }
+   }
+  },
+  {
+   "id": "A092",
+   "kind": "recall",
+   "text": "we need mlik from the store",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "milk"
+    }
+   }
+  },
+  {
+   "id": "A093",
+   "kind": "recall",
+   "text": "we need bread from the store",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "bread"
+    }
+   }
+  },
+  {
+   "id": "A094",
+   "kind": "recall",
+   "text": "we need eggs form the store",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "A095",
+   "kind": "recall",
+   "text": "we need soap from the store",
+   "gold": {
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "A096",
+   "kind": "recall",
+   "text": "add dune to my reading list",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "dune"
+    }
+   }
+  },
+  {
+   "id": "A097",
+   "kind": "recall",
+   "text": "add iliad to my reading list",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "iliad"
+    }
+   }
+  },
+  {
+   "id": "A098",
+   "kind": "recall",
+   "text": "put odyssey down on my reading list",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "odyssey"
+    }
+   }
+  },
+  {
+   "id": "A099",
+   "kind": "recall",
+   "text": "add quixote to my reading list",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "quixote"
+    }
+   }
+  },
+  {
+   "id": "A100",
+   "kind": "recall",
+   "text": "my reading list to, add dune",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "dune"
+    }
+   }
+  },
+  {
+   "id": "A101",
+   "kind": "recall",
+   "text": "add iliad to my reading list",
+   "gold": {
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "iliad"
+    }
+   }
+  },
+  {
+   "id": "A102",
+   "kind": "recall",
+   "text": "remember that my wifi is net5 please",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "wifi",
+     "value": "net5"
+    }
+   }
+  },
+  {
+   "id": "A103",
+   "kind": "recall",
+   "text": "remember that my office is acme tower",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "office",
+     "value": "acme tower"
+    }
+   }
+  },
+  {
+   "id": "A104",
+   "kind": "recall",
+   "text": "quick one: remember that my sister is Maria",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "sister",
+     "value": "Maria"
+    }
+   }
+  },
+  {
+   "id": "A105",
+   "kind": "recall",
+   "text": "remember that my car is a blue 2014 golf",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "car",
+     "value": "a blue 2014 golf"
+    }
+   }
+  },
+  {
+   "id": "A106",
+   "kind": "recall",
+   "text": "quick one: remember that my allergy is penicillin",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "allergy",
+     "value": "penicillin"
+    }
+   }
+  },
+  {
+   "id": "A107",
+   "kind": "recall",
+   "text": "remember that my doctor is Dr. House",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "doctor",
+     "value": "Dr. House"
+    }
+   }
+  },
+  {
+   "id": "A108",
+   "kind": "recall",
+   "text": "i need you to remember that my neighbor is Ana",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "neighbor",
+     "value": "Ana"
+    }
+   }
+  },
+  {
+   "id": "A109",
+   "kind": "recall",
+   "text": "remember that my dentist is Dra. Rodriguez",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "dentist",
+     "value": "Dra. Rodriguez"
+    }
+   }
+  },
+  {
+   "id": "A110",
+   "kind": "recall",
+   "text": "note that my wifi is net5 please",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "wifi",
+     "value": "net5"
+    }
+   }
+  },
+  {
+   "id": "A111",
+   "kind": "recall",
+   "text": "note that my office is acme tower",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "office",
+     "value": "acme tower"
+    }
+   }
+  },
+  {
+   "id": "A112",
+   "kind": "recall",
+   "text": "could you note that my sister is Maria for me",
+   "gold": {
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "sister",
+     "value": "Maria"
+    }
+   }
+  },
+  {
+   "id": "A113",
+   "kind": "precision",
+   "text": "i spent dollars on lunch",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A114",
+   "kind": "precision",
+   "text": "i spent 25 dollars on",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A115",
+   "kind": "precision",
+   "text": "schedule a meeting with Nina",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A116",
+   "kind": "precision",
+   "text": "add to my shopping list",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A117",
+   "kind": "precision",
+   "text": "add to my reading list",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A118",
+   "kind": "precision",
+   "text": "remember that my wifi",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A119",
+   "kind": "precision",
+   "text": "log my dose at 8am",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A120",
+   "kind": "precision",
+   "text": "i paid bucks for taxi",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A121",
+   "kind": "precision",
+   "text": "note that my office",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A122",
+   "kind": "precision",
+   "text": "i spent 25 dollars",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A123",
+   "kind": "precision",
+   "text": "book a meeting with Leo at 3pm",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "A124",
+   "kind": "recall",
+   "text": "schedule a meeting on 2026-12-15 at 3pm",
+   "gold": {
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "date": "2026-12-15",
+     "time": "15:00"
+    }
+   }
+  }
+ ]
+}

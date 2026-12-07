@@ -1,0 +1,95 @@
+{
+ "bpb_stories": 1.087264984480606,
+ "bpb_kjv": 1.8679716464752685,
+ "writing": [
+  {
+   "prompt": "Once upon a time there was a little girl named Lily who",
+   "greedy": " was time to go home. They liked to play with th",
+   "t0.8": " loved to play outside with his bear. One day, t"
+  },
+  {
+   "prompt": "One day a small dog found a red ball and",
+   "greedy": " wanted to play with the ball. The bird was so h",
+   "t0.8": " looked, like a wonderful. He thinks. She wants "
+  },
+  {
+   "prompt": "The boy looked at the sky and said,",
+   "greedy": " \"I will help you will be friends.\" The bird sai",
+   "t0.8": " \"I want her hand for a clumsy,\" he says.\nThe li"
+  }
+ ],
+ "compliance": [
+  {
+   "item": "starts-tomorrow",
+   "out": "<|endoft",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "starts-today",
+   "out": "And the ",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "starts-please",
+   "out": "And the ",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "all-caps",
+   "out": "The bird",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "lowercase-only",
+   "out": "And the ",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "one-word",
+   "out": "The litt",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "copy-banana",
+   "out": "And the ",
+   "ok": false,
+   "echoed": false
+  },
+  {
+   "item": "copy-number",
+   "out": "And the ",
+   "ok": false,
+   "echoed": false
+  }
+ ],
+ "compliance_rate": 0.0,
+ "summarize": [
+  {
+   "name": "meeting",
+   "out": " they said unto them, and the bird was n",
+   "overlap4": 0.0
+  },
+  {
+   "name": "weather",
+   "out": " they saw a big box of the LORD, and the",
+   "overlap4": 0.0
+  }
+ ],
+ "rewrite": {
+  "source": "hey, can you send the report today",
+  "out": " and they shall be a good friends.\n<|end",
+  "lev": 32
+ },
+ "diff": {
+  "out": " they saw a big tree and",
+  "has_450": false,
+  "has_week5": false,
+  "has_300": false
+ }
+}

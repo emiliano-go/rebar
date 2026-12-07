@@ -1,0 +1,9 @@
+# runlib - source a function library and call a named function, printing the output
+# usage: runlib library function [args ...]
+
+library=$1
+call=$2
+shift 2
+
+source "$library"
+"$call" "$@"

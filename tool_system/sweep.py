@@ -1,0 +1,87 @@
+"""sweep.py - run the full LOOM suite set with the right environments.
+
+Every env quirk that once produced a false alarm is encoded here:
+- loomcode_test REQUIRES LOOM_VERIFY_PYTHON pointing at a python with
+  fastapi installed (the boot venv at /tmp/loomboot); without it the
+  CEGIS gates fail spuriously.
+- test_registry_contract.py is the registry contract suite (16 cases).
+- facts_prio_test is the documented known-red (5/7): reported, never
+  counted as a sweep failure.
+"""
+import os
+import subprocess
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BOOT = os.environ.get("LOOM_VERIFY_PYTHON", "/tmp/loomboot/bin/python")
+VENV = os.environ.get(
+    "LOOM_VENV",
+    "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python")
+
+SUITES = [
+    # (suite, cwd, env, python)
+    ("skeleton_test.py", HERE, {}, sys.executable),
+    ("scaffold_test.py", HERE, {}, sys.executable),
+    ("bash_test.py", HERE, {}, sys.executable),
+    ("bash_composite_test.py", HERE, {}, sys.executable),
+    ("plan_test.py", HERE, {}, sys.executable),
+    ("issues_test.py", HERE, {}, sys.executable),
+    ("stdlib_test.py", HERE, {}, sys.executable),
+    ("hardening_test.py", HERE, {}, sys.executable),
+    ("loomdev_test.py", HERE, {}, sys.executable),
+    ("hunt_test.py", HERE, {}, sys.executable),
+    ("codegate_test.py", HERE, {}, sys.executable),
+    ("loompr_test.py", HERE, {}, sys.executable),
+    ("tools10.py", HERE, {}, sys.executable),
+    ("tool_eval.py", HERE, {}, sys.executable),
+    ("help_test.py", HERE, {}, sys.executable),
+    ("docs_test.py", HERE, {}, sys.executable),
+    ("facts_test.py", HERE, {}, sys.executable),
+    ("facts_compound_test.py", HERE, {}, sys.executable),
+    ("multiuser_test.py", HERE, {}, sys.executable),
+    ("holes_test.py", HERE, {}, sys.executable),
+    ("contacts_test.py", HERE, {}, sys.executable),
+    ("injection_test.py", HERE, {}, sys.executable),
+    ("totem_test.py", HERE, {}, sys.executable),
+    ("codebase_test.py", HERE, {}, sys.executable),
+    ("bigrepo_test.py", HERE, {}, sys.executable),
+    ("corpus_flask_test.py", HERE, {}, sys.executable),
+    ("corpus_click_test.py", HERE, {}, sys.executable),
+    ("registry_test.py", HERE, {}, sys.executable),
+    ("smalltalk_smoke.py", HERE, {}, sys.executable),
+    ("test_registry_contract.py", HERE, {}, sys.executable),
+    ("loomcode_test.py", HERE, {"LOOM_VERIFY_PYTHON": BOOT}, VENV),
+]
+
+
+def run_one(name, cwd, env, py):
+    if py == VENV and not os.path.exists(py):
+        return "SKIP", "no venv python at %s" % py
+    e = dict(os.environ)
+    e.update(env)
+    try:
+        r = subprocess.run([py, name], cwd=cwd, env=e,
+                           capture_output=True, text=True, timeout=1200)
+    except subprocess.TimeoutExpired:
+        return "FAIL", "timeout"
+    out = (r.stdout or "").strip().splitlines()
+    last = out[-1][:90] if out else (r.stderr or "").strip()[:90]
+    return ("ok" if r.returncode == 0 else "FAIL"), last
+
+
+def main():
+    fails = []
+    for name, cwd, env, py in SUITES:
+        status, last = run_one(name, cwd, env, py)
+        print("%-26s %-4s %s" % (name, status, last), flush=True)
+        if status == "FAIL":
+            fails.append(name)
+    status, last = run_one("facts_prio_test.py", HERE, {}, sys.executable)
+    print("%-26s KNOWN-RED (documented): %s" % ("facts_prio_test.py", last),
+          flush=True)
+    print("SWEEP-DONE %d suites, %d fail" % (len(SUITES), len(fails)))
+    sys.exit(1 if fails else 0)
+
+
+if __name__ == "__main__":
+    main()

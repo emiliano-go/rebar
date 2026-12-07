@@ -1,0 +1,12 @@
+# pipe_driver - run two module scripts and pipe the output of one into the other
+# usage: pipe_driver module1 module2 [file ...]
+
+module1=$1
+module2=$2
+shift 2
+
+if [ "$#" -gt 0 ]; then
+    bash "$module1" "$@" | bash "$module2"
+else
+    bash "$module1" | bash "$module2"
+fi

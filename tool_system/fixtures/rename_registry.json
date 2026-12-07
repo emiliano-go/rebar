@@ -1,0 +1,34 @@
+{
+  "_doc": "Measured rename hazards and safe pairs. hazards: segments that execution proved dangerous for a file kind; warnings are informational - the machine still does exactly what is asked, the ledger records what execution measured. measured_safe: pairs proven coherent by suites.",
+  "hazards": [
+    {
+      "segment": "read",
+      "kinds": ["sh"],
+      "detail": "'read' is a bash builtin; renaming it breaks shell loops. Measured: bash_test V2 - 'renaming read to scan' passes bash -n and is refused only by the behavior diff."
+    },
+    {
+      "segment": "post",
+      "kinds": ["py"],
+      "detail": "'post' is the HTTP-verb method name on web-framework clients (client.post); renaming it breaks API calls. Measured: corpus_flask_test F5c - the renamed flaskr test client died with AttributeError 'review'."
+    },
+    {
+      "segment": "list",
+      "kinds": ["py"],
+      "detail": "'list' is the Python builtin constructor; renaming it silently breaks list(...) calls (valid syntax, wrong behavior)."
+    },
+    {
+      "segment": "cat",
+      "kinds": ["sh"],
+      "detail": "'cat' is both a common shell command name and a domain word; renaming 'cat' in scripts that CALL cat rewrites the call target. Measured in the bash corpus: harmless inside function definitions, dangerous in command invocations."
+    }
+  ],
+  "measured_safe": [
+    {"old": "center", "new": "reporter", "context": "bash examples/scripts/center", "evidence": "bash_test A2, behavior-verified"},
+    {"old": "blog", "new": "reviews", "context": "flask examples/tutorial (flaskr)", "evidence": "corpus_flask_test - renamed app boots, renamed tests pass"},
+    {"old": "ship", "new": "vessel", "context": "click examples/naval", "evidence": "corpus_click_test - renamed CLI executes"},
+    {"old": "mine", "new": "torpedo", "context": "click examples/naval", "evidence": "corpus_click_test - renamed CLI executes"},
+    {"old": "seq", "new": "range", "context": "bash examples/functions (recursive)", "evidence": "bash_composite_test P2 - renamed recursion executes"},
+    {"old": "user", "new": "review", "context": "fastapi docs_src", "evidence": "scaffold_test - renamed router app boots"},
+    {"old": "app", "new": "todo", "context": "vite create-vite template-react", "evidence": "scaffold_test - renamed app builds"}
+  ]
+}

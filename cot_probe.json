@@ -1,0 +1,12 @@
+{
+ "direct@1": {
+  "direct": 1.0,
+  "alias1": 1.0,
+  "alias2": 1.0
+ },
+ "cot2@1": {
+  "direct": 1.0,
+  "alias1": 1.0,
+  "alias2": 1.0
+ }
+}

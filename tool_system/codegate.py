@@ -1,0 +1,169 @@
+"""codegate: the deterministic verification ladder for generated code.
+
+The rustc analogy: rustc never improves your code, it *refuses what it
+cannot prove* and names the error with a line number. This gate is the
+same contract for the copy+rename organs:
+
+  L1 parse      ast.parse (python) / node --check (plain js). Syntax only.
+  L2 undefined  pyflakes: undefined names, unused imports, redefinitions.
+                na when pyflakes is not available - never faked.
+  L3 import     tree-level import smoke: subprocess python imports the
+                entry module (module-level execution catches missing
+                siblings, broken rename maps, ImportError, top NameError).
+                Meaningful only for the unit you will actually run (the
+                'crate'), not for isolated component files.
+  L4 entry      from <pkg>.<main> import <app>: the app object exists.
+
+Design rules:
+  - diagnosis, not repair: the gate never edits code and never invents
+    imports; failing layers are reported with the tool's own message.
+  - display-only doctrine unchanged: the organ still emits the output, but
+    marks it gate-failed instead of gate-clean so nothing broken is
+    silently trusted.
+  - every layer degrades to 'na' honestly when its tool is missing.
+
+Environment:
+  LOOM_VERIFY_PYTHON  interpreter that has the target's dependencies
+                      installed (used for L2/L3/L4). Unset -> those
+                      layers are 'na'.
+  LOOM_ENTRY          'app.main:app' style entry for L4 (default none).
+"""
+import ast
+import os
+import shutil
+import subprocess
+import tempfile
+
+_CACHE = {}
+
+
+def _interp():
+    return os.environ.get("LOOM_VERIFY_PYTHON") or ""
+
+
+def _pyflakes_cmd():
+    """[cmd, ...] that runs pyflakes on a file, or None."""
+    if "pf" in _CACHE:
+        return _CACHE["pf"]
+    cmd = None
+    interp = _interp()
+    if interp:
+        try:
+            r = subprocess.run([interp, "-c", "import pyflakes"],
+                               capture_output=True, timeout=20)
+            if r.returncode == 0:
+                cmd = [interp, "-m", "pyflakes"]
+        except Exception:
+            cmd = None
+    if cmd is None:
+        for exe in ("pyflakes", "python3 -m pyflakes"):
+            parts = exe.split()
+            if shutil.which(parts[0]):
+                rc, _ = _run(parts + ["--help"], timeout=20)
+                if rc == 0:
+                    cmd = parts
+                    break
+    _CACHE["pf"] = cmd
+    return cmd
+
+
+def _run(cmd, cwd=None, timeout=60):
+    try:
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout)
+        return r.returncode, (r.stdout + r.stderr).decode("utf-8",
+                                                          "replace").strip()
+    except Exception as e:
+        return 127, str(e)[:200]
+
+
+def verify_python(code):
+    """L1+L2 for one python source. Returns {'parse','undefined','errors'}."""
+    out = {"parse": None, "undefined": None, "errors": []}
+    try:
+        ast.parse(code)
+        out["parse"] = True
+    except SyntaxError as e:
+        out["parse"] = False
+        out["errors"].append("parse: line %s: %s" % (e.lineno, e.msg))
+        return out
+    pf = _pyflakes_cmd()
+    if pf is None:
+        out["undefined"] = "na"
+        return out
+    with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False,
+                                     encoding="utf-8") as fh:
+        fh.write(code)
+        path = fh.name
+    try:
+        rc, txt = _run(pf + [path])
+        out["undefined"] = (rc == 0)
+        if rc != 0:
+            out["errors"] += ["pyflakes: " + l
+                              for l in txt.splitlines()[:8]]
+    finally:
+        os.unlink(path)
+    return out
+
+
+def verify_js(code):
+    """L1 for plain js via node --check; na when node is missing."""
+    if not shutil.which("node"):
+        return {"parse": "na", "errors": []}
+    with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False,
+                                     encoding="utf-8") as fh:
+        fh.write(code)
+        path = fh.name
+    try:
+        rc, txt = _run(["node", "--check", path])
+        return {"parse": (rc == 0),
+                "errors": [] if rc == 0 else [txt.splitlines()[0]][:1]}
+    except Exception as e:
+        return {"parse": None, "errors": [str(e)[:120]]}
+    finally:
+        os.unlink(path)
+
+
+def verify_tree(files, entry=None):
+    """L2 per python file + L3/L4 for the whole tree (the runnable unit).
+
+    files: {relpath: code}. Returns {'undefined_ok', 'undefined_bad',
+    'import_smoke', 'entry', 'errors'} with 'na' wherever the tool or the
+    unit does not apply.
+    """
+    res = {"undefined_ok": 0, "undefined_bad": 0, "import_smoke": "na",
+           "entry": "na", "errors": []}
+    with tempfile.TemporaryDirectory() as td:
+        for rel, code in files.items():
+            p = os.path.join(td, rel)
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(code)
+        for rel in sorted(files):
+            if not rel.endswith(".py"):
+                continue
+            v = verify_python(files[rel])
+            if v["undefined"] is True:
+                res["undefined_ok"] += 1
+            elif v["undefined"] is False:
+                res["undefined_bad"] += 1
+                res["errors"] += ["%s: %s" % (rel, e)
+                                  for e in v["errors"][:2]]
+        interp = _interp()
+        if interp and entry:
+            # sys.path[0] is '' for -c, so cwd=td makes the tree importable
+            rc, txt = _run([interp, "-c",
+                            "import importlib; importlib.import_module(%r)"
+                            % entry.split(":")[0].replace("/", ".")],
+                           cwd=td, timeout=90)
+            res["import_smoke"] = (rc == 0)
+            if rc != 0:
+                res["errors"].append("import smoke: " + txt[-300:])
+            mod, _, attr = entry.partition(":")
+            rc2, txt2 = _run([interp, "-c",
+                              "from %s import %s"
+                              % (mod.replace("/", "."), attr or "app")],
+                             cwd=td, timeout=90)
+            res["entry"] = (rc2 == 0)
+            if rc2 != 0:
+                res["errors"].append("entry: " + txt2[-300:])
+    return res

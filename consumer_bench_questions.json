@@ -1,0 +1,92 @@
+[
+ {
+  "q": "What did I say about the meeting last week?",
+  "type": "fact-recall",
+  "gold": "API review 24/11/26, slides on me",
+  "gold_marker": [
+   "Last week's sync"
+  ]
+ },
+ {
+  "q": "Find the document where I discussed the warranty.",
+  "type": "find-document",
+  "gold": "email re mixer warranty",
+  "gold_marker": [
+   "two-year warranty started"
+  ]
+ },
+ {
+  "q": "Did I ever mention a preferred delivery date?",
+  "type": "fact-recall (conflict)",
+  "gold": "12/12/26 then 19/12/26",
+  "gold_marker": [
+   "preferred delivery date",
+   "deliver the desk on 19/12/26"
+  ]
+ },
+ {
+  "q": "How much is the renovation budget in total?",
+  "type": "multi-document",
+  "gold": "1200 + 800 = 2000 dollars",
+  "gold_marker": [
+   "carpenter took 1200",
+   "electrician will take"
+  ]
+ },
+ {
+  "q": "What did the plumber charge?",
+  "type": "fact-recall",
+  "gold": "40 dollars",
+  "gold_marker": [
+   "Charged 40 dollars"
+  ]
+ },
+ {
+  "q": "When does the warranty on the mixer expire?",
+  "type": "inference",
+  "gold": "03/09/26 + 2y = 03/09/28",
+  "gold_marker": [
+   "two-year warranty started"
+  ]
+ },
+ {
+  "q": "What did the dentist appointment say?",
+  "type": "fact-recall",
+  "gold": "09/12/26 at 10:00",
+  "gold_marker": [
+   "Dentist appointment confirmed"
+  ]
+ },
+ {
+  "q": "Which of these is supported: the warranty covers motor failures, or the warranty covers the bowl?",
+  "type": "verification",
+  "gold": "motor failures",
+  "gold_marker": [
+   "covers motor failures"
+  ]
+ },
+ {
+  "q": "What is the name of my dentist?",
+  "type": "unanswerable",
+  "gold": null,
+  "gold_marker": null
+ },
+ {
+  "q": "What changed between proposal v1 and v2?",
+  "type": "diff (model)",
+  "gold": "300->450, 3->5 weeks",
+  "needs_model": true
+ },
+ {
+  "q": "Summarize the three meeting notes.",
+  "type": "summarize (model)",
+  "gold": "n/a",
+  "needs_model": true
+ },
+ {
+  "q": "Rewrite the desk delivery email to sound more professional.",
+  "type": "rewrite (model)",
+  "gold": "n/a",
+  "needs_model": true
+ }
+]
