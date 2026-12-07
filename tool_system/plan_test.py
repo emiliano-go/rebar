@@ -7,11 +7,11 @@ import os
 import sys
 import tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loom_api
-import loom_plan
+import rebar_api
+import rebar_plan
 import tool_ctl
 
 PASS = FAIL = 0
@@ -185,7 +185,7 @@ gate("P19 plain sentence not hijacked",
      (r8.get("tool") or "") != "plan", str(r8)[:150])
 
 # ---------- renderer ----------
-txt = loom_api.render(r1)
+txt = rebar_api.render(r1)
 gate("P20 renderer shows steps and score",
      "Plan 'my_app' compiled" in txt and "UNRESOLVED" in txt
      and "5/6" in txt and "CONFLICT" not in txt, txt[:300])
@@ -240,11 +240,11 @@ fit2 = rok.get("fit") or {}
 gate("F4 full coverage unflagged",
      fit2.get("coverage") == 1.0 and fit2.get("flagged") is False,
      str(fit2))
-txt2 = loom_api.render(rf)
+txt2 = rebar_api.render(rf)
 gate("F5 renderer shows fit warning",
      "Fit vs issue" in txt2 and "MISSING" in txt2
      and "FLAGGED" in txt2, txt2[:400])
-txt3 = loom_api.render(rc)
+txt3 = rebar_api.render(rc)
 gate("F6 renderer shows chaining",
      "CHAINED" in txt3 and "removed from the archive" in txt3, txt3[:400])
 

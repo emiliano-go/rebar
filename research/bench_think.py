@@ -23,9 +23,9 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_indexvalue import prose  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 
 def arm(stream, model, passes):
@@ -47,7 +47,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--total", type=int, default=4096)
     ap.add_argument("--passes", default="1,2,3,4")
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     a = ap.parse_args()
 
     ks = [int(x) for x in a.passes.split(",")]

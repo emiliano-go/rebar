@@ -11,10 +11,10 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 REP = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 RUNS = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
+sys.path.insert(0, REBAR)
 
 from v6 import arch_from_state  # noqa: E402
 
@@ -44,7 +44,7 @@ def sweep(path):
 
 # -- 1. architecture inference ------------------------------------------------
 ARCH = {
-    "loom8_v6_clean.pt": {"d": 128, "layers": 8, "heads": 4},
+    "rebar8_v6_clean.pt": {"d": 128, "layers": 8, "heads": 4},
     "ab_lean256.pt": {"d": 256, "layers": 8, "heads": 8},
     "runs/final_ts.pt": {"d": 256, "layers": 8, "heads": 8},
 }
@@ -60,11 +60,11 @@ except KeyError:
     check(True, "arch_from_state rejects a state dict with no emb.weight")
 
 # the two scripts must build from the tensors, not from a width default
-sweep_src = open(f"{LOOM}/xgate_sweep.py").read()
-grap_src = open(f"{LOOM}/xgrap.py").read()
+sweep_src = open(f"{REBAR}/xgate_sweep.py").read()
+grap_src = open(f"{REBAR}/xgrap.py").read()
 for name, src in (("xgate_sweep", sweep_src), ("xgrap", grap_src)):
     check("arch_from_state" in src, f"{name} does not use arch_from_state")
-    check("Loom6(d=256" not in src and "d=256," not in src.replace("d=256\n", ""),
+    check("Rebar6(d=256" not in src and "d=256," not in src.replace("d=256\n", ""),
           f"{name} still hardcodes a width")
 
 # -- 2. the trained lineage ---------------------------------------------------
@@ -77,7 +77,7 @@ check(tr_init["missing_keys"] == 0,
 gates = tr_init["gates"]
 check(set(gates) == {"bank", "index", "slow", "moe", "zp"}, "gate names changed")
 check(all(2.7 < v < 2.8 for v in gates.values()),
-      "the loom8 gates are not all in the constructed-open band")
+      "the rebar8 gates are not all in the constructed-open band")
 
 pts = tr["points"]
 check([p["g"] for p in pts] == [0.0, 0.01, 0.03, 0.1, 0.25, 0.5, 1.0],

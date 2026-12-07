@@ -13,13 +13,13 @@ Literature cross-reference tested here:
   weight (qkv, out, w1, w2) — "uniform core, cheap specialization".
 
 Arms (same shape/depth/FLOPs, same data, same steps — only params differ):
-  A baseline : 6 per-layer blocks, d=128, h=512 (the LOOM base shape).
+  A baseline : 6 per-layer blocks, d=128, h=512 (the REBAR base shape).
   B shared+delta : ONE block + rank-16 zero-init deltas per layer application
       (starts exactly equal to arm C, specializes during training).
   C pure-shared  : ONE block reused 6x, no deltas (the ALBERT control).
 
 If val CE(B) ~= val CE(A) with ~35% of A's weights, sharing+deltas is a real
-shrink lever for LOOM. If C ~= B, the deltas are useless. If C >> A, plain
+shrink lever for REBAR. If C ~= B, the deltas are useless. If C >> A, plain
 ALBERT recycling fails at this scale (expected from LoopTitan/MoEUT).
 
 Usage: /data/ornith-byte/venv/bin/python shrink1.py [--steps 300] [--seeds 2]

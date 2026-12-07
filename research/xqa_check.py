@@ -11,7 +11,7 @@ shortcuts a task like this is vulnerable to:
 
 Both must sit near 1/6 = 0.1667 or the corpus is not measuring the question.
 
-Run: LOOM_DEV=cpu python xqa_check.py
+Run: REBAR_DEV=cpu python xqa_check.py
 """
 
 import os

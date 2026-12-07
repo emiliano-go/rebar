@@ -8,7 +8,7 @@ Three kinds of claim, each against a source on disk:
      width-8 contrast and the 1.3x ratio against the 32-byte measured reach
 
 Run:
-  LOOM_DEV=cpu python verify_s72.py
+  REBAR_DEV=cpu python verify_s72.py
 """
 from __future__ import annotations
 

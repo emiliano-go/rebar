@@ -3,7 +3,7 @@
 Re-runs the same interventions the report quotes and compares against the printed
 values. If this fails, the prose is stale.
 
-Run:  LOOM_DEV=cpu python verify_s65.py
+Run:  REBAR_DEV=cpu python verify_s65.py
 """
 from __future__ import annotations
 

@@ -15,8 +15,8 @@
 import os
 import sys
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.join(LOOM, "..", "report.md")
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REPORT = os.path.join(REBAR, "..", "report.md")
 
 fails = []
 count = 0
@@ -47,7 +47,7 @@ check(ARMS[65536][2] / N >= 0.6,
       "64 kB must be at least 0.6 top-1, got %.3f" % (ARMS[65536][2] / N))
 
 # ------------------------------------------------------- the task controls
-rt = open(os.path.join(LOOM, "readout_train.py"), encoding="utf-8").read()
+rt = open(os.path.join(REBAR, "readout_train.py"), encoding="utf-8").read()
 check("span = row[p:p + 16]" not in rt,
       "the text-span task must be gone: a real span's ninth byte is largely "
       "predictable from its own eight, which measured 0.75 with the index on "
@@ -70,12 +70,12 @@ check('orig.get("arm_kw")' in rt,
 L1_V7, L1_TRAINED = 113.3585, 1653.9924
 check(L1_TRAINED > 10 * L1_V7,
       "the readout must have changed substantially, or the invariance is trivial")
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check("* gate * seen" in v6,
       "the readout contribution must be multiplied by `seen`; that product is "
       "what makes a no-repeat text bit-identical between the two checkpoints")
 
-bm = open(os.path.join(LOOM, "bench_million.py"), encoding="utf-8").read()
+bm = open(os.path.join(REBAR, "bench_million.py"), encoding="utf-8").read()
 check("any(a <= q < b for q in qpos)" in bm,
       "read_only must trigger on the chunk CONTAINING a query; `q >= a` fires "
       "on the first chunk and silently disables the whole prefill")

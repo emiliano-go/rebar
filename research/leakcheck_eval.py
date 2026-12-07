@@ -14,8 +14,8 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 DEV = "cpu"
 torch.manual_seed(0)
@@ -37,7 +37,7 @@ class TracedIndex(PersistentIndex):
 
 
 def build():
-    m = Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=True,
+    m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=True,
               exact_every=4, moe=True, zp=True).to(DEV)
     return m, TracedIndex(table_bits=12, d=128, device=DEV)
 

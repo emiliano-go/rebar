@@ -18,11 +18,11 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 from runwide import ARM_OVERRIDES      # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 fails = []
 count = 0
@@ -37,7 +37,7 @@ def check(cond, msg):
 
 T, ORDER = 1024, 16
 torch.manual_seed(0)
-model = Loom6(d=64, layers=2, heads=2, tile=1024,
+model = Rebar6(d=64, layers=2, heads=2, tile=1024,
               **ARM_OVERRIDES["lean"]).to("cpu").eval()
 model.use_index = True
 model.index_val = "byte"
@@ -79,7 +79,7 @@ check(int((keys[0, min(seen_positions):max(seen_positions) + 1] == -1).sum()) ==
       "an admitted position must never carry a sentinel key")
 
 # ------------------------------------------------------------- the source rule
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 branch = v6[v6.index('if mode in ("next", "logit", "byte"):'):]
 branch = branch[:branch.index("elif (t1 - t0) % TILE == 0")]
 check("sel = torch.arange(t1 - t0, device=dev)" in branch,

@@ -10,14 +10,14 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from torch.profiler import profile, ProfilerActivity  # noqa: E402
 
 dev = "cuda"
 torch.manual_seed(0)
-m = Loom6(d=128, layers=8, heads=4, **ARMS["base"]).to(dev)
+m = Rebar6(d=128, layers=8, heads=4, **ARMS["base"]).to(dev)
 ids = torch.randint(1, 256, (8, 512), device=dev)
 ids_cpu = ids.cpu()
 

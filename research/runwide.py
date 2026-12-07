@@ -27,10 +27,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from textshards import PlainDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from v2 import SharedPool  # noqa: E402
 from v5 import GATE_MAX  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
@@ -81,7 +81,7 @@ def main():
     ap.add_argument("--eval_every", type=int, default=2000)
     ap.add_argument("--pc_weight", type=float, default=0.1)
     ap.add_argument("--open_gates", type=int, default=1,
-                    help="open OrganGates at construction. Loom5 registers each "
+                    help="open OrganGates at construction. Rebar5 registers each "
                          "organ gate at 0, so the organ contributes nothing "
                          "until something calls open_(); without this the organ "
                          "compute is paid and its output is not.")
@@ -128,7 +128,7 @@ def main():
     ap.add_argument("--arm", default="full", choices=sorted(ARM_OVERRIDES))
     ap.add_argument("--train_dir", default="/data/ornith-byte/targets/train-full")
     ap.add_argument("--val_dir", default="/data/ornith-byte/targets/val-full")
-    ap.add_argument("--out", default="/data/ornith-byte/loom9_d192.pt")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar9_d192.pt")
     ap.add_argument("--log", default=None)
     a = ap.parse_args()
 
@@ -163,7 +163,7 @@ def main():
     arm_kw = dict(arm)
     if a.window:
         arm_kw["window"] = a.window
-    model = Loom6(d=a.d, layers=a.layers, heads=heads, tile=a.tile,
+    model = Rebar6(d=a.d, layers=a.layers, heads=heads, tile=a.tile,
                   **arm_kw).to(dev)
     if a.arm == "smallmoe":
         # keep the routed-expert path, pay a quarter of its arithmetic: two
@@ -242,7 +242,7 @@ def main():
     def ckpt_meta(step):
         # Enough to rebuild the exact model: the arm name alone is not, since
         # smallmoe swaps the pool after construction.
-        return {"model": model.state_dict(), "arch": "Loom6", "arm": a.arm,
+        return {"model": model.state_dict(), "arch": "Rebar6", "arm": a.arm,
                 "d": a.d, "layers": a.layers, "heads": heads, "tile": a.tile,
                 "overrides": ARM_OVERRIDES[a.arm],
                 "smallmoe": a.arm == "smallmoe", "steps": step}

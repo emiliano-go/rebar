@@ -12,8 +12,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 
 dev = "cuda"
@@ -49,7 +49,7 @@ def main():
                 try:
                     torch.cuda.empty_cache()
                     torch.cuda.reset_peak_memory_stats()
-                    m = Loom6(d=d, layers=8, heads=max(1, d // 32), tile=tile, **FULL).to(dev)
+                    m = Rebar6(d=d, layers=8, heads=max(1, d // 32), tile=tile, **FULL).to(dev)
                     nparam = sum(p.numel() for p in m.parameters())
                     ids = torch.randint(1, 256, (B, T), device=dev)
                     idx = PersistentIndex(table_bits=18, d=d, device=dev)

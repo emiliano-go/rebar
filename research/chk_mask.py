@@ -1,7 +1,7 @@
 """Is one tile's attention a causal triangle, or a sliding window?
 
 xreachtile.py's docstring says "inside a tile the mask is a plain causal triangle
-(v2.LoomBlock._attn_mask)". That branch is only taken when T <= v2.TILE. This
+(v2.RebarBlock._attn_mask)". That branch is only taken when T <= v2.TILE. This
 prints v2.TILE and how far back row 1000 can actually look, for each window.
 """
 from __future__ import annotations

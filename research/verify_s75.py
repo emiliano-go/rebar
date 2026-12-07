@@ -3,7 +3,7 @@
 Asserts every number in §75 against the measurement files, so a change to the
 mask, the depth or the probe cannot silently keep the section alive.
 
-    LOOM_DEV=cpu python verify_s75.py
+    REBAR_DEV=cpu python verify_s75.py
 """
 from __future__ import annotations
 
@@ -102,14 +102,14 @@ check("anchor_mode=row is uniform: reach 128 and 129 columns at every row",
 check("anchor_mode=row tapers the carried buffer 128 -> 65 -> 1 -> 0",
       [row[str(r)]["carried"] for r in (0, 63, 127, 128)] == [128, 65, 1, 0],
       str([row[str(r)]["carried"] for r in (0, 63, 127, 128)]))
-v2src = open("/home/eclipse/Documents/GitHub/loom/v2.py").read()
+v2src = open("/home/eclipse/Documents/GitHub/rebar/v2.py").read()
 check("the mask cache key includes anchor_mode (no stale-mask collision)",
       'getattr(self, "anchor_mode", "block64"))' in v2src)
 check("section 75 documents the knob and the ctx_band128 arm",
       'anchor_mode="row"' in report and "ctx_band128" in report)
 
 # --- the arm's own docstring must not keep the retired reading --------------
-xctxsrc = open("/home/eclipse/Documents/GitHub/loom/xctx.py").read()
+xctxsrc = open("/home/eclipse/Documents/GitHub/rebar/xctx.py").read()
 check("xctx.py no longer claims the plain-causal branch below one tile",
       "takes the plain" not in xctxsrc and "T <= TILE" not in xctxsrc)
 check("xctx.py docstring carries the staircase reading and the --anchor knob",

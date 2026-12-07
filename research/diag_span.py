@@ -2,7 +2,7 @@ import sys, random, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import bench_million as M
 from byte_agent.shards import TargetDataset
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from v6 import PersistentIndex
 DEV="cuda"
 D = 1 << 20
@@ -18,7 +18,7 @@ for k in range(8):
 stream = list(bg)
 for r in recs:
     stream.extend(r["needle"][:8]); r["q"]=len(stream)-1; stream.extend(M.SEP)
-model = load_model("/data/ornith-byte/loom8_v7.pt"); model.index_val="next"
+model = load_model("/data/ornith-byte/rebar8_v7.pt"); model.index_val="next"
 pi = PersistentIndex(table_bits=20, d=model.d, device=DEV)
 got = M.prefill(model, stream, pi, [r["q"] for r in recs])
 in_span = exact = hit_n = 0

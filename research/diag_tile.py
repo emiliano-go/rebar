@@ -13,8 +13,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 
 dev = "cuda"
@@ -23,7 +23,7 @@ B, T = 8, 1024
 
 def build(tile, arm="base", d=128):
     torch.manual_seed(0)
-    return Loom6(d=d, layers=8, heads=4, tile=tile, **ARMS[arm]).to(dev)
+    return Rebar6(d=d, layers=8, heads=4, tile=tile, **ARMS[arm]).to(dev)
 
 
 def run(m, ids, backward=True):

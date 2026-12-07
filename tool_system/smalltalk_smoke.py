@@ -3,7 +3,7 @@ import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tool_ctl
 
-ROOT = "/tmp/loom_suites/smalltalk_smoke"  # isolated: suites never touch production workspaces
+ROOT = "/tmp/rebar_suites/smalltalk_smoke"  # isolated: suites never touch production workspaces
 import shutil
 shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")

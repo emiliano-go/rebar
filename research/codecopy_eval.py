@@ -8,7 +8,7 @@ For each repo: hold out 20% of .py files, build a ByteIndex from the other
   - far-copy demo: a real 64-byte snippet FROM THE INGESTED CODE placed at
     distance 4096 in held-out code - exact-byte accuracy, gate off vs on.
 
-The gate is loom8_copygate.pt (trained on natural text, zero-shot on code).
+The gate is rebar8_copygate.pt (trained on natural text, zero-shot on code).
 
 Run: ~/Documents/GitHub/accroresolv/.venv/bin/python codecopy_eval.py
 """
@@ -26,8 +26,8 @@ from copyfix import ByteIndex, CopyGate, stream_hits, mixed_log_probs  # noqa: E
 from runcopyfix import load_model  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
-GATE = "/data/ornith-byte/loom8_copygate.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
+GATE = "/data/ornith-byte/rebar8_copygate.pt"
 REPOS = {
     "dbwarden": "/home/eclipse/Documents/GitHub/dbwarden-org/dbwarden/dbwarden",
     "trustsight": "/home/eclipse/Documents/GitHub/trustsight/trustsight/src",

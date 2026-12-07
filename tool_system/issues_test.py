@@ -13,19 +13,19 @@ import ast
 import shutil
 import subprocess
 
-ROOT = "/tmp/loom_suites/issues"
+ROOT = "/tmp/rebar_suites/issues"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(ROOT, exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_LEARN"] = "0"
-os.environ["LOOM_SCHEDULE"] = "0"
-os.environ["LOOM_VERIFY_PYTHON"] = "/tmp/loomboot/bin/python"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_LEARN"] = "0"
+os.environ["REBAR_SCHEDULE"] = "0"
+os.environ["REBAR_VERIFY_PYTHON"] = "/tmp/rebarboot/bin/python"
 from tool_ctl import ToolCtl  # noqa: E402
 
 ctl = ToolCtl(user="u-issues", data=ROOT + "/data")
 FASTAPI = "/tmp/fastapi"
-BOOT = "/tmp/loomboot/bin/python"
+BOOT = "/tmp/rebarboot/bin/python"
 
 passed = failed = 0
 

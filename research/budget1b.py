@@ -1,14 +1,14 @@
-"""What a 1B-parameter Loom costs on a 4 GiB card, and how much context it keeps.
+"""What a 1B-parameter Rebar costs on a 4 GiB card, and how much context it keeps.
 
 The question is not whether the weights fit. At 1B, fp16 weights are 2 GiB and
 fit a 4 GiB card already; int8 is 1 GiB, 4-bit is 0.5 GiB. What binds is the
-per-token state, and Loom's state is the one part of the design that does not
+per-token state, and Rebar's state is the one part of the design that does not
 grow with context. So the ledger is built from measured state shapes, not from
-a KV formula that Loom does not use.
+a KV formula that Rebar does not use.
 
 Measured, not assumed:
 
-  * parameter counts, exactly, from the real Loom7 module built on the meta
+  * parameter counts, exactly, from the real Rebar7 module built on the meta
     device at each width -- "1B" is a configuration this design can reach;
   * the state tensors, from a real forward with state captured, so the O(d)
     and O(d^2) parts are separated by observation. The delta-rule slow path is
@@ -24,25 +24,25 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 GIB = 2 ** 30
-CKPT = "/data/ornith-byte/loom8_v7.pt"
+CKPT = "/data/ornith-byte/rebar8_v7.pt"
 
 
 def count_params(d, layers, arm):
     """Exact parameter count, built on meta so a 1B config costs no memory."""
     with torch.device("meta"):
-        m = Loom7(d=d, layers=layers, **arm)
+        m = Rebar7(d=d, layers=layers, **arm)
     return sum(p.numel() for p in m.parameters())
 
 
 def measure_state():
     """Real forward at d=128/L8, state captured: shapes and the d^2 term."""
     ck = torch.load(CKPT, map_location="cpu", weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).eval()
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).eval()
     model.load_state_dict(ck["model"])
     st = {}
     with torch.no_grad():
@@ -124,7 +124,7 @@ def main():
     heads = max(1, d1 // 32)
     hd = d1 // heads
     snum = fixed_state_numel(d1, l1, heads, hd, ms["sinks"], ms["levels"], ms["bank_cap"])
-    loom_tok_equiv = snum / kv_per_token(l1, heads // 2, hd, 16)
+    rebar_tok_equiv = snum / kv_per_token(l1, heads // 2, hd, 16)
 
     cmp_rows = []
     for name, kvh, bits in [("MHA fp16", heads, 16), ("GQA-8 fp16", 8, 16),
@@ -137,10 +137,10 @@ def main():
     mla_bpt = l1 * (512 + 64) * 2
     cmp_rows.append({"design": "MLA 512+64 fp16", "bytes_per_token": round(mla_bpt, 1),
                      "tokens_in_1GiB": int(GIB / mla_bpt), "tokens_in_3GiB": int(3 * GIB / mla_bpt)})
-    cmp_rows.append({"design": "Loom fixed state", "bytes_per_token": 0.0,
+    cmp_rows.append({"design": "Rebar fixed state", "bytes_per_token": 0.0,
                      "tokens_in_1GiB": "unbounded", "tokens_in_3GiB": "unbounded",
                      "state_MiB": round(snum * 2 / 2 ** 20, 1),
-                     "context_equivalent_of_that_state": int(loom_tok_equiv)})
+                     "context_equivalent_of_that_state": int(rebar_tok_equiv)})
 
     out = {"stage": "budget1b", "measured": ms, "state_check": check,
            "param_grid": grid, "nearest_1B": best,

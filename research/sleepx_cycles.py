@@ -26,18 +26,18 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from consolidate2 import consolidate, gate_stat  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 dev = "cuda"
 
 
 def load_any(path):
-    """Loom7 loader tolerant of a Loom5 checkpoint (no copy_gate / pc_head)."""
+    """Rebar7 loader tolerant of a Rebar5 checkpoint (no copy_gate / pc_head)."""
     ck = torch.load(path, map_location=dev, weights_only=False)
-    m = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev)
+    m = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
     bad = [k for k in missing if "copy_gate" not in k and "pc_head" not in k]
     if bad:
@@ -156,7 +156,7 @@ def verdict(control, treat, label):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom5_graft.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar5_graft.pt")
     ap.add_argument("--blocks", type=int, default=4)
     ap.add_argument("--steps", type=int, default=1200)
     ap.add_argument("--lr", type=float, default=6e-5)

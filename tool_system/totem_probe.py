@@ -11,7 +11,7 @@ def send(obj):
 
 send({"jsonrpc": "2.0", "id": 1, "method": "initialize",
       "params": {"protocolVersion": "2024-11-05", "capabilities": {},
-                 "clientInfo": {"name": "loom-probe", "version": "0.1"}}})
+                 "clientInfo": {"name": "rebar-probe", "version": "0.1"}}})
 send({"jsonrpc": "2.0", "method": "notifications/initialized"})
 send({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
 

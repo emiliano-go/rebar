@@ -8,7 +8,7 @@ Idempotent: skips words already present. indent=1 matches _save_registry.
 """
 import json
 
-REG = "/home/eclipse/Documents/GitHub/loom/tool_system/tools_registry.json"
+REG = "/home/eclipse/Documents/GitHub/rebar/tool_system/tools_registry.json"
 ADD = {
     "meds": ["ibuprofen", "metformin", "loratadine", "sertraline", "aspirin",
              "melatonin", "omeprazole", "voltaren", "paracetamol",

@@ -9,10 +9,10 @@ import os
 import sys
 import tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loom_dev
+import rebar_dev
 import skeleton
 import tool_ctl
 

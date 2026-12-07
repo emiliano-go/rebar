@@ -1,4 +1,4 @@
-"""loom_pr + outline suite (loom-code round 2).
+"""rebar_pr + outline suite (rebar-code round 2).
 
 Everything runs inside one scratch git repository built by this file:
 v1 is committed, the worktree then carries a modified file (with a
@@ -16,13 +16,13 @@ import subprocess
 import sys
 import tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import loom_api
-import loom_code
-import loom_pr
+import rebar_api
+import rebar_code
+import rebar_pr
 import tool_ctl
 
 PASS = FAIL = 0
@@ -87,7 +87,7 @@ W(REPO, "src/e.py",
   "def stray(z):\n    return missing(z)  # FIXME bound this\n")
 
 # ---------- 1. diff summary ----------
-r = loom_pr.handle("what changed", REPO)
+r = rebar_pr.handle("what changed", REPO)
 gate("P1a diff done", r and r["status"] == "done", r)
 files = {e["path"]: e for e in (r or {}).get("files", [])}
 gate("P1b four files vs HEAD",
@@ -108,12 +108,12 @@ gate("P2b d.py fresh added",
 gate("P2c deleted has no functions",
      (files.get("src/c.py", {}).get("functions") or {}) ==
      {"added": [], "removed": [], "changed": []})
-txt = loom_api.render(r)
+txt = rebar_api.render(r)
 gate("P2d renderer", "Changed vs HEAD" in txt and "chg_fn" in txt
      and "deleted" in txt, txt[:200])
 
 # ---------- 2. diff-scoped review: the discipline gates ----------
-r = loom_pr.handle("review my changes", REPO)
+r = rebar_pr.handle("review my changes", REPO)
 gate("P3a review done", r and r["status"] == "done"
      and r["action"] == "review", r)
 fs = (r or {}).get("findings", [])
@@ -130,7 +130,7 @@ gate("P3d untouched b.py NOT reported",
 gate("P3e deleted counted", r.get("deleted_files") == 1, r)
 
 # whole-file review still shows the pre-existing issue (round 1 intact)
-r = loom_code.review([os.path.join(REPO, "src/a.py")], "review a.py")
+r = rebar_code.review([os.path.join(REPO, "src/a.py")], "review a.py")
 gate("P3f whole-file review still sees F401",
      r["status"] == "done" and "F401" in [f["code"]
                                           for f in r["findings"]],
@@ -139,16 +139,16 @@ gate("P3f whole-file review still sees F401",
 # ---------- 3. clean diff after commit ----------
 git(REPO, "add", "-A")
 git(REPO, "commit", "-q", "-m", "v2")
-r = loom_pr.handle("review my changes", REPO)
+r = rebar_pr.handle("review my changes", REPO)
 gate("P4 clean after commit",
      r["status"] == "done" and r.get("clean") is True
      and r.get("changed_files") == 0, r)
-r = loom_pr.handle("what changed", REPO)
+r = rebar_pr.handle("what changed", REPO)
 gate("P4b nothing vs HEAD",
-     r["totals"]["files"] == 0 and "clean" in loom_api.render(r), r)
+     r["totals"]["files"] == 0 and "clean" in rebar_api.render(r), r)
 
 # committed range: HEAD~1 brings the v2 change back into scope
-r = loom_pr.handle("what changed since HEAD~1", REPO)
+r = rebar_pr.handle("what changed since HEAD~1", REPO)
 files = {e["path"]: e for e in r["files"]}
 gate("P5 since HEAD~1",
      r["status"] == "done" and "src/a.py" in files
@@ -157,7 +157,7 @@ gate("P5 since HEAD~1",
      and files["src/c.py"]["status"] == "D", [r.get("totals"), files])
 
 # ---------- 4. triage ----------
-r = loom_pr.handle("what needs review", REPO)
+r = rebar_pr.handle("what needs review", REPO)
 gate("P6a triage done", r and r["status"] == "done"
      and r["action"] == "triage" and r["scanned"] >= 3, r)
 paths = [f["path"] for f in (r or {}).get("files", [])]
@@ -167,11 +167,11 @@ brow = [f for f in r["files"] if f["path"] == "src/b.py"]
 gate("P6c breakdown present",
      brow and brow[0]["breakdown"]["structure"] >= 1
      and brow[0]["breakdown"]["ruff"] >= 1, brow)
-gate("P6d renderer risk", "risk" in loom_api.render(r).lower()
-     and "src/b.py" in loom_api.render(r))
+gate("P6d renderer risk", "risk" in rebar_api.render(r).lower()
+     and "src/b.py" in rebar_api.render(r))
 
 # ---------- 5. todos ----------
-r = loom_pr.handle("todo list", REPO)
+r = rebar_pr.handle("todo list", REPO)
 gate("P7a todos done", r and r["status"] == "done"
      and r["action"] == "todos", r)
 items = (r or {}).get("items", [])
@@ -180,10 +180,10 @@ gate("P7b planted TODOs found",
      ("src/a.py", "TODO", 8) in tags
      and ("src/d.py", "TODO", 2) in tags
      and ("src/e.py", "FIXME", 2) in tags, sorted(tags))
-gate("P7c renderer", "TODO inventory" in loom_api.render(r))
+gate("P7c renderer", "TODO inventory" in rebar_api.render(r))
 
 # ---------- 6. outline ----------
-r = loom_code.outline([os.path.join(REPO, "src/a.py")],
+r = rebar_code.outline([os.path.join(REPO, "src/a.py")],
                       "outline a.py")
 gate("P8a outline done", r and r["status"] == "done"
      and r["action"] == "outline", r)
@@ -191,7 +191,7 @@ fns = {f["name"]: f for f in (r or {}).get("functions", [])}
 gate("P8b functions with spans",
      "chg_fn" in fns and fns["chg_fn"]["span"] == 2
      and "keep_fn" in fns, fns)
-gate("P8c renderer", "def chg_fn" in loom_api.render(r))
+gate("P8c renderer", "def chg_fn" in rebar_api.render(r))
 
 # ---------- 7. ToolCtl end-to-end ----------
 DATA = tempfile.mkdtemp(prefix="lcpr_data_")
@@ -216,11 +216,11 @@ gate("P9f e2e outline", r.get("tool") == "outline", r)
 
 # ---------- 8. no-hijack guards ----------
 gate("P10a docs-diff question not hijacked",
-     loom_pr.handle("what changed between the plans", REPO) is None)
+     rebar_pr.handle("what changed between the plans", REPO) is None)
 gate("P10b reminder not hijacked",
-     loom_pr.handle("remind me to call the dentist", REPO) is None)
+     rebar_pr.handle("remind me to call the dentist", REPO) is None)
 gate("P10c shopping not hijacked",
-     loom_pr.handle("add a todo to my shopping list", REPO) is None)
+     rebar_pr.handle("add a todo to my shopping list", REPO) is None)
 r = ctl.handle("remind me to call the dentist tomorrow")
 gate("P10d time-less reminder pends (default time stated)",
      r.get("status") == "pending_confirm"
@@ -238,17 +238,17 @@ gate("P10f facts untouched",
 
 # ---------- 9. honest abstains ----------
 PLAIN = tempfile.mkdtemp(prefix="lcpr_plain_")
-r = loom_pr.handle("what changed", PLAIN)
+r = rebar_pr.handle("what changed", PLAIN)
 gate("P11 not a repo -> abstain",
      r and r["status"] == "abstain", r)
-r = loom_pr.handle("what changed since deadbeef", REPO)
+r = rebar_pr.handle("what changed since deadbeef", REPO)
 gate("P13 bad ref -> abstain with reason",
      r and r["status"] == "abstain" and "deadbeef" in
      r.get("detail", ""), r)
-r = loom_pr.handle("what changed in %s" % PLAIN, None)
+r = rebar_pr.handle("what changed in %s" % PLAIN, None)
 gate("P12 explicit non-repo path -> abstain",
      r and r["status"] == "abstain" and "not a git repository" in
      r.get("detail", ""), r)
 
 print("PASS %d FAIL %d" % (PASS, FAIL))
-print("LOOMPR-TEST-DONE" if FAIL == 0 else "LOOMPR-TEST-FAILED")
+print("REBARPR-TEST-DONE" if FAIL == 0 else "REBARPR-TEST-FAILED")

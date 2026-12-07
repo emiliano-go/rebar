@@ -41,7 +41,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xthink import DEV, PAD, VOCAB, build, forward  # noqa: E402
 
 DIGITS = b"0123456789"
@@ -291,7 +291,7 @@ def main():
         with open(a.log, "a") as f:
             f.write(json.dumps(rec) + "\n")
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256,
                     "layers": 8, "heads": 8, "tile": 1024, "width": a.width,
                     "sig": a.sig, "carry": a.carry, "per_sig": ev}, a.out)
         print("WROTE", a.out, flush=True)

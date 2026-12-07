@@ -8,7 +8,7 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 for path in ["/data/ornith-byte/runs/final_ts.pt",
              "/data/ornith-byte/runs/trial_ce_6k_lr1e5_b.pt"]:

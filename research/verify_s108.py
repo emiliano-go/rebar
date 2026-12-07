@@ -34,14 +34,14 @@ import json
 import re
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
 import xthink2 as x  # noqa: E402
 
 REP = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 RUNS = "/data/ornith-byte/runs"
 
 fails = []
@@ -395,8 +395,8 @@ check(max(counts) < mean * 1.5,
       "the answer symbol must not be systematically favoured, got %r" % (counts,))
 
 # ---------------------------------------------------------------- 8. code pins
-src = open(LOOM + "/xthink2.py").read()
-chain_src = open(LOOM + "/xthink2_chain.py").read()
+src = open(REBAR + "/xthink2.py").read()
+chain_src = open(REBAR + "/xthink2_chain.py").read()
 for phrase in ('mask[b, ap - 1: ap - 1 + n] = True',
                'if task in ("hops", "hops_emit"):',
                'choices=["hops", "add", "hops_emit"]',

@@ -1,4 +1,4 @@
-"""LOOM intent decoder - inference side (build-order item 2).
+"""REBAR intent decoder - inference side (build-order item 2).
 
 Loads the intent-tuned byte model (train_intent.py output) on CPU and maps
 messy user text -> a canonical doorman command (or ""). The decoder is a
@@ -8,8 +8,8 @@ degrades to the doorman's original refusal and nothing else.
 
 Weights-only doctrine: the model runs WITHOUT the persistent index
 (use_index=False both at train and inference time), so the skill survives a
-fresh session. Enabled by env LOOM_DECODER=1; checkpoint path LOOM_INTENT_CKPT
-(defaults to /data/ornith-byte/loom8_intent.pt).
+fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT
+(defaults to /data/ornith-byte/rebar8_intent.pt).
 """
 import os
 import sys
@@ -30,14 +30,14 @@ def _load():
     import torch  # lazy: heavy, CPU-only by design
     sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
     sys.path.insert(0, PARENT)
-    from v6 import Loom6, PersistentIndex
-    ckpt = os.environ.get("LOOM_INTENT_CKPT",
-                          "/data/ornith-byte/loom8_intent.pt")
+    from v6 import Rebar6, PersistentIndex
+    ckpt = os.environ.get("REBAR_INTENT_CKPT",
+                          "/data/ornith-byte/rebar8_intent.pt")
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     use_ix = "index_state" in ck
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True)
-    m = Loom6(d=128, layers=8, **kw)
+    m = Rebar6(d=128, layers=8, **kw)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
@@ -90,7 +90,7 @@ def decode(text, max_new=200, constrain=None):
     plain-target checkpoint emits no marker, so the whole line is the
     proposal - both formats work with this one parser.
 
-    constrain (or env LOOM_CONSTRAIN=1) decodes under the canonical
+    constrain (or env REBAR_CONSTRAIN=1) decodes under the canonical
     grammar (grammar.py): every byte is masked to template-legal
     continuations. Plain-target checkpoints only - a trace-trained model
     would be blocked from emitting its trace prefix."""
@@ -99,11 +99,11 @@ def decode(text, max_new=200, constrain=None):
         return ""
     m, torch, pidx, base_state = _load()
     if constrain is None:
-        constrain = os.environ.get("LOOM_CONSTRAIN", "0") == "1"
+        constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
     fsm = None
     if constrain:
         from grammar import Grammar, battery_templates
-        tp = os.environ.get("LOOM_GRAMMAR_TEMPLATES", "")
+        tp = os.environ.get("REBAR_GRAMMAR_TEMPLATES", "")
         loaded = None
         if tp and os.path.exists(tp):
             import json
@@ -158,4 +158,4 @@ def decode(text, max_new=200, constrain=None):
 
 def available():
     return os.path.exists(os.environ.get(
-        "LOOM_INTENT_CKPT", "/data/ornith-byte/loom8_intent.pt"))
+        "REBAR_INTENT_CKPT", "/data/ornith-byte/rebar8_intent.pt"))

@@ -246,7 +246,7 @@ def grade_bfcl(rec, args, arg_map):
 
 def main():
     rng = random.Random(SEED)
-    os.environ["LOOM_TOTEM"] = "0"
+    os.environ["REBAR_TOTEM"] = "0"
     specs = snips_specs()
     simple, gold, bfcl = bfcl_specs()
     registry = {"tools": [s for s, _, _ in bfcl.values()]

@@ -26,9 +26,9 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_indexvalue import WINDOW, LastWriter, fold, prose  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 KMAX = 8
 G_GRID = [round(0.1 * i, 2) for i in range(1, 10)]
@@ -92,7 +92,7 @@ def main():
           flush=True)
 
     # One pass, copy disabled: the base distribution the mixture starts from.
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     loop = FastLoop(model, 1, use_graph=True)
     base = {}
     t0 = time.perf_counter()

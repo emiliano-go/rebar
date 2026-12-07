@@ -13,9 +13,9 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 import os
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 
 from xthink2 import NSYM, SYM, hops_one, stage_passes, example_fixed  # noqa: E402
 import v6  # noqa: E402
@@ -64,21 +64,21 @@ check(stage_passes(4000, "latent") == [0, 1, 2], "latent curriculum")
 check(stage_passes(4000, "static") == [0], "static has a curriculum")
 
 # 3. the arms and the model change
-src = open("/home/eclipse/Documents/GitHub/loom/xthink2.py").read()
+src = open("/home/eclipse/Documents/GitHub/rebar/xthink2.py").read()
 for arm in ("static", "recur", "pause", "latent"):
     check(f'"{arm}"' in src, f"arm {arm} missing")
 check("--deep_sup" in src and "recur_pass_logits" in src, "deep supervision missing")
 check("fpasses" in src, "no FLOP ledger")
-sig = inspect.signature(v6.Loom6.forward)
+sig = inspect.signature(v6.Rebar6.forward)
 check(sig.parameters["emb_override"].default is None, "emb_override is not a None default")
 check('"fpasses"' in src and "answer_bytes" in src, "ledger fields missing")
 
 # 4. the assertion count the section quotes
 for claim in ("6-18 bytes",):
     check(claim not in sec, f"section still carries the stale claim: {claim}")
-out = subprocess.run([sys.executable, f"{ROOT}/loom/xthink2_check.py"],
+out = subprocess.run([sys.executable, f"{ROOT}/rebar/xthink2_check.py"],
                      capture_output=True, text=True, timeout=600,
-                     env={**os.environ, "LOOM_DEV": "cpu"})
+                     env={**os.environ, "REBAR_DEV": "cpu"})
 check(out.returncode == 0, f"xthink2_check failed: {out.stderr[-400:]}")
 n = int(re.search(r"OK (\d+) checks", out.stdout).group(1))
 check(n == 4821, f"check script reports {n}, section says 4,821")

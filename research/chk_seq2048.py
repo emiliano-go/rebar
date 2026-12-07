@@ -23,7 +23,7 @@ If both hold, the 2,048 path is intact and `ctx_seq128`'s null is a learning
 failure, not a reach failure: the arm needs a distance curriculum, not a wider
 mask.
 
-    LOOM_DEV=cpu python chk_seq2048.py
+    REBAR_DEV=cpu python chk_seq2048.py
 """
 
 import json

@@ -1,7 +1,7 @@
 """Base-only control for graft-then-align: the same continued-training budget with no organs.
 
 The control the graft experiment needs is NOT a from-scratch model.  It is the
-SAME trained base checkpoint (``/data/ornith-byte/loom2_base.pt``, val CE
+SAME trained base checkpoint (``/data/ornith-byte/rebar2_base.pt``, val CE
 0.7119 on 8 val docs, tail 1024) continued for the SAME 550 steps at the SAME
 learning rate the graft procedure's Phase 2 used for its base parameters, with
 every organ absent.
@@ -36,9 +36,9 @@ report JSON prints both shares so the answer is one number, not an argument.
 
 Usage
 -----
-    /data/ornith-byte/venv/bin/python loom/base_control.py
-    /data/ornith-byte/venv/bin/python loom/base_control.py --seeds 0,1,2
-    /data/ornith-byte/venv/bin/python loom/base_control.py --smoke    # ~1 min
+    /data/ornith-byte/venv/bin/python rebar/base_control.py
+    /data/ornith-byte/venv/bin/python rebar/base_control.py --seeds 0,1,2
+    /data/ornith-byte/venv/bin/python rebar/base_control.py --smoke    # ~1 min
 
 Every run emits one JSON line per log interval and a final ``base_control``
 JSON object; ``--results`` also writes the whole event log.
@@ -63,13 +63,13 @@ for _p in ("/home/eclipse/Documents/GitHub/eclipse/src",
 
 from byte_agent.shards import TargetDataset          # noqa: E402
 from runv2 import forward_ce                         # noqa: E402
-from v4 import Loom4                                 # noqa: E402
+from v4 import Rebar4                                 # noqa: E402
 
 BASE_KW = dict(levels=0, gdn2=False, use_index=False, exact_every=0,
                moe=False, zp=False)
 
 # the numbers this control is compared against (published, runv5_full)
-BASE_CE = 0.7119        # loom2_base.pt on 8 val docs, tail 1024
+BASE_CE = 0.7119        # rebar2_base.pt on 8 val docs, tail 1024
 GRAFT_CE = 0.5607       # same base after 550 joint steps with 5 organs
 
 DEV = "cuda"
@@ -115,7 +115,7 @@ def sample_text(tr, rng, batch: int, stream: int):
 
 
 def build_model(ckpt: str):
-    model = Loom4(d=128, layers=8, **BASE_KW).to(DEV)
+    model = Rebar4(d=128, layers=8, **BASE_KW).to(DEV)
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     sd = ck["model"] if isinstance(ck, dict) and "model" in ck else ck
     missing, unexpected = model.load_state_dict(sd, strict=True)
@@ -165,7 +165,7 @@ def train_one(model, tr, rng, args, base_lr: float, warmup: int) -> dict:
 
 def parse_args():
     ap = argparse.ArgumentParser(description="base-only control (no organs)")
-    ap.add_argument("--base-ckpt", default="/data/ornith-byte/loom2_base.pt")
+    ap.add_argument("--base-ckpt", default="/data/ornith-byte/rebar2_base.pt")
     ap.add_argument("--train-data", default="/data/ornith-byte/targets/train-full")
     ap.add_argument("--val-data", default="/data/ornith-byte/targets/val-full")
     ap.add_argument("--device", default="cuda")

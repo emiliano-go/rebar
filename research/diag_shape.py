@@ -1,8 +1,8 @@
 import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 from runwide import ARM_OVERRIDES
-from v6 import Loom6
-m = Loom6(d=128, layers=8, heads=4, tile=1024, **ARM_OVERRIDES["lean"]).to("cuda").eval()
+from v6 import Rebar6
+m = Rebar6(d=128, layers=8, heads=4, tile=1024, **ARM_OVERRIDES["lean"]).to("cuda").eval()
 b0 = m.blocks[0]
 print("class", type(b0).__name__, "sinks", b0.sinks, "heads", b0.h)
 mk = b0._attn_mask(500, 504, torch.device("cuda"))

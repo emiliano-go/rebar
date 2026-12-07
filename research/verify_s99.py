@@ -22,11 +22,11 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-REPO = os.path.dirname(LOOM)
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+REPO = os.path.dirname(REBAR)
 RUNS = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
-os.environ.setdefault("LOOM_DEV", "cuda")
+sys.path.insert(0, REBAR)
+os.environ.setdefault("REBAR_DEV", "cuda")
 
 from kvcache import Compiled, Stepper
 import bench_byte
@@ -253,7 +253,7 @@ def time0():
 
 
 def xbatch_heads(dev, B, ctx):
-    with open(os.path.join(LOOM, "xcode.py"), "rb") as f:
+    with open(os.path.join(REBAR, "xcode.py"), "rb") as f:
         raw = f.read(ctx + 64 * B)
     return torch.tensor([[raw[i * 64 + j] for j in range(ctx)] for i in range(B)],
                         dtype=torch.long, device=dev)

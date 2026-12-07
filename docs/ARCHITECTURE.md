@@ -1,7 +1,7 @@
-# LOOM architecture
+# REBAR architecture
 
 The assembly is named **REBAR** — Rules-first, Echo-gated, Byte-masked,
-Abstain-triggered Repair. LOOM is the tiny engine; REBAR is the frame
+Abstain-triggered Repair. REBAR is the tiny engine; REBAR is the frame
 that makes it production-safe. The doctrine: rules decide everything
 they can; the model only repairs refusals; every byte it emits is
 grammar-masked during decode; every value it proposes must echo the
@@ -23,13 +23,13 @@ Byte-level transformer, 3,104,220 parameters.
   session index. The index exists for analysis, not for production
   answering.
 - **Loader pattern**:
-  `Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True)`
+  `Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True)`
   then `load_state_dict(ck["model"], strict=False)` and open the gates
   from `ck["gates"]`.
 
 Training: cross-entropy on `logits[:, :-1]` vs `ids[:, 1:]` over
 EOT-delimited packed streams (seq 1024). The base checkpoint is
-`/data/ornith-byte/loom8_v6_clean.pt`.
+`/data/ornith-byte/rebar8_v6_clean.pt`.
 
 ## 2. The organ (`tool_system/tool_ctl.py`)
 
@@ -67,7 +67,7 @@ novel scan, create capture, and who/person patterns accept UTF-8
 **Facts tool**: personal ground truth. Teach with
 `remember that my <topic> is <value>`. Possessive questions are
 answered from facts first, never from the docs archive. Mirrors to
-Totem (`.totem/totem.db`) when `LOOM_TOTEM=1`.
+Totem (`.totem/totem.db`) when `REBAR_TOTEM=1`.
 
 **Docs organ**: answers only with proof-of-definition, a stem-lexicon
 gate, citations, and conflict-of-definition abstention. Possessive
@@ -82,7 +82,7 @@ The byte model as a repair loop, never as an authority:
 1. The doorman handles the text; on **abstain** with reason in
    `("no_tool", "no_action", "no_subject", "no_value",
    "action_not_allowed", "ambiguous", "unsupported_field")` the
-   fallback fires (`LOOM_DECODER=1`).
+   fallback fires (`REBAR_DECODER=1`).
 2. The model decodes a canonical rephrasing, **constrained by an FSM**
    (`grammar.py`): battery templates for personal tools, a bench
    grammar for cross-tool canonicals (`verb handle anchor value, ...`
@@ -96,17 +96,17 @@ The byte model as a repair loop, never as an authority:
    original refusal. Failures degrade to the doorman's answer.
 
 **Arms** (checkpoints in `/data/ornith-byte/`):
-- `loom8_intent_v3d.pt` — battery arm (personal tools): 154/162 @ 18/18.
-- `loom8_intent_x.pt` — cross-tool arm (BFCL/SNIPS canonicals):
+- `rebar8_intent_v3d.pt` — battery arm (personal tools): 154/162 @ 18/18.
+- `rebar8_intent_x.pt` — cross-tool arm (BFCL/SNIPS canonicals):
   BFCL action 23.1%, SNIPS action 28.7%.
-- `loom8_intent_v4z.pt` — 201-family cross-tool dataset, undertrained
+- `rebar8_intent_v4z.pt` — 201-family cross-tool dataset, undertrained
   at 3,000 steps (val exact 0.300).
-- `loom8_intent_v3e.pt` — accented-value coverage (facts, items,
+- `rebar8_intent_v3e.pt` — accented-value coverage (facts, items,
   names) + expense-query canonicals; first bake used the 800-step
   default (undertrained: decodes `none` on battery-shaped ASCII
   repairs), 4,000-step retrain in flight to match the v3d recipe.
 
-**The slot extractor (args wall)** (`slot_extractor.py`, `LOOM_SLOT=1`):
+**The slot extractor (args wall)** (`slot_extractor.py`, `REBAR_SLOT=1`):
 a copy-only span tagger (same byte model class, no generation) that
 marks value spans in the request text. `_slot_fill` in `tool_ctl.py`
 fills only the fields the deterministic extractor missed, in two
@@ -115,8 +115,8 @@ field whose anchor word precedes it within 40 bytes — "base 10,
 height 5"), order-based only as fallback (SNIPS-style text without
 anchors). String spans never cross commas (bench pair separator);
 numeric spans parse to int/float. Spans are copies, never generations
-— the hallucination class cannot occur by construction. `LOOM_SLOT_CKPT`
-defaults to `/data/ornith-byte/loom8_slot_v1.pt`; a wrong path makes
+— the hallucination class cannot occur by construction. `REBAR_SLOT_CKPT`
+defaults to `/data/ornith-byte/rebar8_slot_v1.pt`; a wrong path makes
 the fill silently inert (measured trap: a gate run attributed a
 regression to a filter change when in fact the tagger never loaded —
 `available()` checks file existence).
@@ -130,22 +130,22 @@ exactly.
 
 ## 4. Surfaces
 
-- `loom_api.py` — OpenAI-compatible HTTP (chat completions, Bearer
-  auth), production on 127.0.0.1:8791 via `launch_loom.sh`
+- `rebar_api.py` — OpenAI-compatible HTTP (chat completions, Bearer
+  auth), production on 127.0.0.1:8791 via `launch_rebar.sh`
   (venv python: torch + sklearn live there).
-- `loom_mcp.py` — MCP server over the organ.
-- `loom_access.py` — access control; `loom_plan.py` — plan organ;
-  `loom_pr.py` — PR review; `loom_code.py` — code mode;
-  `loom_dev.py` — dev tooling; `loom_hunt.py` — knowledge hunt.
+- `rebar_mcp.py` — MCP server over the organ.
+- `rebar_access.py` — access control; `rebar_plan.py` — plan organ;
+  `rebar_pr.py` — PR review; `rebar_code.py` — code mode;
+  `rebar_dev.py` — dev tooling; `rebar_hunt.py` — knowledge hunt.
 
-**Environment**: `LOOM_API_PORT`, `LOOM_API_KEY`, `LOOM_DATA_ROOT`
-(production pins `/data/loom/tool_data`), `LOOM_REGISTRY_FILE`,
-`LOOM_TOTEM`, `LOOM_TOTEM_PROJECT`, `LOOM_DECODER`,
-`LOOM_INTENT_CKPT`, `LOOM_CONSTRAIN`, `LOOM_SLOT`,
-`LOOM_SLOT_CKPT`.
+**Environment**: `REBAR_API_PORT`, `REBAR_API_KEY`, `REBAR_DATA_ROOT`
+(production pins `/data/rebar/tool_data`), `REBAR_REGISTRY_FILE`,
+`REBAR_TOTEM`, `REBAR_TOTEM_PROJECT`, `REBAR_DECODER`,
+`REBAR_INTENT_CKPT`, `REBAR_CONSTRAIN`, `REBAR_SLOT`,
+`REBAR_SLOT_CKPT`.
 
 **Testing discipline**: every suite runs in an isolated env — tmp
-registry copy, tmp data root, `LOOM_TOTEM=0`, explicit tmp `data=`.
+registry copy, tmp data root, `REBAR_TOTEM=0`, explicit tmp `data=`.
 Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
 `injection_test.py`, `plan*_test.py`, `docs_test.py`,
 `multiuser_test.py`, `registry_*_test.py`, `smalltalk_smoke.py`,

@@ -1,6 +1,6 @@
 """Registry API battery - the user-facing tool-creation controller.
 
-Everything runs against an isolated LOOM_REGISTRY_FILE + data root: the
+Everything runs against an isolated REBAR_REGISTRY_FILE + data root: the
 production registry and workspaces are never touched. Gates cover the
 programmatic register/unregister API, the chat grammar behind the confirm
 gate, the collision/refusal rules, persistence, isolation and the
@@ -13,22 +13,22 @@ import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = "/tmp/loom_suites/registry_api"
+ROOT = "/tmp/rebar_suites/registry_api"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users"), exist_ok=True)
 
 # isolated registry + data + no Totem mirroring, BEFORE importing the
 # engine (module constants read the env at import time)
-os.environ["LOOM_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
-os.environ["LOOM_DATA_ROOT"] = ROOT
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
+os.environ["REBAR_DATA_ROOT"] = ROOT
+os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, HERE)
 
 import tool_ctl  # noqa: E402
-import loom_api  # noqa: E402
+import rebar_api  # noqa: E402
 
 shutil.copy(os.path.join(HERE, "tools_registry.json"),
-            os.environ["LOOM_REGISTRY_FILE"])
+            os.environ["REBAR_REGISTRY_FILE"])
 
 fail = 0
 
@@ -64,7 +64,7 @@ gate("valid spec registers", r.get("status") == "done", r)
 gate("hot-update: tool routes immediately", "vinyl" in ctl.tools)
 gate("registry file persisted",
       any(t["name"] == "vinyl"
-          for t in json.load(open(os.environ["LOOM_REGISTRY_FILE"]))["tools"]))
+          for t in json.load(open(os.environ["REBAR_REGISTRY_FILE"]))["tools"]))
 gate("archive auto-provisioned",
       os.path.exists(os.path.join(ctl.data, "vinyl.json")))
 
@@ -176,7 +176,7 @@ reg_resp = ctl.register_tool({"name": "rendererx", "keywords": ["rx"],
                               "fields": {"item": "keyword"},
                               "nouns": {"specific": ["widget"],
                                         "generic": ["rendererx"]}})
-txt = loom_api.render(reg_resp)
+txt = rebar_api.render(reg_resp)
 gate("renderer names the registered tool", "rendererx" in txt, txt)
 ctl.unregister_tool("rendererx")
 

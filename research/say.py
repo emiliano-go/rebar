@@ -16,8 +16,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6, PersistentIndex  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from v2 import SharedPool  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 
@@ -25,7 +25,7 @@ BOS = 257
 EOT = 256
 
 
-def build(ck: dict, dev: str) -> Loom6:
+def build(ck: dict, dev: str) -> Rebar6:
     d = ck["d"]
     over = ck.get("overrides")
     if over is None:
@@ -34,7 +34,7 @@ def build(ck: dict, dev: str) -> Loom6:
                 "smallmoe": dict(levels=0, use_index=False, exact_every=0, zp=False)}[ck["arm"]]
     arm = dict(ARMS["full"])
     arm.update(over)
-    model = Loom6(d=d, layers=ck["layers"], heads=ck["heads"], tile=ck["tile"], **arm)
+    model = Rebar6(d=d, layers=ck["layers"], heads=ck["heads"], tile=ck["tile"], **arm)
     if ck.get("smallmoe"):
         model.pool = SharedPool(d, ck["layers"], experts=2, hidden=2 * d)
     model.load_state_dict(ck["model"])

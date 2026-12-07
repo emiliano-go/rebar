@@ -93,9 +93,9 @@ fresh = fresh[:250]
 print("corpus: %d facts, %d subjects; test slice %d questions from %d subjects"
       % (len(rows), len(subjects), len(fresh), len({r["fact"] for r in fresh})), flush=True)
 
-from loom_system import LoomSystem, parse_question
+from rebar_system import RebarSystem, parse_question
 doc = open(BOOK, "rb").read()
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 
 ok = wrong = abst = 0
 bad = []

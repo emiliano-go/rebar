@@ -19,9 +19,9 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_policy import build  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 dev = "cuda"
 
@@ -105,7 +105,7 @@ def main():
     stream, queries, recs = build(a.total,
                                  [int(x) for x in a.distances.split(",")],
                                  a.per_distance, a.seed)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     print(json.dumps({"stage": "setup", "bytes": len(stream), "needles": len(recs)}), flush=True)
     out = []
     for label, bits in (("pack-2^12", 12), ("pack-2^13", 13)):

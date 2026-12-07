@@ -31,8 +31,8 @@ import torch
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xtalk as x  # noqa: E402
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.abspath(os.path.join(LOOM, "..", "report.md"))
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REPORT = os.path.abspath(os.path.join(REBAR, "..", "report.md"))
 RUNS = "/data/ornith-byte/runs"
 TMP = "/data/ornith-byte/tmp"
 
@@ -94,14 +94,14 @@ check(len(lead) >= 30, "six skills times five wordings must give 30+ cues, got %
 # ------------------------------------------------- 2. the held-out-in-mix guard
 guard = subprocess.run(
     [sys.executable, "xtalk.py", "--phrasing_mix", "0,1", "--phrasing_held_out",
-     "1", "--steps", "1"], cwd=LOOM, capture_output=True, text=True, timeout=120)
+     "1", "--steps", "1"], cwd=REBAR, capture_output=True, text=True, timeout=120)
 check(guard.returncode != 0,
       "a held-out phrasing inside the mix must refuse to run")
 check("inside --phrasing_mix" in guard.stderr + guard.stdout,
       "the refusal must say a trained wording would be scored as unseen")
 out_of_range = subprocess.run(
     [sys.executable, "xtalk.py", "--phrasing_mix", "0", "--phrasing_held_out", "9",
-     "--steps", "1"], cwd=LOOM, capture_output=True, text=True, timeout=120)
+     "--steps", "1"], cwd=REBAR, capture_output=True, text=True, timeout=120)
 check(out_of_range.returncode != 0,
       "a phrasing index past the family must refuse to run")
 
@@ -168,7 +168,7 @@ check(init["steps"] == 8000 and init["batch"] == 32, "the arm must use 8,000 ste
 check(init["params"] == 8541952, "the arm must be the same 8.5 M model")
 
 # --------------------------------------------------------- 5. code and prose
-src = open(os.path.join(LOOM, "xtalk.py")).read()
+src = open(os.path.join(REBAR, "xtalk.py")).read()
 check('"--phrasing_mix"' in src, "the trainer must accept --phrasing_mix")
 check('"--phrasing_held_out"' in src, "the trainer must accept --phrasing_held_out")
 check("phrasing_held_out in train_phr" in src,
@@ -178,7 +178,7 @@ check('if "phrasing_mix" in ck:' in src,
 check('"phrasing_mix": list(train_phr)' in src,
       "a checkpoint must record the phrasings it trained under")
 
-suite = open(os.path.join(LOOM, "suite.sh")).read()
+suite = open(os.path.join(REBAR, "suite.sh")).read()
 check("export TMPDIR=/data/ornith-byte/tmp" in suite,
       "the suite must keep scratch off the quota-limited tmpfs")
 check("TORCHINDUCTOR_CACHE_DIR=/data/ornith-byte/.inductor" in suite,

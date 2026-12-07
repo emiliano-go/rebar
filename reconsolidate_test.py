@@ -71,7 +71,7 @@ THRESHOLDS = (0.1, 0.25, 0.5, 1.0)
 # ----------------------------------------------------------------------------
 
 def make_pairs(n, d, g):
-    """Random unit keys, tanh-squashed values (the LOOM convention)."""
+    """Random unit keys, tanh-squashed values (the REBAR convention)."""
     raw = torch.randn(n, d, generator=g)
     keys = raw / raw.norm(dim=-1, keepdim=True)
     values = torch.tanh(torch.randn(n, d, generator=g) * 1.5)

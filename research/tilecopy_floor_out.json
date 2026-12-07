@@ -1,5 +1,5 @@
 {
- "ckpt": "/data/ornith-byte/loom8_tilecopy_near2.pt",
+ "ckpt": "/data/ornith-byte/rebar8_tilecopy_near2.pt",
  "trials": [
   {
    "floor": 8.1981,

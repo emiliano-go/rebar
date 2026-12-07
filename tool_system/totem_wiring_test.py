@@ -1,6 +1,6 @@
 """End-to-end test: the facts organ wired to dsh-totem (isolated project).
 
-LOOM_TOTEM=1 + LOOM_TOTEM_PROJECT=<tmp> so nothing touches the real
+REBAR_TOTEM=1 + REBAR_TOTEM_PROJECT=<tmp> so nothing touches the real
 memory store. Covers: teach mirrors, supersede mirrors, forget mirrors,
 query fallback after local loss, cross-user isolation, and wiring-off.
 """
@@ -13,9 +13,9 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-ROOT = tempfile.mkdtemp(prefix="loom_wire_")
-os.environ["LOOM_TOTEM"] = "1"
-os.environ["LOOM_TOTEM_PROJECT"] = ROOT
+ROOT = tempfile.mkdtemp(prefix="rebar_wire_")
+os.environ["REBAR_TOTEM"] = "1"
+os.environ["REBAR_TOTEM_PROJECT"] = ROOT
 
 import tool_ctl  # noqa: E402
 from totem_client import TotemClient  # noqa: E402
@@ -42,7 +42,7 @@ try:
     check("W1 totem_id on record", bool(rec.get("totem_id")), rec.get("totem_id"))
 
     # W2 the memory exists in totem, tagged for alice
-    hits = tc.memory_search("sister", tags=["loom", "fact", "user:alice"],
+    hits = tc.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                             require_all_tags=True)
     check("W2 totem has Maria", any("Maria" in json.dumps(h) for h in hits),
           len(hits))
@@ -53,7 +53,7 @@ try:
           r.get("status"))
     r = alice.handle("confirm")
     check("W3 confirmed", r.get("status") == "done", r.get("status"))
-    hits = tc.memory_search("sister", tags=["loom", "fact", "user:alice"],
+    hits = tc.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                             require_all_tags=True)
     blob = json.dumps(hits)
     check("W3 totem updated to Ana", "Ana" in blob and "Maria" not in blob,
@@ -69,7 +69,7 @@ try:
     check("W5 remove pending", r.get("status") == "pending_confirm",
           r.get("status"))
     r = alice.handle("confirm")
-    hits = tc.memory_search("sister", tags=["loom", "fact", "user:alice"],
+    hits = tc.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                             require_all_tags=True)
     check("W5 totem memory gone", not hits, len(hits))
 
@@ -91,14 +91,14 @@ try:
     check("W7 bob sees nothing", r.get("status") == "abstain", r.get("status"))
 
     # W8 wiring off: deterministic behavior unchanged, no totem_id
-    del os.environ["LOOM_TOTEM"]
+    del os.environ["REBAR_TOTEM"]
     carol = tool_ctl.ToolCtl(user="carol", data=ROOT)
     r = carol.handle("Remember that my wifi is net5")
     check("W8 off: teach still works", r.get("status") == "done",
           r.get("status"))
     check("W8 off: no totem_id",
           not r.get("record", {}).get("totem_id"), "")
-    os.environ["LOOM_TOTEM"] = "1"
+    os.environ["REBAR_TOTEM"] = "1"
 
     tc.close()
     print("TOTEMWIRE-%s" % ("DONE" if ok else "FAIL"))

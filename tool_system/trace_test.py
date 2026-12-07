@@ -18,12 +18,12 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_DECODER"] = "1"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_DECODER"] = "1"
 
 import tool_ctl
 import intent_decoder
-import loom_api
+import rebar_api
 
 fail = 0
 def chk(name, cond):
@@ -32,13 +32,13 @@ def chk(name, cond):
     if not cond:
         fail += 1
 
-ROOT = "/tmp/loom_suites/trace_test"  # isolated: never touch production
+ROOT = "/tmp/rebar_suites/trace_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "data", "users", "default"), exist_ok=True)
 REG = os.path.join(ROOT, "registry.json")
 with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
-os.environ["LOOM_REGISTRY_FILE"] = REG
+os.environ["REBAR_REGISTRY_FILE"] = REG
 DATA = os.path.join(ROOT, "data")
 
 ctl = tool_ctl.ToolCtl(user="default", data=DATA)
@@ -88,15 +88,15 @@ chk("no proposal recorded", r.get("status") == "abstain"
     and tr[-1].get("verdict") == "no proposal for this phrasing")
 
 # 4. decoder disabled: honest note in the trace
-os.environ["LOOM_DECODER"] = "0"
+os.environ["REBAR_DECODER"] = "0"
 r = ctl.handle("add mlik to my shopping list")
 tr = r.get("fallback_trace") or []
 chk("disabled decoder noted", r.get("status") == "abstain"
     and tr[-1].get("verdict") == "disabled")
-os.environ["LOOM_DECODER"] = "1"
+os.environ["REBAR_DECODER"] = "1"
 
 # 5. API layer: compose + render + the why command
-evs = loom_api.compose_trace("add mlik to my shopping list",
+evs = rebar_api.compose_trace("add mlik to my shopping list",
                              {"status": "done", "tool": "shopping",
                               "action": "create"})
 chk("compose: you + doorman events",
@@ -106,18 +106,18 @@ chk("compose: you + doorman events",
 r = ctl.handle("add mlik to my shopping list")  # repair again
 intent_decoder.decode = lambda t: "add bread to my shopping list"
 r = ctl.handle("add bredd to my shopping list")  # repair again
-loom_api.LAST_TRACE["events"] = loom_api.compose_trace(
+rebar_api.LAST_TRACE["events"] = rebar_api.compose_trace(
     "add mlik to my shopping list", r)
-txt = loom_api.format_trace()
+txt = rebar_api.format_trace()
 chk("why renders the whole path",
     "you said" in txt and "doorman" in txt and "intent decoder" in txt
     and "copy gate" in txt and "replay" in txt)
 chk("why command recognizes the meta asks",
-    all(loom_api.WHY_RE.match(x) for x in
+    all(rebar_api.WHY_RE.match(x) for x in
         ("why", "why?", "show your work", "how did you decide",
          "How did you decide that?")))
 chk("why command does not capture real questions",
-    not any(loom_api.WHY_RE.match(x) for x in
+    not any(rebar_api.WHY_RE.match(x) for x in
             ("why is my list empty", "add milk to my shopping list",
              "whats the weather", "why not add milk")))
 
@@ -130,12 +130,12 @@ _wrapped = ("<system-reminder>\nTime sampled while preparing turn 1, "
             "Elapsed since the preceding model-visible message: "
             "unavailable.\n</system-reminder>")
 chk("wrapped reminder never swallows the command",
-    loom_api.extract_user_text([
+    rebar_api.extract_user_text([
         {"role": "user", "content": "Read /tmp/docs-folder"},
         {"role": "user", "content": _wrapped}])
     == "Read /tmp/docs-folder")
 chk("bare notice still falls back to itself",
-    "Time sampled" in loom_api.extract_user_text(
+    "Time sampled" in rebar_api.extract_user_text(
         [{"role": "user", "content": _wrapped}]))
 
 # the harness injects runtime context (working dir, checkout, GUI url) as
@@ -149,32 +149,32 @@ _runtime_ctx = (
     "retained in conversation summaries.\n\n"
     "Current working directory: \"/home/eclipse/Documents/GitHub\".\n"
     "Current DeepSeek Harness implementation checkout: "
-    "\"/home/eclipse/Documents/GitHub/dsh-loom/\".\n"
+    "\"/home/eclipse/Documents/GitHub/dsh-rebar/\".\n"
     "</system-reminder>")
 chk("wrapped runtime context never swallows the command",
-    loom_api.extract_user_text([
+    rebar_api.extract_user_text([
         {"role": "user",
          "content": "Read /home/eclipse/Documents/GitHub/trustsight/trustsight"},
         {"role": "user", "content": _runtime_ctx}])
     == "Read /home/eclipse/Documents/GitHub/trustsight/trustsight")
 chk("reminder-only turn falls back to the reminder (graceful decline)",
-    "describes your current session" in loom_api.extract_user_text(
+    "describes your current session" in rebar_api.extract_user_text(
         [{"role": "user", "content": _runtime_ctx}]))
 
 # the organ marks mermaid as a JSON diagram block the native harness renders
 chk("diagram envelope: mermaid fence re-emitted as json",
-    loom_api._diagram_envelope("x\n```mermaid\ngraph LR;\n  A-->B;\n```\ny")
+    rebar_api._diagram_envelope("x\n```mermaid\ngraph LR;\n  A-->B;\n```\ny")
     == 'x\n```diagram\n{"type": "diagram", "mermaid": "graph LR;\\n  A-->B;"}\n```\ny')
 chk("diagram envelope: idempotent",
-    "```mermaid" not in loom_api._diagram_envelope(
-        loom_api._diagram_envelope("```mermaid\ngraph LR;\n A-->B;\n```")))
+    "```mermaid" not in rebar_api._diagram_envelope(
+        rebar_api._diagram_envelope("```mermaid\ngraph LR;\n A-->B;\n```")))
 chk("diagram envelope: unterminated fence stays raw",
-    loom_api._diagram_envelope("```mermaid\ngraph LR;") == "```mermaid\ngraph LR;")
+    rebar_api._diagram_envelope("```mermaid\ngraph LR;") == "```mermaid\ngraph LR;")
 
 
-loom_api.LAST_TRACE["events"] = []
+rebar_api.LAST_TRACE["events"] = []
 chk("empty state: honest note",
-    "Nothing to explain" in loom_api.format_trace())
+    "Nothing to explain" in rebar_api.format_trace())
 ctl.handle("decline")
 
 print("TRACE-TEST %s" % ("PASS" if fail == 0 else "FAIL (fail=%d)" % fail))

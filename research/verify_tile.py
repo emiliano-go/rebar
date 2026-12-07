@@ -13,7 +13,7 @@ import time
 import numpy as np
 from tile_index import TileIndex, _hash_trigrams
 
-CORPUS = "/home/eclipse/Documents/GitHub/loom/_paper/kjv.txt"
+CORPUS = "/home/eclipse/Documents/GitHub/rebar/_paper/kjv.txt"
 fails = 0
 def check(name, ok, detail=""):
     global fails

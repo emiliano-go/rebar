@@ -1,4 +1,4 @@
-"""LOOM v2 — the consolidated nine-component assembly (report §13).
+"""REBAR v2 — the consolidated nine-component assembly (report §13).
 
 Built for the grid: every component behind a flag, tested individually and in
 full. Two hard lessons from v1 are baked in:
@@ -119,7 +119,7 @@ class SharedPool(nn.Module):
         return out
 
 
-class LoomBlock(nn.Module):
+class RebarBlock(nn.Module):
     """[1] window+sinks; [5] optionally attends all past tile summaries."""
 
     def __init__(self, d, heads, window, sinks=4, hidden=None, exact=False):
@@ -292,14 +292,14 @@ class SlowPath(nn.Module):
         return [round(float(t), 4) for t in self._norms]
 
 
-class Loom2(nn.Module):
+class Rebar2(nn.Module):
     def __init__(self, vocab=260, d=128, layers=8, heads=4, window=128, sinks=4,
                  levels=4, branch=4, gdn2=False, use_index=False,
                  exact_every=0, moe=False, zp=False, tile=64):
         super().__init__()
         self.emb = nn.Embedding(vocab, d)
         self.blocks = nn.ModuleList([
-            LoomBlock(d, heads, window, sinks,
+            RebarBlock(d, heads, window, sinks,
                       exact=(exact_every > 0 and (li % exact_every == exact_every - 1)))
             for li in range(layers)])
         self.pool = SharedPool(d, layers) if moe else None

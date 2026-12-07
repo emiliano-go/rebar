@@ -40,10 +40,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from textshards import PlainDataset      # noqa: E402
-from v6 import Loom6                      # noqa: E402
+from v6 import Rebar6                      # noqa: E402
 from runwide import ARM_OVERRIDES         # noqa: E402
 
 VAL = "/data/ornith-byte/targets/val-full"
@@ -58,7 +58,7 @@ def val_docs(seq_len: int):
 
 def score(ckpt: str, window: int, va, seq_len: int):
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
-    model = Loom6(d=256, layers=8, heads=8, tile=1024,
+    model = Rebar6(d=256, layers=8, heads=8, tile=1024,
                   **ARM_OVERRIDES["lean"]).eval()
     model.load_state_dict(ck["model"], strict=True)
     for block in model.modules():

@@ -1,4 +1,4 @@
-"""LongMemEval (oracle slice) on the LOOM facts organ - benchmark run lme-01.
+"""LongMemEval (oracle slice) on the REBAR facts organ - benchmark run lme-01.
 
 Per instance: a fresh isolated ToolCtl. Every USER turn is split into
 sentences and mined with high-precision deterministic patterns; each mined
@@ -24,13 +24,13 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_DECODER"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_DECODER"] = "0"
 
 from tool_ctl import ToolCtl  # noqa: E402
 
 DATA = "/data/longmemeval/data/longmemeval_oracle.json"
-WORK = "/tmp/lme_loom"
+WORK = "/tmp/lme_rebar"
 REG = json.load(open(os.path.join(HERE, "tools_registry.json")))
 
 # ---- deterministic fact teacher (user turns only) -----------------------

@@ -19,7 +19,7 @@ import subprocess
 import sys
 
 R = "/data/ornith-byte/runs"
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 fails = []
 
@@ -93,7 +93,7 @@ print("--- the layout, measured rather than quoted ---")
 sys.path.insert(0, HERE)
 import importlib
 import os
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 xc = importlib.import_module("xcarry")
 for width, want in ((4, 11), (16, 23), (32, 39)):
     txt, apos, _plen, meta = xc.render([1] * width, [2] * width, "given")
@@ -105,7 +105,7 @@ for width, want in ((4, 11), (16, 23), (32, 39)):
     check("width %d: it never decrements" % width,
           len(set(xc.carry_gaps(width))) == 1, str(xc.carry_gaps(width)[:3]))
 out = subprocess.run([sys.executable, f"{HERE}/xcarry.py", "--check", "--width", "32"],
-                     capture_output=True, text=True, env={**os.environ, "LOOM_DEV": "cpu"})
+                     capture_output=True, text=True, env={**os.environ, "REBAR_DEV": "cpu"})
 check("the layout checks still pass after the fix",
       "layout invariants ok" in out.stdout and "FAIL" not in out.stdout,
       out.stdout.strip().splitlines()[-1] if out.stdout.strip() else out.stderr[-200:])

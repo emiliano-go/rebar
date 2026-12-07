@@ -6,7 +6,7 @@ argument depends on, the two eval protocols on the saved checkpoint, and the
 run ledger's ability to see a log file that holds two runs.
 
 Run:
-  LOOM_DEV=cpu python verify_s68.py
+  REBAR_DEV=cpu python verify_s68.py
 """
 from __future__ import annotations
 

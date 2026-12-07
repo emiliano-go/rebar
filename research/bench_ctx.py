@@ -6,8 +6,8 @@ state breakdown (window / matrices / bank / index bytes per entry, dtype
 labelled). Runs the full assembly and the window-only baseline side by side,
 because the review's table demands both rows and forbids mixing them up.
 
-  python loom/bench_ctx.py --full /data/ornith-byte/loom2_full_e4.pt \
-                          --base /data/ornith-byte/loom2_base.pt \
+  python rebar/bench_ctx.py --full /data/ornith-byte/rebar2_full_e4.pt \
+                          --base /data/ornith-byte/rebar2_base.pt \
                           --contexts 1024 4096 8192 16384 65536 262144 1048576
 """
 import argparse
@@ -19,8 +19,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v2 import Loom2  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v2 import Rebar2  # noqa: E402
 from decode import DecState, prefill, decode_step, flush  # noqa: E402
 
 
@@ -49,7 +49,7 @@ def state_mib(model, tiles, d):
 def bench_model(name, ck_path, contexts, gen, dev="cuda"):
     ck = torch.load(ck_path, map_location=dev)
     kw = ck["kw"]
-    model = Loom2(d=128, layers=8, **kw).to(dev)
+    model = Rebar2(d=128, layers=8, **kw).to(dev)
     model.load_state_dict(ck["model"])
     model.eval()
     from byte_agent.shards import TargetDataset
@@ -101,8 +101,8 @@ def bench_model(name, ck_path, contexts, gen, dev="cuda"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--full", default="/data/ornith-byte/loom2_full_e4.pt")
-    ap.add_argument("--base", default="/data/ornith-byte/loom2_base.pt")
+    ap.add_argument("--full", default="/data/ornith-byte/rebar2_full_e4.pt")
+    ap.add_argument("--base", default="/data/ornith-byte/rebar2_base.pt")
     ap.add_argument("--contexts", nargs="+", type=int,
                     default=[1024, 4096, 8192, 16384, 65536, 262144, 1048576])
     ap.add_argument("--gen", type=int, default=256)

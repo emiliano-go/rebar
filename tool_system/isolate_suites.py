@@ -4,7 +4,7 @@ S suites were written against the shared production workspace
 (tool_data/users/default): tools10 even documents 'wipes tool_data'. Running
 them as regressions has been resetting the production user's archives. This
 script rewrites each suite so that:
-  - DATA points at /tmp/loom_suites/<name>/users/default (wiped at start)
+  - DATA points at /tmp/rebar_suites/<name>/users/default (wiped at start)
   - every ToolCtl() call becomes ToolCtl(data=ROOT)
 
 Every replacement is counted; a file with zero replacements fails the script.
@@ -32,10 +32,10 @@ fails = 0
 for name in SUITES:
     path = os.path.join(HERE, name)
     src = open(path).read()
-    if "loom_suites" in src:
+    if "rebar_suites" in src:
         print("%-26s already isolated, skipped" % name)
         continue
-    root = "/tmp/loom_suites/%s" % name.replace(".py", "")
+    root = "/tmp/rebar_suites/%s" % name.replace(".py", "")
     new_block = (
         'ROOT = "%s"  # isolated: suites never touch production workspaces\n'
         "import shutil\n"

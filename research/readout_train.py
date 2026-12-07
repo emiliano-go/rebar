@@ -30,7 +30,7 @@ import torch.nn.functional as F
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, ".")
 from byte_agent.shards import TargetDataset   # noqa: E402
-from loomloop_fast import load_model          # noqa: E402
+from rebarloop_fast import load_model          # noqa: E402
 from v6 import PersistentIndex                # noqa: E402
 
 DEV = "cuda"
@@ -112,7 +112,7 @@ def evaluate(model, pi, docs, rng, seq, batch, reps, n_batches=4):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--seq", type=int, default=4096)
     ap.add_argument("--batch", type=int, default=2)
@@ -183,7 +183,7 @@ def main():
     # reloaded at defaults and fails every organ tensor.
     orig = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     torch.save({"model": model.state_dict(), "index_val": "next",
-                "arm_kw": orig.get("arm_kw"), "arch": orig.get("arch", "Loom7"),
+                "arm_kw": orig.get("arm_kw"), "arch": orig.get("arch", "Rebar7"),
                 "gates": orig.get("gates"), "readout_only": True,
                 "steps": a.steps}, a.out)
     print("saved", a.out, flush=True)

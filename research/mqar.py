@@ -1,8 +1,8 @@
-"""Masked MQAR — the earn-or-leave battery for the LOOM delta-rule levels.
+"""Masked MQAR — the earn-or-leave battery for the REBAR delta-rule levels.
 
 WHAT THIS MEASURES
 ------------------
-Trained LOOM checkpoints are scored ONLY on the bytes of the value that a query
+Trained REBAR checkpoints are scored ONLY on the bytes of the value that a query
 asks for.  Everything else in the stream is masked out of the loss.  If the
 model can carry a key -> value binding (and re-bind it) across 64..1024 bytes,
 the CE at those masked positions drops below the unbound-query floor; if the
@@ -62,7 +62,7 @@ CONTROLS (never adjudicated)
 
 CAVEAT THAT THE OUTPUT REPEATS
 ------------------------------
-The shipped checkpoints (loom4_*.pt, loom2_*.pt) were trained on next-byte text
+The shipped checkpoints (rebar4_*.pt, rebar2_*.pt) were trained on next-byte text
 CE with planted verbatim repeats.  They were never trained on key -> value
 association, so a near-chance result on Arm A/B is the PREDICTED outcome for
 every arm and is not by itself evidence about delta-rule capacity.  The battery
@@ -72,17 +72,17 @@ the gate that says whether it is informative at all.
 
 ARMS
 ----
-Only five loom4 checkpoints exist (base/bank/idxr/bank_idxr/full); no loom4
+Only five rebar4 checkpoints exist (base/bank/idxr/bank_idxr/full); no rebar4
 levels-only or levels+index model was ever trained, so the two arms that carry
 the levels come from the v2 grid (tile-aligned dict index) and are loaded into
-`Loom2` rather than `Loom4`.  Loading a v2 checkpoint into Loom4 would silently
+`Rebar2` rather than `Rebar4`.  Loading a v2 checkpoint into Rebar4 would silently
 swap its index for the rolling one and evaluate a model that was never trained.
 Every arm records its `arch` and `note`; `full` is flagged `extra` because it
 confounds levels with bank + MoE + z_p.
 
-    python loom/mqar.py --self-test
-    python loom/mqar.py --quick
-    python loom/mqar.py --arms base,idxr,levels,levels_index,noforget --trials 8
+    python rebar/mqar.py --self-test
+    python rebar/mqar.py --quick
+    python rebar/mqar.py --arms base,idxr,levels,levels_index,noforget --trials 8
 
 Output: one JSON line per cell on stderr-free stdout, human tables, a verdict,
 and a machine-readable dump at --out (default /data/ornith-byte/mqar_results.json).
@@ -110,14 +110,14 @@ for _p in ("/home/eclipse/Documents/GitHub/eclipse/src", _HERE):
         sys.path.insert(0, _p)
 
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v2 import Loom2  # noqa: E402
-from v4 import Loom4  # noqa: E402
+from v2 import Rebar2  # noqa: E402
+from v4 import Rebar4  # noqa: E402
 
 VOCAB = 260
 SPACE_ID = 256          # the shards' space token (24% of all bytes)
 MARKER_ID = 257         # document boundary: in-vocabulary, seen ~once per shard
 PAYLOAD_LO, PAYLOAD_HI = 9, 250   # half-open range actually present in the data
-NGRAM = 8               # RollingIndex n-gram length (loom/index2.py)
+NGRAM = 8               # RollingIndex n-gram length (rebar/index2.py)
 KINDS = ("overwrite", "degraded", "nopair", "adjacent")
 DATA_KINDS = ("overwrite", "degraded")
 
@@ -125,9 +125,9 @@ CAVEATS = [
     "The shipped checkpoints were trained on next-byte text CE with planted verbatim repeats, "
     "not on key->value association. A near-chance Arm A/B result is the predicted outcome for "
     "every arm and is NOT evidence about delta-rule capacity; it measures re-purposability only.",
-    "The 'levels' and 'levels_index' arms come from the v2 grid: no loom4 levels-only checkpoint "
-    "exists. They are loaded into Loom2 because a v2 model's index is the tile-aligned dict, not "
-    "the rolling index; loading it into Loom4 would evaluate a different model than was trained.",
+    "The 'levels' and 'levels_index' arms come from the v2 grid: no rebar4 levels-only checkpoint "
+    "exists. They are loaded into Rebar2 because a v2 model's index is the tile-aligned dict, not "
+    "the rolling index; loading it into Rebar4 would evaluate a different model than was trained.",
     "The 'full' arm confounds the levels with the summary bank, MoE and z_p; it is reported as "
     "extra, never as the preregistered 'window+levels+index' arm.",
     "Both shipped indexes return the NEWEST snapshot for a repeated key (dict overwrite in v2, "
@@ -188,30 +188,30 @@ class ArmSpec:
 
     name: str
     file: str
-    arch: str          # "v2" -> Loom2, "v4" -> Loom4
+    arch: str          # "v2" -> Rebar2, "v4" -> Rebar4
     role: str          # "prereg" | "baseline" | "extra"
     note: str
 
 
 ARM_TABLE: Dict[str, ArmSpec] = {
-    "base": ArmSpec("base", "loom4_base.pt", "v4", "prereg",
+    "base": ArmSpec("base", "rebar4_base.pt", "v4", "prereg",
                     "window only: 128-byte window + 4 sink slots"),
-    "bank": ArmSpec("bank", "loom4_bank.pt", "v4", "prereg",
+    "bank": ArmSpec("bank", "rebar4_bank.pt", "v4", "prereg",
                     "window + summary bank (exact layers every 4th block)"),
-    "idxr": ArmSpec("idxr", "loom4_idxr.pt", "v4", "prereg",
+    "idxr": ArmSpec("idxr", "rebar4_idxr.pt", "v4", "prereg",
                     "window + shift-invariant rolling 8-gram index"),
-    "levels": ArmSpec("levels", "loom2_mem4g.pt", "v2", "prereg",
-                      "window + 4 delta-rule levels with GDN-2 gates; v2 checkpoint, no loom4 "
+    "levels": ArmSpec("levels", "rebar2_mem4g.pt", "v2", "prereg",
+                      "window + 4 delta-rule levels with GDN-2 gates; v2 checkpoint, no rebar4 "
                       "levels-only model was trained"),
-    "levels_index": ArmSpec("levels_index", "loom2_m4gi.pt", "v2", "prereg",
+    "levels_index": ArmSpec("levels_index", "rebar2_m4gi.pt", "v2", "prereg",
                             "window + 4 levels + tile-aligned dict index; v2 checkpoint, so its "
                             "index is NOT the rolling index"),
-    "noforget": ArmSpec("noforget", "loom2_mem4.pt", "v2", "baseline",
+    "noforget": ArmSpec("noforget", "rebar2_mem4.pt", "v2", "baseline",
                         "window + 4 levels with gdn2=False: the additive no-forget linear state "
                         "that the Arm A falsifier is written against"),
-    "full": ArmSpec("full", "loom4_full.pt", "v4", "extra",
+    "full": ArmSpec("full", "rebar4_full.pt", "v4", "extra",
                     "levels + rolling index + summary bank + MoE + z_p; confounded, reported as extra"),
-    "bank_idxr": ArmSpec("bank_idxr", "loom4_bank_idxr.pt", "v4", "extra",
+    "bank_idxr": ArmSpec("bank_idxr", "rebar4_bank_idxr.pt", "v4", "extra",
                          "window + summary bank + rolling index (both retrieval organs, no levels)"),
 }
 
@@ -627,7 +627,7 @@ def load_checkpoint(path: str) -> dict:
     except Exception:
         blob = torch.load(path, map_location="cpu", weights_only=False)
     if not isinstance(blob, dict) or "model" not in blob:
-        raise RuntimeError(f"{path} is not a LOOM checkpoint (no 'model' key)")
+        raise RuntimeError(f"{path} is not a REBAR checkpoint (no 'model' key)")
     return blob
 
 
@@ -641,7 +641,7 @@ def build_model(blob: dict, arch: str) -> torch.nn.Module:
     kw = dict(blob.get("kw") or {})
     kw.pop("d", None)
     kw.pop("layers", None)
-    cls = Loom2 if arch == "v2" else Loom4
+    cls = Rebar2 if arch == "v2" else Rebar4
     model = cls(d=d, layers=layers, **kw)
     model.load_state_dict(sd, strict=True)
     model.eval()
@@ -1229,7 +1229,7 @@ def _strs(text: str) -> List[str]:
 
 def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     ap = argparse.ArgumentParser(
-        description="Masked-MQAR earn-or-leave battery for the LOOM delta-rule levels")
+        description="Masked-MQAR earn-or-leave battery for the REBAR delta-rule levels")
     ap.add_argument("--self-test", action="store_true", help="verify data generation, then exit")
     ap.add_argument("--self-test-skip-model", action="store_true",
                     help="self-test without touching a checkpoint")
@@ -1336,7 +1336,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     n_forwards = sum(len(v) for v in streams.values()) * len(arms)
 
     header = {
-        "tool": "loom/mqar.py",
+        "tool": "rebar/mqar.py",
         "stage": "config",
         "device": device,
         "seed": args.seed,

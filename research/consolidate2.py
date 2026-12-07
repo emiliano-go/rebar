@@ -34,16 +34,16 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 dev = "cuda"
 
 
 def load(path):
     ck = torch.load(path, map_location=dev, weights_only=False)
-    m = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev)
+    m = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev)
     m.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in m.gates.names:
@@ -168,7 +168,7 @@ def consolidate(model, tiles, steps, lr, temp, objective="ce"):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--seq_len", type=int, default=512)
     ap.add_argument("--pool", type=int, default=12)
     ap.add_argument("--keep", type=int, default=6)

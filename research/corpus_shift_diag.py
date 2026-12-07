@@ -1,11 +1,11 @@
 """Was the corpus-shift test actually hard? Break the 129 down by what the guards had to do."""
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem, parse_question, ROLE_STOP
+from rebar_system import RebarSystem, parse_question, ROLE_STOP
 
 book = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_paper/bom.txt")
 doc = open(book, "rb").read()
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 qs = json.load(open("corpus_shift_questions.json"))
 print("questions: %d" % len(qs), flush=True)
 

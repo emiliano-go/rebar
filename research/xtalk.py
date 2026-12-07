@@ -61,12 +61,12 @@ import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 import mbhead  # noqa: E402
 
-DEV = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEV = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
 VOCAB = 260
 PAD = 257
 MARK_Q, MARK_A, MARK_E = 1, 2, 3
@@ -238,7 +238,7 @@ def build_rows(specs, seq):
 def build(window, d=256, layers=8, emb_std=0.02):
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES["lean"])
-    model = Loom6(d=d, layers=layers, heads=d // 32, window=window, tile=1024, **kw).to(DEV)
+    model = Rebar6(d=d, layers=layers, heads=d // 32, window=window, tile=1024, **kw).to(DEV)
     if emb_std > 0:
         torch.nn.init.normal_(model.emb.weight, std=emb_std)
     return model
@@ -471,7 +471,7 @@ def main():
              "params": nparam, "elapsed_s": round(time.time() - t0, 1)}
     log(final)
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "window": a.window, "win_kv": 128, "tile": 1024,
                     "steps": a.steps, "acc": final["acc"],
                     "phrasing_mix": list(train_phr),

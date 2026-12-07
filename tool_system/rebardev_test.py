@@ -1,4 +1,4 @@
-"""loom_dev round-3 suite: the measured-usage organs (tests, debug,
+"""rebar_dev round-3 suite: the measured-usage organs (tests, debug,
 docstrings) + the security review mode. Fixture git repo, real pytest
 gates, attribution gates, scope-discipline gates, e2e, renderers."""
 import ast
@@ -7,12 +7,12 @@ import subprocess
 import sys
 import tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import loom_api
-import loom_code
-import loom_dev
+import rebar_api
+import rebar_code
+import rebar_dev
 import tool_ctl
 
 PASS = FAIL = 0
@@ -37,7 +37,7 @@ def git(repo, *args):
 
 
 # ---------- fixture ----------
-repo = tempfile.mkdtemp(prefix="loomdev_repo_")
+repo = tempfile.mkdtemp(prefix="rebardev_repo_")
 git(repo, "init", "-q")
 git(repo, "config", "user.email", "t@example.com")
 git(repo, "config", "user.name", "T")
@@ -78,7 +78,7 @@ files = [os.path.join(repo, f) for f in os.listdir(repo)
          if f.endswith(".py")]
 
 # ---------- T: test organ ----------
-r = loom_dev.test_organ(files, "write tests for ops.py")
+r = rebar_dev.test_organ(files, "write tests for ops.py")
 gate("T1 done", r.get("status") == "done", str(r)[:250])
 gate("T1 template+map",
      (r.get("template") or "").endswith("test_calc.py")
@@ -90,7 +90,7 @@ gate("T1 gate runs+passes",
      and g.get("failed", 0) == 0 and (g.get("errors") or 0) == 0,
      str(g)[:250])
 
-r2 = loom_dev.test_organ(files, "write tests for auth.py")
+r2 = rebar_dev.test_organ(files, "write tests for auth.py")
 g2 = r2.get("gate") or {}
 gate("T2 smoke-only (no shape-similar template)",
      r2.get("status") == "done" and r2.get("smoke_only") is True
@@ -99,16 +99,16 @@ gate("T2 smoke-only (no shape-similar template)",
      and (g2.get("errors") or 0) == 0,
      str(r2)[:300])
 
-r3 = loom_dev.test_organ(files, "write tests for test_calc.py")
+r3 = rebar_dev.test_organ(files, "write tests for test_calc.py")
 gate("T3a target-is-test abstain", r3.get("status") == "abstain",
      str(r3)[:200])
-r4 = loom_dev.test_organ([], "write tests for ops.py")
+r4 = rebar_dev.test_organ([], "write tests for ops.py")
 gate("T3b no archive abstain", r4.get("status") == "abstain",
      str(r4)[:200])
-norepo = tempfile.mkdtemp(prefix="loomdev_norepo_")
+norepo = tempfile.mkdtemp(prefix="rebardev_norepo_")
 with open(os.path.join(norepo, "plain.py"), "w") as fh:
     fh.write("def ping(x: int) -> int:\n    return x\n")
-r5 = loom_dev.test_organ([os.path.join(norepo, "plain.py")],
+r5 = rebar_dev.test_organ([os.path.join(norepo, "plain.py")],
                          "write tests for plain.py")
 g5 = r5.get("gate") or {}
 gate("T3c no-templates smoke-only",
@@ -117,7 +117,7 @@ gate("T3c no-templates smoke-only",
      str(r5)[:250])
 
 # v2: uncovered detection + smoke synthesis on a partially-tested module
-r5b = loom_dev.test_organ(files, "write tests for shapes.py")
+r5b = rebar_dev.test_organ(files, "write tests for shapes.py")
 g5b = r5b.get("gate") or {}
 gate("T4a template copy + smoke append",
      r5b.get("status") == "done"
@@ -135,10 +135,10 @@ gate("T4c honest gate (head('') fails, area passes)",
      str(g5b)[:250])
 
 # v2: nothing derivable -> honest abstain with the reason
-drepo = tempfile.mkdtemp(prefix="loomdev_dark_")
+drepo = tempfile.mkdtemp(prefix="rebardev_dark_")
 with open(os.path.join(drepo, "dark.py"), "w") as fh:
     fh.write("def raw(x):\n    return x\n")
-r5c = loom_dev.test_organ([os.path.join(drepo, "dark.py")],
+r5c = rebar_dev.test_organ([os.path.join(drepo, "dark.py")],
                           "write tests for dark.py")
 gate("T5 nothing-derivable abstain",
      r5c.get("status") == "abstain"
@@ -146,7 +146,7 @@ gate("T5 nothing-derivable abstain",
      str(r5c)[:200])
 
 # v2: fully covered module -> identity copy of its own suite, no smoke
-r5d = loom_dev.test_organ(files, "write tests for calc.py")
+r5d = rebar_dev.test_organ(files, "write tests for calc.py")
 gate("T6 fully-covered identity copy",
      r5d.get("status") == "done"
      and (r5d.get("template") or "").endswith("test_calc.py")
@@ -165,7 +165,7 @@ gate("W2 variants untouched (exact-token semantics)",
      and "users" in _wnew, _wnew)
 
 # ---------- M: assemble organ ----------
-r8 = loom_dev.merge_organ(files,
+r8 = rebar_dev.merge_organ(files,
                           "assemble mixed.py from ops.py and auth.py")
 g8 = r8.get("gate") or {}
 gate("M1 assembled", r8.get("status") == "done" and g8.get("parses")
@@ -175,7 +175,7 @@ _c = r8.get("code") or ""
 gate("M2 all four functions present",
      all("def %s(" % fn in _c for fn in
          ("add", "mul", "div", "verify")), _c[:200])
-r8b = loom_dev.merge_organ(
+r8b = rebar_dev.merge_organ(
     files, "assemble clash.py from calc.py and ops.py")
 gate("M3 collision refused",
      r8b.get("status") == "abstain"
@@ -183,7 +183,7 @@ gate("M3 collision refused",
      str(r8b)[:200])
 
 # ---------- D: debug organ ----------
-r6 = loom_dev.debug_organ("run the tests", repo)
+r6 = rebar_dev.debug_organ("run the tests", repo)
 gate("D4 green", r6.get("ok") is True and r6.get("passed") == 4,
      str(r6)[:250])
 
@@ -193,7 +193,7 @@ with open(os.path.join(repo, "calc.py"), "w") as fh:
     fh.write("def add(a, b):\n    return a + b\n\n\n"
              "def mul(a, b):\n    return a * b\n\n\n"
              "def div(a, b):\n    return a // (b - 3)\n")
-r7 = loom_dev.debug_organ("what broke", repo)
+r7 = rebar_dev.debug_organ("what broke", repo)
 gate("D5 not ok", r7.get("ok") is False and r7.get("failed") == 1,
      str(r7)[:200])
 fl = (r7.get("failures") or [{}])[0]
@@ -214,7 +214,7 @@ with open(os.path.join(repo, "calc.py"), "w") as fh:
              "def div(a, b):\n    return a // b\n")
 
 # ---------- S: security review mode ----------
-r8 = loom_code.review(files, "review insecure.py for security")
+r8 = rebar_code.review(files, "review insecure.py for security")
 gate("S1 mode security", r8.get("mode") == "security",
      str(r8.get("mode")))
 codes = {f["code"] for f in (r8.get("findings") or [])}
@@ -226,14 +226,14 @@ gate("S3b security mode is pure bandit",
      and all(f["code"].startswith("S")
              for f in (r8.get("findings") or [])),
      str({f["engine"] for f in (r8.get("findings") or [])}))
-r9 = loom_code.review(files, "review insecure.py")
+r9 = rebar_code.review(files, "review insecure.py")
 codes2 = {f["code"] for f in (r9.get("findings") or [])}
 gate("S4 lint mode has F401", "F401" in codes2, str(codes2))
 gate("S5 lint mode has no S-codes",
      not ({"S324", "S101"} & codes2), str(codes2))
 
 # ---------- DOC: docstring inventory ----------
-r10 = loom_dev.doc_inventory(files, "docstring coverage")
+r10 = rebar_dev.doc_inventory(files, "docstring coverage")
 expected_missing, total_pub = 0, 0
 for f in files:
     if os.path.basename(f).startswith("test_"):
@@ -265,7 +265,7 @@ gate("DOC2 ranked first",
      and "area" in (top.get("items") or []), str(top)[:200])
 
 # ---------- E: end to end through ToolCtl ----------
-data = tempfile.mkdtemp(prefix="loomdev_data_")
+data = tempfile.mkdtemp(prefix="rebardev_data_")
 ctl = tool_ctl.ToolCtl(user="alice", data=data)
 rr = ctl.handle("read the documents in %s" % repo)
 gate("E1 archive loaded", rr.get("status") == "done", str(rr)[:200])
@@ -293,36 +293,36 @@ gate("E7 smoke-only e2e",
 
 # ---------- V: renderers ----------
 e2 = ctl.handle("what broke")
-gate("V1 renderer green", "all green" in loom_api.render(e2),
-     loom_api.render(e2)[:150])
+gate("V1 renderer green", "all green" in rebar_api.render(e2),
+     rebar_api.render(e2)[:150])
 e3 = ctl.handle("write tests for ops.py")
-t3 = loom_api.render(e3)
+t3 = rebar_api.render(e3)
 gate("V2 renderer tests",
      "test style" in t3 and "test_calc.py" in t3, t3[:200])
 e4 = ctl.handle("docstring coverage")
 gate("V3 renderer docs",
-     "Docstring coverage" in loom_api.render(e4),
-     loom_api.render(e4)[:150])
+     "Docstring coverage" in rebar_api.render(e4),
+     rebar_api.render(e4)[:150])
 e5 = ctl.handle("review insecure.py for security")
 gate("V4 renderer security",
-     "Security review" in loom_api.render(e5),
-     loom_api.render(e5)[:150])
+     "Security review" in rebar_api.render(e5),
+     rebar_api.render(e5)[:150])
 e6 = ctl.handle("assemble mixed.py from ops.py and auth.py")
 gate("V5 renderer assemble",
-     "Assembled" in loom_api.render(e6) and "mixed.py" in
-     loom_api.render(e6), loom_api.render(e6)[:200])
+     "Assembled" in rebar_api.render(e6) and "mixed.py" in
+     rebar_api.render(e6), rebar_api.render(e6)[:200])
 e7 = ctl.handle("write tests for auth.py")
 gate("V6 renderer smoke-only",
-     "SIGNATURES" in loom_api.render(e7), loom_api.render(e7)[:200])
+     "SIGNATURES" in rebar_api.render(e7), rebar_api.render(e7)[:200])
 
 # ---------- NH: no hijacks ----------
 gate("NH1 shopping-list test phrase",
-     loom_dev.handle("add a test to my shopping list", files, repo) is None,
+     rebar_dev.handle("add a test to my shopping list", files, repo) is None,
      "")
 gate("NH2 what broke no repo",
-     loom_dev.handle("what broke at work", None, None) is None, "")
+     rebar_dev.handle("what broke at work", None, None) is None, "")
 gate("NH3 why no repo",
-     loom_dev.handle("why does my code fail", None, None) is None, "")
+     rebar_dev.handle("why does my code fail", None, None) is None, "")
 gate("NH4 shopping tool intact",
      ctl.handle("add milk to my shopping list").get("tool") != "tests",
      "")
@@ -330,8 +330,8 @@ gate("NH5 reminders intact",
      ctl.handle("remind me to call the dentist").get("tool") != "debug",
      "")
 gate("NH6 merge without from-clause",
-     loom_dev.handle("merge the duplicate contacts", files, repo) is None,
+     rebar_dev.handle("merge the duplicate contacts", files, repo) is None,
      "")
 
-print("loomdev: %d pass, %d fail" % (PASS, FAIL))
-print("LOOMDEV-DONE")
+print("rebardev: %d pass, %d fail" % (PASS, FAIL))
+print("REBARDEV-DONE")

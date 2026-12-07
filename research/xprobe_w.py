@@ -74,7 +74,7 @@ def main():
     ap.add_argument("--keep", type=int, default=256)
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     m = load(a.ckpt, dev)
     g = torch.Generator().manual_seed(3)
     head = torch.randint(0, 256, (1, a.ctx), generator=g).to(dev)

@@ -19,7 +19,7 @@ Per column it reports P(answer == res), P(answer == implied by the row) and
 P(neither). The gap of column i is width + 7 - i bytes, so a read probability
 that tracks the gap is reach; one that does not is a layout artifact.
 
-    LOOM_DEV=cpu python chk_carry32.py --ckpt /data/ornith-byte/runs/car32_given.pt --width 32 --n 128
+    REBAR_DEV=cpu python chk_carry32.py --ckpt /data/ornith-byte/runs/car32_given.pt --width 32 --n 128
 """
 
 import argparse

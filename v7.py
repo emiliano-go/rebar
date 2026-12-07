@@ -1,22 +1,22 @@
-"""LOOM v7 — the copy organs integrated into the model.
+"""REBAR v7 — the copy organs integrated into the model.
 
-v6 (Loom6) carries the gist index (PersistentIndex + summary snapshots) as a
+v6 (Rebar6) carries the gist index (PersistentIndex + summary snapshots) as a
 serving-state object. The copy pathway built today (copyfix2.py: streaming
 ByteIndex + CopyGate, measured far 2.79 / adjacent ~11 / val CE 0.4692)
 lives OUTSIDE the model as a wrapper with a separately-saved gate. v7 folds
 it in:
 
   * CopyGate becomes an nn.Module of the model — its params are in the
-    state dict, so ONE checkpoint carries base + gate (loom8_v7.pt).
+    state dict, so ONE checkpoint carries base + gate (rebar8_v7.pt).
   * The streaming ByteIndex stays an external serving-state object (same
     pattern as PersistentIndex): it is built from the stream history at
     serve time; nothing about it is needed to reconstruct the weights.
   * forward_mixed() returns full mixed log-probs; forward() keeps the
-    Loom6 contract (plain logits) so all existing evals still work.
+    Rebar6 contract (plain logits) so all existing evals still work.
 
 Identity at graft: CopyGate's final layer is zero-init with a -6 bias, so
 an untrained v7 IS the clean v6 (the v5 graft lesson), and the gate
-weights from loom8_copygate2.pt load directly (it trained against exactly
+weights from rebar8_copygate2.pt load directly (it trained against exactly
 this frozen base).
 """
 import sys
@@ -25,12 +25,12 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 from copyfix2 import CopyGate, stream_hits, mixed_lp_full  # noqa: E402
 
 
-class Loom7(Loom6):
+class Rebar7(Rebar6):
     """v6 + in-model streaming copy gate."""
 
     def __init__(self, *args, **kw):
@@ -45,7 +45,7 @@ class Loom7(Loom6):
 
     def forward(self, ids, ids_cpu=None, ent=None, persistent_index=None,
                 sink=None, state=None, state_out=None, keys=None, force_byte=None):
-        """Loom6 contract unchanged: plain base logits (no copy mixing)."""
+        """Rebar6 contract unchanged: plain base logits (no copy mixing)."""
         return super().forward(ids, ids_cpu=ids_cpu, ent=ent,
                                 persistent_index=persistent_index, sink=sink,
                                 state=state, state_out=state_out, keys=keys,

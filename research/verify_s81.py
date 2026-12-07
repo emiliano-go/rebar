@@ -6,7 +6,7 @@ is present and is clean only on `given`, and no training path changed. The
 checks re-run the scorer on tiny CPU arms rather than grepping the source, so
 a field that is declared but never populated fails here.
 
-    LOOM_DEV=cpu python verify_s81.py
+    REBAR_DEV=cpu python verify_s81.py
 """
 from __future__ import annotations
 
@@ -16,10 +16,10 @@ import subprocess
 import sys
 import tempfile
 
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 SRC = f"{HERE}/xcarry.py"
-env = dict(os.environ, LOOM_DEV="cpu")
+env = dict(os.environ, REBAR_DEV="cpu")
 fails = []
 
 

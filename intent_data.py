@@ -301,7 +301,7 @@ def verify_combo(canon, kw):
     """Run the canonical through a fresh seeded doorman; True when the
     response carries exactly the fields the canonical promises (creates,
     novel-confirm proposals, edit/delete resolutions or plain queries)."""
-    ctl = _fresh_ctl("/tmp/loom_intent_verify")
+    ctl = _fresh_ctl("/tmp/rebar_intent_verify")
     text = canon.format(**kw)
     r = ctl.handle(text)
     tool, action, st = r.get("tool"), r.get("action"), r.get("status")
@@ -500,7 +500,7 @@ def trace_prefix(canon, kw):
 def check_canonicals():
     """Every canonical target must EXECUTE with its exact stored fields
     through the doorman (A3: args, not just routing)."""
-    os.environ["LOOM_TOTEM"] = "0"
+    os.environ["REBAR_TOTEM"] = "0"
     bad = []
     for canon, _bases in CANONICALS:
         kw = {"a": "milk", "n": 25, "b": "lunch", "p": "Nina", "d": "monday",
@@ -578,12 +578,12 @@ def main():
             add(text, trace_prefix(canon, kw) + " >> " + target)
 
     # negatives: doorman-filtered "none"
-    root = "/tmp/loom_intent_neg"
+    root = "/tmp/rebar_intent_neg"
     os.system("rm -rf %s" % root)
     os.makedirs(os.path.join(root, "users", "default"), exist_ok=True)
     for fn, recs in SEED.items():
         json.dump(recs, open(os.path.join(root, "users", "default", fn), "w"))
-    os.environ["LOOM_TOTEM"] = "0"
+    os.environ["REBAR_TOTEM"] = "0"
     ctl = tool_ctl.ToolCtl(user="default", data=root)
     kept = dropped = 0
     for _ in range(14000):

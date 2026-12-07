@@ -33,9 +33,9 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 RING = 192                      # the model's own reach; closer than this is not retrieval
 MIN_BACK = 4                    # the precision floor
@@ -234,7 +234,7 @@ def main():
         rows = np.load(a.rows)
         wall = 0.0
     else:
-        model = load_model("/data/ornith-byte/loom8_v7.pt")
+        model = load_model("/data/ornith-byte/rebar8_v7.pt")
         rows, wall = base_rows(stream, model)
         if a.out:
             np.save(a.out.replace(".json", "_rows.npy"), rows)

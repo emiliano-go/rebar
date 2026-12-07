@@ -1,7 +1,7 @@
 """Can the model learn to use a distant byte when the mask allows it?
 
 The mask is a per-64-row staircase, not a plain causal band: ``v2.TILE`` is 64, so
-every block call takes ``LoomBlock._attn_mask``'s anchored branch with ``anchor =
+every block call takes ``RebarBlock._attn_mask``'s anchored branch with ``anchor =
 64*(i//64)`` and a row only sees back to its own block anchor (report §75). Reach
 therefore sawtooths between ``window`` and ``window+64`` by row and grows with
 depth by multi-hop: one layer reaches 190 bytes, eight reach 1,023. A failure to
@@ -42,11 +42,11 @@ import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from v6 import Loom6  # noqa: E402
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
-DEV = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEV = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
 VOCAB = 260
 PAD = 257
 KEYLEN = 8
@@ -88,7 +88,7 @@ def build(window, d=256, layers=8, emb_std=0.02, win_kv=128, anchor="block64",
     # distance: four delta-rule memories updated every 64/256/1024/4096 bytes,
     # read as a gated sum broadcast to every token of a tile (report §85)
     kw["levels"], kw["gdn2"] = levels, gdn2
-    model = Loom6(d=d, layers=layers, heads=d // 32, window=window, tile=1024, **kw).to(DEV)
+    model = Rebar6(d=d, layers=layers, heads=d // 32, window=window, tile=1024, **kw).to(DEV)
     # how many keys the previous tile carries forward; see v6.forward
     model.win_kv = win_kv
     # leave the attribute unset for the default so the mask cache key and the
@@ -220,7 +220,7 @@ def main():
              "elapsed_s": round(time.time() - t0, 1)}
     log(final)
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "window": a.window, "win_kv": a.win_kv, "tile": 1024,
                     "levels": a.levels, "gdn2": a.gdn2,
                     "steps": a.steps, "acc": final["acc"]}, a.out)

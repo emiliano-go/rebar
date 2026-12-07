@@ -16,13 +16,13 @@ import shutil
 import subprocess
 import sys
 
-ROOT = "/tmp/loom_suites/bash"
+ROOT = "/tmp/rebar_suites/bash"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(ROOT, exist_ok=True)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_LEARN"] = "0"
-os.environ["LOOM_SCHEDULE"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_LEARN"] = "0"
+os.environ["REBAR_SCHEDULE"] = "0"
 from tool_ctl import ToolCtl  # noqa: E402
 
 BASH = "/tmp/bash"

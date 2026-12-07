@@ -10,14 +10,14 @@ import shutil
 import tempfile
 
 ROOT = tempfile.mkdtemp(prefix="probe_learned_")
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_DATA_ROOT"] = ROOT
-REG_SRC = "/home/eclipse/Documents/GitHub/loom/tool_system/tools_registry.json"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_DATA_ROOT"] = ROOT
+REG_SRC = "/home/eclipse/Documents/GitHub/rebar/tool_system/tools_registry.json"
 REG_TMP = os.path.join(ROOT, "registry.json")
 shutil.copy(REG_SRC, REG_TMP)
-os.environ["LOOM_REGISTRY_FILE"] = REG_TMP
+os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 import sys
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom/tool_system")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar/tool_system")
 from tool_ctl import ToolCtl
 
 fails = []

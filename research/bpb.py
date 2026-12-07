@@ -4,7 +4,7 @@ This is the objective external signal for the self-improvement loop:
 it computes bits-per-byte (BPB) over the 8 fixed val docs, prints one
 number, and exits. Guards A, B, and C all compare against this number.
 
-Run: python loom/bpb.py [--ckpt PATH] [--verbose]
+Run: python rebar/bpb.py [--ckpt PATH] [--verbose]
 Prints: {"stage": "bpb", "bpb": X.XXXX, "ce": X.XXXX, "docs": 8, "bytes": N}
 """
 import argparse
@@ -15,7 +15,7 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 
 dev = "cuda"
@@ -50,7 +50,7 @@ def compute_bpb(model, va, n_docs=8, tail=1024, persistent_index=None):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v6.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6.pt")
     ap.add_argument("--model_type", default="v6", choices=["v6", "v5", "v4"])
     ap.add_argument("--n_docs", type=int, default=8)
     ap.add_argument("--tail", type=int, default=1024)
@@ -62,16 +62,16 @@ def main():
     # Load the model
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
     if a.model_type == "v6":
-        from v6 import Loom6
-        model = Loom6(d=128, layers=8, **ck.get("arm_kw", dict(
+        from v6 import Rebar6
+        model = Rebar6(d=128, layers=8, **ck.get("arm_kw", dict(
             levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True))).to(dev)
     elif a.model_type == "v5":
-        from v5 import Loom5
-        model = Loom5(d=128, layers=8, **ck.get("arm_kw", dict(
+        from v5 import Rebar5
+        model = Rebar5(d=128, layers=8, **ck.get("arm_kw", dict(
             levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True))).to(dev)
     else:
-        from v4 import Loom4
-        model = Loom4(d=128, layers=8, **ck.get("kw", dict(
+        from v4 import Rebar4
+        model = Rebar4(d=128, layers=8, **ck.get("kw", dict(
             levels=0, gdn2=False, use_index=False, exact_every=0, moe=False, zp=False))).to(dev)
 
     sd = ck["model"] if "model" in ck else ck

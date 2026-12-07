@@ -28,7 +28,7 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, ".")
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 from v6 import PersistentIndex        # noqa: E402
 
 DEV = "cuda"
@@ -58,7 +58,7 @@ def readout(model, stream, make_pi=None):
 def arms():
     """Same weights under each organ configuration, built fresh each time."""
     for name in ("full", "slow", "neither"):
-        m = load_model("/data/ornith-byte/loom8_v7.pt")
+        m = load_model("/data/ornith-byte/rebar8_v7.pt")
         if name == "slow":
             m.use_index = False
         elif name == "neither":

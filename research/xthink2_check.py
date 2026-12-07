@@ -16,7 +16,7 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xthink2 import (FILL, SYM, build, logits_of, hops_one, example_fixed,
                      hidden_tap, run_latent, recur_pass_logits, NSYM)  # noqa: E402
 

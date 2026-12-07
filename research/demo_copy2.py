@@ -12,10 +12,10 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
-from loomloop import LoomLoop  # noqa: E402
+from v7 import Rebar7  # noqa: E402
+from rebarloop import RebarLoop  # noqa: E402
 from writegood import render  # noqa: E402
 
 dev = "cuda"
@@ -52,7 +52,7 @@ def build(va):
 
 
 def run(model, stream, n, copy_on):
-    loop = LoomLoop(model)
+    loop = RebarLoop(model)
     lp = None
     for _b in stream:
         lp = loop.step(_b, copy_on=copy_on)
@@ -75,9 +75,9 @@ def match(a, b):
 
 def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev,
+    ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev,
                     weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:

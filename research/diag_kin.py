@@ -5,12 +5,12 @@ would extract the GOLD (and only then count as recoverable).
 """
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem, parse_question
+from rebar_system import RebarSystem, parse_question
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 book = open(os.path.join(DIR, "_paper/bom.txt"), encoding="utf-8", errors="ignore").read()
 doc = book.encode("utf-8", errors="ignore")
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 rows = json.load(open(os.path.join(DIR, "corpus_shift_questions.json")))
 
 print("=== kin no-span cases ===", flush=True)

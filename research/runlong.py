@@ -9,17 +9,17 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
-from loomloop import LoomLoop  # noqa: E402
+from v7 import Rebar7  # noqa: E402
+from rebarloop import RebarLoop  # noqa: E402
 from writegood import render  # noqa: E402
 
 dev = "cuda"
 
 
 def sample(model, prompt, n, k=16, temp=1.0):
-    loop = LoomLoop(model)
+    loop = RebarLoop(model)
     lp = None
     for b in prompt:
         lp = loop.step(b)
@@ -35,13 +35,13 @@ def sample(model, prompt, n, k=16, temp=1.0):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom5_graft.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar5_graft.pt")
     ap.add_argument("--steps", type=int, default=10000)
     ap.add_argument("--batch", type=int, default=8)
     ap.add_argument("--lr", type=float, default=6e-5)
     ap.add_argument("--eval_every", type=int, default=2000)
     ap.add_argument("--val_docs", type=int, default=32)
-    ap.add_argument("--out", default="/data/ornith-byte/loom8_long.pt")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar8_long.pt")
     a = ap.parse_args()
 
     tr = TargetDataset("/data/ornith-byte/targets/train-full", seq_len=1024)
@@ -49,7 +49,7 @@ def main():
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
     kw = ck.get("arm_kw", dict(levels=4, gdn2=True, use_index=True,
                               exact_every=4, moe=True, zp=True))
-    model = Loom7(d=128, layers=8, **kw).to(dev)
+    model = Rebar7(d=128, layers=8, **kw).to(dev)
     model.load_state_dict({k: v for k, v in ck["model"].items()
                            if k in model.state_dict()}, strict=False)
     for n, v in ck.get("gates", {}).items():

@@ -1,12 +1,12 @@
-"""LOOM slot extractor - inference side (args wall build).
+"""REBAR slot extractor - inference side (args wall build).
 
 Loads the byte-level BIO tagger (train_slot.py output) on CPU and maps
 text -> copy-only value spans [(start, end, kind, value), ...] with kind
 "num" or "str". The tagger only SELECTS bytes, never generates them, so
 a span is by construction an exact substring of the request - it can
 never inject a value the user did not type. tool_ctl._slot_fill uses it
-for call-style specs only (LOOM_SLOT=1, checkpoint LOOM_SLOT_CKPT,
-default /data/ornith-byte/loom8_slot_v1.pt); a load failure degrades to
+for call-style specs only (REBAR_SLOT=1, checkpoint REBAR_SLOT_CKPT,
+default /data/ornith-byte/rebar8_slot_v1.pt); a load failure degrades to
 the deterministic parser's fields untouched.
 """
 import os
@@ -46,12 +46,12 @@ def _trim(val):
 
 
 def ckpt():
-    return os.environ.get("LOOM_SLOT_CKPT",
-                          "/data/ornith-byte/loom8_slot_v1.pt")
+    return os.environ.get("REBAR_SLOT_CKPT",
+                          "/data/ornith-byte/rebar8_slot_v1.pt")
 
 
 def available():
-    return os.environ.get("LOOM_SLOT") == "1" and os.path.exists(ckpt())
+    return os.environ.get("REBAR_SLOT") == "1" and os.path.exists(ckpt())
 
 
 def _load():
@@ -62,9 +62,9 @@ def _load():
     import torch.nn as nn
     sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
     sys.path.insert(0, PARENT)
-    from v6 import Loom6
+    from v6 import Rebar6
     ck = torch.load(ckpt(), map_location="cpu", weights_only=False)
-    m = Loom6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
+    m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
               exact_every=4, moe=True, zp=True)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):

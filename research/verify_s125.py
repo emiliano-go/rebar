@@ -19,8 +19,8 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 from v6 import PersistentIndex   # noqa: E402
 

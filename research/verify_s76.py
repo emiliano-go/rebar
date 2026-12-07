@@ -4,7 +4,7 @@ Asserts the three-arm comparison against the arm files themselves, so a re-run,
 a changed default or an edited table cannot keep the section alive. Also asserts
 that the section keeps the record of the hypothesis that its own control killed.
 
-    LOOM_DEV=cpu python verify_s76.py
+    REBAR_DEV=cpu python verify_s76.py
 """
 from __future__ import annotations
 
@@ -110,8 +110,8 @@ check("section 75's pre-registration is left standing, not rewritten",
 
 # --- the knob is live in the prose path too -------------------------------
 chk = subprocess.run([sys.executable, "chk_bandx.py"], capture_output=True, text=True,
-                     cwd="/home/eclipse/Documents/GitHub/loom",
-                     env={"LOOM_DEV": "cpu", "PATH": "/usr/bin:/bin"})
+                     cwd="/home/eclipse/Documents/GitHub/rebar",
+                     env={"REBAR_DEV": "cpu", "PATH": "/usr/bin:/bin"})
 check("chk_bandx.py: --anchor row changes the prose-path mask and the logits",
       chk.returncode == 0,
       chk.stdout.strip().splitlines()[-1] if chk.stdout.strip() else chk.stderr[-200:])

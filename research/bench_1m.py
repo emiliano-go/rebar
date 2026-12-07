@@ -26,9 +26,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_policy import PolicyIndex, build  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 dev = "cuda"
 
@@ -47,7 +47,7 @@ def main():
     stream, queries, recs = build(a.total,
                                  [int(x) for x in a.distances.split(",")],
                                  a.per_distance, a.seed)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     idx = PolicyIndex(a.slots_log2, "rare")
     loop = FastLoop(model, 1, use_graph=True)
     loop.bidx = idx

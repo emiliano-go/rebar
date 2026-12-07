@@ -12,10 +12,10 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import tool_ctl  # noqa: E402
-import loom_api  # noqa: E402
+import rebar_api  # noqa: E402
 
 PASS = FAIL = 0
 
@@ -30,7 +30,7 @@ def gate(name, cond, detail=""):
         print("FAIL %s %s" % (name, str(detail)[:250]))
 
 
-ROOT = "/tmp/loom_suites/hunt"
+ROOT = "/tmp/rebar_suites/hunt"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(ROOT + "/repo", exist_ok=True)
 os.makedirs(ROOT + "/corp2", exist_ok=True)
@@ -90,7 +90,7 @@ for i in range(500):
     w(ROOT + "/big/m_%03d.py" % i,
       "def f_%d(p):\n    with open(p) as h:\n        return h.read()\n" % i)
 
-DATA = tempfile.mkdtemp(prefix="loomhunt_")
+DATA = tempfile.mkdtemp(prefix="rebarhunt_")
 ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
 r = ctl.handle("read the whole repo at %s/repo" % ROOT)
 gate("H0 archive loaded", r.get("status") == "done"
@@ -169,7 +169,7 @@ gate("H17 stopword idents not mined",
      "self" not in (r1.get("idents") or []), r1.get("idents"))
 
 # ---- renderer
-txt = loom_api.render(r1)
+txt = rebar_api.render(r1)
 gate("H18 renderer shows flags with evidence",
      "FLAG" in txt and "corpus uses" in txt
      and "confirmed" in txt.lower(), txt[:400])

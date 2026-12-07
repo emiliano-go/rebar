@@ -93,9 +93,9 @@ print("fresh: %d questions, %d subjects, passages disjoint from the old test set
       % (len(fresh), len({r["fact"] for r in fresh})), flush=True)
 
 from eval_system import build_doc
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 doc, _ = build_doc(32)
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 
 ok = wrong = abst = 0
 bad = []
@@ -113,7 +113,7 @@ n = len(fresh)
 prec = 100.0 * ok / max(1, ok + wrong)
 print("ok %d (%.1f%%)  wrong %d (%.1f%%)  abstain %d (%.1f%%)  PRECISION %.1f%%"
       % (ok, 100 * ok / n, wrong, 100 * wrong / n, abst, 100 * abst / n, prec), flush=True)
-from loom_system import parse_question
+from rebar_system import parse_question
 for q, gold, got, m in bad[:10]:
     p = parse_question(q)
     hits = len(S.search_entity(p["subject"])) if p["subject"] else -1

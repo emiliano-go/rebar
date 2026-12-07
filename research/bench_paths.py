@@ -1,6 +1,6 @@
 """Do the reference forward and the streaming loop compute the same model?
 
-runv6.py trains with `model(ids, ...)`, which reaches Loom6.forward, and that
+runv6.py trains with `model(ids, ...)`, which reaches Rebar6.forward, and that
 appends every tile summary to the bank with torch.cat and no cap. FastLoop,
 which every measurement tonight used, keeps bank_cap=64 in a ring. After tile
 64 the two are different models, and the trained bank gate sits open at 0.939,
@@ -19,11 +19,11 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
-CKPT = "/data/ornith-byte/loom8_v7.pt"
+CKPT = "/data/ornith-byte/rebar8_v7.pt"
 TILE = 64
 
 

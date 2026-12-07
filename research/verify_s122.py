@@ -19,18 +19,18 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-from v6 import Loom6          # noqa: E402
+from v6 import Rebar6          # noqa: E402
 
 
 class Bare:
     """Just enough object to borrow the static key builders."""
 
-    _fold8 = staticmethod(Loom6._fold8)
-    _mix = staticmethod(Loom6._mix)
-    pack_keys = Loom6.pack_keys
+    _fold8 = staticmethod(Rebar6._fold8)
+    _mix = staticmethod(Rebar6._mix)
+    pack_keys = Rebar6.pack_keys
 
     def __init__(self, key_order=None):
         if key_order is not None:
@@ -107,7 +107,7 @@ check(int(Bare(16).pack_keys(same_head_new_tail)[0, -1]) != int(k16a[0, -1]),
       "changing the trailing half must change a 16-byte key")
 
 # ------------------------------------------------------------- 6. admission
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check(">= (int(getattr(self, \"key_order\", 8)) - 1)" in v6,
       "store admission must skip the positions whose key is a sentinel")
 check('raise ValueError("key_order must be 8 or 16' in v6,

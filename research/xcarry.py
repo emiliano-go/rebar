@@ -45,8 +45,8 @@ bytes (report 52), and section 80 found width 32 exact, which is what "reach
 follows the trained distance" predicts for a fixed trained distance. The reach
 question is therefore asked across widths, not across columns.
 
-    LOOM_DEV=cpu python xcarry.py --check --width 16
-    LOOM_DEV=cpu python xcarry.py --sample 3 --width 4
+    REBAR_DEV=cpu python xcarry.py --check --width 16
+    REBAR_DEV=cpu python xcarry.py --sample 3 --width 4
     python xcarry.py --width 16 --mode gen --steps 8000 --out ... --log ...
 """
 
@@ -60,7 +60,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xthink import DEV, PAD, VOCAB, build, forward  # noqa: E402
 
 DIGITS = b"0123456789"
@@ -494,7 +494,7 @@ def main():
         with open(a.log, "a") as f:
             f.write(json.dumps(rec) + "\n")
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "tile": 1024, "width": a.width, "mode": a.mode,
                     "exact": ev["exact"], "col": ev["col"]}, a.out)
         print("WROTE", a.out, flush=True)

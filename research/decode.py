@@ -1,4 +1,4 @@
-"""Stateful prefill + byte-at-a-time decode for Loom2 (review item A).
+"""Stateful prefill + byte-at-a-time decode for Rebar2 (review item A).
 
 New file by design: the grid is executing v2.py right now, so nothing in it is
 edited. This module reuses v2's blocks and slow path verbatim, wrapped in an

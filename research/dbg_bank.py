@@ -2,7 +2,7 @@ import sys
 import numpy as np, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import consolidate as C
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 dev="cuda"; T=256
 model = load_model("/data/ornith-byte/runs/copy_w2048.pt")

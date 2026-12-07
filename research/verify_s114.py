@@ -27,17 +27,17 @@ import sys
 import torch
 import torch.nn.functional as F
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 import mbhead                  # noqa: E402
 import xtalk as X              # noqa: E402
 import xtalk_serve as S        # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runwide import ARM_OVERRIDES       # noqa: E402
 from runv4 import ARMS                  # noqa: E402
 
-REPORT = os.path.join(LOOM, "..", "report.md")
+REPORT = os.path.join(REBAR, "..", "report.md")
 RUNS = "/data/ornith-byte/runs"
 CLOSED = os.path.join(RUNS, "qa_nset5.pt")
 MB4 = os.path.join(RUNS, "qa_mb4.pt")
@@ -61,7 +61,7 @@ def rec(path):
 def small_model(k=0, arm="lean", d=64, layers=2):
     """A toy trunk: the head is arithmetic, so it does not need the real width."""
     kw = ARM_OVERRIDES[arm] if arm else {}
-    m = Loom6(d=d, layers=layers, heads=2, window=32, tile=1024,
+    m = Rebar6(d=d, layers=layers, heads=2, window=32, tile=1024,
               **kw).to(S.DEV).eval()
     if k:
         mbhead.build(m, k)
@@ -145,7 +145,7 @@ except ValueError:
     ok = False
 check(ok, "a plain window must be able to start at an unaligned position")
 
-tiled = Loom6(d=64, layers=2, heads=2, window=32, tile=64,
+tiled = Rebar6(d=64, layers=2, heads=2, window=32, tile=64,
               **ARMS["full"]).to(S.DEV).eval()
 pidx = PersistentIndex(table_bits=8, d=64, device=S.DEV)
 try:

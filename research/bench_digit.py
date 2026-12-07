@@ -15,7 +15,7 @@ in 536 MB, and the output distribution reflects that.
 """
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import numpy as np
 import torch

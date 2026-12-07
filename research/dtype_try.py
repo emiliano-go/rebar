@@ -2,7 +2,7 @@
 import sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch
-from loomloop_fast import FastLoop, load_model
+from rebarloop_fast import FastLoop, load_model
 
 def bench(fn, n=200, warm=30):
     for _ in range(warm): fn()

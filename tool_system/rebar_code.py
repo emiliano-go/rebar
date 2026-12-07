@@ -1,4 +1,4 @@
-"""loom_code: round 1 of the coding-capability plan.
+"""rebar_code: round 1 of the coding-capability plan.
 
 Four additions, all deterministic, all doctrine-compliant (copy+substitute
 only; findings are engine-emitted, never model prose; every layer degrades
@@ -440,7 +440,7 @@ def review(files, text):
 # ---------- 4. L5: run the tree's own tests ----------
 
 def _pytest_interp():
-    for interp in (os.environ.get("LOOM_VERIFY_PYTHON"), "python3"):
+    for interp in (os.environ.get("REBAR_VERIFY_PYTHON"), "python3"):
         if not interp:
             continue
         rc, _ = _run([interp, "-c", "import pytest"], timeout=20)

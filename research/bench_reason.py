@@ -50,8 +50,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from loomloop_fast import load_model  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from rebarloop_fast import load_model  # noqa: E402
 from bench_needle import Table16  # noqa: E402
 
 dev = "cuda"
@@ -234,8 +234,8 @@ def load_any(path: str):
     """Load either checkpoint format.
 
     runwide checkpoints carry their own shape (d, layers, heads, tile, arm
-    overrides), so say.build rebuilds the exact model. loomloop_fast.load_model
-    only knows the older fixed d=128 Loom7 arm. Which one is loaded matters: the
+    overrides), so say.build rebuilds the exact model. rebarloop_fast.load_model
+    only knows the older fixed d=128 Rebar7 arm. Which one is loaded matters: the
     older checkpoint scores 5.0 nats per byte on wiki against 5.56 for a uniform
     distribution, so it is not a trained reader on this domain and any arm that
     asks it to read measures nothing.
@@ -244,7 +244,7 @@ def load_any(path: str):
     if "d" in ck:
         from say import build as build_ckpt
         return build_ckpt(ck, dev)
-    from loomloop_fast import load_model
+    from rebarloop_fast import load_model
     return load_model(path)
 
 

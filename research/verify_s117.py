@@ -15,8 +15,8 @@
 import os
 import sys
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.join(LOOM, "..", "report.md")
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REPORT = os.path.join(REBAR, "..", "report.md")
 
 fails = []
 count = 0
@@ -74,7 +74,7 @@ check(by[(18, 1048576)][0] < 0.01,
       "a 4x oversubscribed table must still not be the limiting factor")
 
 # --------------------------------------------------------- 3. the source claim
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check(".view(B, nsub, TILE, self.d).mean(dim=2)" in v6,
       "the stored value must still be a mean over a TILE-wide stretch")
 check("zs = torch.tanh(z_sub)" in v6,
@@ -82,7 +82,7 @@ check("zs = torch.tanh(z_sub)" in v6,
 check("for k in range(8):" in v6,
       "the key must still be the trailing 8-gram")
 
-bm = open(os.path.join(LOOM, "bench_million.py"), encoding="utf-8").read()
+bm = open(os.path.join(REBAR, "bench_million.py"), encoding="utf-8").read()
 check("log_softmax" in bm,
       "the instrument must normalise logits; raw logits gave prob 22.85 once")
 check("CHUNK = 1024" in bm, "the prefill chunk must be one tile")

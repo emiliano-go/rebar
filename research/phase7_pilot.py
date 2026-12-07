@@ -11,7 +11,7 @@ from collections import Counter
 import numpy as np, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import qa_paragraph as QP
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 T = 512
 dev = "cuda"

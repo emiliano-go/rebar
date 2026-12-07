@@ -39,7 +39,7 @@ print("normal mask:")
 for d in DIST:
     print(f"  d {d:5d} {influence(model, d):.6e}")
 
-orig = v2.LoomBlock._attn_mask
+orig = v2.RebarBlock._attn_mask
 
 
 def sinks_only(self, T_, K, device):
@@ -48,7 +48,7 @@ def sinks_only(self, T_, K, device):
     return m
 
 
-v2.LoomBlock._attn_mask = sinks_only
+v2.RebarBlock._attn_mask = sinks_only
 try:
     model2 = build(128)
     model2.eval()
@@ -56,4 +56,4 @@ try:
     for d in DIST:
         print(f"  d {d:5d} {influence(model2, d):.6e}")
 finally:
-    v2.LoomBlock._attn_mask = orig
+    v2.RebarBlock._attn_mask = orig

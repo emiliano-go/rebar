@@ -9,11 +9,11 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 import tool_ctl  # noqa: E402
 
-ROOT = "/tmp/loom_plan_hard"
+ROOT = "/tmp/rebar_plan_hard"
 PASSED = []
 FAILED = []
 

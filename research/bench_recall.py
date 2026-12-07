@@ -23,9 +23,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 dev = "cuda"
 ALPHA = [b for b in range(33, 127) if b not in (34, 39, 92)]
@@ -78,7 +78,7 @@ def run_arm(model, stream, queries, copy_on):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--total", type=int, default=16384)
     ap.add_argument("--distances", default="128,512,2048,8192")
     ap.add_argument("--arm", default="both", choices=["on", "off", "both"])

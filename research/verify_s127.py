@@ -13,12 +13,12 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 import engram                          # noqa: E402
 from runwide import ARM_OVERRIDES      # noqa: E402
-from v6 import Loom6                   # noqa: E402
+from v6 import Rebar6                   # noqa: E402
 
 fails = []
 count = 0
@@ -33,7 +33,7 @@ def check(cond, msg):
 
 # ------------------------------------------------------------------- inert
 torch.manual_seed(0)
-model = Loom6(d=64, layers=2, heads=2, tile=1024,
+model = Rebar6(d=64, layers=2, heads=2, tile=1024,
               **ARM_OVERRIDES["lean"]).to("cpu").eval()
 ids = torch.randint(33, 126, (1, 32), dtype=torch.long)
 with torch.no_grad():

@@ -1,9 +1,9 @@
-"""loom-code round 1 suite: shape, review organ, L5, CEGIS, LOO A/B.
+"""rebar-code round 1 suite: shape, review organ, L5, CEGIS, LOO A/B.
 
 Run (single call, self-contained - clones fastapi itself):
-  LOOM_VERIFY_PYTHON=/tmp/loomboot/bin/python <venv> loomcode_test.py
+  REBAR_VERIFY_PYTHON=/tmp/rebarboot/bin/python <venv> rebarcode_test.py
 
-LOOM_VERIFY_PYTHON must have: fastapi, uvicorn, pyflakes, pytest (the
+REBAR_VERIFY_PYTHON must have: fastapi, uvicorn, pyflakes, pytest (the
 boot venv built in the same call). ruff must be on PATH for the ruff gates.
 """
 import os
@@ -11,10 +11,10 @@ import subprocess
 import sys
 import tempfile
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-BOOT = os.environ.get("LOOM_VERIFY_PYTHON") or sys.executable
+BOOT = os.environ.get("REBAR_VERIFY_PYTHON") or sys.executable
 
 PASS = FAIL = 0
 
@@ -46,8 +46,8 @@ DOCS = os.path.join(FA, "docs_src")
 DATA = tempfile.mkdtemp(prefix="lc_data_")
 
 import tool_ctl  # noqa: E402
-import loom_code  # noqa: E402
-import loom_api  # noqa: E402
+import rebar_code  # noqa: E402
+import rebar_api  # noqa: E402
 
 # ---------- 1. shape fingerprint ----------
 t1 = tempfile.mkdtemp(prefix="lc_shape_")
@@ -59,22 +59,22 @@ w(os.path.join(t1, "b.py"),
   "        out += o.cost\n    return out\n")
 w(os.path.join(t1, "c.py"),
   "def total(items):\n    return sorted(items)\n")
-fp_a = loom_code.shape_fp(open(os.path.join(t1, "a.py")).read(), ".py")
-fp_b = loom_code.shape_fp(open(os.path.join(t1, "b.py")).read(), ".py")
-fp_c = loom_code.shape_fp(open(os.path.join(t1, "c.py")).read(), ".py")
+fp_a = rebar_code.shape_fp(open(os.path.join(t1, "a.py")).read(), ".py")
+fp_b = rebar_code.shape_fp(open(os.path.join(t1, "b.py")).read(), ".py")
+fp_c = rebar_code.shape_fp(open(os.path.join(t1, "c.py")).read(), ".py")
 gate("S1 rename-only twins share shape", fp_a == fp_b and fp_a)
 gate("S2 different structure differs", fp_a != fp_c)
-gate("S3 shape fp stable across calls", loom_code.shape_fp(
+gate("S3 shape fp stable across calls", rebar_code.shape_fp(
     open(os.path.join(t1, "a.py")).read(), ".py") == fp_a)
 js1 = "function greet(name) { return 'hi ' + name; }\n"
 js2 = "function shout(word) { return \"HO \" + word; }\n"
 gate("S4 js rename-only twins share shape",
-     loom_code.shape_fp(js1, ".js") == loom_code.shape_fp(js2, ".js"))
+     rebar_code.shape_fp(js1, ".js") == rebar_code.shape_fp(js2, ".js"))
 gate("S5 js different structure differs",
-     loom_code.shape_fp(js1, ".js") != loom_code.shape_fp(
+     rebar_code.shape_fp(js1, ".js") != rebar_code.shape_fp(
          "function f(a, b) { return a + b; }\n", ".js"))
 gate("S6 unparseable yields None",
-     loom_code.shape_fp("def broken(:", ".py") is None)
+     rebar_code.shape_fp("def broken(:", ".py") is None)
 
 # ---------- 2. the review organ, end to end ----------
 REV = tempfile.mkdtemp(prefix="lc_rev_")
@@ -210,10 +210,10 @@ codes = [f.get("code") for f in (r.get("findings") or [])]
 gate("R7 structural: long function", "long-function" in codes,
      codes)
 
-rend = loom_api.render(ctl.handle("review bad_code.py"))
+rend = rebar_api.render(ctl.handle("review bad_code.py"))
 gate("R15 renderer lists findings with lines",
      "findings" in rend and "line" in rend and "ruff" in rend, rend[:120])
-rend = loom_api.render(ctl.handle("review good_code.py"))
+rend = rebar_api.render(ctl.handle("review good_code.py"))
 gate("R16 renderer clean message", "clean" in rend.lower(), rend[:120])
 
 # ---------- 3. L5: run the tree's own tests ----------
@@ -224,17 +224,17 @@ bad_tree = {"app/x.py": "def add(a, b):\n    return a - b\n",
             "tests/test_x.py": "from app.x import add\n\n"
              "def test_add():\n    assert add(1, 2) == 3\n"}
 notree = {"app/x.py": "x = 1\n"}
-t5 = loom_code.verify_tests(ok_tree)
+t5 = rebar_code.verify_tests(ok_tree)
 gate("L1 passing suite -> ok", isinstance(t5, dict) and t5.get("ok") is True,
      t5)
-t5 = loom_code.verify_tests(bad_tree)
+t5 = rebar_code.verify_tests(bad_tree)
 gate("L2 failing suite -> failed + excerpt",
      isinstance(t5, dict) and t5.get("ok") is False and t5.get("excerpt"),
      t5)
-gate("L3 tree without tests -> na", loom_code.verify_tests(notree) == "na")
+gate("L3 tree without tests -> na", rebar_code.verify_tests(notree) == "na")
 
 # ---------- 4. CEGIS on the measured failure case ----------
-os.environ["LOOM_VERIFY_PYTHON"] = BOOT
+os.environ["REBAR_VERIFY_PYTHON"] = BOOT
 ctl2 = tool_ctl.ToolCtl(user="bob", data=DATA)
 r = ctl2.handle("read the documents in " + DOCS)
 gate("C0 fastapi archive loaded",
@@ -259,7 +259,7 @@ r = ctl2.handle("scaffold myapp2 from docs_src/bigger_applications")
 gate("C4 clean scaffold carries no cegis key",
      r.get("status") == "done" and "cegis" not in r,
      {k: r.get(k) for k in ("status", "cegis")})
-rend = loom_api.render(ctl2.handle(
+rend = rebar_api.render(ctl2.handle(
     "scaffold myapp3 from docs_src/bigger_applications "
     "renaming dependencies to dep2 everywhere"))
 gate("C5 renderer shows the cegis ledger",
@@ -285,7 +285,7 @@ for base, group in sorted(amb.items()):
         if not pool:
             continue
         a_pick = sorted(pool)[0]
-        b_pick = loom_code.rank_templates(pool, base)[0]
+        b_pick = rebar_code.rank_templates(pool, base)[0]
         tgt_lines = [l.strip() for l in
                      open(tgt, encoding="utf-8").read().splitlines()
                      if l.strip()]
@@ -303,5 +303,5 @@ if n:
           "rank_templates mean recall %.3f" % (n, recA / n, recB / n))
 gate("T1 ranking measured on both arms", n >= 8, n)
 
-print("LOOMCODE-DONE %d pass, %d fail" % (PASS, FAIL))
+print("REBARCODE-DONE %d pass, %d fail" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

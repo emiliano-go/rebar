@@ -4,7 +4,7 @@ Every number quoted in section 93 is read back here, either from the per-arm
 jsonl or recomputed. The corpus checker is re-run so the section's claim that
 the leak was fixed cannot drift from the code.
 
-Run: LOOM_DEV=cpu python verify_s93.py
+Run: REBAR_DEV=cpu python verify_s93.py
 """
 
 import json
@@ -13,8 +13,8 @@ import subprocess
 import sys
 
 R = "/data/ornith-byte/runs"
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-REPORT = os.path.join(os.path.dirname(LOOM), "report.md")
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+REPORT = os.path.join(os.path.dirname(REBAR), "report.md")
 PY = sys.executable
 
 fails = []
@@ -97,8 +97,8 @@ def main():
     check(f4["scratch"] == 1, "scr2 did not run the scratch arm")
 
     # the corpus checker still passes, which is what the leak claim rests on
-    env = dict(os.environ, LOOM_DEV="cpu")
-    out = subprocess.run([PY, os.path.join(LOOM, "xqa_check.py")], env=env,
+    env = dict(os.environ, REBAR_DEV="cpu")
+    out = subprocess.run([PY, os.path.join(REBAR, "xqa_check.py")], env=env,
                          capture_output=True, text=True, timeout=600)
     check(out.returncode == 0, "xqa_check failed: %s" % out.stdout.strip()[-200:])
     check("OK 56341 checks" in out.stdout,

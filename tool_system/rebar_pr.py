@@ -1,4 +1,4 @@
-"""loom_pr: loom-code round 2 - PR assistance and maintainer organs.
+"""rebar_pr: rebar-code round 2 - PR assistance and maintainer organs.
 
 Every git invocation here is READ-ONLY: diff, status, show, ls-files,
 rev-parse. The organ never stages, commits, checks out, reverts or pushes;
@@ -229,7 +229,7 @@ def review_diff(repo, base):
     """The engines scoped to what this diff touches. Pre-existing findings
     on unchanged lines are deliberately NOT reported - a reviewer asked
     about the change sees the change."""
-    import loom_code
+    import rebar_code
     files = _changed_files(repo, base)
     if not files:
         return {"status": "done", "tool": "pr", "action": "review",
@@ -263,8 +263,8 @@ def review_diff(repo, base):
                 cur = None
             base_fns = set(cur or {}) - set(old or {}) if old is not None \
                 else None
-        for fn in (loom_code._ruff_findings,
-                   loom_code._pyflakes_findings):
+        for fn in (rebar_code._ruff_findings,
+                   rebar_code._pyflakes_findings):
             r = fn(path)
             if r is None:
                 if fn.__name__.strip("_") not in na:
@@ -279,7 +279,7 @@ def review_diff(repo, base):
                 code = fh.read()
         except OSError:
             code = ""
-        s = loom_code._structural_findings(code)
+        s = rebar_code._structural_findings(code)
         if s is None:
             continue
         for f in s:
@@ -345,7 +345,7 @@ def _risk_weights(code_str):
 
 
 def triage(repo):
-    import loom_code
+    import rebar_code
     pys = _repo_python_files(repo)
     if not pys:
         return {"status": "abstain", "reason": "no_tool",
@@ -378,7 +378,7 @@ def triage(repo):
                 code = fh.read()
         except OSError:
             continue
-        s = loom_code._structural_findings(code)
+        s = rebar_code._structural_findings(code)
         s = s or []
         loc = len(code.splitlines())
         ruff_f = ruff_by_file.get(os.path.abspath(full), [])

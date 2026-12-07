@@ -65,13 +65,13 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 from xthink import gen_one as add_one  # noqa: E402
 
-DEV = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+DEV = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
 VOCAB = 260
 PAD = 257
 NSYM = 12
@@ -171,7 +171,7 @@ def gen_batch(bs, kmax, rng, seq, task, given, pause, fade=None):
 def build(task, seq, arm, d=256, layers=8):
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES["lean"])
-    model = Loom6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
+    model = Rebar6(d=d, layers=layers, heads=d // 32, tile=1024, **kw).to(DEV)
     model.n_passes = 1
     if arm == "latent":
         proj = nn.Linear(d, d)
@@ -437,7 +437,7 @@ def main():
 
     def save(acc):
         if a.out:
-            torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256,
+            torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256,
                         "layers": a.layers, "heads": 8, "tile": 1024,
                         "acc": acc,
                         "task": a.task, "arm": a.arm, "kmax": a.kmax,

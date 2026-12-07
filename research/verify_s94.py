@@ -2,7 +2,7 @@
 
 Every number in the section is read back from the run log or recomputed, and
 the corpus is re-checked by running its own independent parser. Run:
-LOOM_DEV=cpu python verify_s94.py
+REBAR_DEV=cpu python verify_s94.py
 """
 
 import json
@@ -11,10 +11,10 @@ import subprocess
 import sys
 
 R = "/data/ornith-byte/runs"
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REP = os.path.join(os.path.dirname(LOOM), "report.md")
-sys.path.insert(0, LOOM)
-os.environ.setdefault("LOOM_DEV", "cpu")
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REP = os.path.join(os.path.dirname(REBAR), "report.md")
+sys.path.insert(0, REBAR)
+os.environ.setdefault("REBAR_DEV", "cpu")
 
 n = 0
 fails = []
@@ -108,10 +108,10 @@ def main():
           % ((acc["absent"]["slot"] - 0.42) / se))
 
     # the corpus itself, by its own independent parser
-    out = subprocess.run([sys.executable, os.path.join(LOOM, "xgloss_check.py"),
+    out = subprocess.run([sys.executable, os.path.join(REBAR, "xgloss_check.py"),
                           "--draw", "800"],
                          capture_output=True, text=True,
-                         env=dict(os.environ, LOOM_DEV="cpu"))
+                         env=dict(os.environ, REBAR_DEV="cpu"))
     check(out.returncode == 0, "xgloss_check.py failed: %s" % out.stdout[-300:])
     check("OK " in out.stdout, "xgloss_check.py did not report OK")
 

@@ -1,9 +1,9 @@
 """Adopt v7: one checkpoint carrying base + copy gate, battery-verified.
 
-Loads loom8_v6_clean.pt (base) + loom8_copygate2.pt (gate, trained against
-exactly this frozen base) into Loom7, re-runs the copy battery to confirm
+Loads rebar8_v6_clean.pt (base) + rebar8_copygate2.pt (gate, trained against
+exactly this frozen base) into Rebar7, re-runs the copy battery to confirm
 the numbers match the wrapper implementation, and saves
-/data/ornith-byte/loom8_v7.pt with everything in one state dict.
+/data/ornith-byte/rebar8_v7.pt with everything in one state dict.
 
 Battery (fresh streaming ByteIndex per eval stream, deepcopy discipline):
   far 4K aligned / no_copy; adjacent d=16/24/33 + fresh floor; val CE;
@@ -18,9 +18,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 from copyfix2 import ByteIndex, farcopy_stream, mqar_stream  # noqa: E402
 
 dev = "cuda"
@@ -36,18 +36,18 @@ def ce_span(lp, ids, lo, hi):
 def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
-    ck = torch.load("/data/ornith-byte/loom8_v6_clean.pt", map_location=dev,
+    ck = torch.load("/data/ornith-byte/rebar8_v6_clean.pt", map_location=dev,
                     weights_only=False)
     arm_kw = ck.get("arm_kw", dict(levels=4, gdn2=True, use_index=True,
                                    exact_every=4, moe=True, zp=True))
-    model = Loom7(d=128, layers=8, **arm_kw).to(dev)
+    model = Rebar7(d=128, layers=8, **arm_kw).to(dev)
     sd = {k: v for k, v in ck["model"].items() if k in model.state_dict()}
     model.load_state_dict(sd, strict=False)
     if "gates" in ck:
         for name, val in ck["gates"].items():
             if name in model.gates.names:
                 model.gates.open_(name, value=val)
-    gck = torch.load("/data/ornith-byte/loom8_copygate2.pt", map_location=dev,
+    gck = torch.load("/data/ornith-byte/rebar8_copygate2.pt", map_location=dev,
                      weights_only=False)
     miss, unexp = model.load_trained_gate(gck["gate"])
     model.eval()
@@ -127,12 +127,12 @@ def main():
 
     torch.save({"model": model.state_dict(), "arm": "v7",
                 "arm_kw": arm_kw, "gates": ck.get("gates", {}),
-                "base_ckpt": "loom8_v6_clean.pt",
-                "gate_ckpt": "loom8_copygate2.pt",
+                "base_ckpt": "rebar8_v6_clean.pt",
+                "gate_ckpt": "rebar8_copygate2.pt",
                 "battery": results},
-               "/data/ornith-byte/loom8_v7.pt")
+               "/data/ornith-byte/rebar8_v7.pt")
     print(json.dumps({"stage": "saved",
-                      "path": "/data/ornith-byte/loom8_v7.pt"}), flush=True)
+                      "path": "/data/ornith-byte/rebar8_v7.pt"}), flush=True)
     return 0
 
 

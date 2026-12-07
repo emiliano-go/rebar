@@ -16,7 +16,7 @@ difference is the protocol and nothing else. The first answer digit is scored
 identically by construction, so it doubles as a harness check: if tf and ar
 disagree at digit 0, the two paths are not reading the same offsets.
 
-    LOOM_DEV=cpu python loom/xthink_ar.py --ckpt /data/ornith-byte/runs/think_direct.pt
+    REBAR_DEV=cpu python rebar/xthink_ar.py --ckpt /data/ornith-byte/runs/think_direct.pt
 """
 import argparse
 import json

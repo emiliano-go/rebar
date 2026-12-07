@@ -7,7 +7,7 @@ mechanism â€” constant offsets of 26 and 16 bytes with the carry one byte back â
 is recomputed from the generator that made the bytes.
 
 Run:
-  LOOM_DEV=cpu python verify_s70.py
+  REBAR_DEV=cpu python verify_s70.py
 """
 from __future__ import annotations
 

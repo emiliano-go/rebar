@@ -5,13 +5,13 @@ results query-by-query: same tiles in the same order, scores within 1e-6.
 """
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import ingest
 import lexical_index as NEW
 import lexical_index_sk as OLD
 
-FOLDER = "/tmp/loom_docs_test/folder"
+FOLDER = "/tmp/rebar_docs_test/folder"
 
 paths = []
 import os

@@ -197,7 +197,7 @@ def score(handler=None):
     data = json.load(open(BATTERY))
     rows = []
     for it in data["items"]:
-        ROOT = "/tmp/loom_suites/args_item"
+        ROOT = "/tmp/rebar_suites/args_item"
         shutil.rmtree(ROOT, ignore_errors=True)
         ctl = ToolCtl(user="default", data=ROOT)
         r = ctl.handle(it["text"])
@@ -233,7 +233,7 @@ def score(handler=None):
 
 
 if __name__ == "__main__":
-    os.environ["LOOM_TOTEM"] = "0"
+    os.environ["REBAR_TOTEM"] = "0"
     if "--regen" in sys.argv or not os.path.exists(BATTERY):
         d = generate()
         json.dump(d, open(BATTERY, "w"), indent=1)

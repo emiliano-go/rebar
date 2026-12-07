@@ -1,12 +1,12 @@
 """Native-markdown renderer battery: every response surface must render as
 markdown - subjects bold, values in code spans, record sets as bullets.
-Runs hermetically: LOOM_TOTEM off, throwaway data root, no docs archive."""
+Runs hermetically: REBAR_TOTEM off, throwaway data root, no docs archive."""
 import os
 import shutil
 import sys
 
-os.environ["LOOM_TOTEM"] = "0"
-DATA = "/tmp/loom_render_test"
+os.environ["REBAR_TOTEM"] = "0"
+DATA = "/tmp/rebar_render_test"
 shutil.rmtree(DATA, ignore_errors=True)
 os.makedirs(DATA)
 
@@ -14,11 +14,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import tool_ctl
-import loom_api
+import rebar_api
 
 R = tool_ctl.TOOL_REGISTRY if hasattr(tool_ctl, "TOOL_REGISTRY") else None
 ctl = tool_ctl.ToolCtl(user="alice", data=DATA)
-render = loom_api.render
+render = rebar_api.render
 
 GATES = 0
 PASS = 0

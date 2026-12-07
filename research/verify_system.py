@@ -9,7 +9,7 @@
 """
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 from eval_system import build_doc
 
 fails = 0
@@ -21,7 +21,7 @@ def check(name, ok, detail=""):
     print("%-14s %-52s %s" % (name, detail, "ok" if ok else "FAIL"), flush=True)
 
 doc, info = build_doc(32)
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 
 # C1
 qs = ["Who did Ram beget?", "Who did Cush beget?", "Who did Nahshon beget?"]
@@ -57,7 +57,7 @@ else:
 
 # C7: the span must sit exactly where the relation was read, not at any later occurrence of the name
 import re as _re
-from loom_system import parse_question, VERB_FAMILY
+from rebar_system import parse_question, VERB_FAMILY
 ok_adj = tot_adj = 0
 for it in S.doc and [
     {"q": "Who did Ram beget?", "passage": None},

@@ -16,8 +16,8 @@ what the query sees.
 import os
 import sys
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.join(LOOM, "..", "report.md")
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REPORT = os.path.join(REBAR, "..", "report.md")
 
 fails = []
 count = 0
@@ -59,7 +59,7 @@ check(ARMS[("next", 1048628)][1] == ARMS[("next", 65551)][1],
       "the store must not decay between 64 kB and 1M")
 
 # ------------------------------------------------------------- the source
-v6 = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6 = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check('mode = getattr(self, "index_val", "tile")' in v6
       and 'if mode in ("next", "logit", "byte"):' in v6,
       "the position-local branches must be selected by index_val")
@@ -73,7 +73,7 @@ check("if mode == \"tile\":" in v6,
 check("def _tmean(t, v):" in v6,
       "the masked tile mean must still exist for the padding work")
 
-bm = open(os.path.join(LOOM, "bench_million.py"), encoding="utf-8").read()
+bm = open(os.path.join(REBAR, "bench_million.py"), encoding="utf-8").read()
 check("pi.read_only = True" in bm,
       "the query window must be read-only, or the probe reads its own writes")
 # The probe was rewritten to capture queries per chunk (§119), so pin the

@@ -11,7 +11,7 @@ Evidence classes:
                    lazily re-ingests from the manifest; another user never sees
                    the archive; a non-path "answer questions about X" falls
                    through instead of aborting.
-  5. rendering   - loom_api.render turns docs responses into chat text.
+  5. rendering   - rebar_api.render turns docs responses into chat text.
 Run with the venv python (numpy+sklearn). Exit 0 iff all gates green.
 """
 import json
@@ -21,14 +21,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"          # hermetic: no totem writes from this test
-TMP_DATA = "/tmp/loom_docs_test/data"   # explicit data root: NEVER the real tool_data
-os.environ["LOOM_DATA_ROOT"] = TMP_DATA
+os.environ["REBAR_TOTEM"] = "0"          # hermetic: no totem writes from this test
+TMP_DATA = "/tmp/rebar_docs_test/data"   # explicit data root: NEVER the real tool_data
+os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
 import tool_ctl
-import loom_api
+import rebar_api
 
-FOLDER = "/tmp/loom_docs_test/folder"
+FOLDER = "/tmp/rebar_docs_test/folder"
 FILES = {
     "meeting-notes.md": (
         "# Notes\n\nDentist appointment on 09/12/26 at 10:00. Bring the card.\n"
@@ -145,7 +145,7 @@ def val(r):
 
 
 # --- setup ---
-shutil.rmtree("/tmp/loom_docs_test", ignore_errors=True)
+shutil.rmtree("/tmp/rebar_docs_test", ignore_errors=True)
 os.makedirs(FOLDER)
 for name, body in FILES.items():
     open(os.path.join(FOLDER, name), "w").write(body)
@@ -202,7 +202,7 @@ gate("whatis markdown title", val(r7b).startswith("**Q7")
      and "\n*" in val(r7b)
      and "- From *standup.md*:" in val(r7b), val(r7b)[:220])
 gate("render markdown unadorned",
-     loom_api.render(r7b) == val(r7b), loom_api.render(r7b)[:120])
+     rebar_api.render(r7b) == val(r7b), rebar_api.render(r7b)[:120])
 # the ask-back never loops: Q8's section points back at Q7, but Q7 was
 # already answered this session - the back-proposal is stripped, not repeated
 r7b2 = alice.handle("what is Q8")
@@ -383,9 +383,9 @@ gate("facts query unaffected", r11.get("status") == "done"
      and "Maria" in json.dumps(r11), json.dumps(r11)[:160])
 
 # --- rendering ---
-gate("render ingest", "ready" in loom_api.render(r).lower(), loom_api.render(r)[:80])
-gate("render query", loom_api.render(r1).startswith("09/12/26"), loom_api.render(r1)[:80])
-gate("render conflict", "conflict" in loom_api.render(r4).lower(), loom_api.render(r4)[:80])
+gate("render ingest", "ready" in rebar_api.render(r).lower(), rebar_api.render(r)[:80])
+gate("render query", rebar_api.render(r1).startswith("09/12/26"), rebar_api.render(r1)[:80])
+gate("render conflict", "conflict" in rebar_api.render(r4).lower(), rebar_api.render(r4)[:80])
 
 # --- determinism ---
 same = all(alice.handle(q).get("value") == v for q, v in [
@@ -485,7 +485,7 @@ gate("unknown component refuses honestly",
 # --- composed architecture: component blocks first, then the big picture ---
 # a corpus rich enough for 3 qualified blocks: corroborated backtick
 # relations across files, plus prose-only junk that must never become a block
-FOLDER2 = "/tmp/loom_docs_test/blocks"
+FOLDER2 = "/tmp/rebar_docs_test/blocks"
 os.makedirs(FOLDER2)
 BLOCKS_FILES = {
     "alpha.md": ("`Gateway` routes requests to `Auth`.\n\n"

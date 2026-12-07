@@ -7,11 +7,11 @@ the field is decoration and should not be used to gate answers.
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)
-S = LoomSystem(doc)
+S = RebarSystem(doc)
 pairs = json.load(open(os.path.join(DIR, "spike_weights/qa_expanded.json")))["test"][:200]
 
 bins = {}

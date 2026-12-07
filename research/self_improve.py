@@ -1,4 +1,4 @@
-"""The LOOM self-improvement loop: WAKE -> NREM -> REM -> COMMIT, with three BPB guards.
+"""The REBAR self-improvement loop: WAKE -> NREM -> REM -> COMMIT, with three BPB guards.
 
 This is the loop described in the sleep-cycle design decision: predictive-coding
 surprise selects what is rehearsed, cross-domain dreaming produces the synthetic
@@ -37,8 +37,8 @@ Everything is printed as one JSON object per phase, so a run can be parsed
 line by line. The run also writes a results JSON.
 
 Usage:
-  /data/ornith-byte/venv/bin/python loom/self_improve.py
-  /data/ornith-byte/venv/bin/python loom/self_improve.py --cycles 3 --wake_steps 8
+  /data/ornith-byte/venv/bin/python rebar/self_improve.py
+  /data/ornith-byte/venv/bin/python rebar/self_improve.py --cycles 3 --wake_steps 8
 """
 import argparse
 import json
@@ -53,9 +53,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from sleep import FullSleepCycle  # noqa: E402
 from bpb import compute_bpb  # noqa: E402
 from runv4 import plant_random_repeats  # noqa: E402
@@ -63,7 +63,7 @@ from runv4 import plant_random_repeats  # noqa: E402
 dev = "cuda"
 LN2 = 0.6931471805599453
 
-# The checkpoint's arm_kw is what runv6 trained; loom8_v6.pt does not store it,
+# The checkpoint's arm_kw is what runv6 trained; rebar8_v6.pt does not store it,
 # so fall back to the documented "full" arm (identical to bpb.py's fallback).
 DEFAULT_ARM = dict(levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True)
 
@@ -87,7 +87,7 @@ def fingerprint(path):
     """Identify the checkpoint by content, not by name.
 
     /data/ornith-byte is shared with concurrent experiment runs, and
-    loom8_v6.pt is rewritten in place by runv6.py, so a run must record which
+    rebar8_v6.pt is rewritten in place by runv6.py, so a run must record which
     bytes it actually loaded.
     """
     import hashlib
@@ -104,7 +104,7 @@ def build_model(ckpt):
     fp = fingerprint(ckpt)
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = ck.get("arm_kw", DEFAULT_ARM)
-    model = Loom6(d=128, layers=8, **kw).to(dev)
+    model = Rebar6(d=128, layers=8, **kw).to(dev)
     sd = ck["model"] if "model" in ck else ck
     model_keys = set(model.state_dict().keys())
     loaded = {k: v for k, v in sd.items() if k in model_keys}
@@ -122,7 +122,7 @@ def build_model(ckpt):
          params=sum(p.numel() for p in model.parameters()),
          device=torch.cuda.get_device_name(0))
     if missing:
-        # Loom6 adds pc_head over a graft checkpoint, so a couple of missing
+        # Rebar6 adds pc_head over a graft checkpoint, so a couple of missing
         # keys are expected; a large gap means the file is not this model and
         # every BPB number downstream would be meaningless.
         emit(phase="load_warning", missing_keys=missing[:10],
@@ -168,7 +168,7 @@ class _OffsetDocs:
 
 def paired_deltas(pd_before, pd_after, docs=None):
     """Per-doc paired BPB deltas (after - before), optionally doc-restricted.
-    Between-doc variance is huge; paired differencing removes it (LOOM.md 47)."""
+    Between-doc variance is huge; paired differencing removes it (REBAR.md 47)."""
     bd = {d["doc"]: d["bpb"] for d in pd_before}
     out = []
     for d in pd_after:
@@ -410,7 +410,7 @@ def append_corpus(path, dreams, meta, L):
 # --------------------------------------------------------------------------- #
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v6.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6.pt")
     ap.add_argument("--train", default="/data/ornith-byte/targets/train-full")
     ap.add_argument("--val", default="/data/ornith-byte/targets/val-full")
     ap.add_argument("--cycles", type=int, default=5, help="max cycles (default 5)")
@@ -447,7 +447,7 @@ def main():
     ap.add_argument("--out", default="/data/ornith-byte/self_improve_results.json")
     ap.add_argument("--n_docs", type=int, default=32,
                     help="dev pool for guard verdicts; 8 is noise-limited at "
-                         "the 0.01 BPB scale (LOOM.md 46/47)")
+                         "the 0.01 BPB scale (REBAR.md 46/47)")
     ap.add_argument("--guard_eps", type=float, default=0.005,
                     help="Guard B accepts only if the paired-mean lower bound "
                          "beats -eps (0 accepts pure noise)")
@@ -459,7 +459,7 @@ def main():
     ap.add_argument("--nrem", action=argparse.BooleanOptionalAction, default=False,
                     help="NREM consolidation is DESTRUCTIVE at every lr (read_proj "
                          "wrecks; Guard A rolled back 100% of cycles). Off by "
-                         "default; gains come from WAKE and REM (LOOM.md 47.1)")
+                         "default; gains come from WAKE and REM (REBAR.md 47.1)")
     ap.add_argument("--min_delta", type=float, default=0.0,
                     help="Guard C needs at least this much BPB improvement to continue")
     ap.add_argument("--budget_sec", type=float, default=840.0,
@@ -562,7 +562,7 @@ def main():
         if not a.nrem:
             emit(phase="nrem", cycle=cyc, consolidated=0, steps=0,
                  note="NREM disabled by default: destructive at every lr "
-                      "(LOOM.md 47.1); gains come from WAKE and REM")
+                      "(REBAR.md 47.1); gains come from WAKE and REM")
             bpb_nrem = bpb_before_sleep
             nrem_loss = []
             bpb_after_a = bpb_before_sleep
@@ -653,7 +653,7 @@ def main():
         bpb_rem, _, pd_rem = bpb_of(model, va, a.n_docs)
 
         # ---- GUARD B ----
-        # verifier-resistant (LOOM.md 47): paired per-doc deltas on the
+        # verifier-resistant (REBAR.md 47): paired per-doc deltas on the
         # ACTIVE HALF only; accept iff the paired-mean lower bound beats
         # -guard_eps AND no single doc regresses beyond worst_tol.
         deltas = paired_deltas(pd_n1, pd_rem, docs=active)
@@ -680,7 +680,7 @@ def main():
                  paired_mean=r4(d_mean), paired_lb=r4(d_lb),
                  worst_doc=r4(d_worst), verdict_docs=d_n)
 
-        # ---- locked canary: the Goodhart alarm (LOOM.md 47) ----
+        # ---- locked canary: the Goodhart alarm (REBAR.md 47) ----
         # NEVER used in accept/reject; its drift vs dev is the overfit alarm.
         if cyc % a.canary_every == 0 or cyc == 1:
             c_bpb, _c_ce, _ = compute_bpb(model, _OffsetDocs(va, canary_lo),

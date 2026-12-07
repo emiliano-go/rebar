@@ -1,6 +1,6 @@
 """Which organ gates receive a gradient, by how many tiles a sample spans.
 
-Every organ in ``Loom6.forward`` writes its summary *after* the blocks of the
+Every organ in ``Rebar6.forward`` writes its summary *after* the blocks of the
 current tile have run and is read back at the *next* tile of the same call:
 
 * the bank is concatenated from ``z`` at ``v6.py:270`` and handed to the blocks
@@ -19,7 +19,7 @@ parameter is not in the graph at all. ``probe_gategrad.py`` asks the same
 question for the trainer's own recipe with AdamW movement; this one is the
 small deterministic version the verifier can afford to run.
 
-Run: python loom/xgrap.py [--seq 1024,2048] [--batch 2]
+Run: python rebar/xgrap.py [--seq 1024,2048] [--batch 2]
 """
 from __future__ import annotations
 
@@ -31,10 +31,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
-from v6 import Loom6, PersistentIndex, arch_from_state  # noqa: E402
+from v6 import Rebar6, PersistentIndex, arch_from_state  # noqa: E402
 
 OUT = "/data/ornith-byte/runs/xgrap.out"
 # The reference operating point for the *structure* question.  These weights do
@@ -57,7 +57,7 @@ def build(dev, ckpt=None, d=None, layers=None, tile=1024):
         arch.update(d=d, heads=max(1, d // 32))
     if layers is not None:
         arch["layers"] = layers
-    model = Loom6(**arch, tile=tile, **ARMS["full"]).to(dev)
+    model = Rebar6(**arch, tile=tile, **ARMS["full"]).to(dev)
     missing, _ = model.load_state_dict(state, strict=False)
     print(f"[xgrap] loaded {ckpt}: d={arch['d']} layers={arch['layers']} "
           f"heads={arch['heads']}, {len(missing)} organ keys at init, "

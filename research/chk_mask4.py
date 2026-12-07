@@ -11,7 +11,7 @@ each block runs, and the exact column indices visible to the last row. Then it
 prints the distance of the farthest visible content column, which is the only
 number the report needed in the first place.
 
-    LOOM_DEV=cpu python chk_mask4.py
+    REBAR_DEV=cpu python chk_mask4.py
 """
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from xreachtile import build  # noqa: E402
 T, READ = 4096, 4095
 calls = []
 
-orig_mask = v2.LoomBlock._attn_mask
+orig_mask = v2.RebarBlock._attn_mask
 
 
 def spy(self, Tm, K, device):
@@ -40,7 +40,7 @@ def spy(self, Tm, K, device):
     return m
 
 
-v2.LoomBlock._attn_mask = spy
+v2.RebarBlock._attn_mask = spy
 try:
     model = build(128)
     model.eval()
@@ -76,4 +76,4 @@ try:
                   f"(distance 256 = {row - 767})")
             break
 finally:
-    v2.LoomBlock._attn_mask = orig_mask
+    v2.RebarBlock._attn_mask = orig_mask

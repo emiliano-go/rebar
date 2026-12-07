@@ -12,9 +12,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v5 import Loom5  # noqa: E402
+from v5 import Rebar5  # noqa: E402
 from runv4 import make_variant  # noqa: E402
 
 dev = "cuda"
@@ -30,8 +30,8 @@ def span_ce(model, ids, lo=4096, hi=4160):
 
 def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load("/data/ornith-byte/loom7_retrieval.pt", map_location=dev, weights_only=False)
-    model = Loom5(d=128, layers=8, **ck.get("arm_kw", dict(
+    ck = torch.load("/data/ornith-byte/rebar7_retrieval.pt", map_location=dev, weights_only=False)
+    model = Rebar5(d=128, layers=8, **ck.get("arm_kw", dict(
         levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True))).to(dev)
     model.load_state_dict(ck["model"])
     model.eval()

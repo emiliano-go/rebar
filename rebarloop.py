@@ -1,4 +1,4 @@
-"""loomloop - the ACTUAL LOOM decode loop: fixed state, O(1) per byte.
+"""rebarloop - the ACTUAL REBAR decode loop: fixed state, O(1) per byte.
 
 Every piece of state is bounded, so per-byte cost is CONSTANT regardless
 of context length - the anti-transformer curve. Semantics mirror
@@ -20,16 +20,16 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402
 
 dev = "cuda"
 BANK_CAP = 64  # last-64 tile summaries (training saw <=16/1024B; flat cost)
 
 
-class LoomLoop:
+class RebarLoop:
     def __init__(self, model, bank_cap=BANK_CAP):
         self.m = model.eval()
         self.d = model.d
@@ -163,7 +163,7 @@ class LoomLoop:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--gen_len", type=int, default=128)
     ap.add_argument("--contexts", default="512,2048,8192")
     ap.add_argument("--topk", type=int, default=0)
@@ -171,7 +171,7 @@ def main():
 
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev)
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev)
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:
@@ -180,7 +180,7 @@ def main():
 
     # ---- 1. verification: loop base logits == full forward ----
     ids = torch.as_tensor(va[0][0])[:512]
-    loop2 = LoomLoop(model)
+    loop2 = RebarLoop(model)
     lp_base = None
     for b in ids.tolist():
         lp_base = loop2.step(b, copy_on=False)  # pure base path
@@ -193,7 +193,7 @@ def main():
                       "pass": bool(diff < 1e-3)}), flush=True)
 
     # ---- 2. writing test with the live loop ----
-    loop3 = LoomLoop(model)
+    loop3 = RebarLoop(model)
     prompt = torch.as_tensor(va[1][0])[:128].tolist()
     lp = None
     for b in prompt:
@@ -218,7 +218,7 @@ def main():
     # ---- 3. the thesis chart: ms/byte at growing context ----
     rows = []
     for ctx in [int(x) for x in a.contexts.split(",")]:
-        lo = LoomLoop(model)
+        lo = RebarLoop(model)
         stream = []
         doc = 0
         while len(stream) < ctx + 64:

@@ -1,7 +1,7 @@
 """Find every torch.tensor(<python value>, device=cuda) executed during graph capture."""
 import sys, traceback, torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 HUNT = {"on": False, "hits": []}
 _orig = torch.tensor

@@ -16,13 +16,13 @@ import sys
 
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 
 import expertbank                      # noqa: E402
 from runwide import ARM_OVERRIDES      # noqa: E402
-from v6 import Loom6                   # noqa: E402
+from v6 import Rebar6                   # noqa: E402
 
 fails = []
 count = 0
@@ -37,7 +37,7 @@ def check(cond, msg):
 
 torch.manual_seed(0)
 D, LAYERS, NLOW = 64, 2, 8
-model = Loom6(d=D, layers=LAYERS, heads=2, tile=1024,
+model = Rebar6(d=D, layers=LAYERS, heads=2, tile=1024,
               **ARM_OVERRIDES["lean"]).to("cpu").eval()
 ids = torch.randint(33, 126, (1, 64), dtype=torch.long)
 
@@ -104,7 +104,7 @@ check(bank.count()["active"] == per,
 bank.prune()
 
 # ------------------------------------------------------- 6. opt-in wiring
-v6src = open(os.path.join(LOOM, "v6.py"), encoding="utf-8").read()
+v6src = open(os.path.join(REBAR, "v6.py"), encoding="utf-8").read()
 check('getattr(self, "expertbank", None)' in v6src,
       "the forward must look the bank up defensively, so bank-free models run")
 check("x = eb.apply(x, li)" in v6src,

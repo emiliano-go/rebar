@@ -20,7 +20,7 @@ from xreachtile import build  # noqa: E402
 
 T, READ, DIST = 4096, 4095, 256
 captured = []
-orig = v2.LoomBlock._attn_mask
+orig = v2.RebarBlock._attn_mask
 
 
 def spy(self, T_, K, device):
@@ -29,7 +29,7 @@ def spy(self, T_, K, device):
     return m
 
 
-v2.LoomBlock._attn_mask = spy
+v2.RebarBlock._attn_mask = spy
 try:
     model = build(128)
     model.eval()
@@ -53,4 +53,4 @@ try:
     print(f"row {row} sees {local_vis.numel()} local columns, "
           f"range {int(local_vis.min())}..{int(local_vis.max())}")
 finally:
-    v2.LoomBlock._attn_mask = orig
+    v2.RebarBlock._attn_mask = orig

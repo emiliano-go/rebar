@@ -1,4 +1,4 @@
-"""The access-control abstraction for the LOOM tool organ (07/12/26).
+"""The access-control abstraction for the REBAR tool organ (07/12/26).
 
 The organ ENFORCES; the harness DECIDES. A policy is any object with:
 
@@ -186,12 +186,12 @@ class SafePolicy(AccessPolicy):
                               else "denied by the access policy")
             if out is True:
                 return True, None
-            sys.stderr.write("loom-access: malformed policy result for "
+            sys.stderr.write("rebar-access: malformed policy result for "
                              "%s:%s - denying\n"
                              % (user, req.get("tool")))
             return False, "the access policy denied this"
         except Exception as e:
-            sys.stderr.write("loom-access: policy raised %r for %s:%s -"
+            sys.stderr.write("rebar-access: policy raised %r for %s:%s -"
                              " denying\n" % (e, user, req.get("tool")))
             return False, "the access policy denied this"
 
@@ -201,7 +201,7 @@ class SafePolicy(AccessPolicy):
             if isinstance(out, list):
                 return out
         except Exception as e:
-            sys.stderr.write("loom-access: visible() raised %r for %s:%s"
+            sys.stderr.write("rebar-access: visible() raised %r for %s:%s"
                              " - hiding everything\n"
                              % (e, user, tool))
         # a broken read filter fails closed: the user sees nothing from
@@ -210,16 +210,16 @@ class SafePolicy(AccessPolicy):
 
 
 def load_policy(env=None):
-    """LOOM_POLICY='module:factory' -> import module, call factory().
+    """REBAR_POLICY='module:factory' -> import module, call factory().
     Returns None when the env is unset (default open). A factory that
     raises propagates - a configured policy that cannot load must not
     silently downgrade to open."""
-    env = env if env is not None else os.environ.get("LOOM_POLICY")
+    env = env if env is not None else os.environ.get("REBAR_POLICY")
     if not env:
         return None
     mod, _, attr = env.rpartition(":")
     if not mod or not attr:
-        raise ValueError("LOOM_POLICY must be 'module:factory', got %r"
+        raise ValueError("REBAR_POLICY must be 'module:factory', got %r"
                          % env)
     import importlib
     m = importlib.import_module(mod)

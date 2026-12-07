@@ -14,10 +14,10 @@ import tempfile
 from datetime import datetime, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 import tool_ctl  # noqa: E402
 
-ROOT = tempfile.mkdtemp(prefix="loom_jobs_")
+ROOT = tempfile.mkdtemp(prefix="rebar_jobs_")
 FAILS = []
 
 
@@ -165,7 +165,7 @@ runs = c7.run_due_jobs(now=datetime(2026, 12, 14, 7, 5))   # Monday
 check("weekdays job fires monday", len(runs["runs"]) == 1)
 
 # 10. per-user isolation
-ROOT2 = tempfile.mkdtemp(prefix="loom_jobs2_")
+ROOT2 = tempfile.mkdtemp(prefix="rebar_jobs2_")
 c8 = tool_ctl.ToolCtl(user="bob", data=ROOT2)
 r = c8.handle("list my jobs")
 check("other user has no jobs", r.get("status") == "done"

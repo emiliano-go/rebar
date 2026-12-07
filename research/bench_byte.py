@@ -66,7 +66,7 @@ def main():
     ap.add_argument("--verify_T", type=int, default=1400)
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     m = load(a.ckpt, dev)
     print(json.dumps({"event": "loaded", "dev": dev, "tile": m.tile,
                       "layers": len(m.blocks),

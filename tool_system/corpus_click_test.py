@@ -13,13 +13,13 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
 from tool_ctl import ToolCtl  # noqa: E402
 
 CLICK = "/tmp/click"
-BOOT = "/tmp/loomboot/bin/python"   # click installed by the suite setup
-ROOT = tempfile.mkdtemp(prefix="loom_click_")
+BOOT = "/tmp/rebarboot/bin/python"   # click installed by the suite setup
+ROOT = tempfile.mkdtemp(prefix="rebar_click_")
 
 passed, failed = 0, 0
 

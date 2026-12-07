@@ -1,4 +1,4 @@
-"""LOOM copy fix 2 — STREAMING sub-chunk index timing (the MQAR cure).
+"""REBAR copy fix 2 — STREAMING sub-chunk index timing (the MQAR cure).
 
 copyfix.py solved FAR copy (aligned 3.33 vs no_copy 16.35 at 4K) but
 MQAR-adjacent repeats (16-byte value 16-33 bytes back, WITHIN one 64B
@@ -40,7 +40,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 
 class ByteIndex:

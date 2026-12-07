@@ -23,7 +23,7 @@ a fact rather than a summary.
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import numpy as np  # noqa: E402
 import xqa  # noqa: E402
@@ -190,7 +190,7 @@ check(DIST[12][0] > 32, "the 18-name rung is not past the reach band")
 check(DIST[18][0] > 39, "the 24-name rung is not past the measured 39-byte read")
 
 # -- 5. the re-query layout is what the section says it is -------------------
-src = open("/home/eclipse/Documents/GitHub/loom/xqa.py").read()
+src = open("/home/eclipse/Documents/GitHub/rebar/xqa.py").read()
 check('"--requery"' in src, "xqa.py has no --requery flag")
 check('type=int, default=0' in src.split('"--requery"')[1][:80], "--requery is not off by default")
 check("REQUERY = 0" in src, "REQUERY does not default to zero")

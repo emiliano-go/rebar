@@ -1,6 +1,6 @@
 """The gate at zero is a fixed point: the organ cannot learn while it is shut.
 
-``Loom6`` multiplies each organ's output by its gate before adding it to the
+``Rebar6`` multiplies each organ's output by its gate before adding it to the
 residual stream, so
 
     dL/dW_organ = gate * (...) = 0        when gate == 0
@@ -13,7 +13,7 @@ and in the other direction an open gate on untrained organs costs loss
 claim "the organ set cannot bootstrap itself from initialisation" is one
 artefact rather than two runs on two checkpoints.
 
-Run: python loom/xgate_deadlock.py
+Run: python rebar/xgate_deadlock.py
 """
 from __future__ import annotations
 
@@ -24,10 +24,10 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 OUT = "/data/ornith-byte/runs/xgate_deadlock.out"
 INIT = "/data/ornith-byte/ab_lean256.pt"
@@ -38,7 +38,7 @@ GATED = {"bank": ("pool",), "index": ("idx_proj", "idx_gate"),
 
 
 def build(dev, ckpt=INIT):
-    model = Loom6(d=256, layers=8, heads=8, tile=1024, **ARMS["full"]).to(dev)
+    model = Rebar6(d=256, layers=8, heads=8, tile=1024, **ARMS["full"]).to(dev)
     model.load_state_dict(torch.load(ckpt, map_location=dev, weights_only=False)["model"],
                           strict=False)
     return model

@@ -9,7 +9,7 @@ xsinkcheck.measure, not copied.
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xsinkcheck import measure  # noqa: E402
 
 RUNS = "/data/ornith-byte/runs"

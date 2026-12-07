@@ -6,7 +6,7 @@ A byte-search retriever should be position invariant; this tests that claim rath
 """
 import json, os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 from common import build_doc
 
 DIR = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +18,7 @@ rows = []
 for where in ("start", "middle", "end"):
     doc, meta = build_doc(32, where)
     off = meta["kjv_offset"]
-    S = LoomSystem(doc)
+    S = RebarSystem(doc)
     ok = wrong = abst = 0
     lat = []
     for it in pairs:

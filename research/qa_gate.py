@@ -28,10 +28,10 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 import bench_qa as Q  # noqa: E402
 from bench_needle import Table16  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 
 
 def rule_gate(a: float, p_b: np.ndarray) -> np.ndarray:
@@ -54,7 +54,7 @@ def main() -> None:
         got, _ = tbl.thread(tbl.cue(buf, p["at"]), a.digits)
         stored.append(got)
     rows, _ = Q.windows(doc, planted, a.seq)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
 
     # p_b on the stored byte, step by step, along the copy path. The model is
     # only ever asked for its own distribution here; the stored byte is read

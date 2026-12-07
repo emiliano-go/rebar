@@ -7,7 +7,7 @@ held-out score stops improving, and reports the plateau rather than whichever ep
 import json, re, sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import numpy as np, torch
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 AP_DEV = "cuda"
 W, MAXLEN = 384, 512

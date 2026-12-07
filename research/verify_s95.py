@@ -11,7 +11,7 @@ import re
 import subprocess
 import sys
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 PY = "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python"
 
@@ -26,11 +26,11 @@ def check(cond, msg):
         fails.append(msg)
 
 
-env = dict(os.environ, LOOM_DEV="cuda")
+env = dict(os.environ, REBAR_DEV="cuda")
 out = subprocess.run(
     [PY, "-u", "xmillion3.py", "--levels", "4",
      "--lens", "65536", "262144", "1048576"],
-    cwd=LOOM, env=env, capture_output=True, text=True, timeout=600,
+    cwd=REBAR, env=env, capture_output=True, text=True, timeout=600,
 )
 check(out.returncode == 0, "xmillion3.py exited %d" % out.returncode)
 rows = []

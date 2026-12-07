@@ -22,8 +22,8 @@ import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("LOOM_TOTEM", "0")
-os.environ.setdefault("LOOM_DECODER", "0")
+os.environ.setdefault("REBAR_TOTEM", "0")
+os.environ.setdefault("REBAR_DECODER", "0")
 
 import ingest  # noqa: E402
 import consumer_extract  # noqa: E402

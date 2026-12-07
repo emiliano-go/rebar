@@ -18,8 +18,8 @@ import os
 import random
 import sys
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-REPORT = os.path.join(LOOM, "..", "report.md")
+REBAR = os.path.dirname(os.path.abspath(__file__))
+REPORT = os.path.join(REBAR, "..", "report.md")
 
 fails = []
 count = 0
@@ -33,7 +33,7 @@ def check(cond, msg):
 
 
 # ------------------------------------------------------- 1. the three breakages
-src = open(os.path.join(LOOM, "bench_recall.py"), encoding="utf-8").read()
+src = open(os.path.join(REBAR, "bench_recall.py"), encoding="utf-8").read()
 
 # The needle builder is executed, not grepped: the old one called .find() on a
 # list of ints, which only fails at runtime and only on a real background.
@@ -57,7 +57,7 @@ check("stream = list(bg)" in src,
 check("windows = {" in src,
       "uniqueness must be tested against a prebuilt 8-gram window set")
 
-ll = open(os.path.join(LOOM, "loomloop_fast.py"), encoding="utf-8").read()
+ll = open(os.path.join(REBAR, "rebarloop_fast.py"), encoding="utf-8").read()
 check("head_dim = next(" in ll,
       "load_model must infer head_dim from the q_norm width")
 check("heads_ck = (d_ck // head_dim)" in ll,
@@ -104,7 +104,7 @@ check(max(norms) < 0.05, "no level may be saturating after 64 writes")
 check(min(norms) > 1e-3, "every level must have been written at least once")
 
 # --------------------------------------------- 3. the contamination guard
-reach = open(os.path.join(LOOM, "bench_reach.py"), encoding="utf-8").read()
+reach = open(os.path.join(REBAR, "bench_reach.py"), encoding="utf-8").read()
 check("pi = make_pi() if make_pi else None" in reach,
       "bench_reach must build a fresh index per readout")
 check("mk = None" in reach or "make_pi" in reach,

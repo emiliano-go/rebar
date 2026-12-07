@@ -15,7 +15,7 @@ import sys
 
 import numpy as np
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from bench_mixindex import build_index, lookup  # noqa: E402
 from textshards import PlainDataset  # noqa: E402
 

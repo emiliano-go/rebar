@@ -17,7 +17,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from tool_ctl import ToolCtl  # noqa: E402
 
-ROOT = "/tmp/loom_suites/tool_eval"  # isolated: suites never touch production workspaces
+ROOT = "/tmp/rebar_suites/tool_eval"  # isolated: suites never touch production workspaces
 shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)

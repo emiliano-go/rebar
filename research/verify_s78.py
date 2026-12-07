@@ -16,7 +16,7 @@ import subprocess
 import sys
 
 R = "/data/ornith-byte/runs"
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 REPORT = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 fails = []
 

@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ingest import read_file, ingest_files
 import consumer_extract as CE
 
-TMP = "/tmp/loom_ingest"
+TMP = "/tmp/rebar_ingest"
 os.makedirs(TMP, exist_ok=True)
 GATES = []
 

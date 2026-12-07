@@ -1,4 +1,4 @@
-"""One copy each of the four helpers that were duplicated across the loom eval scripts.
+"""One copy each of the four helpers that were duplicated across the rebar eval scripts.
 
 WHY THIS FILE EXISTS
 The same four pieces of code had been copy-pasted into six or more scripts, and every copy had already

@@ -16,27 +16,27 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 DATA = "/data/ornith-byte/intent"
-HERE = "/home/eclipse/Documents/GitHub/loom"
+HERE = "/home/eclipse/Documents/GitHub/rebar"
 EOT = 256
 TOOL_PREFIX = b"\ntool> "
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_intent.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_intent.pt")
     ap.add_argument("--data", default=DATA)
     ap.add_argument("--device", default="cuda")
     a = ap.parse_args()
     dev = a.device
-    from v6 import Loom6, PersistentIndex
+    from v6 import Rebar6, PersistentIndex
     ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
     use_ix = "index_state" in ck
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True)
-    m = Loom6(d=128, layers=8, **kw).to(dev)
+    m = Rebar6(d=128, layers=8, **kw).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck:
         for n, v in ck["gates"].items():

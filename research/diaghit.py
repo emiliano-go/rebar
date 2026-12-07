@@ -1,16 +1,16 @@
 import json, sys
 import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset
-from v7 import Loom7
-from loomloop import LoomLoop
+from v7 import Rebar7
+from rebarloop import RebarLoop
 from copyfix2 import ByteIndex, stream_hits
 
 dev = "cuda"
 va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev, weights_only=False)
-model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev, weights_only=False)
+model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
 model.load_state_dict(ck["model"])
 for n, v in ck.get("gates", {}).items():
     if n in model.gates.names:
@@ -28,7 +28,7 @@ print(json.dumps({"batch_hits_total": float(hits_b.sum()),
                   "batch_hits_last40": float(hits_b[0, -40:].sum())}))
 
 # loop path
-loop = LoomLoop(model)
+loop = RebarLoop(model)
 hit_count = 0
 last_hits = []
 for i, b in enumerate(stream):

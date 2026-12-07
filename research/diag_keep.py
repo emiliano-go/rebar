@@ -1,6 +1,6 @@
 import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 from v6 import PersistentIndex
 DEV="cuda"
 g=torch.Generator().manual_seed(0)
@@ -8,7 +8,7 @@ g=torch.Generator().manual_seed(0)
 # the readout cannot contribute at all
 ids=torch.randint(33,126,(1,512),generator=g).long().to(DEV)
 out={}
-for tag,ck in (("v7","/data/ornith-byte/loom8_v7.pt"),
+for tag,ck in (("v7","/data/ornith-byte/rebar8_v7.pt"),
                ("ro","/data/ornith-byte/runs/ro_next2_fixed.pt")):
     m=load_model(ck); m.index_val="next"
     pi=PersistentIndex(table_bits=18,d=m.d,device=DEV)

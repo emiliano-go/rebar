@@ -39,10 +39,10 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from textshards import PlainDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import ARMS  # noqa: E402
 from runwide import ARM_OVERRIDES  # noqa: E402
 
@@ -60,7 +60,7 @@ def build_model(a):
     heads = max(1, a.d // 32)
     kw = dict(ARMS["full"])
     kw.update(ARM_OVERRIDES[a.arm])
-    model = Loom6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **kw).to(dev)
+    model = Rebar6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **kw).to(dev)
     return model, heads, kw
 
 
@@ -176,7 +176,7 @@ def main():
         # ctor kwargs are recorded because a checkpoint without them cannot be
         # rebuilt: an earlier arm omitted `window` and read 12.5 nats on its own
         # training data, which looked like a broken model and was a broken loader.
-        return {"model": model.state_dict(), "arch": "Loom6", "arm": a.arm,
+        return {"model": model.state_dict(), "arch": "Rebar6", "arm": a.arm,
                 "d": a.d, "layers": a.layers, "heads": heads, "tile": a.tile,
                 "overrides": ARM_OVERRIDES[a.arm], "ctor": kw,
                 "arms": names, "steps": step, "n_passes": getattr(model, "n_passes", 1)}

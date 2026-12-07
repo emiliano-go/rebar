@@ -11,7 +11,7 @@ Answers two questions on a trained (curriculum) checkpoint:
      inference ablation — toggle use_index / exact layers off and re-measure
      CE. Availability is not utilization; this measures utilization.
 
-Loads /data/ornith-byte/loom3_<config>.pt (the curriculum checkpoint).
+Loads /data/ornith-byte/rebar3_<config>.pt (the curriculum checkpoint).
 """
 import argparse
 import json
@@ -21,9 +21,9 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v2 import Loom2  # noqa: E402
+from v2 import Rebar2  # noqa: E402
 from runv2 import CONFIGS, build_stream, forward_ce  # noqa: E402
 
 
@@ -60,12 +60,12 @@ dev_global = ["cuda"]
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom3_full_e4.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar3_full_e4.pt")
     ap.add_argument("--config", default="full_e4")
     a = ap.parse_args()
     dev = dev_global[0]
     ck = torch.load(a.ckpt, map_location=dev)
-    model = Loom2(d=128, layers=8, **ck["kw"]).to(dev)
+    model = Rebar2(d=128, layers=8, **ck["kw"]).to(dev)
     model.load_state_dict(ck["model"])
     model.eval()
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)

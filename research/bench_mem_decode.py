@@ -36,16 +36,16 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from v6 import Loom6                 # noqa: E402
+from v6 import Rebar6                 # noqa: E402
 from runwide import ARM_OVERRIDES    # noqa: E402
 import mbhead                        # noqa: E402
 
 DEV = "cuda"
 
 
-def load(ckpt: str) -> Loom6:
+def load(ckpt: str) -> Rebar6:
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
-    model = Loom6(d=256, layers=8, heads=8, tile=1024,
+    model = Rebar6(d=256, layers=8, heads=8, tile=1024,
                   **ARM_OVERRIDES["lean"]).to(DEV).eval()
     # a multi-byte arm carries head parameters; without them the strict load fails
     if int(ck.get("multi_byte", 1)) > 1:
@@ -68,7 +68,7 @@ def reset() -> None:
     torch.cuda.reset_peak_memory_stats()
 
 
-def naive_prefill(model: Loom6, ids: torch.Tensor) -> dict:
+def naive_prefill(model: Rebar6, ids: torch.Tensor) -> dict:
     """What the old bench did: one call, every hidden state and logit held."""
     reset()
     t0 = time.perf_counter()
@@ -82,7 +82,7 @@ def naive_prefill(model: Loom6, ids: torch.Tensor) -> dict:
     return out
 
 
-def sink_prefill(model: Loom6, ids: torch.Tensor, win: int) -> dict:
+def sink_prefill(model: Rebar6, ids: torch.Tensor, win: int) -> dict:
     """Windowed: score each window into a cheap statistic and drop it."""
     assert win % model.tile == 0, "window must be tile-aligned"
     reset()
@@ -108,7 +108,7 @@ def sink_prefill(model: Loom6, ids: torch.Tensor, win: int) -> dict:
             "kv_carried": all(k is not None for k, _ in st["wbufs"])}
 
 
-def decode_recompute(model: Loom6, ctx: int, n: int, seed: int = 0) -> dict:
+def decode_recompute(model: Rebar6, ctx: int, n: int, seed: int = 0) -> dict:
     """Old path: every new byte re-forwards the whole prefix."""
     g = torch.Generator(device=DEV).manual_seed(seed)
     ids = torch.randint(32, 122, (1, ctx + n), device=DEV, generator=g)
@@ -125,7 +125,7 @@ def decode_recompute(model: Loom6, ctx: int, n: int, seed: int = 0) -> dict:
             "tok_s": round(1000 / per)}
 
 
-def decode_state(model: Loom6, ctx: int, n: int, seed: int = 0) -> dict:
+def decode_state(model: Rebar6, ctx: int, n: int, seed: int = 0) -> dict:
     """Carried KV window: one byte per call, cost independent of context."""
     assert ctx % model.tile == 0, "context must end on a tile boundary"
     g = torch.Generator(device=DEV).manual_seed(seed)
@@ -153,7 +153,7 @@ def decode_state(model: Loom6, ctx: int, n: int, seed: int = 0) -> dict:
             "tok_s": round(1000 / per), "peak_mb": round(peak_mb())}
 
 
-def exactness(model: Loom6, seed: int = 7) -> dict:
+def exactness(model: Rebar6, seed: int = 7) -> dict:
     """Carried state must reproduce the full forward, or the speed is a bug."""
     n = model.tile + 1
     g = torch.Generator(device=DEV).manual_seed(seed)
@@ -180,7 +180,7 @@ def exactness(model: Loom6, seed: int = 7) -> dict:
             "exact": bool(diff < 1e-4 and agree)}
 
 
-def call_cost(model: Loom6, ctx: int, chunks: str, reps: int = 8) -> list:
+def call_cost(model: Rebar6, ctx: int, chunks: str, reps: int = 8) -> list:
     """Cost of one forward call as a function of how many bytes it carries.
 
     If a call carrying 64 bytes costs about what a call carrying 1 byte costs,
@@ -217,7 +217,7 @@ def call_cost(model: Loom6, ctx: int, chunks: str, reps: int = 8) -> list:
     return rows
 
 
-def decode_batch(model: Loom6, ctx: int, sizes: str, reps: int = 12) -> list:
+def decode_batch(model: Rebar6, ctx: int, sizes: str, reps: int = 12) -> list:
     """Aggregate streaming throughput as independent sequences are batched.
 
     Per-call cost was measured flat in the bytes a call carries, so a call that

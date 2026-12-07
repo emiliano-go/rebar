@@ -36,7 +36,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from xtrace import DEV, PAD, answer_loss, gen_one  # noqa: E402
 from xprox import (build_prox, gen_batch_prox, go_node, prox_loss,  # noqa: E402
                    run_forward)
@@ -237,7 +237,7 @@ def main():
           "elapsed_s": round(time.time() - t0, 1)})
     if a.out:
         torch.save({"model": model.state_dict(), "head": head.state_dict(),
-                    "halt": halt.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+                    "halt": halt.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "acc": r["fixed"], **cfg}, a.out)
         print("WROTE", a.out, flush=True)
     if logf:

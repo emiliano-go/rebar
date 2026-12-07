@@ -27,9 +27,9 @@ import torch
 import torch.nn as nn
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 from retriever import SeedIndex, candidates  # noqa: E402
 
 VOCAB = 260
@@ -142,7 +142,7 @@ def main():
     a = ap.parse_args()
 
     stream = longest_document()[: a.total]
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     d, wall = collect(stream, model)
     print(json.dumps({"stage": "collect", "stream": len(stream),
                       "hits": len(d["p"]),

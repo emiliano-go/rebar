@@ -31,9 +31,9 @@ import time
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 dev = "cuda"
 ALPHA = [b for b in range(33, 127) if b not in (34, 39, 92)]
@@ -177,7 +177,7 @@ def run(stream, queries, recs, model, policy, size_log2):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v7.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v7.pt")
     ap.add_argument("--total", type=int, default=262144)
     ap.add_argument("--distances", default="512,4096,16384,65536,131072")
     ap.add_argument("--per_distance", type=int, default=6)

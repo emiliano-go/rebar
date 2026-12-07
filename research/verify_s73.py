@@ -3,7 +3,7 @@
 Recomputes the mask facts and the influence cells the section prints, and reads
 the recorded table for the rest. If this fails, the prose is stale.
 
-Run:  LOOM_DEV=cpu python verify_s73.py
+Run:  REBAR_DEV=cpu python verify_s73.py
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ import torch
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import v2  # noqa: E402
-from v2 import LoomBlock  # noqa: E402
+from v2 import RebarBlock  # noqa: E402
 from xreachtile import build  # noqa: E402
 from xreachwin import JSON_OUT, influence  # noqa: E402
 
@@ -113,7 +113,7 @@ d256 = influence(m, 4096, 4095, 256)
 check("a byte 256 back moves the logits by 0.061 despite being masked out",
       d256 > 1e-2, f"{d256:.4e}")
 
-orig = LoomBlock._attn_mask
+orig = RebarBlock._attn_mask
 
 
 def sinks_only(self, T_, K, device):
@@ -122,13 +122,13 @@ def sinks_only(self, T_, K, device):
     return msk
 
 
-LoomBlock._attn_mask = sinks_only
+RebarBlock._attn_mask = sinks_only
 try:
     m3 = build(128)
     m3.eval()
     blocked = influence(m3, 4096, 4095, 256)
 finally:
-    LoomBlock._attn_mask = orig
+    RebarBlock._attn_mask = orig
 check("with only the sinks visible the same flip moves nothing: attention carries it",
       blocked == 0.0, f"{blocked:.1e}")
 

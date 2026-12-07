@@ -158,7 +158,7 @@ def main() -> None:
         final["val2"] = evaluate(model, v2, a.seq, a.eval_n * 2, 16)
     log(final)
     if a.out:
-        torch.save({"model": model.state_dict(), "arch": "Loom6", "d": 256, "layers": 8,
+        torch.save({"model": model.state_dict(), "arch": "Rebar6", "d": 256, "layers": 8,
                     "heads": 8, "tile": 1024, "opt": a.opt, "lr": a.lr,
                     "steps": a.steps}, a.out)
         print("WROTE", a.out, flush=True)

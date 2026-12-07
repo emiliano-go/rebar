@@ -17,9 +17,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import FastLoop, load_model  # noqa: E402
+from rebarloop_fast import FastLoop, load_model  # noqa: E402
 
 
 def _lae(a, b):
@@ -82,7 +82,7 @@ def main():
     doc = longest_document()
     s = doc[:TOTAL]
     hits = harvest(s)
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
     loop = FastLoop(model, 1, use_graph=True)
 
     # one copy-free pass; keep only the two log-probs each hit needs

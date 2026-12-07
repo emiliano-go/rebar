@@ -41,7 +41,7 @@ coincide with a fixed guess. Here the whole 8-10 byte string must match.
 
 shortcut: the training loop and jsonl logging are copied from xqa.py (~45
 lines) instead of extracted into a shared harness. The ceiling is a third copy;
-the upgrade path is a shared loom/trainutil.py with log/lr/loop, worth doing
+the upgrade path is a shared rebar/trainutil.py with log/lr/loop, worth doing
 when a third corpus needs it.
 """
 

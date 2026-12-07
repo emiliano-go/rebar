@@ -1,8 +1,8 @@
-"""sweep.py - run the full LOOM suite set with the right environments.
+"""sweep.py - run the full REBAR suite set with the right environments.
 
 Every env quirk that once produced a false alarm is encoded here:
-- loomcode_test REQUIRES LOOM_VERIFY_PYTHON pointing at a python with
-  fastapi installed (the boot venv at /tmp/loomboot); without it the
+- rebarcode_test REQUIRES REBAR_VERIFY_PYTHON pointing at a python with
+  fastapi installed (the boot venv at /tmp/rebarboot); without it the
   CEGIS gates fail spuriously.
 - test_registry_contract.py is the registry contract suite (16 cases).
 - facts_prio_test is the documented known-red (5/7): reported, never
@@ -13,9 +13,9 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOOT = os.environ.get("LOOM_VERIFY_PYTHON", "/tmp/loomboot/bin/python")
+BOOT = os.environ.get("REBAR_VERIFY_PYTHON", "/tmp/rebarboot/bin/python")
 VENV = os.environ.get(
-    "LOOM_VENV",
+    "REBAR_VENV",
     "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python")
 
 SUITES = [
@@ -28,10 +28,10 @@ SUITES = [
     ("issues_test.py", HERE, {}, sys.executable),
     ("stdlib_test.py", HERE, {}, sys.executable),
     ("hardening_test.py", HERE, {}, sys.executable),
-    ("loomdev_test.py", HERE, {}, sys.executable),
+    ("rebardev_test.py", HERE, {}, sys.executable),
     ("hunt_test.py", HERE, {}, sys.executable),
     ("codegate_test.py", HERE, {}, sys.executable),
-    ("loompr_test.py", HERE, {}, sys.executable),
+    ("rebarpr_test.py", HERE, {}, sys.executable),
     ("tools10.py", HERE, {}, sys.executable),
     ("tool_eval.py", HERE, {}, sys.executable),
     ("help_test.py", HERE, {}, sys.executable),
@@ -50,7 +50,7 @@ SUITES = [
     ("registry_test.py", HERE, {}, sys.executable),
     ("smalltalk_smoke.py", HERE, {}, sys.executable),
     ("test_registry_contract.py", HERE, {}, sys.executable),
-    ("loomcode_test.py", HERE, {"LOOM_VERIFY_PYTHON": BOOT}, VENV),
+    ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 
 

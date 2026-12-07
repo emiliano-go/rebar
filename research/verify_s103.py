@@ -11,12 +11,12 @@ and the two sets are the four levels between them.
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from v2 import SlowPath  # noqa: E402
 from xclock import predicted_counts, BRANCH  # noqa: E402
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
 REP = "/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md"
 RUNS = "/data/ornith-byte/runs"
 
@@ -106,7 +106,7 @@ check(got[(256, 2048)]["reach_bytes"][1] < got[(1024, 2048)]["reach_bytes"][1],
 
 
 # -- 5. the probe measures activation, not quality ---------------------------
-src = open(f"{LOOM}/xclock.py").read()
+src = open(f"{REBAR}/xclock.py").read()
 check("/data/ornith-byte/corpus/train.bin" in src, "probe does not read real corpus bytes")
 check(".backward()" not in src, "probe trains, so it is not an activation measurement")
 check("no_grad" in src, "probe's forward is not in no_grad")

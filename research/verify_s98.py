@@ -22,11 +22,11 @@ import sys
 
 import torch
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-REPO = os.path.dirname(LOOM)
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+REPO = os.path.dirname(REBAR)
 RUNS = "/data/ornith-byte/runs"
-sys.path.insert(0, LOOM)
-os.environ.setdefault("LOOM_DEV", "cuda")
+sys.path.insert(0, REBAR)
+os.environ.setdefault("REBAR_DEV", "cuda")
 
 import xspec
 

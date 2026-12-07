@@ -1,4 +1,4 @@
-"""Fine-tune loom8_v6_clean.pt as the knowledge-join pair scorer (B3).
+"""Fine-tune rebar8_v6_clean.pt as the knowledge-join pair scorer (B3).
 
 Task: a (document span, record) pair -> "related: yes|no", byte-level SFT.
 Same shipped-skill doctrine as the intent decoder: the skill lives in
@@ -19,8 +19,8 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from v6 import Loom6  # noqa: E402
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from v6 import Rebar6  # noqa: E402
 
 EOT = 256
 DATA = "/data/ornith-byte/pairs"
@@ -30,7 +30,7 @@ def load_model(ckpt, dev):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=False, exact_every=4,
               moe=True, zp=True)
-    m = Loom6(d=128, layers=8, **kw).to(dev)
+    m = Rebar6(d=128, layers=8, **kw).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
@@ -88,8 +88,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-4)
     ap.add_argument("--seq", type=int, default=512)
     ap.add_argument("--seed", type=int, default=0)
-    ap.add_argument("--ckpt", default="/data/ornith-byte/loom8_v6_clean.pt")
-    ap.add_argument("--out", default="/data/ornith-byte/loom8_pairs.pt")
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_v6_clean.pt")
+    ap.add_argument("--out", default="/data/ornith-byte/rebar8_pairs.pt")
     ap.add_argument("--data", default=DATA)
     a = ap.parse_args()
     torch.manual_seed(a.seed)

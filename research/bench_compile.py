@@ -23,9 +23,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v6 import Loom6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
 
 
@@ -57,7 +57,7 @@ def pool_branchless(pool_self, x, layer):
 def build(a):
     torch.manual_seed(0)
     heads = max(1, a.d // 32)
-    model = Loom6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **ARMS["full"]).to("cuda")
+    model = Rebar6(d=a.d, layers=a.layers, heads=heads, tile=a.tile, **ARMS["full"]).to("cuda")
     pidx = PersistentIndex(table_bits=18, d=a.d, device="cuda")
     opt = torch.optim.AdamW(model.parameters(), lr=3e-4, weight_decay=0.01)
     return model, pidx, opt

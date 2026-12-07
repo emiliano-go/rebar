@@ -99,7 +99,7 @@ def main():
     ap.add_argument("--out", default="")
     a = ap.parse_args()
 
-    dev = os.environ.get("LOOM_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
+    dev = os.environ.get("REBAR_DEV") or ("cuda" if torch.cuda.is_available() else "cpu")
     m = load(a.ckpt, dev)
     sink = open(a.out, "w") if a.out else None
 

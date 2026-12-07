@@ -8,7 +8,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from totem_client import TotemClient, TotemError
 
-ROOT = tempfile.mkdtemp(prefix="loom_totem_")
+ROOT = tempfile.mkdtemp(prefix="rebar_totem_")
 ok = True
 
 
@@ -31,18 +31,18 @@ try:
     # T2 create a memory
     r = c.memory_create(
         "observation",
-        "loom fact: sister (user:alice)",
+        "rebar fact: sister (user:alice)",
         "Maria",
-        ["loom", "fact", "user:alice", "topic:sister"],
-        metadata={"loom": True, "loom_user": "alice", "topic": "sister",
-                  "observation": "user-stated personal fact, taught via the LOOM facts tool"},
+        ["rebar", "fact", "user:alice", "topic:sister"],
+        metadata={"rebar": True, "rebar_user": "alice", "topic": "sister",
+                  "observation": "user-stated personal fact, taught via the REBAR facts tool"},
         asserted_by="user")
     blob = json.dumps(r) if not isinstance(r, str) else r
     check("T2 memory_create", "id" in blob or "mem" in blob.lower(),
           blob[:140])
 
     # T3 search finds it by topic words + tags
-    s = c.memory_search("sister", tags=["loom", "fact", "user:alice"])
+    s = c.memory_search("sister", tags=["rebar", "fact", "user:alice"])
     sblob = json.dumps(s) if not isinstance(s, str) else s
     check("T3 memory_search finds Maria", "Maria" in sblob, sblob[:140])
     mid = None
@@ -57,15 +57,15 @@ try:
     check("T3b memory id extracted", mid is not None, str(mid))
 
     # T4 search isolation: another user's tag finds nothing (client-side AND)
-    s2 = c.memory_search("sister", tags=["loom", "fact", "user:bob"],
+    s2 = c.memory_search("sister", tags=["rebar", "fact", "user:bob"],
                          require_all_tags=True)
     s2blob = json.dumps(s2) if not isinstance(s2, str) else s2
     check("T4 user:bob search empty", "Maria" not in s2blob, s2blob[:100])
 
     # T5 update the memory
     if mid:
-        c.memory_update(mid, statement="Ana", reason="loom supersede test")
-        s3 = c.memory_search("sister", tags=["loom", "fact", "user:alice"],
+        c.memory_update(mid, statement="Ana", reason="rebar supersede test")
+        s3 = c.memory_search("sister", tags=["rebar", "fact", "user:alice"],
                              require_all_tags=True)
         s3blob = json.dumps(s3) if not isinstance(s3, str) else s3
         check("T5 update -> Ana", "Ana" in s3blob and "Maria" not in s3blob,
@@ -73,8 +73,8 @@ try:
 
     # T6 delete
     if mid:
-        c.memory_delete(mid, reason="loom forget test")
-        s4 = c.memory_search("sister", tags=["loom", "fact", "user:alice"], require_all_tags=True)
+        c.memory_delete(mid, reason="rebar forget test")
+        s4 = c.memory_search("sister", tags=["rebar", "fact", "user:alice"], require_all_tags=True)
         s4blob = json.dumps(s4) if not isinstance(s4, str) else s4
         check("T6 delete -> gone", "Ana" not in s4blob, s4blob[:100])
 

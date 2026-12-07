@@ -1,4 +1,4 @@
-# TOOL API — growing the LOOM organ at runtime
+# TOOL API — growing the REBAR organ at runtime
 
 The tool organ is a generic controller: every tool is **one JSON entry in
 `tools_registry.json` plus one archive file**. Zero engine code per tool.
@@ -26,7 +26,7 @@ would degrade routing, and nothing lands on a refusal.
 
 ## 2. Quickstart — one sentence, one confirm
 
-Say this to LOOM (chat endpoint or MCP `loom_handle`):
+Say this to REBAR (chat endpoint or MCP `rebar_handle`):
 
     create a tool called workouts with keywords workout, training and nouns run, swim
     → pending_confirm  ... reply: confirm
@@ -141,19 +141,19 @@ empty archive.
 
 Both take the instance lock; safe under concurrent HTTP turns.
 
-### MCP (`loom_mcp.py` — tools exposed to the harness)
+### MCP (`rebar_mcp.py` — tools exposed to the harness)
 
-    loom_register_tool(spec, user="default")    full spec, validated
-    loom_unregister_tool(name, user="default")  refuses locked tools
-    loom_list_tools()                           name, keywords, actions, archive, nouns
-    loom_handle(text, user="default")           the chat surface (§2)
+    rebar_register_tool(spec, user="default")    full spec, validated
+    rebar_unregister_tool(name, user="default")  refuses locked tools
+    rebar_list_tools()                           name, keywords, actions, archive, nouns
+    rebar_handle(text, user="default")           the chat surface (§2)
 
 ### Environment
 
-    LOOM_REGISTRY_FILE   override the registry path (tests, isolated deployments)
-    LOOM_DATA_ROOT       override the workspaces root
-    LOOM_TOTEM=0/1       Totem mirroring off/on
-    LOOM_TOTEM_PROJECT   Totem project root
+    REBAR_REGISTRY_FILE   override the registry path (tests, isolated deployments)
+    REBAR_DATA_ROOT       override the workspaces root
+    REBAR_TOTEM=0/1       Totem mirroring off/on
+    REBAR_TOTEM_PROJECT   Totem project root
 
 ## 7. Chat grammar (exact shapes)
 
@@ -165,7 +165,7 @@ lowercase-letters/digits/space (spaces become `_` in the name). Keywords
 are auto-expanded with their regular plural (`workout` → `workout`,
 `workouts`); words ending in `s` or `y` are left alone. Anything richer
 than this shape — money/date fields, hard fields, strong keywords — is a
-programmatic `loom_register_tool` call.
+programmatic `rebar_register_tool` call.
 
 ## 8. Worked example
 

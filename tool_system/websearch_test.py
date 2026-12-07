@@ -17,18 +17,18 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 
-ROOT = "/tmp/loom_suites/websearch_test"  # isolated: never touch production
+ROOT = "/tmp/rebar_suites/websearch_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 
-# registry isolation: register_tool persists to LOOM_REGISTRY_FILE;
+# registry isolation: register_tool persists to REBAR_REGISTRY_FILE;
 # without this the shipped tools_registry.json absorbs test state
 REG = os.path.join(ROOT, "registry.json")
 with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
-os.environ["LOOM_REGISTRY_FILE"] = REG
+os.environ["REBAR_REGISTRY_FILE"] = REG
 
 import tool_ctl
 import web_fetch
@@ -111,8 +111,8 @@ srcs = r.get("sources") or ""
 chk("duplicate article cited once", srcs.count("\n") == 1)
 chk("dead redirect url dropped", "/go/v1/" not in srcs)
 chk("sources are markdown links", "](https://es.wikipedia.org" in srcs)
-import loom_api
-md = loom_api.render(r)
+import rebar_api
+md = rebar_api.render(r)
 chk("render shows the Sources block", "**Sources**" in md)
 chk("render cites inline", "[1]" in md and "[2]" in md)
 chk("the summary, not the bullet dump, is rendered",
@@ -129,7 +129,7 @@ for phrase in ("what is the capital of france",
 chk("no fetch attempted on plain questions", calls == [])
 
 # --- out-of-scope asks refuse with the no_tool reason (wording lives
-#     in loom_api's friendly map; the organ's contract is the reason)
+#     in rebar_api's friendly map; the organ's contract is the reason)
 r = ctl.handle("who won the world cup")
 chk("out-of-scope asks abstain no_tool",
     r.get("status") == "abstain" and r.get("reason") == "no_tool")

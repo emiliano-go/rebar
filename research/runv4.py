@@ -13,7 +13,7 @@ distances, 1-2 occurrences — so no alignment convention can be memorized
 no-copy far variants + val CE, per arm; the wrapper then computes the
 interaction effect  I = L_BI - L_B - L_I + L_0  per variant.
 
-Usage: python loom/runv4.py --arm base   (one arm per invocation)
+Usage: python rebar/runv4.py --arm base   (one arm per invocation)
 """
 import argparse
 import json
@@ -25,9 +25,9 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from v4 import Loom4  # noqa: E402
+from v4 import Rebar4  # noqa: E402
 from runv2 import forward_ce  # noqa: E402
 
 ARMS = {
@@ -87,7 +87,7 @@ def main():
     tr = TargetDataset("/data/ornith-byte/targets/train-full", seq_len=1024)
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
 
-    model = Loom4(d=128, layers=8, **ARMS[a.arm]).to(dev)
+    model = Rebar4(d=128, layers=8, **ARMS[a.arm]).to(dev)
     print(json.dumps({"arm": a.arm, "stage": "init",
                       "params": sum(p.numel() for p in model.parameters())}), flush=True)
 
@@ -146,7 +146,7 @@ def main():
                               "ce_tail": round(ce_tail, 4),
                               "ce_span": round(ce_span, 4)}), flush=True)
     torch.save({"model": model.state_dict(), "arm": a.arm, "kw": ARMS[a.arm]},
-               f"/data/ornith-byte/loom4_{a.arm}.pt")
+               f"/data/ornith-byte/rebar4_{a.arm}.pt")
     print(json.dumps({"arm": a.arm, "stage": "done"}), flush=True)
 
 

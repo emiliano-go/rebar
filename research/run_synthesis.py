@@ -5,12 +5,12 @@ comprehension rather than search. If lookup passes, the questions are gameable a
 """
 import json, os, re, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from loom_system import LoomSystem
+from rebar_system import RebarSystem
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 bench = json.load(open(os.path.join(DIR, "synthesis_bench.json")))
 txt = open(bench["source"], "rb").read()
-S = LoomSystem(txt)
+S = RebarSystem(txt)
 
 def verify_gold(it):
     """Independent check that the stored answer really follows from the document."""

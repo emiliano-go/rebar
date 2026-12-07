@@ -1,4 +1,4 @@
-"""Identity-initialised recurrence over the final two LOOM blocks.
+"""Identity-initialised recurrence over the final two REBAR blocks.
 
 The first pass is the untouched base model. Each extra pass learns one linear
 delta from the pass-1 state; both the delta weight and embedding injection

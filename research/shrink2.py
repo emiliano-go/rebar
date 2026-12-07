@@ -14,7 +14,7 @@ Arms (same data, steps, lr, batch; total params matched ~1.6M):
 
 If val CE(wide2 or wide3) ~= baseline at the SAME total params, the unique
 weights shrank 3x for free and shape compensation is the real shrink lever.
-If both lag baseline, sharing is dead at LOOM's scale, full stop — and the
+If both lag baseline, sharing is dead at REBAR's scale, full stop — and the
 ship-time route (Matryoshka + QAT) is the only weight-shrink path left.
 
 Usage: accroresolv venv python shrink2.py [--steps 300] [--seeds 2]
@@ -33,7 +33,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from shrink1 import Block, RMSNorm  # noqa: E402  (Block: attn+SwiGLU, no deltas when rank=0)
 

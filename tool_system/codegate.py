@@ -23,10 +23,10 @@ Design rules:
   - every layer degrades to 'na' honestly when its tool is missing.
 
 Environment:
-  LOOM_VERIFY_PYTHON  interpreter that has the target's dependencies
+  REBAR_VERIFY_PYTHON  interpreter that has the target's dependencies
                       installed (used for L2/L3/L4). Unset -> those
                       layers are 'na'.
-  LOOM_ENTRY          'app.main:app' style entry for L4 (default none).
+  REBAR_ENTRY          'app.main:app' style entry for L4 (default none).
 """
 import ast
 import os
@@ -38,7 +38,7 @@ _CACHE = {}
 
 
 def _interp():
-    return os.environ.get("LOOM_VERIFY_PYTHON") or ""
+    return os.environ.get("REBAR_VERIFY_PYTHON") or ""
 
 
 def _pyflakes_cmd():

@@ -19,13 +19,13 @@ substring - printed for eyeballing), ABSTAIN (fell through to the pipeline).
 """
 import os, sys, tempfile, json
 
-os.environ["LOOM_TOTEM"] = "0"
+os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tool_ctl
 
 REPOS = "/home/eclipse/Documents/GitHub"
-STAGE = "/tmp/loom_cb/stage"
+STAGE = "/tmp/rebar_cb/stage"
 
 BATTERY = [
     # (repo, arm A path, arm B path, [(kind, question, [expected substrings])...])

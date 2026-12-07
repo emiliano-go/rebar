@@ -51,8 +51,8 @@ import numpy as np
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
-from loomloop_fast import load_model  # noqa: E402,F401
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+from rebarloop_fast import load_model  # noqa: E402,F401
 from v6 import PersistentIndex  # noqa: E402
 from bench_reason import build, load_any  # noqa: E402
 

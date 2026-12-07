@@ -22,8 +22,8 @@ Chance for a 12-symbol answer: 1/12 = 0.0833 in each named bucket, 9/12 = 0.75 i
 "other". A bucket at 1.000 is a mechanism; a flat 0.083 across buckets is noise.
 
 Usage:
-    LOOM_DEV=cpu python xhops_probe.py --ckpt /data/ornith-byte/runs/think2_static_hops.pt
-    LOOM_DEV=cpu python xhops_probe.py --ckpt /data/ornith-byte/runs/think2_recur_hops.pt --arm recur --passes 8
+    REBAR_DEV=cpu python xhops_probe.py --ckpt /data/ornith-byte/runs/think2_static_hops.pt
+    REBAR_DEV=cpu python xhops_probe.py --ckpt /data/ornith-byte/runs/think2_recur_hops.pt --arm recur --passes 8
 """
 
 import argparse
@@ -33,7 +33,7 @@ import sys
 import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import xthink2 as X
 

@@ -26,15 +26,15 @@ import sys
 import numpy as np
 import torch
 
-LOOM = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, LOOM)
+REBAR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, REBAR)
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 import xtalk as X                      # noqa: E402
 import faststream as FS                # noqa: E402
 from faststream import Stepper, draft, ref, run   # noqa: E402
 from xtalk_serve import load_arm, prompts         # noqa: E402
 
-REPORT = os.path.join(LOOM, "..", "report.md")
+REPORT = os.path.join(REBAR, "..", "report.md")
 RUNS = "/data/ornith-byte/runs"
 MB4 = os.path.join(RUNS, "qa_mb4.pt")
 

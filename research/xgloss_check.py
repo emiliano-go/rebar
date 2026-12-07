@@ -9,7 +9,7 @@ for "<E> <word>\\n" triples and then takes the entity that appears after the
 context as the one being asked. The constructor never looks at the bytes, so a
 disagreement means one of the two is wrong.
 
-Run: LOOM_DEV=cpu python xgloss_check.py [--draw N]
+Run: REBAR_DEV=cpu python xgloss_check.py [--draw N]
 """
 
 import argparse
@@ -20,7 +20,7 @@ import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 import xgloss as G  # noqa: E402
 
 fails = []

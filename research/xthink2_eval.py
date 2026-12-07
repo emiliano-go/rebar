@@ -13,8 +13,8 @@ import argparse
 import json
 import sys
 
-LOOM = "/home/eclipse/Documents/GitHub/loom"
-sys.path.insert(0, LOOM)
+REBAR = "/home/eclipse/Documents/GitHub/rebar"
+sys.path.insert(0, REBAR)
 
 from xthink2 import evaluate, load_ckpt  # noqa: E402
 

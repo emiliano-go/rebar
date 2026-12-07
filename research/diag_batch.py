@@ -5,19 +5,19 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop import LoomLoop  # noqa: E402
-from loomloop_batch import BatchLoop  # noqa: E402
-from v7 import Loom7  # noqa: E402
+from rebarloop import RebarLoop  # noqa: E402
+from rebarloop_batch import BatchLoop  # noqa: E402
+from v7 import Rebar7  # noqa: E402
 
 dev = "cuda"
 
 
 def main():
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load("/data/ornith-byte/loom8_v7.pt", map_location=dev, weights_only=False)
-    model = Loom7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
+    ck = torch.load("/data/ornith-byte/rebar8_v7.pt", map_location=dev, weights_only=False)
+    model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev).eval()
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
         if n in model.gates.names:
@@ -40,7 +40,7 @@ def main():
     lp_b = None
     for i in range(len(stream)):
         lp_b = b2.step([stream[i]] * B, copy_on=False)
-    loop = LoomLoop(model)
+    loop = RebarLoop(model)
     lp_s = None
     for b in stream:
         lp_s = loop.step(b, copy_on=False)
@@ -50,7 +50,7 @@ def main():
 
     # 3. where does it diverge first?
     b3 = BatchLoop(model, B)
-    loop3 = LoomLoop(model)
+    loop3 = RebarLoop(model)
     first = None
     for i in range(len(stream)):
         a = b3.step([stream[i]] * B, copy_on=False)[0]

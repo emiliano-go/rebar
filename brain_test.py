@@ -15,7 +15,7 @@ import sys
 
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 
 def make_stream(n_surprising, n_predictable, pool_size, d, seed=0):

@@ -22,14 +22,14 @@ import torch
 import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
 from copyfix import ByteIndex, CopyGate, stream_hits, mixed_log_probs  # noqa: E402
 from runcopyfix import load_model  # noqa: E402
 
 dev = "cuda"
-CKPT = "/data/ornith-byte/loom8_v6_clean.pt"
-GATE_CKPT = "/data/ornith-byte/loom8_copygate.pt"
+CKPT = "/data/ornith-byte/rebar8_v6_clean.pt"
+GATE_CKPT = "/data/ornith-byte/rebar8_copygate.pt"
 GAPS = [512, 1024, 2048, 4096, 8192, 16384, 32768]
 OUT = "/data/ornith-byte/reach_results.json"
 

@@ -14,7 +14,7 @@ import time
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import torch, bench_qa as Q, fwm
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 
 dev = "cuda"
 T, W = 1024, 16

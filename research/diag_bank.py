@@ -1,9 +1,9 @@
 import sys, torch
 sys.path.insert(0,"/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0,".")
 import expertbank
-from loomloop_fast import load_model
+from rebarloop_fast import load_model
 DEV="cuda"
-m = load_model("/data/ornith-byte/loom8_v7.pt")
+m = load_model("/data/ornith-byte/rebar8_v7.pt")
 ids = torch.randint(33,126,(1,256),device=DEV)
 with torch.no_grad():
     base,_ = m(ids, ids_cpu=ids.cpu())

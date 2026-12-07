@@ -1,7 +1,7 @@
 """Slot-fill regression tests (07/12/26).
 
 Four measured traps of the args-wall fill in tool_ctl._slot_fill:
-1. Inert ckpt: LOOM_SLOT=1 with a missing LOOM_SLOT_CKPT silently
+1. Inert ckpt: REBAR_SLOT=1 with a missing REBAR_SLOT_CKPT silently
    disables the fill (available() checks existence). Must equal
    slot-off: no crash, fields untouched. (A gate run once attributed
    a regression to a filter change when in fact the tagger never
@@ -21,24 +21,24 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-os.environ["LOOM_TOTEM"] = "0"
-os.environ["LOOM_SLOT"] = "1"
-os.environ["LOOM_SLOT_CKPT"] = "/nonexistent/slot.pt"
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_SLOT"] = "1"
+os.environ["REBAR_SLOT_CKPT"] = "/nonexistent/slot.pt"
 import tool_ctl  # noqa: E402
 import slot_extractor  # noqa: E402
 
-ROOT = "/tmp/loom_suites/slot_fill_test"  # isolated: never touch production
+ROOT = "/tmp/rebar_suites/slot_fill_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 
-# Registry isolation: register_tool persists into LOOM_REGISTRY_FILE.
+# Registry isolation: register_tool persists into REBAR_REGISTRY_FILE.
 # Without this the SHIPPED tools_registry.json absorbs test specs - it
 # happened once and a gate run routed irrelevance probes to the leaked
 # test tool. ToolCtl reads this env at init, so set it before building.
 REG = os.path.join(ROOT, "registry.json")
 with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
-os.environ["LOOM_REGISTRY_FILE"] = REG
+os.environ["REBAR_REGISTRY_FILE"] = REG
 
 SPEC = {
     "name": "triangle_probe",

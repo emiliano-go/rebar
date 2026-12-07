@@ -10,14 +10,14 @@ depends on, all derived from the bytes rather than from the prose.
   a flipped reply inverts the implied label while the target stays true
   spans -> mask: the supervised bytes are exactly the call text plus the label
 
-Run with LOOM_DEV=cpu; no model is built.
+Run with REBAR_DEV=cpu; no model is built.
 """
 import os
 import sys
 
-os.environ.setdefault("LOOM_DEV", "cpu")
+os.environ.setdefault("REBAR_DEV", "cpu")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 import numpy as np  # noqa: E402
 from xagent import gen_one, gen_batch, PAD  # noqa: E402

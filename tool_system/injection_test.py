@@ -27,7 +27,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tool_system"))
 import tool_ctl
 
-ROOT = "/tmp/loom_suites/injection_test"  # isolated: suites never touch production workspaces
+ROOT = "/tmp/rebar_suites/injection_test"  # isolated: suites never touch production workspaces
 import shutil
 shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")

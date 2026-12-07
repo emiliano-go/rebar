@@ -29,9 +29,9 @@ import sys
 import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from byte_agent.shards import TargetDataset  # noqa: E402
-from loomloop_fast import load_model  # noqa: E402
+from rebarloop_fast import load_model  # noqa: E402
 from retriever import SeedIndex, candidates  # noqa: E402
 
 PREFIX = 120
@@ -96,7 +96,7 @@ def main():
         print(json.dumps({"stage": "teacher_gain", "verdict": "no picks"}))
         return
 
-    model = load_model("/data/ornith-byte/loom8_v7.pt")
+    model = load_model("/data/ornith-byte/rebar8_v7.pt")
 
     student_rows, teacher_rows, rows = [], [], []
     for p, q, back in picks:

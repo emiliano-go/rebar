@@ -19,7 +19,7 @@ import json
 import os
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/loom")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 
 from xthink import build  # noqa: E402
 
