@@ -29,17 +29,28 @@ os.environ.setdefault("LOOM_DECODER", "0")
 
 WORK = "/tmp/bfcl_loom"
 REG = os.path.join(WORK, "registry.json")
-shutil.rmtree(WORK, ignore_errors=True)
-os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
-shutil.copy(os.path.join(HERE, "tools_registry.json"), REG)
-os.environ["LOOM_REGISTRY_FILE"] = REG
+
+
+def _setup_work():
+    """Provision the isolated workdir. Called from main() ONLY: importing
+    this module must stay side-effect-free, because extract_data imports
+    bfcl_run and snips_run imports extract_data - a module-level rmtree
+    here used to wipe a CONCURRENT gate's live workdir mid-run (the
+    twice-reproduced 'bfcl_2.json FileNotFoundError' crash: launching
+    the SNIPS gate while the BFCL gate was running destroyed its
+    archives; the solo repros never crashed)."""
+    shutil.rmtree(WORK, ignore_errors=True)
+    os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
+    shutil.copy(os.path.join(HERE, "tools_registry.json"), REG)
+    os.environ["LOOM_REGISTRY_FILE"] = REG
+
 
 import tool_ctl  # noqa: E402
 
-# extract_data must be imported at module level, BEFORE any ToolCtl is
-# provisioned: importing it pulls in a second copy of this module (the
-# running one is __main__), whose module-level WORK wipe would destroy
-# a live data directory if it happened mid-run.
+# extract_data is imported at module level for its spec-derivation
+# helpers. Its own `import bfcl_run` executes a second copy of this
+# module; since the WORK wipe now lives in _setup_work(), that second
+# copy is harmless (no side effects at import).
 sys.path.insert(0, os.path.dirname(HERE))
 import extract_data as _ed  # noqa: E402
 
@@ -165,6 +176,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
 
 
 def main():
+    _setup_work()
     simple = load_instances(os.path.join(DATA, "BFCL_v3_simple.json"))
     irrel = load_instances(os.path.join(DATA, "BFCL_v3_irrelevance.json"))
     gold = gold_map(os.path.join(DATA, "gold_simple.json"))
