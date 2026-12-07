@@ -7,6 +7,7 @@ set -a
 source /home/eclipse/.dsh/.env
 set +a
 export LOOM_API_PORT=8791
+export LOOM_DATA_ROOT=/data/loom/tool_data
 export LOOM_TOTEM=1
 export LOOM_TOTEM_PROJECT=/home/eclipse/Documents/GitHub
 # intent decoder fallback: the trained byte model proposes canonical
