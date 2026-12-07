@@ -28,20 +28,29 @@ os.environ.setdefault("LOOM_DECODER", "0")
 
 WORK = "/tmp/snips_loom"
 REG = os.path.join(WORK, "registry.json")
-shutil.rmtree(WORK, ignore_errors=True)
-os.makedirs(os.path.join(WORK, "data", "users", "snips"), exist_ok=True)
-BASE_REG = json.load(open(os.path.join(HERE, "tools_registry.json")))
-# clean benchmark registry: only the organ's minimum machinery, no shipped tools
-BASE_REG["tools"] = []
-json.dump(BASE_REG, open(REG, "w"))
-os.environ["LOOM_REGISTRY_FILE"] = REG
+
+
+def _setup_work():
+    """Provision the isolated workdir. Called from main() ONLY: importing
+    this module must stay side-effect-free - extract_data imports both
+    runners, so a module-level rmtree here (or in bfcl_run) used to be
+    able to wipe a CONCURRENT gate's live workdir mid-run."""
+    shutil.rmtree(WORK, ignore_errors=True)
+    os.makedirs(os.path.join(WORK, "data", "users", "snips"), exist_ok=True)
+    base_reg = json.load(open(os.path.join(HERE, "tools_registry.json")))
+    # clean benchmark registry: only the organ's minimum machinery, no
+    # shipped tools
+    base_reg["tools"] = []
+    json.dump(base_reg, open(REG, "w"))
+    os.environ["LOOM_REGISTRY_FILE"] = REG
+
 
 import tool_ctl  # noqa: E402
 
-# extract_data must be imported at module level, BEFORE any ToolCtl is
-# provisioned: importing it pulls in second copies of this module and
-# bfcl_run (the running one is __main__), whose module-level WORK wipes
-# would destroy a live data directory if they happened mid-run.
+# extract_data is imported at module level for its spec-derivation
+# helpers. Its own imports of this module and bfcl_run execute second
+# copies of both runners; since the WORK wipes now live in
+# _setup_work(), those copies are harmless (no side effects at import).
 DATA = "/data/nlu-benchmark/2017-06-custom-intent-engines"
 
 STOP = set("""the a an of for with given and to in is are that this from on or
@@ -131,6 +140,7 @@ import extract_data as _ed  # noqa: E402
 
 
 def main():
+    _setup_work()
     ctl = tool_ctl.ToolCtl(user="snips", data=os.path.join(WORK, "data"))
     tools, golds = {}, []
     used_kws = set()
