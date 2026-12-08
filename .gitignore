@@ -7,3 +7,6 @@ tool_system/paraphrase_results.json
 *.pt
 *.ckpt
 /rebar_data/
+.venv/
+models/
+.DS_Store
