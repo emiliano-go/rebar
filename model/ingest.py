@@ -37,6 +37,24 @@ def _sniff(head: bytes) -> str:
     return "text"
 
 
+def _as_latin1(raw: bytes) -> bytes:
+    """The archive's one-byte-per-character form of a document's text.
+
+    Everything the model reads is stored as latin-1 so that a byte offset is a
+    character offset and a question stem matches the stored text byte for byte.
+    Sources arrive as UTF-8 often enough that the conversion has to be a named
+    step rather than an assumption: a note carrying an accent, read raw and
+    decoded later as latin-1, prints two characters the note does not contain.
+    A file that is not UTF-8 is already in some single-byte codec and is kept as
+    it is. A character no single byte can carry becomes '?', which is loud,
+    where printing the bytes would be wrong and quiet.
+    """
+    try:
+        return raw.decode("utf-8").encode("latin-1", errors="replace")
+    except UnicodeDecodeError:
+        return raw
+
+
 def _pdf(path: str) -> bytes:
     try:
         p = subprocess.run(["pdftotext", "-layout", "-q", path, "-"],
@@ -52,11 +70,7 @@ def _pdf(path: str) -> bytes:
     # 1 char). Re-encode so accents round-trip and question stems match the
     # stored text byte-for-byte; chars outside latin-1 become '?' (rare in
     # western-language books, and loud when it happens).
-    try:
-        return p.stdout.decode("utf-8").encode("latin-1", errors="replace")
-    except UnicodeDecodeError:
-        return p.stdout
-    return p.stdout
+    return _as_latin1(p.stdout)
 
 
 def _strip_tags(xml: str) -> str:
@@ -120,9 +134,9 @@ def read_file(path: str):
         return _zip_container(path)
     if kind == "gzip":
         with gzip.open(path, "rb") as f:
-            return f.read(), "text"
+            return _as_latin1(f.read()), "text"
     with open(path, "rb") as f:
-        return f.read(), "text"
+        return _as_latin1(f.read()), "text"
 
 
 _HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)
@@ -186,7 +200,15 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
             blob = strip(blob)
         name = os.path.basename(p)
         for section, unit in _units(blob, name):
-            chunk = ("### %s (%s)\n" % (name, kind)).encode() + unit
+            # The unit is latin-1 (one byte per character, so byte offsets are
+            # character offsets), and this header line is stored inside that
+            # same document. Encoded as UTF-8 it put three bytes where the
+            # document held one character: the ellipsis in a book's filename
+            # came back as "â¦" under a citation saying the book said it, which
+            # is a character that appears on no page. A name the codec cannot
+            # carry is marked '?' by the same rule as the rest of the text.
+            chunk = ("### %s (%s)\n" % (name, kind)).encode(
+                "latin-1", "replace") + unit
             if not chunk.endswith(b"\n"):
                 chunk += b"\n"
             # pad to whole tiles: ranked_spans maps tiles to spans, so a span smaller
