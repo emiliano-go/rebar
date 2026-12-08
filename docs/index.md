@@ -16,12 +16,15 @@ silently repair a request into a different one.
 
 ## Three ways in
 
-- **Run it**: the [README](../README.md) has the quick start, the service and the
-  command that proves a start.
+- **Run it**: [QUICKSTART.md](QUICKSTART.md) gets a first answer in one command
+  and lists what to do when it does not.
+- **Understand it**: [MODEL.md](MODEL.md) is the network, [ARCHITECTURE.md](ARCHITECTURE.md)
+  is the pipeline end to end, and [glossary.md](glossary.md) defines every term
+  once.
 - **Look something up**: [reference](reference/tools.md) is generated from the
   code, so it is the surface as it exists, not as it was documented.
-- **Know where it stops**: [limits](limits.md) states what the system cannot see
-  or do, and [glossary](glossary.md) defines every term once.
+- **Know where it stops**: [limits.md](limits.md) states what the system cannot
+  see or do.
 
 ## What a turn produces
 
@@ -76,10 +79,13 @@ as dd/mm/yy.
 
 ## Go deeper
 
+- [QUICKSTART.md](QUICKSTART.md): install, first answer, the suites, removal.
+- [MODEL.md](MODEL.md): the network, its settings, and what it refuses to do.
+- [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
 - [Reference](reference/tools.md): tools, fields, reasons, commands, test files.
 - [Limits](limits.md): what this system cannot see or do.
-- [Glossary](glossary.md): every term the docs use, defined once.
+- [Glossary](glossary.md): every term, defined once.
 
-Pages still to come, and listed here so their absence is stated rather than
-discovered: a walkthrough of one turn from bytes to a record, the pipeline end
-to end, and the operations runbook.
+Pages still to come, listed here so the gap is stated rather than discovered: a
+walkthrough of one turn from bytes to a record, the operations runbook, and
+reference pages for settings, environment variables and the HTTP surface.

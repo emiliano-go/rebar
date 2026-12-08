@@ -8,12 +8,16 @@ last measured.
 
 ## The model
 
+[MODEL.md](MODEL.md) owns the model's own description; this section states only
+what constrains the organ.
+
 - **It is small.** 3.08M parameters, 128 wide, 8 layers, byte level. It repairs
   phrasing; it does not reason about the world.
-- **It fails above 129 bytes.** The base model returns not-a-number for prompts at
-  or above 129 bytes, so prompts are capped at 120. This is latent: nothing
-  raises, the answer is simply wrong. It is the sharpest open defect in the
-  system.
+- **It is capped at 120 bytes.** Longer requests are out of scope and abstain,
+  as [MODEL.md](MODEL.md) states. The reason sits underneath: given 129 bytes or
+  more directly, the base model returns not-a-number, and 128 is clean. The cap
+  hides that rather than fixing it, which makes it the sharpest open defect in
+  the system.
 - **Routing is vocabulary, not understanding.** A tool with no word for your
   request abstains. It does not infer a tool from context, and it does not
   search a semantic space.
