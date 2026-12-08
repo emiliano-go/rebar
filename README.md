@@ -56,11 +56,21 @@ fine tune:
 | `label_verdicts.json` | Whether a modifier names a separate line (`olive oil` beside `oil`) | One confirm or decline, reused afterwards |
 | `phrasing.json` | Words a repair dropped where that repair was accepted | Repairs, without asking |
 | `orgs/<org>/phrasing.json` | Value-free words an organisation agreed were phrasing | `rebar consolidate`, reviewed one word at a time |
+| `routines.json` | Where a word gets filed, so a word the registry does not know still reaches its tool | Derived from records; the organisation half is written by `rebar consolidate` |
 | Journal | Each decoder encounter and the verdict it earned | `REBAR_CAPTURE=journal.jsonl`, off by default |
 
 Record-derived classes are computed at read time: a word the user's own records
 use to name a kind counts as a material, so vocabulary comes from the data
 rather than from a shipped list.
+
+A routine is the only habit the engine applies, and it answers which tool, never
+what a field says. Every field in the registry is a value the person states, so
+filling one from repetition would be a guess about content; where a word has been
+filed is not content, it is where it was put. Routing consults a routine only
+after every keyword, noun and slip has failed, so a stated tool always wins, and
+a routine needs three consistent filings with a contradicting newest filing
+suspending it rather than being averaged away. A person's own filings answer
+first; the organisation's answer only for words that person has never filed.
 
 Precedence is records, then the person, then the organisation, then the sets in
 code. There is no organisation layer unless `REBAR_ORG` or `org` in
