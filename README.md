@@ -30,6 +30,9 @@ it refuses to do, prose pages with one idea each, and a reference that a script
 renders from the code so it cannot quietly drift.
 
 - [docs/index.md](docs/index.md): the front page.
+- [docs/QUICKSTART.md](docs/QUICKSTART.md): install, first answer, the suites.
+- [docs/MODEL.md](docs/MODEL.md): the network and what it refuses to do.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): the pipeline end to end.
 - [docs/reference/tools.md](docs/reference/tools.md): every tool, every field, every type.
 - [docs/reference/fields.md](docs/reference/fields.md): the field type vocabulary.
 - [docs/reference/reasons.md](docs/reference/reasons.md): every abstain reason and where it is raised.
