@@ -123,6 +123,34 @@ gate("the answer says how much memory went",
 gate("and those sections are gone without the archive being loaded",
      documentary() == [], [h.get("title") for h in documentary()])
 
+# One document, not the archive. The review asks that a single file be
+# forgettable; an archive-wide forget is the blunt version of that, and the
+# manifest records folders, so the exclusion has to outlive the process.
+section("notes.md", "Budget again")
+section("notes.md", "Hiring again")
+section("plan.md", "Timeline again")
+gate("two documents are held again", len(documentary()) == 3,
+     [h.get("title") for h in documentary()])
+one = ctl.handle("forget notes.md")
+gate("naming a file forgets that file, not the archive",
+     one.get("status") == "done" and one.get("document") == "notes.md", one)
+gate("only that file's sections leave memory",
+     (one.get("memory") or {}).get("forgotten") == 2, one.get("memory"))
+gate("the other document is still there",
+     [h.get("metadata", {}).get("file") for h in documentary()] == ["plan.md"],
+     [h.get("metadata", {}).get("file") for h in documentary()])
+gate("the exclusion is written down, so a restart does not read it back",
+     "notes.md" in (ctl._docs_excluded() or set()), ctl._docs_excluded())
+gate("the index is dropped so the next search rebuilds without that file",
+     ctl.docs is None)
+whole = ctl._docs_forget()
+gate("a whole-archive forget after a single one still finishes",
+     whole.get("status") == "done", whole)
+gate("and it takes the remaining document's memory with it",
+     (whole.get("memory") or {}).get("forgotten") == 1, whole.get("memory"))
+gate("clearing everything clears the exclusions too",
+     not (ctl._docs_excluded() or set()), ctl._docs_excluded())
+
 real = ctl._totem
 ctl._totem = lambda: None
 off = ctl._docs_forget()
@@ -150,6 +178,23 @@ gate("an archive with nothing remembered says that rather than trailing off",
 switched_off = said({"forgotten": 0, "reason": "off"})
 gate("a mirror that is switched off is not reported as an empty memory",
      "switched off" in switched_off, switched_off)
+
+
+def said_one(document, memory):
+    return rebar_api.render({"status": "done", "tool": "docs",
+                             "action": "forget", "document": document,
+                             "memory": memory})
+
+
+named = said_one("notes.md", {"forgotten": 2})
+gate("the reply names the document that went",
+     "notes.md is forgotten" in named, named)
+gate("and says how much of it had been remembered",
+     "2 remembered sections" in named, named)
+named_off = said_one("notes.md", {"forgotten": 0, "reason": "off"})
+gate("a switched-off mirror on one document also says so",
+     "notes.md is forgotten" in named_off and "switched off" in named_off,
+     named_off)
 
 print("DOCS-FORGET-%s" % ("OK" if fails == 0 else "FAILED"))
 print("FAILS:", fails)
