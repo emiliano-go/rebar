@@ -57,6 +57,10 @@ REASON_MEANING = {
     "action_not_allowed": "The tool exists but does not declare that action.",
     "teach_refused": "A suggestion to teach a new word was declined, so nothing was learned.",
     "nonexistent": "The record the action points at is not in the archive.",
+    "no_field": "A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading.",
+    "comparison": "The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both.",
+    "no_history": "The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report.",
+    "failed": "An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind.",
     "tool_ambiguous": "More than one tool claims the request and none wins.",
     "ambiguous": "More than one record matches and none wins.",
     "condition_unknown": "A condition attached to the request could not be evaluated.",
@@ -521,6 +525,7 @@ ENV_MEANING = {
     "REBAR_TOOL_DATA": "Data root passed to the tool layer.",
     "REBAR_TOTEM": "Totem memory integration; 0 disables it.",
     "REBAR_TOTEM_CMD": "Command used to reach totem.",
+    "REBAR_TOTEM_EPISODIC": "1 writes journal events into memory as episodes; 0 keeps them out of memory.",
     "REBAR_TOTEM_PROJECT": "Project path handed to totem.",
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "

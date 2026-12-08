@@ -31,6 +31,8 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | 88/88 gates pass | Docs model end-to-end: a folder of files becomes durable context. |
+| `tool_system/documentary_memory_test.py` | not recorded | Documentary memory: an ingested document keeps its sections and anchors. |
+| `tool_system/episodic_memory_test.py` | not recorded | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | FACTS-PRIO-FAILED (exit 1) | facts-vs-archive precedence gates: a taught personal fact outranks the |
 | `tool_system/facts_recall_test.py` | not recorded | Recall of a taught fact whose topic the shared registry has never heard of. |
@@ -84,14 +86,18 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/summarize_test.py` | 18/18 gates pass | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | not recorded | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed | Negative validation suite for the tool contract. |
+| `tool_system/totem_procedure_test.py` | not recorded | End-to-end test: a settled labelling rule becomes procedural memory. |
 | `tool_system/totem_store_test.py` | not recorded | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_test.py` | TRACE-TEST FAIL (fail=4) (exit 1) | Decision-trace regression tests (07/12/26). |
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
+| `rebartools/tests/test_capabilities.py` | not recorded | What a tool declares it may do, and that the policy holds it to that. |
+| `rebartools/tests/test_declaration.py` | not recorded | A tool that exists only as a declaration, used in plain words. |
+| `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 
-76 files: 57 clean, 11 not clean, 8 never recorded.
+82 files: 57 clean, 11 not clean, 14 never recorded.
 
 Reading the result column:
 
