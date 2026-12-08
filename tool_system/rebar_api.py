@@ -24,6 +24,7 @@ import json
 import os
 import random
 import re
+import signal
 import sys
 import threading
 import time
@@ -32,6 +33,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+import rebar_ops  # noqa: E402  (own module, after the path is set)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 # Harness-provided MCP tools. The harness sends its `tools` array on every
@@ -48,6 +50,19 @@ except Exception as _mcp_err:      # pragma: no cover - import guard
     sys.stderr.write("mcp_client unavailable: %s\n" % _mcp_err)
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
+
+# Ops knobs. The cap and the limit exist so one client cannot take the worker
+# pool or the RSS with it; both are far above what a person types and both are
+# env-overridable so a bench can push past them on purpose.
+MAX_BODY = int(os.environ.get("REBAR_MAX_BODY", str(8 * 1024 * 1024)))
+RATE_PER_MIN = int(os.environ.get("REBAR_RATE_PER_MIN", "240"))
+RATE_BURST = int(os.environ.get("REBAR_RATE_BURST", "60"))
+
+METRICS = rebar_ops.Metrics()
+RATE = rebar_ops.RateLimiter(RATE_PER_MIN, RATE_BURST)
+IDEM = rebar_ops.Idempotency()
+STARTED = time.time()
+_INFLIGHT = [0]  # requests currently in a handler, for /healthz and /metrics
 
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
@@ -201,6 +216,23 @@ def _diagram_envelope(text):
                              ensure_ascii=False)
                 + "\n```")
     return re.sub(r"```mermaid[^\n]*\n([\s\S]*?)\n```", repl, text)
+
+
+def _say(kind, text, limit=300):
+    """Bounded human log line.
+
+    The full echo of every reply is what turned a 2000 turn bench into 9.7 MB
+    of journal, so the gist is capped and the whole thing is opt-in. The
+    structured line from handle_one_request carries the facts (code, ms, tool,
+    request id); this line carries the sentence a person reads.
+    """
+    s = str(text)
+    if os.environ.get("REBAR_VERBOSE_LOG") == "1":
+        limit = 1 << 20
+    if len(s) > limit:
+        s = "%s ... [%d chars]" % (s[:limit], len(s))
+    sys.stderr.write("%s rebar-api %s: %s\n"
+                     % (time.strftime("%H:%M:%S"), kind, s))
 
 
 def ctl():
@@ -1175,11 +1207,59 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         sys.stderr.write("%s rebar-api %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
 
+    def send_response(self, code, message=None):
+        """Count every status the server produced, so /metrics is honest."""
+        self._code = code
+        METRICS.inc("rebar_http_total", {"code": str(code)})
+        return BaseHTTPRequestHandler.send_response(self, code, message)
+
+    def handle_one_request(self):
+        """Time each request and emit one structured line for it.
+
+        The human lines below ("rebar-api in: ...") say what the model
+        decided; this one says how long it took and who asked, which is what
+        a p95 has to be computed from. Bounded fields only, so the log stays
+        cheap to keep.
+        """
+        self._code = 0
+        self._rid = "%08x" % random.getrandbits(32)
+        self._tool = None
+        self._idem = ""
+        _INFLIGHT[0] += 1
+        t0 = time.time()
+        try:
+            return BaseHTTPRequestHandler.handle_one_request(self)
+        finally:
+            _INFLIGHT[0] -= 1
+            if self._code:
+                ms = (time.time() - t0) * 1000.0
+                METRICS.observe("rebar_request_seconds", ms / 1000.0,
+                                {"path": self._route()})
+                rebar_ops.log(rid=self._rid,
+                              method=getattr(self, "command", "-") or "-",
+                              path=self._route(),
+                              code=self._code, ms=round(ms, 1),
+                              tool=self._tool)
+
+    def _route(self):
+        """A path label with the query stripped, for bounded cardinality."""
+        return urllib.parse.urlparse(getattr(self, "path", "/") or "/").path[:40] or "/"
+
+    def _raw(self, code, body, ctype="application/json"):
+        """Send bytes as-is, for /metrics and replayed idempotent answers."""
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Request-Id", getattr(self, "_rid", ""))
+        self.end_headers()
+        self.wfile.write(body)
+
     def _json(self, code, obj):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        self.send_header("X-Request-Id", getattr(self, "_rid", ""))
         origin = self.headers.get("Origin") or ""
         # the harness web UI runs on its own loopback port and reads what the
         # model keeps; nothing off this machine may. the socket is bound to
@@ -1198,6 +1278,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path in ("/healthz", "/health"):
+            # cheap and unauthenticated on purpose: a supervisor asks often
+            # and this answer costs nothing and exposes no record
+            return self._json(200, {
+                "ok": True, "model": MODEL_ID, "user": CHAT_USER,
+                "uptime_s": round(time.time() - STARTED, 1),
+                "rss_mb": rebar_ops.rss_mb(),
+                "inflight": _INFLIGHT[0]})
+        if path == "/metrics":
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            METRICS.set("rebar_inflight", _INFLIGHT[0])
+            METRICS.set("rebar_idempotency_entries", IDEM.count())
+            METRICS.set("rebar_rate_keys", RATE.keys())
+            METRICS.set("rebar_uptime_seconds", round(time.time() - STARTED, 1))
+            METRICS.set("rebar_rss_mb", rebar_ops.rss_mb())
+            return self._raw(200, METRICS.render().encode("utf-8"),
+                             "text/plain; version=0.0.4; charset=utf-8")
         if path in ("/v1/models", "/models"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -1267,12 +1365,50 @@ class Handler(BaseHTTPRequestHandler):
         if path not in ("/v1/chat/completions", "/chat/completions"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
+            METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        ok, retry = RATE.take(API_KEY or (self.client_address or ["-"])[0])
+        if not ok:
+            METRICS.inc("rebar_rejected_total", {"why": "rate"})
+            body = json.dumps({"error": {"message":
+                                         "too many turns, retry in %ds"
+                                         % retry}}).encode()
+            self.send_response(429)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Retry-After", str(retry))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            self.wfile.write(body)
+            self.close_connection = True
+            return
         try:
             n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self.close_connection = True
+            return self._json(411, {"error": {"message": "length required"}})
+        if n > MAX_BODY:
+            # refuse before reading: a declared 1 GB body must not become a
+            # 1 GB read. The connection closes because the body is unread.
+            METRICS.inc("rebar_rejected_total", {"why": "body"})
+            self.close_connection = True
+            return self._json(413, {"error": {"message":
+                                              "body larger than %d bytes"
+                                              % MAX_BODY}})
+        try:
             req = json.loads(self.rfile.read(n) or b"{}")
         except Exception as e:
+            METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        # A retried mutating call must not write twice: with a key the caller
+        # gets the first answer back verbatim, and no second turn runs.
+        self._idem = (self.headers.get("Idempotency-Key") or "").strip()[:120]
+        if self._idem and not req.get("stream"):
+            hit = IDEM.get(self._idem)
+            if hit is not None:
+                status, ctype, body = hit
+                METRICS.inc("rebar_idempotent_total")
+                return self._raw(status, body, ctype)
         stream = bool(req.get("stream"))
         model = req.get("model", MODEL_ID)
         text = ""
@@ -1322,7 +1458,7 @@ class Handler(BaseHTTPRequestHandler):
                               "finish_reason": None}]})
         try:
             text = extract_user_text(req.get("messages"))
-            sys.stderr.write("%s rebar-api in: %r\n" % (time.strftime("%H:%M:%S"), text))
+            _say("in", text)
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
@@ -1341,14 +1477,12 @@ class Handler(BaseHTTPRequestHandler):
                 # the checkpoint genuinely reads every message
                 ptok = sum(len(str(m.get("content") or "").encode("utf-8", "replace"))
                            for m in req.get("messages", []))
-                sys.stderr.write("%s rebar-api out: <compaction checkpoint, %d chars>\n"
-                                  % (time.strftime("%H:%M:%S"), len(out)))
+                _say("out", "<compaction checkpoint, %d chars>" % len(out))
             elif WHY_RE.match(text):
                 # meta question: explain the previous decision's path
                 out = format_trace()
                 ptok = len(text.encode("utf-8", "replace"))
-                sys.stderr.write("%s rebar-api out: <decision trace, %d chars>\n"
-                                 % (time.strftime("%H:%M:%S"), len(out)))
+                _say("out", "<decision trace, %d chars>" % len(out))
             else:
                 files = [(m[0], m[2])
                          for m in FILE_HANDLE_RE.findall(text)]
@@ -1375,6 +1509,15 @@ class Handler(BaseHTTPRequestHandler):
 
                 r = ctl().handle(text, files=files, on_event=on_event)
                 out = render(r)
+                if isinstance(r, dict):
+                    # bounded labels only: status and reason are enums, so the
+                    # series count stays flat however long the server runs
+                    self._tool = r.get("tool")
+                    METRICS.inc("rebar_turns_total",
+                                {"status": str(r.get("status") or "-"),
+                                 "reason": str(r.get("reason") or "-")})
+                    METRICS.inc("rebar_turns_by_tool",
+                                {"tool": str(r.get("tool") or "-")})
                 LAST_TRACE["events"] = compose_trace(text, r)
                 LAST_TRACE["events"][0]["ms"] = 0
                 LAST_TRACE["events"][-1]["ms"] = int(
@@ -1386,7 +1529,7 @@ class Handler(BaseHTTPRequestHandler):
                     # repair/gate event, so the live numbering equals
                     # format_trace()'s
                     emit_event(LAST_TRACE["events"][-1])
-                sys.stderr.write("%s rebar-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
+                _say("out", out)
                 # honest accounting: the model reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
                 # prompt tokens made the GUI divide ~50K context bytes by a
@@ -1440,7 +1583,7 @@ class Handler(BaseHTTPRequestHandler):
             # full readable trace + fence leave as one delta
             emit_reasoning(reasoning)
         if not stream:
-            return self._json(200, {
+            payload = {
                 "id": cid, "object": "chat.completion", "created": created, "model": model,
                 "choices": [{"index": 0,
                              "message": {"role": "assistant", "content": out,
@@ -1449,7 +1592,11 @@ class Handler(BaseHTTPRequestHandler):
                                          "reasoning_content": reasoning},
                              "finish_reason": "stop"}],
                 "usage": usage,
-            })
+            }
+            if self._idem:
+                IDEM.put(self._idem, 200, "application/json",
+                         json.dumps(payload).encode())
+            return self._json(200, payload)
         # SSE stream: the headers and the role delta left before the
         # pipeline ran; the reasoning deltas carried the live trace. What
         # remains is the answer, the stop marker, and honest usage.
@@ -1481,13 +1628,51 @@ def _tick_loop():
             sys.stderr.write("job tick failed: %s\n" % e)
 
 
+class Server(ThreadingHTTPServer):
+    """The listen backlog has to be a class attribute.
+
+    socketserver binds and calls listen() inside __init__, so setting
+    request_queue_size on the instance afterwards is inert: with the default 64
+    and 100 concurrent clients the kernel resets the overflow, and the caller
+    sees "connection reset by peer" with no answer at all, which is the worst
+    failure shape available. 256 accepts a burst; the turn lock is what bounds
+    the actual work.
+    """
+
+    request_queue_size = 256
+    daemon_threads = True
+
+
 def main():
     if os.environ.get("REBAR_TICK", "1") == "1":
         threading.Thread(target=_tick_loop, daemon=True).start()
-    srv = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
+    srv = Server(("127.0.0.1", PORT), Handler)
+
+    def _drain(signum, frame):
+        """Stop accepting, let running turns finish, exit non-zero never.
+
+        shutdown() blocks until serve_forever returns, so it cannot run on
+        the thread that is serving; the helper thread is what makes a
+        systemd restart clean instead of a truncated turn.
+        """
+        rebar_ops.log(event="drain", signal=int(signum),
+                      inflight=_INFLIGHT[0])
+        threading.Thread(target=srv.shutdown, daemon=True).start()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            signal.signal(sig, _drain)
+        except Exception:
+            pass
+    rebar_ops.log(event="serve", model=MODEL_ID, port=PORT, user=CHAT_USER,
+                  max_body=MAX_BODY, rate_per_min=RATE_PER_MIN)
     sys.stderr.write("rebar-api serving model %s on 127.0.0.1:%d (user %s, totem %s)\n"
                      % (MODEL_ID, PORT, CHAT_USER, os.environ.get("REBAR_TOTEM")))
-    srv.serve_forever()
+    try:
+        srv.serve_forever()
+    finally:
+        srv.server_close()
+        rebar_ops.log(event="stopped")
 
 
 if __name__ == "__main__":
