@@ -99,6 +99,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/summarize_test.py` | 18/18 gates pass | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | not recorded | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed | Negative validation suite for the tool contract. |
+| `tool_system/totem_containment_test.py` | not recorded | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | not recorded | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | not recorded | End-to-end test: a settled labelling rule becomes procedural memory. |
 | `tool_system/totem_store_test.py` | not recorded | Where REBAR's memory lives, and that it belongs to nobody else. |
@@ -119,7 +120,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-104 files: 57 clean, 11 not clean, 36 never recorded.
+105 files: 57 clean, 11 not clean, 37 never recorded.
 
 Reading the result column:
 
