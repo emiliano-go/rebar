@@ -219,6 +219,23 @@ def page_tools(ctl, tool_ctl):
                        "what you tell REBAR does not go there.\n" % (
                            _code(sep.get("personal_root")),
                            _code(sep.get("engineering_memory"))))
+    out.append("\n## How a record is found\n\n")
+    out.append("An exact title is an identifier and answers on its own. Where "
+               "the registry cannot separate two records, a lexical rank "
+               "decides: a matched word counts for how rare it is in the store, "
+               "a match in the record's own name counts for more than one "
+               "buried in its body, and one slip is tolerated so a typo or a "
+               "plural still finds its record. No embedding model is involved, "
+               "which is the constraint that matters: the same store answers "
+               "the same way on a machine with nothing else installed, and a "
+               "wrong rank can be explained word by word.\n\n")
+    out.append("`retrieval_battery.py` measures the arm instead of describing "
+               "it. It seeds two procedures the registered noun ties, then "
+               "checks that a sentence naming one of them resolves, that the "
+               "same sentence becomes a question again with the arm disabled, "
+               "and that a word both records share separates neither. Recency "
+               "is deliberately not a factor: being newer is not something the "
+               "person said.\n")
     out.append("\n## What an answer carries\n\n")
     out.append("An answer that came from a store carries the evidence for it: "
                "the tool, the archive, the record id, the window the value was "

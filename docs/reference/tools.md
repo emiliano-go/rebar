@@ -335,12 +335,18 @@ Four systems, each declared with where it lives and what it can answer. An absen
 
 | System | Store | Status | Validity | Retrieval |
 |---|---|---|---|---|
-| factual | `facts.json` | `present` | valid_from plus per-field was | exact title, then fuzzy |
+| factual | `facts.json` | `present` | valid_from plus per-field was | exact title, then idf-weighted lexical rank, no embedding model |
 | episodic | `meetings.json`, `travel.json`, `expenses.json` | `partial` | event time only, no correction history | date window |
-| procedural | `procedures.json` | `present` | valid_from plus per-field was | exact title, then tool mention |
+| procedural | `procedures.json` | `present` | valid_from plus per-field was | exact title, then tool mention, then lexical rank |
 | documentary | `docs.txt` | `present` | ingest time | passage search |
 
 A person's records live under `REBAR_TOOL_DATA`. The coding agent's engineering memory is a different store on purpose: `.totem/totem.db` holds what the agent is working on, and what you tell REBAR does not go there.
+
+## How a record is found
+
+An exact title is an identifier and answers on its own. Where the registry cannot separate two records, a lexical rank decides: a matched word counts for how rare it is in the store, a match in the record's own name counts for more than one buried in its body, and one slip is tolerated so a typo or a plural still finds its record. No embedding model is involved, which is the constraint that matters: the same store answers the same way on a machine with nothing else installed, and a wrong rank can be explained word by word.
+
+`retrieval_battery.py` measures the arm instead of describing it. It seeds two procedures the registered noun ties, then checks that a sentence naming one of them resolves, that the same sentence becomes a question again with the arm disabled, and that a word both records share separates neither. Recency is deliberately not a factor: being newer is not something the person said.
 
 ## What an answer carries
 
