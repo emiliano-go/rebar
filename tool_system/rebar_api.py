@@ -1412,6 +1412,8 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             return self._json(200, _records_payload())
+        if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
+            return self._json(200, {"tools": ctl().capabilities()})
         return self._json(404, {"error": {"message": "not found"}})
 
     def _mcp_reply(self, cid, created, model, got, sse, stream, ptok):
