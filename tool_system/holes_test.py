@@ -41,7 +41,7 @@ def seed():
     json.dump([{"id": "e1", "item": "lunch", "amount": 25.0, "date": "2026-12-07"}],
               open(os.path.join(DATA, "expenses.json"), "w"))
     json.dump([], open(os.path.join(DATA, "meetings.json"), "w"))
-    for t in json.load(open(os.path.join(HERE, "tools_registry.json")))["tools"]:
+    for t in json.load(open(tool_ctl.BUNDLED))["tools"]:
         p = os.path.join(DATA, t["archive"])
         if not os.path.exists(p):
             json.dump([], open(p, "w"))

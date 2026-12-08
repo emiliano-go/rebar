@@ -1,7 +1,8 @@
 """Add the data-driven small-talk section to tools_registry.json (one-shot)."""
 import json
+import rebartools.tool_ctl as tool_ctl
 
-r = json.load(open("tools_registry.json"))
+r = json.load(open(tool_ctl.REG))
 STEER_FIND = ("Hello. I am the local recall engine - I search your archives, answer "
               "questions with exact sources, and run actions on your records. "
               "What should I find?")
@@ -30,5 +31,5 @@ r["smalltalk"].update({
     "thanks": STEER_THANKS, "thank you": STEER_THANKS, "much appreciated": STEER_THANKS,
     "bye": STEER_BYE, "goodbye": STEER_BYE,
 })
-json.dump(r, open("tools_registry.json", "w"), indent=1)
+json.dump(r, open(tool_ctl.REG, "w"), indent=1)
 print("registry keys:", list(r.keys()), "| smalltalk phrases:", len(r["smalltalk"]))

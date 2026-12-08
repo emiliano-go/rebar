@@ -30,7 +30,7 @@ shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
-REG = os.path.join(HERE, "tools_registry.json")
+REG = tool_ctl.REG
 
 WEEK = {"monday": "2026-12-07", "tuesday": "2026-12-08", "wednesday": "2026-12-09",
         "thursday": "2026-12-10", "friday": "2026-12-11", "saturday": "2026-12-12",

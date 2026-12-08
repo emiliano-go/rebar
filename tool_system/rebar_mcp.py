@@ -143,7 +143,7 @@ def call_rebar_status(args):
              "totem": os.environ.get("REBAR_TOTEM") == "1",
              "totem_project": os.environ.get(
                  "REBAR_TOTEM_PROJECT", "/home/eclipse"),
-             "registry": os.path.join(HERE, "tools_registry.json"),
+             "registry": tool_ctl.REG,
              "users_cached": sorted(_CONTROLLERS)}
     return {"isError": False,
             "content": [{"type": "text", "text": json.dumps(state)}]}

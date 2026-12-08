@@ -11,6 +11,7 @@ denial.
 
 import json
 import os
+import rebartools.paths as rb_paths
 import shutil
 import sys
 import tempfile
@@ -23,7 +24,7 @@ ROOT = tempfile.mkdtemp(prefix="rebar_access_")
 os.environ["REBAR_TOTEM"] = "0"
 # isolated shared registry: admin-gate tests really register/unregister
 REG_TMP = os.path.join(ROOT, "registry.json")
-shutil.copy(os.path.join(HERE, "tools_registry.json"), REG_TMP)
+shutil.copy(rb_paths.BUNDLED, REG_TMP)
 os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402

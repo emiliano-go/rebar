@@ -37,7 +37,7 @@ def _setup_work():
     able to wipe a CONCURRENT gate's live workdir mid-run."""
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(os.path.join(WORK, "data", "users", "snips"), exist_ok=True)
-    base_reg = json.load(open(os.path.join(HERE, "tools_registry.json")))
+    base_reg = json.load(open(tool_ctl.BUNDLED))
     # clean benchmark registry: only the organ's minimum machinery, no
     # shipped tools
     base_reg["tools"] = []

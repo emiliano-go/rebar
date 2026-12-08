@@ -27,7 +27,7 @@ sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
 
-shutil.copy(os.path.join(HERE, "tools_registry.json"),
+shutil.copy(tool_ctl.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 
 fail = 0

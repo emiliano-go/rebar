@@ -41,7 +41,7 @@ def _setup_work():
     archives; the solo repros never crashed)."""
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(os.path.join(WORK, "data", "users", "bfcl"), exist_ok=True)
-    shutil.copy(os.path.join(HERE, "tools_registry.json"), REG)
+    shutil.copy(tool_ctl.BUNDLED, REG)
     os.environ["REBAR_REGISTRY_FILE"] = REG
 
 

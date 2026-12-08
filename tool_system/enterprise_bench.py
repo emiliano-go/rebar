@@ -404,7 +404,7 @@ def facts_entry():
     its personal terms: "what is my office wifi" tied with a facility
     board that also has the plain keyword "office" (1-1) and the user's
     own memory lost the coin flip. Personal topics stay strong."""
-    with open(os.path.join(HERE, "tools_registry.json")) as fh:
+    with open(tool_ctl.BUNDLED) as fh:
         prod = json.load(fh)
     for t in prod["tools"]:
         if t.get("totem_mirror") or t["name"] == "facts":
@@ -465,7 +465,7 @@ def base_registry(n_domains, syn_count):
     # request." - greetings are the first thing a new user sends
     st = {}
     try:
-        prod = json.load(open(os.path.join(HERE, "tools_registry.json")))
+        prod = json.load(open(tool_ctl.BUNDLED))
         st = dict(prod.get("smalltalk") or {})
     except Exception:
         st = {"hi": "Hello. What should I do?", "hello": "Hello. What should I do?",
