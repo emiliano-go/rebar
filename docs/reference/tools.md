@@ -28,6 +28,7 @@ Two lists decide what a request must say before a record can exist:
 | [shopping](#shopping) | `shopping.json` | create, edit, delete, query | 3 | none |
 | [subscriptions](#subscriptions) | `subscriptions.json` | create, edit, delete, query | 3 | none |
 | [travel](#travel) | `travel.json` | create, edit, delete, query | 3 | none |
+| [triangle_probe](#triangle_probe) | `triangle_probe.json` | create | 3 | none |
 
 ## books
 
@@ -296,3 +297,19 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `rome`, `tokyo`, `paris`, `kyoto`
 
 Generic nouns, which name the tool but not a record: `trip`
+
+## triangle_probe
+
+`triangle_probe.json`, ids prefixed `tp`. Actions: `create`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `base` | `number@base` | no | no |
+| `height` | `number@height` | no | no |
+| `unit` | `value@unit` | no | no |
+
+Keywords that name this tool: `triangle_probe`*, `triangle`*, `area`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `triangle`

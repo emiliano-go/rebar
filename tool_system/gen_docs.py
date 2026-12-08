@@ -326,10 +326,36 @@ def page_suites(measured_path):
     out.append("|---|---|---|\n")
     for stem, rel, head in rows:
         got = measured.get(stem)
-        res = str(got) if got else "not recorded"
+        if isinstance(got, dict):
+            res = str(got.get("result") or "")
+            rc = got.get("rc")
+            if rc not in (0, None):
+                res = "%s (exit %s)" % (res, rc)
+        elif got:
+            res = str(got)
+        else:
+            res = "not recorded"
         out.append("| %s | %s | %s |\n" % (
             _code(rel), _cell(res), _cell(head)))
-    out.append("\n%d files.\n" % len(rows))
+    clean = sum(1 for s, _r, _h in rows
+                if isinstance(measured.get(s), dict)
+                and measured[s].get("rc") == 0)
+    dirty = sum(1 for s, _r, _h in rows
+                if isinstance(measured.get(s), dict)
+                and measured[s].get("rc") != 0)
+    out.append("\n%d files: %d clean, %d not clean, %d never recorded.\n"
+               % (len(rows), clean, dirty, len(rows) - clean - dirty))
+    out.append(
+        "\nReading the result column:\n\n"
+        "- a number pair is the suite's own count, copied from its last line;\n"
+        "- `exit 124` means the sweep killed it at its timeout, which is a fact "
+        "about the timeout and not yet a fact about the suite;\n"
+        "- `FileNotFoundError` naming a path under `/tmp` means the suite wants "
+        "a fixture interpreter that is not on this machine, so it says nothing "
+        "about the code;\n"
+        "- a suite that prints failures and still exits 0 reports them on "
+        "stdout only, so a gate that runs by exit code alone is blind to it. "
+        "Those rows carry their text and their zero side by side on purpose.\n")
     return "".join(out)
 
 

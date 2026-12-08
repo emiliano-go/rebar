@@ -14,73 +14,80 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 
 | File | Result | What it claims |
 |---|---|---|
-| `tool_system/access_test.py` | not recorded | Access-control abstraction gates (07/12/26). |
-| `tool_system/args_battery.py` | not recorded | The ARGS battery (plan A1, 07/12/26): slot extraction, frozen BEFORE any |
-| `tool_system/bash_composite_test.py` | not recorded | Composed problems on the bash corpus - chains, function libraries, |
-| `tool_system/bash_test.py` | not recorded | Strategy comparison on the real bash corpus (examples + manual): |
-| `tool_system/bigrepo_test.py` | not recorded | Big-repo battery: two large Python codebases through the docs layer. |
-| `tool_system/capture_test.py` | not recorded | Capture journal test - the songe loop's recording half. |
-| `tool_system/check_test.py` | 5/5 | The moment check: did a candidate win where you reacted. |
-| `tool_system/codebase_test.py` | not recorded | Codebase A/B: does the docs layer answer questions over real codebases, |
-| `tool_system/codecorpus_test.py` | not recorded | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
-| `tool_system/codegate_test.py` | not recorded | codegate_test: the deterministic verification ladder (rustc analogy). |
-| `tool_system/contacts_test.py` | not recorded | Contacts tool - the fourth-tool proof. |
-| `tool_system/corpus_click_test.py` | not recorded | corpus_click_test - lever 1.2, second corpus: the click repository. |
-| `tool_system/corpus_flask_test.py` | not recorded | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
-| `tool_system/diagram_test.py` | not recorded | Diagram follow-up over the docs layer ("full session" context). |
-| `tool_system/distill_test.py` | 6/6 | Phase D: the journal as training data, and the gate that guards a promotion. |
-| `tool_system/docs_save_test.py` | not recorded | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
-| `tool_system/docs_test.py` | not recorded | Docs model end-to-end: a folder of files becomes durable context. |
-| `tool_system/facts_compound_test.py` | not recorded | facts compound-topic gates: consecutive nouns form one topic so a bare |
-| `tool_system/facts_prio_test.py` | not recorded | facts-vs-archive precedence gates: a taught personal fact outranks the |
-| `tool_system/facts_test.py` | not recorded | Memory-layer learning battery (the songe loop minus weight writes). |
-| `tool_system/gen_docs_test.py` | 4/4 | The docs are a claim about the code, so they are tested like one. |
-| `tool_system/grammar_utf8_test.py` | not recorded | UTF-8 FSM regression tests for grammar.py (07/12/26). |
-| `tool_system/hardening_test.py` | not recorded | Hardening suite: adversarial shapes for the copy+rename layers - |
-| `tool_system/help_test.py` | not recorded | help/status model suite: onboarding phrases, non-hijack anchors, |
-| `tool_system/holes_test.py` | rc 0 | Adversarial hole-hunt for the tool layer (06/12/26). |
-| `tool_system/hunt_test.py` | not recorded | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
-| `tool_system/if_test.py` | not recorded | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
-| `tool_system/injection_test.py` | not recorded | Adversarial prompt-injection / jailbreak suite (both parts), 06/12/26. |
-| `tool_system/issues_test.py` | not recorded | - |
-| `tool_system/jobs_test.py` | not recorded | Jobs model battery - standing orders (megaplan 432). |
-| `tool_system/join_test.py` | not recorded | The knowledge-join gates (plan B1, 07/12/26). |
-| `tool_system/learn_test.py` | 31/31 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
-| `tool_system/mathbooks_test.py` | not recorded | MATH-BOOKS QA battery for the REBAR consumer QA model. |
-| `tool_system/mcp_client_test.py` | not recorded | - |
-| `tool_system/multiarg_test.py` | not recorded | Multi-arg query filtering: conditions AND together, near-misses reported. |
-| `tool_system/multiturn_test.py` | not recorded | Multi-turn carry-over suite (07/12/26). |
-| `tool_system/multiuser_test.py` | not recorded | Multi-user isolation battery. |
-| `tool_system/ops_test.py` | not recorded | Ops suite: the server survives being bashed. |
-| `tool_system/org_test.py` | 11/11 | The organisation phrasing layer: what may cross from a person to a group. |
-| `tool_system/pair_battery.py` | not recorded | The PAIR battery (plan B2, 07/12/26): the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | not recorded | The stage-2 knowledge-join gates (plan B3, 07/12/26). |
-| `tool_system/paraphrase_battery.py` | 159/170 recall, 18/18 precision | The paraphrase battery: the fixed target for the intent fallback decoder. |
-| `tool_system/phase2_test.py` | not recorded | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
-| `tool_system/plan_and_test.py` | not recorded | Acceptance battery for the 'A and B' multi-intent composition |
-| `tool_system/plan_hard_test.py` | not recorded | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | 33/0 | Plan suite: the reasoning layer - a plan block is pseudocode whose |
-| `tool_system/rebar_mcp_test.py` | not recorded | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebarcode_test.py` | not recorded | rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B. |
-| `tool_system/rebardev_test.py` | not recorded | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
-| `tool_system/rebarpr_test.py` | not recorded | rebar_pr + outline suite (rebar-code round 2). |
-| `tool_system/registry_api_test.py` | not recorded | Registry API battery - the user-facing tool-creation controller. |
-| `tool_system/registry_test.py` | not recorded | registry_test - lever 1.3: measured rename-hazard warnings. |
-| `tool_system/render_test.py` | not recorded | Native-markdown renderer battery: every response surface must render as |
-| `tool_system/renderer_test.py` | not recorded | Renderer tests: facts are copied, only the glue answers to temperature. |
-| `tool_system/report_test.py` | not recorded | Tests for the report layer: a multi-page document assembled from records. |
-| `tool_system/research_loop_test.py` | not recorded | Tests for the recursive research loop, against a stub corpus. |
-| `tool_system/routines_test.py` | 8/8 | Phase B: a habit that answers which tool, and never what a field says. |
-| `tool_system/scaffold_test.py` | not recorded | - |
-| `tool_system/skeleton_test.py` | not recorded | Skeleton layer gates: deterministic copy+rename code generation. |
-| `tool_system/slot_fill_test.py` | not recorded | Slot-fill regression tests (07/12/26). |
-| `tool_system/stdlib_test.py` | not recorded | Stdlib corpus test: given python source as the archive, can the |
-| `tool_system/summarize_test.py` | not recorded | Summarize-safety battery: the extractive summarize shapes (roster, |
-| `tool_system/test_registry_contract.py` | not recorded | Negative validation suite for the tool contract. |
-| `tool_system/totem_test.py` | not recorded | Totem client round-trip test on an isolated project. |
-| `tool_system/totem_wiring_test.py` | not recorded | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
-| `tool_system/trace_test.py` | not recorded | Decision-trace regression tests (07/12/26). |
-| `tool_system/websearch_test.py` | not recorded | Web lookup model regression tests (07/12/26). |
-| `rebartools/tests/test_all_tools.py` | not recorded | Every record tool, rendered from structured args and run through the engine. |
+| `tool_system/access_test.py` | ACCESS-TEST 31/31 | Access-control abstraction gates (07/12/26). |
+| `tool_system/args_battery.py` | precision 11/11 | The ARGS battery (plan A1, 07/12/26): slot extraction, frozen BEFORE any |
+| `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
+| `tool_system/bash_test.py` | timed out after 120s (exit 124) | Strategy comparison on the real bash corpus (examples + manual): |
+| `tool_system/bigrepo_test.py` | BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
+| `tool_system/capture_test.py` | capture test: 0 fail | Capture journal test - the songe loop's recording half. |
+| `tool_system/check_test.py` | 0 FAIL | The moment check: did a candidate win where you reacted. |
+| `tool_system/codebase_test.py` | dsig         B INGEST FAILED | Codebase A/B: does the docs layer answer questions over real codebases, |
+| `tool_system/codecorpus_test.py` | CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
+| `tool_system/codegate_test.py` | FAILS: 8 | codegate_test: the deterministic verification ladder (rustc analogy). |
+| `tool_system/contacts_test.py` | contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
+| `tool_system/corpus_click_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_click_test - lever 1.2, second corpus: the click repository. |
+| `tool_system/corpus_flask_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
+| `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
+| `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
+| `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
+| `tool_system/docs_test.py` | 88/88 gates pass | Docs model end-to-end: a folder of files becomes durable context. |
+| `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
+| `tool_system/facts_prio_test.py` | FACTS-PRIO-FAILED (exit 1) | facts-vs-archive precedence gates: a taught personal fact outranks the |
+| `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
+| `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
+| `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
+| `tool_system/hardening_test.py` | hardening: 53 pass, 0 fail | Hardening suite: adversarial shapes for the copy+rename layers - |
+| `tool_system/help_test.py` | HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
+| `tool_system/holes_test.py` | P17  bare confirm, nothing pending      SAFE | Adversarial hole-hunt for the tool layer (06/12/26). |
+| `tool_system/hunt_test.py` | PASS 19 FAIL 0 | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
+| `tool_system/if_test.py` | IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
+| `tool_system/injection_test.py` | injection suite: ALL SAFE (0 exploit(s)) | Adversarial prompt-injection / jailbreak suite (both parts), 06/12/26. |
+| `tool_system/issues_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | - |
+| `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders (megaplan 432). |
+| `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates (plan B1, 07/12/26). |
+| `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
+| `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
+| `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
+| `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multiturn_test.py` | MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite (07/12/26). |
+| `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
+| `tool_system/ops_test.py` | 25 passed, 0 failed | Ops suite: the server survives being bashed. |
+| `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
+| `tool_system/pair_battery.py` | trap 7/20 ok | The PAIR battery (plan B2, 07/12/26): the frozen gate for the knowledge |
+| `tool_system/pair_join_test.py` | PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates (plan B3, 07/12/26). |
+| `tool_system/paraphrase_battery.py` | recall    159/170, precision 18/18 | The paraphrase battery: the fixed target for the intent fallback decoder. |
+| `tool_system/phase2_test.py` | phase2: 13 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
+| `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
+| `tool_system/plan_hard_test.py` | HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
+| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/rebar_mcp_test.py` | REBARMCP-FAIL (exit 1) | rebar_mcp.py protocol test: the server the harness will connect to. |
+| `tool_system/rebarcode_test.py` | REBARCODE-DONE 29 pass, 4 fail (exit 1) | rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B. |
+| `tool_system/rebardev_test.py` | rebardev: 52 pass, 0 fail | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
+| `tool_system/rebarpr_test.py` | PASS 42 FAIL 0 | rebar_pr + outline suite (rebar-code round 2). |
+| `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
+| `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
+| `tool_system/render_test.py` | 13/13 gates pass | Native-markdown renderer battery: every response surface must render as |
+| `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
+| `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
+| `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
+| `tool_system/routines_test.py` | routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
+| `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
+| `tool_system/skeleton_test.py` | 33/33 gates pass | Skeleton layer gates: deterministic copy+rename code generation. |
+| `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests (07/12/26). |
+| `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
+| `tool_system/summarize_test.py` | 18/18 gates pass | Summarize-safety battery: the extractive summarize shapes (roster, |
+| `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed | Negative validation suite for the tool contract. |
+| `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
+| `tool_system/totem_wiring_test.py` | TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
+| `tool_system/trace_test.py` | TRACE-TEST FAIL (fail=4) (exit 1) | Decision-trace regression tests (07/12/26). |
+| `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
+| `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-68 files.
+68 files: 57 clean, 11 not clean, 0 never recorded.
+
+Reading the result column:
+
+- a number pair is the suite's own count, copied from its last line;
+- `exit 124` means the sweep killed it at its timeout, which is a fact about the timeout and not yet a fact about the suite;
+- `FileNotFoundError` naming a path under `/tmp` means the suite wants a fixture interpreter that is not on this machine, so it says nothing about the code;
+- a suite that prints failures and still exits 0 reports them on stdout only, so a gate that runs by exit code alone is blind to it. Those rows carry their text and their zero side by side on purpose.
