@@ -34,6 +34,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
+# Harness-provided MCP tools. The harness sends its `tools` array on every
+# turn; the organ used to read only the user's text and drop the array, so no
+# harness tool was reachable by construction. Off by default - a 3M router over
+# a foreign catalogue is a different product from the one that ships - and a
+# missing module must never take the organ down with it.
+MCP_TOOLS = os.environ.get("REBAR_MCP_TOOLS", "").strip().lower() in (
+    "1", "true", "on", "yes")
+try:
+    import mcp_client
+except Exception as _mcp_err:      # pragma: no cover - import guard
+    mcp_client = None
+    sys.stderr.write("mcp_client unavailable: %s\n" % _mcp_err)
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
 
@@ -113,6 +125,33 @@ def format_event_line(i, e):
     if e.get("ms") is not None:
         v = "%s - %dms" % (v, e["ms"])
     return "%d. %s: %s" % (i, step, v)
+
+
+def _mcp_turn(controller, text, tools, messages):
+    """Decide this turn over the harness's own tool list. Never raises.
+
+    Returns None to leave the turn to the record tools and the web, which is
+    also what happens when the flag is off or the module is missing."""
+    if not MCP_TOOLS or mcp_client is None:
+        return None
+    try:
+        # the organ's own tools answer first. They are the verifiable ones, and
+        # a record query must never be answered by a harness tool that merely
+        # shares a word with it - "what time is my meeting" is a meetings
+        # query, not a clock reading.
+        if controller.route(text) is not None:
+            return None
+    except Exception:                           # pragma: no cover - defensive
+        pass
+    if tools:
+        # the journal is the only place that shows whether the harness is
+        # actually offering tools on this turn - silence here means it is not
+        sys.stderr.write("mcp: %d harness tools offered\n" % len(tools))
+    try:
+        return mcp_client.turn(controller, text, tools, messages)
+    except Exception as e:                      # pragma: no cover - defensive
+        sys.stderr.write("mcp turn failed: %s\n" % e)
+        return None
 
 
 def format_trace():
@@ -1149,6 +1188,59 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, _records_payload())
         return self._json(404, {"error": {"message": "not found"}})
 
+    def _mcp_reply(self, cid, created, model, got, sse, stream, ptok):
+        """Answer a turn that the harness's own tools decided.
+
+        A `tool_calls` entry is a decision the harness executes. Non-empty text
+        is the reported result of a tool that already ran, shown as-is and
+        never rewritten. Both wire shapes are served because the request chose
+        one and the harness matches on it."""
+        calls = got.get("tool_calls") or []
+        out = got.get("content") or ""
+        reasoning = got.get("trace") or ""
+        ctok = len(out.encode("utf-8", "replace"))
+        usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
+                 "total_tokens": ptok + ctok}
+        finish = "tool_calls" if calls else "stop"
+        if not stream:
+            msg = {"role": "assistant", "content": out,
+                   "reasoning_content": reasoning}
+            if calls:
+                msg["tool_calls"] = calls
+            return self._json(200, {
+                "id": cid, "object": "chat.completion", "created": created,
+                "model": model,
+                "choices": [{"index": 0, "message": msg,
+                             "finish_reason": finish}],
+                "usage": usage})
+        if sse is None:
+            return None
+        if reasoning:
+            sse({"id": cid, "object": "chat.completion.chunk",
+                 "created": created, "model": model,
+                 "choices": [{"index": 0,
+                              "delta": {"reasoning_content": reasoning},
+                              "finish_reason": None}]})
+        if calls:
+            # the streamed delta carries an index per call, which the wire
+            # format expects even for a single call
+            delta = [dict(c, index=i) for i, c in enumerate(calls)]
+            sse({"id": cid, "object": "chat.completion.chunk",
+                 "created": created, "model": model,
+                 "choices": [{"index": 0, "delta": {"tool_calls": delta},
+                              "finish_reason": None}]})
+        elif out:
+            sse({"id": cid, "object": "chat.completion.chunk",
+                 "created": created, "model": model,
+                 "choices": [{"index": 0, "delta": {"content": out},
+                              "finish_reason": None}]})
+        sse({"id": cid, "object": "chat.completion.chunk",
+             "created": created, "model": model,
+             "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
+        self.wfile.write(b"0\r\n\r\n")
+        self.wfile.flush()
+        return None
+
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
         if path not in ("/v1/chat/completions", "/chat/completions"):
@@ -1210,6 +1302,17 @@ class Handler(BaseHTTPRequestHandler):
         try:
             text = extract_user_text(req.get("messages"))
             sys.stderr.write("%s rebar-api in: %r\n" % (time.strftime("%H:%M:%S"), text))
+            # A harness tool call, or a tool result coming back, is answered
+            # here and leaves the record pipeline exactly as it was. When the
+            # shortlist is empty or an argument cannot be found in the user's
+            # words, this returns None and the organ behaves as it always has.
+            got = _mcp_turn(ctl(), text, req.get("tools") or [],
+                            req.get("messages") or [])
+            if got is not None and (got.get("tool_calls")
+                                    or got.get("content")):
+                return self._mcp_reply(
+                    cid_holder[0], created_holder[0], model, got, sse, stream,
+                    len(text.encode("utf-8", "replace")))
             if COMPACTION_MARK in text:
                 # DSH compacts through the session model; the organ cannot
                 # condense, so preserve the conversation mechanically
