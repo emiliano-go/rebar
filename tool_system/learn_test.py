@@ -274,5 +274,67 @@ fails += check("A24 a dead end asks about the slip",
                and "olive oil" in r1.get("note", "")
                and r2.get("status") == "done", str(r1)[:120])
 
+# A25: the list IS evidence - a word your own records already use to name a
+# kind asks about a new line even when nobody ever answered anything, so a
+# second machine with the same list does not start from the shipped sets again
+wipe()
+c = ctl()
+c.handle("add olive oil to my shopping list")
+r1 = c.handle("add olive juice to my shopping list")
+r2 = c.handle("add olive oil to my shopping list")
+fails += check("A25 the list teaches the class",
+               r1.get("status") == "pending_confirm"
+               and "olive" in r1.get("note", "")
+               and r2.get("status") == "done",
+               str([r1.get("status"), r1.get("note"), r2.get("status")])[:140])
+
+# A26: a repair may not choose between two plausible names. When the words are
+# one slip from the only name on the list and the repair lands somewhere else,
+# the choice is the person's; a repair that IS that name passes silently.
+# (Real-word slips are the case distance cannot settle - detection is the
+# problem, and the candidate has to come from the person's own list.)
+wipe()
+c = ctl()
+c.handle("add olive oil to my shopping list")
+bad = c._ask_about_the_near_name("shopping", "add olive coil to my shopping list",
+                                 "add oil to my shopping list")
+good = c._ask_about_the_near_name("shopping", "add olive coil to my shopping list",
+                                  "add olive oil to my shopping list")
+fails += check("A26 a disagreeing repair asks first",
+               (bad or {}).get("status") == "pending_confirm"
+               and "olive oil" in (bad or {}).get("note", "")
+               and good is None,
+               str([(bad or {}).get("status"), good])[:120])
+
+# A27: the gate learns which words were phrasing instead of being handed a
+# list - a repair the person accepts widens the vocabulary, and nothing that
+# could name a value is ever learned
+wipe()
+try:
+    os.remove(os.path.join(ROOT, "phrasing.json"))
+except OSError:
+    pass
+c = ctl()
+before = c._copy_ok("i set aside 25 for lunch", "i paid 25 for lunch")
+c._learn_phrasing("i set aside 25 for lunch", "i paid 25 for lunch")
+after = c._copy_ok("i set aside 25 for lunch", "i paid 25 for lunch")
+c._learn_phrasing("tea cost me 4", "cost me 4")
+fails += check("A27 phrasing is learned from use",
+               before is False and after is True
+               and "aside" in c._phrasing_get()
+               and "tea" not in c._phrasing_get(),
+               str([before, after, sorted(c._phrasing_get())])[:120])
+
+# A28: a misspelt WEAK keyword still names its tool when nothing matched
+# exactly, while a nonsense question still names nothing at all
+wipe()
+c = ctl()
+fails += check("A28 a misspelt weak keyword routes",
+               c.route("shoppng") == "shopping"
+               and c.route("subscrition") == "subscriptions"
+               and c.route("what sound does a purple giraffe make") is None,
+               str([c.route("shoppng"), c.route("subscrition"),
+                    c.route("what sound does a purple giraffe make")]))
+
 print("LEARN-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)
