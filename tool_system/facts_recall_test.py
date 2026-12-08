@@ -84,5 +84,24 @@ verdict("R3b", "registered topic recalls", out.get("status") == "done"
 hits = ctl._facts_first("what is my probe toolkit?")
 verdict("R4", "near miss does not match", hits is None, str(hits)[:110])
 
+# --- R5 a personal question with nothing on record abstains --------------
+# "what is my locker code" was never taught. The store is the only source a
+# personal question may draw on, so the turn has to abstain instead of
+# leaving for the open internet.
+out = ctl.handle("What is my locker code?")
+verdict("R5a", "untaught personal ask abstains",
+        out.get("status") == "abstain"
+        and out.get("reason") == "no_record", json.dumps(out)[:130])
+verdict("R5b", "and it is not a web answer",
+        out.get("tool") not in ("web", "search"), json.dumps(out)[:90])
+
+# --- R6 a question that merely mentions "my" still leaves for the web ----
+# refusing every sentence with a possessive would kill real questions; the
+# rule covers the asks that can only be answered from the user's store.
+verdict("R6a", "how-to with a possessive is not personal",
+        ctl._personal_ask("how do I fix my bike chain") is False)
+verdict("R6b", "a general question is not personal",
+        ctl._personal_ask("who won the world cup in 2022") is False)
+
 print("\n%d unexpected" % fail)
 sys.exit(1 if fail else 0)

@@ -947,6 +947,9 @@ def render(r):
         reason = r.get("reason", "")
         friendly = {
             "nonexistent": "I have nothing on record for that.",
+            "no_record": ("I don't have that on record - nothing you have "
+                          "told me covers it, so I won't guess or look it "
+                          "up on the web."),
             "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
             "no_tool": "That's out of my scope - I don't have a tool for that.",
             "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
