@@ -128,7 +128,7 @@ class TotemClient:
     def memory_create(self, mtype, title, statement, tags, metadata=None,
                       asserted_by="user", project=None, valid_from=None,
                       valid_to=None, evidence=None, provenance=None,
-                      confidence=None, importance=None):
+                      confidence=None, importance=None, supersedes_id=None):
         """Create a memory item; returns the raw tool result (dict/str).
 
         valid_from is the moment the statement became true, not the moment it
@@ -139,6 +139,12 @@ class TotemClient:
         evidence, provenance, confidence and importance are optional and only
         sent when given: an import restores what an export carried, and nothing
         is invented for a field the source did not have.
+
+        supersedes_id makes this statement the successor of another one. The
+        store marks the older item superseded and records a typed edge between
+        them, which is why a correction is written as a new item here rather
+        than as an edit of the old one: an edit keeps only the latest value, and
+        "what did I say it was before" is a question about the older one.
         """
         args = {"type": mtype, "title": title, "statement": statement,
                 "tags": tags, "asserted_by": asserted_by,
@@ -157,6 +163,8 @@ class TotemClient:
             args["confidence"] = confidence
         if importance is not None:
             args["importance"] = importance
+        if supersedes_id:
+            args["supersedes_id"] = supersedes_id
         return self._call("memory_create_tool", args)
 
     def memory_search(self, query, tags=None, limit=10, types=None,
@@ -196,7 +204,13 @@ class TotemClient:
         return []
 
     def memory_update(self, mid, statement=None, reason="rebar update",
-                       metadata=None, title=None, project=None):
+                       metadata=None, title=None, project=None, valid_to=None):
+        """Amend one memory, or close its window without restating it.
+
+        valid_to is how a superseded statement stops being true at a moment
+        rather than being deleted: the item stays in the store for an as-of read
+        and stops answering questions about now.
+        """
         args = {"id": mid, "reason": reason,
                 "project": project or self.project}
         if title is not None:
@@ -205,12 +219,25 @@ class TotemClient:
             args["statement"] = statement
         if metadata is not None:
             args["metadata"] = metadata
+        if valid_to is not None:
+            args["valid_to"] = valid_to
         return self._call("memory_update_tool", args)
 
     def memory_delete(self, mid, reason, project=None):
         return self._call("memory_delete_tool",
                           {"id": mid, "reason": reason,
                            "project": project or self.project})
+
+    def memory_relations(self, mid, project=None):
+        """The typed edges into and out of one memory.
+
+        A supersede is an edge, not a field, so following a correction to what
+        it replaced means reading the graph. The client exposed create, search,
+        update and delete, which left the store's own relations unreachable from
+        the product that writes them.
+        """
+        return self._call("memory_relations_tool",
+                          {"id": mid, "project": project or self.project})
 
 
 # process-wide shared client (REBAR_TOTEM gate lives in tool_ctl)

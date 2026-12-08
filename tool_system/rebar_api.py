@@ -1599,6 +1599,21 @@ def _memory_export_item(item):
     return out
 
 
+def _memory_is_past(item):
+    """Whether a memory is something that was true rather than something that is.
+
+    The store keeps a superseded statement so an as-of read can still find it,
+    and its own search returns those rows even when stale ones were not asked
+    for, so a panel listing both values as current would be the exact lie this
+    system exists to avoid. The judgement is made here, and what was set aside is
+    counted rather than hidden, because a memory that quietly vanished is the
+    other way to be wrong about the past.
+    """
+    if str(item.get("status") or "") in ("superseded", "expired", "retired"):
+        return True
+    return not _valid_at(item, datetime.datetime.now(datetime.timezone.utc))
+
+
 def _memory_payload(limit=60, full=False, history=False):
     """What REBAR remembers, read-only, for the panels and for export.
 
@@ -1609,7 +1624,8 @@ def _memory_payload(limit=60, full=False, history=False):
     answers and only one of them is about the person's data.
     """
     out = {"store": None, "user": getattr(ctl(), "user", "default"),
-           "total": 0, "classes": {name: 0 for name in MEMORY_CLASSES},
+           "total": 0, "past": 0,
+           "classes": {name: 0 for name in MEMORY_CLASSES},
            "items": [], "error": None}
     try:
         from totem_client import default_project
@@ -1621,20 +1637,31 @@ def _memory_payload(limit=60, full=False, history=False):
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out
+    # Ask for the rows that stopped being true as well, whatever the caller asked
+    # to see. The store quietly stops offering a closed window to a plain search,
+    # so a panel that did not ask would report nothing set aside, and a person
+    # reading it could not tell "I never knew that" from "I used to think so".
+    want = limit if history else max(limit * 2, 40)
     try:
-        hits = client.memory_search(query="", tags=["rebar"], limit=limit,
-                                    include_expired=history,
-                                    include_stale=history) or []
+        hits = client.memory_search(query="", tags=["rebar"], limit=want,
+                                    include_expired=True,
+                                    include_stale=True) or []
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    items = [(_memory_export_item(h) if full else _memory_item(h))
-             for h in hits]
+    items = []
+    past = 0
+    for hit in hits:
+        if not history and _memory_is_past(hit):
+            past += 1
+            continue
+        items.append(_memory_export_item(hit) if full else _memory_item(hit))
     for item in items:
         if item["class"] in out["classes"]:
             out["classes"][item["class"]] += 1
-    out["items"] = items
-    out["total"] = len(items)
+    out["items"] = items[:limit] if not history else items
+    out["total"] = len(out["items"])
+    out["past"] = past
     return out
 
 
@@ -1944,7 +1971,7 @@ def _recall(question, limit=6, as_of=None):
     """
     out = {"question": question, "store": None, "asked": 0, "items": [],
            "via": [], "answerable": False, "error": None, "note": None,
-           "asOf": None, "dropped": 0}
+           "asOf": None, "dropped": 0, "stale": 0}
     moment = None
     if as_of:
         moment = _as_of_moment(as_of)
@@ -2000,12 +2027,21 @@ def _recall(question, limit=6, as_of=None):
     out["asked"] = len(hits)
     wants = _recall_wants(words)
     ranked = []
+    now = datetime.datetime.now(datetime.timezone.utc)
     for rank, hit in enumerate(hits):
-        if moment is not None and not _valid_at(hit, moment):
-            # it answers the question, but not as of the moment asked about:
-            # counted rather than dropped in silence, because a temporal answer
-            # that hides what it excluded cannot be argued with
-            out["dropped"] += 1
+        # The present tense is a moment too. A memory whose own window has ended
+        # was not true now, and one a later statement superseded is history
+        # rather than fact, so the same arithmetic runs when no as-of was asked
+        # for. It is counted under its own name: an as-of read excluding
+        # something says what was believed then, and a current read excluding
+        # something says what holds now, and letting the two share a counter
+        # would make a correction look like a temporal question.
+        if not _valid_at(hit, moment if moment is not None else now):
+            out["dropped" if moment is not None else "stale"] += 1
+            continue
+        if moment is None and str(hit.get("status") or "") in (
+                "superseded", "expired", "retired"):
+            out["stale"] += 1
             continue
         item = _memory_item(hit)
         shared = _recall_overlap(expanded or words, item)

@@ -116,10 +116,13 @@ gate("the refusal-question is told apart from the honest nothing",
          recall("2026-11-15", items=[RECENT]).get("note")),
      recall("2026-11-15", items=[RECENT]).get("note"))
 
-# ---- without a moment, nothing changed ----
+# ---- without a moment, the present is the moment ----
 doc = recall()
-gate("without as_of every memory still answers",
-     len(names(doc)) == 4 and not doc.get("dropped"), names(doc))
+gate("without as_of a memory that has ended is history, not current",
+     names(doc) == ["old-open", "recent", "since-march"], names(doc))
+gate("what a current read sets aside is counted, not dropped in silence",
+     doc.get("stale") == 1 and not doc.get("dropped"),
+     (doc.get("stale"), doc.get("dropped")))
 gate("the store is only asked for ended memories when a moment is given",
      not any(recall().get("_store").expired) and
      all(recall("2026-11-15").get("_store").expired),
