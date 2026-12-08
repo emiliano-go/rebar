@@ -9,6 +9,7 @@ failure must never break the deterministic path.
 import json
 import os
 import subprocess
+import tempfile
 
 DEFAULT_COMMAND = "totem-mcp"
 # REBAR's memory is its own store. This used to default to the coding agent's
@@ -46,6 +47,62 @@ class TotemClient:
         self.timeout = timeout
         self.proc = None
         self._id = 0
+        self._runtime = None
+
+    #, containment -------------------------------------------------
+
+    def _runtime_dir(self):
+        """A writable directory the store's side effects can land in.
+
+        The store's own data path is named on every call, so this is only the
+        scratch space its start-up wants: somewhere to put the agent
+        documentation it installs and the project directory it believes it is
+        opening.
+        """
+        base = os.path.join(
+            os.environ.get("REBAR_DATA_ROOT") or DEFAULT_HOME, "totem-runtime")
+        try:
+            os.makedirs(base, exist_ok=True)
+            probe = os.path.join(base, ".writable")
+            with open(probe, "w") as fh:
+                fh.write("")
+            os.remove(probe)
+            return base
+        except OSError:
+            pass
+        if self._runtime is None:
+            self._runtime = tempfile.mkdtemp(prefix="rebar-totem-runtime-")
+        return self._runtime
+
+    def _child_env(self):
+        """The environment the store's process gets.
+
+        On its first write the server installs agent documentation: it appends
+        an AGENTS.md to the directory it was started in and copies a skill file
+        into the home directory it sees. REBAR wants neither. A memory store
+        that edits the folder REBAR happened to be launched in is changing a
+        person's project on their behalf, and on a machine whose home cannot be
+        written the same step fails the write outright, which is how this was
+        found.
+
+        Moving HOME cannot reach the data, because every call names the store it
+        wants. It can reach the server's user-level store, which is derived from
+        home and would fork into a second empty database, so that path is pinned
+        where it already lives whenever that location can be written.
+        """
+        base = self._runtime_dir()
+        env = dict(os.environ)
+        user_db = env.get("TOTEM_USER_DB") or os.path.join(
+            os.path.expanduser("~"), ".local", "share", "totem", "totem.db")
+        parent = os.path.dirname(user_db) or "."
+        if os.access(parent, os.W_OK) or os.access(user_db, os.W_OK):
+            env["TOTEM_USER_DB"] = user_db
+        env["HOME"] = base
+        env["XDG_CONFIG_HOME"] = os.path.join(base, ".config")
+        cache = os.path.join(os.path.expanduser("~"), ".cache")
+        env["XDG_CACHE_HOME"] = (cache if os.access(cache, os.W_OK)
+                                 else os.path.join(base, ".cache"))
+        return env
 
     #, transport ----------------------------------------------------
 
@@ -54,7 +111,8 @@ class TotemClient:
             return
         self.proc = subprocess.Popen(
             [self.command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-            stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            stderr=subprocess.DEVNULL, text=True, bufsize=1,
+            cwd=self._runtime_dir(), env=self._child_env())
         self._id = 0
         res = self._rpc("initialize", {
             "protocolVersion": "2024-11-05",
