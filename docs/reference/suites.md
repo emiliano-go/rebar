@@ -17,7 +17,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/access_test.py` | ACCESS-TEST 31/31 | Access-control abstraction gates (07/12/26). |
 | `tool_system/args_battery.py` | precision 11/11 | The ARGS battery (plan A1, 07/12/26): slot extraction, frozen BEFORE any |
 | `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
-| `tool_system/bash_test.py` | timed out after 120s (exit 124) | Strategy comparison on the real bash corpus (examples + manual): |
+| `tool_system/bash_test.py` | given 900s on 08/12/26 and still running when stopped; no output captured (piped through tail), so its red is unresolved rather than merely slow (exit 124) | Strategy comparison on the real bash corpus (examples + manual): |
 | `tool_system/bench_cost_test.py` | not recorded | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_discard_test.py` | not recorded | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bigrepo_test.py` | BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
