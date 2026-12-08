@@ -1672,6 +1672,13 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             out = "Internal error: %s" % e
         ui = ui_metadata(r, text) if isinstance(r, dict) else []
+        # The citations the answer was built from travel with the answer. The
+        # internal result has carried them for a while, and until now the
+        # served body dropped them, so a value arrived looking confident and
+        # unchecked. They ride the payload rather than the prose: the text a
+        # person reads is unchanged, and verify_answer.py can check the body
+        # as it stands, which is the whole point of a digest.
+        evidence = (r.get("evidence") or []) if isinstance(r, dict) else []
         if ui:
             # cite chips: resolve a bare file name against the loaded
             # archive so the harness gets an openable path
@@ -1722,10 +1729,12 @@ class Handler(BaseHTTPRequestHandler):
                 "choices": [{"index": 0,
                              "message": {"role": "assistant", "content": out,
                                          "ui": ui,
+                                         "evidence": evidence,
                                          "trace": LAST_TRACE.get("events", []),
                                          "reasoning_content": reasoning},
                              "finish_reason": "stop"}],
                 "usage": usage,
+                "evidence": evidence,
             }
             if self._idem:
                 IDEM.put(self._idem, 200, "application/json",
@@ -1735,7 +1744,8 @@ class Handler(BaseHTTPRequestHandler):
         # pipeline ran; the reasoning deltas carried the live trace. What
         # remains is the answer, the stop marker, and honest usage.
         sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-             "ui": ui, "trace": LAST_TRACE.get("events", []),
+             "ui": ui, "evidence": evidence,
+             "trace": LAST_TRACE.get("events", []),
              "choices": [{"index": 0, "delta": {"content": out},
                           "finish_reason": None}]})
         sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
