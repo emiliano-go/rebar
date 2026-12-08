@@ -85,5 +85,26 @@ for row in ctl._read("facts"):
 else:
     gate("no record was left without a name", True)
 
+# ---- the reply does not call someone else the owner's ----
+# The render is the API's, and it is the sentence a person actually reads, so a
+# record about Ana must not come back as "your ana".
+import rebar_api  # noqa: E402
+
+chap = teach("remember that marco is a plumber from trieste")
+gate("a named subject travels with the result",
+     (chap.get("named_subject") or "") == "marco", chap.get("named_subject"))
+text = rebar_api.render(chap)
+gate("the reply does not claim that person as the owner's",
+     "your" not in text.lower(), text)
+gate("the reply still says what was kept",
+     "marco" in text and "plumber" in text, text)
+
+mine = teach("remember that my dental plan is delta")
+gate("the owner's own possession is not flagged",
+     not mine.get("named_subject"), mine.get("named_subject"))
+owned_text = rebar_api.render(mine)
+gate("the possessive stays where the owner really owns the subject",
+     "your" in owned_text.lower(), owned_text)
+
 print("FACTS-SUBJECT-%s" % ("OK" if fails == 0 else "FAILED"))
 sys.exit(1 if fails else 0)
