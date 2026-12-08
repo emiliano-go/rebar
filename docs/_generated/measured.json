@@ -207,8 +207,9 @@
   },
   "paraphrase_battery": {
    "file": "tool_system/paraphrase_battery.py",
+   "note": "08/12/26: a qualifier one slip from exactly one value the store holds is read to that value and the answer says so, and a store's own name typed with a slip still names the store, which moved tier 0 from 127 to 138 without losing a precision case (commits on rebartools/tool_ctl.py; gates in tests/misspelled_qualifier_test.py, 11)",
    "rc": 0,
-   "result": "recall 153/170 at tier 1 (127/170 at tier 0), precision 18/18"
+   "result": "138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments"
   },
   "phase2_test": {
    "file": "tool_system/phase2_test.py",
