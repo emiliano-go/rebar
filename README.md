@@ -1,3 +1,14 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/rebar-logo-dark.svg">
+    <img src="docs/rebar-logo.svg" alt="Rebar" width="380" height="152">
+  </picture>
+</p>
+
+<p align="center">
+  <b>Rules-first, Echo-gated, Byte-masked, Abstain-triggered Repair.</b>
+</p>
+
 # REBAR
 
 A personal agent that cannot make things up. 3,079,954 parameters, 11.8 MB of
@@ -7,9 +18,6 @@ Rebar is the opposite bet from a large model with tools bolted on. A
 deterministic rules layer routes, validates and stores. Fifteen record tools
 hold what you own. A small byte-level network repairs only the requests the
 rules cannot parse, and it is never allowed to answer in their place.
-
-The name: **R**ules-first, **E**cho-gated, **B**yte-masked,
-**A**bstain-triggered **R**epair.
 
 The weights are one file on the [release
 page](https://github.com/emiliano-go/rebar/releases/tag/v0.1.0):
