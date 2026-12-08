@@ -17,6 +17,7 @@ from datetime import date, timedelta
 # rotted this suite's 'false' case silently became true (the write then
 # polluted the two later assertions, so four cases failed at once)
 TOMORROW = (date.today() + timedelta(days=1)).strftime("%d/%m/%y")
+TOMORROW_ISO = (date.today() + timedelta(days=1)).strftime("%Y-%m-%d")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/tmp/rebar_if_test"
@@ -108,7 +109,7 @@ ctl.handle("cancel the plan")
 # 7. the seed record actually carries its dd/mm/yy date now
 recs = ctl._load("meetings")
 check("dd/mm/yy create stores the date",
-      any(str(rec.get("date")) == "2026-12-09" for rec in recs),
+      any(str(rec.get("date")) == TOMORROW_ISO for rec in recs),
       str(recs))
 
 # 8. 'if' does not hijack mid-plan turns
@@ -119,6 +120,43 @@ check("conditional while plan active does not overwrite",
       r.get("status") in ("abstain", "done", "plan_repair",
                           "pending_confirm"),
       r.get("status"))
+
+# 9. a conditional in the MIDDLE of a chain is a step of its own. It used to
+#    be glued onto its neighbour's wording, so its consequence ran anyway: the
+#    condition was decoration. Each outcome must be observable.
+json.dump([], open(os.path.join(ROOT, "users", "default",
+                                "shopping.json"), "w"))
+json.dump([], open(os.path.join(ROOT, "users", "default",
+                                "expenses.json"), "w"))
+r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
+               " list, and if the meeting with Nina is today then log 3"
+               " dollars for lunch")
+plan = r.get("plan") or []
+check("mid-chain: condition is its own step",
+      any("] if the meeting with Nina is today" in s for s in plan), str(plan))
+check("mid-chain: false condition skips its consequence",
+      r.get("status") == "done"
+      and any("[skipped] log 3 dollars for lunch" in s for s in plan)
+      and not any(rec.get("amount") == 3 for rec in ctl._load("expenses")),
+      str(plan))
+
+r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
+               " list, and if milk is added then log 4 dollars for lunch")
+plan = r.get("plan") or []
+check("mid-chain: met condition runs its consequence",
+      r.get("status") == "done"
+      and any(rec.get("amount") == 4 for rec in ctl._load("expenses")),
+      str(plan))
+
+r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
+               " list, and if my sister is happy then log 5 dollars for lunch")
+plan = r.get("plan") or []
+check("mid-chain: unknown condition stops, consequence pending",
+      r.get("status") == "plan_repair"
+      and r.get("reason") == "condition_unknown"
+      and any("[pending] log 5 dollars for lunch" in s for s in plan)
+      and not any(rec.get("amount") == 5 for rec in ctl._load("expenses")),
+      str(plan))
 
 print()
 if FAILS:
