@@ -388,9 +388,16 @@ def cmd_bench(args):
     return bench_load.main(argv)
 
 
-def main(argv=None):
+def build_parser():
+    """The one parser, so help, docs and tests read the same surface.
+
+    gen_docs.py renders the command reference from this object instead of from
+    a written list, which is the only way the page can be wrong in the same
+    direction as the code.
+    """
     ap = argparse.ArgumentParser(prog="rebar")
-    ap.add_argument("--user", default=os.environ.get("REBAR_CHAT_USER", "default"))
+    ap.add_argument("--user", default=os.environ.get("REBAR_CHAT_USER", "default"),
+                    help="workspace to act on, one per person")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     p = sub.add_parser("doctor", help="check everything that stops a start")
@@ -440,7 +447,11 @@ def main(argv=None):
     p.add_argument("--url", default="")
     p.set_defaults(fn=cmd_bench)
 
-    args = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None):
+    args = build_parser().parse_args(argv)
     return args.fn(args)
 
 
