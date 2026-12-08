@@ -232,5 +232,47 @@ fails += check("A21 a near-miss label asks",
                r.get("status") == "pending_confirm"
                and "olive oil" in r.get("note", ""), str(r)[:100])
 
+# A22: an unlisted modifier asks once and then never again - the answer is
+# remembered, so the vocabulary grows from use instead of being enumerated
+wipe()
+c = ctl()
+c.handle("add oil to my shopping list")
+r1 = c.handle("add teff oil to my shopping list")
+r2 = c.handle("confirm")
+r3 = c.handle("add teff oil to my shopping list")
+fails += check("A22 an answer settles the label",
+               r1.get("status") == "pending_confirm"
+               and r2.get("status") == "done"
+               and r3.get("status") == "done",
+               str([r1.get("status"), r2.get("status"), r3.get("status")]))
+
+# A23: "no" settles it as the thing already there, so the longer words fold
+# into it instead of becoming a second line
+wipe()
+c = ctl()
+c.handle("add oil to my shopping list")
+r1 = c.handle("add teff oil to my shopping list")
+r2 = c.handle("no")
+r3 = c.handle("add teff oil to my shopping list")
+s = records(c, "shopping")
+fails += check("A23 declining folds into the noun",
+               r1.get("status") == "pending_confirm"
+               and r2.get("status") == "declined"
+               and r3.get("status") == "done"
+               and [rec.get("item") for rec in s] == ["oil"],
+               str([rec.get("item") for rec in s])[:100])
+
+# A24: a dead end asks about the one label these words are a slip from, at
+# word level - "olive coil" is far from "olive oil" as a string
+wipe()
+c = ctl()
+c.handle("add olive oil to my shopping list")
+r1 = c.handle("add olive coil to my shopping list")
+r2 = c.handle("confirm")
+fails += check("A24 a dead end asks about the slip",
+               r1.get("status") == "pending_confirm"
+               and "olive oil" in r1.get("note", "")
+               and r2.get("status") == "done", str(r1)[:120])
+
 print("LEARN-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)

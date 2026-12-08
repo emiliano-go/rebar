@@ -163,14 +163,19 @@ def compile_plan(text, dispatch, chain=None):
     if header is None:
         return None
     name, rest = header
+    # a malformed plan is not a phrasing the organ failed to catch: the text
+    # WAS understood as a plan and failed validation, so the reason says that
+    # ("bad_structure") instead of "no_tool". The intent decoder repairs
+    # phrasing, and its fire-set deliberately excludes this one - repairing an
+    # empty plan into a spend query answers a question nobody asked.
     if not ended:
-        return {"status": "abstain", "reason": "no_tool",
+        return {"status": "abstain", "reason": "bad_structure",
                 "detail": "plan '%s' has no 'end' line" % name}
     if not body:
-        return {"status": "abstain", "reason": "no_tool",
+        return {"status": "abstain", "reason": "bad_structure",
                 "detail": "empty plan - add component lines before 'end'"}
     if len(body) > MAX_STEPS:
-        return {"status": "abstain", "reason": "no_tool",
+        return {"status": "abstain", "reason": "bad_structure",
                 "detail": "plan exceeds %d component lines" % MAX_STEPS}
     h_seg = skeleton.parse_renames(rest)
     h_vals = skeleton.parse_values(rest)

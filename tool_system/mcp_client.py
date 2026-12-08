@@ -187,21 +187,68 @@ MUTATING_WORDS = {
 }
 
 
-def _harmless(fn):
-    """True when neither the name nor the description claims to change
-    anything.
+#: Parameter names that only make sense when something is being changed. A
+#: function that calls itself a reader but MUST be given a content, a cmd or a
+#: sql argument is a writer wearing a reader's name. Reader-shaped parameters
+#: are deliberately absent: a read needs a path, a url, a query or a limit.
+MUTATING_ARGS = {
+    "content", "body", "payload", "data", "text", "cmd", "command", "script",
+    "sql", "code", "dest", "destination", "message", "value", "values",
+    "patch", "diff", "base64", "source", "target",
+}
 
-    The description is part of the capability, not decoration: a name is a
-    label, and a genuinely harmless function can carry any label ("wait",
-    "weather", "ask"). Screening both is what makes this a model of what a
-    function does instead of a guess from what it is called.
+#: The subset that is a write even when nothing says it is required.
+WRITE_ONLY_ARGS = {
+    "content", "body", "payload", "cmd", "command", "script", "sql", "base64",
+    "patch", "dest", "destination",
+}
+
+
+def _writes_by_schema(fn):
+    """True when the arguments themselves imply a change.
+
+    The argument-level half of the model. A catalogue here carries no
+    read-only annotation, so the shape of what a call must be given is the
+    strongest declaration available: a reader needs a path, a writer needs
+    something to write. Only required arguments count, because an optional one
+    can simply be absent on a read.
+    """
+    params = fn.get("parameters")
+    if not isinstance(params, dict):
+        return False
+    props = params.get("properties")
+    if not isinstance(props, dict):
+        return False
+    required = params.get("required")
+    need = ({str(r).lower() for r in required}
+            if isinstance(required, list) else set())
+    for name in props:
+        low = str(name).lower()
+        if need:
+            if low in MUTATING_ARGS and low in need:
+                return True
+        elif low in WRITE_ONLY_ARGS:
+            return True
+    return False
+
+
+def _harmless(fn):
+    """True when nothing about the function says it changes anything: not its
+    name, not its description, not the arguments it must be given.
+
+    All three are part of the capability, not decoration. A name is a label, so
+    a genuinely harmless function can carry any of them ("wait", "weather",
+    "ask"); a description states intent; and a required write-shaped argument is
+    the one signal a name and a prose line cannot fake.
     """
     words = set(re.split(r"[^a-z]+", (fn.get("name") or "").lower()))
     words |= set(re.split(r"[^a-z]+", (fn.get("description") or "").lower()))
-    return not (words & MUTATING_WORDS)
+    if words & MUTATING_WORDS:
+        return False
+    return not _writes_by_schema(fn)
 
 
-def allowed(tools, allow):
+def allowed(tools, allow, harmless=None):
     """The offered functions this organ is permitted to touch.
 
     `allow` is a list of fnmatch patterns over function names, or None when
@@ -211,9 +258,14 @@ def allowed(tools, allow):
     permitted" - a deliberate deny, never a silent fallback to allow-all.
 
     The shipped list is a capability model rather than a name filter: it
-    admits the read-shaped names and also anything whose name and description
-    both say it changes nothing, so `wait` is reachable without being named.
-    An explicit list is obeyed literally - what you write is what is allowed.
+    admits the read-shaped names and also anything whose name, description and
+    required arguments all say it changes nothing, so `wait` is reachable
+    without being named while a reader-shaped name cannot hide a write. An
+    explicit list is obeyed literally - what you write is what is allowed.
+
+    `harmless` names patterns the operator declares harmless outright. It is
+    separate from `allow` because it is a claim about behaviour, not a grant
+    of access, and it is the way past a screen that fails closed.
     """
     tools = [t for t in (tools or []) if _fn(t) is not None]
     if allow is None:
@@ -221,10 +273,36 @@ def allowed(tools, allow):
     pats = [a.strip() for a in allow if isinstance(a, str) and a.strip()]
     if not pats:
         return []
+    declare = [h.strip() for h in (harmless or [])
+               if isinstance(h, str) and h.strip()]
     widen = tuple(pats) == tuple(DEFAULT_ALLOW)
     return [t for t in tools
             if any(fnmatch.fnmatchcase(_fn(t)["name"], p) for p in pats)
-            or (widen and _harmless(_fn(t)))]
+            or (widen and _harmless(_fn(t)))
+            or any(fnmatch.fnmatchcase(_fn(t)["name"], d) for d in declare)]
+
+
+def read_harmless(controller):
+    """The functions the operator declares harmless outright.
+
+    The argument screen fails closed, so a function that genuinely only reads
+    but takes a write-shaped argument (a query builder given `sql`, run
+    read-only) needs an answer that is not "open the whole catalogue".
+    `mcp_harmless` in the settings, or REBAR_MCP_HARMLESS, is that answer.
+    """
+    raw = os.environ.get("REBAR_MCP_HARMLESS", "").strip()
+    if raw:
+        return [p.strip() for p in raw.split(",") if p.strip()]
+    try:
+        d = controller._settings_load() or {}
+    except Exception:
+        return []
+    got = d.get("mcp_harmless")
+    if isinstance(got, list):
+        return [str(x).strip() for x in got if str(x).strip()]
+    if isinstance(got, str):
+        return [x.strip() for x in got.split(",") if x.strip()]
+    return []
 
 
 #: The policy that ships with the engine, held in code rather than in a data
@@ -478,11 +556,13 @@ def _summarise(msg):
     return head
 
 
-def turn(ctl, text, tools, messages, allow=None):
+def turn(ctl, text, tools, messages, allow=None, harmless=None):
     """Decide one turn over the harness's own tool list.
 
     Returns None to leave the turn to the record tools, or a dict with
-    `content`, `tool_calls` and `trace`.
+    `content`, `tool_calls` and `trace`. `harmless` carries the operator's
+    own declarations of functions that cannot change anything, which is how a
+    reader with a write-shaped argument gets past a screen that fails closed.
     """
     back = _last_tool_message(messages)
     if back is not None:
@@ -494,7 +574,7 @@ def turn(ctl, text, tools, messages, allow=None):
     text = (text or "").strip()
     if not text or not tools:
         return None
-    offered = allowed(tools, allow)
+    offered = allowed(tools, allow, harmless)
     if allow is not None and not offered:
         # configured and nothing matched: say so rather than silently behaving
         # as if the harness had offered nothing
