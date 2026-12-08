@@ -388,6 +388,13 @@ UNSUPPORTED = ("what did i say", "summarize", "find the document", "rewrite",
 RE_ISO = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 RE_TIME = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|\bnoon\b)")
 RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
+# a spend cue turns a bare figure into an amount: "i spent 25 on lunch" and
+# "an expense of 25" are money, while "bought 2 batteries" is a quantity.
+# Deliberately excludes "on"/"is": after dates are stripped those words sit
+# next to calendar figures far more often than to prices.
+RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge"
+                           r"|worth|for|of)\s+)(?:\$|usd\s*)?"
+                           r"(\d+(?:[.,]\d{1,2})?)\b")
 # capitalized given name, unicode-aware: José, María, Beyoncé, Inés all
 # carry through byte-exact (the [A-Z] class alone truncates at the accent)
 _CAP_NAME = r"[A-ZÀ-ÖØ-Þ][^\W\d_]+"
@@ -1423,6 +1430,25 @@ class ToolCtl:
                     stripped = RE_TIME.sub("", stripped)
                 elif ftype == "money":
                     stripped = RE_MONEY.sub("", stripped)
+        # a bare figure is still an amount: "i spent 25 on lunch" carries no
+        # currency word, and refusing it taught the wrong lesson - the typo
+        # guard wants a VISIBLE number it failed to read, not a number it was
+        # never asked to read. Dates and times are stripped above already, so
+        # what remains is the figure itself; the cue word disambiguates it
+        # from a quantity ("bought 2 batteries for 30").
+        for field, ftype in t["fields"].items():
+            if ftype != "money" or out.get(field):
+                continue
+            m = RE_MONEY_BARE.search(stripped)
+            if m is None:
+                # amounts trail the thing they price ("invoice Acme 400"), and
+                # by now every date and time has already been claimed above
+                hits = list(RE_NUM.finditer(stripped))
+                m = hits[-1] if hits else None
+            if m is not None:
+                v = float(m.group(1).replace(",", "."))
+                out[field] = int(v) if v.is_integer() else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
         out["_nouns"] = self.ex_keyword(text, tool)
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->

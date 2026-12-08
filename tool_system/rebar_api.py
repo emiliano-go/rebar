@@ -223,7 +223,10 @@ def render(r):
                       or "nothing yet"))
         out.append("Pending confirm: %s." % (r.get("pending") or "none"))
         return "\n".join(out)
-    if r.get("tool") == "jobs":
+    if r.get("tool") == "jobs" and (r.get("reply") or r.get("note")):
+        # the standing-job scheduler answers through reply/note; the jobs TOOL
+        # (applications) does not, and swallowing it here returned an empty
+        # message for every "log a job" create
         return r.get("reply") or r.get("note", "")
     if st == "done" and r.get("tool") == "settings" and "auto_web" in r:
         if r.get("auto_web"):
@@ -1074,6 +1077,38 @@ def _normalize(text):
     return text
 
 
+def _records_payload():
+    """Everything the organ keeps right now, for the harness panels.
+
+    Read-only and tool-agnostic: each registered tool reports its fields, its
+    actions and its recent records, so a client draws any tool without knowing
+    that tool's shape in advance."""
+    c = ctl()
+    tools = {}
+    total = 0
+    for name, t in sorted((getattr(c, "tools", None) or {}).items()):
+        fields = t.get("fields") or {}
+        try:
+            rows = c._load(name) or []
+        except Exception:
+            rows = []
+        money = {}
+        for f, ty in fields.items():
+            if ty != "money":
+                continue
+            s = 0.0
+            for r in rows:
+                try:
+                    s += float(r.get(f) or 0)
+                except (TypeError, ValueError):
+                    pass
+            money[f] = round(s, 2)
+        tools[name] = {"fields": list(fields.keys()), "actions": t.get("actions") or [],
+                       "count": len(rows), "money": money, "records": rows[-60:]}
+        total += len(rows)
+    return {"user": getattr(c, "user", "default"), "total": total, "tools": tools}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -1085,6 +1120,13 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
+        origin = self.headers.get("Origin") or ""
+        # the harness web UI runs on its own loopback port and reads what the
+        # organ keeps; nothing off this machine may. the socket is bound to
+        # 127.0.0.1 already, so this only widens what a local page can see.
+        if re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.end_headers()
         self.wfile.write(body)
 
@@ -1103,6 +1145,8 @@ class Handler(BaseHTTPRequestHandler):
                 "object": "list",
                 "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "rebar"}],
             })
+        if path in ("/v1/rebar/records", "/v1/rebar/records/"):
+            return self._json(200, _records_payload())
         return self._json(404, {"error": {"message": "not found"}})
 
     def do_POST(self):
