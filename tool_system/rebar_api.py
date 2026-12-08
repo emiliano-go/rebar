@@ -1099,6 +1099,12 @@ def render(r):
         if act == "create":
             rec = r.get("record", {})
             if "value" in rec:  # facts
+                if r.get("named_subject"):
+                    # the record is about someone other than its owner, so the
+                    # possessive would say "your ana" about a person the owner
+                    # taught about rather than about themselves
+                    return "Got it - I'll remember: **%s** is `%s`." % (
+                        rec.get("title", "?"), rec["value"])
                 return "Got it - I'll remember: your **%s** is `%s`." % (
                     rec.get("title", "?"), rec["value"])
             return "Done - recorded.\n\n- %s" % _kv_md(rec)
