@@ -6,6 +6,19 @@ What this system cannot see, cannot do, and will not guess. Every line here is a
 fact about the current code, and where a number appears it is the number a suite
 last measured.
 
+## By component
+
+One row per part, its sharpest limit, and the page that owns the detail.
+
+| Component | Sharpest limit | Detail |
+|---|---|---|
+| The network | Small enough to repair phrasing and no more, and not-a-number above 128 bytes. | [MODEL.md](MODEL.md) |
+| Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](concepts/the-turn.md) |
+| The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Records | Every field is stated, never inferred from history. | [fields.md](reference/fields.md) |
+| The journal | Off unless `REBAR_CAPTURE` is set, so there is nothing to train on by default. | [env.md](reference/env.md) |
+| The API | One endpoint answers without the key, and loopback is the whole of its protection. | [api.md](reference/api.md) |
+
 ## The model
 
 [MODEL.md](MODEL.md) owns the model's own description; this section states only
