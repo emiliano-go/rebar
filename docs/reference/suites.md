@@ -62,6 +62,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
 | `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/procedural_memory_test.py` | not recorded | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-FAIL (exit 1) | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_test.py` | REBARCODE-DONE 29 pass, 4 fail (exit 1) | rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | rebardev: 52 pass, 0 fail | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
@@ -88,7 +89,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-73 files: 57 clean, 11 not clean, 5 never recorded.
+74 files: 57 clean, 11 not clean, 6 never recorded.
 
 Reading the result column:
 

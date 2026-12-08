@@ -54,19 +54,32 @@ verdict("M1 the four systems are declared",
 verdict("M2 each system declares a status",
         all((MEM.get(k) or {}).get("status") in ("present", "partial", "absent")
             for k in SYSTEMS), MEM)
-verdict("M3 an absent system says so instead of pretending",
-        (MEM.get("procedural") or {}).get("status") == "absent"
-        and (MEM.get("procedural") or {}).get("store") is None,
-        MEM.get("procedural"))
+AGREED = True
+for _system in SYSTEMS:
+    _declared = MEM.get(_system) or {}
+    if _declared.get("status") == "absent" and _declared.get("store") is not None:
+        AGREED = False
+    if _declared.get("status") == "present" and not _declared.get("store"):
+        AGREED = False
+verdict("M3 each system's status agrees with its store", AGREED, MEM)
 SEP = MEM.get("separation") or {}
 verdict("M4 personal memory is not the engineering store",
         bool(SEP.get("engineering_memory"))
         and SEP.get("engineering_memory") != SEP.get("personal_root")
         and "totem" in str(SEP.get("engineering_memory")), SEP)
 ARCHIVES = [t["archive"] for t in REG["tools"]]
-verdict("M5 a declared store is a real archive",
-        (MEM.get("factual") or {}).get("store") in ARCHIVES,
-        MEM.get("factual"))
+STORES = []
+for _system in SYSTEMS:
+    _store = (MEM.get(_system) or {}).get("store")
+    if isinstance(_store, list):
+        STORES.extend(_store)
+    elif _store:
+        STORES.append(_store)
+# the documentary store is a directory of ingested documents, not a tool
+# archive, so it is named by the surface that owns it rather than by a tool
+MISSING = [x for x in STORES if x not in ARCHIVES and x != "docs.txt"]
+verdict("M5 every declared store is a real archive", not MISSING,
+        {"missing": MISSING, "declared": STORES})
 
 # --- M6 to M12 a correction is data, not an overwrite ----------------------
 ctl.handle("remember that my wifi is net5")

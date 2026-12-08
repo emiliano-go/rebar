@@ -1,0 +1,936 @@
+{
+ "precision": 0.2777777777777778,
+ "recall": 0.125,
+ "tp": 5,
+ "fp": 13,
+ "tn": 23,
+ "fn": 35,
+ "by_kind": {
+  "pos": {
+   "n": 40,
+   "ok": 5
+  },
+  "neg": {
+   "n": 16,
+   "ok": 16
+  },
+  "trap": {
+   "n": 20,
+   "ok": 7
+  }
+ },
+ "rows": [
+  {
+   "id": "J001",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Headquarters moved last year; the workspace changed accordingly.",
+   "record": {
+    "title": "office",
+    "value": "acme tower"
+   }
+  },
+  {
+   "id": "J002",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Locals celebrate the harvest festival in autumn.",
+   "record": {
+    "title": "bike",
+    "value": "a red trek"
+   }
+  },
+  {
+   "id": "J003",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Teeth cleaning is covered once a year by the plan.",
+   "record": {
+    "title": "dentist",
+    "value": "Dra. Lopez"
+   }
+  },
+  {
+   "id": "J004",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Dental insurance documents the coverage limits.",
+   "record": {
+    "title": "dentist",
+    "value": "Dra. Lopez"
+   }
+  },
+  {
+   "id": "J005",
+   "kind": "pos",
+   "label": "related",
+   "pred": "related",
+   "ok": true,
+   "doc": "Coffee from the cart tastes better after ten.",
+   "record": {
+    "title": "coffee",
+    "value": "3 dollars"
+   }
+  },
+  {
+   "id": "J006",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Blooms for the wedding were ordered weeks in advance.",
+   "record": {
+    "title": "florist",
+    "value": "Dona Petals"
+   }
+  },
+  {
+   "id": "J007",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The guest wireless network is called acme-guest.",
+   "record": {
+    "title": "wifi",
+    "value": "net5"
+   }
+  },
+  {
+   "id": "J008",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Siblings get a discount at the family reunion.",
+   "record": {
+    "title": "sister",
+    "value": "Maria"
+   }
+  },
+  {
+   "id": "J009",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The pizzeria's margherita uses only fresh basil.",
+   "record": {
+    "title": "pizza",
+    "value": "pepperoni"
+   }
+  },
+  {
+   "id": "J010",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The atrium fountain runs on recycled water.",
+   "record": {
+    "title": "bank",
+    "value": "Santander"
+   }
+  },
+  {
+   "id": "J011",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The gym socks drawer is in the locker room.",
+   "record": {
+    "title": "gym",
+    "value": "Fitness One"
+   }
+  },
+  {
+   "id": "J012",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Coffee training happens in the annex each spring.",
+   "record": {
+    "title": "coffee",
+    "value": "3 dollars"
+   }
+  },
+  {
+   "id": "J013",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The archive room requires badge access.",
+   "record": {
+    "title": "plumber",
+    "value": "Sr. Garcia"
+   }
+  },
+  {
+   "id": "J014",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Wifi history is covered in the networking course.",
+   "record": {
+    "title": "wifi",
+    "value": "net5"
+   }
+  },
+  {
+   "id": "J015",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The stained glass windows date from 1920.",
+   "record": {
+    "title": "doctor",
+    "value": "Dr. House"
+   }
+  },
+  {
+   "id": "J016",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The animal clinic treats dogs and cats on weekends.",
+   "record": {
+    "title": "vet",
+    "value": "Dr. Paws"
+   }
+  },
+  {
+   "id": "J017",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Water pressure issues need a pipe professional, not a handyman.",
+   "record": {
+    "title": "plumber",
+    "value": "Sr. Garcia"
+   }
+  },
+  {
+   "id": "J018",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "The breakfast club meets to discuss novels.",
+   "record": {
+    "title": "breakfast",
+    "value": "8 dollars"
+   }
+  },
+  {
+   "id": "J019",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The office park has a fountain and benches.",
+   "record": {
+    "title": "parking",
+    "value": "25 dollars"
+   }
+  },
+  {
+   "id": "J020",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The treadmill area requires clean sports shoes.",
+   "record": {
+    "title": "gym",
+    "value": "Fitness One"
+   }
+  },
+  {
+   "id": "J021",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Visitors should join the ssid named visitor-access.",
+   "record": {
+    "title": "wifi",
+    "value": "net5"
+   }
+  },
+  {
+   "id": "J022",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The salon offers haircuts with a loyalty card.",
+   "record": {
+    "title": "haircut",
+    "value": "18 dollars"
+   }
+  },
+  {
+   "id": "J023",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Office hours for the math faculty end at five.",
+   "record": {
+    "title": "office",
+    "value": "acme tower"
+   }
+  },
+  {
+   "id": "J024",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Pie with mozzarella and tomato is the house specialty.",
+   "record": {
+    "title": "pizza",
+    "value": "pepperoni"
+   }
+  },
+  {
+   "id": "J025",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "My sibling from Cordoba visits every summer.",
+   "record": {
+    "title": "brother",
+    "value": "Lucas"
+   }
+  },
+  {
+   "id": "J026",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Onboarding documents live in the shared drive.",
+   "record": {
+    "title": "vet",
+    "value": "Dr. Paws"
+   }
+  },
+  {
+   "id": "J027",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Rideshare receipts should be filed monthly.",
+   "record": {
+    "title": "uber",
+    "value": "21 dollars"
+   }
+  },
+  {
+   "id": "J028",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Overnight stays downtown average ninety a night.",
+   "record": {
+    "title": "hotel",
+    "value": "140 dollars"
+   }
+  },
+  {
+   "id": "J029",
+   "kind": "pos",
+   "label": "related",
+   "pred": "related",
+   "ok": true,
+   "doc": "The workplace occupies the entire fifth floor of Acme Tower.",
+   "record": {
+    "title": "office",
+    "value": "acme tower"
+   }
+  },
+  {
+   "id": "J030",
+   "kind": "pos",
+   "label": "related",
+   "pred": "related",
+   "ok": true,
+   "doc": "Passengers board the ferry from the northern dock.",
+   "record": {
+    "title": "ferry",
+    "value": "12 dollars"
+   }
+  },
+  {
+   "id": "J031",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Admission for the concert sells out fast.",
+   "record": {
+    "title": "ticket",
+    "value": "55 dollars"
+   }
+  },
+  {
+   "id": "J032",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The carpool notice board hangs by reception.",
+   "record": {
+    "title": "car",
+    "value": "a blue 2014 golf"
+   }
+  },
+  {
+   "id": "J033",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "The bike messenger plot unfolds in chapter two.",
+   "record": {
+    "title": "bike",
+    "value": "a red trek"
+   }
+  },
+  {
+   "id": "J034",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Vet tech programs enroll in the fall semester.",
+   "record": {
+    "title": "vet",
+    "value": "Dr. Paws"
+   }
+  },
+  {
+   "id": "J035",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Sunsets over the bay draw photographers.",
+   "record": {
+    "title": "breakfast",
+    "value": "8 dollars"
+   }
+  },
+  {
+   "id": "J036",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Flu shots are available at the pharmacy counter.",
+   "record": {
+    "title": "meds",
+    "value": "amoxicillin 500mg"
+   }
+  },
+  {
+   "id": "J037",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Pizza art adorns the cafeteria mural.",
+   "record": {
+    "title": "pizza",
+    "value": "pepperoni"
+   }
+  },
+  {
+   "id": "J038",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "The bank of screens in the control room glows blue.",
+   "record": {
+    "title": "bank",
+    "value": "Santander"
+   }
+  },
+  {
+   "id": "J039",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The medical appointment is covered by the clinic plan.",
+   "record": {
+    "title": "doctor",
+    "value": "Dr. House"
+   }
+  },
+  {
+   "id": "J040",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Financial services are handled at headquarters, not in branch offices.",
+   "record": {
+    "title": "bank",
+    "value": "Santander"
+   }
+  },
+  {
+   "id": "J041",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The band's new album is called Garage Days.",
+   "record": {
+    "title": "car",
+    "value": "a blue 2014 golf"
+   }
+  },
+  {
+   "id": "J042",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Dra. Rodriguez sees patients at the dental clinic on Mondays.",
+   "record": {
+    "title": "dentist",
+    "value": "Dra. Lopez"
+   }
+  },
+  {
+   "id": "J043",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The roof deck opens after Memorial Day.",
+   "record": {
+    "title": "florist",
+    "value": "Dona Petals"
+   }
+  },
+  {
+   "id": "J044",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The loading dock accepts deliveries before six.",
+   "record": {
+    "title": "gym",
+    "value": "Fitness One"
+   }
+  },
+  {
+   "id": "J045",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The flower shop on the corner closes at noon.",
+   "record": {
+    "title": "florist",
+    "value": "Dona Petals"
+   }
+  },
+  {
+   "id": "J046",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Thunderstorms are expected late tonight.",
+   "record": {
+    "title": "car",
+    "value": "a blue 2014 golf"
+   }
+  },
+  {
+   "id": "J047",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The choir rehearses Wednesdays at seven.",
+   "record": {
+    "title": "train",
+    "value": "4.50 dollars"
+   }
+  },
+  {
+   "id": "J048",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The archive maintains microfilm of old newspapers.",
+   "record": {
+    "title": "office",
+    "value": "acme tower"
+   }
+  },
+  {
+   "id": "J049",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Fuel for the mower is in the red canister.",
+   "record": {
+    "title": "gas",
+    "value": "40 dollars"
+   }
+  },
+  {
+   "id": "J050",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Sister cities exchange students each autumn.",
+   "record": {
+    "title": "sister",
+    "value": "Maria"
+   }
+  },
+  {
+   "id": "J051",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The kitchen faucet was replaced in March.",
+   "record": {
+    "title": "wifi",
+    "value": "net5"
+   }
+  },
+  {
+   "id": "J052",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The two-wheeler lives in the shed during winter.",
+   "record": {
+    "title": "bike",
+    "value": "a red trek"
+   }
+  },
+  {
+   "id": "J053",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Ferry tales delight the children at story hour.",
+   "record": {
+    "title": "ferry",
+    "value": "12 dollars"
+   }
+  },
+  {
+   "id": "J054",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The commuter rail stops two blocks away.",
+   "record": {
+    "title": "train",
+    "value": "4.50 dollars"
+   }
+  },
+  {
+   "id": "J055",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Accounting closes the books on the fifth business day.",
+   "record": {
+    "title": "neighbor",
+    "value": "Dona Rosa"
+   }
+  },
+  {
+   "id": "J056",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The tooth doctor recommends flossing twice a day.",
+   "record": {
+    "title": "dentist",
+    "value": "Dra. Lopez"
+   }
+  },
+  {
+   "id": "J057",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "A wedding planner coordinates the florist timeline.",
+   "record": {
+    "title": "florist",
+    "value": "Dona Petals"
+   }
+  },
+  {
+   "id": "J058",
+   "kind": "pos",
+   "label": "related",
+   "pred": "related",
+   "ok": true,
+   "doc": "Breakfast is served in the atrium until eleven.",
+   "record": {
+    "title": "breakfast",
+    "value": "8 dollars"
+   }
+  },
+  {
+   "id": "J059",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "My automobile insurance renews every March.",
+   "record": {
+    "title": "car",
+    "value": "a blue 2014 golf"
+   }
+  },
+  {
+   "id": "J060",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "She pedals her bicycle to the market every Sunday.",
+   "record": {
+    "title": "bike",
+    "value": "a red trek"
+   }
+  },
+  {
+   "id": "J061",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Gas lamps line the historical district.",
+   "record": {
+    "title": "gas",
+    "value": "40 dollars"
+   }
+  },
+  {
+   "id": "J062",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The person next door waters our plants when we travel.",
+   "record": {
+    "title": "neighbor",
+    "value": "Dona Rosa"
+   }
+  },
+  {
+   "id": "J063",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Train tracks appear in the architectural model.",
+   "record": {
+    "title": "train",
+    "value": "4.50 dollars"
+   }
+  },
+  {
+   "id": "J064",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Bring the puppy to the pet physician for its shots.",
+   "record": {
+    "title": "vet",
+    "value": "Dr. Paws"
+   }
+  },
+  {
+   "id": "J065",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The vehicle must be parked in the basement garage, level -2.",
+   "record": {
+    "title": "car",
+    "value": "a blue 2014 golf"
+   }
+  },
+  {
+   "id": "J066",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Our immediate neighbours borrowed the ladder yesterday.",
+   "record": {
+    "title": "neighbor",
+    "value": "Dona Rosa"
+   }
+  },
+  {
+   "id": "J067",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "Ticket revenue funds the museum wing.",
+   "record": {
+    "title": "ticket",
+    "value": "55 dollars"
+   }
+  },
+  {
+   "id": "J068",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Cardio equipment is on the second floor of the sports club.",
+   "record": {
+    "title": "gym",
+    "value": "Fitness One"
+   }
+  },
+  {
+   "id": "J069",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The elevator inspection happens each January.",
+   "record": {
+    "title": "pizza",
+    "value": "pepperoni"
+   }
+  },
+  {
+   "id": "J070",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The pipe fitting under the sink was repaired last week.",
+   "record": {
+    "title": "plumber",
+    "value": "Sr. Garcia"
+   }
+  },
+  {
+   "id": "J071",
+   "kind": "trap",
+   "label": "unrelated",
+   "pred": "related",
+   "ok": false,
+   "doc": "The hotel of dictionaries sits in the library corner.",
+   "record": {
+    "title": "hotel",
+    "value": "140 dollars"
+   }
+  },
+  {
+   "id": "J072",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "Salary payments arrive via the institution's transfer system.",
+   "record": {
+    "title": "bank",
+    "value": "Santander"
+   }
+  },
+  {
+   "id": "J073",
+   "kind": "pos",
+   "label": "related",
+   "pred": "related",
+   "ok": true,
+   "doc": "The fitness center is open until 10pm on weekdays.",
+   "record": {
+    "title": "gym",
+    "value": "Fitness One"
+   }
+  },
+  {
+   "id": "J074",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "Volunteers sort donations on Saturdays.",
+   "record": {
+    "title": "hotel",
+    "value": "140 dollars"
+   }
+  },
+  {
+   "id": "J075",
+   "kind": "pos",
+   "label": "related",
+   "pred": "unrelated",
+   "ok": false,
+   "doc": "The physician prescribed rest and plenty of water.",
+   "record": {
+    "title": "doctor",
+    "value": "Dr. House"
+   }
+  },
+  {
+   "id": "J076",
+   "kind": "neg",
+   "label": "unrelated",
+   "pred": "unrelated",
+   "ok": true,
+   "doc": "The band plays at the stadium on Fridays.",
+   "record": {
+    "title": "sister",
+    "value": "Maria"
+   }
+  }
+ ]
+}
