@@ -1444,7 +1444,26 @@ def _receipt(res):
     return None
 
 
-def _memory_payload(limit=60):
+def _memory_export_item(item):
+    """One remembered thing, with everything needed to put it back.
+
+    The panel shape is deliberately small; a portable copy cannot be. Metadata is
+    what a type's rules are checked against and evidence is what a claim rests
+    on, so both travel with their content instead of as a bare path that only
+    works inside the store they came from.
+    """
+    out = _memory_item(item)
+    out["metadata"] = item.get("metadata") or {}
+    out["provenance"] = item.get("provenance") or []
+    out["scope"] = item.get("scope")
+    out["importance"] = item.get("importance")
+    out["assertedBy"] = item.get("assertedBy") or item.get("asserted_by")
+    out["evidenceDetail"] = [e for e in (item.get("evidence") or [])
+                             if isinstance(e, dict)]
+    return out
+
+
+def _memory_payload(limit=60, full=False, history=False):
     """What REBAR remembers, read-only, for the panels and for export.
 
     The store is the one totem_client.default_project() names: the owner's own,
@@ -1467,11 +1486,14 @@ def _memory_payload(limit=60):
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out
     try:
-        hits = client.memory_search(query="", tags=["rebar"], limit=limit) or []
+        hits = client.memory_search(query="", tags=["rebar"], limit=limit,
+                                    include_expired=history,
+                                    include_stale=history) or []
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    items = [_memory_item(h) for h in hits]
+    items = [(_memory_export_item(h) if full else _memory_item(h))
+             for h in hits]
     for item in items:
         if item["class"] in out["classes"]:
             out["classes"][item["class"]] += 1
@@ -1488,7 +1510,7 @@ def _memory_export():
     high on purpose: an export that silently stops at sixty items would be a lie
     about what was exported.
     """
-    doc = _memory_payload(limit=1000)
+    doc = _memory_payload(limit=1000, full=True, history=True)
     return {"format": "rebar.memory/v1",
             "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "store": doc["store"], "user": doc["user"],

@@ -53,6 +53,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
 | `tool_system/memory_contract_test.py` | not recorded | The memory contract: four systems declared, corrections kept as data. |
+| `tool_system/memory_import_test.py` | not recorded | An exported memory can be put back, and comes back the same. |
 | `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite (07/12/26). |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
@@ -100,7 +101,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-85 files: 57 clean, 11 not clean, 17 never recorded.
+86 files: 57 clean, 11 not clean, 18 never recorded.
 
 Reading the result column:
 
