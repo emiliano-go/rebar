@@ -2,7 +2,7 @@
 """Summarize-safety battery: the extractive summarize shapes (roster,
 explain, hint) and the architecture-graph class filters (rule ids and
 POSIX utilities are never blocks; mid-phrase articles end a noun phrase).
-Isolated roots, venv python (the docs organ needs sklearn)."""
+Isolated roots, venv python (the docs layer needs sklearn)."""
 import json
 import os
 import re

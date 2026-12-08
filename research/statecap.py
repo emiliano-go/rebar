@@ -78,7 +78,7 @@ def run(span: int):
         head = cue + tid + b".\n" + filler(span, i)
         tail = head + b"\n" + cue
         rows.append(pad(tail)); want.append(tid)
-    got = Q.run_arm(lambda r: Q.organ_step(model, r, None), np.stack(rows), 6,
+    got = Q.run_arm(lambda r: Q.graft_step(model, r, None), np.stack(rows), 6,
                     lambda k, lg: (None, None))
     ok = sum(g[:6] == w for g, w in zip(got["answers"], want))
     return {"span": span, "exact": ok / len(want),

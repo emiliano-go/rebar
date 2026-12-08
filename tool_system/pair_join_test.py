@@ -2,7 +2,7 @@
 
 The trained pair scorer bridges the recall gap the lexical join cannot
 see: same subject, disjoint surface vocabulary. Its deployment shape is
-tested here end to end through the docs organ:
+tested here end to end through the docs layer:
 
   1. env off (REBAR_PAIRS unset)  -> disjoint facts stay silent (B1 only)
   2. env on  + disjoint fact     -> the scorer attaches it, cited

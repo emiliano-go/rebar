@@ -55,7 +55,7 @@ w("repo/util_a.py",
   "\"\"\"Doc A.\"\"\"\nimport os\n\n\ndef helper(seed):\n    return os.getpid() + seed\n")
 w("repo/util_b.py",
   "\"\"\"Doc B.\"\"\"\n\n\ndef second(seed):\n    return seed * 2\n")
-# test-organ fixture
+# test-model fixture
 w("repo/shapes.py",
   "def area(w, h=2):\n    return w * h\n\n\ndef head(s):\n    return s[0]\n")
 w("repo/test_partial.py",

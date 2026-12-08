@@ -1,4 +1,4 @@
-"""Hunt organ gates: guard flags, pair flags, honest restraint, edges.
+"""Hunt model gates: guard flags, pair flags, honest restraint, edges.
 
 Fixtures build a synthetic corpus (dominant with-guards, acquire/release
 pairs), a planted-bug target, a 500-file corpus for the parse cap, and

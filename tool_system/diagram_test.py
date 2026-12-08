@@ -1,4 +1,4 @@
-"""Diagram follow-up over the docs organ ("full session" context).
+"""Diagram follow-up over the docs layer ("full session" context).
 
 Evidence classes:
   1. topic memory  - "what is r097" then "make a diagram explaining it"

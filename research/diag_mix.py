@@ -16,5 +16,5 @@ with torch.no_grad():
         m(ids, ids_cpu=ids.cpu(), persistent_index=pi, state=st, state_out=st)
 for w in (0.0, 100.0):
     m.index_w=w
-    lg = Q.organ_step(m, rows[:4], pi)
+    lg = Q.graft_step(m, rows[:4], pi)
     print("w",w,"argmax",lg.argmax(-1).tolist(),"codes",[p["code"].decode() for p in planted[:4]])

@@ -1,6 +1,6 @@
-"""help/status organ suite: onboarding phrases, non-hijack anchors,
+"""help/status model suite: onboarding phrases, non-hijack anchors,
 status correctness, renderer cards. Run with the venv python (the docs
-gates need the consumer organ).
+gates need the consumer model).
 
 Env: REBAR_TOTEM=0 (hermetic), isolated data root.
 """
@@ -76,7 +76,7 @@ r3c = alice.handle("getting started with docker took me a while")
 gate("H3c mid-sentence 'getting started' not hijacked",
      r3c.get("tool") != "help", str(r3c)[:120])
 r3d = alice.handle("status of the plan")
-gate("H3d 'status of the plan' stays the plan organ",
+gate("H3d 'status of the plan' stays the plan model",
      r3d.get("tool") != "status", str(r3d)[:120])
 
 # ---- H4/H5: status without an archive ----
@@ -147,7 +147,7 @@ gate("H10 bob sees zero counts and no archive",
      all(v == 0 for v in (r10.get("counts") or {}).values())
      and "docs" not in r10, str(r10)[:200])
 
-# ---- H11: facts still teach after the organ exists ----
+# ---- H11: facts still teach after the model exists ----
 r11 = bob.handle("remember that my brother is Luke")
 gate("H11 facts phrase unaffected",
      r11.get("status") == "done" and r11.get("tool") == "facts",

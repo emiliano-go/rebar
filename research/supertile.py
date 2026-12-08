@@ -6,7 +6,7 @@ A. Exactness. Slow memory, pool, index and bank off, so what remains is
    embeddings, RoPE, banded attention, the MLP and the norm. If a wide block
    runs the same local computation, its logits must match the 64-byte arm to
    floating-point noise. This is the only place exactness is claimable, because
-   every organ advances on the tile clock and A removes them.
+   every graft advances on the tile clock and A removes them.
 
 B. Causality. Changing a byte must not move any earlier logit. A band mask that
    is wrong backwards would leak the future and flatter the loss, so this is
@@ -86,7 +86,7 @@ def once(model, ids, pidx=None):
 
 
 def restrict(model):
-    """Strip every organ whose output depends on the tile index."""
+    """Strip every graft whose output depends on the tile index."""
     model.slow = None
     model.pool = None
     model.zp_w = None
@@ -194,7 +194,7 @@ def main():
     del model
     torch.cuda.empty_cache()
 
-    # ---- C: organs on, cost and speed -----------------------------------
+    # ---- C: grafts on, cost and speed -----------------------------------
     # index stays off: its store granularity is checked for exactness in
     # check_v6store.py, and mixing a changed index into a cadence measurement
     # would confound two effects.

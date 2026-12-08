@@ -2,8 +2,8 @@
 #
 # "The model thinks in pseudocode and writes in code": a plan is a block
 # of component declarations (pseudocode). Each line resolves DETERMIN-
-# ISCALLY through the existing organs - generate, scaffold, assemble,
-# hunt, tests - or is recorded as UNRESOLVED with the organ's reason;
+# ISCALLY through the existing parts - generate, scaffold, assemble,
+# hunt, tests - or is recorded as UNRESOLVED with the model's reason;
 # nothing is ever guessed. The header carries the app-wide rename map
 # that merges into every rename-aware line, so a plan's components stay
 # coherent with one shared vocabulary. The plan score (resolved
@@ -104,7 +104,7 @@ def _produced(r):
 
 
 def _info(r):
-    """A short deterministic digest of a step, per organ."""
+    """A short deterministic digest of a step, per model."""
     keys = ("tokens_renamed", "total_lines", "validated_ok", "validated_bad",
             "blocks", "imports_in_sources", "imports_emitted", "smoke_added",
             "smoke_skipped", "binaries", "lines")
@@ -121,7 +121,7 @@ def _info(r):
 def is_plan(text):
     """Gate for the controller: a plan header is ours when it ends with
     an 'end' line or speaks plan vocabulary ('renaming'). Plain
-    sentences starting with 'plan' fall through to other organs."""
+    sentences starting with 'plan' fall through to other parts."""
     m = PLAN_RE.search(text)
     if not m:
         return False
@@ -133,11 +133,11 @@ def is_plan(text):
 def compile_plan(text, dispatch, chain=None):
     """Compile a plan block: parse the header (name + shared renames),
     then run every body line through dispatch and aggregate the files.
-    Steps that abstain are UNRESOLVED - reported with the organ's
+    Steps that abstain are UNRESOLVED - reported with the model's
     reason, never retried or guessed. When a chain is provided, every
     accepted step output is handed to it (written to the scratch store
     and injected into the archive) so LATER steps can address it -
-    multi-step composition without new organs. 'issue:' lines are
+    multi-step composition without new parts. 'issue:' lines are
     metadata: after compilation they become fit evidence (keyword
     coverage of the artifacts, flagged when low)."""
     header = None
@@ -163,7 +163,7 @@ def compile_plan(text, dispatch, chain=None):
     if header is None:
         return None
     name, rest = header
-    # a malformed plan is not a phrasing the organ failed to catch: the text
+    # a malformed plan is not a phrasing the model failed to catch: the text
     # WAS understood as a plan and failed validation, so the reason says that
     # ("bad_structure") instead of "no_tool". The intent decoder repairs
     # phrasing, and its fire-set deliberately excludes this one - repairing an
@@ -195,7 +195,7 @@ def compile_plan(text, dispatch, chain=None):
         r = dispatch(cmd)
         if not isinstance(r, dict):
             steps.append({"line": line, "status": "unresolved",
-                          "detail": "no organ answered"})
+                          "detail": "no model answered"})
             unresolved.append(line)
             continue
         if r.get("status") == "done":

@@ -1,4 +1,4 @@
-"""Skeleton organ gates: deterministic copy+rename code generation.
+"""Skeleton layer gates: deterministic copy+rename code generation.
 
 Proves: routing, auto/explicit segment maps, token-level replacement
 (strings/comments untouched), parse validation, honest provenance

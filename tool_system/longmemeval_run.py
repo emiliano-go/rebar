@@ -1,18 +1,18 @@
-"""LongMemEval (oracle slice) on the REBAR facts organ - benchmark run lme-01.
+"""LongMemEval (oracle slice) on the REBAR facts layer - benchmark run lme-01.
 
 Per instance: a fresh isolated ToolCtl. Every USER turn is split into
 sentences and mined with high-precision deterministic patterns; each mined
 fact is TAUGHT through the full pipeline ("remember that my X is Y"), so the
-organ's own grammar, dedupe and unique_topic supersede (knowledge updates)
-do the work. The question is then asked raw - the organ routes it ("what is
+model's own grammar, dedupe and unique_topic supersede (knowledge updates)
+do the work. The question is then asked raw - the model routes it ("what is
 my X" -> facts-first), and we grade with normalized EM/F1. Abstention items
-(question ids ending _abs) are correct only when the organ refuses.
+(question ids ending _abs) are correct only when the model refuses.
 
 Honest v1 limits, stated up front:
 - teacher patterns are deliberately high-precision ("my X is Y", "i work at",
   "i live in", allergies, "named Y"); preferences/taste chatter is skipped.
 - ASSISTANT turns are not taught (single-session-assistant will score low).
-- temporal ordering ("first issue after the service") is not a facts-organ
+- temporal ordering ("first issue after the service") is not a facts-model
   job; those types are expected to abstain - reported, not hidden.
 - grading is normalized EM/F1, not their LLM judge (stated approximation).
 """

@@ -1,7 +1,7 @@
-"""The attribution grid: which organ actually earns the BPB gap?
+"""The attribution grid: which graft actually earns the BPB gap?
 
 Reviewer design (REBAR.md, the four-qualification critique): the headline
-v6 number conflates previous training, organs, and extra optimization.
+v6 number conflates previous training, grafts, and extra optimization.
 This runs the controlled ladder from the SAME start (rebar5_graft.pt),
 SAME data/batch/seed/steps for every arm — only the mechanism toggles:
 
@@ -11,7 +11,7 @@ SAME data/batch/seed/steps for every arm — only the mechanism toggles:
   D nrem     : A + NREM consolidation every sleep_every (no guard, raw)
   D' nremgentle: A + NREM at the measured-neutral lr 1e-5
   E rem      : A + REM dream finetune every sleep_every (safe lr 3e-5)
-  E' pcindex : A + pc + index, NO sleep (isolates organs from sleep)
+  E' pcindex : A + pc + index, NO sleep (isolates grafts from sleep)
   F full     : A + pc + index + REM + NREM (the v6 recipe)
 
 All arms see IDENTICAL streams (same rng seed, same planted repeats) —

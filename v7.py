@@ -1,4 +1,4 @@
-"""REBAR v7 — the copy organs integrated into the model.
+"""REBAR v7 — the copy grafts integrated into the model.
 
 v6 (Rebar6) carries the gist index (PersistentIndex + summary snapshots) as a
 serving-state object. The copy pathway built today (copyfix2.py: streaming

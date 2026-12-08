@@ -15,7 +15,7 @@ to 'na' honestly):
                  the idiomatic pick) > path proximity. Measured A/B before
                  wiring: adopt only if it beats sorted(pool)[0] on the
                  leave-one-out bench.
-3. review         the review organ: 'review <file>' runs ruff + pyflakes +
+3. review         the review handler: 'review <file>' runs ruff + pyflakes +
                  node --check + structural AST checks (long functions, deep
                  nesting, duplicate function shapes, mutable defaults) and
                  returns grounded findings with line numbers. Ranking of
@@ -186,7 +186,7 @@ def rank_templates(pool, want, new_name=None):
     return sorted(pool, key=lambda f: (score(f), f))
 
 
-# ---------- 3. the review organ ----------
+# ---------- 3. the review handler ----------
 
 def _run(cmd, cwd=None, timeout=60, env=None):
     try:

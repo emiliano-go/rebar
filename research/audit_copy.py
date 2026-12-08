@@ -1,7 +1,7 @@
 """Audit + speed for the 1 MiB copy result.
 
 Three arms, so the number cannot be an accident:
-  organ     the table built over the whole document (the claim)
+  graft     the table built over the whole document (the claim)
   empty     the same model, same rows, NO prefilled table (must be ~0)
   short     a table built only from the last 4 KiB of the document (must be ~0 if the
             1 MiB really is being used rather than the query row)
@@ -63,7 +63,7 @@ print("prefill: %d windows in %.2f s (%.2f MB/s, %.0f windows/s)"
       % (len(full), t_build, len(doc) / t_build / 1e6, len(full) / t_build))
 
 acc, dt, steps = run(full)
-print("organ: exact %.3f | %.1f s for %d queries | %.0f ms/query | %.1f tokens/s"
+print("graft: exact %.3f | %.1f s for %d queries | %.0f ms/query | %.1f tokens/s"
       % (acc, dt, len(planted), 1000 * dt / len(planted), steps / dt))
 
 acc0, dt0, _ = run({}, limit=25)

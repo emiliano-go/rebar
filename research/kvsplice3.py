@@ -106,7 +106,7 @@ def main():
             f0 = (i * 4096 + 128) % (len(corpus) - back - 8)
             filler = corpus[f0:f0 + back]
             rows.append(pad(head + b"\n" + filler + b"\n" + pre))
-        got = Q.run_arm(lambda r: Q.organ_step(model, r, None), np.stack(rows), a.digits,
+        got = Q.run_arm(lambda r: Q.graft_step(model, r, None), np.stack(rows), a.digits,
                         lambda k, lg: (None, None))
         s = Q.score(got["answers"], planted)
         return {"back": back, "exact_frac": s["exact_frac"],

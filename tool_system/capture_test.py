@@ -86,7 +86,7 @@ chk("copy-rejected row recorded",
     len(rows) == 2 and rows[-1]["verdict"] == "copy_rejected",
     json.dumps(rows[-1:], indent=2))
 
-# 4. a silent decoder is the coverage signal (the organ had no words)
+# 4. a silent decoder is the coverage signal (the model had no words)
 TEXT4 = "wtaer the ferns"
 ANSWER.pop(TEXT4, None)
 ctl._intent_fallback(TEXT4, dict(abstain))

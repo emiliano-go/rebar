@@ -85,12 +85,12 @@ ap.add_argument("--mem_blocks", default="all",
                      "or a comma list like 0,4,7. Injecting at every block lets later "
                      "layers overwrite a binding the memory just supplied")
 ap.add_argument("--gate", type=int, default=0,
-                help="query-dependent gate on the read (Titan-Llama 2610.19210): per-token sigmoid, init 0.5 so the organ starts half-open")
+                help="query-dependent gate on the read (Titan-Llama 2610.19210): per-token sigmoid, init 0.5 so the graft starts half-open")
 ap.add_argument("--read_norm", type=int, default=0,
                 help="LayerNorm the read before the readout, so `scale` becomes a "
                      "real gain control instead of a magnitude multiplier")
 ap.add_argument("--out_init", default="zero", choices=["zero", "randn", "identity"],
-                help="readout initialisation. 'zero' means the organ starts silent AND "
+                help="readout initialisation. 'zero' means the graft starts silent AND "
                      "scale receives no gradient (scale multiplies out(read)); "
                      "'randn'/'identity' make the read audible from step 1")
 ap.add_argument("--scale_init", type=float, default=0.1,
@@ -190,7 +190,7 @@ def context_weight(ids, n=4, boost=4.0):
     """Weight 1.0 normally, 1+boost where the preceding n-gram already occurred.
 
     A token whose context has appeared before can only be got right by copying, so these
-    are the positions a memory organ is supposed to earn its keep on. Vectorised: fold each
+    are the positions a memory graft is supposed to earn its keep on. Vectorised: fold each
     n-gram to an integer, then compare against all earlier ones with one triangular mask.
     The first version looped over positions in Python and would have taken minutes per batch.
     """

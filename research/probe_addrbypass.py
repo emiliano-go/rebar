@@ -3,7 +3,7 @@
 bench_qa measured 0/32 for the model's own persistent index while the external
 table scored 32/32, and probe_gategrad showed why nothing was learned: at
 T = tile the cross-tile state is written after the last tile and read at the
-next, so three of five organ gates never received a gradient. That leaves the
+next, so three of five graft gates never received a gradient. That leaves the
 failure unattributed between two very different causes:
 
   addressing   the query never lands on the slot that holds the passage

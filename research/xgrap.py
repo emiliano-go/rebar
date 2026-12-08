@@ -1,6 +1,6 @@
-"""Which organ gates receive a gradient, by how many tiles a sample spans.
+"""Which graft gates receive a gradient, by how many tiles a sample spans.
 
-Every organ in ``Rebar6.forward`` writes its summary *after* the blocks of the
+Every graft in ``Rebar6.forward`` writes its summary *after* the blocks of the
 current tile have run and is read back at the *next* tile of the same call:
 
 * the bank is concatenated from ``z`` at ``v6.py:270`` and handed to the blocks
@@ -60,7 +60,7 @@ def build(dev, ckpt=None, d=None, layers=None, tile=1024):
     model = Rebar6(**arch, tile=tile, **ARMS["full"]).to(dev)
     missing, _ = model.load_state_dict(state, strict=False)
     print(f"[xgrap] loaded {ckpt}: d={arch['d']} layers={arch['layers']} "
-          f"heads={arch['heads']}, {len(missing)} organ keys at init, "
+          f"heads={arch['heads']}, {len(missing)} graft keys at init, "
           f"tile {tile}", flush=True)
     return model
 

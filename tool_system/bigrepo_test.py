@@ -1,8 +1,8 @@
-"""Big-repo battery: two large Python codebases through the docs organ.
+"""Big-repo battery: two large Python codebases through the docs layer.
 
 Both repos trip the documents-only heuristic (>=100 doc files), so 'Read
 <repo>' means their documentation corpus. Gates are grep-verified ground
-truth; every miss is printed with the organ's actual answer for eyeballing.
+truth; every miss is printed with the model's actual answer for eyeballing.
 
 Run: REBAR_TOTEM=0 python3 bigrepo_test.py
 """

@@ -1,10 +1,10 @@
-"""Verify §101: the gate fixed point and the two-tile organ fit.
+"""Verify §101: the gate fixed point and the two-tile graft fit.
 
 Every figure in §101 is either recomputed from the layer or matched against the
 log that produced it.  The two cheap recomputations that matter most: that the
-gated organ tensors get exactly zero gradient at ``gate == 0`` (the trap), and
+gated graft tensors get exactly zero gradient at ``gate == 0`` (the trap), and
 that a gates-shut ``full`` model is numerically the ``lean`` one (which is what
-licenses reading the fit as an organs-only comparison).
+licenses reading the fit as an grafts-only comparison).
 """
 import json
 import sys
@@ -55,16 +55,16 @@ check(abs(lad[1]["grads"]["zp"] - (-0.401667)) < 1e-4, "two-tile zp is not -0.40
 dead = rows(f"{RUNS}/xgate_deadlock.out")
 by_g = {r["gate_value"]: r for r in dead if r["event"] == "gate_grad"}
 check(set(by_g) == {0.0, 0.25, 1.0}, "deadlock log lost a gate value")
-check(by_g[0.0]["gated_organ_grad_l1"] == 0.0,
-      f"organ gradient at g=0 is {by_g[0.0]['gated_organ_grad_l1']}, expected exactly 0.0")
-check(by_g[0.0]["organ_grad_l1"] > 1000,
-      "the non-organ gradient is also zero at g=0, so the measurement is broken")
-check(by_g[0.25]["gated_organ_grad_l1"] > 1000, "organ gradient is still zero at g=0.25")
-check(by_g[1.0]["gated_organ_grad_l1"] / by_g[0.25]["gated_organ_grad_l1"] > 2,
-      "opening from 0.25 to 1.0 does not raise the organ gradient")
+check(by_g[0.0]["gated_graft_grad_l1"] == 0.0,
+      f"graft gradient at g=0 is {by_g[0.0]['gated_graft_grad_l1']}, expected exactly 0.0")
+check(by_g[0.0]["graft_grad_l1"] > 1000,
+      "the non-graft gradient is also zero at g=0, so the measurement is broken")
+check(by_g[0.25]["gated_graft_grad_l1"] > 1000, "graft gradient is still zero at g=0.25")
+check(by_g[1.0]["gated_graft_grad_l1"] / by_g[0.25]["gated_graft_grad_l1"] > 2,
+      "opening from 0.25 to 1.0 does not raise the graft gradient")
 desc = [r for r in dead if r["event"] == "descent_from_zero"][0]
-check(desc["traj"][-1]["gated_organ_grad_l1"] < by_g[0.25]["gated_organ_grad_l1"] / 10,
-      "descent from zero reaches a normal organ gradient, so the scale argument fails")
+check(desc["traj"][-1]["gated_graft_grad_l1"] < by_g[0.25]["gated_graft_grad_l1"] / 10,
+      "descent from zero reaches a normal graft gradient, so the scale argument fails")
 
 # -- 3. the sweep: best value is exactly zero ---------------------------------
 sw = [r for r in rows(f"{RUNS}/xgate_sweep.out") if r["event"] == "sweep"][0]
@@ -77,8 +77,8 @@ check(abs(sw["closed_ce"] - 0.343602) < 1e-6, f"closed CE is {sw['closed_ce']}")
 check(abs(pts[4]["val_ce"] - 0.438894) < 1e-6, "the g=0.25 point moved")
 check(abs(pts[6]["delta_vs_closed"] - 1.247223) < 1e-6, "the g=1.0 delta moved")
 
-one = {r["organ"]: r for r in rows(f"{RUNS}/xgate_sweep.out") if r["event"] == "sweep_one"}
-check(set(one) == {"bank", "index", "slow", "moe", "zp"}, "per-organ sweep lost an organ")
+one = {r["graft"]: r for r in rows(f"{RUNS}/xgate_sweep.out") if r["event"] == "sweep_one"}
+check(set(one) == {"bank", "index", "slow", "moe", "zp"}, "per-graft sweep lost a graft")
 check(one["zp"]["delta_vs_closed"] == 0.0, "zp is no longer inert, so the note is stale")
 check(one["bank"]["delta_vs_closed"] > 0 and one["moe"]["delta_vs_closed"] > 0,
       "bank or moe no longer costs loss when opened alone")
@@ -111,7 +111,7 @@ for name, (want_final, want_start) in TAB.items():
 check(finals["g76_lean"] < finals["g76_pin025"] < finals["g76_pin100"],
       f"arm order is {finals}, table says lean < 0.25 < 1.0")
 check(finals["g76_pin025"] - finals["g76_lean"] < 0.02,
-      "the organ penalty is larger than the drift argument allows")
+      "the graft penalty is larger than the drift argument allows")
 best025 = min(r["val_ce"] for r in rows(f"{RUNS}/g76_pin025.log") if r["stage"] == "eval")
 check(best025 < 0.4389 - 0.05,
       f"the pinned arm did not recover its initialisation cost: best {best025}")

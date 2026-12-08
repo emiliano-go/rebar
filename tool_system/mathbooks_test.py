@@ -1,4 +1,4 @@
-"""MATH-BOOKS QA battery for the REBAR consumer QA organ.
+"""MATH-BOOKS QA battery for the REBAR consumer QA model.
 
 Covers the real math books at /home/eclipse/Documents/Books plus small
 synthetic archives for the YEARCTX and TOC mechanisms that the big

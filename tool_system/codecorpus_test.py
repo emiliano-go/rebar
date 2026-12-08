@@ -1,8 +1,8 @@
-"""Phase 1: the docs organ pointed at raw CODE (no documents at all).
+"""Phase 1: the docs layer pointed at raw CODE (no documents at all).
 
 Two big Python codebases, ingested as pure .py trees (documents-only heuristic
 cannot fire: <100 doc files, so every file is read). The battery asks the
-organ's own question types against code: which-file navigation, verify on
+model's own question types against code: which-file navigation, verify on
 docstring claims, whatis on code prose. Ground truth grep-verified 06/12/26.
 
 Run: python3 codecorpus_test.py

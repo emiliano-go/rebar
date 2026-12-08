@@ -4,7 +4,7 @@ This is the claim the two papers actually make, tested in our code:
 
   * Schlag et al. (2102.11174 §4.1): linear attention goes over capacity once the sequence
     length exceeds the key dimension, and stops storing what it is given.
-  * Meta (2412.09764): the payoff of a memory organ is **factual recall**.
+  * Meta (2412.09764): the payoff of a memory graft is **factual recall**.
 
 So the test is 12 key->value pairs with a key dimension of 4, i.e. three times over capacity,
 and a readout trained to recover the value bound to a probe key. Both variants get identical

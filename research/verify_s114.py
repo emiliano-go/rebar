@@ -133,7 +133,7 @@ except RuntimeError:
     check(True, "")
 
 # ---------------------------------------- 2. the state may start anywhere, unless
-# a tile-keyed organ is live (that is the whole point of the §114 relax)
+# a tile-keyed graft is live (that is the whole point of the §114 relax)
 toy = small_model()
 ids = torch.randint(32, 122, (1, 8), device=S.DEV)
 st = {"t": 3}
@@ -151,7 +151,7 @@ pidx = PersistentIndex(table_bits=8, d=64, device=S.DEV)
 try:
     tiled(ids, ids_cpu=ids.cpu(), persistent_index=pidx, state={"t": 3},
           state_out={})
-    check(False, "a tile-keyed organ must still refuse an unaligned window")
+    check(False, "a tile-keyed graft must still refuse an unaligned window")
 except ValueError:
     check(True, "")
 

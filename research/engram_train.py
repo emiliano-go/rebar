@@ -3,7 +3,7 @@
 The claim to test is narrow and falsifiable: REBAR's digit weakness (probability mass
 9.07e-3 on digits) is a FREQUENCY problem, so a table that sees every 2-4-gram in the
 corpus many times should fix it even with the trunk frozen. If it cannot, the deficit is
-not frequency and the engram is the wrong organ.
+not frequency and the engram is the wrong graft.
 
 Trunk frozen. Only the engram trains. Reported: overall CE, CE on digit targets only, and
 the fraction of digit positions whose argmax is a digit.

@@ -1,15 +1,19 @@
 # REBAR architecture
 
-The assembly is named **REBAR** — Rules-first, Echo-gated, Byte-masked,
-Abstain-triggered Repair. REBAR is the tiny engine; REBAR is the frame
-that makes it production-safe. The doctrine: rules decide everything
-they can; the model only repairs refusals; every byte it emits is
-grammar-masked during decode; every value it proposes must echo the
-user's own words; and every proposal replays through the same doorman
-before it counts. The network has no trusted path. (Prose shorthand:
-RAR — Repair-Augmented Rules, the RAG inversion.)
+Rebar is a model: one system that takes text in and returns an answer. Inside it
+three parts share the work. The **network** is the byte-level transformer, the
+only part with weights. The **rules layer** is the deterministic doorman that
+routes, validates and stores. The **tools** are the record handlers the rules
+route to.
 
-## 1. The model (`v6.py`)
+The name is a backronym: Rules-first, Echo-gated, Byte-masked, Abstain-triggered
+Repair. The doctrine: rules decide everything they can; the network only repairs
+refusals; every byte it emits is grammar-masked during decode; every value it
+proposes must echo the user's own words; and every proposal replays through the
+same doorman before it counts. The network has no trusted path. (Prose
+shorthand: RAR, Repair-Augmented Rules, the RAG inversion.)
+
+## 1. The network (`v6.py`)
 
 Byte-level transformer, 3,079,826 parameters (3,096,340 with the optional
 index columns).
@@ -32,7 +36,7 @@ Training: cross-entropy on `logits[:, :-1]` vs `ids[:, 1:]` over
 EOT-delimited packed streams (seq 1024). The base checkpoint is
 `/data/ornith-byte/rebar8_v6_clean.pt`.
 
-## 2. The organ (`tool_system/tool_ctl.py`)
+## 2. The rules layer (`rebartools/tool_ctl.py`)
 
 A deterministic controller. `ToolCtl(user, data)` where `data` is the
 users ROOT — the engine appends `/users/<user>`. One instance never
@@ -42,7 +46,7 @@ touches another user's directory.
 name, archive filename, actions, fields (with types and anchored
 `value@slot` patterns), nouns, and confirm-gate policy. The shipped
 registry has 15 personal tools plus a smalltalk section. New tools are
-registered through the organ's `register_tool` API (see `TOOL_API.md`);
+registered through the model's `register_tool` API (see `TOOL_API.md`);
 registrations are validated and never silently trusted.
 
 **Routing** is keyword scoring over the spec set: plain keywords score
@@ -70,9 +74,9 @@ novel scan, create capture, and who/person patterns accept UTF-8
 answered from facts first, never from the docs archive. Mirrors to
 Totem (`.totem/totem.db`) when `REBAR_TOTEM=1`.
 
-**Docs organ**: answers only with proof-of-definition, a stem-lexicon
+**Docs model**: answers only with proof-of-definition, a stem-lexicon
 gate, citations, and conflict-of-definition abstention. Possessive
-(`my`/`our`) questions are organ territory — the archive never
+(`my`/`our`) questions are model territory — the archive never
 answers them (a typo'd personal query must not become a document
 citation).
 
@@ -123,7 +127,7 @@ regression to a filter change when in fact the tagger never loaded —
 `available()` checks file existence).
 
 **Training** (`train_intent.py`, data from `intent_data.py` /
-`extract_data.py`): every training pair is verified through the organ
+`extract_data.py`): every training pair is verified through the model
 before emission; the doorman is the arbiter of what counts as a
 canonical command. Cross-tool data derives specs (name-token claiming
 with substring guard, anchored fields) mirroring the bench runners
@@ -134,8 +138,8 @@ exactly.
 - `rebar_api.py` — OpenAI-compatible HTTP (chat completions, Bearer
   auth), production on 127.0.0.1:8791 via `launch_rebar.sh`
   (venv python: torch + sklearn live there).
-- `rebar_mcp.py` — MCP server over the organ.
-- `rebar_access.py` — access control; `rebar_plan.py` — plan organ;
+- `rebar_mcp.py` — MCP server over the model.
+- `rebar_access.py` — access control; `rebar_plan.py` — plan model;
   `rebar_pr.py` — PR review; `rebar_code.py` — code mode;
   `rebar_dev.py` — dev tooling; `rebar_hunt.py` — knowledge hunt.
 
@@ -160,7 +164,7 @@ Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
   first, decoder proposals through gates.
 - `snips_run.py` — SNIPS NLU 2017 custom-intent engines (700
   utterances, 7 intents), same ladder.
-- `longmemeval_run.py` — LongMemEval over the facts/organ memory.
+- `longmemeval_run.py` — LongMemEval over the facts/model memory.
 - The args wall (trained slot extractor) is the open front: SNIPS
   args 60/700 = 8.6% with the tagger (was 1.1%); BFCL args 31/399 =
   7.8% on the pre-trim run. Anchor-proximity runs in flight.
@@ -168,5 +172,5 @@ Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
   retrieval, calibrated but NOT integrated — 2% wrong on SNIPS's 7
   intents but 38-43% wrong on BFCL's 369 near-duplicate tools at
   every threshold. ToolRet's finding live: untrained retrievers are
-  not tool-savvy; the trained contrastive embedder (organ-verified
+  not tool-savvy; the trained contrastive embedder (self-verified
   pairs as training data) is the justified path.

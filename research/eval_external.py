@@ -8,7 +8,7 @@ nutritionfacts.org video titles (PLAIN-*) and expert keyword queries, the judgme
 UMLS-based assessors.
 
 Two systems on the same data, to isolate the tile choice (not just the corpus):
-  A. the shipped retrieval organ: BM25 LexicalIndex over 1024-byte tiles of the
+  A. the shipped retrieval graft: BM25 LexicalIndex over 1024-byte tiles of the
      concatenated corpus, docs padded to whole tiles (the ingest lesson), tiles mapped
      back to docs, suffix-expanded queries (expand=True, the consumer config).
   B. a plain full-document BM25 over the same docs (reference: what a standard search

@@ -60,7 +60,7 @@ def _load():
     pidx = None
     base_state = None
     if use_ix:
-        # index-organ ckpt: the session organ trained with the skill ships
+        # index-model ckpt: the session model trained with the skill ships
         # with it; a decode mutates it, so each request resets to the
         # trained state first.
         pidx = PersistentIndex(table_bits=18, d=128, device="cpu")
@@ -95,7 +95,7 @@ def _pick(torch, lg, fsm):
 def decode(text, max_new=200, constrain=None):
     """text -> canonical command ('' when the model proposes nothing).
 
-    Trace-trained checkpoints emit the organ's derivation steps before
+    Trace-trained checkpoints emit the model's derivation steps before
     the canonical ('tool shopping | item milk >> add milk to my shopping
     list'); the proposal is the tail after the last ' >> ' marker. A
     plain-target checkpoint emits no marker, so the whole line is the
@@ -133,7 +133,7 @@ def decode(text, max_new=200, constrain=None):
     with torch.no_grad():
         if base_state is None:
             # weights-only doctrine: constant-cost windowed decode. The
-            # SlowStepper replays the tile organs (z/bank/slow) per 64-byte
+            # SlowStepper replays the tile parts (z/bank/slow) per 64-byte
             # boundary and carries the 193-key window, so each byte costs one
             # block pass instead of a full re-forward (kvcache.py; equality
             # checked bit-exact against forward() before this shipped).
@@ -150,7 +150,7 @@ def decode(text, max_new=200, constrain=None):
                 logits = st.byte(torch.tensor([[nxt]], dtype=torch.long))
                 nxt = _pick(torch, logits[0, -1], fsm)
         else:
-            # index-organ checkpoint: the index mutates per decode, and the
+            # index-model checkpoint: the index mutates per decode, and the
             # stepper does not carry it, so this path keeps the full forward.
             for _ in range(max_new):
                 ids = torch.tensor([prompt + out], dtype=torch.long)

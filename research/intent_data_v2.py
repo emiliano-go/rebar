@@ -9,7 +9,7 @@ the only winning strategy:
     ~40 train names / 10 val names, random alnum fact values
   - VAL SLOTS ARE DISJOINT from train: held-out exact-decode measures
     copy generalization directly - memorization cannot fake it
-  - end-to-end viability: novel-noun creates pend a confirm in the organ
+  - end-to-end viability: novel-noun creates pend a confirm in the graft
     (near-miss typos keep the refusal so the decoder still fires)
 
 The canonical targets are exactly the phrasings the deterministic doorman

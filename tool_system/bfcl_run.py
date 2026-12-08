@@ -3,7 +3,7 @@
 
 Setting: the shipped 15-tool registry PLUS every BFCL simple-category
 function registered as a real tool - the deployment question is "what
-happens when ~300 more tools join the organ". The irrelevance category
+happens when ~300 more tools join the model". The irrelevance category
 (queries that must call NO function) runs against the same registry.
 
 Measurement ladder (each run through the full ToolCtl.handle() surface):
@@ -12,7 +12,7 @@ Measurement ladder (each run through the full ToolCtl.handle() surface):
   args   - did extraction fill fields matching the gold answers?
 
 Honest adaptation notes: BFCL functions are arbitrary Python APIs. A
-"call" maps to the organ's create action; queries whose verbs the action
+"call" maps to the model's create action; queries whose verbs the action
 grammar does not cover parse as no_action - the known tier-2 routing gap,
 measured here against an external benchmark.
 """
@@ -58,7 +58,7 @@ DATA = "/data/bfcl_v3"
 
 # the BFCL call verb family (measured: calculate 31, find 29, get 6,
 # predict 3, perform 3, identify 2, generate 2, retrieve/analyze/plot 1
-# each across the 89 no_action items) - per-tool verbs, never organ-wide
+# each across the 89 no_action items) - per-tool verbs, never model-wide
 CALL_VERBS = ["calculate", "find", "get", "predict", "perform", "identify",
               "generate", "retrieve", "analyze", "plot", "convert",
               "determine", "compute", "solve", "check", "tell", "show",
@@ -110,7 +110,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     names_set: every spec's full name - a description token inside another
     spec's name is not claimable (it would tie that sibling's canonical).
 
-    The organ's field grammar allows ONE field per type (one number, one
+    The model's field grammar allows ONE field per type (one number, one
     value, one boolean, one keyword named item/title). BFCL functions with
     more args than that lose the extras - tracked in the return so grading
     can count 'untypable' honestly instead of skipping."""
@@ -150,7 +150,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             fields[arg] = "boolean@" + arg.lower().lstrip("_")
             arg_map[arg] = arg
         elif arg in ("title", "item"):
-            # reserved organ field names: keyword semantics (validated)
+            # reserved model field names: keyword semantics (validated)
             fields[arg] = "keyword"
             arg_map[arg] = arg
         else:
@@ -164,7 +164,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
         fields = {"title": "keyword"}
     name_toks = [t for t in re.split(r"[^a-z0-9]+", name.lower()) if t]
     # contract v2: per-tool call verbs - the BFCL verb family replaces
-    # the organ-wide CRUD vocabulary for these tools only
+    # the model-wide CRUD vocabulary for these tools only
     spec = {"name": name, "keywords": kws,
             "strong_keywords": strong,
             "verbs": {"create": CALL_VERBS},

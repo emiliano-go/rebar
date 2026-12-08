@@ -1,7 +1,7 @@
 """Which op allocates the 305 MB per kilobyte.
 
 Sorts retained allocations by op for one forward+backward at B=8, T=512,
-d=128, base arm (no organs).
+d=128, base arm (no grafts).
 """
 import json
 import sys

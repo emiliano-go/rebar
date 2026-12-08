@@ -45,7 +45,7 @@ Generated 07/12/26 18:50 from on-disk artifacts only.
 
 Weight by group: decoder 232, tests 217, battery 214, neurons 212, grammar 114, capture 27.
 
-Frequent terms: gate (194), tool (188), rebar (185), decoder (147), organ (141), test (138), docs (138), data (133), plan (133), battery (133), bfcl (123), never (121).
+Frequent terms: gate (194), tool (188), rebar (185), decoder (147), graft (141), test (138), docs (138), data (133), plan (133), battery (133), bfcl (123), never (121).
 
 ## Most recent record entries
 

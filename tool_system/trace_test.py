@@ -1,6 +1,6 @@
 """Decision-trace regression tests (07/12/26).
 
-The organ's "thinking" is a fixed pipeline - route, abstain, repair,
+The model's "thinking" is a fixed pipeline - route, abstain, repair,
 gates - and it must be inspectable:
 1. every decoder repair carries its full path on the response
    (fallback_trace): what the doorman refused, what was proposed,
@@ -122,7 +122,7 @@ chk("why command does not capture real questions",
              "whats the weather", "why not add milk")))
 
 # the harness wraps its per-turn time notice in <system-reminder> tags and
-# appends it AFTER the user's text as another user-role message; the organ
+# appends it AFTER the user's text as another user-role message; the model
 # must answer the command, never the wrapper (measured live 07/12/26:
 # 'Read <repo>' was swallowed by the wrapped notice and answered no_action)
 _wrapped = ("<system-reminder>\nTime sampled while preparing turn 1, "
@@ -141,7 +141,7 @@ chk("bare notice still falls back to itself",
 # the harness injects runtime context (working dir, checkout, GUI url) as
 # its own wrapped user message AFTER the command; measured live 07/12/26:
 # the wrapped runtime context was unwrapped and returned as the command,
-# the real 'Read <repo>' was dropped and the organ declined the context
+# the real 'Read <repo>' was dropped and the model declined the context
 # text (measured live 16:30)
 _runtime_ctx = (
     "<system-reminder>\nThe following information describes your current "
@@ -161,7 +161,7 @@ chk("reminder-only turn falls back to the reminder (graceful decline)",
     "describes your current session" in rebar_api.extract_user_text(
         [{"role": "user", "content": _runtime_ctx}]))
 
-# the organ marks mermaid as a JSON diagram block the native harness renders
+# the model marks mermaid as a JSON diagram block the native harness renders
 chk("diagram envelope: mermaid fence re-emitted as json",
     rebar_api._diagram_envelope("x\n```mermaid\ngraph LR;\n  A-->B;\n```\ny")
     == 'x\n```diagram\n{"type": "diagram", "mermaid": "graph LR;\\n  A-->B;"}\n```\ny')

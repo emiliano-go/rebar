@@ -17,7 +17,7 @@ two orders of magnitude, so the layout choice decides whether the answer is
 
 Everything here is arithmetic over measured or published constants; it runs in
 no time and needs no card. Model bytes are parameters times bits per parameter,
-because a byte vocabulary contributes 260 * d and not the bulk, and the organs'
+because a byte vocabulary contributes 260 * d and not the bulk, and the grafts'
 fixed state was measured at 54.4 MiB for the 1B configuration.
 """
 from __future__ import annotations

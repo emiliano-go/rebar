@@ -1,6 +1,6 @@
 """Access-control abstraction gates (07/12/26).
 
-The organ enforces at the choke points; the policy decides. These gates
+The model enforces at the choke points; the policy decides. These gates
 prove: default-open back-compat, declarative rules (tool deny, action
 deny, default-deny-with-allows), the admin gate on the shared registry,
 the docs gate, the data-level read filter (hidden records are invisible
@@ -41,7 +41,7 @@ SEED = {
 
 
 def ctl(user, policy):
-    # data= is the USERS root: the organ appends users/<uid> itself
+    # data= is the USERS root: the model appends users/<uid> itself
     d = os.path.join(ROOT, "users", user)
     os.makedirs(d, exist_ok=True)
     for fn, recs in SEED.items():

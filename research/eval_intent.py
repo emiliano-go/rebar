@@ -48,7 +48,7 @@ def main():
         pidx = PersistentIndex(table_bits=18, d=128, device=dev)
         pidx.table = ck["index_state"]["table"].to(dev)
         pidx.seen = ck["index_state"]["seen"].to(dev)
-        print("index organ: loaded from ckpt")
+        print("index graft: loaded from ckpt")
     def decode(text, max_new=200):
         prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
         out = []

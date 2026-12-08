@@ -2,7 +2,7 @@
 
 The engram has no position. But orders 2-4 are enough to memorise a short unique string if it is
 trained on it, so this test asks a precise question: after the sink runs on a document containing
-"the vault code is 481516" exactly once, can the organ reproduce the code?
+"the vault code is 481516" exactly once, can the graft reproduce the code?
 
 Expected (design): NO.  If it says yes, the engram is absorbing episodes and the two-memory
 separation claim is false for short strings.

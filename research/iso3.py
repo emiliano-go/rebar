@@ -1,4 +1,4 @@
-"""Isolation test for the table-state organ: does it return the FAINT or the EXACT entry?"""
+"""Isolation test for the table-state graft: does it return the FAINT or the EXACT entry?"""
 import argparse
 import sys
 

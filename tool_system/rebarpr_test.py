@@ -8,7 +8,7 @@ staged file, an untracked file, and a deletion. The scope-discipline gates
 touches.
 
 Also covers: AST function-level changes, triage ranking, the TODO
-inventory, the outline organ, renderer output, ToolCtl end-to-end wiring,
+inventory, the outline model, renderer output, ToolCtl end-to-end wiring,
 and the no-hijack guards (docs-diff questions, reminders, shopping lists).
 """
 import os

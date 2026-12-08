@@ -1,14 +1,14 @@
-"""Web lookup condenser for the organ (07/12/26).
+"""Web lookup condenser for the model (07/12/26).
 
-Doctrine: the organ never generates - a web lookup is a FETCH plus an
-extractive condensation, the same shape as the docs organ's answers:
+Doctrine: the model never generates - a web lookup is a FETCH plus an
+extractive condensation, the same shape as the docs layer's answers:
 fixed selection rules, leading finished sentences, every line cited to
 its source URL. Nothing is recorded.
 
 The backend is the local SearXNG instance (docker dsh-searxng on :8888,
 overridable via REBAR_SEARX_URL): queries leave through the self-hosted
 proxy, not through a direct integration with any engine. When the proxy
-is down, the organ abstains honestly ("web unreachable") - it never
+is down, the model abstains honestly ("web unreachable") - it never
 guesses from thin air.
 """
 import json
@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 
 SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
-UA = "rebar-organ/1.0 (local recall engine)"
+UA = "rebar-model/1.0 (local recall engine)"
 TIMEOUT = 8
 MAX_BYTES = 512 * 1024
 TOP = 3            # results condensed into the answer
@@ -26,7 +26,7 @@ SNIPPET_MAX = 320  # per-result snippet budget
 
 
 def _first_sentences(text, budget=SNIPPET_MAX):
-    """Extractive condensation, docs-organ style: keep the leading
+    """Extractive condensation, docs-layer style: keep the leading
     finished sentences that fit the budget; never generate a word."""
     out = []
     used = 0
@@ -142,7 +142,7 @@ def _same_claim(a, b):
 
 def digest(query, hits):
     """hits -> (summary_markdown, sources_markdown). Deterministic
-    extractive summary, docs-organ doctrine: one leading finished
+    extractive summary, docs-layer doctrine: one leading finished
     sentence per distinct source, each cited ``[n]``, and the numbered
     source list underneath. No generation, no ranking invention."""
     kept = []

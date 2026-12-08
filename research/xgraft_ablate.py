@@ -1,7 +1,7 @@
 """Which switches separate the "full" arm from the "lean" one without a gate?
 
-The graft experiment's claim is that the organs earn their parameters.  That
-comparison is only about organs if ``full`` and ``lean`` differ *only* in
+The graft experiment's claim is that the grafts earn their parameters.  That
+comparison is only about grafts if ``full`` and ``lean`` differ *only* in
 switches a learned gate multiplies.  ``runv4.ARMS`` says they differ in six:
 
     levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True

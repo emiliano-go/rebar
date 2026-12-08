@@ -2,10 +2,10 @@
 
 User directive: multi-turn questions must work - "move it to Monday" after a
 meeting was just booked is the sentence people actually type, and it used to
-resolve to nothing because the organ is single-turn by construction.
+resolve to nothing because the model is single-turn by construction.
 
 Design facts this suite pins down:
-- The organ never reads the messages array (`extract_user_text` takes the last
+- The model never reads the messages array (`extract_user_text` takes the last
   user message), so cross-turn meaning must come from a session subject: the
   record the previous turn created or changed.
 - A pronoun edit/delete inherits that subject's label. Creates never do - they

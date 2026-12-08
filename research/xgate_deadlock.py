@@ -1,16 +1,16 @@
-"""The gate at zero is a fixed point: the organ cannot learn while it is shut.
+"""The gate at zero is a fixed point: the graft cannot learn while it is shut.
 
-``Rebar6`` multiplies each organ's output by its gate before adding it to the
+``Rebar6`` multiplies each graft's output by its gate before adding it to the
 residual stream, so
 
-    dL/dW_organ = gate * (...) = 0        when gate == 0
+    dL/dW_graft = gate * (...) = 0        when gate == 0
 
-exactly, for every organ weight.  The gate itself is not stuck -- it has a
-gradient at zero, because the organ output it multiplies is whatever the
+exactly, for every graft weight.  The gate itself is not stuck -- it has a
+gradient at zero, because the graft output it multiplies is whatever the
 initialisation happens to produce -- but moving the gate is the only way out,
-and in the other direction an open gate on untrained organs costs loss
+and in the other direction an open gate on untrained grafts costs loss
 (``xgate_sweep``).  Both directions are measured here on one model, so the
-claim "the organ set cannot bootstrap itself from initialisation" is one
+claim "the graft set cannot bootstrap itself from initialisation" is one
 artefact rather than two runs on two checkpoints.
 
 Run: python rebar/xgate_deadlock.py
@@ -78,7 +78,7 @@ def main():
         model.zero_grad(set_to_none=True)  # path anyone can differentiate
         loss = loss_at()
         loss.backward()
-        grads, organ_total = {}, 0.0
+        grads, graft_total = {}, 0.0
         for n in model.gates.names:
             p = model.gates.get_parameter(n)
             grads[n] = None if p.grad is None else round(float(p.grad), 6)
@@ -88,16 +88,16 @@ def main():
                     continue
                 if oname.split(".")[0] in GATED.get(n, ()) and op.grad is not None:
                     acc += float(op.grad.abs().sum())
-            organ_total += acc
-        all_organs = sum(float(p.grad.abs().sum()) for oname, p in model.named_parameters()
+            graft_total += acc
+        all_grafts = sum(float(p.grad.abs().sum()) for oname, p in model.named_parameters()
                          if not oname.startswith("gates.") and p.grad is not None)
         emit({"event": "gate_grad", "gate_value": gv, "seq": seq,
               "loss": round(float(loss.detach()), 4),
               "dL_dgate": grads,
-              "organ_grad_l1": round(all_organs, 4),
-              "gated_organ_grad_l1": round(organ_total, 4)})
+              "graft_grad_l1": round(all_grafts, 4),
+              "gated_graft_grad_l1": round(graft_total, 4)})
 
-    # Which way descent moves a shut gate, and whether the organ follows.
+    # Which way descent moves a shut gate, and whether the graft follows.
     model.close_gates()
     for n in model.gates.names:
         model.gates.set_value(n, 0.0)
@@ -111,7 +111,7 @@ def main():
             traj.append({"step": step + 1,
                          "gates": {n: round(float(model.gates.get_parameter(n)), 8)
                                    for n in model.gates.names},
-                         "gated_organ_grad_l1": round(sum(
+                         "gated_graft_grad_l1": round(sum(
                              float(p.grad.abs().sum()) for oname, p in model.named_parameters()
                              if p.grad is not None and not oname.startswith("gates.")
                              and oname.split(".")[0] in ("pool", "slow", "idx_proj", "idx_gate")), 4)})

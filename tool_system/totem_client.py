@@ -3,7 +3,7 @@
 Speaks JSON-RPC 2.0 over stdio to the `totem-mcp` server (the dsh-totem
 memory store). One lazy long-lived connection per process; every call is
 synchronous. All failures raise TotemError - callers decide whether that
-is fatal. REBAR uses this as a mirror for its facts organ, so a Totem
+is fatal. REBAR uses this as a mirror for its facts layer, so a Totem
 failure must never break the deterministic path.
 """
 import json

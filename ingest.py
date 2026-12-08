@@ -44,7 +44,7 @@ def _pdf(path: str) -> bytes:
     if p.returncode != 0 or not p.stdout.strip():
         raise RuntimeError("pdftotext failed on %s: %s"
                            % (path, p.stderr[:200].decode("utf-8", "ignore")))
-    # pdftotext emits UTF-8; the organ decodes the archive as latin-1 (1 byte =
+    # pdftotext emits UTF-8; the model decodes the archive as latin-1 (1 byte =
     # 1 char). Re-encode so accents round-trip and question stems match the
     # stored text byte-for-byte; chars outside latin-1 become '?' (rare in
     # western-language books, and loud when it happens).

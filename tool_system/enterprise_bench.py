@@ -1,4 +1,4 @@
-"""Enterprise-scale bench for the REBAR tool organ.
+"""Enterprise-scale bench for the REBAR tool layer.
 
 Builds an enterprise registry (Jira-like boards, calendar, reminders,
 contacts, expenses, helpdesk, HR, pipelines ... up to N tools incl.
@@ -35,7 +35,7 @@ BENCH_ROOT = "/tmp/ent_bench"
 # ---------------------------------------------------------------------------
 # enterprise domains: (name, keywords, strong, fields, hard_fields,
 #                      specific nouns, generic nouns)
-# field types are the organ's generic set; the keyword-typed field is the
+# field types are the model's generic set; the keyword-typed field is the
 # record name field (title). dates are absolute ISO so scoring needs no
 # BASE_DATE knowledge.
 # ---------------------------------------------------------------------------
@@ -333,7 +333,7 @@ BRAND = {"jira_tickets": "jira", "calendar_meetings": "meeting",
 
 
 def route_expect(reg, text):
-    """Simulate the organ's keyword-count routing design: unique max routes,
+    """Simulate the model's keyword-count routing design: unique max routes,
     a tie abstains tool_ambiguous, nothing hits = no_tool. Used to label
     queries and sprawl-ambiguity probes with the SPEC behavior, so the bench
     can tell 'engine misrouted' from 'request is genuinely ambiguous'."""
@@ -436,7 +436,7 @@ def base_registry(n_domains, syn_count):
         ))
     # synthetic department sprawl must never collide with a hand-domain
     # keyword word - otherwise real-domain tasks become ambiguous the
-    # moment the scale grows, which measures my generator, not the organ
+    # moment the scale grows, which measures my generator, not the model
     hw = set()
     for d in DOMAINS:
         for k in d["kw"]:
@@ -650,7 +650,7 @@ def gen_tasks(reg, scale, seed):
                   {"phase": "multi"}))
     # relabel content-collision ties: a task whose own words tie two tools
     # ("helpdesk for the vpn token" ties helpdesk+vpn) is an honest
-    # ambiguity probe at this scale, not a routing failure - the organ must
+    # ambiguity probe at this scale, not a routing failure - the model must
     # abstain and must NEVER guess a tie
     out = []
     drop_next_cd = False
@@ -708,7 +708,7 @@ def run_scale(scale, seed):
             res["mut_with_no_gate"].append(pending_mut)
             pending_mut = None
         if exp.get("expect_abstain"):
-            # a spec-level tie: the organ must abstain, never guess
+            # a spec-level tie: the model must abstain, never guess
             res["ambiguous_n"] += 1
             ok = r.get("status") == "abstain"
             res["ambiguous_ok"] += int(ok)

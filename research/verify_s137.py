@@ -26,7 +26,7 @@ m0 = fwm.FastWeightMemory(D, rank=R, heads=H, chunk=C, delta=True, conv_kernel=0
 check(not hasattr(m0, "in_conv"), "kernel 0 must not create a convolution")
 
 m4 = fwm.FastWeightMemory(D, rank=R, heads=H, chunk=C, delta=True, conv_kernel=4).eval()
-# the readout is zero-initialised, so ANY change inside the organ is invisible in its output.
+# the readout is zero-initialised, so ANY change inside the graft is invisible in its output.
 # Give both copies a non-zero readout or every comparison below is zero == zero (the same
 # vacuous-assertion trap that bit verify_s135).
 head = torch.randn(D, D)

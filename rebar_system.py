@@ -2,7 +2,7 @@
 
 External review of 05/12/26 asked for five things, and each is a hard rule here:
 
-1. COMPOSABLE. A question may need find -> extract -> verify -> (generate). Organs combine; they are
+1. COMPOSABLE. A question may need find -> extract -> verify -> (generate). Grafts combine; they are
    not mutually exclusive destinations.
 2. EXACT RETRIEVAL BYPASSES THE LM HEAD. If the copy table or a verified span yields the answer, the
    bytes are returned as-is. Regenerating known bytes only adds a chance to be wrong.

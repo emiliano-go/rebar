@@ -1,6 +1,6 @@
 """Harness-provided MCP tools, consumed the way a model consumes them.
 
-The harness sends an OpenAI `tools` array with every turn. Until now the organ
+The harness sends an OpenAI `tools` array with every turn. Until now the model
 read only the user's text and dropped that array, so no harness tool was
 reachable by construction. This module turns the array into one of three
 outcomes and nothing else:
@@ -13,7 +13,7 @@ outcomes and nothing else:
 Nothing here executes a tool, and nothing invents a value. An argument that
 cannot be found in the user's text is left out, and a call missing a required
 argument is refused rather than guessed. That is the same rule the record
-tools already obey, applied to a catalogue the organ did not write.
+tools already obey, applied to a catalogue the model did not write.
 
 Off unless REBAR_MCP_TOOLS is set, because a 3M router over a hundred foreign
 functions is a different product from the one that ships today.
@@ -85,7 +85,7 @@ REPOISH = re.compile(r"\b([\w.-]+/[\w.-]+)\b")
 # where a stated title stops being the title
 TRAIL = re.compile(r"\s+(?:on|in|at|from|to|for|with|about|by|please|thanks|"
                    r"and)\b.*$", re.I)
-# local copies of the organ's two numeric patterns: importing tool_ctl would
+# local copies of the model's two numeric patterns: importing tool_ctl would
 # pull the model stack into the request path for a regex
 RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)"
                       r"|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
@@ -163,7 +163,7 @@ def _fn(tool):
 # A function whose name says it reads is the only kind offered when no
 # allowlist is configured: reading is what a chat turn usually needs and the
 # only shape that cannot change anything. Anything else - a writer, a runner,
-# a shell - has to be named in `mcp_allow` before the organ may reach it.
+# a shell - has to be named in `mcp_allow` before the model may reach it.
 READ_ONLY_WORDS = {"read", "list", "search", "find", "get", "show", "stat",
                    "info", "status", "describe", "lookup", "query", "fetch",
                    "view", "output", "log"}
@@ -249,7 +249,7 @@ def _harmless(fn):
 
 
 def allowed(tools, allow, harmless=None):
-    """The offered functions this organ is permitted to touch.
+    """The offered functions this model is permitted to touch.
 
     `allow` is a list of fnmatch patterns over function names, or None when
     nothing is configured. None is NOT "allow everything": it is "reads
@@ -323,7 +323,7 @@ def read_allow(controller):
 
     The environment wins, because that is the switch you can flip without
     editing the user's own settings: REBAR_MCP_ALLOW="filesystem_*,git_*".
-    Otherwise the organ's settings carry "mcp_allow". With neither, the answer
+    Otherwise the model's settings carry "mcp_allow". With neither, the answer
     is DEFAULT_ALLOW - the same list a fresh clone has, in code, so the policy
     is versioned instead of living only in one machine's data directory.
     """
@@ -347,7 +347,7 @@ def shortlist(text, tools, k=5):
 
     Lexical over the folded vocabulary, and deliberately conservative: a
     function that shares no word with the request is not a candidate, so an
-    unrecognised request yields an empty shortlist and the organ abstains
+    unrecognised request yields an empty shortlist and the model abstains
     instead of calling something wild.
     """
     want = _tokens(text)
@@ -382,7 +382,7 @@ def _score(f, text, low):
     """Keyword evidence for one function, mirroring tool_ctl.route's weights.
 
     Same formula the record tools are ranked with - length-weighted, name hits
-    doubled - so a harness function competes on the organ's own terms.
+    doubled - so a harness function competes on the model's own terms.
     """
     n = 0.0
     for w in re.findall(r"[a-z0-9]+", f["name"].lower()):
@@ -530,7 +530,7 @@ def extract(ctl, text, f):
             continue
         if isinstance(val, str) and not derived:
             # the doctrine: an argument the user never said is not an argument.
-            # a canonical date or time is exempt because it is the organ's own
+            # a canonical date or time is exempt because it is the model's own
             # reading of a span the user did say - the copy gate's exemption
             if val.lower() not in text.lower():
                 continue
@@ -567,7 +567,7 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     back = _last_tool_message(messages)
     if back is not None:
         # a tool result is evidence to report, never a request to route again;
-        # without this the organ would re-decide the same user text forever
+        # without this the model would re-decide the same user text forever
         return {"content": _summarise(back), "tool_calls": None,
                 "trace": "A tool result came back, so this turn reports it "
                          "instead of deciding again."}

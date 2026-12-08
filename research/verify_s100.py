@@ -1,8 +1,8 @@
-"""Verify §100: three organ gates have no learning signal at one tile.
+"""Verify §100: three graft gates have no learning signal at one tile.
 
 The section's claim is arithmetic, so this file re-derives it rather than
 trusting a log: build the full arm, stream a sample, read each gate's gradient.
-Every check fails if the organ writes move back above the block pass, if
+Every check fails if the graft writes move back above the block pass, if
 ``fresh_mems`` stops starting at zero, if the state carry stops detaching, if
 ``runwide`` starts defaulting to more than one tile, or if the census changes.
 """
@@ -64,7 +64,7 @@ for i, m in enumerate(mems):
     check(float(m.abs().max()) == 0.0,
           f"level {i} memory starts at {float(m.abs().max())}, not zero")
 
-# -- 4. the cross-call carry is detached, so it cannot train the organs -------
+# -- 4. the cross-call carry is detached, so it cannot train the grafts -------
 ids = torch.randint(65, 90, (1, 2048), device=dev)
 st = {}
 out = model(ids, state_out=st)
@@ -89,7 +89,7 @@ if m_seq and m_tile:
 
 # -- 6. the census on the card ------------------------------------------------
 raw = open("/data/ornith-byte/runs/xckpt_census.out").read()
-rows = [r for r in raw.splitlines() if "organ_keys" in r]
+rows = [r for r in raw.splitlines() if "graft_keys" in r]
 check(len(rows) > 50, f"census has {len(rows)} checkpoints")
 
 
@@ -139,7 +139,7 @@ check("bank    1.000000 -> 1.004907  moved +0.004907" in probe,
 rep = open("/home/eclipse/Documents/GitHub/research/investigate-if-this-model-is-viable/report.md").read()
 check("### 100." in rep, "§100 heading missing")
 for needle in ("not in graph", "0.106202", "2.734709", "−0.373263",
-               "1.004907", "0.993191", "organ_share_of_gap 0.007"):
+               "1.004907", "0.993191", "graft_share_of_gap 0.007"):
     check(needle in rep, f"§100 does not carry {needle!r}")
 check("**G76**" in rep, "G76 is missing")
 check("\u22120.001460" in rep or "-0.001460" in rep, "§100 loses the 5-step move")

@@ -3,7 +3,7 @@
 Every piece of state is bounded, so per-byte cost is CONSTANT regardless
 of context length - the anti-transformer curve. Semantics mirror
 v6.forward + copyfix2: per-byte attention (sinks + 128-window + self),
-tile-aligned organs (z/bank/slow at 64B boundaries), ByteIndex stores
+tile-aligned parts (z/bank/slow at 64B boundaries), ByteIndex stores
 delayed by 8 positions (own key never serves own retrieve; distance >= 8
 repeats hit, matching copyfix2's sub-chunk ordering).
 

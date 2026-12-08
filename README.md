@@ -1,15 +1,21 @@
 # REBAR
 
-A personal-tool agent built around a 3.08 million parameter byte-level language
-model. The model does not hold your facts; the organ around it does. The model
-exists for one job: when a deterministic controller refuses a request it cannot
-parse, the model proposes a canonical phrasing, and that proposal has to survive
-the same gates the controller would have applied. Nothing it says is trusted
-because it said it.
+Rebar is a model, in the plain sense: one thing that takes text in and returns an
+answer. What separates it from a standard language model is not size but the
+division of labour. A deterministic rules layer routes, validates and stores.
+Fifteen record tools hold what the person actually owns. A 3.08 million
+parameter byte-level network repairs only the requests the rules cannot parse,
+and nothing it proposes is trusted because it proposed it.
 
-The assembly name is a backronym: **R**ules-first, **E**cho-gated,
-**B**yte-masked, **A**bstain-triggered **R**epair. Each word names a property of
-the system rather than a marketing claim:
+Three words carry the rest of this document, so they are worth fixing here. The
+**model** is the whole thing. The **network** is the 3.08 million parameter
+byte-level part, the only component with weights. The **rules layer** is the
+deterministic half, and the **tools** are the fifteen record handlers it routes
+to.
+
+The architecture is called Rebar, and the name is a backronym: **R**ules-first,
+**E**cho-gated, **B**yte-masked, **A**bstain-triggered **R**epair. Each word names
+a property of the model rather than a marketing claim:
 
 - **Rules first.** A deterministic doorman parses routing, actions, nouns and
   values. It answers everything it can, and it is the source of truth.
@@ -26,7 +32,7 @@ The prose shorthand for the doctrine is RAR, Repair-Augmented Rules, which is RA
 invent with a retriever supplying text, a small model is allowed to speak only
 where the rules are stuck, and only in a form the rules can verify.
 
-## Why the model is small on purpose
+## Why the network is small on purpose
 
 3,079,826 parameters fit in a few megabytes, decode on CPU, and cost nothing per
 user. The project's question is not how large a model can be; it is how small a
@@ -44,7 +50,7 @@ The practical consequences are the design:
 - no trusted network path, so a compromised or manipulated input still has to
   pass the same gates.
 
-## The model
+## The network
 
 `v6.py` defines `Rebar6`, which extends `Rebar5`, `Rebar4` and `RebarBlock`.
 
@@ -80,9 +86,9 @@ copy behaviour honest: a neuron either reads the input or it does not.
 opened by values stored beside the weights, so an arm can be rebalanced without
 retraining the trunk. The shipped base checkpoint is `rebar8_v6_clean.pt`.
 
-## The organ
+## The rules layer and the tools
 
-The organ is a deterministic controller over a registry of personal tools. Each
+The rules layer is a deterministic controller over a registry of personal tools. Each
 tool declares its archive file, its actions, its fields with anchored value
 patterns, its nouns and its confirm policy. Routing is keyword scoring over that
 declaration, weighted by keyword length so that a specific handle outranks a
@@ -97,14 +103,14 @@ as typed.
 
 Two tools carry most of the personal ground truth. The facts tool stores
 single-topic values taught with a plain statement, and possessive questions are
-answered from facts before any archive is consulted. The documentation organ
+answered from facts before any archive is consulted. The documentation layer
 answers only with proof of definition, a stem lexicon gate, citations and an
 abstention when two definitions conflict.
 
-The organ lives in a separate package (`rebartools`) and this repository holds
-the model, the decoder, the grammars, the surfaces and the suites that measure
-them. The design is documented in `docs/ARCHITECTURE.md`, which is the reference
-for this section.
+The rules layer and the tools live in a separate package (`rebartools`); this
+repository holds the network, the decoder, the grammars, the surfaces and the
+suites that measure them. The design is documented in `docs/ARCHITECTURE.md`,
+which is the reference for this section.
 
 ## The repair loop
 
@@ -134,13 +140,13 @@ filtering.
 
 ## Where the data lives
 
-Nothing about the user is in the weights. The organ's state is JSON under a data
+Nothing about the user is in the weights. The model's state is JSON under a data
 root: one archive per tool, a journal, `learn.json` for learned nouns,
 `label_verdicts.json` for label questions the user has answered, `phrasing.json`
 for words an accepted repair showed to be mere phrasing rather than values, and a
 settings file. Personal memory can be mirrored to a local Totem database.
 
-This is the point of the architecture: when the organ is wrong, the correction is
+This is the point of the architecture: when the model is wrong, the correction is
 a text edit to a record you own, not a fine tune.
 
 ## Surfaces
@@ -148,9 +154,9 @@ a text edit to a record you own, not a fine tune.
 | Surface | Purpose |
 |---|---|
 | `tool_system/rebar_api.py` | OpenAI compatible HTTP server with Bearer authentication |
-| `tool_system/rebar_mcp.py` | MCP server over the organ |
+| `tool_system/rebar_mcp.py` | MCP server over the model |
 | `tool_system/rebar_access.py` | Access control, including a capability model that reads arguments |
-| `tool_system/rebar_plan.py` | Planning organ, with structural refusals |
+| `tool_system/rebar_plan.py` | Planning model, with structural refusals |
 | `tool_system/rebar_pr.py` | Pull request review |
 | `tool_system/rebar_code.py` | Code mode |
 | `tool_system/rebar_hunt.py` | Knowledge hunt |
@@ -158,7 +164,7 @@ a text edit to a record you own, not a fine tune.
 ## Running it
 
 Requirements: Python 3, PyTorch and NumPy for the model and the decoder. Two
-packages are dependencies and are not vendored here: `rebartools`, the organ, and
+packages are dependencies and are not vendored here: `rebartools`, the model, and
 `byte_agent`, which supplies the normalized layer and the gated feed forward that
 `v2.py` imports. Without them the suites and the surfaces will not import, and
 that is a deliberate split rather than an oversight.
@@ -186,7 +192,7 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
 | `REBAR_CONSTRAIN` | Which grammar family to constrain output with |
 | `REBAR_SLOT` | Enable the copy-only span tagger |
 | `REBAR_SLOT_CKPT` | Which tagger checkpoint to load |
-| `REBAR_DATA_ROOT` | Where the organ's archives live |
+| `REBAR_DATA_ROOT` | Where the model's archives live |
 | `REBAR_REGISTRY_FILE` | Which tool registry to read |
 | `REBAR_TOTEM` | Mirror personal memory to a local Totem database |
 | `REBAR_API_PORT` | HTTP port |
@@ -220,7 +226,7 @@ generation with selection.
   and the architecture is built so that the failure mode is abstention.
 - Facts are single topic. Multi-hop questions are outside the design.
 - Multi-user isolation exists and is tested, but this is not a tenancy system.
-- The organ package is separate, so this repository alone is not a working agent.
+- The model package is separate, so this repository alone is not a working agent.
 
 ## Layout
 
@@ -228,7 +234,7 @@ generation with selection.
 |---|---|
 | `v2.py`, `v4.py`, `v5.py`, `v6.py`, `v7.py` | The model lineage, each generation extending the last |
 | `index2.py`, `tile_index.py`, `kvcache.py` | Anchor store, tile bookkeeping, key and value cache |
-| `train_intent.py`, `intent_data.py`, `extract_data.py`, `train_slot.py` | Decoder and tagger training, with data generated from organ verified pairs |
+| `train_intent.py`, `intent_data.py`, `extract_data.py`, `train_slot.py` | Decoder and tagger training, with data generated from self-verified pairs |
 | `tool_system/grammar.py` | Finite state machines for constrained decode |
 | `tool_system/intent_decoder.py` | The repair loop |
 | `tool_system/paraphrase_battery.py`, `paraphrase_battery.json` | The frozen battery |

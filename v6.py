@@ -37,7 +37,7 @@ from v2 import TILE   # noqa: E402
 def _tmean(t, v):
     """Mean over a tile, ignoring padded columns.
 
-    The pooled organs summarise a whole tile, so a pad column would otherwise
+    The pooled grafts summarise a whole tile, so a pad column would otherwise
     change the summary and, through the slow read, every later tile. v=None
     reproduces t.mean(dim=1) exactly, which is what every existing run does.
     """
@@ -278,7 +278,7 @@ class Rebar6(Rebar5):
         have real 8-grams reaching back into the previous window, so the caller
         passes keys= (built from the bytes before the window) and pack_keys is
         not used -- otherwise the boundary would be scored with -1 sentinels.
-        A window may start anywhere unless a tile-keyed organ is active (`slow`
+        A window may start anywhere unless a tile-keyed graft is active (`slow`
         or a live index), which is what lets a decode loop carry the KV window
         one byte at a time.
         """
@@ -293,17 +293,17 @@ class Rebar6(Rebar5):
             valid = valid.bool()
         st = state or {}
         t_off = int(st.get("t", 0))
-        # Only the tile-keyed organs need a window to start on a tile boundary:
+        # Only the tile-keyed grafts need a window to start on a tile boundary:
         # `slow` steps once per tile index, and the index stores one summary per
         # TILE-wide stretch, so both read tile_base as a real tile count. A plain
         # window has no such assumption, and a decode loop that carries the KV
         # window one byte at a time needs to start at an arbitrary position --
-        # which is why this guard names the organs instead of all callers.
+        # which is why this guard names the grafts instead of all callers.
         if t_off % self.tile and (self.slow is not None
                                   or (self.use_index
                                       and persistent_index is not None)):
             raise ValueError(
-                f"state of a tile-keyed organ must be tile-aligned: "
+                f"state of a tile-keyed graft must be tile-aligned: "
                 f"t={t_off} tile={self.tile}")
         read_vec = st.get("read_vec")
         if read_vec is None:
@@ -349,7 +349,7 @@ class Rebar6(Rebar5):
                 x = _eng.apply(x, ids[:, t0:t1])
             vt = None if valid is None else valid[:, t0:t1]
             if self.slow is not None:
-                # gated: an organ the model can switch off has to appear in the
+                # gated: a graft the model can switch off has to appear in the
                 # graph, otherwise its gate is decoration (see probe_gategrad)
                 rv = read_vec
                 if rv.dim() == 3 and rv.shape[1] != x.shape[1]:
@@ -705,7 +705,7 @@ def arch_from_state(state_dict):
     lineage is ``d=128`` with four heads, ``ab_lean256`` is ``d=256`` with
     eight.  A sweep that assumes one of those loads the other at best by
     crashing on a size mismatch and at worst leaves the base at its
-    constructor initialisation while grading organ weights, so the width is
+    constructor initialisation while grading graft weights, so the width is
     read from the tensors instead of from a flag's default.
 
     ``tile`` is not recoverable -- it is not a parameter -- so callers keep

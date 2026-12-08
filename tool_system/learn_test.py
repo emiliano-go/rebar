@@ -1,4 +1,4 @@
-"""Learn-organ battery: ask-on-unknown (relationships), taught aliases,
+"""Learn-model battery: ask-on-unknown (relationships), taught aliases,
 multi-word labels through the novel confirm, teach/query/forget grammar.
 
 Doctrine under test:

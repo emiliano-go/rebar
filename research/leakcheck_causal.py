@@ -69,7 +69,7 @@ def main():
     ib = copy.deepcopy(ia)
     ok &= compare("index pre-populated", run(m2, a, ia), run(m2, b, ib))
 
-    # 4. same 3 but slow path OFF (levels=0) — index is the only organ
+    # 4. same 3 but slow path OFF (levels=0) — index is the only graft
     m3 = Rebar6(d=128, layers=8, levels=0, gdn2=False, use_index=True,
                exact_every=4, moe=False, zp=False).to(DEV)
     ia3 = fresh_index(m3, pre_populate=True, seed_stream=seed_stream)

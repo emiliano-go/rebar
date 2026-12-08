@@ -17,7 +17,7 @@ The paper's two integrated stages:
     and fine-tunes on the selected samples. Random expert selection mixes
     knowledge from irrelevant domains to explore novel connections.
 
-REBAR's mapping (the paper's CMS blocks → our organs):
+REBAR's mapping (the paper's CMS blocks → our grafts):
   faster block  = the summary bank (episodic, per-stream, high-frequency)
   slower block = the delta-rule levels (working set, persistent)
   Knowledge Seeding = distil the bank's content into the delta state

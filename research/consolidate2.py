@@ -17,10 +17,10 @@ memory available, student = the same weights WITHOUT it, and the student learns
 to reproduce the teacher's next-byte distribution. That objective is aligned by
 construction (it is a prediction objective), and it can only be satisfied by
 making the memory interface carry predictive information. It is also the recipe
-with repeated measured success for making an organ actually used: KL to the
+with repeated measured success for making a graft actually used: KL to the
 dense arm with the backbone frozen (DeepSeek-V3.2 indexer warm-up).
 
-If the organs carry nothing, teacher == student and KL is zero, so
+If the grafts carry nothing, teacher == student and KL is zero, so
 consolidation becomes a no-op instead of a destroyer. That is the honest
 failure mode we want.
 """
@@ -53,7 +53,7 @@ def load(path):
 
 @contextlib.contextmanager
 def memory_off(model):
-    """Teacher/student split: same weights, long-range organs silenced."""
+    """Teacher/student split: same weights, long-range grafts silenced."""
     saved = {n: model.gates.value(n) for n in model.gates.names}
     for n in model.gates.names:
         if "bank" in n:

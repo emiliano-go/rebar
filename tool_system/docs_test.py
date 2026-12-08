@@ -1,4 +1,4 @@
-"""Docs organ end-to-end: a folder of files becomes durable context.
+"""Docs model end-to-end: a folder of files becomes durable context.
 
 Evidence classes:
   1. ingest      - "read the documents in <folder>" loads N files; counts honest.

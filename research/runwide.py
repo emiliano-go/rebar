@@ -35,9 +35,9 @@ from v2 import SharedPool  # noqa: E402
 from v5 import GATE_MAX  # noqa: E402
 from runv4 import ARMS, plant_random_repeats  # noqa: E402
 
-# bench_arms.py prices each organ in seconds per step at d=256: the shared
+# bench_arms.py prices each graft in seconds per step at d=256: the shared
 # pool alone is 0.82 of 1.45 s (57%), where it is a 3.1M-parameter dense
-# expert stack evaluated once per layer. "lean" drops the organ set and
+# expert stack evaluated once per layer. "lean" drops the graft set and
 # trains 2.4x more bytes in the same clock; "smallmoe" keeps routing but
 # pays a quarter of the expert compute. Which of the three is better per
 # second is a measurement, not a preference.
@@ -49,9 +49,9 @@ ARM_OVERRIDES = {
 
 dev = "cuda"
 
-# Top-level parameter names that belong to an organ rather than to the base
+# Top-level parameter names that belong to a graft rather than to the base
 # stack. The gates are in this list too: the optimizer needs one group per
-# rate, and freezing the organ behind a gate is a different knob from freezing
+# rate, and freezing the graft behind a gate is a different knob from freezing
 # the gate itself, so the code below spells out which one it means.
 ORGAN_PREFIXES = ("pool", "slow", "idx_proj", "idx_gate", "zp_w", "gates")
 
@@ -65,7 +65,7 @@ def main():
                     help="attention reach in keys; 0 keeps the constructor default")
     ap.add_argument("--seq", type=int, default=1024,
                     help="bytes per training sample. A sample only exercises "
-                         "the cross-tile organs (bank, slow read vector, zp "
+                         "the cross-tile grafts (bank, slow read vector, zp "
                          "mixture) when it spans more than one tile; with "
                          "seq == tile their state is written and never read.")
     ap.add_argument("--batch", type=int, default=8)
@@ -81,36 +81,36 @@ def main():
     ap.add_argument("--eval_every", type=int, default=2000)
     ap.add_argument("--pc_weight", type=float, default=0.1)
     ap.add_argument("--open_gates", type=int, default=1,
-                    help="open OrganGates at construction. Rebar5 registers each "
-                         "organ gate at 0, so the organ contributes nothing "
-                         "until something calls open_(); without this the organ "
+                    help="open GraftGates at construction. Rebar5 registers each "
+                         "graft gate at 0, so the graft contributes nothing "
+                         "until something calls open_(); without this the graft "
                          "compute is paid and its output is not.")
     ap.add_argument("--pin_gates", type=float, default=-1.0,
-                    help="hold every organ gate at this value and freeze it. "
-                         "A gate at 0 multiplies the organ output by zero, and "
-                         "dL/dW_organ is then exactly zero too, so the organ "
+                    help="hold every graft gate at this value and freeze it. "
+                         "A gate at 0 multiplies the graft output by zero, and "
+                         "dL/dW_graft is then exactly zero too, so the graft "
                          "weights cannot leave their initialisation however "
                          "long the run lasts. Pinning a small positive value "
-                         "gives the organ weights a gradient while keeping the "
+                         "gives the graft weights a gradient while keeping the "
                          "gate out of the comparison, which is what separates "
-                         "'the organs are harmful' from 'the organs never got "
+                         "'the grafts are harmful' from 'the grafts never got "
                          "a chance to train'.")
     ap.add_argument("--gate_init", type=float, default=-1.0,
-                    help="write every organ gate to this value before the first "
+                    help="write every graft gate to this value before the first "
                          "step and leave it trainable. --open_gates opens to "
                          "alpha_open (=1.0); this writes any value, which is "
                          "what the census lineage needed: its gates sit at "
-                         "2.732363-2.787680 and were never trained. Organ "
+                         "2.732363-2.787680 and were never trained. Graft "
                          "output is a signed residual, so values above 1 are "
                          "meaningful; set_value clamps at GATE_MAX, and this "
                          "flag refuses rather than let a clamp pass silently.")
-    ap.add_argument("--freeze_organs", type=int, default=0,
-                    help="hold every organ weight at its construction draw "
+    ap.add_argument("--freeze_grafts", type=int, default=0,
+                    help="hold every graft weight at its construction draw "
                          "while the base keeps training. With --gate_init and "
                          "--pin_gates this is the control arm for the deciding "
-                         "comparison: same open gate, same draw, no organ "
+                         "comparison: same open gate, same draw, no graft "
                          "gradient, so any gap between it and the trained arm "
-                         "is the organ weights' learning and not the extra "
+                         "is the graft weights' learning and not the extra "
                          "residual path.")
     ap.add_argument("--eval_n", type=int, default=8,
                     help="val windows per eval. Eight of 544 windows is 1.5%% of "
@@ -121,8 +121,8 @@ def main():
     ap.add_argument("--init", default="", help="checkpoint to start from")
     ap.add_argument("--init_strict", type=int, default=1,
                     help="load --init with strict key matching. A lean "
-                         "checkpoint has no organ parameters, so starting the "
-                         "full arm from one needs 0: the organ weights keep "
+                         "checkpoint has no graft parameters, so starting the "
+                         "full arm from one needs 0: the graft weights keep "
                          "their construction-time values instead of the load "
                          "failing.")
     ap.add_argument("--arm", default="full", choices=sorted(ARM_OVERRIDES))
@@ -192,7 +192,7 @@ def main():
             model.gates.get_parameter(name).requires_grad_(False)
     if a.gate_init >= 0.0 and hasattr(model, "gates") and model.gates.names:
         # Construct-open, which is not the same as ramping open: the value is in
-        # place before the first step, so the organ is inside the graph from
+        # place before the first step, so the graft is inside the graph from
         # step 1 instead of receiving gradient only after a schedule arrives.
         # set_value clamps to GATE_MAX, so a value above it lands at 1.0 and the
         # log would report an arm that was never run; refuse instead.
@@ -206,15 +206,15 @@ def main():
     gate_values = model.gates.values() if hasattr(model, "gates") else {}
     pidx = PersistentIndex(table_bits=18, d=a.d, device=dev)
     # Three groups, because the recipe runs them at different rates and one
-    # flat rate measures damage instead of organs: a trained base moved at the
-    # organ rate loses half again its validation CE in a hundred steps, so both
-    # arms of an organs-vs-none comparison would be falling and the difference
+    # flat rate measures damage instead of grafts: a trained base moved at the
+    # graft rate loses half again its validation CE in a hundred steps, so both
+    # arms of an grafts-vs-none comparison would be falling and the difference
     # between them would say nothing.  runv5.phase2 uses 0.2 for this ratio.
-    if a.freeze_organs:
+    if a.freeze_grafts:
         # The control arm for the deciding comparison. Everything is the same
         # as the trained arm -- same seed, same construction draw, same open
-        # gate -- except that no organ weight can move, so the gap between the
-        # two arms is the organ weights' gradient and not the extra residual
+        # gate -- except that no graft weight can move, so the gap between the
+        # two arms is the graft weights' gradient and not the extra residual
         # path a nonzero gate adds. Gates are excluded here on purpose:
         # --pin_gates is the knob for holding those, and freezing them from
         # this flag would make the two controls silent aliases.
@@ -222,19 +222,19 @@ def main():
             top = name.split(".")[0]
             if top in ORGAN_PREFIXES and top != "gates":
                 p.requires_grad_(False)
-    base_p, organ_p, gate_p = [], [], []
+    base_p, graft_p, gate_p = [], [], []
     for name, p in model.named_parameters():
         if not p.requires_grad:
             continue
         if name.split(".")[0] == "gates":
             gate_p.append(p)
         elif name.split(".")[0] in ORGAN_PREFIXES:
-            organ_p.append(p)
+            graft_p.append(p)
         else:
             base_p.append(p)
     opt = torch.optim.AdamW(
         [{"params": base_p, "lr": a.lr * a.base_lr_scale},
-         {"params": organ_p, "lr": a.lr},
+         {"params": graft_p, "lr": a.lr},
          {"params": gate_p, "lr": a.lr}], weight_decay=0.01)
     for g in opt.param_groups:
         g["base_lr"] = g["lr"]
@@ -260,7 +260,7 @@ def main():
           "effective_bytes_per_step": a.batch * a.seq * a.accum,
           "lr": a.lr, "base_lr_scale": a.base_lr_scale, "steps_budget": a.steps, "minutes_budget": a.minutes,
           "gate_values": gate_values, "eval_n": a.eval_n,
-          "gate_init": a.gate_init, "freeze_organs": a.freeze_organs})
+          "gate_init": a.gate_init, "freeze_grafts": a.freeze_grafts})
 
     def eval_ce(n=None):
         n = a.eval_n if n is None else n
@@ -343,8 +343,8 @@ def main():
                 torch.save({**ckpt_meta(st), "val_ce": ce_v}, a.out)
             torch.save({**ckpt_meta(st), "val_ce": ce_v}, a.out.replace(".pt", "_last.pt"))
     ce_v = eval_ce()
-    # A gate still at exactly its opened value never moved, so its organ is a
-    # constant however "open" the log says it is: organinit_full finished with
+    # A gate still at exactly its opened value never moved, so its graft is a
+    # constant however "open" the log says it is: graftinit_full finished with
     # bank 1.000000 and zp 1.000000 after 1649 steps and nothing reported it.
     never_moved = [n for n, v in (model.gates.values() if hasattr(model, "gates")
                                   else {}).items() if v == 1.0]

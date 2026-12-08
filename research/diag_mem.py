@@ -1,7 +1,7 @@
 """Where the memory and the time actually go at 8x1024 on a 3.1M model.
 
 A 3.1M model with 8K positions, d=128, window=128 should not need 3.7 GB
-nor 715 ms. This isolates the organ (which arm), the phase (forward vs
+nor 715 ms. This isolates the graft (which arm), the phase (forward vs
 backward), and the largest single allocations.
 """
 import json

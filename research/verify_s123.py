@@ -1,6 +1,6 @@
 """Verify the output-level index modes added in Phase 1.2.
 
-The measurement: an input-residual value never moved organ exactness off 0/32,
+The measurement: an input-residual value never moved graft exactness off 0/32,
 while an output-level add took it to 0.25 and then 0.594. So the output path is
 load-bearing and gets its own checks:
 

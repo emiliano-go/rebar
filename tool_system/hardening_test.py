@@ -1,6 +1,6 @@
-"""Hardening suite: adversarial shapes for the copy+rename organs -
+"""Hardening suite: adversarial shapes for the copy+rename layers -
 renames (keywords, shadows, camel, digits, unicode, case, values),
-test-organ smoke synthesis edges (async, defaults, *args, kwonly,
+test-model smoke synthesis edges (async, defaults, *args, kwonly,
 posonly, classes, collisions), assemble edges (relative imports,
 aliases, main-guards, docstrings), scaffold edges (single file, out
 collisions, caps, traversal). Every gate asserts DESIRED behavior;
@@ -280,7 +280,7 @@ gate("X3 comma-separated pairs",
      rg.get("status") == "done" and "def zone(" in rg.get("code", "")
      and "def tail(" in rg.get("code", ""), rg)
 
-# ---------- S: test organ edges ----------
+# ---------- S: test layer edges ----------
 rs = ctl.handle("write tests for shapes.py")
 g = rs.get("gate", {})
 gate("S1 suite done", rs.get("status") == "done", rs)

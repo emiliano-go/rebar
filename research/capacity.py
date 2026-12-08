@@ -1,6 +1,6 @@
 """Capacity suite — review 2 C3/C5, review 3 priority 1.
 
-The five measurements, taken together, on the memory organ itself:
+The five measurements, taken together, on the memory graft itself:
   1. Frobenius norm per level        — state growth
   2. spectral norm per level         — dominant amplification direction
   3. read saturation fraction        — loss of output dynamic range
