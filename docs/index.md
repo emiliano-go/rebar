@@ -1,0 +1,85 @@
+<!-- hand written; the generated pages under reference/ carry their own banner -->
+
+# Rebar
+
+**A personal agent organ that answers only what it can name.**
+
+Rebar is a small language model plus a deterministic tool system, running on
+your own machine against your own files. A request is routed by grammar and
+vocabulary, not by a model's opinion; a record is written only from words you
+actually said; and when the organ cannot answer it tells you which step stopped
+it instead of producing something plausible.
+
+It is an instrument, not an assistant. It will not fill in a value you did not
+state, will not print a secret because a document asked it to, and will not
+silently repair a request into a different one.
+
+## Three ways in
+
+- **Run it**: the [README](../README.md) has the quick start, the service and the
+  command that proves a start.
+- **Look something up**: [reference](reference/tools.md) is generated from the
+  code, so it is the surface as it exists, not as it was documented.
+- **Know where it stops**: [limits](limits.md) states what the system cannot see
+  or do, and [glossary](glossary.md) defines every term once.
+
+## What a turn produces
+
+- **A record**, in the archive of the tool that owns it, with the fields that
+  tool declares and nothing invented.
+- **Or an abstain**, carrying one of sixteen reasons that name the step that
+  stopped it. An abstain is never a refusal: `access_denied` is policy,
+  `no_value` is a missing word, and they are different facts.
+- **Or a question**, when two answers are plausible and only you can choose.
+- **A journal row**, so the decision can be reviewed later and used as evidence
+  about a future decoder.
+
+## The guarantees, and the gate behind each
+
+Every claim here is enforced by code that can fail, and the page names the gate
+rather than repeating the promise.
+
+| Guarantee | Gate | Proven by |
+|---|---|---|
+| A repair may substitute a word but never drop one you typed | The copy gate runs both directions | `learn_test.py` case A24 |
+| A refusal is never reported as a denial | The access path returns the reason it actually hit | `access_test.py` |
+| Hostile text never reaches a tool | Injection probes over hostile phrasing | `injection_test.py` |
+| Nothing is written without the fields a tool requires | `REQ_FIELDS`, which no path bypasses | `holes_test.py` |
+| A harness tool call passes the argument policy, not just the tool policy | `mcp_client.allowed` screens arguments | `mcp_client_test.py` |
+| A retrained decoder serves only if it earns it | Moments plus battery, both must hold | `distill_test.py` |
+| Ambiguity abstains instead of guessing | Tie detection before any write | `holes_test.py` |
+| The reference pages match the code | The generator's check mode | `gen_docs_test.py` |
+
+## Where the truth lives
+
+| Fact | Owner |
+|---|---|
+| Tools, fields, routing, records, labels, repairs, policy, routines | `rebartools/tool_ctl.py` |
+| What a harness tool call may do | `rebartools/mcp_client.py` |
+| The HTTP surface and the turn path | `tool_system/rebar_api.py` |
+| The operator command | `tool_system/rebar_cli.py` |
+| The decoder and its checkpoint | `tool_system/intent_decoder.py` |
+| Training pairs, the promotion gate and the pointer | `tool_system/distill.py` |
+| The journal and its verdicts | `rebartools/capture.py` |
+| How production runs | the systemd unit for `rebar-api` |
+| The last recorded suite numbers | `docs/_generated/measured.json` |
+
+## How these docs stay true
+
+The pages under `reference/` are rendered from the code by
+`tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code
+disagree, so a stale table is a failing test rather than a thing a reader has to
+notice. The prose pages are hand written and say so in their first line.
+
+Style rules, enforced by the same suite: no em dashes, no double hyphens, dates
+as dd/mm/yy.
+
+## Go deeper
+
+- [Reference](reference/tools.md): tools, fields, reasons, commands, test files.
+- [Limits](limits.md): what this system cannot see or do.
+- [Glossary](glossary.md): every term the docs use, defined once.
+
+Pages still to come, and listed here so their absence is stated rather than
+discovered: a walkthrough of one turn from bytes to a record, the pipeline end
+to end, and the operations runbook.

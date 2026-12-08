@@ -1,0 +1,15 @@
+{
+  "recorded": "08/12/26",
+  "note": "Counts copied from the last observed run of each file. A file listed as not recorded has not been re-run since the last change, so its absence is not evidence that it passes.",
+  "suites": {
+    "paraphrase_battery": "159/170 recall, 18/18 precision",
+    "learn_test": "31/31",
+    "org_test": "11/11",
+    "routines_test": "8/8",
+    "check_test": "5/5",
+    "distill_test": "6/6",
+    "gen_docs_test": "4/4",
+    "plan_test": "33/0",
+    "holes_test": "rc 0"
+  }
+}
