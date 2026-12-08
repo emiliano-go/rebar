@@ -160,16 +160,32 @@ def _fn(tool):
     return f
 
 
+# A function whose name says it reads is the only kind offered when no
+# allowlist is configured: reading is what a chat turn usually needs and the
+# only shape that cannot change anything. Anything else - a writer, a runner,
+# a shell - has to be named in `mcp_allow` before the organ may reach it.
+READ_ONLY_WORDS = {"read", "list", "search", "find", "get", "show", "stat",
+                   "info", "status", "describe", "lookup", "query", "fetch",
+                   "view", "output", "log"}
+
+
+def _reads_only(fn):
+    words = set(re.split(r"[^a-z]+", (fn.get("name") or "").lower()))
+    return bool(words & READ_ONLY_WORDS)
+
+
 def allowed(tools, allow):
     """The offered functions this organ is permitted to touch.
 
-    `allow` is a list of fnmatch patterns over function names, or None for
-    "no restriction configured". An empty list means "configured, and nothing
-    is permitted" - a deliberate deny, never a silent fallback to allow-all.
+    `allow` is a list of fnmatch patterns over function names, or None when
+    nothing is configured. None is NOT "allow everything": it is "reads
+    only", because a catalogue nobody vetted must not hand a chat turn a
+    writer or a shell. An empty list means "configured, and nothing is
+    permitted" - a deliberate deny, never a silent fallback to allow-all.
     """
     tools = [t for t in (tools or []) if _fn(t) is not None]
     if allow is None:
-        return tools
+        return [t for t in tools if _reads_only(_fn(t))]
     pats = [a.strip() for a in allow if isinstance(a, str) and a.strip()]
     if not pats:
         return []

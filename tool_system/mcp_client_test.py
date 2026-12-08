@@ -51,38 +51,57 @@ TOOLS = [
        ["amount"]),
 ]
 
+# (label, text, allow, expected) where expected is one of
+# "call:<name fragment>", "none" (nothing offered matches) or "abstain"
 CASES = [
     ("synonym: meeting -> event tool",
-     "schedule a meeting with Ana on friday at 3pm", None),
+     "schedule a meeting with Ana on friday at 3pm", ["*"],
+     "call:create_event"),
     ("args: title + assignee from their own cues",
-     "open an issue titled login bug, assign to sam", None),
-    ("path",
-     "read the file /etc/hostname", None),
-    ("clock (no required args)",
-     "what is the current time", None),
-    ("allowlist denies everything",
-     "read the file /etc/hostname", ["github_*"]),
-    ("allowlist permits the tool",
-     "read the file /etc/hostname", ["filesystem_*", "get_current_time"]),
-    ("true tie abstains",
-     "add an expense of 25", None),
-    ("no overlap -> nothing",
-     "add milk to my shopping list", None),
+     "open an issue titled login bug, assign to sam", ["*"], "call:issue"),
+    ("path", "read the file /etc/hostname", ["*"],
+     "call:filesystem_read_file"),
+    ("clock (no required args)", "what is the current time", ["*"],
+     "call:get_current_time"),
+    ("allowlist denies everything", "read the file /etc/hostname",
+     ["github_*"], "none"),
+    ("allowlist permits the tool", "read the file /etc/hostname",
+     ["filesystem_*", "get_current_time"], "call:filesystem_read_file"),
+    ("true tie abstains", "add an expense of 25", ["*"], "abstain"),
+    ("no overlap -> nothing", "add milk to my shopping list", ["*"], "none"),
+    # nothing configured is reads-only, so a writer is never offered
+    ("no allowlist -> reads only", "create a github issue titled login bug",
+     None, "none"),
+    # the same request with the writer explicitly permitted does reach it
+    ("allowlist permits the writer", "create a github issue titled login bug",
+     ["github_*"], "call:github_create_issue"),
 ]
 
-for label, text, allow in CASES:
+fails = 0
+for label, text, allow, expect in CASES:
     got = mc.turn(ctl, text, TOOLS, [{"role": "user", "content": text}],
                   allow=allow)
-    if got is None:
-        print("%-42s -> none (falls through to record tools)" % label)
-        continue
-    calls = got.get("tool_calls") or []
-    if calls:
-        c = calls[0]
-        print("%-42s -> CALL %s %s" % (label, c["function"]["name"],
-                                       c["function"]["arguments"]))
+    calls = (got or {}).get("tool_calls") or []
+    if expect.startswith("call:"):
+        want = expect.split(":", 1)[1]
+        ok = bool(calls) and want in calls[0]["function"]["name"]
+        seen = ("CALL %s %s" % (calls[0]["function"]["name"],
+                                calls[0]["function"]["arguments"])
+                if calls else "no call: %s" % (got or {}).get("trace"))
+    elif expect == "abstain":
+        trace = ((got or {}).get("trace") or "").lower()
+        ok = got is not None and not calls and (
+            "ambigu" in trace or "scored the same" in trace)
+        seen = repr(got)[:90]
     else:
-        print("%-42s -> no call: %s" % (label, got.get("trace")))
+        ok = got is None or not calls
+        seen = ("none (falls through to record tools)" if got is None
+                else "no call: %s" % got.get("trace"))
+    if not ok:
+        fails += 1
+    print("%-4s %-42s -> %s" % ("ok" if ok else "FAIL", label, seen))
+
+print("\n%d case(s) failed" % fails)
 
 # the tool-result turn must report, not re-decide
 back = [{"role": "user", "content": "read the file /etc/hostname"},

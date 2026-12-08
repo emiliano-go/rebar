@@ -92,11 +92,13 @@ fails += check("A5 confirm creates", r.get("status") == "done"
                and any(rec.get("item") == "olive oil" for rec in s),
                str(r)[:120])
 
-# A6: the second add is immediate - no re-confirm
+# A6: the second add is immediate - no re-confirm. A shopping list is a set,
+# so the repeat folds into the one entry; what this proves is that the label
+# learned in A5 needs no second confirm.
 r = c.handle("add olive oil to my shopping list")
 s = records(c, "shopping")
 fails += check("A6 second add immediate", r.get("status") == "done"
-               and sum(1 for rec in s if rec.get("item") == "olive oil") == 2,
+               and sum(1 for rec in s if rec.get("item") == "olive oil") == 1,
                str(r)[:120])
 
 # A7: decline in ask - nothing learned, nothing created
