@@ -333,6 +333,8 @@ is kept in `research/`, since it moves with each data change.
 | `tool_system/grammar.py` | Finite state machines for constrained decode |
 | `tool_system/intent_decoder.py` | The repair loop |
 | `tool_system/*_test.py`, `model/*_test.py` | Regression suites |
+| `calc/business.py`, `calc/sources.py` | Business arithmetic over a table, and which table answers, [calc/README.md](calc/README.md) |
+| `calc/business_test.py`, `calc/sources_test.py` | Forty-one gates, no toolchain and no model |
 | `tool_system/paraphrase_battery.py` | The frozen battery |
 | `scripts/bootstrap.sh` | Install and demo, from a bare checkout |
 | `scripts/demo.py` | Text in, proposal out, and what the pipeline did with it |

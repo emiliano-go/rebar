@@ -19,7 +19,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUITE_DIRS = ["tool_system", "model"]
+SUITE_DIRS = ["tool_system", "model", "calc"]
 
 # Suites that need a checkpoint, a corpus, or many minutes: opt in.
 HEAVY = {
