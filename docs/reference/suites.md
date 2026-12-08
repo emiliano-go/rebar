@@ -42,6 +42,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
+| `tool_system/hallucination_measure_test.py` | not recorded | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | not recorded | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | hardening: 53 pass, 0 fail | Hardening suite: adversarial shapes for the copy+rename layers - |
 | `tool_system/help_test.py` | HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
@@ -108,7 +109,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-93 files: 57 clean, 11 not clean, 25 never recorded.
+94 files: 57 clean, 11 not clean, 26 never recorded.
 
 Reading the result column:
 
