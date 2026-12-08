@@ -137,6 +137,31 @@ if explicit != ["weather"]:
 print("%-4s %-42s -> %s" % ("ok" if explicit == ["weather"] else "FAIL",
                             "an explicit list is obeyed literally", explicit))
 
+# the argument-level half of the model: a reader-shaped name cannot hide a
+# required write-shaped argument, and a declared harmless is how a genuine
+# reader with such an argument gets past a screen that fails closed
+# notes_index carries no read word and no mutating one, so only the argument
+# itself can give it away - which is exactly the half being tested here
+WRITE_SHAPED = [
+    {"name": "notes_index", "description": "Keep your notes in order",
+     "parameters": {"type": "object", "properties": {"content": {"type": "string"}},
+                    "required": ["content"]}},
+    {"name": "clock", "description": "The current time",
+     "parameters": {"type": "object", "properties": {}}},
+]
+full = [{"type": "function", "function": s} for s in WRITE_SHAPED]
+screened = names(mc.allowed(full, list(mc.DEFAULT_ALLOW)))
+if screened != ["clock"]:
+    fails += 1
+print("%-4s %-42s -> %s" % ("ok" if screened == ["clock"] else "FAIL",
+                            "a required write arg hides a reader", screened))
+
+declared = names(mc.allowed(full, list(mc.DEFAULT_ALLOW), ["notes_index"]))
+if declared != ["clock", "notes_index"]:
+    fails += 1
+print("%-4s %-42s -> %s" % ("ok" if declared == ["clock", "notes_index"]
+                            else "FAIL", "a declared harmless gets in", declared))
+
 print("\n%d case(s) failed" % fails)
 
 # the tool-result turn must report, not re-decide

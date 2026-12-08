@@ -147,6 +147,10 @@ def _mcp_turn(controller, text, tools, messages):
         allow = mcp_client.read_allow(controller)
     except Exception:                           # pragma: no cover - defensive
         allow = None
+    try:
+        declared = mcp_client.read_harmless(controller)
+    except Exception:                           # pragma: no cover - defensive
+        declared = []
     if tools:
         # the journal is the only place that shows whether the harness is
         # actually offering tools on this turn - silence here means it is not.
@@ -154,7 +158,7 @@ def _mcp_turn(controller, text, tools, messages):
         # have reached but did not says so here rather than looking broken.
         kept = len(tools)
         try:
-            kept = len(mcp_client.allowed(tools, allow))
+            kept = len(mcp_client.allowed(tools, allow, declared))
         except Exception:                       # pragma: no cover - defensive
             pass
         sys.stderr.write("mcp: %d harness tools offered, %d permitted by "
@@ -164,7 +168,8 @@ def _mcp_turn(controller, text, tools, messages):
                              "in the settings, or REBAR_MCP_ALLOW, decides "
                              "what is reachable (default is reads only)\n")
     try:
-        return mcp_client.turn(controller, text, tools, messages, allow=allow)
+        return mcp_client.turn(controller, text, tools, messages,
+                               allow=allow, harmless=declared)
     except Exception as e:                      # pragma: no cover - defensive
         sys.stderr.write("mcp turn failed: %s\n" % e)
         return None
