@@ -1,4 +1,4 @@
-"""REBAR v5 — graft-then-align: per-graft identity gates + the four-phase recipe.
+"""REBAR v5, graft-then-align: per-graft identity gates + the four-phase recipe.
 
 Why this file exists
 --------------------
@@ -35,7 +35,7 @@ Two structural changes are what make "identity at graft" actually true
 ------------------------------------------------------------------------
 1. v4 *replaces* the MLP with the MoE pool (``x = x + pool(...)`` instead of
    ``x + mlp(n2(x))``).  A zeroed pool therefore deletes the MLP and the model
-   is not the base — the identity audit could never pass.  v5 always keeps the
+   is not the base, the identity audit could never pass.  v5 always keeps the
    MLP and adds the gated pool on top, so the base checkpoint's ``mlp.*`` keys
    are still used and ``g_moe = 0`` reproduces the base exactly.
 2. v4 selects z_p by softmax over all layers; there is no setting for which z_p
@@ -52,7 +52,7 @@ Non-negotiables, encoded in the code and in ``_self_test``
 * gate == 0 is bit-identical to the base (asserted, not assumed);
 * a graft's own parameters CANNOT learn while its gate is 0, because the
   product multiplies their gradient by 0.  Phase 1 therefore pins the gate
-  *open*, it does not train it — that is also why a gate that is both closed
+  *open*, it does not train it: that is also why a gate that is both closed
   and frozen lets the forward skip the graft's compute entirely;
 * KL alone drives an additive graft's output to zero (matching the base is
   cheapest at zero contribution).  That is why Phase 1 carries the graft's own
@@ -123,7 +123,7 @@ class GraftGates(nn.Module):
         for n in self.names:
             self.register_parameter(n, nn.Parameter(torch.zeros(())))
 
-    # -- reads -------------------------------------------------------------
+    #, reads -------------------------------------------------------------
     def value(self, name: str) -> torch.Tensor:
         return self.get_parameter(name)
 
@@ -133,7 +133,7 @@ class GraftGates(nn.Module):
     def values(self) -> dict:
         return {n: round(self.scalar(n), 6) for n in self.names}
 
-    # -- writes ------------------------------------------------------------
+    #, writes ------------------------------------------------------------
     def close_all(self) -> None:
         with torch.no_grad():
             for n in self.names:
@@ -231,7 +231,7 @@ class Rebar5(Rebar4):
         self.graft_names = tuple(n for n in GRAFT_ORDER if n in names)
         self.gates = GraftGates(self.graft_names, alpha_open=alpha_open)
 
-    # -- graft bookkeeping -------------------------------------------------
+    #, graft bookkeeping -------------------------------------------------
     @property
     def has_bank(self) -> bool:
         return any(getattr(b, "exact", False) for b in self.blocks)
@@ -255,7 +255,7 @@ class Rebar5(Rebar4):
         t = g[name]
         return bool(float(t.detach()) != 0.0) or bool(t.requires_grad)
 
-    # -- forward -----------------------------------------------------------
+    #, forward -----------------------------------------------------------
     def forward(self, ids, ids_cpu=None, ent=None):
         B, T = ids.shape
         dev = ids.device
@@ -523,7 +523,7 @@ def _self_test(verbose: bool = True) -> bool:
     graft = "bank"
 
     # (2b) after graft_init, a graft at gate 1 is (near) identity for every
-    # graft whose writer can be zeroed -- that is what keeps phase 1's first KL
+    # graft whose writer can be zeroed: that is what keeps phase 1's first KL
     # at ~0 instead of hundreds of nats.  zp has no writer to zero (its gate is
     # the mixture weight), so it is exempt.
     at_open = {}
@@ -568,7 +568,7 @@ def _self_test(verbose: bool = True) -> bool:
 
     # (5) the gate scalar, which nothing above tests: (3) checks the graft's
     # *weights* get gradient while a gate is open, and (4) checks gates are not
-    # counted as graft parameters -- so a gate frozen at its opened value passes
+    # counted as graft parameters, so a gate frozen at its opened value passes
     # both.  That is how graftinit_full ended at bank 1.000000 and zp 1.000000
     # after 1649 steps while its log reported both switched on.
     #

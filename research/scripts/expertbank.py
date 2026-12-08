@@ -73,7 +73,7 @@ class ExpertBank(nn.Module):
             self.gate[slot] = 1.0
 
     def prune(self):
-        """Re-mask everything -- the synaptic-pruning step of the paper."""
+        """Re-mask everything, the synaptic-pruning step of the paper."""
         self._active = []
         with torch.no_grad():
             self.gate.zero_()

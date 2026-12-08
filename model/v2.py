@@ -1,11 +1,11 @@
-"""REBAR v2 — the consolidated nine-component assembly (report §13).
+"""REBAR v2, the consolidated nine-component assembly (report §13).
 
 Built for the grid: every component behind a flag, tested individually and in
 full. Two hard lessons from v1 are baked in:
   - batched random-doc training (v1's single-pass sliding starved consolidation:
     measured 8.0 CE on its own step-0 stream);
   - a tiled fast path (x19-proven kernels) so the full grid runs in hours, with
-    the slow path at 64-byte tile boundaries — an honest quantization of the
+    the slow path at 64-byte tile boundaries, an honest quantization of the
     entropy patch clock, recorded as such.
 
 Components: [1] window+sinks fast path, [2] tile-quantized slow clock,
@@ -144,7 +144,7 @@ class RebarBlock(nn.Module):
     _mask_cache = {}
 
     def _attn_mask(self, T, K, device):
-        """Visibility mask cached by (T, K, device, sinks, window) — the same
+        """Visibility mask cached by (T, K, device, sinks, window), the same
         mask is rebuilt 8 layers x 16 tiles = 128 times per forward without it.
 
         At T == TILE this is the original rule: every sink, every carried key,

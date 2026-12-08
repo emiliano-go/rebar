@@ -1,9 +1,9 @@
-# TOOL API — growing the REBAR model at runtime
+# TOOL API, growing the REBAR model at runtime
 
 The tool layer is a generic controller: every tool is **one JSON entry in
 `tools_registry.json` plus one archive file**. Zero engine code per tool.
 This document is the complete contract for writing a tool spec, having
-the engine validate it, and using it — from chat, from the OpenAI-compatible
+the engine validate it, and using it, from chat, from the OpenAI-compatible
 chat endpoint, or from MCP.
 
     Location:   tool_system/TOOL_API.md   (this file)
@@ -15,8 +15,8 @@ chat endpoint, or from MCP.
 
 ## 1. The model in one paragraph
 
-Tool **definitions** are shared — one registry file, every user routes on
-the same tools. Tool **data** is isolated — each user's records live in
+Tool **definitions** are shared, one registry file, every user routes on
+the same tools. Tool **data** is isolated, each user's records live in
 their own workspace and no request can cross users. Tool **behavior** is
 inherited, not written: routing, CRUD, confirmation gates, journaling,
 date resolution, and every abstention come from the engine. Registration
@@ -24,7 +24,7 @@ is a *validated mutation of engine state*: the executable contract
 (`validate_tool`) plus the routing-safety rules refuse anything that
 would degrade routing, and nothing lands on a refusal.
 
-## 2. Quickstart — one sentence, one confirm
+## 2. Quickstart, one sentence, one confirm
 
 Say this to REBAR (chat endpoint or MCP `rebar_handle`):
 
@@ -40,19 +40,19 @@ Then use it immediately:
     remove the workouts tool        → pending_confirm → confirm → tool gone, records stay on disk
 
 The nouns matter: **a record is only created when the request names one of
-the tool's specific nouns** ("run", "swim"). Unmatched input abstains —
+the tool's specific nouns** ("run", "swim"). Unmatched input abstains, 
 the model never guesses what you meant. If you skip the nouns part, the
 tool still registers, but creates will abstain until you re-register with
 nouns (chat cannot edit a spec in place; programmatic registration can).
 
-## 3. The registry entry — every key
+## 3. The registry entry, every key
 
 ### Required
 
 | key           | type   | rules |
 |---------------|--------|-------|
 | `name`        | str    | unique; lowercase recommended; no spaces (chat converts them to `_`) |
-| `keywords`    | [str]  | non-empty, lowercase; matched on **word boundaries** (`\b`), so `book` never routes `bookshelf`; each keyword must be unique **across all tools** — a collision is refused at registration with the clash list |
+| `keywords`    | [str]  | non-empty, lowercase; matched on **word boundaries** (`\b`), so `book` never routes `bookshelf`; each keyword must be unique **across all tools**, a collision is refused at registration with the clash list |
 | `archive`     | str    | filename inside each user's workspace (e.g. `workouts.json`); unique per tool; auto-provisioned empty on registration and for every new user |
 | `actions`     | [str]  | subset of `create, edit, delete, query`; requests that classify to an unlisted action abstain `action_not_allowed` |
 | `id_prefix`   | str    | record id prefix (`w` → `w1`, `w2`, ...); unique per tool |
@@ -62,19 +62,19 @@ nouns (chat cannot edit a spec in place; programmatic registration can).
 
 | key              | type   | semantics |
 |------------------|--------|-----------|
-| `strong_keywords`| [str]  | subset of `keywords`, counted twice in routing — tool-signature words that break noun ties |
-| `nouns`          | object | `{"specific": [...], "generic": [...]}`; specific nouns identify records and title new ones; generic nouns alone never identify — resolution abstains `ambiguous` instead of acting |
+| `strong_keywords`| [str]  | subset of `keywords`, counted twice in routing, tool-signature words that break noun ties |
+| `nouns`          | object | `{"specific": [...], "generic": [...]}`; specific nouns identify records and title new ones; generic nouns alone never identify, resolution abstains `ambiguous` instead of acting |
 | `hard_fields`    | [str]  | declared fields where an explicit mismatch *excludes* a record ("remove the 1:1 with Marta" must never touch Ana's) |
 | `confirm_create` | bool   | put creates behind the confirmation gate too |
-| `locked`         | bool   | refuse `unregister_tool` (the shipped `facts` tool is locked — it carries the Totem mirror) |
+| `locked`         | bool   | refuse `unregister_tool` (the shipped `facts` tool is locked: it carries the Totem mirror) |
 | `totem_mirror`   | bool   | advanced: mirror mutations into the harness memory store (see §9) |
-| `unique_topic`, `secret_scan`, `name_field` | — | advanced, facts-style teach grammar (see §9) |
+| `unique_topic`, `secret_scan`, `name_field` |, | advanced, facts-style teach grammar (see §9) |
 
 ### Field types
 
 | type      | extraction | engine use |
 |-----------|------------|------------|
-| `keyword` | never regex-extracted — filled from specific nouns (or "`<generic noun>` with `<person>`") | the name field; resolution matches nouns against it |
+| `keyword` | never regex-extracted, filled from specific nouns (or "`<generic noun>` with `<person>`") | the name field; resolution matches nouns against it |
 | `date`    | dd/mm/yy, "tomorrow", "next monday"… | relative dates resolve against `BASE_DATE`; at most one per tool |
 | `time`    | "10:30", "3pm", "noon" | day-part filters (morning/afternoon/evening); at most one |
 | `money`   | "30 dollars", "$12.50" | queries **sum** it; at most one |
@@ -89,8 +89,8 @@ nouns (chat cannot edit a spec in place; programmatic registration can).
   double; a tie between tools abstains `tool_ambiguous` with the
   candidate list (this is why keyword collisions are refused at
   registration).
-- **Confirmation gate**: edits and deletes always pend —
-  `pending_confirm` — and only a *bare* "confirm" executes; anything else
+- **Confirmation gate**: edits and deletes always pend, 
+  `pending_confirm`, and only a *bare* "confirm" executes; anything else
   declines with zero mutation. Creates pend only if `confirm_create`.
 - **Journal**: every mutation appends its full before/after state to
   `journal_<tool>.jsonl` in the user's workspace; registrations and
@@ -100,13 +100,13 @@ nouns (chat cannot edit a spec in place; programmatic registration can).
   identifying field means "all records" (queries list; destructive
   actions abstain).
 - **Honesty**: unknown shapes, unattested subjects, and requests a tool
-  does not declare all abstain with a reason — an abstention is an
+  does not declare all abstain with a reason, an abstention is an
   answer, not a failure.
 
 ## 5. Registration rules (exact refusal behavior)
 
-`register_tool(spec)` refuses — leaving **nothing** behind, not even the
-empty archive — when any of these hold. Refusals carry an `errors` list:
+`register_tool(spec)` refuses, leaving **nothing** behind, not even the
+empty archive, when any of these hold. Refusals carry an `errors` list:
 
 1. every `validate_tool` contract rule (unknown field type, two keyword
    fields, misnamed name field, two date fields, missing archive
@@ -115,10 +115,10 @@ empty archive — when any of these hold. Refusals carry an `errors` list:
 2. `name` already exists
 3. `id_prefix` already in use
 4. `archive` filename already belongs to another tool
-5. **any keyword already routes to another tool** — with the clash list
+5. **any keyword already routes to another tool**, with the clash list
    and the owning tools named
 6. the instance runs an injected bench registry (`registry=` was passed
-   at construction — read-only by design)
+   at construction, read-only by design)
 7. `unregister_tool` additionally refuses unknown names and `locked` tools
 
 On success the spec is appended to `tools_registry.json` (atomic
@@ -141,7 +141,7 @@ empty archive.
 
 Both take the instance lock; safe under concurrent HTTP turns.
 
-### MCP (`rebar_mcp.py` — tools exposed to the harness)
+### MCP (`rebar_mcp.py`, tools exposed to the harness)
 
     rebar_register_tool(spec, user="default")    full spec, validated
     rebar_unregister_tool(name, user="default")  refuses locked tools
@@ -164,7 +164,7 @@ Both pend behind the confirmation gate. Names and words are
 lowercase-letters/digits/space (spaces become `_` in the name). Keywords
 are auto-expanded with their regular plural (`workout` → `workout`,
 `workouts`); words ending in `s` or `y` are left alone. Anything richer
-than this shape — money/date fields, hard fields, strong keywords — is a
+than this shape, money/date fields, hard fields, strong keywords, is a
 programmatic `rebar_register_tool` call.
 
 ## 8. Worked example
@@ -190,7 +190,7 @@ Conversation, exactly as the engine answers:
 
 The same spec, tried a second time, is refused: "a tool named 'vinyl'
 already exists". A spec whose keywords say `vinyl` while the shipped
-`books` tool already owns `dune` — is refused with the clash list. The
+`books` tool already owns `dune`, is refused with the clash list. The
 engine's routing precision is protected by the registration rules
 themselves.
 
@@ -206,13 +206,13 @@ memory tool is untested territory.
 
 ## 10. What registration cannot do (by doctrine)
 
-- No new field extractors, no new question types, no custom code — a tool
+- No new field extractors, no new question types, no custom code, a tool
   is data. New *behaviors* are engine work, not registry work.
-- No keyword collisions, ever — routing stays 100% precise, which is the
+- No keyword collisions, ever, routing stays 100% precise, which is the
   property the whole model is measured on.
-- No cross-user data access — the uid comes from the server, never from
+- No cross-user data access, the uid comes from the server, never from
   message text.
-- Chat cannot edit a spec in place — re-registering a name is refused;
+- Chat cannot edit a spec in place, re-registering a name is refused;
   programmatic callers manage the registry file deliberately.
 
 ## 11. UI affordances (chat endpoint `message.ui`)
@@ -221,16 +221,16 @@ Every response from the OpenAI-compatible endpoint carries an optional
 `ui` array alongside `content` (JSON body: `choices[0].message.ui`;
 SSE: top-level `ui` on the first chunk). It is **redirect metadata** a
 harness renders as buttons or source chips. The model derives it from
-what it already knows — nothing is guessed, and every payload is a bare
+what it already knows, nothing is guessed, and every payload is a bare
 command that replays through `handle()` like a typed message, so the
 confirm gates and validators apply to button clicks exactly as they do
 to typing.
 
 | kind | when | fields | semantics |
 |---|---|---|---|
-| `button` | `pending_confirm` | `label, send, style=primary/muted` | Confirm / Decline — `send` is the bare `confirm` / `decline` the gate already consumes |
+| `button` | `pending_confirm` | `label, send, style=primary/muted` | Confirm / Decline, `send` is the bare `confirm` / `decline` the gate already consumes |
 | `button` | abstain `ambiguous` | `label, send, style=choice` | one per candidate: `send` is **your original command narrowed by the candidate's date** (verified to resolve to exactly that record, which then hits its own confirm gate) |
-| `button` | abstain `tool_ambiguous` | `label, send, style=choice` | "Use the X tool" — `send` is the tied tool's name |
+| `button` | abstain `tool_ambiguous` | `label, send, style=choice` | "Use the X tool", `send` is the tied tool's name |
 | `button` | abstain `no_tool` | `label, send, style=muted` | "Show me what you can do" → `help` |
 | `cite` | docs-layer answer | `label, path, detail` | "what you're looking for is here": `path` is the full file path (resolved against the loaded archive), `label` its name |
 | `cite` | facts from Totem (`source=totem`/`fact-rescue`) | `label, detail` | the answer cites the memory layer it came from |
@@ -239,4 +239,4 @@ to typing.
 Policy in one line: **cite whenever the answer has a source the user can
 open (archive file, Totem mirror); offer a button whenever the model
 knows the exact next command; stay silent otherwise.** Consumers that
-ignore `ui` lose nothing — `content` remains the full markdown answer.
+ignore `ui` lose nothing, `content` remains the full markdown answer.

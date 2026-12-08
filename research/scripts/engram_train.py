@@ -81,7 +81,7 @@ def batch(n, T, lo=0, hi=None):
     return t[:, :-1], t[:, 1:]
 
 # ONE fixed eval set, built once. Drawing fresh batches before and after makes the
-# two numbers incomparable -- the first run of this script did that and reported a
+# two numbers incomparable, the first run of this script did that and reported a
 # CE change that was mostly a change of sample.
 torch.manual_seed(4242)
 FIXED = [batch(1, a.seq, EVAL_LO, EVAL_HI) for _ in range(16)]

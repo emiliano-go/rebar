@@ -3,7 +3,7 @@
 Organised on 08/12/26. These 406 probes were not cited anywhere in the decision record, so they were removed from the tree and left in history at the tag `research-archive-2026-12-08`.
 
 ```bash
-git checkout research-archive-2026-12-08 -- research/
+git checkout research-archive-2026-12-08, research/
 ```
 
 The 125 probes that stayed are in `scripts/`.

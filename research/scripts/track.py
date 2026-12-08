@@ -12,7 +12,7 @@ alive across a long context? Two conditions, identical total length and identica
               model's own recent context, so the nearest copy is always within R.
 
 If refreshed holds at S = 8k/16k while plain collapses, then a 16k/32k harness budget buys
-real capability -- not by widening attention, but by keeping the track inside reach.
+real capability, not by widening attention, but by keeping the track inside reach.
 """
 import argparse, json, sys
 import numpy as np, torch

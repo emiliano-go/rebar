@@ -68,7 +68,7 @@ class RebarLoop:
     def step(self, byte_id, copy_on=True):
         """Consume one byte at position t; return mixed log-probs (260,)
         for the byte at t+1. copy_on=False disables the copy gate AND its
-        stores — the pure base path for verification."""
+        stores, the pure base path for verification."""
         m = self.m
         t = self.t
         # the current byte must be IN self.ids before any key is computed:
@@ -96,7 +96,7 @@ class RebarLoop:
         zero = torch.tensor(0.0, device=dev)
         newkv = []
         # v6 semantics: a byte sees wbuf(128, completed tiles) + the current
-        # tile's bytes so far + itself — up to 192 keys, matching the full
+        # tile's bytes so far + itself, up to 192 keys, matching the full
         # forward's (wk_buf + current tile k) concatenation.
         for li, blk in enumerate(m.blocks):
             wk = self.wbufs[li][0]

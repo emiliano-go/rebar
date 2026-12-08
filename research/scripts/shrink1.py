@@ -1,18 +1,18 @@
-"""shrink1.py — can cross-layer weight sharing + per-layer low-rank deltas
+"""shrink1.py, can cross-layer weight sharing + per-layer low-rank deltas
 make a byte-level LM need fewer weights without losing quality?
 
 Literature cross-reference tested here:
   MoEUT (2405.16039): shared-layer transformers become competitive on LM once
-    the right per-layer specialization exists — but it uses MoE, at 60M+.
+    the right per-layer specialization exists, but it uses MoE, at 60M+.
   Basis Sharing (2410.03765) / ASLoRA (2412.10135): per-layer low-rank deltas
   on a shared core are used for COMPRESSION of trained models / fine-tuning.
   LoopTitan (2611.34821): parameter revisit alone buys ~nothing; the gain is
   in network shape + specialization, under Muon.
   Nobody has tested: from-scratch byte-level LM where the whole block stack is
   ONE shared block plus zero-init rank-r per-layer deltas on every linear
-  weight (qkv, out, w1, w2) — "uniform core, cheap specialization".
+  weight (qkv, out, w1, w2), "uniform core, cheap specialization".
 
-Arms (same shape/depth/FLOPs, same data, same steps — only params differ):
+Arms (same shape/depth/FLOPs, same data, same steps, only params differ):
   A baseline : 6 per-layer blocks, d=128, h=512 (the REBAR base shape).
   B shared+delta : ONE block + rank-16 zero-init deltas per layer application
       (starts exactly equal to arm C, specializes during training).

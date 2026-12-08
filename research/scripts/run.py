@@ -2,7 +2,7 @@
 
 The monotonicity protocol: one fixed 64k stream; for each context length L the
 model sees prefix = S[:L-1024] followed by the SAME final 1024 target bytes.
-CE on those fixed targets as L grows isolates the pure effect of context —
+CE on those fixed targets as L grows isolates the pure effect of context, 
 the target text never changes. The uniform-random control must stay flat.
 
 Prints one JSON line per stage, unbuffered.

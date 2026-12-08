@@ -49,7 +49,7 @@ Frequent terms: gate (194), tool (188), rebar (185), decoder (147), graft (141),
 
 ## Most recent record entries
 
-- REBAR round 7 — the harness adaptation (DSH forked to REBAR) 07/12/26 ~16:30
+- REBAR round 7, the harness adaptation (DSH forked to REBAR) 07/12/26 ~16:30
 - Round 7 (07/12/26) - live trace, web anaphora, v3e verdict
 - Round: the auto-web switch becomes a real control (07/12/26)
 - Round: the eight papers, tested rather than admired (07/12/26)

@@ -87,14 +87,14 @@ def main():
     for g_bytes in [g for g in GAPS if g <= max_gap]:
         at = g_bytes + 64
         length = at + 256
-        # -- farcopy: verbatim phrase, cue at 64, target at G+64 --------
+        #, farcopy: verbatim phrase, cue at 64, target at G+64 --------
         s = build_stream(va, length, [(64, phrase), (at, phrase)])
         for mode in ("off", "on"):
             ce, gh = span_ce(model, emb, gate, s, at, at + 64, mode)
             rows.append({"probe": "farcopy", "gap": g_bytes, "gate": mode,
                          "ce": round(ce, 4), "g_at_hits": round(gh, 4)})
             print(json.dumps(rows[-1]), flush=True)
-        # -- kvbind: key@64 value@72 (the fact); key cue@G+64; the value
+        #, kvbind: key@64 value@72 (the fact); key cue@G+64; the value
         # recurs at G+72 and its CE is the binding reach. The value sits
         # immediately after the key so the probe is diagnostic: base-off
         # measures pure attention binding, gate-on measures retrieval-

@@ -1,7 +1,7 @@
 """Phase 3.1: a hashed n-gram memory for the FREQUENT, with no position in it.
 
 Orders 2, 3 and 4. Each order has 2^18 buckets of 4 learned values. A read sums the three orders'
-projections into the model's logits. Nothing in here knows where in the document it is -- that is the
+projections into the model's logits. Nothing in here knows where in the document it is: that is the
 whole distinction from the copy table, and test 3.3 exists to prove it stays that way.
 """
 import torch

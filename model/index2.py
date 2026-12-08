@@ -1,4 +1,4 @@
-"""Rolling n-gram snapshot index — review 2, concern C4.
+"""Rolling n-gram snapshot index, review 2, concern C4.
 
 Fixes both confirmed limitations of the tile-aligned index:
   (i)  SHIFTED BOUNDARIES: a passage repeated at any byte alignment produces
@@ -7,7 +7,7 @@ Fixes both confirmed limitations of the tile-aligned index:
        it contains (stride 1, 57 keys per 64-byte tile).
   (ii) MULTI-CONTINUATION: keys map to a capped recency list (default 4), so
        a common phrase in many contexts returns the most recent continuation
-       deterministically, and older ones are evicted — bounded per key.
+       deterministically, and older ones are evicted, bounded per key.
 
 Memory arithmetic (published, dtype-labelled):
   per tile: 1 snapshot (d fp32) + 57 keys x (8 B key + 8 B entry ref)

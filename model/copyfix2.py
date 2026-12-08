@@ -1,10 +1,10 @@
-"""REBAR copy fix 2 — STREAMING sub-chunk index timing (the MQAR cure).
+"""REBAR copy fix 2, STREAMING sub-chunk index timing (the MQAR cure).
 
 copyfix.py solved FAR copy (aligned 3.33 vs no_copy 16.35 at 4K) but
 MQAR-adjacent repeats (16-byte value 16-33 bytes back, WITHIN one 64B
 tile) stayed ~18 nats: the tile-timing wrapper retrieves the whole tile
 at tile START and stores at tile END, so a repeat whose source lives in
-the same tile can never hit — the store has not happened yet.
+the same tile can never hit, the store has not happened yet.
 
 Cure (mechanical, no curriculum): position-granular streaming stores.
 Each 64B tile is processed in 8-byte sub-chunks; for every sub-chunk:
@@ -18,7 +18,7 @@ gate never sees a same-sub-chunk self-match because retrieve precedes
 store inside each sub-chunk).
 
 Preserved from copyfix.py verbatim:
-  * ByteIndex slot/fingerprint scheme — -1 sentinel keys are never
+  * ByteIndex slot/fingerprint scheme, -1 sentinel keys are never
     stored (stores only receive positions >= 7) and never hit on
     retrieve (fp mismatch), exactly as v6.pack_keys intends;
   * dedupe-last-writer store (audit F1) and fp/seen semantics;
@@ -31,7 +31,7 @@ as copyfix.py's p_hi = min(t1, T-1).
 
 CAUSALITY IS SACRED: sub-chunk c's retrieves see only stores from
 sub-chunks < c, so a byte's hit flag never depends on bytes at or after
-its own sub-chunk's stores — prefix logits stay bit-identical across
+its own sub-chunk's stores, prefix logits stay bit-identical across
 divergent streams (gold test in copyeval2_battery.py).
 """
 import sys
@@ -55,7 +55,7 @@ class ByteIndex:
         self.seen = torch.zeros(self.size, 1, device=device)
 
     def store(self, keys, next_bytes):
-        """keys (n,), next_bytes (n,) — latest-wins, deduped (audit F1)."""
+        """keys (n,), next_bytes (n,), latest-wins, deduped (audit F1)."""
         idx = keys % self.size
         order = torch.argsort(idx, stable=True)
         idx_s = idx[order]
@@ -143,7 +143,7 @@ def mixed_log_probs(base_logits, targets_next, hit, g, targets=None, vocab=260):
     p(t) = (1-gh) p_base(t) + gh [t == stored]; computed as
     log((1-gh) p_base(t)) (+) log(gh) when t == stored, so no epsilon ever
     floors tiny probabilities (a +1e-9 eps inside log() silently clamps
-    p_target at e^-20.7 — fatal on batteries whose p_target underflows).
+    p_target at e^-20.7, fatal on batteries whose p_target underflows).
     """
     base_lp = F.log_softmax(base_logits.float(), dim=-1)
     g_eff = (g * hit).squeeze(-1)                    # (N,)
@@ -159,7 +159,7 @@ def mixed_log_probs(base_logits, targets_next, hit, g, targets=None, vocab=260):
 
 
 def mixed_lp_full(base_logits, nb, hit, g, vocab=260):
-    """Full (N, vocab) mixed log-probs — the per-slot inverse of
+    """Full (N, vocab) mixed log-probs, the per-slot inverse of
     mixed_log_probs, used only for bit-exact prefix comparisons in the
     causality gold test. No epsilon floors; non-hit rows are untouched
     (torch.where guards the log(g_eff) branch, so logaddexp never runs
@@ -192,7 +192,7 @@ def farcopy_stream(model, va, phrase, put, at=4096, length=4300):
 
 def mqar_stream(va, ph, d, fresh_phrase=None, length=960):
     """MQAR-adjacent probe stream: 16-byte value at [64,80); a repeat of
-    the value at [64+d, 64+d+16) — or `fresh_phrase` there for the
+    the value at [64+d, 64+d+16), or `fresh_phrase` there for the
     fresh-phrase FLOOR battery. d in [16, 33] keeps the repeat within
     one 64B tile of the value (tile [64,128) when d <= 48)."""
     buf, i, n = [], 0, 0

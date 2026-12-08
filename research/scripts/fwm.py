@@ -17,8 +17,8 @@ computes within-chunk context as a masked product and cross-chunk context throug
 
 Two invariants carried over from the rest of this codebase:
 
-  * **causal by construction** -- only positions at or before t contribute to the read at t.
-  * **inert when empty** -- `out` is zero-initialised, so a fresh memory adds exactly nothing
+  * **causal by construction**, only positions at or before t contribute to the read at t.
+  * **inert when empty**, `out` is zero-initialised, so a fresh memory adds exactly nothing
     and an attached-but-unused graft leaves the model bit-identical.
 """
 
@@ -94,7 +94,7 @@ class FastWeightMemory(nn.Module):
         # LOOKAHEAD VALUE. With a plain value projection the memory binds
         #     k(cue) -> v(cue)
         # i.e. the cue's OWN hidden state, so reading at the cue returns something
-        # almost identical to the query itself -- useless for recall, and exactly why
+        # almost identical to the query itself, useless for recall, and exactly why
         # only a format prior ever appeared. A fact is cue followed by its answer, so
         # the value at the cue must encode what FOLLOWS it: v(t) = f(x[t], ..., x[t+k-1]).
         # This is a prefill-time trick (the future is known when a document is read) and
@@ -156,11 +156,11 @@ class FastWeightMemory(nn.Module):
         # sliding window of the same text scores ~1 against the query, so the one occurrence
         # that matters cannot be preferred over its own neighbours. A hard read returns the
         # single best-matching entry instead, and `exclude_window` removes the query's own
-        # neighbourhood from the candidates -- those are the same text, not a retrieval.
+        # neighbourhood from the candidates, those are the same text, not a retrieval.
         self.hard_read = bool(hard_read)
         self.exclude_window = int(exclude_window)
         # DISTANCE TIE-BREAK. Identical windows score identically, so argmax picks one of them
-        # arbitrarily -- and the near ones are just the text already being read. A retrieval is
+        # arbitrarily, and the near ones are just the text already being read. A retrieval is
         # only useful when it is FAR, so subtract a recency bonus and let distance decide ties.
         self.distant_bias = float(distant_bias)
         if self.token_value > 0:
@@ -218,7 +218,7 @@ class FastWeightMemory(nn.Module):
 
         Measured: raw keys have mean |cos| 0.965 (100 % of pairs above 0.9); after this
         transform 0.094. The basis is computed once per window and applied to every
-        chunk, so the accumulated state stays in ONE basis within a call -- per-chunk
+        chunk, so the accumulated state stays in ONE basis within a call, per-chunk
         statistics would rotate the basis between chunks and make the state incoherent.
 
         A running EMA was tried first and is wrong here: it starts at identity, so the
@@ -279,7 +279,7 @@ class FastWeightMemory(nn.Module):
         if self.byte_key_width > 0 and ids is not None:
             k = torch.nn.functional.normalize(self._byte_window_key(ids), dim=-1)
             # THE QUERY MUST LIVE IN THE SAME SPACE AS THE KEY. It used to be
-            # _feature(query(x)) -- a learned projection of a hidden state -- while the key
+            # _feature(query(x)), a learned projection of a hidden state, while the key
             # was a byte-window embedding. Two unrelated vectors give q . k ~ 0 for every
             # position, so the read was pure noise and no amount of training or key tuning
             # could retrieve anything. With a byte key the query is the byte window at the
@@ -539,7 +539,7 @@ class GpuCopyTable(nn.Module):
 class CopyTable(nn.Module):
     """Exact copy from a compact table of (window -> next byte).
 
-    Measured ceiling at 1 MiB: **100/100 exact, 895,843 entries, ~8 MB** -- against 9 GB for a
+    Measured ceiling at 1 MiB: **100/100 exact, 895,843 entries, ~8 MB**, against 9 GB for a
     rank-128 table. The window is the last `width` raw bytes; the value is the single byte that
     followed it in the document. Because the table is built over the document, a query at a cue
     reproduces the answer one byte at a time: each emitted byte becomes context for the next
@@ -556,7 +556,7 @@ class CopyTable(nn.Module):
         self.strength = float(strength)
         self._active = False
         # At decode only the final position needs a lookup: the earlier 1,023 lookups
-        # cost 13.3 ms -- as much as the whole model -- and are recomputed every step
+        # cost 13.3 ms, as much as the whole model, and are recomputed every step
         # for windows that never change.
         self.lookup_last_only = bool(lookup_last_only)
         self.last_bias = None
@@ -610,7 +610,7 @@ class TableMemory(nn.Module):
     matter its rank, its key scheme or its read rule. A table addresses entries directly, which
     is how the PersistentIndex reaches 0.99 exact.
 
-    This is not a fixed-state recurrence any more -- memory grows with content up to `cap` --
+    This is not a fixed-state recurrence any more, memory grows with content up to `cap` --
     but it keeps the graft's interface (apply / activate / count / state tuple), so the model
     and every bench use it unchanged.
     """
@@ -715,7 +715,7 @@ class MultiScaleMemory(nn.Module):
 
         read = alpha * fast(x) + (1 - alpha) * slow(x),   alpha = sigmoid(alpha_logit)
 
-    The state is therefore a PAIR of states, which changes the checkpoint format -- the saved
+    The state is therefore a PAIR of states, which changes the checkpoint format, the saved
     metadata carries `kind`, so old memories still load through the linear path.
     """
 

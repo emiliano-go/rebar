@@ -1,4 +1,4 @@
-"""REBAR v7 — the copy grafts integrated into the model.
+"""REBAR v7, the copy grafts integrated into the model.
 
 v6 (Rebar6) carries the gist index (PersistentIndex + summary snapshots) as a
 serving-state object. The copy pathway built today (copyfix2.py: streaming
@@ -6,7 +6,7 @@ ByteIndex + CopyGate, measured far 2.79 / adjacent ~11 / val CE 0.4692)
 lives OUTSIDE the model as a wrapper with a separately-saved gate. v7 folds
 it in:
 
-  * CopyGate becomes an nn.Module of the model — its params are in the
+  * CopyGate becomes an nn.Module of the model: its params are in the
     state dict, so ONE checkpoint carries base + gate (rebar8_v7.pt).
   * The streaming ByteIndex stays an external serving-state object (same
     pattern as PersistentIndex): it is built from the stream history at

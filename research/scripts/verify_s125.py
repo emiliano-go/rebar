@@ -1,7 +1,7 @@
 """Verify 2-way set associativity in the persistent index.
 
 Why this exists: at 2^22 slots and 1.04 M keys, a direct-mapped table loses about
-12 % of entries to collision -- measured as 0.906 `seen` and 0.656 exact on a
+12 % of entries to collision, measured as 0.906 `seen` and 0.656 exact on a
 1 MiB document. Two ways per set cut that to the square of the occupancy, which
 measured 0.8125 exact at the SAME memory, and 0.9688 at 2^23.
 
