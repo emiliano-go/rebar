@@ -8,7 +8,7 @@ Every field in the registry carries one type. The set is closed by the code, not
 
 | Type | What it holds | Used by |
 |---|---|---|
-| `keyword` | Short name or label. Matched against keywords and against the names of existing records. | `books.title`, `contacts.title`, `crm.title`, `expenses.item`, `facts.title`, `inventory.item`, `invoices.title`, `issues.title`, `jobs.title`, `meds.title`, `meetings.title`, `messages.title`, `shopping.item`, `subscriptions.title`, `travel.title` |
+| `keyword` | Short name or label. Matched against keywords and against the names of existing records. | `books.title`, `contacts.title`, `crm.title`, `expenses.item`, `facts.title`, `inventory.item`, `invoices.title`, `issues.title`, `jobs.title`, `meds.title`, `meetings.title`, `messages.title`, `procedures.title`, `shopping.item`, `subscriptions.title`, `travel.title` |
 | `date` | A calendar date, normalised to YYYY-MM-DD. | `books.due`, `contacts.birthday`, `expenses.date`, `invoices.due`, `issues.due`, `jobs.applied`, `meetings.date`, `subscriptions.renewal`, `travel.date` |
 | `boolean` | Yes or no. | `books.done`, `invoices.done`, `issues.done`, `jobs.done`, `meds.done`, `messages.done`, `shopping.bought` |
 | `money` | An amount of money, stored as a number. | `crm.value`, `expenses.amount`, `invoices.amount`, `subscriptions.amount` |
@@ -16,5 +16,5 @@ Every field in the registry carries one type. The set is closed by the code, not
 | `place` | A location. | `contacts.city`, `inventory.location`, `meetings.location`, `travel.city` |
 | `number` | A count or quantity. | `inventory.qty`, `shopping.qty` |
 | `time` | A clock time, normalised to 24 hour form. | `meds.time`, `meetings.time` |
+| `value` | A generic value with no type specific parsing. | `facts.value`, `procedures.value` |
 | `source` | Where a fact came from. | `facts.source` |
-| `value` | A generic value with no type specific parsing. | `facts.value` |

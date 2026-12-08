@@ -29,6 +29,7 @@ Two lists decide what a request must say before a record can exist:
 | [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query | 3 | `time` |
 | [meetings](#meetings) | `meetings.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `date`, `time` |
 | [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [procedures](#procedures) | `procedures.json` | `store` / `stored` / `record` | create, edit, delete, query | 2 | none |
 | [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [travel](#travel) | `travel.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
@@ -249,6 +250,23 @@ Specific nouns: `quarterly`, `weekly`, `status`, `release`
 
 Generic nouns, which name the tool but not a record: `memo`, `message`
 
+## procedures
+
+`procedures.json`, ids prefixed `p`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `value` | `value` | no | no |
+
+Keywords that name this tool: `procedure`*, `procedures`*, `recipe`*, `recipes`*, `checklist`, `walkthrough`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `backup`, `restore`, `reset`, `setup`, `install`, `upgrade`, `routine`
+
+Generic nouns, which name the tool but not a record: `procedure`, `recipe`, `checklist`
+
 ## shopping
 
 `shopping.json`, ids prefixed `s`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
@@ -319,7 +337,7 @@ Four systems, each declared with where it lives and what it can answer. An absen
 |---|---|---|---|---|
 | factual | `facts.json` | `present` | valid_from plus per-field was | exact title, then fuzzy |
 | episodic | `meetings.json`, `travel.json`, `expenses.json` | `partial` | event time only, no correction history | date window |
-| procedural | none | `absent` | none | none |
+| procedural | `procedures.json` | `present` | valid_from plus per-field was | exact title, then tool mention |
 | documentary | `docs.txt` | `present` | ingest time | passage search |
 
 A person's records live under `REBAR_TOOL_DATA`. The coding agent's engineering memory is a different store on purpose: `.totem/totem.db` holds what the agent is working on, and what you tell REBAR does not go there.
