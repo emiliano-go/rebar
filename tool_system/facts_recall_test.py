@@ -103,5 +103,19 @@ verdict("R6a", "how-to with a possessive is not personal",
 verdict("R6b", "a general question is not personal",
         ctl._personal_ask("who won the world cup in 2022") is False)
 
+# --- R7 an invented topic can be forgotten by voice ----------------------
+# the same title that made it readable names the tool for a delete, so a
+# taught topic is removable and not only addressable
+out = ctl.handle("forget my probe marker")
+verdict("R7a", "forget routes to facts delete",
+        out.get("status") == "pending_confirm" and out.get("tool") == "facts"
+        and out.get("action") == "delete", json.dumps(out)[:130])
+out = ctl.handle("confirm")
+verdict("R7b", "confirm removes it", out.get("status") == "done"
+        and out.get("tool") == "facts", json.dumps(out)[:130])
+out = ctl.handle("What is my probe marker?")
+verdict("R7c", "and it is gone from the store",
+        out.get("status") == "abstain", json.dumps(out)[:120])
+
 print("\n%d unexpected" % fail)
 sys.exit(1 if fail else 0)

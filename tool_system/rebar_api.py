@@ -1025,6 +1025,10 @@ def render(r):
         if act in ("edit", "delete", "mark"):
             rec = r.get("record", {})
             verb = "updated" if act == "edit" else ("removed" if act == "delete" else "marked")
+            if act == "delete" and "value" in rec:
+                # a removal is not a new value: say what was there and stop
+                return ("Done - removed: your **%s** was `%s`."
+                        % (rec.get("title", "?"), rec["value"]))
             if "value" in rec:
                 return "Done - %s: your **%s** is now `%s`." % (
                     verb, rec.get("title", "?"), rec["value"])
