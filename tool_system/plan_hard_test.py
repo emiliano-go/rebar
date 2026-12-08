@@ -97,7 +97,7 @@ r = c.handle("blue cheese")
 gate("H5b verbless answer -> normal abstain", r.get("status") == "abstain", r)
 r = c.handle("plan status")
 gate("H5c plan survives the pause", r.get("tool") == "plan" and
-     any("[repair]" in s for s in r.get("plan", [])), r)
+     any("needs a clearer ask" in s for s in r.get("plan", [])), r)
 r = c.handle("skip this step")
 gate("H5d skip resumes the rest", r.get("action") == "complete" and
      any(x.get("item") == "soap" for x in load("h5", "shopping.json")),
