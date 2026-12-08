@@ -215,6 +215,31 @@ def _cost_payload():
     }
 
 
+def _learning_payload(limit=10):
+    """What the loop has learned to answer without asking the model again.
+
+    A lesson is a phrasing whose repair the gates accepted once, kept with the
+    count of how many times it has answered since. The count is the point of the
+    payload: a phrasing that has answered forty times is part of how this person
+    writes, one that answered once was a typo, and only the difference between
+    them says whether continuous learning is earning anything. No lesson here is
+    a claim about the model's opinion: each was replayed against the records as
+    they stood, and a lesson that stops holding is dropped the moment it is
+    tried, so `lessons` counts what is still true.
+    """
+    rows = ctl().learned_repairs()
+    return {
+        "lessons": len(rows),
+        "limit": ctl().REPAIR_LIMIT,
+        "earned": len([r for r in rows if int(r.get("used") or 0) > 0]),
+        "answeredTotal": sum(int(r.get("used") or 0) for r in rows),
+        "mostUsed": rows[:limit],
+        "store": os.path.join(ctl().data, "learned_repairs.json"),
+        "forget": ("POST this path + /forget with {\"phrase\": \"...\"} to drop "
+                   "one, or {\"all\": true} to drop every lesson"),
+    }
+
+
 def _tier_payload():
     """Which tier of inference this process can use, and whether it loaded.
 
@@ -2266,6 +2291,10 @@ class Handler(BaseHTTPRequestHandler):
             # may still be true
             as_of = (query.get("as_of") or [""])[0] or None
             return self._json(200, _recall(asked[0], as_of=as_of))
+        if path in ("/v1/rebar/learning", "/v1/rebar/learning/"):
+            # keyless on loopback for the same reason the records and memory
+            # reads are: it says what this install has learned, not who asked
+            return self._json(200, _learning_payload())
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._json(200, {"tools": ctl().capabilities()})
         if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
@@ -2375,6 +2404,32 @@ class Handler(BaseHTTPRequestHandler):
             receipt = req
         return self._json(200, verify.verify(receipt))
 
+    def _forget_learning_route(self):
+        """Drop a lesson, or every lesson, on the owner's word.
+
+        Destructive, so it sits behind the key with the other writes, and it
+        insists on being told what to forget: a body naming neither a phrase nor
+        `all` is refused rather than read as "everything", because the wrong
+        default here throws away the only copy.
+        """
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+            req = json.loads(self.rfile.read(n) or b"{}")
+        except (TypeError, ValueError) as e:
+            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        body = req if isinstance(req, dict) else {}
+        phrase = body.get("phrase")
+        if isinstance(phrase, str) and phrase.strip():
+            gone = ctl().forget_learning(phrase)
+        elif body.get("all") is True:
+            gone = ctl().forget_learning(None)
+        else:
+            return self._json(400, {"error": {"message":
+                "say which phrase to forget, or \"all\": true"}})
+        out = {"forgotten": gone}
+        out.update(_learning_payload())
+        return self._json(200, out)
+
     def _import_route(self):
         """Merge a portable copy back into this machine's memory.
 
@@ -2423,13 +2478,18 @@ class Handler(BaseHTTPRequestHandler):
             return self._verify_route()
         if path not in ("/v1/chat/completions", "/chat/completions",
                         "/v1/rebar/memory/import",
-                        "/v1/rebar/memory/import/"):
+                        "/v1/rebar/memory/import/",
+                        "/v1/rebar/learning/forget",
+                        "/v1/rebar/learning/forget/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
         if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
             return self._import_route()
+        if path in ("/v1/rebar/learning/forget",
+                    "/v1/rebar/learning/forget/"):
+            return self._forget_learning_route()
         ok, retry = RATE.take(API_KEY or (self.client_address or ["-"])[0])
         if not ok:
             METRICS.inc("rebar_rejected_total", {"why": "rate"})
