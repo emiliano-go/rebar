@@ -6,16 +6,32 @@
 </p>
 
 <p align="center">
-  <b>A rules-first agent with a byte-level repair model.</b>
+  <b>Personal AI on a machine you own.</b>
 </p>
 
 # REBAR
 
-A deterministic rules layer routes, validates and stores. Fifteen record tools
-hold the data. A 3,079,954 parameter byte-level network repairs only the
-requests the rules cannot parse, and never answers in their place. 11.8 MB of
-weights, CPU only, and every value written has to appear in the user's own
-words.
+Rebar answers questions about what you actually have on file: what you spent,
+who you met, what you were told, which pages you kept. It runs on your own
+computer, against your own files, with no account to sign into and no service
+holding a copy.
+
+The answers are computed rather than guessed. A deterministic rules layer routes
+each request by grammar and vocabulary, validates it against sixteen typed record
+tools, and writes a value only when that value appears in your own words. A
+3,079,954 parameter byte-level network repairs only the requests the rules cannot
+parse, and never answers in their place. 11.8 MB of weights, CPU only, MIT.
+
+When it cannot answer, it names the step that stopped it instead of producing
+something plausible. That is what owning the layer rather than renting it buys
+you: you can read what it did.
+
+## What stays on your machine
+
+Every answer about your records is computed locally, by the engine and the 11.8
+MB model. The only requests that leave this machine are the ones you ask for:
+fetching a page you named, and a research run over the sources it finds. The load
+tests and the command line talk to this same computer.
 
 The weights are one file on the [release
 page](https://github.com/emiliano-go/rebar/releases/tag/v0.1.0):
@@ -317,7 +333,7 @@ is kept in `research/`, since it moves with each data change.
 | Repo | Contents |
 |---|---|
 | [rebar](https://github.com/emiliano-go/rebar) | This one: the network, the decoder, the grammars, the batteries |
-| [rebar-mcp](https://github.com/emiliano-go/rebar-mcp) | The fifteen record tools, standard library only, no weights |
+| [rebar-mcp](https://github.com/emiliano-go/rebar-mcp) | The sixteen record tools, standard library only, no weights |
 | [dsh-rebar](https://github.com/emiliano-go/dsh-rebar) | Harness fork with the chips, records drawer and trace view |
 
 ## Layout
