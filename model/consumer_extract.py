@@ -296,8 +296,16 @@ def qtype(q):
     # definition lookup, which would answer with a prose fragment instead
     if re.search(r"\barchitect\w*\b", ql) or re.search(r"\bblueprints?\b", ql):
         return "diagram"
+    # "where is X" is a definition lookup over personal notes, not a second
+    # question type: the sentence that names X is the sentence that says where it
+    # is. It used to fall through to "unknown question type", so the most natural
+    # way to ask about a cupboard got a refusal. Time questions are still caught
+    # above (a "when" question owns its interrogative) and a named document is
+    # still a doc question, so this arm only catches what nothing else claimed.
     if re.match(r"\s*(?:what|who)\s+(?:is|are)\b", ql) \
+            or re.match(r"\s*where\s+(?:is|are|was|were)\b", ql) \
             or re.match(r"\s*(?:que|quien(?:es)?)\s+(?:es|son)\b", ql) \
+            or re.match(r"\s*donde\s+(?:esta|estan)\b", ql) \
             or re.match(r"\s*como\s+se\b", ql) \
             or re.match(r"\s*(?:explain|describe)\b", ql) \
             or re.match(r"\s*tell\s+me\s+(?:more\s+)?about\b", ql):

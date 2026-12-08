@@ -34,6 +34,7 @@ My dentist appointment is on 09/12/26 at 10:00. Do not forget the insurance card
 
 ## Kitchen
 The carpenter quote for the shelves arrived; thinking it over.
+The kettle element is in the cupboard above the fridge.
 """
 CSV = b"""item,value,note
 preferred_delivery_date,15/12/26,desk order
@@ -129,6 +130,16 @@ QS = [
      lambda k, v: k in ("answer", "conflict") and "15/12/26" in str(v)),
     ("Find the document about the ijs protocol.",
      lambda k, v: k == "answer" and v == "ijs_spec.pdf"),
+    # a person asks for a place in the words they would use out loud, and used to
+    # be told "unknown question type" because no arm claimed the word "where"
+    ("Where is the kettle element?",
+     lambda k, v: k == "answer" and "cupboard above the fridge" in str(v)),
+    # the arm is narrow by design: an opinion the archive cannot hold is still
+    # refused, so widening "where" did not turn into answering everything. Which
+    # abstain speaks is not the point (the subject check fires first), so this
+    # asserts the refusal rather than one wording of it.
+    ("Which is better, the kettle or the fridge?",
+     lambda k, v: k == "abstain"),
 ]
 doc, L, ctx = ingest_files([md_p, docx_p, csv_p, IJS])
 run1 = []
