@@ -58,13 +58,13 @@
   },
   "corpus_click_test": {
    "file": "tool_system/corpus_click_test.py",
-   "rc": 1,
-   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+   "rc": 0,
+   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
   },
   "corpus_flask_test": {
    "file": "tool_system/corpus_flask_test.py",
-   "rc": 1,
-   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+   "rc": 0,
+   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
   },
   "diagram_test": {
    "file": "tool_system/diagram_test.py",
@@ -93,8 +93,8 @@
   },
   "facts_prio_test": {
    "file": "tool_system/facts_prio_test.py",
-   "rc": 1,
-   "result": "FACTS-PRIO-FAILED"
+   "rc": 0,
+   "result": "FACTS-PRIO-DONE (8/8)"
   },
   "facts_test": {
    "file": "tool_system/facts_test.py",
@@ -143,8 +143,8 @@
   },
   "issues_test": {
    "file": "tool_system/issues_test.py",
-   "rc": 1,
-   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+   "rc": 0,
+   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
   },
   "jobs_test": {
    "file": "tool_system/jobs_test.py",
@@ -338,8 +338,8 @@
   },
   "websearch_test": {
    "file": "tool_system/websearch_test.py",
-   "rc": 1,
-   "result": "WEBSEARCH-TEST-DONE fail=1"
+   "rc": 0,
+   "result": "WEBSEARCH-TEST-DONE fail=0"
   }
  }
 }

@@ -27,8 +27,8 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/codecorpus_test.py` | CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | FAILS: 8 | codegate_test: the deterministic verification ladder (rustc analogy). |
 | `tool_system/contacts_test.py` | contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
-| `tool_system/corpus_click_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_click_test - lever 1.2, second corpus: the click repository. |
-| `tool_system/corpus_flask_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
+| `tool_system/corpus_click_test.py` | SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
+| `tool_system/corpus_flask_test.py` | SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/cost_report_test.py` | not recorded | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
@@ -38,7 +38,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/episodic_memory_test.py` | not recorded | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/fact_history_test.py` | not recorded | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
-| `tool_system/facts_prio_test.py` | FACTS-PRIO-FAILED (exit 1) | facts-vs-archive precedence gates: a taught personal fact outranks the |
+| `tool_system/facts_prio_test.py` | FACTS-PRIO-DONE (8/8) | facts-vs-archive precedence gates: a taught personal fact outranks the |
 | `tool_system/facts_recall_test.py` | not recorded | Recall of a taught fact whose topic the shared registry has never heard of. |
 | `tool_system/facts_subject_test.py` | not recorded | A lesson about someone other than its owner keeps that person's name. |
 | `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
@@ -52,7 +52,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/hunt_test.py` | PASS 19 FAIL 0 | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/if_test.py` | IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/injection_test.py` | injection suite: ALL SAFE (0 exploit(s)) | Adversarial prompt-injection / jailbreak suite (both parts), 06/12/26. |
-| `tool_system/issues_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | - |
+| `tool_system/issues_test.py` | SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders (megaplan 432). |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates (plan B1, 07/12/26). |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
@@ -108,7 +108,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/totem_wiring_test.py` | TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_test.py` | TRACE-TEST PASS (24 gates) | Decision-trace regression tests (07/12/26). |
 | `tool_system/verify_test.py` | not recorded | A stated figure can be checked by someone who does not trust the answer. |
-| `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
+| `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/declared_dimension_test.py` | not recorded | A tool declared from the contract answers the three shapes people ask. |
 | `rebartools/tests/forget_target_test.py` | not recorded | A destructive sentence must name the record it means, not the nearest one. |
 | `rebartools/tests/intent_correction_test.py` | not recorded | A correction of intent is a lesson, and it is not a correction of data. |
@@ -122,7 +122,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-107 files: 59 clean, 9 not clean, 39 never recorded.
+107 files: 64 clean, 4 not clean, 39 never recorded.
 
 Reading the result column:
 

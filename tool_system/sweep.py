@@ -5,8 +5,12 @@ Every env quirk that once produced a false alarm is encoded here:
   fastapi installed (the boot venv at /tmp/rebarboot); without it the
   CEGIS gates fail spuriously.
 - test_registry_contract.py is the registry contract suite (16 cases).
-- facts_prio_test is the documented known-red (5/7): reported, never
-  counted as a sweep failure.
+- facts_prio_test was the documented known-red (5/7) until 08/12/26, when the
+  facts store stopped answering a question about one subject with another
+  subject's value: it reports 8/8 now.
+- corpus_click_test, corpus_flask_test and issues_test report SKIP when the
+  verify interpreter is absent, because an environment that is missing is not
+  evidence about the engine either way.
 """
 import os
 import subprocess
