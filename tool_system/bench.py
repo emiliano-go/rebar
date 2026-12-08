@@ -128,6 +128,46 @@ def _delta(now, before):
             "fromCache": max(0, now["fromCache"] - before["fromCache"])}
 
 
+def _decoder_outcome(result):
+    """What the model was asked, and what became of its answer.
+
+    A family's ask count says the model was consulted. It does not say whether
+    the consultation produced the answer or was thrown away, and those are
+    opposite facts about the cost: one is an answer the model earned, the other
+    is an inference paid for and discarded. A family asked four times and
+    answering nothing used to look exactly like a family asked four times and
+    answering everything, because both showed asks above zero and the second
+    showed them in `adopted` while the first showed nothing.
+
+    The engine's trace already records the difference, so the report reads it
+    there instead of asking the questions twice:
+
+        adopted      it proposed a repair this turn and the gates wrote from it
+        discarded    it proposed, and a gate refused the proposal
+        no_proposal  it was asked and had nothing to offer
+        not_asked    this turn never reached it
+
+    A learned repair is `not_asked`: the sentence cost a look at the model once,
+    on an earlier turn, and the answer since then is the store's.
+    """
+    if result.get("proposed_by") == "rebar_intent":
+        return "adopted"
+    steps = [s for s in (result.get("fallback_trace") or [])
+             if isinstance(s, dict) and s.get("step") == "intent decoder"]
+    for step in steps:
+        verdict = step.get("verdict") or ""
+        if verdict == "proposed":
+            return "discarded"
+        # "no proposal", and an error that produced nothing usable: both were
+        # asked. A step that says the decoder was not loaded, or was not
+        # switched on, is the opposite fact and must not be counted as a call -
+        # the first version of this read the step's name and called a disabled
+        # decoder six silent asks.
+        if verdict.startswith("no proposal") or verdict.startswith("error"):
+            return "no_proposal"
+    return "not_asked"
+
+
 def _percentile(samples, share):
     """Nearest-rank percentile: no interpolation, so the figure is a sample."""
     if not samples:
@@ -196,7 +236,10 @@ class Bench:
                          "reason": result.get("reason"),
                          # who shaped the answer: the engine, or a repair the
                          # model proposed that the gates then adopted
-                         "path": result.get("proposed_by") or "engine"})
+                         "path": result.get("proposed_by") or "engine",
+                         # and what this turn actually got from the model, so a
+                         # refusal is a category rather than a missing one
+                         "decoder": _decoder_outcome(result)})
         self.families.append({
             "name": name,
             "rows": rows,
@@ -241,6 +284,13 @@ class Bench:
             by_path = {}
             for row in fam["rows"]:
                 by_path[row["path"]] = by_path.get(row["path"], 0) + 1
+            # where every consultation of the model went. `adopted` above counts
+            # answers the engine did not produce alone, which includes a repair
+            # the model earned on an earlier turn; this counts only this turn's.
+            decoder = {"adopted": 0, "discarded": 0, "no_proposal": 0,
+                       "not_asked": 0}
+            for row in fam["rows"]:
+                decoder[row["decoder"]] = decoder.get(row["decoder"], 0) + 1
             families.append({
                 "name": fam["name"],
                 "cases": len(fam["rows"]),
@@ -255,11 +305,15 @@ class Bench:
                 "model": fam["model"],
                 "adopted": sum(1 for r in fam["rows"] if r["path"] != "engine"),
                 "by_path": by_path,
+                "decoder": decoder,
                 "model_free": not fam["model"]["asked"],
             })
         total = sum(f["cases"] for f in families)
         ok = all(not f["failures"] for f in families)
         asked = sum(f["model"]["asked"] for f in families)
+        earned = sum(f["decoder"]["adopted"] for f in families)
+        refused = sum(f["decoder"]["discarded"] for f in families)
+        silent = sum(f["decoder"]["no_proposal"] for f in families)
         return {
             "bench": "rebar/families/v1",
             "families": families,
@@ -269,17 +323,30 @@ class Bench:
                        "failures": sum(len(f["failures"]) for f in families),
                        "wall_ms": round(sum(f["wall_ms"] for f in families), 1),
                        "model_asked": asked,
+                       "model_adopted": earned,
+                       "model_discarded": refused,
+                       "model_no_proposal": silent,
                        "model_free_share": round(
                            sum(1 for f in families if f["model_free"])
                            / max(1, len(families)), 3)},
             "cost": {
                 "modelCalls": asked,
                 "modelTokens": None,
+                # a call is only half the cost story: what it returned matters.
+                # These three add up to modelCalls.
+                "modelAdopted": earned,
+                "modelDiscarded": refused,
+                "modelNoProposal": silent,
+                "modelCallsWithoutAnswer": asked - earned,
                 "basis": ("model calls are the decoder's own counters read "
                           "before and after each family, so a family at zero "
-                          "never asked the model; tokens are not counted because "
-                          "the engine and the byte-level decoder do not speak "
-                          "them"),
+                          "never asked the model; every call is attributed to "
+                          "an answer it earned, a proposal a gate refused, or "
+                          "no proposal at all, because four asks that answer "
+                          "nothing cost what four asks that answer everything "
+                          "cost and mean the opposite; tokens are not counted "
+                          "because the engine and the byte-level decoder do "
+                          "not speak them"),
             },
             "tier": tier_now(),
             "warm": ({"family": self.warm_family, "ms": self.warm_ms,
@@ -312,19 +379,26 @@ class Bench:
                   % ("total", t["cases"], t["pass"], t["declared_gaps"],
                      t["wall_ms"]))
             print("")
-            print("%-17s %9s %7s %7s %8s %s"
+            print("%-17s %9s %7s %7s %8s %8s %s"
                   % ("cost per family", "ms/case", "asked", "cached",
-                     "adopted", "model-free"))
+                     "adopted", "refused", "model-free"))
             for s in summary["families"]:
-                print("%-17s %9.1f %7d %7d %8d %s"
+                print("%-17s %9.1f %7d %7d %8d %8d %s"
                       % (s["name"], s["ms_per_case"], s["model"]["asked"],
                          s["model"]["fromCache"], s["adopted"],
+                         (s.get("decoder") or {}).get("discarded", 0),
                          "yes" if s["model_free"] else "no"))
             print("")
             print("cost: %d asks of the model across %d families (%.0f%% never "
                   "consulted it), %.1f ms wall"
                   % (t["model_asked"], len(summary["families"]),
                      100.0 * t["model_free_share"], t["wall_ms"]))
+            if summary["cost"]["modelCallsWithoutAnswer"]:
+                print("      %d of those asks earned nothing: %d proposals "
+                      "refused by a gate, %d silent"
+                      % (summary["cost"]["modelCallsWithoutAnswer"],
+                         summary["cost"]["modelDiscarded"],
+                         summary["cost"]["modelNoProposal"]))
             tier = summary["tier"]
             print("tier %d declared, decoder %s, checkpoint %s, rss %s MB"
                   % (tier["declared"],

@@ -19,6 +19,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
 | `tool_system/bash_test.py` | timed out after 120s (exit 124) | Strategy comparison on the real bash corpus (examples + manual): |
 | `tool_system/bench_cost_test.py` | not recorded | What the benchmark costs, per family, is measured rather than asserted. |
+| `tool_system/bench_discard_test.py` | not recorded | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bigrepo_test.py` | BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/capture_test.py` | capture test: 0 fail | Capture journal test - the songe loop's recording half. |
 | `tool_system/check_test.py` | 0 FAIL | The moment check: did a candidate win where you reacted. |
@@ -121,7 +122,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-106 files: 57 clean, 11 not clean, 38 never recorded.
+107 files: 57 clean, 11 not clean, 39 never recorded.
 
 Reading the result column:
 
