@@ -1,0 +1,25 @@
+# training
+
+Scripts that produce the arms. None of them run as part of serving.
+
+| Script | What it does |
+|---|---|
+| `intent_data.py` | Generates the intent training streams from the canonical templates |
+| `train_intent.py` | Trains a decoder arm (the repair loop's weights) |
+| `train_slot.py` | Trains the slot tagger |
+| `extract_data.py` | Pulls routing pairs out of the BFCL and SNIPS harnesses |
+
+## The one coupling to respect
+
+`tool_system/grammar.py` does not import `intent_data.py`; it **parses it**,
+reading the `CANONICALS` block to build the decode state machines. The grammar
+in production is therefore always the grammar the generator trained on. If you
+rename or restructure that block, the grammar changes with it, which is the
+point, but it also means a syntax change there can break decode startup. Run
+`python3 run_suites.py -k grammar` after touching it.
+
+## Arms
+
+Arms are checkpoint files named `rebar8_intent_<tag>.pt`. The production arm is
+`rebar8_intent_v3d.pt`; the base network is `rebar8_v6_clean.pt`. Point
+`REBAR_INTENT_CKPT` at the arm you want the repair loop to load.

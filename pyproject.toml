@@ -1,0 +1,24 @@
+# This repository is not the distributable package: the tools ship as
+# `rebartools` in rebar-mcp. This file carries project metadata and lint
+# configuration only, so there is deliberately no build-system here.
+
+[project]
+name = "rebar"
+version = "0.1.0"
+description = "A personal agent that cannot make things up: rules first, a 3.08M parameter byte network only where the rules refuse."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+authors = [{ name = "Emiliano", url = "https://github.com/emiliano-go" }]
+
+[project.urls]
+Homepage = "https://github.com/emiliano-go/rebar"
+Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/ARCHITECTURE.md"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E402"]

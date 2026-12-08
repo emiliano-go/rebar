@@ -14,6 +14,9 @@ restaurants, movies) - the model's noun-position/novel path proposes
 them, and a pending_confirm proposal IS a correct extraction (the
 confirm gate is doctrine, the proposal is the slot value).
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
 import re

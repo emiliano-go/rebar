@@ -5,6 +5,9 @@ for corpora that never use backticks. Prints all edges per repo.
 
 usage: archprobe9.py <repo-root> [max-files]
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import re
 import sys

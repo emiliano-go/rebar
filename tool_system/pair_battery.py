@@ -15,6 +15,9 @@ The lexical scorer here mirrors the stage-1 join rule (content-stem
 overlap, JOIN_STOP-filtered) so its numbers are the honest baseline.
 Frozen at generation time; the scorer never regenerates the battery.
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
 import random

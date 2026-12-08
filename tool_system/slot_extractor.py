@@ -9,6 +9,9 @@ for call-style specs only (REBAR_SLOT=1, checkpoint REBAR_SLOT_CKPT,
 default /data/ornith-byte/rebar8_slot_v1.pt); a load failure degrades to
 the deterministic parser's fields untouched.
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import re
 import sys
