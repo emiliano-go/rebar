@@ -174,6 +174,33 @@ def _reads_only(fn):
     return bool(words & READ_ONLY_WORDS)
 
 
+#: Verbs of change. A function that says it does one of these is not reading,
+#: whatever its name suggests.
+MUTATING_WORDS = {
+    "write", "delete", "remove", "create", "update", "patch", "put", "post",
+    "run", "exec", "execute", "spawn", "shell", "kill", "stop", "start",
+    "restart", "send", "submit", "upload", "install", "uninstall", "commit",
+    "push", "merge", "rebase", "reset", "drop", "insert", "save", "edit",
+    "apply", "move", "rename", "mkdir", "touch", "chmod", "chown", "grant",
+    "revoke", "enable", "disable", "truncate", "purge", "destroy", "add",
+    "append", "schedule", "cancel", "clear",
+}
+
+
+def _harmless(fn):
+    """True when neither the name nor the description claims to change
+    anything.
+
+    The description is part of the capability, not decoration: a name is a
+    label, and a genuinely harmless function can carry any label ("wait",
+    "weather", "ask"). Screening both is what makes this a model of what a
+    function does instead of a guess from what it is called.
+    """
+    words = set(re.split(r"[^a-z]+", (fn.get("name") or "").lower()))
+    words |= set(re.split(r"[^a-z]+", (fn.get("description") or "").lower()))
+    return not (words & MUTATING_WORDS)
+
+
 def allowed(tools, allow):
     """The offered functions this organ is permitted to touch.
 
@@ -182,6 +209,11 @@ def allowed(tools, allow):
     only", because a catalogue nobody vetted must not hand a chat turn a
     writer or a shell. An empty list means "configured, and nothing is
     permitted" - a deliberate deny, never a silent fallback to allow-all.
+
+    The shipped list is a capability model rather than a name filter: it
+    admits the read-shaped names and also anything whose name and description
+    both say it changes nothing, so `wait` is reachable without being named.
+    An explicit list is obeyed literally - what you write is what is allowed.
     """
     tools = [t for t in (tools or []) if _fn(t) is not None]
     if allow is None:
@@ -189,15 +221,19 @@ def allowed(tools, allow):
     pats = [a.strip() for a in allow if isinstance(a, str) and a.strip()]
     if not pats:
         return []
+    widen = tuple(pats) == tuple(DEFAULT_ALLOW)
     return [t for t in tools
-            if any(fnmatch.fnmatchcase(_fn(t)["name"], p) for p in pats)]
+            if any(fnmatch.fnmatchcase(_fn(t)["name"], p) for p in pats)
+            or (widen and _harmless(_fn(t)))]
 
 
 #: The policy that ships with the engine, held in code rather than in a data
 #: file: a fresh clone gets exactly this list, and git review sees any change
-#: to it. Reads only - the common case, and the only shape that cannot change
-#: anything. `mcp_allow`, or REBAR_MCP_ALLOW, replaces it wholesale; ["*"]
-#: permits the whole catalogue; [] permits nothing.
+#: to it. These are the read-shaped names; `allowed` widens them with any
+#: function whose name and description both carry no verb of change, so a
+#: harmless function is reachable without being named here. `mcp_allow`, or
+#: REBAR_MCP_ALLOW, replaces the list wholesale (and is then obeyed literally);
+#: ["*"] permits the whole catalogue; [] permits nothing.
 DEFAULT_ALLOW = ("*_read*", "*_read", "*_list*", "*_search*", "*_get*",
                  "get_*", "*_find*", "*_stat*", "*_info*", "*_status*",
                  "*_describe*", "*_output*", "*_view*", "*_show*",

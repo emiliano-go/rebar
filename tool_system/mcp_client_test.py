@@ -101,6 +101,42 @@ for label, text, allow, expect in CASES:
         fails += 1
     print("%-4s %-42s -> %s" % ("ok" if ok else "FAIL", label, seen))
 
+# --- the shipped policy is a capability model, not a name filter ----------
+POLICY = [
+    ("wait", "Wait until new input arrives"),
+    ("weather", "Conditions right now for a place"),
+    ("filesystem_read_file", "Read a file from disk"),
+    ("filesystem_write_file", "Write a file to disk"),
+    ("process_run", "Run a shell command"),
+    ("bash", "Run a shell command"),
+    ("issue_create", "Create an issue"),
+]
+
+
+def catalogue(pairs):
+    return [{"type": "function",
+             "function": {"name": n, "description": d,
+                          "parameters": {"type": "object", "properties": {}}}}
+            for n, d in pairs]
+
+
+def names(ts):
+    return sorted(t["function"]["name"] for t in ts)
+
+
+shipped = names(mc.allowed(catalogue(POLICY), list(mc.DEFAULT_ALLOW)))
+want = ["filesystem_read_file", "wait", "weather"]
+if shipped != want:
+    fails += 1
+print("%-4s %-42s -> %s" % ("ok" if shipped == want else "FAIL",
+                            "shipped policy: reads plus harmless", shipped))
+
+explicit = names(mc.allowed(catalogue(POLICY), ["weather"]))
+if explicit != ["weather"]:
+    fails += 1
+print("%-4s %-42s -> %s" % ("ok" if explicit == ["weather"] else "FAIL",
+                            "an explicit list is obeyed literally", explicit))
+
 print("\n%d case(s) failed" % fails)
 
 # the tool-result turn must report, not re-decide

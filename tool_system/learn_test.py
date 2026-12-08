@@ -3,8 +3,10 @@ multi-word labels through the novel confirm, teach/query/forget grammar.
 
 Doctrine under test:
 - a who-slot unknown entity ASKS "Who is 'X'?" and never silently drops
-- a label field (item) never asks - multi-word labels go through the same
-  novel confirm a single word gets, and confirm auto-learns the identity
+- a label field (item) is written as asked, modifier and all; the only
+  question is a real ambiguity - the plain noun is already on the list, a
+  modifier names a different product, or the label is one slip from one you
+  have - and confirm auto-learns the identity
 - the answer teaches a substitution (tech team -> Development Department)
   or identity ('confirm' = use as-is), then the original request re-runs
 - answers are data: hostile or secret-bearing answers are never learned
@@ -198,6 +200,37 @@ c_bob = ctl(user="bob")
 r = c_bob.handle("schedule a meeting with the tech team on friday at 3pm")
 fails += check("A18 user isolation", r.get("status") == "ask"
                and not learn(c_bob), str(r)[:100])
+
+# A19: a modifier that only says how much or what state is the product
+# already there - written as asked, never asked about
+wipe()
+c = ctl()
+c.handle("add eggs to my shopping list")
+r = c.handle("add large eggs to my shopping list")
+fails += check("A19 a size describes, never asks",
+               r.get("status") == "done"
+               and any(rec.get("item") == "large eggs"
+                       for rec in records(c, "shopping")), str(r)[:100])
+
+# A20: a modifier that names a different product asks when the plain one is
+# already there - olive oil is not oil
+wipe()
+c = ctl()
+c.handle("add oil to my shopping list")
+r = c.handle("add olive oil to my shopping list")
+fails += check("A20 a different product asks",
+               r.get("status") == "pending_confirm"
+               and "olive oil" in r.get("note", ""), str(r)[:100])
+
+# A21: a modifier one slip away from a label you already have is a typo, not
+# a second product
+wipe()
+c = ctl()
+c.handle("add olive oil to my shopping list")
+r = c.handle("add oliv oil to my shopping list")
+fails += check("A21 a near-miss label asks",
+               r.get("status") == "pending_confirm"
+               and "olive oil" in r.get("note", ""), str(r)[:100])
 
 print("LEARN-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)
