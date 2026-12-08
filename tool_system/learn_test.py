@@ -336,5 +336,45 @@ fails += check("A28 a misspelt weak keyword routes",
                str([c.route("shoppng"), c.route("subscrition"),
                     c.route("what sound does a purple giraffe make")]))
 
+# A29: the material question is asked at most once per kind - confirming that
+# one label is its own line has already answered what its material means here,
+# so a second label built on that material must not ask the same thing again
+wipe()
+c = ctl()
+c.handle("add olive oil to my shopping list")
+r1 = c.handle("add olive bread to my shopping list")
+c.handle("confirm")
+r2 = c.handle("add olive soap to my shopping list")
+fails += check("A29 a material asks once",
+               r1.get("status") == "pending_confirm"
+               and "olive" in (r1.get("note") or "")
+               and r2.get("status") == "done",
+               str([r1.get("status"), (r1.get("note") or "")[:50],
+                    r2.get("status")])[:160])
+
+# A30: a short keyword is an ordinary word, so one slip from it is only
+# evidence when the tool is otherwise named - "stok" beside "scanner" is the
+# stock shelf, and "stok" alone is nobody at all
+wipe()
+c = ctl()
+fails += check("A30 a short slip needs corroboration",
+               c.route("the scanner stok") == "inventory"
+               and c.route("stok") is None,
+               str([c.route("the scanner stok"), c.route("stok")]))
+
+# A31: the value-word cache follows the list, so it can never excuse a value it
+# should have kept
+wipe()
+c = ctl()
+c.handle("add saffron to my shopping list")
+c.handle("confirm")
+first = "saffron" in c._value_words()
+c.handle("add papaya to my shopping list")
+c.handle("confirm")
+after = c._value_words()
+fails += check("A31 the value cache follows the list",
+               first and "papaya" in after,
+               str([first, "papaya" in after, len(after)]))
+
 print("LEARN-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)
