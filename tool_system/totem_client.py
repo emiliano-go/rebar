@@ -176,9 +176,11 @@ class TotemClient:
         return []
 
     def memory_update(self, mid, statement=None, reason="rebar update",
-                       metadata=None, project=None):
+                       metadata=None, title=None, project=None):
         args = {"id": mid, "reason": reason,
                 "project": project or self.project}
+        if title is not None:
+            args["title"] = title
         if statement is not None:
             args["statement"] = statement
         if metadata is not None:
