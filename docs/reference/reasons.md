@@ -8,7 +8,7 @@ An abstain is the organ saying what stopped it, never that it refused. Every rea
 |---|---|---|---|
 | `access_denied` | `rebartools/tool_ctl.py:1436` | 8 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `rebartools/tool_ctl.py:7400` | 1 | The tool exists but does not declare that action. |
-| `ambiguous` | `rebartools/tool_ctl.py:7783` | 1 | More than one record matches and none wins. |
+| `ambiguous` | `rebartools/tool_ctl.py:7788` | 1 | More than one record matches and none wins. |
 | `comparison` | `rebartools/tool_ctl.py:216` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `rebartools/tool_ctl.py:4378` | 3 | A condition attached to the request could not be evaluated. |
 | `failed` | `rebartools/tool_ctl.py:4792` | 1 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |

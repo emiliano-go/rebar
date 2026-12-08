@@ -34,6 +34,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebar_ops  # noqa: E402  (own module, after the path is set)
+import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 # Harness-provided MCP tools. The harness sends its `tools` array on every
@@ -1396,6 +1397,53 @@ def _memory_item(item):
     }
 
 
+def _receipt(res):
+    """What a figure rests on, so a stranger can repeat the arithmetic.
+
+    Only the evidence: the rows, the shape the question asked for, the field the
+    figure is about and the figure itself. No prose and no model output, because
+    none of that can be checked and all of it can be admired.
+
+    verify_answer.py already checks that the records an answer cites are the
+    ones in the archive. This covers the other half: that the number an answer
+    states is the one those records produce. Both halves are needed, since a
+    real record and a wrong total is the failure that matters most.
+    """
+    if not isinstance(res, dict) or res.get("status") != "done":
+        return None
+    rows = res.get("records")
+    if not isinstance(rows, list) or not rows:
+        return None
+    shape = res.get("aggregate")
+    out = {"tool": res.get("tool"), "shape": shape, "rows": rows}
+    if shape == "count":
+        out["claimed"] = res.get("count", len(rows))
+        return out
+    if shape == "sum":
+        if res.get("sum") is None or not res.get("sumField"):
+            return None
+        out["field"] = res["sumField"]
+        out["claimed"] = res["sum"]
+        return out
+    if shape in ("min", "max"):
+        extreme = res.get("extreme") or {}
+        if extreme.get("value") is None or not extreme.get("field"):
+            return None
+        out["field"] = extreme["field"]
+        out["claimed"] = extreme["value"]
+        out["record"] = extreme.get("record")
+        return out
+    if shape == "group":
+        groups = res.get("groups")
+        if not isinstance(groups, list) or not groups:
+            return None
+        out["groupBy"] = res.get("groupBy")
+        out["moneyField"] = res.get("sumField")
+        out["claimed"] = groups
+        return out
+    return None
+
+
 def _memory_payload(limit=60):
     """What REBAR remembers, read-only, for the panels and for export.
 
@@ -1648,8 +1696,37 @@ class Handler(BaseHTTPRequestHandler):
         finally:
             _TURN_SLOTS.release()
 
+    def _verify_route(self):
+        """Check one receipt: pure arithmetic over the evidence it carries.
+
+        No key and no turn slot, because this reads no store and reaches no
+        model: the body is the evidence, the loopback bind is the boundary. The
+        body is still bounded before it is read, for the same reason the chat
+        path bounds it, and an unreadable body is refused rather than guessed at.
+        """
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self.close_connection = True
+            return self._json(411, {"error": {"message": "length required"}})
+        if n > MAX_BODY:
+            self.close_connection = True
+            return self._json(413, {"error": {"message":
+                                              "body larger than %d bytes"
+                                              % MAX_BODY}})
+        try:
+            req = json.loads(self.rfile.read(n) or b"{}")
+        except Exception as e:
+            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        receipt = req.get("receipt") if isinstance(req, dict) else None
+        if receipt is None and isinstance(req, dict):
+            receipt = req
+        return self._json(200, verify.verify(receipt))
+
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
+        if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
+            return self._verify_route()
         if path not in ("/v1/chat/completions", "/chat/completions"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
@@ -1842,6 +1919,7 @@ class Handler(BaseHTTPRequestHandler):
         # person reads is unchanged, and verify_answer.py can check the body
         # as it stands, which is the whole point of a digest.
         evidence = (r.get("evidence") or []) if isinstance(r, dict) else []
+        receipt = _receipt(r)
         if ui:
             # cite chips: resolve a bare file name against the loaded
             # archive so the harness gets an openable path
@@ -1898,6 +1976,7 @@ class Handler(BaseHTTPRequestHandler):
                              "finish_reason": "stop"}],
                 "usage": usage,
                 "evidence": evidence,
+                "receipt": receipt,
             }
             if self._idem:
                 IDEM.put(self._idem, 200, "application/json",
