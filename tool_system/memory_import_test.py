@@ -150,5 +150,12 @@ gate("an item that cannot satisfy its type fails and says why",
          (half["items"][0].get("reason") or "")), half["items"][0])
 gate("the rest of a document still lands", half["created"] == 1, half)
 
+# The export states a format name and the importer reads one. The organ serves
+# both, so if those two strings ever drift the round trip breaks silently at the
+# one step nobody watches: a person's backup quietly refusing their own file.
+gate("the organ and the importer name the same format",
+     rebar_api.MEMORY_FORMAT == memory_import.FORMAT,
+     (rebar_api.MEMORY_FORMAT, memory_import.FORMAT))
+
 print("MEMORY-IMPORT-%s" % ("OK" if fails == 0 else "FAILED"))
 sys.exit(1 if fails else 0)

@@ -67,6 +67,11 @@ def import_document(doc, store=None, write=False, client=None):
         return report
     if client is None:
         client = totem_client.TotemClient(project=store)
+    if not report["store"]:
+        # An export says which store it came from, so an import has to say which
+        # one it went into; a report naming no store is a report you cannot
+        # check without remembering where you aimed it.
+        report["store"] = getattr(client, "project", None)
 
     for item in items:
         row = {"title": None, "action": "failed", "reason": None}

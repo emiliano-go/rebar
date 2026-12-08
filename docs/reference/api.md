@@ -2,7 +2,7 @@
 
 # HTTP surface
 
-The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, and one turn. Everything else is 404.
+The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, and one turn. Everything else is 404.
 
 The server binds to `127.0.0.1` (see [operations](../operations/index.md)). "Key" means the request must carry `Authorization: Bearer $REBAR_API_KEY`; when that variable is empty the check is off, which the loopback bind is doing the work for.
 
@@ -17,6 +17,7 @@ The server binds to `127.0.0.1` (see [operations](../operations/index.md)). "Key
 | `GET` | `/v1/rebar/records/` | no | Alias with the trailing slash. |
 | `GET` | `/v1/rebar/memory` | no | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. Loopback only. |
 | `GET` | `/v1/rebar/memory/export` | no | The same memory as a portable document with a format and a timestamp, served as a download. |
+| `POST` | `/v1/rebar/memory/import` | yes | Merges a portable copy back. Takes the key because it writes: an item already in the store by title and statement is left alone, so importing the same file twice adds nothing, and `dryRun` counts without writing. |
 | `POST` | `/v1/rebar/verify` | no | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model, so it needs no key; the loopback bind is the boundary. |
 | `GET` | `/v1/rebar/cost` | no | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. |
 | `POST` | `/v1/chat/completions` | yes | A turn. Accepts the OpenAI request shape, streaming or not. |

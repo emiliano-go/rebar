@@ -1478,6 +1478,10 @@ def _records_payload():
 # straight from their archives, while these are the things the model was told or
 # learned, which is why they are reported separately and with their evidence.
 MEMORY_CLASSES = ("factual", "episodic", "procedural", "documentary")
+# The name a portable copy carries, the same one memory_import reads. Kept here
+# so an export states it without importing the reader; memory_import_test.py
+# holds the two equal.
+MEMORY_FORMAT = "rebar.memory/v1"
 
 
 def _memory_class(item):
@@ -1643,11 +1647,13 @@ def _memory_export():
     about what was exported.
     """
     doc = _memory_payload(limit=1000, full=True, history=True)
-    return {"format": "rebar.memory/v1",
+    return {"format": MEMORY_FORMAT,
             "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "store": doc["store"], "user": doc["user"],
             "classes": doc["classes"], "count": doc["total"],
             "error": doc["error"], "items": doc["items"]}
+
+
 
 
 # What shape of question wants what kind of memory. A "when" wants the events
@@ -2284,15 +2290,61 @@ class Handler(BaseHTTPRequestHandler):
             receipt = req
         return self._json(200, verify.verify(receipt))
 
+    def _import_route(self):
+        """Merge a portable copy back into this machine's memory.
+
+        A write, so it asks for the key the chat path asks for, unlike the two
+        reads: anyone who can reach this port on this machine may ask what is
+        remembered, and only someone holding the key may add to it. The key is
+        checked before the body is read, so a flood of imports cannot make the
+        process read and parse a large body it will then refuse anyway.
+        """
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self.close_connection = True
+            return self._json(411, {"error": {"message": "length required"}})
+        if n > MAX_BODY:
+            self.close_connection = True
+            return self._json(413, {"error": {"message":
+                                              "body larger than %d bytes"
+                                              % MAX_BODY}})
+        try:
+            req = json.loads(self.rfile.read(n) or b"{}")
+        except Exception as e:
+            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        body = req if isinstance(req, dict) else {}
+        bundle = body.get("bundle")
+        doc = bundle if isinstance(bundle, dict) else body
+        # A dry run is asked for either way, because both were tried by hand
+        # within a minute of the route existing: in the body for a client, and
+        # in the query string for a person with curl. Ignoring the second would
+        # have been a silent write where someone expected a rehearsal.
+        asked = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+        dry = (bool(body.get("dryRun"))
+               or any(str(v).lower() in ("1", "true", "yes")
+                      for v in asked.get("dryRun") or []))
+        # The reader is the one the command line uses, so the two ways in cannot
+        # drift into accepting different documents or skipping different items.
+        # Imported here rather than at the top for the same reason totem_client
+        # is: a machine that has the mirror switched off still serves the rest.
+        import memory_import
+        got = memory_import.import_document(doc, write=not dry)
+        return self._json(400 if got.get("reason") else 200, got)
+
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
         if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._verify_route()
-        if path not in ("/v1/chat/completions", "/chat/completions"):
+        if path not in ("/v1/chat/completions", "/chat/completions",
+                        "/v1/rebar/memory/import",
+                        "/v1/rebar/memory/import/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
+            return self._import_route()
         ok, retry = RATE.take(API_KEY or (self.client_address or ["-"])[0])
         if not ok:
             METRICS.inc("rebar_rejected_total", {"why": "rate"})
