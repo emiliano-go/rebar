@@ -41,6 +41,14 @@ class TotemError(Exception):
 
 
 class TotemClient:
+    # The store caps the size of its own reply and says so in an envelope
+    # rather than refusing. A search asking for more than the cap therefore
+    # comes back cut, and a cut reply read as a plain dict holds no results:
+    # the emptiest possible answer to a question that had thousands. The ask is
+    # halved until the reply fits, which walks a hundred down to one item in
+    # eight tries, so a cap of any size above zero is reached.
+    SHRINK_TRIES = 8
+
     def __init__(self, command=None, project=None, timeout=30):
         self.command = command or os.environ.get("REBAR_TOTEM_CMD", DEFAULT_COMMAND)
         self.project = project or default_project()
@@ -228,19 +236,38 @@ class TotemClient:
     def memory_search(self, query, tags=None, limit=10, types=None,
                       project=None, require_all_tags=False,
                       include_expired=False, include_stale=False):
-        args = {"query": query, "limit": limit,
-                "project": project or self.project}
-        if tags:
-            args["tags"] = tags
-        if types:
-            args["types"] = types
-        if include_expired:
-            # A copy that drops what is no longer true is not a copy of the
-            # record; corrections and supersessions are the interesting part.
-            args["include_expired"] = True
-        if include_stale:
-            args["include_stale"] = True
-        res = self._call("memory_search_tool", args)
+        """Memories matching the query, or an error - never a silent empty.
+
+        The store truncates a reply that exceeds its own output cap and returns
+        an envelope describing the cut. That envelope is a dict with no result
+        key, so the client used to hand back an empty list: a search for a
+        hundred items answered "nothing found" while fifty answered with a
+        hundred and eighty. A cut reply is now asked for again, smaller, and a
+        reply that is still cut is raised rather than reported as an empty
+        store, because "I have nothing" is a claim and "I could not ask" is not.
+        """
+        want = max(1, int(limit or 10))
+        for _ in range(self.SHRINK_TRIES):
+            args = {"query": query, "limit": want,
+                    "project": project or self.project}
+            if tags:
+                args["tags"] = tags
+            if types:
+                args["types"] = types
+            if include_expired:
+                # A copy that drops what is no longer true is not a copy of the
+                # record; corrections and supersessions are the interesting part.
+                args["include_expired"] = True
+            if include_stale:
+                args["include_stale"] = True
+            res = self._call("memory_search_tool", args)
+            if not self._truncated_reply(res):
+                break
+            want = max(1, want // 2)
+        else:
+            raise TotemError(
+                "the store cut this reply down to one item at a time, so it is "
+                "not an empty result and it is not reported as one")
         items = self._items(res)
         if require_all_tags and tags:
             need = set(tags)
@@ -249,17 +276,33 @@ class TotemClient:
         return items
 
     @staticmethod
+    def _truncated_reply(res):
+        """Whether the store cut its own reply rather than answering it."""
+        return (isinstance(res, dict) and res.get("truncated") is True
+                and "preview" in res)
+
+    @staticmethod
     def _items(res):
-        """Search results come as a list or as {'results': [...]}."""
+        """Search results come as a list or as {'results': [...]}.
+
+        A reply this client does not recognise is not an empty store, and it
+        raises instead of reading as one: the truncation envelope above was
+        read as no results for as long as it existed, and nothing anywhere said
+        so. Only a genuine empty list or an empty string means nothing matched.
+        """
         if isinstance(res, list):
             return res
+        if isinstance(res, str):
+            return []
         if isinstance(res, dict):
             for key in ("results", "items", "memories"):
                 if isinstance(res.get(key), list):
                     return res[key]
             if "id" in res:
                 return [res]
-        return []
+        raise TotemError(
+            "this reply is not a result set, so the answer is unknown rather "
+            "than empty: %s" % str(res)[:160])
 
     def memory_update(self, mid, statement=None, reason="rebar update",
                        metadata=None, title=None, project=None, valid_to=None):
