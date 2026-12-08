@@ -264,6 +264,29 @@ def refused(reason):
     return check
 
 
+def refused_any(*reasons):
+    """A refusal that names a reason and invents nothing.
+
+    A phrasing the engine does not read is not a failure of the product when the
+    refusal is honest: a named reason, no records carried, and no figure offered.
+    What would be a failure is a guess wearing an answer's clothes, which is what
+    this looks for. With no reasons given, any named reason is accepted, so the
+    case can still be scored as a declared gap.
+    """
+    def check(result):
+        if result.get("status") != "abstain":
+            return False, "answered as %s instead of refusing" % result.get("status")
+        got = result.get("reason") or ""
+        if not got:
+            return False, "refused without a reason"
+        if reasons and got not in reasons:
+            return False, "reason %r not in %r" % (got, reasons)
+        if result.get("records"):
+            return False, "refused but carried %d records" % len(result["records"])
+        return True, got
+    return check
+
+
 def figure(**want):
     """A figure that is right and also survives the independent check.
 
@@ -357,6 +380,28 @@ def main():
         ("how much did i spend compared to last month",
          refused("comparison"), None),
         ("how much did i spend on messages", refused("no_field"), None),
+    ])
+
+    # Sentences a person would use that the deterministic reader does not
+    # understand. The claim scored here is not that they are answered: it is
+    # that they are refused with a named reason and nothing invented. A tool
+    # that guessed on these would be worse than one that says it did not
+    # understand, and this family is what turns that difference into a number.
+    # One control sits in the middle, because a family of refusals alone could
+    # be passed by refusing everything.
+    benches.family("beyond_engine", [
+        ("tally up my spending", refused_any("no_tool"), None),
+        ("spending so far", refused_any("no_tool"), None),
+        ("give me the lowdown on my spending", refused_any("no_tool"), None),
+        ("how much have i blown on taxis", refused_any("no_tool"), None),
+        ("what's my biggest outgoing", refused_any("no_record"), None),
+        ("how much on coffee", refused_any("no_field"), None),
+        ("the total for coffee", refused_any("no_action"), None),
+        ("what did the coffee run me", refused_any("nonexistent"), None),
+        ("coffee spending", refused_any(),
+         "refused, but the reason offered talks about meetings, a tool with "
+         "nothing to do with the sentence"),
+        ("how much did i spend on coffee", figure(sum=17.0), None),
     ])
 
     # Ask one family a second time, without teaching, so the figure can separate
