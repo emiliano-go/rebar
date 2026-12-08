@@ -138,6 +138,65 @@ since = [c.get("since") for c in got if str(c.get("id")) == "f9"]
 verdict("H9 an unknown window is reported as unknown", since == ["unknown"],
         got)
 
+import subprocess
+
+# ---- H10..H14 the answer has to survive a second, independent pass -------
+HERE = os.path.dirname(os.path.abspath(__file__))
+ctl.handle("remember that my locker code is delta four")
+res = ctl.handle("what is my locker code")
+verdict("H10 a clean answer passes its own check",
+        res.get("status") == "done" and bool(res.get("evidence")), res)
+
+rows = json.load(open(os.path.join(DATA, "facts.json")))
+for row in rows:
+    if row.get("title") == "locker code":
+        row["value"] = "echo five"
+with open(os.path.join(DATA, "facts.json"), "w") as fh:
+    json.dump(rows, fh)
+
+replay = dict(res)
+replay.pop("evidence", None)
+stale = ctl._verify(replay)
+verdict("H11 the answer is refused when the record moved under it",
+        stale.get("status") == "abstain"
+        and stale.get("reason") == "verify_failed", stale)
+verdict("H11b a refusal hands back no values and no citation",
+        not stale.get("records") and not stale.get("evidence"), stale)
+
+ctl.handle("remember that my spare tyre is in the shed")
+res2 = ctl.handle("what is my spare tyre")
+rows = [r for r in json.load(open(os.path.join(DATA, "facts.json")))
+        if r.get("title") != "spare tyre"]
+with open(os.path.join(DATA, "facts.json"), "w") as fh:
+    json.dump(rows, fh)
+replay = dict(res2)
+replay.pop("evidence", None)
+gone = ctl._verify(replay)
+verdict("H12 the answer is refused when the record is gone",
+        gone.get("status") == "abstain"
+        and gone.get("reason") == "verify_failed", gone)
+
+answer_path = os.path.join(ROOT, "answer.json")
+fresh = ctl.handle("what is my locker code")
+with open(answer_path, "w") as fh:
+    json.dump(fresh, fh, indent=1)
+checker = [sys.executable, os.path.join(HERE, "verify_answer.py"),
+           answer_path, "--data", DATA]
+run = subprocess.run(checker, capture_output=True, text=True)
+verdict("H13 an independent checker reproduces the answer", run.returncode == 0,
+        run.stdout + run.stderr)
+
+tampered = json.loads(json.dumps(fresh))
+tampered["evidence"][0]["id"] = "f999"
+with open(answer_path, "w") as fh:
+    json.dump(tampered, fh)
+run = subprocess.run(checker, capture_output=True, text=True)
+verdict("H14 a citation that does not reproduce is caught",
+        run.returncode == 1, run.stdout + run.stderr)
+digests = [c.get("digest") for c in (fresh.get("evidence") or [])]
+verdict("H14b every citation carries a digest anyone can recompute",
+        bool(digests) and all(d and len(d) == 64 for d in digests), digests)
+
 print("\nFAILS: %d" % fail)
 shutil.rmtree(ROOT, ignore_errors=True)
 sys.exit(1 if fail else 0)
