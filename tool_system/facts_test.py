@@ -31,7 +31,7 @@ def seed():
     if os.path.exists(DATA):
         shutil.rmtree(DATA)
     os.makedirs(DATA)
-    reg = json.load(open(os.path.join(HERE, "tools_registry.json")))
+    reg = json.load(open(tool_ctl.BUNDLED))
     for t in reg["tools"]:
         with open(os.path.join(DATA, t["archive"]), "w") as fh:
             json.dump([], fh)

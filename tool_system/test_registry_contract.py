@@ -24,7 +24,7 @@ fail = 0
 
 
 def base_entry():
-    with open(os.path.join(HERE, "tools_registry.json")) as fh:
+    with open(tool_ctl.BUNDLED) as fh:
         reg = json.load(fh)
     for t in reg["tools"]:
         if t["name"] == "contacts":
@@ -96,7 +96,7 @@ for note, mut, want in CASES:
         print("FAIL  %-38s -> %s" % (note, errs or "ACCEPTED INVALID ENTRY"))
 
 # duplicate tool names must refuse to load the whole registry
-with open(os.path.join(HERE, "tools_registry.json")) as fh:
+with open(tool_ctl.BUNDLED) as fh:
     reg = json.load(fh)
 reg["tools"].append(base_entry())  # second 'contacts'
 tmp = os.path.join(HERE, "_tmp_registry.json")

@@ -16,6 +16,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl
 
 ROOT = "/tmp/rebar_suites/tool_eval"  # isolated: suites never touch production workspaces
 shutil.rmtree(ROOT, ignore_errors=True)
@@ -190,8 +191,7 @@ def fresh_state():
             json.dump(recs, fh, indent=1)
     # the registry contract requires every tool's archive to exist at load:
     # create empty archives for tools this eval does not seed
-    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                           "tools_registry.json")) as fh:
+    with open(tool_ctl.BUNDLED) as fh:
         for t in json.load(fh)["tools"]:
             p = os.path.join(DATA, t["archive"])
             if not os.path.exists(p):

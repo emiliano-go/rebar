@@ -11,8 +11,7 @@ os.makedirs(DATA, exist_ok=True)
 
 if not os.path.exists(DATA):
     os.makedirs(DATA)
-for t in json.load(open(os.path.join(os.path.dirname(
-        os.path.abspath(__file__)), "tools_registry.json")))["tools"]:
+for t in json.load(open(tool_ctl.BUNDLED))["tools"]:
     p = os.path.join(DATA, t["archive"])
     if not os.path.exists(p):
         json.dump([], open(p, "w"))

@@ -8,6 +8,7 @@ confirm gates.
 """
 import json
 import os
+import rebartools.paths as rb_paths
 import shutil
 import sys
 
@@ -17,10 +18,11 @@ os.environ["REBAR_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
 os.environ["REBAR_TOTEM"] = "0"
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
-shutil.copy(os.path.join(HERE, "tools_registry.json"),
+shutil.copy(rb_paths.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl
 
 FAILS = []
 
