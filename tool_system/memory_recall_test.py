@@ -173,17 +173,20 @@ def main():
     check("one question path reaches all four systems",
           seen == {"factual", "episodic", "procedural", "documentary"}, sorted(seen))
 
-    # ---- the measured gap: two memories, no link between them ----
+    # ---- one hop: two memories, and the link rebar writes in its own fields ----
     hop = rebar_api._recall(TWO_HOP[0], limit=6)
     reached = [i for i in (hop.get("items") or [])
                if TWO_HOP[1] in ("%s %s" % (i.get("title") or "",
                                             i.get("statement") or "")).lower()]
     print("\ntwo-hop %s: reached %d of 1" % (TWO_HOP[0], len(reached)))
     for item in hop.get("items") or []:
-        print("    %s %s · %s" % (item.get("score"), item.get("class"),
-                                  item.get("title")))
-    check("a two-hop question still needs typed relations", reached == [],
+        print("    %s %s · %s%s"
+              % (item.get("score"), item.get("class"), item.get("title"),
+                 ("  (%s)" % item["via"]) if item.get("via") else ""))
+    check("a two-hop question reaches the second memory", len(reached) == 1,
           [i.get("title") for i in reached])
+    check("the hop says which sentence led to it",
+          bool(hop.get("via")) and "named in" in hop["via"][0], hop.get("via"))
 
     print()
     if skipped:
