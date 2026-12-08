@@ -200,6 +200,30 @@ gate("A9 a retried mutating call writes once",
      c1 == 200 and c2 == 200 and b1 == b2 and after - before == 1,
      (c1, c2, before, after))
 
+# the value a caller receives carries the citation it was built from, and that
+# digest reproduces from the archive through verify_answer.py, which shares no
+# code with the path that wrote the answer
+http(srv.port, "POST", "/v1/chat/completions",
+     turn("remember that my wifi is net5"), auth())
+_, body, _ = http(srv.port, "POST", "/v1/chat/completions",
+                  turn("what is my wifi"), auth())
+answer = json.loads(body)
+cites = answer.get("evidence") or []
+msg_ev = ((answer.get("choices") or [{}])[0].get("message") or {}).get("evidence") or []
+answer_file = os.path.join(TMP, "answer.json")
+with open(answer_file, "wb") as fh:
+    fh.write(body)
+ver = subprocess.run([PY, os.path.join(HERE, "verify_answer.py"), answer_file,
+                      "--data", srv.users()],
+                     capture_output=True, text=True, timeout=120)
+gate("A9b an answered value carries the citation it was built from",
+     bool(cites) and cites == msg_ev
+     and str((cites[0] or {}).get("archive", "")).endswith("facts.json"),
+     (cites, msg_ev))
+gate("A9c an independent checker reproduces the served citation",
+     ver.returncode == 0 and "OK facts" in ver.stdout,
+     (ver.returncode, ver.stdout[-200:], ver.stderr[-200:]))
+
 srv.stop()
 log = srv.stderr_text()
 lines = [ln for ln in log.splitlines() if ln.startswith("{") and '"rid"' in ln]
