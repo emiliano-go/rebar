@@ -1,0 +1,129 @@
+"""Phase D: the journal as training data, and the gate that guards a promotion.
+
+Doctrine under test:
+- only accepted repairs become training pairs; a refusal is not a target
+- the gate has two independent vetoes, the moments and the battery, and a veto
+  means the incumbent keeps serving
+- a promotion is a pointer write, so a rollback never depends on a backup file
+  having survived
+- the runtime resolves env, then pointer, then default, and a pointer at a file
+  that no longer exists falls through instead of failing to load
+"""
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+
+ROOT = tempfile.mkdtemp(prefix="rebar_distill_")
+os.environ["REBAR_TOTEM"] = "0"
+os.environ["REBAR_DATA_ROOT"] = ROOT
+os.environ.pop("REBAR_CAPTURE", None)
+os.environ.pop("REBAR_INTENT_CKPT", None)
+
+import distill
+import intent_decoder
+
+
+def check(msg, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + msg + ("" if ok else "  | " + str(detail)))
+    return 0 if ok else 1
+
+
+fails = 0
+
+
+def journal(rows):
+    p = os.path.join(ROOT, "journal.jsonl")
+    with open(p, "w") as fh:
+        for r in rows:
+            fh.write(json.dumps(r) + "\n")
+    return p
+
+
+def ckpt(name):
+    p = os.path.join(ROOT, name)
+    with open(p, "wb") as fh:
+        fh.write(b"not a real checkpoint, only a path")
+    return p
+
+
+# D1: only accepted repairs become pairs, deduped, capped by limit
+jp = journal([
+    {"ts": 1.0, "text": "add bred", "proposal": "add bread", "verdict": "accepted"},
+    {"ts": 2.0, "text": "add bred", "proposal": "add bread", "verdict": "accepted"},
+    {"ts": 3.0, "text": "add milk", "proposal": "add milk", "verdict": "accepted"},
+    {"ts": 4.0, "text": "add oliv coil", "proposal": "add oil",
+     "verdict": "copy_rejected"},
+    {"ts": 5.0, "text": "add tea", "verdict": "accepted"},
+])
+got = distill.rows(journal=jp)
+one = distill.rows(journal=jp, limit=1)
+fails += check("D1 only accepted repairs, deduped, and capped",
+               len(got) == 2 and len(one) == 1
+               and [r["target"] for r in got] == ["add bread", "add milk"],
+               [r.get("target") for r in got])
+
+# D2: a precision drop vetoes, whatever the moments say
+mom_good = {"measured": 6, "wins": 5, "losses": 1}
+batt = {"recall": 159, "recall_n": 170, "precision": 18, "precision_n": 18}
+bad_p = dict(batt, precision=17)
+r2 = distill.decide(mom_good, batt, bad_p)
+fails += check("D2 a precision drop keeps the incumbent",
+               r2["promote"] is False
+               and any("precision" in w and "drops" in w for w in r2["why"]),
+               r2["why"])
+
+# D3: a recall drop vetoes too, and so does losing at the moments
+bad_r = dict(batt, recall=157)
+r3 = distill.decide(mom_good, batt, bad_r)
+r3b = distill.decide({"measured": 6, "wins": 2, "losses": 4}, batt, batt)
+fails += check("D3 a recall drop or a moment loss keeps the incumbent",
+               r3["promote"] is False and r3b["promote"] is False
+               and any("recall" in w for w in r3["why"])
+               and any("moments" in w for w in r3b["why"]),
+               [r3["why"], r3b["why"]])
+
+# D4: promote only on positive evidence from both gates, and never on three rows
+r4 = distill.decide(mom_good, batt, batt)
+r4b = distill.decide({"measured": 4, "wins": 4, "losses": 0}, batt, batt)
+fails += check("D4 promotion needs both gates and enough moments",
+               r4["promote"] is True and r4b["promote"] is False
+               and any("only 4 measurable" in w for w in r4b["why"]),
+               [r4["promote"], r4b["why"]])
+
+# D5: promotion is a pointer, and rollback needs nothing but the pointer
+a, b = ckpt("a.pt"), ckpt("b.pt")
+p1 = distill.promote(a)
+p2 = distill.promote(b)
+rb1 = distill.rollback()
+rb2 = distill.rollback()
+gone = distill.promote(os.path.join(ROOT, "nope.pt"))
+fails += check("D5 promote and rollback write only the pointer",
+               p1["ok"] and p2["previous"] == a and rb1["ckpt"] == a
+               and rb1["previous"] == b and rb2["ckpt"] == b
+               and gone["ok"] is False,
+               [p1, p2, rb1, rb2, gone])
+
+# D6: the runtime resolves env, then pointer, then default
+pointer = {"ckpt": a}
+with open(os.path.join(ROOT, "intent_ckpt.json"), "w") as fh:
+    json.dump(pointer, fh)
+via_pointer = intent_decoder._ckpt()
+os.environ["REBAR_INTENT_CKPT"] = b
+via_env = intent_decoder._ckpt()
+os.environ.pop("REBAR_INTENT_CKPT", None)
+with open(os.path.join(ROOT, "intent_ckpt.json"), "w") as fh:
+    json.dump({"ckpt": os.path.join(ROOT, "vanished.pt")}, fh)
+via_default = intent_decoder._ckpt()
+fails += check("D6 env then pointer then default, and a stale pointer falls through",
+               via_pointer == a and via_env == b
+               and via_default == "/data/ornith-byte/rebar8_intent.pt",
+               [via_pointer, via_env, via_default])
+
+print("")
+print("distill: %d FAIL" % fails if fails else "distill: all pass")
+sys.exit(1 if fails else 0)

@@ -20,6 +20,7 @@ first question.
 # rebar layout: the network lives in model/
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
+import json
 import os
 import sys
 import threading
@@ -46,9 +47,44 @@ _LOAD_LOCK = threading.Lock()
 _DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
 
 
+def _pointer_path():
+    """Where a promotion records which checkpoint serves.
+
+    Same resolution as distill.py, so one file decides and both readers agree.
+    """
+    env = os.environ.get("REBAR_DATA_ROOT", "").strip()
+    if env:
+        return os.path.join(env, "intent_ckpt.json")
+    try:
+        import rebartools.tool_ctl as tool_ctl
+        return os.path.join(tool_ctl.DATA, "intent_ckpt.json")
+    except Exception:
+        return os.path.join(os.path.expanduser("~"), ".rebar", "data",
+                            "intent_ckpt.json")
+
+
+def _pointer_ckpt():
+    """The promoted checkpoint, when the file it names is still there."""
+    try:
+        with open(_pointer_path()) as fh:
+            d = json.load(fh)
+    except Exception:
+        return None
+    ck = str((d or {}).get("ckpt") or "").strip()
+    return ck if ck and os.path.exists(ck) else None
+
+
 def _ckpt():
-    return os.environ.get("REBAR_INTENT_CKPT",
-                          "/data/ornith-byte/rebar8_intent.pt")
+    """Env wins, then a promoted pointer, then the built in default.
+
+    The env stays first so a test or a one off run can point anywhere without
+    writing state. The pointer is how a promotion takes effect at all, and it
+    is also why a rollback needs nothing but a second small write.
+    """
+    env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
+    if env:
+        return env
+    return _pointer_ckpt() or "/data/ornith-byte/rebar8_intent.pt"
 
 
 def _ckpt_id():
@@ -82,8 +118,7 @@ def _load_now():
     sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
     sys.path.insert(0, PARENT)
     from v6 import Rebar6, PersistentIndex
-    ckpt = os.environ.get("REBAR_INTENT_CKPT",
-                          "/data/ornith-byte/rebar8_intent.pt")
+    ckpt = _ckpt()
     ck = torch.load(ckpt, map_location="cpu", weights_only=False)
     use_ix = "index_state" in ck
     # The window is built in, not tuned later: it sizes the carried keys and

@@ -93,11 +93,15 @@ shipped:
   and rejected for facts: 52 to 66 percent recall on unseen wording, against 100
   percent for a citable record. The negative-score threshold from that work is
   used in routing.
-- **Songe loop.** The journal records each decoder encounter with its verdict,
-  `capture.export()` turns accepted repairs into training rows for the next
-  decoder run, and `rebar check` scores a candidate at the recorded moments
-  before it is allowed to serve. The recording half is wired; the training half
-  is a scheduled run, not an online loop.
+- **Songe loop.** The journal records each decoder encounter with its verdict.
+  `distill rows` turns accepted repairs into training pairs, `rebar check`
+  scores a candidate at the recorded moments, and `distill decide` promotes only
+  if the candidate wins more moments than it loses and costs nothing in battery
+  recall or precision. A promotion is one pointer file, and `distill rollback`
+  returns to the previous checkpoint in one more write, so a checkpoint is never
+  overwritten and a rollback cannot fail for want of a backup. The loop is wired
+  end to end and tested against a synthetic journal; the training run itself
+  waits for a journal with rows in it and a GPU.
 
 ## Quick start
 

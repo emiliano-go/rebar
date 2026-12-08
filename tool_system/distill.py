@@ -1,0 +1,255 @@
+"""Phase D: the capture journal as decoder training data, with a gate.
+
+The loop this closes: a repair you accepted goes into the capture journal, the
+journal becomes training pairs, a candidate is trained from them, and the
+candidate only starts serving if it wins at your own recorded moments and does
+not cost recall or precision on the battery.
+
+Two properties are deliberate.
+
+Nothing here overwrites a checkpoint. A promotion is one pointer file, so a
+rollback is one small write and never depends on a backup still existing.
+`serve` then resolves the same three places the runtime does: the env var, the
+pointer, then the built in default.
+
+The gate is not a judgement call. Both inputs are read from disk: the moment
+report from `rebar check`, the battery reports from two runs. Either can veto,
+and a veto means the incumbent keeps serving, which is always the safe answer.
+
+Commands:
+  python -m distill rows [--journal P] [--out P] [--limit N]
+  python -m distill decide --moments M.json --incumbent I.json --candidate C.json
+  python -m distill promote PATH
+  python -m distill rollback
+  python -m distill serve
+"""
+import json
+import os
+import sys
+import tempfile
+import time
+
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+
+DEFAULT_CKPT = "/data/ornith-byte/rebar8_intent.pt"
+MIN_MOMENTS = 5
+
+
+def _data_root():
+    """Where the pointer lives: the workspace, so it travels with the data."""
+    env = os.environ.get("REBAR_DATA_ROOT", "").strip()
+    if env:
+        return env
+    try:
+        import rebartools.tool_ctl as tool_ctl
+        return tool_ctl.DATA
+    except Exception:
+        return os.path.join(os.path.expanduser("~"), ".rebar", "data")
+
+
+def pointer_path():
+    return os.path.join(_data_root(), "intent_ckpt.json")
+
+
+def _now():
+    return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def pointer():
+    try:
+        with open(pointer_path()) as fh:
+            d = json.load(fh)
+    except Exception:
+        return {}
+    return d if isinstance(d, dict) else {}
+
+
+def _write_pointer(d):
+    p = pointer_path()
+    parent = os.path.dirname(p)
+    if parent and not os.path.isdir(parent):
+        os.makedirs(parent, exist_ok=True)
+    tmp = p + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(d, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, p)
+
+
+def rows(journal=None, limit=None):
+    """Journal rows as decoder pairs: accepted repairs only, deduped.
+
+    The target is the proposal the person accepted, which is why only accepted
+    rows are usable. A refusal is evidence too, but it is evidence that the
+    model should say nothing, and that is already what the decoder does on
+    those texts; training it to abstain on them would teach it to abstain on
+    the same phrasing later.
+    """
+    import rebartools.capture as capture
+    tmp = os.path.join(tempfile.mkdtemp(prefix="rebar_distill_"), "rows.jsonl")
+    capture.export(tmp, journal or None, accepted_only=True)
+    got = []
+    try:
+        with open(tmp) as fh:
+            for line in fh:
+                line = line.strip()
+                if line:
+                    got.append(json.loads(line))
+    except OSError:
+        got = []
+    try:
+        os.unlink(tmp)
+    except OSError:
+        pass
+    if limit is not None:
+        got = got[:int(limit)]
+    return got
+
+
+def _rate(rep, key):
+    """A battery report's ratio, or None when it does not carry one."""
+    if not isinstance(rep, dict):
+        return None
+    num = rep.get(key)
+    den = rep.get(key + "_n")
+    try:
+        num = float(num)
+        den = float(den)
+    except (TypeError, ValueError):
+        return None
+    if not den:
+        return None
+    return num / den
+
+
+def decide(moment, incumbent, candidate):
+    """Whether a candidate may replace the serving decoder.
+
+    Promote only on positive evidence from both gates: more wins than losses at
+    your own moments, and no drop in recall or precision on the battery. Equal
+    battery scores are allowed, because a retrain that changes nothing on the
+    battery but wins on your moments is still an improvement; a drop is not.
+    """
+    why, ok = [], True
+    measured = int(moment.get("measured") or 0)
+    wins = int(moment.get("wins") or 0)
+    losses = int(moment.get("losses") or 0)
+    if measured < MIN_MOMENTS:
+        ok = False
+        why.append("moments: only %d measurable, %d required"
+                   % (measured, MIN_MOMENTS))
+    elif wins <= losses:
+        ok = False
+        why.append("moments: %d wins against %d losses" % (wins, losses))
+    else:
+        why.append("moments: %d wins against %d losses" % (wins, losses))
+    for key in ("recall", "precision"):
+        a, b = _rate(incumbent, key), _rate(candidate, key)
+        if a is None or b is None:
+            ok = False
+            why.append("%s: missing from one of the reports" % key)
+        elif b < a:
+            ok = False
+            why.append("%s: drops from %.3f to %.3f" % (key, a, b))
+        elif b > a:
+            why.append("%s: rises from %.3f to %.3f" % (key, a, b))
+        else:
+            why.append("%s: holds at %.3f" % (key, a))
+    return {"promote": ok, "why": why, "moments": measured,
+            "wins": wins, "losses": losses}
+
+
+def serve():
+    """What would serve right now, and which of the three places said so."""
+    env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
+    if env:
+        return {"ckpt": env, "from": "env",
+                "exists": os.path.exists(env)}
+    ck = str(pointer().get("ckpt") or "").strip()
+    if ck and os.path.exists(ck):
+        return {"ckpt": ck, "from": "pointer", "exists": True}
+    return {"ckpt": DEFAULT_CKPT, "from": "default",
+            "exists": os.path.exists(DEFAULT_CKPT)}
+
+
+def promote(path):
+    """Point the runtime at a checkpoint, remembering what served before."""
+    p = os.path.abspath(os.path.expanduser(str(path or "").strip()))
+    if not p:
+        return {"ok": False, "reason": "no path given"}
+    if not os.path.exists(p):
+        return {"ok": False, "reason": "no checkpoint at %s" % p}
+    cur = pointer()
+    d = {"ckpt": p, "previous": str(cur.get("ckpt") or ""), "since": _now()}
+    _write_pointer(d)
+    return dict({"ok": True}, **d)
+
+
+def rollback():
+    """Return to the checkpoint that served before the last promotion."""
+    cur = pointer()
+    prev = str(cur.get("previous") or "").strip()
+    if not prev:
+        return {"ok": False, "reason": "no previous checkpoint recorded"}
+    if not os.path.exists(prev):
+        return {"ok": False,
+                "reason": "the previous checkpoint is gone: %s" % prev}
+    d = {"ckpt": prev, "previous": str(cur.get("ckpt") or ""), "since": _now()}
+    _write_pointer(d)
+    return dict({"ok": True}, **d)
+
+
+def status():
+    return {"pointer": pointer_path(), "pointer_state": pointer(),
+            "serving": serve(), "data_root": _data_root()}
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    cmd = argv[0] if argv else "status"
+    opt = {}
+    i = 1
+    while i < len(argv):
+        if argv[i].startswith("--") and i + 1 <= len(argv):
+            key = argv[i][2:]
+            val = argv[i + 1] if i + 1 < len(argv) else ""
+            if not val.startswith("--"):
+                opt[key] = val
+                i += 2
+                continue
+            opt[key] = ""
+        i += 1
+    if cmd == "rows":
+        got = rows(journal=opt.get("journal") or None,
+                   limit=opt.get("limit") or None)
+        out = opt.get("out") or ""
+        if out:
+            with open(out, "w") as fh:
+                for r in got:
+                    fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        print(json.dumps({"rows": len(got), "out": out or None,
+                          "sample": got[:3]}, indent=2, ensure_ascii=False))
+        return 0
+    if cmd == "decide":
+        def load(k):
+            p = opt.get(k) or ""
+            try:
+                with open(p) as fh:
+                    return json.load(fh)
+            except Exception:
+                return {}
+        rep = decide(load("moments"), load("incumbent"), load("candidate"))
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["promote"] else 1
+    if cmd == "promote":
+        print(json.dumps(promote(opt.get("path") or ""), indent=2))
+        return 0
+    if cmd == "rollback":
+        print(json.dumps(rollback(), indent=2))
+        return 0
+    print(json.dumps(status(), indent=2, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
