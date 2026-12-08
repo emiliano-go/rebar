@@ -425,14 +425,28 @@ def ctl():
 
 
 def _kv_md(rec):
-    """One record as a markdown attribute line: **field:** `value`."""
+    """One record as a markdown attribute line: **field:** `value`.
+
+    The store keeps the moment a record became true, and a raw timestamp in a
+    list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
+    item tells nobody anything. It is shown as a date, under the name a person
+    would use, because the day a thing was recorded is provenance and the
+    microseconds are not.
+    """
     kv = []
-    for k in sorted(rec):
+    # what a record IS comes first: "item: milk · bought: True" reads as a list,
+    # while alphabetical order led every line with its flag
+    lead = [k for k in ("item", "title", "name") if k in rec]
+    for k in lead + [k for k in sorted(rec) if k not in lead]:
         v = rec[k]
         if k == "id" or isinstance(v, (dict, list)):
             continue
         if isinstance(v, (str, int, float)) and str(v) != "":
-            kv.append("**%s:** `%s`" % (k, v))
+            name = "since" if k == "valid_from" else k
+            if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
+                    and v[7] == "-" and v[10] == "T":
+                v = v[:10]
+            kv.append("**%s:** `%s`" % (name, v))
     return " · ".join(kv)
 
 
