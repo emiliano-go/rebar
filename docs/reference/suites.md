@@ -78,6 +78,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests (07/12/26). |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/summarize_test.py` | 18/18 gates pass | Summarize-safety battery: the extractive summarize shapes (roster, |
+| `tool_system/surface_contract_test.py` | not recorded | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed | Negative validation suite for the tool contract. |
 | `tool_system/totem_store_test.py` | not recorded | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
@@ -86,7 +87,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-71 files: 57 clean, 11 not clean, 3 never recorded.
+72 files: 57 clean, 11 not clean, 4 never recorded.
 
 Reading the result column:
 

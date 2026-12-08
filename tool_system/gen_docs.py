@@ -173,6 +173,24 @@ def page_tools(ctl, tool_ctl):
         if generic:
             out.append("\nGeneric nouns, which name the tool but not a record: %s\n"
                        % ", ".join(_code(n) for n in generic))
+    surfaces = ctl.registry.get("surfaces") or {}
+    if surfaces:
+        out.append("\n## Answer surfaces outside the registry\n\n")
+        out.append("These answer without owning an archive. The declaration "
+                   "says where an answer comes from, what counts as evidence "
+                   "for it, and whether it may answer a question about your "
+                   "own records. The fallback reads it: an undeclared surface "
+                   "fails closed, and the open web may not answer a personal "
+                   "question.\n\n")
+        out.append("| Surface | Level | Evidence | May answer personal | Probe |\n")
+        out.append("|---|---|---|---|---|\n")
+        for sname in sorted(surfaces):
+            s = surfaces[sname] or {}
+            out.append("| %s | %s | %s | %s | %s |\n" % (
+                _code(sname), _code(s.get("level")),
+                _code(s.get("evidence")),
+                "yes" if s.get("may_answer_personal") else "no",
+                _code(s.get("probe"))))
     return "".join(out)
 
 
