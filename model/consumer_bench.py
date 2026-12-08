@@ -14,6 +14,7 @@ import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 from rebar_system import RebarSystem
 from lexical_index import LexicalIndex
+import consumer_extract as CE
 
 TILE = 1024
 
@@ -153,18 +154,42 @@ for it in BENCH:
           str(r_raw), str(r_exp)))
 print("\nretrieval top-5: raw %d/%d | suffix-expanded %d/%d" % (raw_ok, tot, exp_ok, tot))
 
+# Two paths, because one number was describing the wrong one. RebarSystem(doc) is its
+# own extraction pipeline (entity plus relation, no span map) and abstained on all
+# nine questions; the docs branch the API actually calls is consumer_extract.answer
+# over an archive that has one. Reporting only the first made "0/9" read like a
+# capability result when it was mostly a property of the harness.
 S = RebarSystem(doc)
-print("\n%-54s %-9s %s" % ("question", "abstain", "outcome"))
-ans_ok = ans_tot = 0
+Lx = LexicalIndex(TILE).build(doc)
+CTX = {"doc": doc, "tile": TILE, "spans": SPANS}
+print("\n%-46s %-11s %-11s %s" % ("question", "system", "extractor", "extractor answer"))
+sys_ok = ext_ok = ans_tot = 0
 for it in BENCH:
     if it.get("needs_model"):
         continue
-    a = S.answer(it["q"])
     ans_tot += 1
-    hit = (not a.abstained) and it["gold"] and a.text and a.text.lower() in str(it["gold"]).lower()
-    ans_ok += int(hit)
-    got = ("CORRECT: " + a.text[:40]) if hit else (("ABSTAIN: " + (a.reason or "")[:34]) if a.abstained else ("WRONG?: " + (a.text or "")[:34]))
-    print("%-54s %-9s %s" % (it["q"][:52], str(a.abstained), got))
+    a = S.answer(it["q"])
+    k, v, _sp = CE.answer(it["q"], Lx, CTX)
+    gold = str(it["gold"] or "").lower()
+    txt = str(v or "").lower()
+    # a question with no gold is the bench saying the archive cannot answer it, so
+    # refusing is the correct behaviour and is credited as such for both paths.
+    # Otherwise an abstention that resists hallucinating would score like a miss,
+    # which is the wrong incentive for a system whose point is not making things up.
+    wants_none = not gold
+    hit_sys = (a.abstained if wants_none else
+               bool((not a.abstained) and a.text) and a.text.lower() in gold)
+    # the extractor answers with a line out of the archive, which is longer than the
+    # bench gold sentence, so for it containment is credited in either direction
+    hit_ext = (k == "abstain") if wants_none else (
+        k == "answer" and (gold in txt or (bool(txt) and txt in gold)))
+    sys_ok += int(hit_sys)
+    ext_ok += int(hit_ext)
+    print("%-46s %-11s %-11s %s" % (
+        it["q"][:44] + " (" + it["type"][:7] + ")",
+        "CORRECT" if hit_sys else ("abstain" if a.abstained else "wrong"),
+        "CORRECT" if hit_ext else k,
+        str(v or "")[:58].replace("\n", " ")))
 json.dump(BENCH, open("consumer_bench_questions.json", "w"), indent=1)
-print("\ncontroller: %d/%d consumer questions answered correctly" % (ans_ok, ans_tot))
+print("\nsystem path: %d/%d | extractor path: %d/%d" % (sys_ok, ans_tot, ext_ok, ans_tot))
 print("CONSUMER-BENCH-DONE")
