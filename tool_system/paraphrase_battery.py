@@ -73,6 +73,17 @@ def bases():
     b.append(("remember that my wifi is net5",
               {"tool": "facts", "action": "create",
                "check": {"title": "wifi", "value": "net5"}}))
+    # an amount needs no currency word: "i spent 25 on lunch" is money, and
+    # every expense row above says "25 dollars", so nothing here covered the
+    # bare figure the extractor used to refuse outright. Appended last so the
+    # ids of every earlier row stay exactly where the record expects them.
+    # Whole figures only: typo() may pick a word longer than three characters,
+    # and a slip inside "12.50" changes the amount itself, which no longer
+    # preserves meaning and would fail against a gold it can never equal.
+    for text, item, amt in (("i spent 25 on lunch", "lunch", 25.0),
+                            ("add an expense of 40 for dinner", "dinner", 40.0)):
+        b.append((text, {"tool": "expenses", "action": "create",
+                         "check": {"item": item, "amount": amt}}))
     return b
 
 
