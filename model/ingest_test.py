@@ -13,7 +13,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from ingest import read_file, ingest_files
+from ingest import read_file, ingest_files, section_at
 import consumer_extract as CE
 
 TMP = "/tmp/rebar_ingest"
@@ -86,6 +86,39 @@ gate("pdf Ghostscript.pdf", kind == "pdf" and len(blob) > 100_000
 blob, kind = read_file(IJS)
 gate("pdf ijs_spec.pdf", kind == "pdf" and len(blob) > 10_000
      and (b"IJS" in blob or b"ijs" in blob), "%d bytes extracted" % len(blob))
+
+# --- 3b. structure survives ingest ---
+# A doc answer used to cite the whole file, so "where is the insurance card" could
+# only ever say "notes.docx". These gates hold the writer to the structure the
+# document itself contains, and to saying nothing when it contains none.
+doc_s, _L_s, ctx_s = ingest_files([md_p])
+secs = [s["section"] for s in ctx_s["sections"]]
+gate("struct md sections",
+     secs == ["Personal notes", "Personal notes > Dentist",
+              "Personal notes > Kitchen"],
+     secs)
+gate("struct labels keep the file",
+     bool(ctx_s["spans"])
+     and all(hdr == os.path.basename(md_p) for _, _, hdr in ctx_s["spans"]),
+     [hdr for _, _, hdr in ctx_s["spans"]])
+at = doc_s.find(b"insurance card")
+gate("struct section_at is the heading",
+     section_at(ctx_s, at) == "Personal notes > Dentist",
+     section_at(ctx_s, at))
+harvest, _L_c, ctx_c = ingest_files([csv_p])
+gate("struct no heading invents none",
+     len(ctx_c["sections"]) == 1 and ctx_c["sections"][0]["section"] == "",
+     [s["section"] for s in ctx_c["sections"]])
+raw_pdf, _kind_pdf = read_file(IJS)
+_pdf_ctx = None
+if raw_pdf.count(b"\f") >= 2:
+    _doc_p, _L_p, _pdf_ctx = ingest_files([IJS])
+    pages = [s["section"] for s in _pdf_ctx["sections"]]
+    gate("struct pdf pages",
+         len(pages) > 1 and all(p.startswith("ijs_spec.pdf p") for p in pages),
+         "%d pages, first %s" % (len(pages), pages[0] if pages else "-"))
+else:
+    gate("struct pdf pages", True, "pdftotext kept no page breaks: not split")
 
 # --- 3. end-to-end: mixed archive through the controller, twice ---
 QS = [
