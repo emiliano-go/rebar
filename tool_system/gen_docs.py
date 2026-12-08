@@ -191,6 +191,33 @@ def page_tools(ctl, tool_ctl):
                 _code(s.get("evidence")),
                 "yes" if s.get("may_answer_personal") else "no",
                 _code(s.get("probe"))))
+    memory = ctl.registry.get("memory") or {}
+    if memory:
+        out.append("\n## Memory, by system\n\n")
+        out.append("Four systems, each declared with where it lives and what "
+                   "it can answer. An absent system says so instead of being "
+                   "implied, because a memory map that pretends is worse than "
+                   "one with a gap in it.\n\n")
+        out.append("| System | Store | Status | Validity | Retrieval |\n")
+        out.append("|---|---|---|---|---|\n")
+        for system in ("factual", "episodic", "procedural", "documentary"):
+            m = memory.get(system) or {}
+            store = m.get("store")
+            if isinstance(store, list):
+                store = ", ".join(_code(x) for x in store)
+            else:
+                store = _code(store) if store else "none"
+            out.append("| %s | %s | %s | %s | %s |\n" % (
+                system, store, _code(m.get("status")),
+                m.get("validity", ""), m.get("retrieval", "")))
+        sep = memory.get("separation") or {}
+        if sep:
+            out.append("\nA person's records live under %s. The coding "
+                       "agent's engineering memory is a different store on "
+                       "purpose: %s holds what the agent is working on, and "
+                       "what you tell REBAR does not go there.\n" % (
+                           _code(sep.get("personal_root")),
+                           _code(sep.get("engineering_memory"))))
     return "".join(out)
 
 

@@ -49,6 +49,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
+| `tool_system/memory_contract_test.py` | not recorded | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite (07/12/26). |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
@@ -87,7 +88,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-72 files: 57 clean, 11 not clean, 4 never recorded.
+73 files: 57 clean, 11 not clean, 5 never recorded.
 
 Reading the result column:
 
