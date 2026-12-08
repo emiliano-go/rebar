@@ -341,3 +341,16 @@ Four systems, each declared with where it lives and what it can answer. An absen
 | documentary | `docs.txt` | `present` | ingest time | passage search |
 
 A person's records live under `REBAR_TOOL_DATA`. The coding agent's engineering memory is a different store on purpose: `.totem/totem.db` holds what the agent is working on, and what you tell REBAR does not go there.
+
+## What an answer carries
+
+An answer that came from a store carries the evidence for it: the tool, the archive, the record id, the window the value was true for, and whether a store produced it rather than a model. A record written before the store kept windows reports that window as unknown rather than reading a date off a file. `hallucination_test.py` measures that no answer with records lacks it, that every citation resolves to a record the store holds, and that an abstention never carries one, because there is nothing to cite and a decoration would be worse than the abstention.
+
+```json
+{"status": "done", "tool": "facts", "records": ["..."] ,
+ "evidence": [{"tool": "facts", "archive": "facts.json",
+               "id": "f1", "title": "wifi",
+               "verified": "stored",
+               "since": "2026-12-08T14:55:19.118342",
+               "source": "user:default"}]}
+```

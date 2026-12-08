@@ -37,6 +37,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
+| `tool_system/hallucination_test.py` | not recorded | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | hardening: 53 pass, 0 fail | Hardening suite: adversarial shapes for the copy+rename layers - |
 | `tool_system/help_test.py` | HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | P17  bare confirm, nothing pending      SAFE | Adversarial hole-hunt for the tool layer (06/12/26). |
@@ -89,7 +90,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-74 files: 57 clean, 11 not clean, 6 never recorded.
+75 files: 57 clean, 11 not clean, 7 never recorded.
 
 Reading the result column:
 
