@@ -1,0 +1,275 @@
+"""Operator CLI: serve, doctor, backup, records, bench.
+
+The bar for this file is that a person who has never seen the machine can
+answer two questions from it: is this thing healthy, and what did I break. So
+`doctor` checks the things that actually stop the organ (a missing key, an
+unwritable data root, a bad registry, a port held by an old process) and says
+what to do about each one, and `backup` is one word with a retention policy
+instead of a tar command somebody has to remember.
+
+  python -m rebar_cli doctor
+  python -m rebar_cli backup --keep 7
+  python -m rebar_cli records
+  python -m rebar_cli serve
+  python -m rebar_cli bench --turns 2000 --concurrency 100
+"""
+import argparse
+import glob
+import json
+import os
+import shutil
+import socket
+import subprocess
+import sys
+import tarfile
+import time
+import urllib.request
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+PY = sys.executable
+
+
+def _engine():
+    """Import the engine, which is where the data root is actually defined."""
+    sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+    import rebartools.tool_ctl as tool_ctl
+    return tool_ctl
+
+
+def data_root():
+    """The record root, derived exactly the way the engine derives it.
+
+    ~/.rebar holds the Totem mirror and the key, NOT the records: tool data
+    lives beside the engine in rebartools/tool_data unless REBAR_DATA_ROOT or
+    REBAR_TOOL_DATA says otherwise. Guessing `~/.rebar` is how doctor once
+    reported 0 records on a workspace holding 134, and created an empty
+    shadow workspace while it was there.
+    """
+    if os.environ.get("REBAR_DATA_ROOT"):
+        return os.environ["REBAR_DATA_ROOT"]
+    try:
+        return _engine().DATA
+    except Exception:
+        return os.path.expanduser("~/.rebar")
+
+
+def backup_dir():
+    """Backups live outside the repository, or they get committed."""
+    return os.environ.get("REBAR_BACKUP_DIR") or os.path.join(
+        os.path.expanduser("~/.rebar"), "backups")
+
+
+def users_dir(user):
+    return os.path.join(data_root(), "users", user)
+
+
+def _verdict(ok, level="FAIL"):
+    return "ok  " if ok else level
+
+
+def cmd_doctor(args):
+    """Every check that has ever stopped a start, in one pass."""
+    user = args.user
+    fails = 0
+    warns = 0
+    port = int(os.environ.get("REBAR_API_PORT", "8791"))
+
+    def line(ok, name, detail="", warn=False):
+        nonlocal fails, warns
+        if ok:
+            print("[ok]   %-28s %s" % (name, detail))
+        elif warn:
+            warns += 1
+            print("[warn] %-28s %s" % (name, detail))
+        else:
+            fails += 1
+            print("[FAIL] %-28s %s" % (name, detail))
+
+    line(sys.version_info >= (3, 9), "python", sys.version.split()[0])
+    try:
+        import torch  # noqa: F401
+        import torch
+        line(True, "torch", torch.__version__)
+    except Exception as e:
+        line(False, "torch", "not importable (%s); rules-only is fine, the "
+             "decoder is not" % str(e)[:60], warn=True)
+
+    root = data_root()
+    try:
+        os.makedirs(root, exist_ok=True)
+        probe = os.path.join(root, ".doctor.tmp")
+        with open(probe, "w") as fh:
+            fh.write("x")
+        os.remove(probe)
+        line(True, "data root writable", root)
+    except Exception as e:
+        line(False, "data root writable", "%s (%s)" % (root, e))
+
+    ud = users_dir(user)
+
+    try:
+        c = _engine().ToolCtl(user=user, data=root)
+        line(True, "registry loads", "%d tools" % len(c.tools))
+    except Exception as e:
+        line(False, "registry loads", str(e)[:160])
+        c = None
+
+    # the workspace is provisioned by the engine, so it is checked after the
+    # load: asking before it exists used to fail on a perfectly healthy box
+    line(os.path.isdir(ud), "user workspace",
+         ud if os.path.isdir(ud) else "%s (will be created on first turn)" % ud)
+
+    key = os.environ.get("REBAR_API_KEY", "")
+    if not key:
+        # the production unit keeps the key in an EnvironmentFile, so a doctor
+        # that only looks at this shell reports a false alarm on a healthy box
+        try:
+            unit = os.path.expanduser("~/.config/systemd/user/rebar-api.service")
+            with open(unit) as fh:
+                for ln in fh:
+                    if ln.startswith("EnvironmentFile="):
+                        ef = ln.split("=", 1)[1].strip()
+                        with open(os.path.expanduser(ef)) as envf:
+                            for row in envf:
+                                if row.startswith("REBAR_API_KEY="):
+                                    key = row.split("=", 1)[1].strip()
+        except Exception:
+            pass
+    line(bool(key), "api key",
+         "set" if key else "missing: the socket is loopback-only but any "
+         "local page could write")
+
+    # port state: an organ already serving is a pass, a foreign listener is not
+    s = socket.socket()
+    s.settimeout(0.3)
+    busy = s.connect_ex(("127.0.0.1", port)) == 0
+    s.close()
+    if busy:
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:%d/healthz" % port,
+                                        timeout=1.5) as resp:
+                h = json.loads(resp.read())
+            line(True, "port %d" % port, "a rebar-api answers (%s, rss %s MB)"
+                 % (h.get("model"), h.get("rss_mb")))
+        except Exception:
+            line(False, "port %d" % port, "held by something that is not "
+                 "rebar-api; stop it or set REBAR_API_PORT", warn=True)
+    else:
+        line(True, "port %d" % port, "free")
+
+    ck = os.environ.get("REBAR_INTENT_CKPT", "")
+    if ck:
+        line(os.path.exists(ck), "intent checkpoint", ck)
+    else:
+        line(True, "intent checkpoint", "not set (rules-only, decoder off)",
+             warn=True)
+
+    try:
+        du = shutil.disk_usage(root)
+        free_gb = du.free / 1e9
+        line(free_gb > 1.0, "disk free", "%.1f GB" % free_gb,
+             warn=free_gb <= 1.0)
+    except Exception:
+        pass
+
+    if c is not None:
+        total = 0
+        for name in c.tools:
+            try:
+                total += len(c._load(name))
+            except Exception:
+                pass
+        line(True, "records", "%d across %d tools" % (total, len(c.tools)))
+
+    print("\n%s" % ("DOCTOR-OK" if not fails else "DOCTOR-FAIL"))
+    return 1 if fails else 0
+
+
+def cmd_backup(args):
+    """A timestamped copy of one user's workspace, with retention."""
+    ud = users_dir(args.user)
+    if not os.path.isdir(ud):
+        print("no workspace at %s" % ud)
+        return 1
+    dest = backup_dir()
+    os.makedirs(dest, exist_ok=True)
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    path = os.path.join(dest, "rebar-%s-%s.tar.gz" % (args.user, stamp))
+    with tarfile.open(path, "w:gz") as tar:
+        tar.add(ud, arcname=os.path.join("users", args.user))
+    size = os.path.getsize(path) / 1024.0
+    print("wrote %s (%.1f KB)" % (path, size))
+    have = sorted(glob.glob(os.path.join(dest, "rebar-%s-*.tar.gz" % args.user)))
+    for old in have[:-int(args.keep)] if int(args.keep) > 0 else []:
+        os.remove(old)
+        print("pruned %s" % os.path.basename(old))
+    return 0
+
+
+def cmd_records(args):
+    """What the organ currently holds, per tool."""
+    c = _engine().ToolCtl(user=args.user, data=data_root())
+    total = 0
+    for name in sorted(c.tools):
+        try:
+            n = len(c._load(name))
+        except Exception as e:
+            print("%-14s unreadable (%s)" % (name, str(e)[:40]))
+            continue
+        total += n
+        print("%-14s %d" % (name, n))
+    print("%-14s %d" % ("total", total))
+    return 0
+
+
+def cmd_serve(args):
+    import rebar_api
+    rebar_api.main()
+    return 0
+
+
+def cmd_bench(args):
+    import bench_load
+    argv = ["--turns", str(args.turns), "--concurrency", str(args.concurrency)]
+    if args.p95:
+        argv += ["--p95", str(args.p95)]
+    if args.key:
+        argv += ["--key", args.key]
+    if args.url:
+        argv += ["--url", args.url]
+    return bench_load.main(argv)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="rebar")
+    ap.add_argument("--user", default=os.environ.get("REBAR_CHAT_USER", "default"))
+    sub = ap.add_subparsers(dest="cmd", required=True)
+
+    p = sub.add_parser("doctor", help="check everything that stops a start")
+    p.set_defaults(fn=cmd_doctor)
+
+    p = sub.add_parser("backup", help="timestamped copy of a workspace")
+    p.add_argument("--keep", default="7")
+    p.set_defaults(fn=cmd_backup)
+
+    p = sub.add_parser("records", help="counts per tool")
+    p.set_defaults(fn=cmd_records)
+
+    p = sub.add_parser("serve", help="run the API in the foreground")
+    p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("bench", help="load the running API")
+    p.add_argument("--turns", type=int, default=200)
+    p.add_argument("--concurrency", type=int, default=8)
+    p.add_argument("--p95", type=float, default=0.0)
+    p.add_argument("--key", default=os.environ.get("REBAR_API_KEY", ""))
+    p.add_argument("--url", default="")
+    p.set_defaults(fn=cmd_bench)
+
+    args = ap.parse_args(argv)
+    return args.fn(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
