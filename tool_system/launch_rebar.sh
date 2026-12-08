@@ -9,7 +9,8 @@ set +a
 export REBAR_API_PORT=8791
 export REBAR_DATA_ROOT=/data/rebar/tool_data
 export REBAR_TOTEM=1
-export REBAR_TOTEM_PROJECT=/home/eclipse/Documents/GitHub
+# memory lives in ~/.rebar/memory, beside the owner's other data
+# (totem_client's default); set REBAR_TOTEM_PROJECT only to move it
 # intent decoder fallback: the trained byte model proposes canonical
 # rephrasings when the doorman refuses; proposals replay through every gate
 export REBAR_DECODER=1
