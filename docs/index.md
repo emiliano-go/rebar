@@ -85,6 +85,8 @@ as dd/mm/yy.
 - [Where the review's work stands](ARCHITECTURE-REVIEW-PLAN.md): the outside
   review of this repository, what has been done against it, what is partial and
   what has not been started.
+- [Tiers of inference, and what each one costs](TIERS.md): the ladder, the
+  switch, and the measured figures on this machine.
 - [What a turn is](concepts/the-turn.md): four real turns, and the four shapes
   an answer can take.
 - [Task guides](workflows/index.md): recording, changing, asking, and what an
