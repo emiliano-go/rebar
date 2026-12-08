@@ -1018,6 +1018,19 @@ def render(r):
         act = r.get("action")
         if act == "query":
             recs = r.get("records", [])
+            past = r.get("past") or []
+            if past:
+                # the question was about the past, so the past is the answer.
+                # Printing today's value with the history underneath answers a
+                # different question than the one asked.
+                said = []
+                for p in past[:3]:
+                    since = p.get("since")
+                    said.append("your **%s** was `%s`%s; it is `%s` now."
+                                % (p.get("title", "?"), p.get("was", ""),
+                                   (" (true from %s)" % since) if since else "",
+                                   p.get("now", "")))
+                return "**Before:** " + " ".join(said)
             if not recs:
                 return "I have nothing on record for that."
             # identical rows collapse to one line with a count. Fifteen records

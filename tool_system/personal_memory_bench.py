@@ -93,17 +93,38 @@ def main():
     ctl.handle("confirm")
     r, now = ask(ctl, "What is my wifi?")
     check("a correction answers with the new value", now == "net9", now)
-    # the question is answered with the current value and the history rides
-    # along in the record; this measures the fact that it is kept at all, with
-    # the window it was true for, not that the engine answers a past tense
+    check("a plain question is not read as a question about the past",
+          "past" not in r, sorted(r))
+    # the store kept the replaced value all along; the question used to be
+    # planned as an ordinary query, so it answered with today's value and the
+    # history rode along as payload
     hist = ctl.handle("what was my wifi before?")
-    row = (hist.get("records") or [{}])[0]
-    was = (row.get("was") or [{}])[0]
-    check("the replaced value survives, with the window it was true",
-          (was.get("changed") or {}).get("value") == "net5" and was.get("valid_from"),
-          "value now %r, was %r from %s" % (row.get("value"),
-                                            (was.get("changed") or {}).get("value"),
-                                            str(was.get("valid_from"))[:19]))
+    past = (hist.get("past") or [{}])[0]
+    check("a past-tense question is answered with the earlier value",
+          past.get("was") == "net5",
+          "%s %s" % (hist.get("status"), past))
+    check("the past answer says the window the old value held",
+          bool(past.get("since")) and past.get("now") == "net9",
+          "since %s, now %r" % (str(past.get("since"))[:19], past.get("now")))
+    check("the past answer keeps a citation the archive can reproduce",
+          bool((hist.get("evidence") or [{}])[0].get("digest")),
+          str(hist.get("evidence"))[:60])
+    # a topic that routes and was never corrected: the past tense is refused
+    # with a reason a person can act on, rather than answered with today's value
+    ctl.handle("remember that my allergies is penicillin")
+    never = ctl.handle("what was my allergies before?")
+    check("a value nobody replaced refuses the past tense",
+          never.get("status") == "abstain" and never.get("reason") == "no_history",
+          "%s %s" % (never.get("status"), never.get("reason")))
+    # a multiword title stops routing once the question carries "before", and it
+    # stops the same way in the present tense, so the limit is the router rather
+    # than the past answer. It declines instead of inventing a history, which is
+    # the property worth holding; the routing gap is measured and left visible
+    hard = ctl.handle("what was my locker code before?")
+    check("an unroutable past question declines instead of inventing history",
+          hard.get("status") == "abstain" and not hard.get("past"),
+          "%s %s tool=%s" % (hard.get("status"), hard.get("reason"),
+                             hard.get("tool")))
 
     # --- 6. forgetting stops the answer ----------------------------------------
     ctl.handle("forget my bike lock")
