@@ -73,7 +73,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok | The PAIR battery (plan B2, 07/12/26): the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates (plan B3, 07/12/26). |
-| `tool_system/paraphrase_battery.py` | recall 153/170 at tier 1 (127/170 at tier 0), precision 18/18 | The paraphrase battery: the fixed target for the intent fallback decoder. |
+| `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/phase2_test.py` | phase2: 13 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
@@ -113,6 +113,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/forget_target_test.py` | not recorded | A destructive sentence must name the record it means, not the nearest one. |
 | `rebartools/tests/intent_correction_test.py` | not recorded | A correction of intent is a lesson, and it is not a correction of data. |
 | `rebartools/tests/list_question_test.py` | not recorded | Asking for the list you keep is not asking about a subject nobody has. |
+| `rebartools/tests/misspelled_qualifier_test.py` | not recorded | A qualifier typed with a doubled letter is read, and said out loud. |
 | `rebartools/tests/personal_statement_test.py` | not recorded | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `rebartools/tests/stock_question_test.py` | not recorded | What the owner has is not what they need to buy and not what they spent. |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
@@ -122,7 +123,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-107 files: 64 clean, 4 not clean, 39 never recorded.
+108 files: 64 clean, 4 not clean, 40 never recorded.
 
 Reading the result column:
 
