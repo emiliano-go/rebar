@@ -11,6 +11,12 @@ import os
 import rebartools.paths as rb_paths
 import shutil
 import sys
+from datetime import date, timedelta
+
+# the fixture date is RELATIVE to today: a hardcoded date rots, and when it
+# rotted this suite's 'false' case silently became true (the write then
+# polluted the two later assertions, so four cases failed at once)
+TOMORROW = (date.today() + timedelta(days=1)).strftime("%d/%m/%y")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/tmp/rebar_if_test"
@@ -34,8 +40,8 @@ def check(name, cond, detail=""):
 
 
 ctl = ToolCtl(user="default", data=ROOT)
-assert ctl.handle("schedule a meeting with Nina about taxes on 09/12/26"
-                  " at 10:00").get("status") == "done"
+assert ctl.handle("schedule a meeting with Nina about taxes on " + TOMORROW
+                  + " at 10:00").get("status") == "done"
 
 # 1. condition met: resolved plan with provenance, action runs gated by
 #    the tool's own confirm policy (shopping creates are immediate)
@@ -51,7 +57,7 @@ json.dump([], open(os.path.join(ROOT, "users", "default",
                                 "shopping.json"), "w"))
 
 # 2. condition false: honest no-op with evidence, nothing written
-r = ctl.handle("if the meeting with Nina is tomorrow, add bread to my"
+r = ctl.handle("if the meeting with Nina is today, add bread to my"
                " shopping list")
 check("false: no-op with note",
       r.get("status") == "done"
