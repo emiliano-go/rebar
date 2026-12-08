@@ -17,15 +17,56 @@ tools already obey, applied to a catalogue the organ did not write.
 
 Off unless REBAR_MCP_TOOLS is set, because a 3M router over a hundred foreign
 functions is a different product from the one that ships today.
+
+The routing here is the doorman's: word evidence over the offered descriptions,
+never the intent decoder. The decoder is trained on the fifteen record tools'
+canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
+exercise, which measured 24.1% action accuracy. This module makes that
+catalogue reachable; it does not make the decoder better at it.
 """
+import fnmatch
 import hashlib
 import json
+import os
 import re
 
 STOP = set("""a an the and or of to for with about on in at by from is are be
 been was were do does did please can could would should will you your my me i
 it its this that these those there here what which who whom when where why how
 some any all just also very""".split())
+
+# Words a person uses and a tool description does not, and the other way round.
+# Both sides of a comparison are folded to one canonical word, so "schedule a
+# meeting" reaches a function whose description only ever says "event".
+SYNONYM_GROUPS = (
+    ("meeting", ("event", "calendar", "appointment", "standup", "schedule",
+                 "scheduling", "agenda")),
+    ("file", ("path", "document", "docs", "filename", "directory", "folder",
+              "filesystem")),
+    ("issue", ("ticket", "bug", "defect")),
+    ("repository", ("repo", "repositories")),
+    ("search", ("find", "lookup", "google", "browse", "searxng")),
+    ("read", ("open", "cat", "view", "show", "display", "fetch")),
+    ("write", ("save", "make", "put", "store", "add", "create", "new")),
+    ("expense", ("spend", "spent", "pay", "paid", "cost", "costs", "receipt",
+                 "charged", "price")),
+    ("email", ("mail", "gmail")),
+    ("time", ("clock", "hour", "now")),
+    ("weather", ("forecast", "temperature", "rain")),
+    ("commit", ("push",)),
+    ("branch", ("checkout", "ref")),
+    ("message", ("sms", "dm", "slack", "chat")),
+    ("contact", ("person", "people", "phone")),
+    ("image", ("picture", "photo", "screenshot")),
+    ("run", ("execute", "command", "shell", "bash")),
+    ("browser", ("web", "page", "navigate", "click")),
+)
+CANON = {}
+for _head, _alts in SYNONYM_GROUPS:
+    CANON[_head] = _head
+    for _w in _alts:
+        CANON.setdefault(_w, _head)
+del _head, _alts, _w
 
 # property-name or description hints that pick an extractor
 DATE_HINT = re.compile(r"date|day|when|due|deadline|start|end|birthday|"
@@ -39,13 +80,15 @@ EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 URL = re.compile(r"https?://[^\s'\"<>]+")
 # a path is not a url: "/etc/hosts" and "./notes.md" are what people say
 PATHISH = re.compile(r"(?:^|[\s\"'(])([~./][\w./-]{2,})")
+# owner/repo is a shape, not a phrase
+REPOISH = re.compile(r"\b([\w.-]+/[\w.-]+)\b")
 # where a stated title stops being the title
 TRAIL = re.compile(r"\s+(?:on|in|at|from|to|for|with|about|by|please|thanks|"
                    r"and)\b.*$", re.I)
 # local copies of the organ's two numeric patterns: importing tool_ctl would
 # pull the model stack into the request path for a regex
-RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|"
-                      r"(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
+RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)"
+                      r"|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
 RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge|"
                            r"worth|for|of)\s+)(?:\$|usd\s*)?"
                            r"(\d+(?:[.,]\d{1,2})?)\b")
@@ -54,10 +97,55 @@ QUOTED = re.compile(r"[\"'“”]([^\"'“”]{1,80})[\"'“”]")
 CUE = ("titled", "called", "named", "saying", "for", "to", "about", "with",
        "regarding", "into")
 
+# What people say when they mean one particular argument. Ordered: the first
+# cue that yields a span wins, so the specific wordings come before "for".
+FIELD_CUES = {
+    "assignee": ("assigned to", "assign to", "assignee", "owner"),
+    "labels": ("labels", "label", "tagged", "tags", "tag"),
+    "repo": ("repo", "repository", "in"),
+    "repository": ("repo", "repository", "in"),
+    "path": ("file", "path", "at"),
+    "file_path": ("file", "path", "at"),
+    "branch": ("branch", "on"),
+    "city": ("in", "to", "at"),
+    "location": ("in", "at", "to"),
+    "query": ("find", "search for", "look for", "look up", "about"),
+    "q": ("find", "search for", "look for", "about"),
+    "subject": ("about", "regarding", "subject"),
+    "body": ("saying", "with body", "body", "described as", "that says"),
+    "description": ("saying", "described as", "description"),
+    "content": ("saying", "with content", "content"),
+    "note": ("saying", "note"),
+    "message": ("saying", "message"),
+}
+
+
+def _canon(w):
+    return CANON.get(w, w)
+
+
+def _stem(w):
+    """Crude plural folding: "expenses" has to reach a tool named "expense"."""
+    if len(w) >= 5 and w.endswith("s") and not w.endswith("ss"):
+        return w[:-1]
+    return w
+
+
+def _word(w):
+    return _canon(_stem(w))
+
 
 def _tokens(s):
-    return {w for w in re.findall(r"[a-z0-9_]+", (s or "").lower())
+    return {_word(w) for w in re.findall(r"[a-z0-9_]+", (s or "").lower())
             if len(w) >= 3 and w not in STOP}
+
+
+def _hit(w, low):
+    """Whether the user's words say this name word, in any of its shapes."""
+    for form in (w, _word(w)):
+        if re.search(r"\b%s\b" % re.escape(form), low):
+            return True
+    return False
 
 
 def _fn(tool):
@@ -72,12 +160,54 @@ def _fn(tool):
     return f
 
 
+def allowed(tools, allow):
+    """The offered functions this organ is permitted to touch.
+
+    `allow` is a list of fnmatch patterns over function names, or None for
+    "no restriction configured". An empty list means "configured, and nothing
+    is permitted" - a deliberate deny, never a silent fallback to allow-all.
+    """
+    tools = [t for t in (tools or []) if _fn(t) is not None]
+    if allow is None:
+        return tools
+    pats = [a.strip() for a in allow if isinstance(a, str) and a.strip()]
+    if not pats:
+        return []
+    return [t for t in tools
+            if any(fnmatch.fnmatchcase(_fn(t)["name"], p) for p in pats)]
+
+
+def read_allow(controller):
+    """The allowlist as configured, or None when nothing is configured.
+
+    The environment wins, because that is the switch you can flip without
+    editing the user's own settings: REBAR_MCP_ALLOW="filesystem_*,git_*".
+    Otherwise the organ's settings carry "mcp_allow", so the list can be
+    changed from the data directory. Absent - not empty - means "unrestricted",
+    which keeps the previous behaviour for anyone who never configured it.
+    """
+    raw = os.environ.get("REBAR_MCP_ALLOW", "").strip()
+    if raw:
+        return [p.strip() for p in raw.split(",") if p.strip()]
+    try:
+        d = controller._settings_load() or {}
+    except Exception:
+        return None
+    got = d.get("mcp_allow")
+    if isinstance(got, list):
+        return [str(x).strip() for x in got if str(x).strip()]
+    if isinstance(got, str):
+        return [x.strip() for x in got.split(",") if x.strip()]
+    return None
+
+
 def shortlist(text, tools, k=5):
     """The few offered functions this turn could plausibly mean.
 
-    Lexical only, and deliberately conservative: a function that shares no word
-    with the request is not a candidate, so an unrecognised request yields an
-    empty shortlist and the organ abstains instead of calling something wild.
+    Lexical over the folded vocabulary, and deliberately conservative: a
+    function that shares no word with the request is not a candidate, so an
+    unrecognised request yields an empty shortlist and the organ abstains
+    instead of calling something wild.
     """
     want = _tokens(text)
     if not want:
@@ -96,6 +226,17 @@ def shortlist(text, tools, k=5):
     return [f for _, _, f in scored[:k]]
 
 
+def _name_hits(f, low):
+    """How many of the function's own name words the user actually said."""
+    n = 0
+    for w in re.findall(r"[a-z0-9]+", f["name"].lower()):
+        if len(w) < 3 or w in STOP:
+            continue
+        if _hit(w, low):
+            n += 1
+    return n
+
+
 def _score(f, text, low):
     """Keyword evidence for one function, mirroring tool_ctl.route's weights.
 
@@ -103,16 +244,29 @@ def _score(f, text, low):
     doubled - so a harness function competes on the organ's own terms.
     """
     n = 0.0
-    name_words = [w for w in re.findall(r"[a-z0-9]+", f["name"].lower())
-                  if len(w) >= 3 and w not in STOP]
-    for w in name_words:
+    for w in re.findall(r"[a-z0-9]+", f["name"].lower()):
+        if len(w) < 3 or w in STOP:
+            continue
         if re.search(r"\b%s\b" % re.escape(w), low):
             n += 2.0 * len(w)
-    desc = _tokens(f.get("description"))
-    for w in desc:
+        elif _hit(_stem(w), low):
+            # the function says "event", the person said "meeting"
+            n += 1.4 * len(w)
+    for w in _tokens(f.get("description")):
         if re.search(r"\b%s\b" % re.escape(w), low):
             n += 1.0 * len(w)
     return n
+
+
+def _after(text, cues, limit=70):
+    """The span that follows one of these cues, trimmed at the clause edge."""
+    for c in cues:
+        m = re.search(r"\b%s\b\s*[:,]?\s+([^,.;!?]{2,%d})"
+                      % (re.escape(c), limit), text, re.I)
+        if m:
+            span = m.group(1).strip()
+            return TRAIL.sub("", span).strip() or span
+    return None
 
 
 def _phrase(text, hint=""):
@@ -126,6 +280,10 @@ def _phrase(text, hint=""):
         return m.group(1).strip()
     if re.search(r"path|file|dir|folder", hint, re.I):
         m = PATHISH.search(text)
+        if m:
+            return m.group(1).rstrip(".,;:")
+    if re.search(r"repo|repository|project", hint, re.I):
+        m = REPOISH.search(text)
         if m:
             return m.group(1).rstrip(".,;:")
     for c in CUE:
@@ -191,6 +349,10 @@ def extract(ctl, text, f):
         if val is None and typ == "boolean":
             val = _bool(text, ps)
         if val is None and typ == "string":
+            low_name = name.lower()
+            cue_span = None
+            if low_name in FIELD_CUES:
+                cue_span = _after(text, FIELD_CUES[low_name])
             if EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
                 val = EMAIL.search(text).group(0)
             elif URL.search(text) and re.search(
@@ -209,6 +371,10 @@ def extract(ctl, text, f):
                 m = RE_NUM.search(text)
                 val = m.group(1) if m is not None else None
                 derived = val is not None
+            elif cue_span is not None:
+                # "assign to sam", "labelled urgent", "saying the login page
+                # returns 500" - the argument has its own way of being said
+                val = cue_span
             elif name in required or (
                     re.search(r"\b%s\b" % re.escape(name.replace("_", " ")),
                               text, re.I)
@@ -249,7 +415,7 @@ def _summarise(msg):
     return head
 
 
-def turn(ctl, text, tools, messages):
+def turn(ctl, text, tools, messages, allow=None):
     """Decide one turn over the harness's own tool list.
 
     Returns None to leave the turn to the record tools, or a dict with
@@ -265,22 +431,32 @@ def turn(ctl, text, tools, messages):
     text = (text or "").strip()
     if not text or not tools:
         return None
-    cands = shortlist(text, tools)
+    offered = allowed(tools, allow)
+    if allow is not None and not offered:
+        # configured and nothing matched: say so rather than silently behaving
+        # as if the harness had offered nothing
+        return {"content": "", "tool_calls": None,
+                "trace": "The harness offered %d tools, but the allowlist (%s) "
+                         "permits none of them." % (len(tools),
+                                                    ", ".join(allow) or "empty")}
+    cands = shortlist(text, offered)
     if not cands:
         return None
     low = text.lower()
-    ranked = sorted(((_score(f, text, low), f["name"], f) for f in cands),
-                    key=lambda r: (-r[0], r[1]))
+    ranked = sorted(((_score(f, text, low), _name_hits(f, low), f["name"], f)
+                     for f in cands), key=lambda r: (-r[0], -r[1], r[2]))
     ranked = [r for r in ranked if r[0] > 0]
     if not ranked:
         return None
-    top = ranked[0][0]
-    best = [r for r in ranked if r[0] == top]
+    top = ranked[0]
+    # a tie only counts as a tie when the name evidence matches too: two tools
+    # sharing description words is not the same as two plausible answers
+    best = [r for r in ranked if r[0] == top[0] and r[1] == top[1]]
     if len(best) > 1:
         return {"content": "", "tool_calls": None,
                 "trace": "Two offered tools scored the same (%s); abstained "
-                         "rather than pick one." % ", ".join(r[1] for r in best)}
-    f = ranked[0][2]
+                         "rather than pick one." % ", ".join(r[2] for r in best)}
+    f = top[3]
     args, missing = extract(ctl, text, f)
     if missing:
         return {"content": "", "tool_calls": None,
@@ -297,4 +473,4 @@ def turn(ctl, text, tools, messages):
     return {"content": "",
             "tool_calls": [call],
             "trace": "Offered %d harness tools; %s won the shortlist and every "
-                     "argument came from your words." % (len(tools), f["name"])}
+                     "argument came from your words." % (len(offered), f["name"])}
