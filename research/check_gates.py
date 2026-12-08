@@ -1,9 +1,9 @@
-"""Is the organ set priced, or is it gated shut?
+"""Is the graft set priced, or is it gated shut?
 
-Rebar5 registers one scalar per organ with alpha=0, so tanh(alpha)=0 and the
-organ contributes exactly nothing until something calls open_(). runwide.py
-never did, so every "full" arm measured so far paid the organ compute while
-delivering ~0% of the organ output. This loads such a checkpoint and evaluates
+Rebar5 registers one scalar per graft with alpha=0, so tanh(alpha)=0 and the
+graft contributes exactly nothing until something calls open_(). runwide.py
+never did, so every "full" arm measured so far paid the graft compute while
+delivering ~0% of the graft output. This loads such a checkpoint and evaluates
 the same windows twice: once with the gates where the optimizer left them, and
 once forced open at inference. No training, no gradient, a few seconds.
 """
@@ -78,7 +78,7 @@ def main() -> None:
     print("all open n=%d  val_ce %.4f" % (a.n, eval_ce(model, va, dev, a.n)))
     print("all open n=8  val_ce %.4f" % eval_ce(model, va, dev, 8))
 
-    # one organ at a time, from the trained state, to see which one moves it
+    # one graft at a time, from the trained state, to see which one moves it
     for name in model.gates.names:
         model.gates.close_all()
         model.gates.open_(name)

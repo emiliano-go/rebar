@@ -1,10 +1,10 @@
-"""Does any organ carry a summary across a tile join?
+"""Does any graft carry a summary across a tile join?
 
 The graph's own attention cannot reach past the carried 128 keys, and the
 report measures exactly zero influence at 1,280 bytes and beyond. So if a byte
 planted in the first tile changes the readout several tiles later, the change
-did not travel through attention -- it travelled through an organ. This asks
-which organ, and how far, instead of assuming.
+did not travel through attention -- it travelled through a graft. This asks
+which graft, and how far, instead of assuming.
 
 Three configurations, same weights, same stream:
 
@@ -56,7 +56,7 @@ def readout(model, stream, make_pi=None):
 
 
 def arms():
-    """Same weights under each organ configuration, built fresh each time."""
+    """Same weights under each graft configuration, built fresh each time."""
     for name in ("full", "slow", "neither"):
         m = load_model("/data/ornith-byte/rebar8_v7.pt")
         if name == "slow":

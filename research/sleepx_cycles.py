@@ -11,7 +11,7 @@ block (plus a block-0 baseline, so forgetting is visible).
 The third arm exists because the two-arm version cannot answer the question it
 is named for: control-vs-interleaved only shows that consolidation helps at all.
 interleaved-vs-once is the contrast that isolates iteration, and both spend
-exactly 3 x rsteps x 12 tile-steps through the memory organ.
+exactly 3 x rsteps x 12 tile-steps through the memory graft.
 
 Consolidation is next-byte CE on the tiles the model currently predicts worst
 out of its OWN training data, with only slow.* trainable.

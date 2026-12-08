@@ -1,4 +1,4 @@
-"""Leave-one-out benchmark for the skeleton organ (deterministic copy+rename).
+"""Leave-one-out benchmark for the skeleton graft (deterministic copy+rename).
 
 Protocol: for every ordered pair (template, target) inside a pattern family,
 rename the template with the map implied by the two file names (pairwise

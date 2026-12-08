@@ -1,4 +1,4 @@
-"""Verify TableMemory: the organ that made exact retrieval possible.
+"""Verify TableMemory: the graft that made exact retrieval possible.
 
     exact       with one candidate the read must return that entry (cos ~ 1)
     causal      a query must not see entries written after it

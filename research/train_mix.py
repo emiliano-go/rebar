@@ -60,8 +60,8 @@ grid = [float(x) for x in a.grid.split(",")]
 curve = []
 for w in grid:
     model.index_w = w
-    tr = Q.run_arm(lambda r: Q.organ_step(model, r, pi), rows[:half], 6, NOCOPY)
-    te = Q.run_arm(lambda r: Q.organ_step(model, r, pi), rows[half:], 6, NOCOPY)
+    tr = Q.run_arm(lambda r: Q.graft_step(model, r, pi), rows[:half], 6, NOCOPY)
+    te = Q.run_arm(lambda r: Q.graft_step(model, r, pi), rows[half:], 6, NOCOPY)
     s_tr = Q.score(tr["answers"], planted[:half])
     s_te = Q.score(te["answers"], planted[half:])
     if w == grid[0] or w == 100.0:

@@ -112,7 +112,7 @@ gate("I2d app imports under real fastapi", sm.returncode == 0,
 
 # ---- I3a (insert, direct): add DELETE to the items router ----
 # Naive translation: merge the items router with the archive's delete
-# example. The merge organ refuses on cross-source name collisions -
+# example. The merge layer refuses on cross-source name collisions -
 # an honest refusal with a reason, not a hybrid.
 P3a = ("plan items_delete_direct\n"
        "  assemble items_v2.py from"

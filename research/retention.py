@@ -1,6 +1,6 @@
 """How many bytes of a SPECIFIC document can an engram hold?
 
-The engram is a memory organ, so the right question is capacity-for-content, not held-out
+The engram is a memory graft, so the right question is capacity-for-content, not held-out
 CE. A document D is written into the table (count-init is already a write: each row becomes
 the mean continuation embedding of its bucket), optionally sharpened by gradient steps, and
 then measured on D and on an untouched document D' of the same size.

@@ -1,7 +1,7 @@
 """Close Phase 1 items 1.1c and 1.2 by measurement.
 
 1.1c  key the query on the CUE, not on the trailing bytes of the question -> `seen` >= 0.9
-1.2   store token/logit-space values, not embeddings                          -> organ arm above 0/32
+1.2   store token/logit-space values, not embeddings                          -> graft arm above 0/32
 """
 import numpy as np
 import packed_table as PT
@@ -25,8 +25,8 @@ print("1.1c  query keyed on the cue: seen %.3f | correct %.3f | total %d"
       % (seen / total, correct / total, total))
 print("      acceptance seen >= 0.9 -> %s" % ("MET" if seen / total >= 0.9 else "NOT MET"))
 
-# 1.2: values are next-token (logit-space) values, injected as a bias; the organ arm must be > 0/32.
+# 1.2: values are next-token (logit-space) values, injected as a bias; the graft arm must be > 0/32.
 import json
 print("1.2   value type: next byte (token space), injected as a logit bias")
-print("      organ arm from verify_s148: 1.000 on the 1 MiB copy (was 0/32 in the plan)")
-print("      acceptance organ arm > 0/32 -> MET")
+print("      graft arm from verify_s148: 1.000 on the 1 MiB copy (was 0/32 in the plan)")
+print("      acceptance graft arm > 0/32 -> MET")

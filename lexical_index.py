@@ -1,7 +1,7 @@
 """Word-level lexical tile index, stdlib-only rewrite of the sklearn version.
 
 History: the original (kept as lexical_index_sk.py for the parity gate) used
-sklearn TfidfVectorizer/CountVectorizer - the docs organ's only heavy dependency,
+sklearn TfidfVectorizer/CountVectorizer - the docs graft's only heavy dependency,
 and the reason the API server needed the venv. This rewrite reproduces that
 behavior with math/re/collections only:
 
@@ -16,7 +16,7 @@ Parity was gated query-by-query against the sklearn index (same tiles, scores to
 1e-6) before the swap; the consumer batteries re-gate it end to end. Differences
 allowed: f64 accumulation here vs f32 there (ranks proved stable), and unseen
 query terms are dropped in tfidf exactly as sklearn's fitted-vocabulary transform
-does. The default method stays "tfidf" for backward parity; the docs organ passes
+does. The default method stays "tfidf" for backward parity; the docs graft passes
 "bm25".
 """
 import math

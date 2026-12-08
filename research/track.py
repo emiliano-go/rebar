@@ -23,9 +23,9 @@ import fwm
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--mem_scale", type=float, default=None,
-                help="override the memory read scale; 0 silences the organ while "
+                help="override the memory read scale; 0 silences the graft while "
                      "leaving it attached, which separates 'the read perturbs' "
-                     "from 'the organ is present'")
+                     "from 'the graft is present'")
 ap.add_argument("--mem_ckpt", default=None,
                 help="trained fast-weight memory to attach (fwm_train --out)")
 ap.add_argument("--ckpt", default="/data/ornith-byte/runs/copy_w2048.pt")
@@ -100,7 +100,7 @@ def build(refresh: bool, span: int):
 for span in [int(x) for x in a.spans.split(",")]:
     for refresh in (False, True):
         rows, want = build(refresh, span)
-        got = Q.run_arm(lambda r: Q.organ_step(model, r, None), rows, 6,
+        got = Q.run_arm(lambda r: Q.graft_step(model, r, None), rows, 6,
                         lambda k, lg: (None, None))
         ok = sum(g[:6] == w for g, w in zip(got["answers"], want))
         print(json.dumps({"span": span, "refreshed": refresh,

@@ -1,6 +1,6 @@
 """Recursive research: search, summarise, split, search each part, repeat.
 
-This is the composer for topics the organ does not already hold as dated
+This is the composer for topics the model does not already hold as dated
 records. It grows a cited summary until it reaches a requested size, one
 round at a time:
 
@@ -13,7 +13,7 @@ that fails to fetch, or yields nothing that answers the query, contributes
 nothing - the loop never fills a gap with prose of its own.
 
 Search and fetch are passed in rather than imported, so the loop is
-testable without a network and the organ can hand it its own fetcher.
+testable without a network and the model can hand it its own fetcher.
 """
 
 from __future__ import annotations
@@ -301,7 +301,7 @@ def run(topic, search, fetch, target_words=2500, max_rounds=8,
 
 
 SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
-UA = "rebar-organ/1.0 (local research)"
+UA = "rebar-model/1.0 (local research)"
 TIMEOUT = 12
 MAX_BYTES = 512 * 1024
 MAX_TEXT = 200000

@@ -40,7 +40,7 @@ with torch.no_grad():
 check(float(g2.std()) > 1e-3,
       "a trained gate must vary across tokens, got std %.5f" % float(g2.std()))
 
-# the gate must actually scale the read: closing it must silence the organ
+# the gate must actually scale the read: closing it must silence the graft
 m2 = fwm.FastWeightMemory(D, rank=R, heads=H, chunk=C, delta=True, gate=True).eval()
 with torch.no_grad():
     m2.out.weight.normal_(0, 0.1)

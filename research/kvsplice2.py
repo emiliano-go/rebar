@@ -31,7 +31,7 @@ def arm(back: int):
         pre = p["prefix"]; at = p["at"]
         head = doc[max(0, at - back):at + 8]
         rows.append(pad(head + b"\n" + pre))
-    got = Q.run_arm(lambda r: Q.organ_step(model, r, None), np.stack(rows), 6,
+    got = Q.run_arm(lambda r: Q.graft_step(model, r, None), np.stack(rows), 6,
                     lambda k, lg: (None, None))
     s = Q.score(got["answers"], planted)
     return {"back": back, "exact_frac": s["exact_frac"],

@@ -1,6 +1,6 @@
-# TOOL API — growing the REBAR organ at runtime
+# TOOL API — growing the REBAR model at runtime
 
-The tool organ is a generic controller: every tool is **one JSON entry in
+The tool layer is a generic controller: every tool is **one JSON entry in
 `tools_registry.json` plus one archive file**. Zero engine code per tool.
 This document is the complete contract for writing a tool spec, having
 the engine validate it, and using it — from chat, from the OpenAI-compatible
@@ -41,7 +41,7 @@ Then use it immediately:
 
 The nouns matter: **a record is only created when the request names one of
 the tool's specific nouns** ("run", "swim"). Unmatched input abstains —
-the organ never guesses what you meant. If you skip the nouns part, the
+the model never guesses what you meant. If you skip the nouns part, the
 tool still registers, but creates will abstain until you re-register with
 nouns (chat cannot edit a spec in place; programmatic registration can).
 
@@ -209,7 +209,7 @@ memory tool is untested territory.
 - No new field extractors, no new question types, no custom code — a tool
   is data. New *behaviors* are engine work, not registry work.
 - No keyword collisions, ever — routing stays 100% precise, which is the
-  property the whole organ is measured on.
+  property the whole model is measured on.
 - No cross-user data access — the uid comes from the server, never from
   message text.
 - Chat cannot edit a spec in place — re-registering a name is refused;
@@ -220,7 +220,7 @@ memory tool is untested territory.
 Every response from the OpenAI-compatible endpoint carries an optional
 `ui` array alongside `content` (JSON body: `choices[0].message.ui`;
 SSE: top-level `ui` on the first chunk). It is **redirect metadata** a
-harness renders as buttons or source chips. The organ derives it from
+harness renders as buttons or source chips. The model derives it from
 what it already knows — nothing is guessed, and every payload is a bare
 command that replays through `handle()` like a typed message, so the
 confirm gates and validators apply to button clicks exactly as they do
@@ -232,11 +232,11 @@ to typing.
 | `button` | abstain `ambiguous` | `label, send, style=choice` | one per candidate: `send` is **your original command narrowed by the candidate's date** (verified to resolve to exactly that record, which then hits its own confirm gate) |
 | `button` | abstain `tool_ambiguous` | `label, send, style=choice` | "Use the X tool" — `send` is the tied tool's name |
 | `button` | abstain `no_tool` | `label, send, style=muted` | "Show me what you can do" → `help` |
-| `cite` | docs-organ answer | `label, path, detail` | "what you're looking for is here": `path` is the full file path (resolved against the loaded archive), `label` its name |
+| `cite` | docs-layer answer | `label, path, detail` | "what you're looking for is here": `path` is the full file path (resolved against the loaded archive), `label` its name |
 | `cite` | facts from Totem (`source=totem`/`fact-rescue`) | `label, detail` | the answer cites the memory layer it came from |
 | `hint` | decoder repaired the phrasing (`proposed_by`) | `label` | small provenance note for the repair |
 
 Policy in one line: **cite whenever the answer has a source the user can
-open (archive file, Totem mirror); offer a button whenever the organ
+open (archive file, Totem mirror); offer a button whenever the model
 knows the exact next command; stay silent otherwise.** Consumers that
 ignore `ui` lose nothing — `content` remains the full markdown answer.

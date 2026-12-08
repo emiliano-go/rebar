@@ -1,7 +1,7 @@
-"""Web lookup organ regression tests (07/12/26).
+"""Web lookup model regression tests (07/12/26).
 
 Covers the routing doctrine and the handler contract:
-1. EXPLICIT web phrasing routes to the web organ; plain questions
+1. EXPLICIT web phrasing routes to the web model; plain questions
    never touch the network - privacy is routing policy, not a promise.
 2. A reachable backend returns an extractive condensation with cited
    URLs; nothing is recorded (no archive writes).
@@ -87,7 +87,7 @@ def chk(name, cond):
         fail += 1
 
 
-# --- routing: explicit phrasing reaches the web organ
+# --- routing: explicit phrasing reaches the web model
 for phrase in ("search the web for world cup winners",
                "google capital of france",
                "find cheap flights online",
@@ -129,7 +129,7 @@ for phrase in ("what is the capital of france",
 chk("no fetch attempted on plain questions", calls == [])
 
 # --- out-of-scope asks refuse with the no_tool reason (wording lives
-#     in rebar_api's friendly map; the organ's contract is the reason)
+#     in rebar_api's friendly map; the model's contract is the reason)
 r = ctl.handle("who won the world cup")
 chk("out-of-scope asks abstain no_tool",
     r.get("status") == "abstain" and r.get("reason") == "no_tool")

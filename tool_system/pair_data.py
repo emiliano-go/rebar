@@ -1,7 +1,7 @@
 """Training data for the knowledge-join pair scorer (plan B3, 07/12/26).
 
 Byte-level SFT: a (document span, record) pair -> "related: yes|no".
-The scorer's job in the organ is to bridge same-subject pairs whose
+The scorer's job in the model is to bridge same-subject pairs whose
 vocabulary is disjoint (the lexical stage cannot see them) while refusing
 shared-word traps. The frozen battery (pair_battery.json) is the gate and
 is EXCLUDED from training - same classes, different seeds and values.

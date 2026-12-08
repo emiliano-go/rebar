@@ -1,6 +1,6 @@
 """The knowledge-join gates (plan B1, 07/12/26).
 
-The docs organ answers from the loaded archive; the join organ appends
+The docs layer answers from the loaded archive; the join model appends
 what the user personally put on record when the QUESTION's subject
 words overlap a taught fact's topic - cited, never mixed into the
 document text, and silent when nothing relates. Another user's facts

@@ -6,11 +6,11 @@ from the TRAIN split only (intent name tokens + distinctive train
 tokens), graded on the VALIDATE split (100 utterances x 7). The
 benchmark's headline metric is intent accuracy (route); action and
 args rungs are the same ladder as BFCL, graded honestly against the
-organ's one-keyword+one-value field grammar (same-typed slot extras
+model's one-keyword+one-value field grammar (same-typed slot extras
 are counted untypable, not silently dropped).
 
 Protocol honesty: SNIPS slot values are open vocabulary (tracks,
-restaurants, movies) - the organ's noun-position/novel path proposes
+restaurants, movies) - the model's noun-position/novel path proposes
 them, and a pending_confirm proposal IS a correct extraction (the
 confirm gate is doctrine, the proposal is the slot value).
 """
@@ -38,7 +38,7 @@ def _setup_work():
     shutil.rmtree(WORK, ignore_errors=True)
     os.makedirs(os.path.join(WORK, "data", "users", "snips"), exist_ok=True)
     base_reg = json.load(open(tool_ctl.BUNDLED))
-    # clean benchmark registry: only the organ's minimum machinery, no
+    # clean benchmark registry: only the model's minimum machinery, no
     # shipped tools
     base_reg["tools"] = []
     json.dump(base_reg, open(REG, "w"))
@@ -77,7 +77,7 @@ INTENT_VERBS = {
 
 
 
-# slot-type -> organ field mapping (one per type; extras untypable)
+# slot-type -> model field mapping (one per type; extras untypable)
 SLOT_FIELDS = [
     ("place", ("city", "state", "country", "current_location",
                "location_name", "geographic_poi")),

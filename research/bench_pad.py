@@ -9,7 +9,7 @@ identical). Two things are needed and both are now in `Rebar6.forward`:
 
     pos_off   per-row positions, so a padded row is rotated as if unpadded
     valid     a key mask, so a real token cannot attend to a pad column, plus
-              masked tile means, so the pooled organs do not summarise padding
+              masked tile means, so the pooled grafts do not summarise padding
 
 This measures the difference directly, and measures it twice: with the new
 arguments (the claim) and without them (the negative control, which must

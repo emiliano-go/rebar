@@ -54,7 +54,7 @@ LEAN = 8541952
 check(init["params"] == 8804101, f"params {init['params']}")
 check(init["params"] - LEAN == 262149,
       f"delta {init['params'] - LEAN} is not 262,149")
-# four d x d projections plus four read gates plus one organ gate
+# four d x d projections plus four read gates plus one graft gate
 check(4 * 256 * 256 + 4 + 1 == 262149, "262,149 is not 4*65536 + 4 + 1")
 
 # loss is chance throughout

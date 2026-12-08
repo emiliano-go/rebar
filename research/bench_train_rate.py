@@ -1,6 +1,6 @@
 """What the nine hours actually buy, after the query-block fix.
 
-Full organ arm (what runv6 trains), two widths, batch scan bounded by
+Full graft arm (what runv6 trains), two widths, batch scan bounded by
 8 GB. Reports bytes/s and the bytes seen in nine hours, plus the ratio
 to the lengths Chinchilla-shaped budgets imply.
 """

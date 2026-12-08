@@ -1,7 +1,7 @@
 """Two different questions, measured separately.
 
 A) VERBATIM CONTINUATION -- give a cue that occurs in the Bible and ask for what follows.
-   This is what the copy organ does, and it is the same task as the 1 MiB acceptance test.
+   This is what the copy layer does, and it is the same task as the 1 MiB acceptance test.
 
 B) "WHO DID X?" -- a natural-language question whose answer is implied but never stated after
    the question text. A copy table cannot answer this, because the question never appears in

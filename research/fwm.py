@@ -19,7 +19,7 @@ Two invariants carried over from the rest of this codebase:
 
   * **causal by construction** -- only positions at or before t contribute to the read at t.
   * **inert when empty** -- `out` is zero-initialised, so a fresh memory adds exactly nothing
-    and an attached-but-unused organ leaves the model bit-identical.
+    and an attached-but-unused graft leaves the model bit-identical.
 """
 
 import math
@@ -89,7 +89,7 @@ class FastWeightMemory(nn.Module):
         # between the local attention output and the memory output with a per-token
         # lambda predicted from the hidden state. A single global `scale` cannot express
         # "listen to memory on this token but not that one", which is what a reader needs.
-        # Bias 0 -> sigmoid(0) = 0.5, so the organ starts half-open rather than silenced.
+        # Bias 0 -> sigmoid(0) = 0.5, so the graft starts half-open rather than silenced.
         self.gate = bool(gate)
         # LOOKAHEAD VALUE. With a plain value projection the memory binds
         #     k(cue) -> v(cue)
@@ -106,7 +106,7 @@ class FastWeightMemory(nn.Module):
         # and after whitening (mean |cos| 0.09) they land on different directions entirely,
         # so the memory cannot recognise its own cue. This keys on the last w RAW BYTES
         # instead, which are identical at both occurrences. It is the PersistentIndex's
-        # trick (0.99 exact) moved inside the fast-weight organ (0.06).
+        # trick (0.99 exact) moved inside the fast-weight graft (0.06).
         self.byte_key_width = int(byte_key_width)
         if self.byte_key_width > 0:
             self.byte_key = nn.Embedding(vocab, heads * rank)
@@ -602,7 +602,7 @@ class CopyTable(nn.Module):
 
 
 class TableMemory(nn.Module):
-    """The same organ interface, but the state is a TABLE of (key, value) entries.
+    """The same graft interface, but the state is a TABLE of (key, value) entries.
 
     Why: a rank-r matrix supports a linear read, which superposes every stored value and
     cannot prefer the one occurrence that matters; and an argmax read over a matrix is
@@ -611,7 +611,7 @@ class TableMemory(nn.Module):
     is how the PersistentIndex reaches 0.99 exact.
 
     This is not a fixed-state recurrence any more -- memory grows with content up to `cap` --
-    but it keeps the organ's interface (apply / activate / count / state tuple), so the model
+    but it keeps the graft's interface (apply / activate / count / state tuple), so the model
     and every bench use it unchanged.
     """
 

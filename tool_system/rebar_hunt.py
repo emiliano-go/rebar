@@ -191,7 +191,7 @@ def _pairs(funcs, targets):
 
 
 def _resolve_target(files, frag):
-    """Archive fragment match first (like the other organs), then disk."""
+    """Archive fragment match first (like the other parts), then disk."""
     if files:
         hit = [f for f in files if frag in f.replace("\\", "/")]
         if len(hit) == 1:
@@ -205,7 +205,7 @@ def _resolve_target(files, frag):
 
 
 def hunt(files, text, source=None):
-    """Organ entry: 'hunt bugs in <file> [against <corpus dir>]'.
+    """Model entry: 'hunt bugs in <file> [against <corpus dir>]'.
     Corpus = the named dir, else the loaded archive's python files."""
     m = HUNT_RE.search(text)
     if not m:

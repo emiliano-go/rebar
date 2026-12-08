@@ -1,8 +1,8 @@
-"""Cost accounting: what each organ charges per step, at the width we train.
+"""Cost accounting: what each graft charges per step, at the width we train.
 
-The run is clock-bound, so every organ has to justify its share of the step
+The run is clock-bound, so every graft has to justify its share of the step
 in bytes/second, not in principle. This builds the same model at d=256 and
-switches one organ off at a time, timing a real optimize step for each.
+switches one graft off at a time, timing a real optimize step for each.
 Flags come straight from Rebar2.__init__ (levels, branch, gdn2, use_index,
 exact_every, moe, zp), so nothing here is a different model class.
 

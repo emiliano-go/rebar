@@ -1,7 +1,7 @@
-"""rebar_pr: rebar-code round 2 - PR assistance and maintainer organs.
+"""rebar_pr: rebar-code round 2 - PR assistance and maintainer handlers.
 
 Every git invocation here is READ-ONLY: diff, status, show, ls-files,
-rev-parse. The organ never stages, commits, checks out, reverts or pushes;
+rev-parse. The handler never stages, commits, checks out, reverts or pushes;
 it never writes anything into the repository. Where round 1 inspects one
 file, this round inspects the change surface:
 

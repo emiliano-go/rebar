@@ -51,7 +51,7 @@ def arm(use_evidence: bool):
             rows.append(pad(head + b"\n" + pre))
         else:
             rows.append(pad(b"\n" + pre))
-    got = Q.run_arm(lambda r: Q.organ_step(model, r, pi), np.stack(rows), 6,
+    got = Q.run_arm(lambda r: Q.graft_step(model, r, pi), np.stack(rows), 6,
                     lambda k, lg: (None, None))
     return Q.score(got["answers"], planted), [a.decode("latin1") for a in got["answers"][:4]]
 

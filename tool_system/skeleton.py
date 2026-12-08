@@ -1,4 +1,4 @@
-"""Skeleton organ: deterministic copy+rename code generation.
+"""Skeleton layer: deterministic copy+rename code generation.
 
 "generate audit_cmd from check_cmd" reads the template file from the loaded
 archive, renames identifier segments (check -> audit renames check,
@@ -9,7 +9,7 @@ Nothing is freely generated: every output byte is either copied verbatim from
 the template or an explicit segment substitution. Strings and comments are
 never touched (token-level replacement over NAME tokens only). The
 "understanding" is structural - module docstring, imports, def/class census
-via ast - not semantic: the organ knows what the parts are, not what they
+via ast - not semantic: the model knows what the parts are, not what they
 mean, and the response says so.
 """
 
@@ -657,7 +657,7 @@ def scaffold(files, text, seg=None, vals=None, everywhere=None):
         return {"status": "abstain", "reason": "no_tool",
                 "detail": "template tree exceeds %d files" % SCAF_MAX_FILES}
     if len(pool) == 1:
-        # one file is a job for the single-file organ, not a tree stamp
+        # one file is a job for the single-file model, not a tree stamp
         the = os.path.basename(pool[0])
         ext = os.path.splitext(the)[1].lower()
         if ext not in BINARY_EXTS:

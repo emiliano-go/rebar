@@ -1,12 +1,12 @@
-"""The organs' last chance: retrieval-curriculum training on the grafted model.
+"""The grafts' last chance: retrieval-curriculum training on the grafted model.
 
-Loads the v5 graft checkpoint (val CE 0.5607, all five organs, identity-aligned),
+Loads the v5 graft checkpoint (val CE 0.5607, all five grafts, identity-aligned),
 continues training with planted verbatim repeats at random offsets (the same
 curriculum as the five-arm run), then evaluates with the far-copy variants.
 
-This is the experiment that decides whether the organs earn their place:
+This is the experiment that decides whether the grafts earn their place:
 - if far-delta improves over the base-only control trained on the same
-  curriculum, the organs contribute on a retrieval task
+  curriculum, the grafts contribute on a retrieval task
 - if it stays at zero, they are removed
 
 Runs in ~5 min (550 steps at ~330 ms/step + eval).
@@ -53,7 +53,7 @@ def main():
                       "gates": ck.get("gates", {}),
                       "params": sum(p.numel() for p in model.parameters())}), flush=True)
 
-    # Load the base-only control for comparison (same budget, no organs)
+    # Load the base-only control for comparison (same budget, no grafts)
     control_ckpt = "/data/ornith-byte/rebar6_base_control_seed0.pt"
     control = Rebar5(d=128, layers=8, **dict(levels=0, gdn2=False, use_index=False,
                                             exact_every=0, moe=False, zp=False)).to(dev)

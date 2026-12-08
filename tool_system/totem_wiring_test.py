@@ -1,4 +1,4 @@
-"""End-to-end test: the facts organ wired to dsh-totem (isolated project).
+"""End-to-end test: the facts layer wired to dsh-totem (isolated project).
 
 REBAR_TOTEM=1 + REBAR_TOTEM_PROJECT=<tmp> so nothing touches the real
 memory store. Covers: teach mirrors, supersede mirrors, forget mirrors,

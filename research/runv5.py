@@ -1,6 +1,6 @@
 """REBAR v5 driver — phases 0-3 of graft-then-align, JSON per phase.
 
-The model side (identity gates, organ parameter ownership, the gated forward)
+The model side (identity gates, graft parameter ownership, the gated forward)
 lives in ``rebar/v5.py``.  This file owns data, probes, the four phases and the
 report.  Data loading is the project's existing one: ``TargetDataset`` and the
 ``ARMS`` flag sets from ``runv4.py``, the stream builder from ``runv2.py``.
@@ -9,27 +9,27 @@ Phases
 ------
 0  identity audit    everything frozen, every gate closed; the gated model must
                      reproduce the base's val CE (asserted, not assumed).  Per
-                     organ: 20 frozen steps on the training stream, then one
+                     graft: 20 frozen steps on the training stream, then one
                      reading of the damage at gate 1 (the number the recipe is
                      fixing: "non-identity at graft").
-1  per-organ align   one organ trainable, its gate pinned OPEN (a closed gate
-                     multiplies the organ's gradient by zero, so it could not
+1  per-graft align   one graft trainable, its gate pinned OPEN (a closed gate
+                     multiplies the graft's gradient by zero, so it could not
                      learn), loss = KL to the frozen base on ordinary text
-                     + <=30% of the organ's own objective.  Gate: val CE with
-                     the organ open <= 0.715 AND >=50% of the organ's
+                     + <=30% of the graft's own objective.  Gate: val CE with
+                     the graft open <= 0.715 AND >=50% of the graft's
                      diagnostic retained.
 2  joint training    base at 0.1-0.3x LR with 4-5% warmup, every gate ramped
                      0->1 linearly over the first 100-150 steps, aux weights
                      proportional to the gate, main CE on ordinary text.
-3  leave-one-out     re-evaluate with each organ's gate closed; an organ ships
+3  leave-one-out     re-evaluate with each graft's gate closed; a graft ships
                      only if it was individually neutral in phase 1 and its
                      removal does not improve val CE (i.e. it is not parasitic).
 
 Usage
 -----
     python rebar/runv5.py --smoke                 # ~1-2 min end-to-end check
-    python rebar/runv5.py                         # full run, all five organs
-    python rebar/runv5.py --organs bank,slow      # subset
+    python rebar/runv5.py                         # full run, all five grafts
+    python rebar/runv5.py --grafts bank,slow      # subset
     python rebar/runv5.py --base-ckpt /data/ornith-byte/rebar4_base.pt \
                          --base-ce 0.7677 --base-ce-tol 0.01
 
@@ -61,9 +61,9 @@ from byte_agent.shards import TargetDataset          # noqa: E402
 from runv2 import build_stream                       # noqa: E402
 from runv4 import ARMS                               # noqa: E402
 from v4 import Rebar4                                 # noqa: E402
-from v5 import (Rebar5, ORGAN_ORDER, ORGAN_WHERE, base_parameters,  # noqa: E402
-                freeze_all, graft_init, load_base_weights, organ_parameter_ids,
-                organ_parameters, unfreeze_organ)
+from v5 import (Rebar5, GRAFT_ORDER, GRAFT_WHERE, base_parameters,  # noqa: E402
+                freeze_all, graft_init, load_base_weights, graft_parameter_ids,
+                graft_parameters, unfreeze_graft)
 
 DEV = "cuda"
 LOG: list[dict] = []
@@ -137,7 +137,7 @@ def plant_repeats_tracked(ids, rng, frac, gap=384, plen=64):
     Same generator logic as ``runv4.plant_random_repeats`` (source in the first
     half, destination at least ``gap`` bytes later, 1-2 occurrences, any byte
     alignment) but it returns which destination positions are copies, because
-    the organs' own objective is the CE on exactly those positions.
+    the grafts' own objective is the CE on exactly those positions.
     """
     B, T = ids.shape
     mask = torch.zeros(B, T, dtype=torch.bool)
@@ -153,7 +153,7 @@ def plant_repeats_tracked(ids, rng, frac, gap=384, plen=64):
 
 
 # ---------------------------------------------------------------------------
-# probes: the organ's own objective, independent of the training batch
+# probes: the graft's own objective, independent of the training batch
 # ---------------------------------------------------------------------------
 
 PROBE_KEYS = ("copy_aligned", "copy_shift", "copy_multi", "text")
@@ -164,7 +164,7 @@ class Probes:
 
     The phrase is 64 bytes of *natural* text taken from byte 96 and replanted at
     byte 640 (768/896 for ``copy_multi``): 544 bytes past the source, far beyond
-    the 128-byte window, so only a memory organ can carry it.  Natural text
+    the 128-byte window, so only a memory graft can carry it.  Natural text
     matters — with random bytes the base scores 15.4 nats on the span, so the
     "own objective" gradient is dominated by unlearning the model's
     overconfidence instead of retrieval, and the aux term drowns the main CE.
@@ -202,7 +202,7 @@ class Probes:
 
         A *fixed* probe is memorised: 550 phase-2 steps on one 1 KB stream drove
         its span CE from 2.2 to 0.0004 nats.  That is harmless for a neutrality
-        run (the val CE is measured on unseen docs, and an organ that only
+        run (the val CE is measured on unseen docs, and a graft that only
         memorised the probe shows up as neutral in the leave-one-out), but it
         stops the aux from being a learning signal.  Rotate when the point is
         to teach a general far-copy skill.
@@ -218,28 +218,28 @@ class Probes:
         return self.items[key]
 
 
-def organ_probe_keys(organ: str):
-    if organ == "moe":
+def graft_probe_keys(graft: str):
+    if graft == "moe":
         return ("text",)
-    if organ == "index":
+    if graft == "index":
         return ("copy_aligned", "copy_shift")
     return ("copy_aligned",)
 
 
-def probe_ce(model, probes: Probes, organ: str) -> float:
-    """The organ's own objective at the current gate settings (no grad)."""
+def probe_ce(model, probes: Probes, graft: str) -> float:
+    """The graft's own objective at the current gate settings (no grad)."""
     vals = []
     with torch.no_grad():
-        for key in organ_probe_keys(organ):
+        for key in graft_probe_keys(graft):
             ids, mask = probes.get(key)
             vals.append(float(masked_ce(model(ids, ids_cpu=ids.cpu()), ids, mask)))
     return float(np.mean(vals))
 
 
-def probe_loss(model, probes: Probes, organ: str):
+def probe_loss(model, probes: Probes, graft: str):
     """Differentiable form of ``probe_ce`` for the phase-1 aux term."""
     terms = []
-    for key in organ_probe_keys(organ):
+    for key in graft_probe_keys(graft):
         ids, mask = probes.get(key)
         terms.append(masked_ce(model(ids, ids_cpu=ids.cpu()), ids, mask))
     return torch.stack(terms).mean()
@@ -254,24 +254,24 @@ def assembly_probe_loss(model, probes: Probes):
     return torch.stack(terms).mean()
 
 
-DIAG_VAL = {"moe"}          # organ whose diagnostic is val CE, not the probe
+DIAG_VAL = {"moe"}          # graft whose diagnostic is val CE, not the probe
 DIAG_CONSUMER = {"zp": ("bank",)}   # zp only acts through a memory consumer
 
 
-def _diag_measure(model, probes, organ, va, val_docs):
-    if organ in DIAG_VAL:
+def _diag_measure(model, probes, graft, va, val_docs):
+    if graft in DIAG_VAL:
         return evaluate_val(model, va, val_docs)[0]
-    return probe_ce(model, probes, organ)
+    return probe_ce(model, probes, graft)
 
 
-def organ_diagnostic(model, probes, organ, gate_value, va=None,
+def graft_diagnostic(model, probes, graft, gate_value, va=None,
                      val_docs: int = 8) -> dict:
-    """Organ-isolated diagnostic: CE with every gate closed minus CE with only
-    this organ open at ``gate_value``.  Positive delta = the organ helps.
+    """Graft-isolated diagnostic: CE with every gate closed minus CE with only
+    this graft open at ``gate_value``.  Positive delta = the graft helps.
 
-    ``moe`` is scored on val CE (it is a capacity organ; the copy probe is not
+    ``moe`` is scored on val CE (it is a capacity graft; the copy probe is not
     its job).  ``zp`` is scored with its consumer (the summary bank) open,
-    because z_p is only ever read through another organ — with every consumer
+    because z_p is only ever read through another graft — with every consumer
     closed its diagnostic is structurally zero.
 
     All gates are saved and restored, so this is safe to call between training
@@ -279,22 +279,22 @@ def organ_diagnostic(model, probes, organ, gate_value, va=None,
     """
     saved = {n: model.gates.get_parameter(n).detach().clone()
              for n in model.gates.names}
-    consumer = tuple(c for c in DIAG_CONSUMER.get(organ, ())
+    consumer = tuple(c for c in DIAG_CONSUMER.get(graft, ())
                      if c in model.gates.names)
     try:
         model.close_gates()
         for c in consumer:
             model.gates.set_value(c, gate_value)
-        ce_off = _diag_measure(model, probes, organ, va, val_docs)
-        model.gates.set_value(organ, gate_value)
-        ce_on = _diag_measure(model, probes, organ, va, val_docs)
+        ce_off = _diag_measure(model, probes, graft, va, val_docs)
+        model.gates.set_value(graft, gate_value)
+        ce_on = _diag_measure(model, probes, graft, va, val_docs)
     finally:
         with torch.no_grad():
             for n, alpha in saved.items():
                 model.gates.get_parameter(n).copy_(alpha)
     return {"ce_off": round(ce_off, 4), "ce_on": round(ce_on, 4),
             "delta": round(ce_off - ce_on, 4), "consumer": list(consumer),
-            "kind": "val_ce" if organ in DIAG_VAL else "copy_span_ce"}
+            "kind": "val_ce" if graft in DIAG_VAL else "copy_span_ce"}
 
 
 # ---------------------------------------------------------------------------
@@ -303,11 +303,11 @@ def organ_diagnostic(model, probes, organ, gate_value, va=None,
 
 def phase0(model, teacher, tr, rng, probes, va, args) -> dict:
     t0 = time.time()
-    # zero every organ's writing projection before anything is measured, so the
+    # zero every graft's writing projection before anything is measured, so the
     # audit reports the graft the phases actually start from
-    for organ in model.organ_names:
-        emit({"phase": 0, "event": "graft_init", "organ": organ,
-              "applied": graft_init(model, organ)})
+    for graft in model.graft_names:
+        emit({"phase": 0, "event": "graft_init", "graft": graft,
+              "applied": graft_init(model, graft)})
     freeze_all(model)
     model.gates.close_all()
     model.eval()
@@ -326,10 +326,10 @@ def phase0(model, teacher, tr, rng, probes, va, args) -> dict:
           "base_ce_target": args.base_ce, "base_ce_tol": args.base_ce_tol,
           "identity_max_abs_diff": identity, "val_docs": args.val_docs,
           "gates": model.gates.values(),
-          "organs": list(model.organ_names)})
+          "grafts": list(model.graft_names)})
 
     rows = []
-    for organ in model.organ_names:
+    for graft in model.graft_names:
         model.gates.close_all()
         ces, diffs = [], []
         for _ in range(args.phase0_steps):
@@ -339,16 +339,16 @@ def phase0(model, teacher, tr, rng, probes, va, args) -> dict:
                 ce_t = float(full_ce(teacher(ids, ids_cpu=ids.cpu()), ids))
             ces.append(ce_m)
             diffs.append(abs(ce_m - ce_t))
-        # the damage the recipe is fixing: this organ at gate 1, random init
-        model.gates.set_value(organ, args.phase1_gate)
+        # the damage the recipe is fixing: this graft at gate 1, random init
+        model.gates.set_value(graft, args.phase1_gate)
         ce_open_init, _ = evaluate_val(model, va, args.val_docs)
         model.close_gates()
-        row = {"phase": 0, "event": "organ_frozen_audit", "organ": organ,
+        row = {"phase": 0, "event": "graft_frozen_audit", "graft": graft,
                "steps": args.phase0_steps,
                "ce_mean": round(float(np.mean(ces)), 6),
                "ce_max_abs_diff_vs_base": max(diffs),
                "ce_open_init": round(ce_open_init, 6),
-               "where": ORGAN_WHERE[organ]}
+               "where": GRAFT_WHERE[graft]}
         emit(row)
         rows.append(row)
 
@@ -368,25 +368,25 @@ def phase0(model, teacher, tr, rng, probes, va, args) -> dict:
         assert base_ok, (f"base CE {gated_ce:.4f} outside "
                          f"{args.base_ce} +/- {args.base_ce_tol}")
     return {"base_ce": base_ce, "gated_ce": gated_ce, "identity": identity,
-            "organs": rows, "passed": passed and (base_ok or args.skip_base_assert)}
+            "grafts": rows, "passed": passed and (base_ok or args.skip_base_assert)}
 
 
 # ---------------------------------------------------------------------------
-# phase 1 — per-organ alignment against the frozen base
+# phase 1 — per-graft alignment against the frozen base
 # ---------------------------------------------------------------------------
 
 def phase1(model, teacher, tr, rng, probes, va, args, p0) -> dict:
     results = {}
-    init_damage = {r["organ"]: r["ce_open_init"] for r in p0["organs"]}
-    for organ in model.organ_names:
+    init_damage = {r["graft"]: r["ce_open_init"] for r in p0["grafts"]}
+    for graft in model.graft_names:
         t0 = time.time()
         freeze_all(model)
         model.gates.close_all()
-        model.gates.open_(organ, args.phase1_gate)   # pinned: a closed gate
-        unfreeze_organ(model, organ, include_gate=False)  # cannot train the organ
-        params = organ_parameters(model, organ)
+        model.gates.open_(graft, args.phase1_gate)   # pinned: a closed gate
+        unfreeze_graft(model, graft, include_gate=False)  # cannot train the graft
+        params = graft_parameters(model, graft)
         if not params:
-            emit({"phase": 1, "event": "organ_aligned", "organ": organ,
+            emit({"phase": 1, "event": "graft_aligned", "graft": graft,
                   "skipped": "no parameters"})
             continue
         opt = torch.optim.AdamW(params, lr=args.phase1_lr, weight_decay=0.01)
@@ -401,8 +401,8 @@ def phase1(model, teacher, tr, rng, probes, va, args, p0) -> dict:
             with amp():
                 lg = model(ids, ids_cpu=ids.cpu())
                 kl = kl_to_base(lg, base_lg)
-                own = (full_ce(lg, ids) if organ == "moe"
-                       else probe_loss(model, probes, organ))
+                own = (full_ce(lg, ids) if graft == "moe"
+                       else probe_loss(model, probes, graft))
                 loss = kl + args.aux_frac * own
             opt.zero_grad()
             loss.backward()
@@ -413,10 +413,10 @@ def phase1(model, teacher, tr, rng, probes, va, args, p0) -> dict:
             if step == args.diag_burnin - 1:
                 # the own objective has had `diag_burnin` steps to produce a
                 # signal; D0 is what the KL must not destroy from here on
-                diag0 = organ_diagnostic(model, probes, organ,
+                diag0 = graft_diagnostic(model, probes, graft,
                                          args.phase1_gate, **diag_kw)
 
-        diag1 = organ_diagnostic(model, probes, organ, args.phase1_gate, **diag_kw)
+        diag1 = graft_diagnostic(model, probes, graft, args.phase1_gate, **diag_kw)
         ce_open, _ = evaluate_val(model, va, args.val_docs)
         model.close_gates()
 
@@ -430,14 +430,14 @@ def phase1(model, teacher, tr, rng, probes, va, args, p0) -> dict:
             basis = "floor"          # nothing to retain; must at least not hurt
             diag_ok = diag1["delta"] >= -args.diag_tol
 
-        row = {"phase": 1, "event": "organ_aligned", "organ": organ,
+        row = {"phase": 1, "event": "graft_aligned", "graft": graft,
                "steps": args.phase1_steps, "gate": args.phase1_gate,
                "kl_first": round(kl_hist[0], 4), "kl_last": round(kl_hist[-1], 4),
                "own_first": round(own_hist[0], 4),
                "own_last": round(own_hist[-1], 4),
                "ce_open": round(ce_open, 4), "neutral_ce": args.neutral_ce,
                "neutral": bool(neutral),
-               "ce_open_init": round(init_damage.get(organ, float("nan")), 4),
+               "ce_open_init": round(init_damage.get(graft, float("nan")), 4),
                "diag_burnin": diag0, "diag_final": diag1,
                 "retention": None if retention is None else round(retention, 4),
                "retention_basis": basis, "retained": bool(diag_ok),
@@ -445,7 +445,7 @@ def phase1(model, teacher, tr, rng, probes, va, args, p0) -> dict:
                "passed": bool(neutral and diag_ok),
                "seconds": round(time.time() - t0, 1)}
         emit(row)
-        results[organ] = row
+        results[graft] = row
     model.close_gates()
     emit({"phase": 1, "event": "phase1_result",
           "neutral": [o for o, r in results.items() if r.get("neutral")],
@@ -462,22 +462,22 @@ def phase2(model, tr, rng, probes, va, args, base_ce: float) -> dict:
     t0 = time.time()
     for p in model.parameters():
         p.requires_grad_(True)
-    organ_ids = organ_parameter_ids(model)
+    graft_ids = graft_parameter_ids(model)
     gate_ids = {id(p) for p in model.gates.parameters()}
-    base_p = [p for p in model.parameters() if id(p) not in organ_ids
+    base_p = [p for p in model.parameters() if id(p) not in graft_ids
               and id(p) not in gate_ids]
-    organ_p = [p for p in model.parameters() if id(p) in organ_ids]
+    graft_p = [p for p in model.parameters() if id(p) in graft_ids]
     gate_p = [p for p in model.gates.parameters()]
     opt = torch.optim.AdamW(
         [{"params": base_p, "lr": args.lr * args.base_lr_scale},
-         {"params": organ_p, "lr": args.lr},
+         {"params": graft_p, "lr": args.lr},
          {"params": gate_p, "lr": args.lr}],
         weight_decay=0.01)
     group_lrs = [g["lr"] for g in opt.param_groups]
     warmup = max(1, int(round(args.warmup_frac * args.phase2_steps)))
 
     emit({"phase": 2, "event": "joint_start",
-          "params_base": len(base_p), "params_organ": len(organ_p),
+          "params_base": len(base_p), "params_graft": len(graft_p),
           "params_gate": len(gate_p), "warmup_steps": warmup,
           "ramp_steps": args.ramp_steps, "lr": args.lr,
           "base_lr_scale": args.base_lr_scale,
@@ -486,12 +486,12 @@ def phase2(model, tr, rng, probes, va, args, base_ce: float) -> dict:
 
     model.gates.close_all()
     model.train()
-    mem_organs = [o for o in model.organ_names if o != "moe"]
+    mem_grafts = [o for o in model.graft_names if o != "moe"]
     for step in range(args.phase2_steps):
         ramp = min(1.0, (step + 1) / max(1, args.ramp_steps))
         if ramp < 1.0:
-            for organ in model.organ_names:
-                model.gates.set_value(organ, ramp)   # schedule wins during ramp
+            for graft in model.graft_names:
+                model.gates.set_value(graft, ramp)   # schedule wins during ramp
         if args.probe_rotate and step > 0 and step % args.probe_rotate == 0:
             probes.rotate()
         scale = min(1.0, (step + 1) / warmup)
@@ -513,10 +513,10 @@ def phase2(model, tr, rng, probes, va, args, base_ce: float) -> dict:
             aux_moe = 0.0
             aux_src = None
             gates = model.gates.values()
-            if mem_organs and max(gates[o] for o in mem_organs) > 0.0:
-                w = sum(gates[o] for o in mem_organs) / len(mem_organs)
+            if mem_grafts and max(gates[o] for o in mem_grafts) > 0.0:
+                w = sum(gates[o] for o in mem_grafts) / len(mem_grafts)
                 # with a repeat curriculum the batch's copied spans are the
-                # organ objective, so no second forward is needed; on clean
+                # graft objective, so no second forward is needed; on clean
                 # text the fixed far-copy probe supplies it
                 if mask is not None and bool(mask.any()):
                     term, aux_src = masked_ce(lg, ids, mask), "batch"
@@ -556,18 +556,18 @@ def phase2(model, tr, rng, probes, va, args, base_ce: float) -> dict:
 def phase3(model, va, args, p1, base_ce) -> dict:
     ce_all, _ = evaluate_val(model, va, args.val_docs)
     rows = []
-    for organ in model.organ_names:
-        alpha = model.gates.get_parameter(organ)
+    for graft in model.graft_names:
+        alpha = model.gates.get_parameter(graft)
         saved = alpha.detach().clone()
-        model.gates.set_value(organ, 0.0)
+        model.gates.set_value(graft, 0.0)
         ce_loo, _ = evaluate_val(model, va, args.val_docs)
         with torch.no_grad():
             alpha.copy_(saved)
         delta = ce_loo - ce_all
-        neutral = bool(p1.get(organ, {}).get("passed", False))
+        neutral = bool(p1.get(graft, {}).get("passed", False))
         shipped = bool(neutral and delta >= -args.loo_tol)
-        row = {"phase": 3, "event": "leave_one_out", "organ": organ,
-               "gate": model.gates.scalar(organ),
+        row = {"phase": 3, "event": "leave_one_out", "graft": graft,
+               "gate": model.gates.scalar(graft),
                "ce_without": round(ce_loo, 4), "ce_all": round(ce_all, 4),
                "delta_without": round(delta, 4), "loo_tol": args.loo_tol,
                "phase1_neutral": neutral, "shipped": shipped}
@@ -576,12 +576,12 @@ def phase3(model, va, args, p1, base_ce) -> dict:
 
     for row in rows:
         if not row["shipped"]:
-            model.gates.set_value(row["organ"], 0.0)
+            model.gates.set_value(row["graft"], 0.0)
     ce_ship, _ = evaluate_val(model, va, args.val_docs)
     out = {"phase": 3, "event": "selection",
-           "shipped": [r["organ"] for r in rows if r["shipped"]],
-           "dropped": [r["organ"] for r in rows if not r["shipped"]],
-           "val_ce_all_organs": round(ce_all, 4),
+           "shipped": [r["graft"] for r in rows if r["shipped"]],
+           "dropped": [r["graft"] for r in rows if not r["shipped"]],
+           "val_ce_all_grafts": round(ce_all, 4),
            "val_ce_shipped": round(ce_ship, 4),
            "base_ce": round(base_ce, 4),
            "delta_all_vs_base": round(ce_all - base_ce, 4),
@@ -598,8 +598,8 @@ def parse_args():
     ap = argparse.ArgumentParser(description="REBAR v5 graft-then-align")
     ap.add_argument("--base-ckpt", default="/data/ornith-byte/rebar2_base.pt")
     ap.add_argument("--arm", default="full", choices=sorted(ARMS.keys()))
-    ap.add_argument("--organs", default=None,
-                    help="comma list subset of " + ",".join(ORGAN_ORDER))
+    ap.add_argument("--grafts", default=None,
+                    help="comma list subset of " + ",".join(GRAFT_ORDER))
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--d", type=int, default=128)
@@ -621,7 +621,7 @@ def parse_args():
     ap.add_argument("--phase1-lr", type=float, default=3e-4)
     ap.add_argument("--phase1-gate", type=float, default=1.0)
     ap.add_argument("--aux-frac", type=float, default=0.3,
-                    help="phase-1 weight on the organ's own objective (<=0.3)")
+                    help="phase-1 weight on the graft's own objective (<=0.3)")
     ap.add_argument("--neutral-ce", type=float, default=0.715)
     ap.add_argument("--diag-burnin", type=int, default=20)
     ap.add_argument("--retention", type=float, default=0.5)
@@ -638,7 +638,7 @@ def parse_args():
     ap.add_argument("--repeat-frac", type=float, default=0.0)
     ap.add_argument("--probe-rotate", type=int, default=0,
                     help="re-render the phase-2 far-copy probe every N steps "
-                         "(0 = fixed probe, which the organs memorise)")
+                         "(0 = fixed probe, which the grafts memorise)")
     ap.add_argument("--log-every", type=int, default=50)
 
     ap.add_argument("--loo-tol", type=float, default=0.002)
@@ -650,11 +650,11 @@ def parse_args():
 
 def build_models(args):
     kw = dict(ARMS[args.arm])
-    if args.organs:
-        want = {o.strip() for o in args.organs.split(",") if o.strip()}
-        unknown = want - set(ORGAN_ORDER)
+    if args.grafts:
+        want = {o.strip() for o in args.grafts.split(",") if o.strip()}
+        unknown = want - set(GRAFT_ORDER)
         if unknown:
-            raise SystemExit(f"unknown organs {sorted(unknown)}")
+            raise SystemExit(f"unknown grafts {sorted(unknown)}")
         if "bank" not in want:
             kw["exact_every"] = 0
         if "index" not in want:
@@ -703,12 +703,12 @@ def main():
 
     emit({"phase": "start", "config": {k: v for k, v in vars(args).items()
                                        if k not in ("out", "results")},
-          "arm_kw": kw, "organs": list(model.organ_names),
+          "arm_kw": kw, "grafts": list(model.graft_names),
           "params_total": sum(p.numel() for p in model.parameters()),
           "params_base": sum(p.numel() for p in base_parameters(model)),
-          "params_organ": sum(p.numel() for o in model.organ_names
-                              for p in organ_parameters(model, o)),
-          "gate_where": {o: ORGAN_WHERE[o] for o in model.organ_names},
+          "params_graft": sum(p.numel() for o in model.graft_names
+                              for p in graft_parameters(model, o)),
+          "gate_where": {o: GRAFT_WHERE[o] for o in model.graft_names},
           "device": DEV, "torch": torch.__version__})
 
     t0 = time.time()
@@ -723,13 +723,13 @@ def main():
                "val_ce_shipped": round(p3["val_ce_shipped"], 4),
                "delta_shipped_vs_base": round(p3["val_ce_shipped"] - p0["base_ce"], 4),
                "shipped": p3["shipped"], "dropped": p3["dropped"],
-               "organs": list(model.organ_names),
+               "grafts": list(model.graft_names),
                "gates": model.gates.values(),
                "seconds": round(time.time() - t0, 1)}
     emit(summary)
 
     torch.save({"model": model.state_dict(), "arm": args.arm, "arm_kw": kw,
-                "organs": list(model.organ_names),
+                "grafts": list(model.graft_names),
                 "shipped": p3["shipped"], "gates": model.gates.values(),
                 "base_ce": p0["base_ce"], "val_ce": p3["val_ce_shipped"],
                 "args": {k: v for k, v in vars(args).items()}},

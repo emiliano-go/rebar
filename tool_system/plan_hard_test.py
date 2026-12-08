@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Plan organ hardening battery: the edges compose/sustain/repair/replan
+"""Plan model hardening battery: the edges compose/sustain/repair/replan
 must survive. Every gate runs through ToolCtl.handle(). Fail-safe rule
 under test everywhere: an unresolvable reference becomes a question or a
 refusal - never a guessed record, never a crash."""

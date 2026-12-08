@@ -45,7 +45,7 @@ def build_model():
     m.load_state_dict(ck["model"], strict=False)
     # The deployed gate values are the checkpoint's floats, not the state-dict
     # gate parameters (0.99 vs 2.73): the parameters are left over from gate
-    # warm-up, and at 2.73 the organs over-amplify and the logits go NaN.
+    # warm-up, and at 2.73 the grafts over-amplify and the logits go NaN.
     # Same application as intent_decoder.py.
     for n, v in ck.get("gates", {}).items():
         if hasattr(m, "gates") and n in m.gates.names:

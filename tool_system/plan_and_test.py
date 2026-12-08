@@ -146,7 +146,7 @@ c = fresh()
 r = c.handle("add milk to my shopping list and add bread to my shopping "
              "list and add eggs to my shopping list and add juice to my "
              "shopping list and add soap to my shopping list")
-check("A11 over-cap stays out of the plan organ", r.get("tool") != "plan"
+check("A11 over-cap stays out of the plan model", r.get("tool") != "plan"
       or r.get("status") == "plan_repair", json.dumps(r)[:200])
 
 # A12: bare docs/jobs commands are not hijacked by the and-split

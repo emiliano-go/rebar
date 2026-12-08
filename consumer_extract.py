@@ -860,7 +860,7 @@ def q_list(q):
     Returns (family_letter_or_None, subject, explain, count) for a list
     request, None otherwise. The subject must name an id family (a letter
     series, 'R1xx', 'R rules') or a plural kind word - 'show the shopping
-    list' names neither and stays with the tool organ."""
+    list' names neither and stays with the tool layer."""
     explain = bool(_EXPLAIN_RE.search(q))
     count = False
     m = _LIST_RE.search(q) or _WHICH_RE.search(q) or _WHATARE_RE.search(q)

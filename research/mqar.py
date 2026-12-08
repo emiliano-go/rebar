@@ -212,7 +212,7 @@ ARM_TABLE: Dict[str, ArmSpec] = {
     "full": ArmSpec("full", "rebar4_full.pt", "v4", "extra",
                     "levels + rolling index + summary bank + MoE + z_p; confounded, reported as extra"),
     "bank_idxr": ArmSpec("bank_idxr", "rebar4_bank_idxr.pt", "v4", "extra",
-                         "window + summary bank + rolling index (both retrieval organs, no levels)"),
+                         "window + summary bank + rolling index (both retrieval grafts, no levels)"),
 }
 
 

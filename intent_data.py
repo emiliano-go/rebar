@@ -36,7 +36,7 @@ SHOPPING_ITEMS = ["milk", "bread", "eggs", "soap", "juice", "apples", "bananas",
                   "flour", "cereal", "detergent", "tea", "sugar", "salt",
                   "oil", "vinegar", "napkins", "shampoo", "toothpaste",
                   "ketchup", "honey", "oats", "yogurt",
-                  # v3e: accented items - the organ stores them byte-exact
+                  # v3e: accented items - the model stores them byte-exact
                   # and the decoder must copy high bytes verbatim
                   "café", "jalapeños", "crème fraîche", "piña", "forché"]
 # no coffee: owned by expenses/meetings keywords - its canonical misroutes
@@ -454,7 +454,7 @@ def messy(base, rng):
 
 
 def trace_prefix(canon, kw):
-    """The organ's own derivation for a canonical, as intermediate
+    """The model's own derivation for a canonical, as intermediate
     supervision (the Distilling-Step-by-Step / STaR insight applied to the
     decoder: the model commits to tool -> action -> fields BEFORE emitting
     the phrasing, so slot extraction is trained explicitly). The ' >> '

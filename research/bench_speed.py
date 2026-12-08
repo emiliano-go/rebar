@@ -1,4 +1,4 @@
-"""Batched decode speed with the organ in decode-only mode."""
+"""Batched decode speed with the graft in decode-only mode."""
 import sys, time
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
 import numpy as np, torch, bench_qa as Q, fwm

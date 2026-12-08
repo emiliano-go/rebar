@@ -12,7 +12,7 @@ Three memory arms share one document, one set of questions and one scoring rule:
           at weight w. Sixteen-byte cues were the width that recovered every
           planted fact at 64 MB; this arm asks whether that recall turns into an
           answer once the model's own distribution is in the mixture.
-  organ   the model plus its own persistent index, filled by reading the whole
+  graft   the model plus its own persistent index, filled by reading the whole
           document through it at 0.221 ms/byte. This is the architecture as
           designed, with no external component.
 
@@ -158,7 +158,7 @@ def base_step(model, rows: np.ndarray) -> np.ndarray:
     return lg[:, -1, :].float()
 
 
-def organ_step(model, rows: np.ndarray, pi) -> np.ndarray:
+def graft_step(model, rows: np.ndarray, pi) -> np.ndarray:
     ids = torch.as_tensor(rows.astype(np.int64)).to(dev)
     with torch.no_grad():
         out = model(ids, ids_cpu=ids.cpu(), persistent_index=pi)
@@ -248,7 +248,7 @@ def main() -> None:
     ap.add_argument("--seq", type=int, default=1024)
     ap.add_argument("--digits", type=int, default=6)
     ap.add_argument("--weights", default="0.25,0.5,0.75,1.0")
-    ap.add_argument("--organ_chunk", type=int, default=4096)
+    ap.add_argument("--graft_chunk", type=int, default=4096)
     ap.add_argument("--key_order", type=int, default=8, choices=[8, 16])
     ap.add_argument("--table_bits", type=int, default=18)
     ap.add_argument("--index_w", type=float, default=4.0)
@@ -321,7 +321,7 @@ def main() -> None:
         all_answers[f"host16_w{w}"] = got["answers"]
         print(json.dumps(r), flush=True)
 
-    # Organ arm: fill the model's own index by reading the document once, then
+    # Graft arm: fill the model's own index by reading the document once, then
     # read only, so the questions cannot write back into what they read.
     bits = a.table_bits
     # a logit-space value is 260 wide (the vocabulary), not d wide
@@ -329,9 +329,9 @@ def main() -> None:
              else 1 if a.index_val == "byte"
              else int(model.emb.weight.shape[1]))
     pi = PersistentIndex(table_bits=bits, d=width, device=dev, ways=a.ways)
-    organ_mb = round((pi.size * pi.d * 4 + pi.size * (8 + 8 + 4 + 4)) / 2**20, 1)
+    graft_mb = round((pi.size * pi.d * 4 + pi.size * (8 + 8 + 4 + 4)) / 2**20, 1)
     t0 = time.perf_counter()
-    step = a.organ_chunk
+    step = a.graft_chunk
     # A lean checkpoint carries use_index=False, so the index is not in the model
     # at all: passing one changes nothing and the arm would report 0.0 without
     # measuring anything. Say so instead of printing a zero that looks measured.
@@ -343,7 +343,7 @@ def main() -> None:
             blk.window = a.window
     idx_on = bool(getattr(model, "use_index", True))
     if not idx_on:
-        print(json.dumps({"stage": "organ_skipped", "note": "checkpoint trained "
+        print(json.dumps({"stage": "graft_skipped", "note": "checkpoint trained "
                           "with the index disabled; zero would be vacuous"}),
               flush=True)
     # The fill MUST carry state. Without it every chunk restarts at t_off = 0,
@@ -351,7 +351,7 @@ def main() -> None:
     # somewhere inside the first 4,096 bytes no matter where the fact is. That
     # artifact is what made earlier runs look like the index was matching the
     # start of the document. Chunks of `step` are tile-aligned (4096 = 4 tiles),
-    # which is the condition a carried state places on the tile-keyed organs.
+    # which is the condition a carried state places on the tile-keyed grafts.
     st = {}
     with torch.no_grad():
         # The fill must cover the TAIL. A range that stops at the last full
@@ -377,10 +377,10 @@ def main() -> None:
             model(ids, ids_cpu=ids.cpu(), persistent_index=pi,
                   state=st, state_out=st)
     fill_s = time.perf_counter() - t0
-    print(json.dumps({"stage": "organ_fill", "bytes": (len(doc) // step) * step,
+    print(json.dumps({"stage": "graft_fill", "bytes": (len(doc) // step) * step,
                       "s": round(fill_s, 1),
                       "ms_per_byte": round(fill_s * 1000 / ((len(doc) // step) * step), 4),
-                      "table_bits": bits, "mb": organ_mb}), flush=True)
+                      "table_bits": bits, "mb": graft_mb}), flush=True)
 
     pi.read_only = True
     if idx_on:
@@ -390,25 +390,25 @@ def main() -> None:
         kq = model.pack_keys(torch.as_tensor(rows.astype(np.int64)).to(dev))[:, -1]
         _v, hit = pi.retrieve(kq)
         pos, hpos = pi.retrieve_pos(kq)
-        print(json.dumps({"stage": "organ_seen",
+        print(json.dumps({"stage": "graft_seen",
                           "hit_frac": round(float(hit.mean()), 3),
                           "pos_hit_frac": round(float(hpos.float().mean()), 3),
                           "positions": pos[:4].tolist(),
                           "n": int(hit.numel())}), flush=True)
-        got = run_arm(lambda r: organ_step(model, r, pi), rows, a.digits,
+        got = run_arm(lambda r: graft_step(model, r, pi), rows, a.digits,
                       lambda k, lg: (None, None))
-        r = {"stage": "arm", "arm": "organ", **score(got["answers"], planted),
-             "table_bits": bits, "mb": organ_mb}
-        all_answers["organ"] = got["answers"]
+        r = {"stage": "arm", "arm": "graft", **score(got["answers"], planted),
+             "table_bits": bits, "mb": graft_mb}
+        all_answers["graft"] = got["answers"]
     else:
-        r = {"stage": "arm", "arm": "organ_disabled",
+        r = {"stage": "arm", "arm": "graft_disabled",
              "note": "index absent from this checkpoint; not measured"}
-    results["organ"] = r
+    results["graft"] = r
     print(json.dumps(r), flush=True)
 
     summary = {"stage": "qa", "doc_bytes": len(doc), "facts": len(planted),
-               "host_mb": tbl_mb, "organ_mb": organ_mb,
-               "organ_fill_s": round(fill_s, 1),
+               "host_mb": tbl_mb, "graft_mb": graft_mb,
+               "graft_fill_s": round(fill_s, 1),
                "host_build_s": round(build_tbl, 2),
                "arms": {k: {kk: vv for kk, vv in v.items()
                             if kk in ("exact_frac", "first_byte_frac",

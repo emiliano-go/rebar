@@ -7,7 +7,7 @@ Everything is measured fresh on the same code paths the system ships:
      are per-tier work, re-measuring them here adds nothing
   C. power draw during decode (nvidia-smi power.draw, explicitly requested field)
      -> energy per byte
-  D. retrieval organ, the consumer configuration (bm25, expand=True) on the external
+  D. retrieval graft, the consumer configuration (bm25, expand=True) on the external
      NFCorpus archive: index bytes per source byte, build time, search p50/p95/p99;
      plus the scripture configuration (tfidf) that rebar_system ships
   E. copy table bytes per source byte: the 32-bit splitmix64 arm of copytable_sweep
@@ -169,7 +169,7 @@ row("C power during decode", "%.1f W mean, %.1f W max (idle %.1f W)"
     % (power.mean(), power.max(), power.min()))
 row("C energy per decoded byte", "%.3f J" % (power.mean() / tok_s))
 
-# ============================== D: retrieval organ ==============================
+# ============================== D: retrieval graft ==============================
 from lexical_index import LexicalIndex  # noqa: E402
 
 doc = open(os.path.join(HERE, "rust_bench", "doc.bin"), "rb").read()
@@ -214,7 +214,7 @@ for q in queries:
 lat = np.array(lat) * 1e3
 row("D search latency", "p50 %.3f / p95 %.3f / p99 %.3f ms (n=%d)"
     % (np.percentile(lat, 50), np.percentile(lat, 95), np.percentile(lat, 99), len(queries)),
-    "python organ; rust organ 0.114/0.430 recorded")
+    "python graft; rust graft 0.114/0.430 recorded")
 
 # scripture configuration (rebar_system.py:149 default tfidf)
 Ls = LexicalIndex(1024).build(doc)

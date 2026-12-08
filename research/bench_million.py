@@ -61,7 +61,7 @@ def prefill(model, stream, pi, qpos):
     """Chunked windowed prefill; logits are kept only at query positions.
 
     1,024-byte chunks keep every call tile-aligned, which is what the tile-keyed
-    organs require of a carried state. Queries are not assumed to fall in the
+    grafts require of a carried state. Queries are not assumed to fall in the
     final chunk: with more than about 25 needles the appended query block spans
     several, and an earlier version indexed off the end of the last one.
     """

@@ -1,7 +1,7 @@
 """The mask the forward actually uses, for the tile the read sits in.
 
 chk_mask.py built the mask by hand and got a 168-position lookback, yet the model
-shows 0.061 influence at distance 256 with every organ gate closed. So either the
+shows 0.061 influence at distance 256 with every graft gate closed. So either the
 hand-built mask is not the one used, or the source column is visible for a reason
 I have not found. This records the real masks and asks the question directly:
 is the flipped byte in the mask for the read row?

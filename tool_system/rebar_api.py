@@ -1,15 +1,15 @@
-"""REBAR Tool Organ as an OpenAI-compatible chat model.
+"""REBAR Tool Model as an OpenAI-compatible chat model.
 
 Serves /v1/models and /v1/chat/completions (stream and non-stream) on a
 localhost port, backed by tool_ctl.ToolCtl.handle(). This is the surface the
 DeepSeek Harness model selector talks to: register a provider with
-api: openai-completions and baseURL http://127.0.0.1:8791/v1, and the organ
+api: openai-completions and baseURL http://127.0.0.1:8791/v1, and the model
 appears as a selectable model.
 
 Each chat turn maps to one handle() call: the last user message is the
 request, the response is rendered to readable text. Pending confirms flow
 naturally ("confirm" / "decline" as the next message). Multi-turn context is
-not replayed - the organ's state is its records, pendings and Totem memory,
+not replayed - the model's state is its records, pendings and Totem memory,
 not a chat transcript (this is the byte-level LM design: facts live in
 retrieval, not in weights).
 
@@ -35,10 +35,10 @@ sys.path.insert(0, HERE)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 # Harness-provided MCP tools. The harness sends its `tools` array on every
-# turn; the organ used to read only the user's text and drop the array, so no
+# turn; the model used to read only the user's text and drop the array, so no
 # harness tool was reachable by construction. Off by default - a 3M router over
 # a foreign catalogue is a different product from the one that ships - and a
-# missing module must never take the organ down with it.
+# missing module must never take the model down with it.
 MCP_TOOLS = os.environ.get("REBAR_MCP_TOOLS", "").strip().lower() in (
     "1", "true", "on", "yes")
 try:
@@ -58,7 +58,7 @@ import rebartools.rebar_access as rebar_access  # noqa: E402
 _CTL = None
 
 # ---------------------------------------------------------------------------
-# Decision trace: the organ's "thinking" is a fixed pipeline (route, abstain,
+# Decision trace: the model's "thinking" is a fixed pipeline (route, abstain,
 # repair, gates), and every step of it is recorded per turn. The last
 # decision's events ride on each response as message.trace (structured, for
 # programmatic analysis) and the user can type "why" to see the path of the
@@ -71,7 +71,7 @@ WHY_RE = re.compile(
     r"how did you decide(?: that)?)\s*[?.!]*\s*$", re.I)
 
 # DSH rides uploaded files as handle text naming the durable local copy
-# ("verbatim read-only copy saved at <path>"); the organ files those
+# ("verbatim read-only copy saved at <path>"); the model files those
 # copies into its searchable documents tree
 FILE_HANDLE_RE = re.compile(
     r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-f]+\): '
@@ -135,7 +135,7 @@ def _mcp_turn(controller, text, tools, messages):
     if not MCP_TOOLS or mcp_client is None:
         return None
     try:
-        # the organ's own tools answer first. They are the verifiable ones, and
+        # the model's own tools answer first. They are the verifiable ones, and
         # a record query must never be answered by a harness tool that merely
         # shares a word with it - "what time is my meeting" is a meetings
         # query, not a clock reading.
@@ -154,7 +154,7 @@ def _mcp_turn(controller, text, tools, messages):
     if tools:
         # the journal is the only place that shows whether the harness is
         # actually offering tools on this turn - silence here means it is not.
-        # The second count is the policy's doing, so a tool the organ "should"
+        # The second count is the policy's doing, so a tool the model "should"
         # have reached but did not says so here rather than looking broken.
         kept = len(tools)
         try:
@@ -948,7 +948,7 @@ def ui_metadata(r, text=""):
     """handle() dict -> renderable affordances for a chat harness. The
     OpenAI-compatible body stays valid; the harness reads message.ui.
 
-    Policy: the organ already knows WHY it answered, so the metadata
+    Policy: the model already knows WHY it answered, so the metadata
     states the source instead of guessing.
       * cite   - the answer came from an archive file ("what you're
                  looking for is here": label is the file, path opens it)
@@ -992,9 +992,9 @@ def ui_metadata(r, text=""):
         elif reason == "no_tool":
             ui.append({"kind": "button", "label": "Show me what you can do",
                        "send": "help", "style": "muted"})
-            # a question the organ cannot answer from its own tools can
+            # a question the model cannot answer from its own tools can
             # still leave for the web - but privacy is routing policy:
-            # the button carries the explicit web phrasing, the organ
+            # the button carries the explicit web phrasing, the model
             # never fires a network lookup on its own
             qtext = (text or "").strip().rstrip(" ?!.")
             if qtext and ((text or "").strip().endswith("?") or re.match(
@@ -1027,7 +1027,7 @@ _MACHINE_PREFIXES = ("time sampled while preparing turn",
 
 
 def compaction_checkpoint(messages):
-    """Mechanical checkpoint for DSH's compaction requests. The organ cannot
+    """Mechanical checkpoint for DSH's compaction requests. The model cannot
     condense semantics, but the raw conversation rides in the request: the
     human turns and recent answers are preserved verbatim (truncated) in the
     exact section structure the harness requires, so a compaction of a REBAR
@@ -1138,7 +1138,7 @@ def _normalize(text):
 
 
 def _records_payload():
-    """Everything the organ keeps right now, for the harness panels.
+    """Everything the model keeps right now, for the harness panels.
 
     Read-only and tool-agnostic: each registered tool reports its fields, its
     actions and its recent records, so a client draws any tool without knowing
@@ -1182,7 +1182,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         origin = self.headers.get("Origin") or ""
         # the harness web UI runs on its own loopback port and reads what the
-        # organ keeps; nothing off this machine may. the socket is bound to
+        # model keeps; nothing off this machine may. the socket is bound to
         # 127.0.0.1 already, so this only widens what a local page can see.
         if re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
             self.send_header("Access-Control-Allow-Origin", origin)
@@ -1326,7 +1326,7 @@ class Handler(BaseHTTPRequestHandler):
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
-            # words, this returns None and the organ behaves as it always has.
+            # words, this returns None and the model behaves as it always has.
             got = _mcp_turn(ctl(), text, req.get("tools") or [],
                             req.get("messages") or [])
             if got is not None and (got.get("tool_calls")
@@ -1335,7 +1335,7 @@ class Handler(BaseHTTPRequestHandler):
                     cid_holder[0], created_holder[0], model, got, sse, stream,
                     len(text.encode("utf-8", "replace")))
             if COMPACTION_MARK in text:
-                # DSH compacts through the session model; the organ cannot
+                # DSH compacts through the session model; the model cannot
                 # condense, so preserve the conversation mechanically
                 out = compaction_checkpoint(req.get("messages"))
                 # the checkpoint genuinely reads every message
@@ -1387,7 +1387,7 @@ class Handler(BaseHTTPRequestHandler):
                     # format_trace()'s
                     emit_event(LAST_TRACE["events"][-1])
                 sys.stderr.write("%s rebar-api out: %r\n" % (time.strftime("%H:%M:%S"), out))
-                # honest accounting: the organ reads ONLY the user's turn -
+                # honest accounting: the model reads ONLY the user's turn -
                 # the re-sent history is never processed. Billing it as
                 # prompt tokens made the GUI divide ~50K context bytes by a
                 # sub-millisecond local reply and report ~6.7M tok/s.
@@ -1412,7 +1412,7 @@ class Handler(BaseHTTPRequestHandler):
         cid = cid_holder[0]
         created = created_holder[0]
         # REBAR is a byte-level LM: one token is one byte. usage reports the
-        # bytes the organ actually processed this turn (the user's text and
+        # bytes the model actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
         out = _diagram_envelope(out)
         ctok = len(out.encode("utf-8", "replace"))

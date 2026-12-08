@@ -1,22 +1,22 @@
-"""Where in the gate range does the organ set actually help?
+"""Where in the gate range does the graft set actually help?
 
 ``xgrap`` says which gates receive a gradient by sample length.  It does not
-say whether the organs *help* at the value the optimiser would pick.  This
+say whether the grafts *help* at the value the optimiser would pick.  This
 sweeps a common gate value on real validation windows and reports CE, so the
-question G76 asks -- do the organs earn their parameters -- is one curve
+question G76 asks -- do the grafts earn their parameters -- is one curve
 instead of an argument.
 
 Two sweeps, because they answer different questions:
 
-* ``all`` sets every gate to ``g``.  If CE is monotone rising, the organ set is
-  noise at every value; if it dips below ``g = 0``, the organs carry signal and
+* ``all`` sets every gate to ``g``.  If CE is monotone rising, the graft set is
+  noise at every value; if it dips below ``g = 0``, the grafts carry signal and
   the best value is interior, which is why a saturated gate at 0.0 and one at
   2.73 are both stable in the checkpoint census.
-* ``one`` opens a single organ at a time, the rest closed, so a dip can be
+* ``one`` opens a single graft at a time, the rest closed, so a dip can be
   attributed.
 
-The organ weights are whatever the checkpoint carries.  Every checkpoint in
-the lineage carries constructor-initialised organ weights, because §100 shows
+The graft weights are whatever the checkpoint carries.  Every checkpoint in
+the lineage carries constructor-initialised graft weights, because §100 shows
 the gates never opened during training -- that is the finding this curve is
 measuring around, not an accident of the script.
 
@@ -41,8 +41,8 @@ from v6 import Rebar6, PersistentIndex, arch_from_state  # noqa: E402
 
 OUT = "/data/ornith-byte/runs/xgate_sweep.out"
 VAL_DIR = "/data/ornith-byte/targets/val-full"
-# The organ arm, loaded from a lean checkpoint: the base weights come from the
-# checkpoint and the organ tensors keep their constructor initialisation, which
+# The graft arm, loaded from a lean checkpoint: the base weights come from the
+# checkpoint and the graft tensors keep their constructor initialisation, which
 # is the state every checkpoint in the lineage is in (§100).
 INIT = "/data/ornith-byte/ab_lean256.pt"
 GRID = (0.0, 0.01, 0.03, 0.1, 0.25, 0.5, 1.0)
@@ -51,8 +51,8 @@ GRID = (0.0, 0.01, 0.03, 0.1, 0.25, 0.5, 1.0)
 def val_windows(seq, n):
     """Real validation windows, not planted repeats.
 
-    A synthetic byte stream scores every organ against noise, which hides the
-    small effect an untrained organ has on language modelling.  The class is
+    A synthetic byte stream scores every graft against noise, which hides the
+    small effect an untrained graft has on language modelling.  The class is
     chosen from the manifest exactly as ``runwide.open_ds`` does: a shard tree
     that does not announce ``plain-symbols-v1`` carries teacher targets, and
     reading it as plain symbols returns bytes that score near random.
@@ -92,9 +92,9 @@ def main():
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--init", default=INIT)
     ap.add_argument("--scramble", action="store_true",
-                    help="replace every organ tensor with a fresh constructor "
+                    help="replace every graft tensor with a fresh constructor "
                          "draw, keeping the base transformer and the gates: "
-                         "supplies the control for 'the gain is the organ "
+                         "supplies the control for 'the gain is the graft "
                          "content' against 'the gain is the extra path'")
     a = ap.parse_args()
 
@@ -107,7 +107,7 @@ def main():
     if a.scramble:
         # Same shapes, same constructor distribution, none of the training: if
         # this curve matches the trained one, the gain was the extra residual
-        # path and not what the organs learned.
+        # path and not what the grafts learned.
         torch.manual_seed(1234)
         fresh = Rebar6(**arch, tile=a.tile, **ARMS["full"]).state_dict()
         base = ("emb.", "blocks.", "norm.", "pc_head.", "gates.")
@@ -152,7 +152,7 @@ def main():
             set_gates(model, g, only=name)
             row.append({"g": g, "val_ce": round(ce_at(model, wins, pidx), 6)})
         best = min(row, key=lambda p: p["val_ce"])
-        emit({"event": "sweep_one", "organ": name, "closed_ce": round(closed, 6),
+        emit({"event": "sweep_one", "graft": name, "closed_ce": round(closed, 6),
               "points": row,
               "delta_vs_closed": round(best["val_ce"] - closed, 6)})
 

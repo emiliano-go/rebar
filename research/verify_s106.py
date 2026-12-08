@@ -1,4 +1,4 @@
-"""Verify §106: the paired ladder, the question-free bound, and the organ arms.
+"""Verify §106: the paired ladder, the question-free bound, and the graft arms.
 
 Four things are checked without trusting the prose.
 
@@ -16,8 +16,8 @@ The distance arithmetic is measured, not derived: each fact line is three bytes
 including its newline, and the question's identifying byte sits at a
 template-dependent offset, so `xqa_oracle.dist_stats` walks real episodes.
 
-The organ arms are re-read from the `g77_*.jsonl` finals, and the ordering
-`lean < frozen < open` at a shared seed is what makes "the organs do not pay"
+The graft arms are re-read from the `g77_*.jsonl` finals, and the ordering
+`lean < frozen < open` at a shared seed is what makes "the grafts do not pay"
 a fact rather than a summary.
 """
 import json
@@ -215,7 +215,7 @@ for mode in ("honest", "unseen", "swap", "absent"):
     check(txt[-3 - 2 * qlen:-3 - qlen] == q, "%s question is not doubled" % mode)
 xqa.REQUERY = 0
 
-# -- 6. the organ arms ------------------------------------------------------
+# -- 6. the graft arms ------------------------------------------------------
 G77 = {"lean_s0": 1.0138, "lean_s1": 0.9778, "lean_s2": 1.0129,
        "open_s0": 1.4004, "open_s1": 1.4338, "open_s2": 1.4216,
        "frozen_s0": 1.2085}
@@ -234,7 +234,7 @@ check(close(sum(opn) / 3, 1.4186, 1e-4), "open mean %s" % (sum(opn) / 3))
 check(lean[0] < G77["frozen_s0"] < opn[0], "lean < frozen < open does not hold at seed 0")
 check(close(G77["frozen_s0"] - opn[0], -0.1919, 1e-3), "frozen - open is not -0.1919")
 check(close(opn[0] - lean[0], 0.3866, 1e-3), "open - lean is not +0.3866")
-check(min(lean + opn + [G77["frozen_s0"]]) in lean, "an organ arm beats the no-organ arm")
+check(min(lean + opn + [G77["frozen_s0"]]) in lean, "a graft arm beats the no-graft arm")
 
 # -- 6b. the width control that fired its own falsifier ---------------------
 w = final("qa_w512_nf1")
@@ -268,7 +268,7 @@ for src_id in ("effective-context-engineering-for-ai-agents", "2505.05410",
                "illusion-of-thinking", "BitterLesson", "2310.08560"):
     check(src_id in doc, "source %s is not cited" % src_id)
 
-print("%s %d checks (%d rungs, %d organ arms)" % ("FAIL" if fails else "OK", n,
+print("%s %d checks (%d rungs, %d graft arms)" % ("FAIL" if fails else "OK", n,
                                                   len(recs), len(G77)))
 for f in fails:
     print("  -", f)

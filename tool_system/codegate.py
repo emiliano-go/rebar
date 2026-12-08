@@ -2,7 +2,7 @@
 
 The rustc analogy: rustc never improves your code, it *refuses what it
 cannot prove* and names the error with a line number. This gate is the
-same contract for the copy+rename organs:
+same contract for the copy+rename layers:
 
   L1 parse      ast.parse (python) / node --check (plain js). Syntax only.
   L2 undefined  pyflakes: undefined names, unused imports, redefinitions.
@@ -17,7 +17,7 @@ same contract for the copy+rename organs:
 Design rules:
   - diagnosis, not repair: the gate never edits code and never invents
     imports; failing layers are reported with the tool's own message.
-  - display-only doctrine unchanged: the organ still emits the output, but
+  - display-only doctrine unchanged: the model still emits the output, but
     marks it gate-failed instead of gate-clean so nothing broken is
     silently trusted.
   - every layer degrades to 'na' honestly when its tool is missing.

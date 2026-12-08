@@ -1,7 +1,7 @@
 """Does the ORGAN retrieve, with no language model in the way? 100 trials, averaged.
 
 Every training run plateaus at loss ~2.5 with 0 exact, whatever the value type, key type or
-training length. That could be the organ or the trunk. This removes the trunk entirely.
+training length. That could be the graft or the trunk. This removes the trunk entirely.
 
 A single trial is meaningless here: the first version of this file reported +0.258 and then -0.36
 for the same configuration because one random draw was doing the talking. Everything below is the

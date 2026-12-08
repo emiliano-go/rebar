@@ -2,7 +2,7 @@
 
 The claim is a contrast, so most checks are about the two curves' *polarity*
 and about the one number that licenses comparing them at all: the shut-gate
-CE, which must be identical because the scramble replaced organ tensors and
+CE, which must be identical because the scramble replaced graft tensors and
 nothing else.  The architecture inference is checked directly against the
 three checkpoints it has to serve.
 """
@@ -39,7 +39,7 @@ def sweep(path):
     init = [x for x in r if x["event"] == "init"][0]
     alls = [x for x in r if x["event"] == "sweep" and x["mode"] == "all"][0]
     ones = [x for x in r if x["event"] == "sweep_one"]
-    return init, alls, {x["organ"]: x for x in ones}
+    return init, alls, {x["graft"]: x for x in ones}
 
 
 # -- 1. architecture inference ------------------------------------------------
@@ -97,11 +97,11 @@ check(sc_init["arch"] == tr_init["arch"], "control changed the architecture")
 check(sc_init["params"] == tr_init["params"], "control changed the parameter count")
 check(sc_init["gates"] == tr_init["gates"], "control changed the gate values")
 check(round(sc["closed_ce"], 6) == round(tr["closed_ce"], 6),
-      "control moved the shut-gate CE: it touched more than the organ tensors")
+      "control moved the shut-gate CE: it touched more than the graft tensors")
 
 sp = [p["val_ce"] for p in sc["points"]]
 check(all(b > a for a, b in zip(sp, sp[1:])),
-      "scrambled sweep is not strictly monotone: random organs must hurt")
+      "scrambled sweep is not strictly monotone: random grafts must hurt")
 check(sc["best"]["g"] == 0.0, "scrambled sweep's best gate is not 0")
 
 flip = sc["points"][-1]["val_ce"] - tr["points"][-1]["val_ce"]
@@ -117,15 +117,15 @@ check(ref["best"]["g"] == 0.0, "the ab_lean256 sweep's best gate is no longer 0"
 check(ref["closed_ce"] < tr["closed_ce"],
       "the d=256 base is not the stronger model, so the transfer caveat is wrong")
 
-# -- 5. per-organ attribution -------------------------------------------------
+# -- 5. per-graft attribution -------------------------------------------------
 want = {"moe": -0.032109, "index": -0.002847, "slow": -0.002409,
         "bank": 0.000044, "zp": -0.0}
-check(set(tr_one) == set(want), "per-organ rows do not cover the five organs")
-for organ, delta in want.items():
-    got = round(tr_one[organ]["delta_vs_closed"], 6)
-    check(abs(got - delta) < 1e-9, f"{organ} delta is {got}, not {delta}")
+check(set(tr_one) == set(want), "per-graft rows do not cover the five grafts")
+for graft, delta in want.items():
+    got = round(tr_one[graft]["delta_vs_closed"], 6)
+    check(abs(got - delta) < 1e-9, f"{graft} delta is {got}, not {delta}")
 check(tr_one["moe"]["delta_vs_closed"] < tr_one["index"]["delta_vs_closed"],
-      "moe is not the dominant organ")
+      "moe is not the dominant graft")
 
 moe = {p["g"]: p["val_ce"] for p in tr_one["moe"]["points"]}
 check(all(moe[b] < moe[a] for a, b in ((0.1, 0.25), (0.25, 1.0))),

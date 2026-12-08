@@ -36,16 +36,16 @@ def load_model(ckpt, dev, use_index=False):
     m = Rebar6(d=128, layers=8, **kw).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
     if unexpected:
-        print("unexpected keys (ok, index organs):", len(unexpected))
+        print("unexpected keys (ok, index grafts):", len(unexpected))
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
             if n in m.gates.names:
                 m.gates.open_(n, value=v)
     pidx = None
     if use_index:
-        # index-organ variant: the session organ is live during training
+        # index-graft variant: the session graft is live during training
         # (it updates from stream snapshots) and its trained state ships
-        # with the checkpoint so eval/inference see the same organ.
+        # with the checkpoint so eval/inference see the same graft.
         pidx = PersistentIndex(table_bits=18, d=128, device=dev)
         ix = ck.get("index") or {}
         if isinstance(ix, dict) and "table" in ix:
@@ -116,7 +116,7 @@ def main():
     ap.add_argument("--out", default="/data/ornith-byte/rebar8_intent.pt")
     ap.add_argument("--data", default="/data/ornith-byte/intent")
     ap.add_argument("--use_index", action="store_true",
-                    help="index-organ variant: live PersistentIndex during "
+                    help="index-graft variant: live PersistentIndex during "
                          "training; its trained state ships with the ckpt")
     a = ap.parse_args()
     torch.manual_seed(a.seed)

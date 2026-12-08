@@ -1,4 +1,4 @@
-"""Verify the CopyTable organ: exact lookup, no self-match, and the strength sweep.
+"""Verify the CopyTable graft: exact lookup, no self-match, and the strength sweep.
 
 The achievement this guards: 100/100 exact answers at 1 MiB of context. The failure modes that
 matter are the ones that produced clean-looking zeros on the way there.

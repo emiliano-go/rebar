@@ -1,10 +1,10 @@
-"""Base-only control for graft-then-align: the same continued-training budget with no organs.
+"""Base-only control for graft-then-align: the same continued-training budget with no grafts.
 
 The control the graft experiment needs is NOT a from-scratch model.  It is the
 SAME trained base checkpoint (``/data/ornith-byte/rebar2_base.pt``, val CE
 0.7119 on 8 val docs, tail 1024) continued for the SAME 550 steps at the SAME
 learning rate the graft procedure's Phase 2 used for its base parameters, with
-every organ absent.
+every graft absent.
 
 What Phase 2 of ``runv5.py`` actually does to the base parameters
 ---------------------------------------------------------------
@@ -12,26 +12,26 @@ What Phase 2 of ``runv5.py`` actually does to the base parameters
 (``runv5.py:471-476``)::
 
     [{"params": base_p,   "lr": args.lr * args.base_lr_scale},   # 3e-4 * 0.2 = 6e-5
-     {"params": organ_p,  "lr": args.lr},                        # 3e-4  (absent here)
+     {"params": graft_p,  "lr": args.lr},                        # 3e-4  (absent here)
      {"params": gate_p,   "lr": args.lr}]                        # 3e-4  (absent here)
 
 with ``weight_decay=0.01``, a linear warmup ``scale = min(1, (step+1)/warmup)``
 where ``warmup = round(args.warmup_frac * steps)`` = ``round(0.045 * 550)`` =
 25 steps, gradient clipping at 1.0, bf16 autocast, batch 8 x 1024-byte streams,
 and the plain full-stream CE (``--repeat-frac 0.0`` by default, so no repeat
-curriculum).  The organ aux terms contributed ``aux_weight * gate * term`` to
-the loss; with no organs there are no such terms, which is exactly the
+curriculum).  The graft aux terms contributed ``aux_weight * gate * term`` to
+the loss; with no grafts there are no such terms, which is exactly the
 difference this control measures.
 
 So the control is: 550 steps, AdamW(lr 6e-5 constant after a 25-step linear
 warmup, wd 0.01), clip 1.0, bf16, batch 8 x 1024, plain CE, no curriculum,
-no organs, evaluated with the 0.7119 protocol.
+no grafts, evaluated with the 0.7119 protocol.
 
 The question it answers
 -----------------------
 Grafted model reaches 0.5607 from a base of 0.7119 (delta -0.1512).  If this
-control lands near 0.5607, the organs contributed ~nothing beyond continued
-training; if it stays near 0.7119, the organs carry the whole gap.  The
+control lands near 0.5607, the grafts contributed ~nothing beyond continued
+training; if it stays near 0.7119, the grafts carry the whole gap.  The
 report JSON prints both shares so the answer is one number, not an argument.
 
 Usage
@@ -70,7 +70,7 @@ BASE_KW = dict(levels=0, gdn2=False, use_index=False, exact_every=0,
 
 # the numbers this control is compared against (published, runv5_full)
 BASE_CE = 0.7119        # rebar2_base.pt on 8 val docs, tail 1024
-GRAFT_CE = 0.5607       # same base after 550 joint steps with 5 organs
+GRAFT_CE = 0.5607       # same base after 550 joint steps with 5 grafts
 
 DEV = "cuda"
 LOG: list[dict] = []
@@ -164,7 +164,7 @@ def train_one(model, tr, rng, args, base_lr: float, warmup: int) -> dict:
 
 
 def parse_args():
-    ap = argparse.ArgumentParser(description="base-only control (no organs)")
+    ap = argparse.ArgumentParser(description="base-only control (no grafts)")
     ap.add_argument("--base-ckpt", default="/data/ornith-byte/rebar2_base.pt")
     ap.add_argument("--train-data", default="/data/ornith-byte/targets/train-full")
     ap.add_argument("--val-data", default="/data/ornith-byte/targets/val-full")
@@ -225,7 +225,7 @@ def main():
                      "stream": args.stream, "batch": args.batch,
                      "val_docs": args.val_docs, "val_tail": args.val_tail,
                      "curriculum": "none (runv5 --repeat-frac 0)",
-                     "organs": "none", "seeds": seeds},
+                     "grafts": "none", "seeds": seeds},
           "train_docs": len(tr), "val_docs_available": len(va)})
 
     runs = []
@@ -273,10 +273,10 @@ def main():
     control = float(np.mean(ces))
     gap_total = args.base_ce - args.graft_ce          # 0.1512 with published numbers
     gap_training = args.base_ce - control             # what continued training bought
-    gap_organs = control - args.graft_ce              # what the organs bought
+    gap_grafts = control - args.graft_ce              # what the grafts bought
     summary = {
         "event": "base_control",
-        "control": "base checkpoint, no organs, 550 steps, base-param LR",
+        "control": "base checkpoint, no grafts, 550 steps, base-param LR",
         "val_ce": round(control, 4),
         "val_ce_per_seed": [round(c, 4) for c in ces],
         "seeds": seeds,
@@ -284,14 +284,14 @@ def main():
         "graft_ce": args.graft_ce,
         "gap_base_to_graft": round(gap_total, 4),
         "gap_explained_by_training": round(gap_training, 4),
-        "gap_left_for_organs": round(gap_organs, 4),
+        "gap_left_for_grafts": round(gap_grafts, 4),
         "training_share_of_gap": round(gap_training / gap_total, 3),
-        "organ_share_of_gap": round(gap_organs / gap_total, 3),
-        "verdict": ("organs contributed ~nothing beyond continued training"
+        "graft_share_of_gap": round(gap_grafts / gap_total, 3),
+        "verdict": ("grafts contributed ~nothing beyond continued training"
                     if abs(control - args.graft_ce) < 0.02 else
-                    "organs contributed the gap"
+                    "grafts contributed the gap"
                     if abs(control - args.base_ce) < 0.02 else
-                    "organs contributed part of the gap"),
+                    "grafts contributed part of the gap"),
         "budget": {"steps": args.steps, "base_lr": base_lr,
                    "warmup_steps": warmup,
                    "train_seconds": round(sum(r["train"]["train_seconds"]

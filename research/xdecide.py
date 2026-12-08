@@ -1,20 +1,20 @@
-"""The deciding comparison for G77: do the organs earn their parameters?
+"""The deciding comparison for G77: do the grafts earn their parameters?
 
-§102 showed that a lineage whose gates were *constructed* open has organs that
-pay, and that replacing those organs with fresh draws flips the sign. It could
-not show that a cold run profits from having the organs, because the only
-from-scratch pair on disk (organinit_full vs organinit_lean) is one seed each
+§102 showed that a lineage whose gates were *constructed* open has grafts that
+pay, and that replacing those grafts with fresh draws flips the sign. It could
+not show that a cold run profits from having the grafts, because the only
+from-scratch pair on disk (graftinit_full vs organinit_lean) is one seed each
 and differs by less than either arm's wander.
 
 Three arms, matched bytes rather than matched clock:
 
-  open    gate written to 1.0 before step 1, organ weights trainable
-  frozen  same gate, organ weights held at their construction draw
-  lean    the same stack constructed with no organ parameters at all
+  open    gate written to 1.0 before step 1, graft weights trainable
+  frozen  same gate, graft weights held at their construction draw
+  lean    the same stack constructed with no graft parameters at all
 
 All arms see 16,384 B/step, so `lean` finishes sooner; the comparison is on the
 same number of bytes and the clock cost is reported, not controlled. Equal
-clock is the other question and it is already answered: organinit_full ran at
+clock is the other question and it is already answered: graftinit_full ran at
 45 KB/s against organinit_lean's 102 KB/s for the same 20 minutes and ended
 0.0045 nats apart.
 
@@ -35,7 +35,7 @@ ROOT = Path(__file__).resolve().parent
 RUNS = Path("/data/ornith-byte/runs")
 
 # seq 2048 over tile 1024 is the configuration §100-§102 measured: at
-# seq == tile the bank and zp organs are written and never read.
+# seq == tile the bank and zp grafts are written and never read.
 COMMON = ["--d", "256", "--layers", "8", "--tile", "1024", "--seq", "2048",
           "--batch", "2", "--accum", "4", "--lr", "1e-4",
           "--base_lr_scale", "1.0", "--warmup", "200", "--steps", "1200",
@@ -44,7 +44,7 @@ COMMON = ["--d", "256", "--layers", "8", "--tile", "1024", "--seq", "2048",
 ARMS = {
     "open": ("full", ["--gate_init", "1.0"]),
     "frozen": ("full", ["--gate_init", "1.0", "--pin_gates", "1.0",
-                        "--freeze_organs", "1"]),
+                        "--freeze_grafts", "1"]),
     "lean": ("lean", []),
 }
 SEEDS = {"lean": (0, 1, 2), "open": (0, 1, 2), "frozen": (0,)}
@@ -141,7 +141,7 @@ def main(quick=False):
     if quick:
         # A two-step-per-arm pass over the same three arms. It checks that the
         # flags compose and that the driver's bookkeeping works; it says nothing
-        # about the organs, and the numbers it writes must not be read as if it
+        # about the grafts, and the numbers it writes must not be read as if it
         # did.
         common[common.index("--steps") + 1] = "20"
         common[common.index("--minutes") + 1] = "10"

@@ -16,7 +16,7 @@ def make_dreams(rng, pool, n=16):
 
 
 def gradient_importance(model, bank, item):
-    """Sum of |grad| over the bank for one item: how much it would move the organ."""
+    """Sum of |grad| over the bank for one item: how much it would move the graft."""
     for p in bank.parameters():
         p.grad = None
     lg = C.logits(model, item["ids"])

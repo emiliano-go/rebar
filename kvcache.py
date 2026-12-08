@@ -154,17 +154,17 @@ class Stepper:
 class SlowStepper(Stepper):
     """Stepper for the full Rebar6 assembly under the decoder doctrine.
 
-    Carries everything Stepper carries plus the tile-keyed organs: the z
+    Carries everything Stepper carries plus the tile-keyed grafts: the z
     summary per 64-byte tile, the bank those summaries append to, the
     slow-path delta-rule states, and the next-tile read injection. A window
-    of a tile-keyed organ must be tile-aligned, so the tile closes at each
+    of a tile-keyed graft must be tile-aligned, so the tile closes at each
     64-byte boundary and a partial tile's z stays pending until its last byte
     arrives -- which reproduces the tile loop exactly, because in the full
     forward a partial tile's z is only consumed by positions beyond the tile,
     and by the time any position needs it the tile is complete.
 
     Not carried: the persistent index (the doctrine config is use_index=False),
-    a `mem` fast-weight organ, an attached engram, and n_passes > 1. Equality
+    a `mem` fast-weight graft, an attached engram, and n_passes > 1. Equality
     is checked the bench_cached way: per-position logits plus a greedy decode
     against the full forward.
     """
@@ -175,7 +175,7 @@ class SlowStepper(Stepper):
         if getattr(m, "use_index", False):
             raise ValueError("decoder doctrine: build with use_index=False")
         if getattr(m, "mem", None) is not None:
-            raise NotImplementedError("the mem fast-weight organ is not carried")
+            raise NotImplementedError("the mem fast-weight graft is not carried")
         if getattr(m, "engram", None) is not None:
             raise NotImplementedError("an attached engram is not carried")
         if int(getattr(m, "n_passes", 1)) != 1:

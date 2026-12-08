@@ -1,4 +1,4 @@
-"""rebar-code round 1 suite: shape, review organ, L5, CEGIS, LOO A/B.
+"""rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B.
 
 Run (single call, self-contained - clones fastapi itself):
   REBAR_VERIFY_PYTHON=/tmp/rebarboot/bin/python <venv> rebarcode_test.py
@@ -76,7 +76,7 @@ gate("S5 js different structure differs",
 gate("S6 unparseable yields None",
      rebar_code.shape_fp("def broken(:", ".py") is None)
 
-# ---------- 2. the review organ, end to end ----------
+# ---------- 2. the review layer, end to end ----------
 REV = tempfile.mkdtemp(prefix="lc_rev_")
 BAD = """import os
 import sys

@@ -1,4 +1,4 @@
-"""Which organ gates receive a learning signal in the actual training path.
+"""Which graft gates receive a learning signal in the actual training path.
 
 ``runwide`` trains ``Rebar6`` with ``persistent_index=`` and no ``state``, at
 ``T = tile = 1024``, so every sample is a single tile.  That matters: the bank
@@ -40,7 +40,7 @@ def build(dev, d=256, layers=8, tile=1024):
     prev = torch.load(CKPT, map_location=dev, weights_only=False)
     missing, _ = model.load_state_dict(prev["model"], strict=False)
     print(f"[probe] loaded {CKPT}: base val_ce {prev.get('val_ce')}, "
-          f"{len(missing)} organ keys at init, tile {tile}", flush=True)
+          f"{len(missing)} graft keys at init, tile {tile}", flush=True)
     return model
 
 
@@ -91,7 +91,7 @@ def main():
         g = grads[n]
         if g is None:
             print(f"        {n:<7} NOT IN GRAPH -- Rebar6.forward never "
-                  f"multiplies this organ by its gate")
+                  f"multiplies this graft by its gate")
         else:
             print(f"        {n:<7} grad {g:+.6f}   (old tanh(3.8002) path "
                   f"would be {0.002 * g:+.9f})")

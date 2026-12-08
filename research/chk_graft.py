@@ -1,8 +1,8 @@
-"""Which part of the graph carries a byte 256 back: attention, or an organ?
+"""Which part of the graph carries a byte 256 back: attention, or a graft?
 
 The mask gives row 1023 a lookback of about 190 at window 128, yet report §65
 measured influence 0.061 at distance 256. One of the two has to be wrong, and
-the cheap discriminator is Rebar5.close_gates(): with every organ gate closed the
+the cheap discriminator is Rebar5.close_gates(): with every graft gate closed the
 only path left is attention plus the sinks.
 """
 from __future__ import annotations
@@ -34,7 +34,7 @@ def influence(model, d):
 
 m = build(128)
 m.eval()
-print("organ names:", m.organ_names)
+print("graft names:", m.graft_names)
 print("gate values:", {k: round(float(v), 4) for k, v in m.gates.values().items()})
 
 open_rows = {d: influence(m, d) for d in DIST}
@@ -44,7 +44,7 @@ for d, v in open_rows.items():
 
 m.close_gates()
 m.eval()
-print("\n-- every organ gate closed --")
+print("\n-- every graft gate closed --")
 closed_rows = {d: influence(m, d) for d in DIST}
 for d, v in closed_rows.items():
     print(f"  d {d:5d}  max|dlogit| {v:.6e}")

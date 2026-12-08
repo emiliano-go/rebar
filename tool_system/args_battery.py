@@ -2,7 +2,7 @@
 extractor training - the battery-first doctrine.
 
 Every recall item is a create whose gold names the EXACT typed fields the
-organ must store (amount as float, dates converted to ISO, times to HH:MM -
+model must store (amount as float, dates converted to ISO, times to HH:MM -
 conventions measured live on 07/12/26, see args_results baseline). Messy
 variants reuse the paraphrase transformation families; their gold keeps the
 CLEAN field values, so the decoder has to repair the text and the copy gate

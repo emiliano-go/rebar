@@ -1,4 +1,4 @@
-"""Codebase A/B: does the docs organ answer questions over real codebases,
+"""Codebase A/B: does the docs layer answer questions over real codebases,
 and does cloning the language's docs/source into the folder change the answers.
 
 Arms per repo:
@@ -14,7 +14,7 @@ Questions come in two classes:
       the "does cloning help" measurement.
 
 Scoring per question: CORRECT (answer contains a ground-truth substring),
-CONFLICT (organ reports several values), WRONG (answered, no expected
+CONFLICT (model reports several values), WRONG (answered, no expected
 substring - printed for eyeballing), ABSTAIN (fell through to the pipeline).
 """
 import os, sys, tempfile, json

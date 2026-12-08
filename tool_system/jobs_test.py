@@ -1,4 +1,4 @@
-"""Jobs organ battery - standing orders (megaplan 432).
+"""Jobs model battery - standing orders (megaplan 432).
 
 Covers: chat create behind the confirm gate, schedule parsing (daily /
 weekdays / interval / once), due logic, budget enforcement, docs diff

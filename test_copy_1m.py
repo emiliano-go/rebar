@@ -1,7 +1,7 @@
 """Acceptance test: exact 6-digit answers with a 1 MiB context, window=8.
 
 The copy table is filled over the whole document once (that is the prefill), then each fact is
-asked in a short query row. The table lives in the organ's state, so this is the organ answering,
+asked in a short query row. The table lives in the model's state, so this is the model answering,
 not the model's attention.
 """
 import sys
@@ -40,7 +40,7 @@ for p in planted:
     ctx = bytearray(pre)
     got = bytearray()
     for _ in range(6):
-        # seed the organ's state with the 1 MiB table, or the organ rebuilds from the short
+        # seed the model's state with the 1 MiB table, or the model rebuilds from the short
         # query row and finds nothing (that mistake produced 0/100 on the first attempt)
         st = {"mem": [None] * (len(model.blocks) - 1) + [table]}
         with torch.no_grad():

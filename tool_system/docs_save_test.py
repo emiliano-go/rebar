@@ -2,8 +2,8 @@
 """Received-file flow: harness uploads -> searchable inbox -> kind saves.
 
 DSH stages an uploaded file on local disk (a verbatim read-only copy)
-and rides its address as handle text. The organ files the copy into its
-documents tree, the archive organ covers it (search integration), and
+and rides its address as handle text. The model files the copy into its
+documents tree, the archive model covers it (search integration), and
 "save this file with the Xs" moves it where its siblings live.
 
 Evidence classes:

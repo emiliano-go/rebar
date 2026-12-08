@@ -1,4 +1,4 @@
-"""Cross-domain eval for the generic tool organ.
+"""Cross-domain eval for the generic tool layer.
 
 Seeds three archives (calendar / expenses / shopping), replays a scenario
 touching every tool and every safety path, and scores:

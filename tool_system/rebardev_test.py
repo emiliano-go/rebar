@@ -1,4 +1,4 @@
-"""rebar_dev round-3 suite: the measured-usage organs (tests, debug,
+"""rebar_dev round-3 suite: the measured-usage parts (tests, debug,
 docstrings) + the security review mode. Fixture git repo, real pytest
 gates, attribution gates, scope-discipline gates, e2e, renderers."""
 import ast
@@ -77,8 +77,8 @@ git(repo, "commit", "-qm", "v1")
 files = [os.path.join(repo, f) for f in os.listdir(repo)
          if f.endswith(".py")]
 
-# ---------- T: test organ ----------
-r = rebar_dev.test_organ(files, "write tests for ops.py")
+# ---------- T: test layer ----------
+r = rebar_dev.test_model(files, "write tests for ops.py")
 gate("T1 done", r.get("status") == "done", str(r)[:250])
 gate("T1 template+map",
      (r.get("template") or "").endswith("test_calc.py")
@@ -90,7 +90,7 @@ gate("T1 gate runs+passes",
      and g.get("failed", 0) == 0 and (g.get("errors") or 0) == 0,
      str(g)[:250])
 
-r2 = rebar_dev.test_organ(files, "write tests for auth.py")
+r2 = rebar_dev.test_model(files, "write tests for auth.py")
 g2 = r2.get("gate") or {}
 gate("T2 smoke-only (no shape-similar template)",
      r2.get("status") == "done" and r2.get("smoke_only") is True
@@ -99,16 +99,16 @@ gate("T2 smoke-only (no shape-similar template)",
      and (g2.get("errors") or 0) == 0,
      str(r2)[:300])
 
-r3 = rebar_dev.test_organ(files, "write tests for test_calc.py")
+r3 = rebar_dev.test_model(files, "write tests for test_calc.py")
 gate("T3a target-is-test abstain", r3.get("status") == "abstain",
      str(r3)[:200])
-r4 = rebar_dev.test_organ([], "write tests for ops.py")
+r4 = rebar_dev.test_model([], "write tests for ops.py")
 gate("T3b no archive abstain", r4.get("status") == "abstain",
      str(r4)[:200])
 norepo = tempfile.mkdtemp(prefix="rebardev_norepo_")
 with open(os.path.join(norepo, "plain.py"), "w") as fh:
     fh.write("def ping(x: int) -> int:\n    return x\n")
-r5 = rebar_dev.test_organ([os.path.join(norepo, "plain.py")],
+r5 = rebar_dev.test_model([os.path.join(norepo, "plain.py")],
                          "write tests for plain.py")
 g5 = r5.get("gate") or {}
 gate("T3c no-templates smoke-only",
@@ -117,7 +117,7 @@ gate("T3c no-templates smoke-only",
      str(r5)[:250])
 
 # v2: uncovered detection + smoke synthesis on a partially-tested module
-r5b = rebar_dev.test_organ(files, "write tests for shapes.py")
+r5b = rebar_dev.test_model(files, "write tests for shapes.py")
 g5b = r5b.get("gate") or {}
 gate("T4a template copy + smoke append",
      r5b.get("status") == "done"
@@ -138,7 +138,7 @@ gate("T4c honest gate (head('') fails, area passes)",
 drepo = tempfile.mkdtemp(prefix="rebardev_dark_")
 with open(os.path.join(drepo, "dark.py"), "w") as fh:
     fh.write("def raw(x):\n    return x\n")
-r5c = rebar_dev.test_organ([os.path.join(drepo, "dark.py")],
+r5c = rebar_dev.test_model([os.path.join(drepo, "dark.py")],
                           "write tests for dark.py")
 gate("T5 nothing-derivable abstain",
      r5c.get("status") == "abstain"
@@ -146,7 +146,7 @@ gate("T5 nothing-derivable abstain",
      str(r5c)[:200])
 
 # v2: fully covered module -> identity copy of its own suite, no smoke
-r5d = rebar_dev.test_organ(files, "write tests for calc.py")
+r5d = rebar_dev.test_model(files, "write tests for calc.py")
 gate("T6 fully-covered identity copy",
      r5d.get("status") == "done"
      and (r5d.get("template") or "").endswith("test_calc.py")
@@ -164,8 +164,8 @@ gate("W2 variants untouched (exact-token semantics)",
      "read_user_me" in _wnew and "ReadUser" in _wnew
      and "users" in _wnew, _wnew)
 
-# ---------- M: assemble organ ----------
-r8 = rebar_dev.merge_organ(files,
+# ---------- M: assemble layer ----------
+r8 = rebar_dev.merge_model(files,
                           "assemble mixed.py from ops.py and auth.py")
 g8 = r8.get("gate") or {}
 gate("M1 assembled", r8.get("status") == "done" and g8.get("parses")
@@ -175,15 +175,15 @@ _c = r8.get("code") or ""
 gate("M2 all four functions present",
      all("def %s(" % fn in _c for fn in
          ("add", "mul", "div", "verify")), _c[:200])
-r8b = rebar_dev.merge_organ(
+r8b = rebar_dev.merge_model(
     files, "assemble clash.py from calc.py and ops.py")
 gate("M3 collision refused",
      r8b.get("status") == "abstain"
      and "add" in (r8b.get("detail") or ""),
      str(r8b)[:200])
 
-# ---------- D: debug organ ----------
-r6 = rebar_dev.debug_organ("run the tests", repo)
+# ---------- D: debug layer ----------
+r6 = rebar_dev.debug_model("run the tests", repo)
 gate("D4 green", r6.get("ok") is True and r6.get("passed") == 4,
      str(r6)[:250])
 
@@ -193,7 +193,7 @@ with open(os.path.join(repo, "calc.py"), "w") as fh:
     fh.write("def add(a, b):\n    return a + b\n\n\n"
              "def mul(a, b):\n    return a * b\n\n\n"
              "def div(a, b):\n    return a // (b - 3)\n")
-r7 = rebar_dev.debug_organ("what broke", repo)
+r7 = rebar_dev.debug_model("what broke", repo)
 gate("D5 not ok", r7.get("ok") is False and r7.get("failed") == 1,
      str(r7)[:200])
 fl = (r7.get("failures") or [{}])[0]

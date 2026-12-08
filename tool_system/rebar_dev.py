@@ -1,4 +1,4 @@
-"""rebar_dev: rebar-code round 3 - the organs the usage data says matter.
+"""rebar_dev: rebar-code round 3 - the handlers the usage data says matter.
 
 Built from measured developer usage (07/12/26), Stack Overflow Developer
 Survey 2026 AI chapter (https://survey.stackoverflow.co/2026/ai,
@@ -22,7 +22,7 @@ measured gaps, in that priority order:
   'docstring coverage'      - AST scan: which public functions/classes
                               lack docstrings, per file, ranked.
 
-Doctrine unchanged: copy+substitute only (the test organ never invents
+Doctrine unchanged: copy+substitute only (the test handler never invents
 assertions - the gate reports honestly what passes and what does not),
 engine-emitted findings only, honest abstain and na. git stays
 read-only; nothing here writes to the repository."""
@@ -165,7 +165,7 @@ def _materialized_copy(files, extra=None):
     return td
 
 
-# ---------- test organ (usage rank 4: 58.1%) ----------
+# ---------- test handler (usage rank 4: 58.1%) ----------
 
 def _public_funcs(code):
     """Ordered {name: node} of public top-level functions (sync/async),
@@ -263,7 +263,7 @@ def _smoke_block(dotted, funcs, base=""):
     return "\n".join(head) + "\n\n\n" + "\n".join(body), tested, skipped
 
 
-def test_organ(files, text, source=None):
+def test_handler(files, text, source=None):
     """Write a test file for the target by (a) copying the codebase's
     own best-MATCHING test template and renaming its subject, then
     (b) appending signature-derived smoke tests for exactly the
@@ -463,7 +463,7 @@ def test_organ(files, text, source=None):
             "code": new_code, "gate": gate}
 
 
-# ---------- assemble organ: volume by union of template blocks ----------
+# ---------- assemble handler: volume by union of template blocks ----------
 # The threshold study (06/12/26) measured copy+rename's ceiling as the
 # union of template blocks: 'assemble' reaches it. One file from N
 # sources under ONE shared rename map - top-level blocks concatenated
@@ -491,7 +491,7 @@ def _node_seg(node, lines):
     return "".join(lines[start - 1:node.end_lineno])
 
 
-def merge_organ(files, text):
+def merge_handler(files, text):
     m = MERGE_RE.search(text)
     if not m:
         return None
@@ -629,14 +629,14 @@ def merge_organ(files, text):
             "gate": gate, "code": out_code}
 
 
-# ---------- debug organ (usage rank 2: 63.8%) ----------
+# ---------- debug handler (usage rank 2: 63.8%) ----------
 
 _FRAME_RE = re.compile(r'File "([^"]+)", line (\d+)')
 _FAILED_RE = re.compile(r"^(FAILED|ERROR)\s+(\S+?)\s+-\s+(.*)$",
                         re.MULTILINE)
 
 
-def debug_organ(text, source):
+def debug_handler(text, source):
     """Run the repo's tests; on failure, anchor every traceback frame to
     its source line and attribute it: last commit touching the file and
     whether that exact line is in the uncommitted diff. Grounded - no
@@ -762,21 +762,21 @@ def doc_inventory(files, text):
 # ---------- router ----------
 
 def handle(text, files=None, source=None):
-    """Route to the round-3 organs. None = not mine, fall through."""
+    """Route to the round-3 handlers. None = not mine, fall through."""
     import rebar_hunt
     if rebar_hunt.HUNT_RE.search(text):
         return rebar_hunt.hunt(files, text, source)
     if MERGE_RE.search(text):
-        return merge_organ(files or [], text)
+        return merge_handler(files or [], text)
     if TEST_RE.search(text):
-        return test_organ(files or [], text, source)
+        return test_handler(files or [], text, source)
     if DEBUG_RE.search(text):
         if re.search(r"\b(?:why|what)\b", text, re.I) and not source:
             # 'what broke at work' / 'why does my code fail' with no
             # repository loaded: not clearly a dev ask over a repo -
             # fall through to the normal pipeline
             return None
-        return debug_organ(text, source)
+        return debug_handler(text, source)
     if DOCINV_RE.search(text):
         return doc_inventory(files or [], text)
     return None

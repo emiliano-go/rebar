@@ -179,8 +179,8 @@ def main():
             log.flush()
 
     # Carry the source checkpoint's architecture metadata: load_model reads
-    # arm_kw/arch to rebuild the organ set, and a checkpoint that omits them is
-    # reloaded at defaults and fails every organ tensor.
+    # arm_kw/arch to rebuild the graft set, and a checkpoint that omits them is
+    # reloaded at defaults and fails every graft tensor.
     orig = torch.load(a.ckpt, map_location="cpu", weights_only=False)
     torch.save({"model": model.state_dict(), "index_val": "next",
                 "arm_kw": orig.get("arm_kw"), "arch": orig.get("arch", "Rebar7"),

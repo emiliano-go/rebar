@@ -6,10 +6,10 @@ The three clocks as built leave a hole. Measured on 04/12/26:
   middle SharedPool                is an MoE - it stores NO past, so it cannot find a chapter
   slow   4-level delta-rule        keeps a compressed gist: 4 x d x d, ~d associations per level
   table  8-gram set-associative    matches literal n-grams only
-So "who did Ram beget, in chapter 3,000" had no organ able to address it: the slow clock keeps the
+So "who did Ram beget, in chapter 3,000" had no graft able to address it: the slow clock keeps the
 sense of the document, the table needs an exact literal key, and nothing maps a QUESTION to a TILE.
 
-This module is that missing organ. One key per tile, searched by the current query, then the winning
+This module is that missing graft. One key per tile, searched by the current query, then the winning
 tile is handed to the fast window where copying is local and therefore learnable.
 
 CAPACITY (d=4096, fp16, tile=1024 bytes)

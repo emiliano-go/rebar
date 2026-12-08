@@ -20,7 +20,7 @@ sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
 from v6 import Rebar6, PersistentIndex  # noqa: E402
 
 dev = "cuda"
-# the arm runv6 trains: every organ on
+# the arm runv6 trains: every graft on
 FULL = dict(levels=4, gdn2=True, use_index=True, exact_every=4, moe=True, zp=True)
 
 

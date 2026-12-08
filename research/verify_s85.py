@@ -75,7 +75,7 @@ check("xctx exposes the switch", hasattr(xctx, "build"))
 
 # -- the report says the same ------------------------------------------------
 low = open(REPORT).read().lower()
-for s in ("### 85. the long-context organ was never switched on",
+for s in ("### 85. the long-context graft was never switched on",
           "64/256/1,024/4,096 bytes",
           "393,733 with gdn-2 on",
           "4.6 %",

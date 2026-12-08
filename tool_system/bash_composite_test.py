@@ -7,7 +7,7 @@ P2  function-library scaffold: 37 shell functions, one shared map -
 P3  composed pipeline task: with the CURATED bridge template (lever 1.1,
     fixtures/bridges/pipe_driver) all 4 steps resolve and the driver
     composes the modules at execution time.
-P4  assemble (the merge organ) on shell templates: honest refusal.
+P4  assemble (the merge layer) on shell templates: honest refusal.
 P5  chained bridge attempt: mechanics resolve at 1.00 while fit flags
     the composed semantics - 'resolving is not solving', machine-detected.
 P6  scale: scaffold the whole 129-file examples tree (C sources, an .xz
@@ -187,10 +187,10 @@ gate("P3g fit still reports the corpus-honest gap",
      "numbers" in (fit3.get("missing") or []),
      str(fit3)[:200])
 
-# ---- P4: the merge organ on shell templates - honest refusal ----
+# ---- P4: the merge layer on shell templates - honest refusal ----
 rp4 = ctl.handle("assemble combined.sh from examples/scripts/cat.sh "
                  "and examples/scripts/center")
-gate("P4a merge organ refuses shell templates",
+gate("P4a merge layer refuses shell templates",
      rp4.get("status") == "abstain"
      and ("parse" in str(rp4.get("detail", ""))
           or "python" in str(rp4.get("detail", "")).lower()),

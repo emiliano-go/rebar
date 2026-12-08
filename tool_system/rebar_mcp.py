@@ -1,4 +1,4 @@
-"""REBAR MCP server - exposes the tool organ to the DSH harness.
+"""REBAR MCP server - exposes the tool layer to the DSH harness.
 
 Speaks JSON-RPC 2.0 over stdio (line-delimited), the same as the
 dsh-mcp-client transport. One controller per user, cached across calls
@@ -72,7 +72,7 @@ TOOLS = [
     {
         "name": "rebar_register_tool",
         "description": (
-            "Install a new tool into the REBAR organ at runtime. The spec "
+            "Install a new tool into the REBAR model at runtime. The spec "
             "is a JSON object following the tool contract (see "
             "TOOL_API.md next to the server). Required keys: name, "
             "keywords (unique across tools - collisions are refused), "
@@ -118,7 +118,7 @@ def controller(user):
     if user not in _CONTROLLERS:
         data = os.environ.get("REBAR_DATA_ROOT") or None
         # REBAR_POLICY='module:factory' - the harness's access policy,
-        # same injection point as the HTTP organ
+        # same injection point as the HTTP model
         pol = rebar_access.load_policy()
         _CONTROLLERS[user] = tool_ctl.ToolCtl(user=user, data=data,
                                              policy=pol)
