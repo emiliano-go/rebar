@@ -1,105 +1,251 @@
 # REBAR
 
-A byte-level language model (3,104,220 parameters) with a deterministic
-personal-tool organ on top. The model never stores facts in its weights:
-all user ground truth lives in the organ's JSON archives, and the model is
-only ever a translator between messy human phrasing and canonical tool
-commands.
+A personal-tool agent built around a 3.08 million parameter byte-level language
+model. The model does not hold your facts; the organ around it does. The model
+exists for one job: when a deterministic controller refuses a request it cannot
+parse, the model proposes a canonical phrasing, and that proposal has to survive
+the same gates the controller would have applied. Nothing it says is trusted
+because it said it.
 
-The organ assembly is named **REBAR** — Rules-first, Echo-gated,
-Byte-masked, Abstain-triggered Repair. REBAR is the tiny engine; REBAR is
-the frame that makes it production-safe: the deterministic doorman decides
-everything it can, the model is only ever a repair organ that fires on the
-doorman's abstain, it can only emit grammar-legal bytes, it may only echo
-the user's own words, and its proposal must survive the full doorman
-replay before it counts. (Prose shorthand for the doctrine: RAR —
-Repair-Augmented Rules, the RAG inversion.)
+The assembly name is a backronym: **R**ules-first, **E**cho-gated,
+**B**yte-masked, **A**bstain-triggered **R**epair. Each word names a property of
+the system rather than a marketing claim:
 
-Two repos carry the REBAR research:
+- **Rules first.** A deterministic doorman parses routing, actions, nouns and
+  values. It answers everything it can, and it is the source of truth.
+- **Echo-gated.** Anything the model proposes must echo the user's own words.
+  Numbers must match exactly; words must match within a small edit distance.
+  A proposal may not invent a value.
+- **Byte-masked.** Every byte the model emits is constrained during decoding by
+  a finite state machine. Malformed output is unrepresentable, not filtered.
+- **Abstain-triggered repair.** The model is only consulted after the doorman
+  abstains, and never in place of a doorman answer.
 
-- **this repo** — the standard branch: the model, the tool organ, the
-  intent decoder, benchmark harnesses, training arms, and the viability
-  research lineage (521 probe scripts under `research/`).
-- **`../rebar-code/`** — the codegen branch: codebase-conditioned
-  generation, open-book retrieval, and the attention-reach experiments
-  (`mem_tokens`).
+The prose shorthand for the doctrine is RAR, Repair-Augmented Rules, which is RAG
+(Retrieval-Augmented Generation) inverted. Instead of a large model that may
+invent with a retriever supplying text, a small model is allowed to speak only
+where the rules are stuck, and only in a form the rules can verify.
+
+## Why the model is small on purpose
+
+3,079,826 parameters fit in a few megabytes, decode on CPU, and cost nothing per
+user. The project's question is not how large a model can be; it is how small a
+model can be while every one of its outputs remains checkable. The answer turns
+out to be a model that never answers anything, and is only allowed to rewrite a
+refusal into a command that the deterministic layer can then vouch for.
+
+The practical consequences are the design:
+
+- no tokenizer, so no vocabulary can be missing a word, and UTF-8 text, code,
+  names with diacritics and emoji all enter the model identically;
+- no facts in the weights, so personal ground truth is inspectable, editable and
+  auditable as ordinary records;
+- no sampling in production decode, so the same input produces the same command;
+- no trusted network path, so a compromised or manipulated input still has to
+  pass the same gates.
+
+## The model
+
+`v6.py` defines `Rebar6`, which extends `Rebar5`, `Rebar4` and `RebarBlock`.
+
+| Property | Value |
+|---|---|
+| Parameters | 3,079,826 in the shipped configuration (3,096,340 with the optional index columns) |
+| Vocabulary | 260: bytes 0 to 255 by identity, EOT 256, BOS 257, EOS 258, PAD 259 |
+| Width | d = 128 |
+| Depth | 8 layers |
+| Feed forward | 4x expansion, gated SiLU, no bias |
+| Normalization | RMSNorm |
+| Positions | RoPE, computed on the fly |
+| Attention | window of 128 bytes with carried keys across tiles |
+| Tiling | 64 byte tiles, `block64` anchors every fourth layer |
+| Experts | pooled mixture of experts with trained gate values |
+| Index | optional `PersistentIndex` anchor store, off in the shipped arm |
+| Training | cross entropy over packed EOT delimited byte streams, sequence 1024 |
+
+Three details matter more than the rest.
+
+**Bytes, not tokens.** A vocabulary of raw bytes cannot fail to encode a word, so
+the model never has to guess at an unknown token. The cost is a longer sequence,
+which is the reason the model is trained on 64 byte tiles and can carry attention
+keys between them.
+
+**Gated feed forward without bias.** The feed forward block is
+`w2(silu(w1(x)) * w3(x))` with no bias terms. The gate path gives the block a
+multiplicative unit that a plain MLP lacks at this width, and the absent bias
+means every activation is a function of the input direction alone, which keeps
+copy behaviour honest: a neuron either reads the input or it does not.
+
+**Trained gates, not fixed ones.** The mixture of experts and the pooled bank are
+opened by values stored beside the weights, so an arm can be rebalanced without
+retraining the trunk. The shipped base checkpoint is `rebar8_v6_clean.pt`.
+
+## The organ
+
+The organ is a deterministic controller over a registry of personal tools. Each
+tool declares its archive file, its actions, its fields with anchored value
+patterns, its nouns and its confirm policy. Routing is keyword scoring over that
+declaration, weighted by keyword length so that a specific handle outranks a
+short collision, and a tie abstains rather than guesses.
+
+Actions are create, edit, delete and query. Every mutation needs a bare confirm,
+never a hesitant one. Every mutation journals before and after state. Deletes
+resolve a record and refuse true ambiguity. Nouns come from the registry, and a
+noun the user confirms during a create becomes learned and available afterwards.
+Unicode is preserved byte for byte, so a name with diacritics is stored exactly
+as typed.
+
+Two tools carry most of the personal ground truth. The facts tool stores
+single-topic values taught with a plain statement, and possessive questions are
+answered from facts before any archive is consulted. The documentation organ
+answers only with proof of definition, a stem lexicon gate, citations and an
+abstention when two definitions conflict.
+
+The organ lives in a separate package (`rebartools`) and this repository holds
+the model, the decoder, the grammars, the surfaces and the suites that measure
+them. The design is documented in `docs/ARCHITECTURE.md`, which is the reference
+for this section.
+
+## The repair loop
+
+When the doorman abstains for a reason in the repair set (`no_tool`,
+`no_action`, `no_subject`, `no_value`, `action_not_allowed`, `ambiguous`,
+`unsupported_field`), the decoder is consulted. Four steps, in order:
+
+| Step | What it does | What it prevents |
+|---|---|---|
+| 1. Abstain | The doorman decides everything it can and reports why it stopped | The model never sees a request the rules already handled |
+| 2. Constrain | The model decodes under a finite state machine for the target family, with strict UTF-8 continuation tracking | Malformed commands, broken byte sequences, free text |
+| 3. Echo | The copy gate checks the proposal against the user's words: numbers exact, words within edit distance 1 under six characters and 2 at or above, grammar tokens exempt | Invented items, invented people, invented amounts |
+| 4. Replay | The proposal runs through the full pipeline again: secret scan, validators, confirm gates, access rules, journaling | A repair that the doorman itself would refuse |
+
+A proposal that fails any step leaves the original refusal in place. Degradation
+is toward saying less, never toward saying something unverified.
+
+## The argument wall
+
+Filling arguments is the hard part, and it is solved by refusing to generate. A
+copy-only span tagger marks value spans in the request text and the fields are
+filled with those spans, in two passes: first by anchor proximity, where a span
+binds to the nearest missing field whose anchor word precedes it within a short
+distance, and then by order as a fallback for text with no anchors. Spans are
+copies, so the hallucination class cannot occur by construction rather than by
+filtering.
+
+## Where the data lives
+
+Nothing about the user is in the weights. The organ's state is JSON under a data
+root: one archive per tool, a journal, `learn.json` for learned nouns,
+`label_verdicts.json` for label questions the user has answered, `phrasing.json`
+for words an accepted repair showed to be mere phrasing rather than values, and a
+settings file. Personal memory can be mirrored to a local Totem database.
+
+This is the point of the architecture: when the organ is wrong, the correction is
+a text edit to a record you own, not a fine tune.
+
+## Surfaces
+
+| Surface | Purpose |
+|---|---|
+| `tool_system/rebar_api.py` | OpenAI compatible HTTP server with Bearer authentication |
+| `tool_system/rebar_mcp.py` | MCP server over the organ |
+| `tool_system/rebar_access.py` | Access control, including a capability model that reads arguments |
+| `tool_system/rebar_plan.py` | Planning organ, with structural refusals |
+| `tool_system/rebar_pr.py` | Pull request review |
+| `tool_system/rebar_code.py` | Code mode |
+| `tool_system/rebar_hunt.py` | Knowledge hunt |
+
+## Running it
+
+Requirements: Python 3, PyTorch and NumPy for the model and the decoder. Two
+packages are dependencies and are not vendored here: `rebartools`, the organ, and
+`byte_agent`, which supplies the normalized layer and the gated feed forward that
+`v2.py` imports. Without them the suites and the surfaces will not import, and
+that is a deliberate split rather than an oversight.
+
+The interpreter matters. A torch-less interpreter silently degrades to
+doorman-only behaviour, which looks like a quality regression rather than a
+missing dependency, so always run the decoder with an interpreter that has torch.
+
+```bash
+# production API, port 8791
+bash tool_system/launch_rebar.sh
+
+# regression suites, each in an isolated environment
+cd tool_system && python3 learn_test.py && python3 holes_test.py
+
+# the frozen battery, decoder arm under test
+REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
+  python3 tool_system/paraphrase_battery.py
+```
+
+| Variable | Effect |
+|---|---|
+| `REBAR_DECODER` | Enable the repair loop |
+| `REBAR_INTENT_CKPT` | Which decoder arm to load |
+| `REBAR_CONSTRAIN` | Which grammar family to constrain output with |
+| `REBAR_SLOT` | Enable the copy-only span tagger |
+| `REBAR_SLOT_CKPT` | Which tagger checkpoint to load |
+| `REBAR_DATA_ROOT` | Where the organ's archives live |
+| `REBAR_REGISTRY_FILE` | Which tool registry to read |
+| `REBAR_TOTEM` | Mirror personal memory to a local Totem database |
+| `REBAR_API_PORT` | HTTP port |
+| `REBAR_API_KEY` | Bearer token for the HTTP surface |
+
+## Measured status
+
+Recorded 07/12/26 on the current tree. The frozen battery is 188 cases: 170
+recall cases where the decoder must reach a target answer, and 18 precision cases
+where it must refuse to act at all.
+
+| Gate | Result |
+|---|---|
+| Frozen battery, decoder arm `v3d` | 159 of 170 recall, 18 of 18 precision |
+| Regression suites | 56 suites, all green, including injection, access control, planning, multiuser isolation, documentation proof of definition and the batteries |
+
+External harnesses for BFCL v3, SNIPS and LongMemEval are included, and their
+recorded runs live in the research record rather than in this file, because the
+numbers move with each data change and a stale table is worse than none. Broad
+shape, at the last recorded runs: routing is the strong layer, action selection
+lands near a quarter of the cases on BFCL v3 and a little better on SNIPS, and
+argument filling was the weakest layer until the copy-only tagger replaced
+generation with selection.
+
+## Limits, stated plainly
+
+- The decoder is not a general assistant and is not trained as one. It repairs
+  refusals for a fixed family of personal tools.
+- Action accuracy on external tool benchmarks is low in absolute terms, near a
+  quarter of cases. That is the honest state of a three million parameter model,
+  and the architecture is built so that the failure mode is abstention.
+- Facts are single topic. Multi-hop questions are outside the design.
+- Multi-user isolation exists and is tested, but this is not a tenancy system.
+- The organ package is separate, so this repository alone is not a working agent.
 
 ## Layout
 
 | Path | What it is |
 |---|---|
-| `v6.py` | The model: `Rebar6` + `PersistentIndex` (byte identity vocab 260, d=128, 8 layers, 64-byte tiles, block64 anchors, RoPE, MoE, trained gates) |
-| `runv6.py` | Base trainer pattern (packed EOT-delimited streams) |
-| `tool_system/tool_ctl.py` | The organ: registry contract, routing, create/edit/delete, confirm gates, novel + learned nouns, docs organ, facts, multi-user isolation (4,183 lines) |
-| `tool_system/tools_registry.json` | The shipped tool registry (15 personal tools + smalltalk) |
-| `tool_system/intent_decoder.py` | Byte-model fallback: proposes canonical rephrasings on doorman abstention |
-| `tool_system/grammar.py` | FSM decoders (battery templates + bench grammar, strict UTF-8) constraining decoder output |
-| `tool_system/paraphrase_battery.py` + `.json` | The frozen 162+18 battery (recall + precision) |
-| `tool_system/{args,pair}_battery.py` | Slot-extraction and pair-join batteries |
-| `tool_system/slot_extractor.py` + `train_slot.py`, `extract_slot_data.py` | The args-wall front: copy-only span tagger (REBAR_SLOT=1) + its trainer/data-gen (full SNIPS corpora, 13.5k rows) |
-| `tool_system/dense_route.py` | Closed-form hashed n-gram tool router (calibrated; NOT integrated — 40% wrong on the 369-tool BFCL registry, see megaplan) |
+| `v2.py`, `v4.py`, `v5.py`, `v6.py`, `v7.py` | The model lineage, each generation extending the last |
+| `index2.py`, `tile_index.py`, `kvcache.py` | Anchor store, tile bookkeeping, key and value cache |
+| `train_intent.py`, `intent_data.py`, `extract_data.py`, `train_slot.py` | Decoder and tagger training, with data generated from organ verified pairs |
+| `tool_system/grammar.py` | Finite state machines for constrained decode |
+| `tool_system/intent_decoder.py` | The repair loop |
+| `tool_system/paraphrase_battery.py`, `paraphrase_battery.json` | The frozen battery |
+| `tool_system/args_battery.py`, `pair_battery.py` | Argument and pair batteries |
 | `tool_system/bfcl_run.py`, `snips_run.py`, `longmemeval_run.py` | External benchmark harnesses |
-| `tool_system/rebar_api.py` | OpenAI-compatible HTTP server (production, port 8791) |
-| `tool_system/rebar_mcp.py`, `rebar_access.py`, `rebar_plan.py`, `rebar_pr.py`, `rebar_code.py`, `rebar_dev.py`, `rebar_hunt.py` | Organ surfaces: MCP server, access control, planning, PR review, code mode, dev tooling, knowledge hunt |
-| `train_intent.py`, `intent_data.py`, `extract_data.py`, `eval_intent.py` | Decoder-arm training: data generation (battery arm, cross-tool arm), fine-tuning, evaluation |
-| `tool_system/*_test.py` | The regression suites (run from `tool_system/`) |
-| `research/` | 521 one-off research probes + 44 run artifacts (the viability research lineage; cwd-relative — run from inside `research/`) |
+| `tool_system/*_test.py` | The regression suites, run from `tool_system/` |
+| `docs/ARCHITECTURE.md` | The detailed design of every layer |
+| `AGENTS.md` | Working conventions for this tree |
+| `research/` | The research lineage: probes, run artifacts and the decision record |
 
-## Where data lives (outside this repo)
+## Reading order
 
-- `/data/rebar/tool_data/` — production user state (the organ's archives).
-  Pinned with `REBAR_DATA_ROOT` in `tool_system/launch_rebar.sh`.
-- `/data/ornith-byte/` — checkpoints (`rebar8_v6_clean.pt` base, intent
-  arms) and generated training data.
-- `/data/bfcl_v3/` — durable BFCL v3 benchmark inputs.
+Start with `docs/ARCHITECTURE.md` for the design, then
+`tool_system/intent_decoder.py` for the repair loop and `tool_system/grammar.py`
+for the constraint that makes the loop safe. The batteries are the shortest path
+to understanding what the project considers a correct answer.
 
-## Running
+## Licence
 
-```bash
-# production API (port 8791, Totem mirror on, decoder fallback on)
-bash tool_system/launch_rebar.sh
-
-# regression suites (isolated envs; never touch real tool_data)
-cd tool_system && python3 tools10.py && python3 tool_eval.py && python3 holes_test.py
-
-# frozen battery (decoder arm under test)
-REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
-  python3 tool_system/paraphrase_battery.py     # venv python (needs torch)
-
-# external benchmarks (decoder on)
-REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_x.pt \
-  python3 tool_system/bfcl_run.py
-```
-
-The interpreter matters: the decoder fallback needs torch, so use
-`/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python` wherever
-`REBAR_DECODER=1` is set. A torch-less interpreter silently degrades to
-doorman-only behavior.
-
-## Measured status (07/12/26)
-
-| Gate | Result |
-|---|---|
-| Frozen battery | 154/162 recall @ 18/18 precision (v3d decoder) |
-| BFCL v3 action | 94/399 = 23.6% (bar 22.3%) — route 40.3%, args 31/399 = 7.8% with slot extractor (pre-trim run) |
-| SNIPS action | 191/700 = 27.3% (bar 26.7%) — route 91.3%, args 60/700 = 8.6% with slot extractor |
-| LongMemEval | 76.7% abstention-first correctness |
-| tau2 (entity slice) | 168/200 (session probes; recorded in the research megaplan) |
-
-Slot-extractor and anchor-proximity runs are in flight (07/12/26); the
-megaplan (`research/investigate-if-this-model-is-viable/rebar/MEGAPLAN.md`)
-is the primary record for the current round's numbers.
-
-## Doctrine
-
-- The deterministic doorman is the source of truth; the model only
-  proposes, and every proposal replays through the full gate stack
-  (secret scan, validators, confirm gates, copy gate).
-- Abstention-first: no fabrication, proof-of-definition for docs
-  answers, citations required.
-- Facts live in the organ layer, never in weights (closed negative for
-  closed-book QA).
-- All mutations pass confirm gates; every mutation journals before/after
-  state.
-- See `AGENTS.md` for working conventions and `docs/ARCHITECTURE.md`
-  for the detailed design.
+No licence file is included yet, so the default applies: all rights reserved.
