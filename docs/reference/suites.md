@@ -75,6 +75,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
+| `tool_system/retrieval_battery.py` | not recorded | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | 33/33 gates pass | Skeleton layer gates: deterministic copy+rename code generation. |
@@ -90,7 +91,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-75 files: 57 clean, 11 not clean, 7 never recorded.
+76 files: 57 clean, 11 not clean, 8 never recorded.
 
 Reading the result column:
 

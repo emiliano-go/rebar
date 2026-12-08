@@ -28,7 +28,7 @@ DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 SEED = json.load(open(tool_ctl.BUNDLED))
 for seeded in SEED["tools"]:
-    with open(os.path.join(DATA, "%s.json" % seeded["archive"]), "w") as fh:
+    with open(os.path.join(DATA, seeded["archive"]), "w") as fh:
         json.dump([], fh)
 
 ctl = tool_ctl.ToolCtl(data=ROOT)

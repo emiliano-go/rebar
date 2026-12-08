@@ -933,7 +933,21 @@ def render(r):
         head = {"create": "I'm ready to record this",
                 "edit": "I'm ready to update this",
                 "delete": "I'm ready to remove this"}.get(action, "Needs your confirmation")
-        body = note or r.get("tool", "")
+        # A destructive confirmation has to name what it would destroy. The
+        # fallback used to be the tool, which produced "I'm ready to remove
+        # this: procedures" and asked a person to approve an action against a
+        # whole archive. The record is the subject; the tool is only where it
+        # lives, and saying where matters most for a delete.
+        rec = r.get("record") or {}
+        named = str(rec.get("item") or rec.get("title") or "").strip()
+        if note:
+            body = note
+        elif named and action == "delete":
+            body = "%s (in %s)" % (named, r.get("tool", ""))
+        elif named:
+            body = named
+        else:
+            body = r.get("tool", "")
         if body and not body.endswith((".", "!", "?")):
             body += "."
         out = ("**%s:** %s\n\nReply **confirm** to go ahead, or **decline** to cancel."

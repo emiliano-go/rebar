@@ -7,22 +7,22 @@ An abstain is the organ saying what stopped it, never that it refused. Every rea
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
 | `access_denied` | `rebartools/tool_ctl.py:1249` | 8 | Policy forbids this tool, this argument, or this caller. |
-| `action_not_allowed` | `rebartools/tool_ctl.py:6813` | 1 | The tool exists but does not declare that action. |
-| `ambiguous` | `rebartools/tool_ctl.py:7162` | 1 | More than one record matches and none wins. |
-| `condition_unknown` | `rebartools/tool_ctl.py:3908` | 3 | A condition attached to the request could not be evaluated. |
-| `no_action` | `rebartools/tool_ctl.py:6780` | 3 | A tool was named but no verb said what to do with it. |
-| `no_record` | `rebartools/tool_ctl.py:5720` | 1 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
-| `no_subject` | `rebartools/tool_ctl.py:4416` | 3 | A verb said what to do, but the thing to do it to was not stated. |
+| `action_not_allowed` | `rebartools/tool_ctl.py:6892` | 1 | The tool exists but does not declare that action. |
+| `ambiguous` | `rebartools/tool_ctl.py:7241` | 1 | More than one record matches and none wins. |
+| `condition_unknown` | `rebartools/tool_ctl.py:3987` | 3 | A condition attached to the request could not be evaluated. |
+| `no_action` | `rebartools/tool_ctl.py:6859` | 3 | A tool was named but no verb said what to do with it. |
+| `no_record` | `rebartools/tool_ctl.py:5799` | 1 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_subject` | `rebartools/tool_ctl.py:4495` | 3 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `rebartools/tool_ctl.py:1238` | 28 | No tool was named and no routine knew the word, so nothing was called. |
-| `no_value` | `rebartools/tool_ctl.py:6871` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `rebartools/tool_ctl.py:7130` | 2 | The record the action points at is not in the archive. |
-| `nothing_pending` | `rebartools/tool_ctl.py:6359` | 1 | Confirm arrived with no question outstanding. |
-| `plan_active` | `rebartools/tool_ctl.py:3556` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
-| `secret_refused` | `rebartools/tool_ctl.py:6843` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `teach_refused` | `rebartools/tool_ctl.py:5439` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
-| `tool_ambiguous` | `rebartools/tool_ctl.py:6717` | 1 | More than one tool claims the request and none wins. |
-| `unsupported` | `rebartools/tool_ctl.py:3652` | 6 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `rebartools/tool_ctl.py:6827` | 1 | A field was named that this tool does not declare. |
-| `verify_failed` | `rebartools/tool_ctl.py:5559` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
+| `no_value` | `rebartools/tool_ctl.py:6950` | 4 | The field the verb needs was not given a value. |
+| `nonexistent` | `rebartools/tool_ctl.py:7209` | 2 | The record the action points at is not in the archive. |
+| `nothing_pending` | `rebartools/tool_ctl.py:6438` | 1 | Confirm arrived with no question outstanding. |
+| `plan_active` | `rebartools/tool_ctl.py:3635` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
+| `secret_refused` | `rebartools/tool_ctl.py:6922` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `teach_refused` | `rebartools/tool_ctl.py:5518` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `tool_ambiguous` | `rebartools/tool_ctl.py:6796` | 1 | More than one tool claims the request and none wins. |
+| `unsupported` | `rebartools/tool_ctl.py:3731` | 6 | The request asks for something the tool set has no tool for. |
+| `unsupported_field` | `rebartools/tool_ctl.py:6906` | 1 | A field was named that this tool does not declare. |
+| `verify_failed` | `rebartools/tool_ctl.py:5638` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 18 reasons.
