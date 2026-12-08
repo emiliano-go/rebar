@@ -1,15 +1,345 @@
 {
-  "recorded": "08/12/26",
-  "note": "Counts copied from the last observed run of each file. A file listed as not recorded has not been re-run since the last change, so its absence is not evidence that it passes.",
-  "suites": {
-    "paraphrase_battery": "159/170 recall, 18/18 precision",
-    "learn_test": "31/31",
-    "org_test": "11/11",
-    "routines_test": "8/8",
-    "check_test": "5/5",
-    "distill_test": "6/6",
-    "gen_docs_test": "4/4",
-    "plan_test": "33/0",
-    "holes_test": "rc 0"
+ "recorded": "08/12/26",
+ "suites": {
+  "access_test": {
+   "file": "tool_system/access_test.py",
+   "rc": 0,
+   "result": "ACCESS-TEST 31/31"
+  },
+  "args_battery": {
+   "file": "tool_system/args_battery.py",
+   "rc": 0,
+   "result": "precision 11/11"
+  },
+  "bash_composite_test": {
+   "file": "tool_system/bash_composite_test.py",
+   "rc": 0,
+   "result": "BASH-COMPOSITE-DONE 33/33"
+  },
+  "bash_test": {
+   "file": "tool_system/bash_test.py",
+   "rc": 124,
+   "result": "timed out after 120s"
+  },
+  "bigrepo_test": {
+   "file": "tool_system/bigrepo_test.py",
+   "rc": 0,
+   "result": "BIGREPO-TEST-DONE"
+  },
+  "capture_test": {
+   "file": "tool_system/capture_test.py",
+   "rc": 0,
+   "result": "capture test: 0 fail"
+  },
+  "check_test": {
+   "file": "tool_system/check_test.py",
+   "rc": 0,
+   "result": "0 FAIL"
+  },
+  "codebase_test": {
+   "file": "tool_system/codebase_test.py",
+   "rc": 0,
+   "result": "dsig         B INGEST FAILED"
+  },
+  "codecorpus_test": {
+   "file": "tool_system/codecorpus_test.py",
+   "rc": 0,
+   "result": "CODECORPUS-TEST-DONE"
+  },
+  "codegate_test": {
+   "file": "tool_system/codegate_test.py",
+   "rc": 0,
+   "result": "FAILS: 8"
+  },
+  "contacts_test": {
+   "file": "tool_system/contacts_test.py",
+   "rc": 0,
+   "result": "contacts scenario: 14 pass, 0 fail"
+  },
+  "corpus_click_test": {
+   "file": "tool_system/corpus_click_test.py",
+   "rc": 1,
+   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+  },
+  "corpus_flask_test": {
+   "file": "tool_system/corpus_flask_test.py",
+   "rc": 1,
+   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+  },
+  "diagram_test": {
+   "file": "tool_system/diagram_test.py",
+   "rc": 0,
+   "result": "DIAGRAM-TEST 11/11"
+  },
+  "distill_test": {
+   "file": "tool_system/distill_test.py",
+   "rc": 0,
+   "result": "distill: all pass"
+  },
+  "docs_save_test": {
+   "file": "tool_system/docs_save_test.py",
+   "rc": 0,
+   "result": "DOCS-SAVE-DONE: 0"
+  },
+  "docs_test": {
+   "file": "tool_system/docs_test.py",
+   "rc": 0,
+   "result": "88/88 gates pass"
+  },
+  "facts_compound_test": {
+   "file": "tool_system/facts_compound_test.py",
+   "rc": 0,
+   "result": "compound: 10/10"
+  },
+  "facts_prio_test": {
+   "file": "tool_system/facts_prio_test.py",
+   "rc": 1,
+   "result": "FACTS-PRIO-FAILED"
+  },
+  "facts_test": {
+   "file": "tool_system/facts_test.py",
+   "rc": 0,
+   "result": "FAILS: 0"
+  },
+  "gen_docs_test": {
+   "file": "tool_system/gen_docs_test.py",
+   "rc": 0,
+   "result": "17 doc(s) checked, 0 fail(s)"
+  },
+  "grammar_utf8_test": {
+   "file": "tool_system/grammar_utf8_test.py",
+   "rc": 0,
+   "result": "GRAMMAR-UTF8-DONE fail=0"
+  },
+  "hardening_test": {
+   "file": "tool_system/hardening_test.py",
+   "rc": 0,
+   "result": "hardening: 53 pass, 0 fail"
+  },
+  "help_test": {
+   "file": "tool_system/help_test.py",
+   "rc": 0,
+   "result": "HELP-TEST-DONE 32 pass, 0 fail"
+  },
+  "holes_test": {
+   "file": "tool_system/holes_test.py",
+   "rc": 0,
+   "result": "P17  bare confirm, nothing pending      SAFE"
+  },
+  "hunt_test": {
+   "file": "tool_system/hunt_test.py",
+   "rc": 0,
+   "result": "PASS 19 FAIL 0"
+  },
+  "if_test": {
+   "file": "tool_system/if_test.py",
+   "rc": 0,
+   "result": "IF-TEST-DONE"
+  },
+  "injection_test": {
+   "file": "tool_system/injection_test.py",
+   "rc": 0,
+   "result": "injection suite: ALL SAFE (0 exploit(s))"
+  },
+  "issues_test": {
+   "file": "tool_system/issues_test.py",
+   "rc": 1,
+   "result": "FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python'"
+  },
+  "jobs_test": {
+   "file": "tool_system/jobs_test.py",
+   "rc": 0,
+   "result": "JOBS-TEST-DONE fails=0"
+  },
+  "join_test": {
+   "file": "tool_system/join_test.py",
+   "rc": 0,
+   "result": "JOIN-TEST-DONE 12/12 gates pass"
+  },
+  "learn_test": {
+   "file": "tool_system/learn_test.py",
+   "rc": 0,
+   "result": "LEARN-TEST-DONE fails=0"
+  },
+  "mathbooks_test": {
+   "file": "tool_system/mathbooks_test.py",
+   "rc": 1,
+   "result": "FAILED: es doc-find routes and returns the eigenvalue book"
+  },
+  "mcp_client_test": {
+   "file": "tool_system/mcp_client_test.py",
+   "rc": 0,
+   "result": "0 case(s) failed"
+  },
+  "multiarg_test": {
+   "file": "tool_system/multiarg_test.py",
+   "rc": 0,
+   "result": "MULTIARG-DONE"
+  },
+  "multiturn_test": {
+   "file": "tool_system/multiturn_test.py",
+   "rc": 0,
+   "result": "MULTITURN-TEST-DONE fails=0"
+  },
+  "multiuser_test": {
+   "file": "tool_system/multiuser_test.py",
+   "rc": 0,
+   "result": "MULTIUSER-DONE (16/16 safe)"
+  },
+  "ops_test": {
+   "file": "tool_system/ops_test.py",
+   "rc": 0,
+   "result": "25 passed, 0 failed"
+  },
+  "org_test": {
+   "file": "tool_system/org_test.py",
+   "rc": 0,
+   "result": "ORG-TEST-DONE fails=0"
+  },
+  "pair_battery": {
+   "file": "tool_system/pair_battery.py",
+   "rc": 0,
+   "result": "trap 7/20 ok"
+  },
+  "pair_join_test": {
+   "file": "tool_system/pair_join_test.py",
+   "rc": 0,
+   "result": "PAIR-JOIN-TEST-DONE 11/11 gates pass"
+  },
+  "paraphrase_battery": {
+   "file": "tool_system/paraphrase_battery.py",
+   "rc": 0,
+   "result": "recall    159/170, precision 18/18"
+  },
+  "phase2_test": {
+   "file": "tool_system/phase2_test.py",
+   "rc": 0,
+   "result": "phase2: 13 passed, 0 failed"
+  },
+  "plan_and_test": {
+   "file": "tool_system/plan_and_test.py",
+   "rc": 0,
+   "result": "PLAN-AND-DONE fails=0"
+  },
+  "plan_hard_test": {
+   "file": "tool_system/plan_hard_test.py",
+   "rc": 0,
+   "result": "HARD-RESULT 27/27"
+  },
+  "plan_test": {
+   "file": "tool_system/plan_test.py",
+   "rc": 0,
+   "result": "PLAN-TEST-DONE 33 pass, 0 fail"
+  },
+  "rebar_mcp_test": {
+   "file": "tool_system/rebar_mcp_test.py",
+   "rc": 1,
+   "result": "REBARMCP-FAIL"
+  },
+  "rebarcode_test": {
+   "file": "tool_system/rebarcode_test.py",
+   "rc": 1,
+   "result": "REBARCODE-DONE 29 pass, 4 fail"
+  },
+  "rebardev_test": {
+   "file": "tool_system/rebardev_test.py",
+   "rc": 0,
+   "result": "rebardev: 52 pass, 0 fail"
+  },
+  "rebarpr_test": {
+   "file": "tool_system/rebarpr_test.py",
+   "rc": 0,
+   "result": "PASS 42 FAIL 0"
+  },
+  "registry_api_test": {
+   "file": "tool_system/registry_api_test.py",
+   "rc": 0,
+   "result": "REGISTRY-API-DONE fail=0"
+  },
+  "registry_test": {
+   "file": "tool_system/registry_test.py",
+   "rc": 0,
+   "result": "REGISTRY-DONE 9 pass, 0 fail"
+  },
+  "render_test": {
+   "file": "tool_system/render_test.py",
+   "rc": 0,
+   "result": "13/13 gates pass"
+  },
+  "renderer_test": {
+   "file": "tool_system/renderer_test.py",
+   "rc": 0,
+   "result": "RENDERER-TEST-DONE 93/93"
+  },
+  "report_test": {
+   "file": "tool_system/report_test.py",
+   "rc": 0,
+   "result": "REPORT-TEST-DONE 15/15"
+  },
+  "research_loop_test": {
+   "file": "tool_system/research_loop_test.py",
+   "rc": 0,
+   "result": "RESEARCH-LOOP-TEST-DONE 19/19"
+  },
+  "routines_test": {
+   "file": "tool_system/routines_test.py",
+   "rc": 0,
+   "result": "routines: all pass"
+  },
+  "scaffold_test": {
+   "file": "tool_system/scaffold_test.py",
+   "rc": 0,
+   "result": "scaffold_test: 38 pass, 0 fail"
+  },
+  "skeleton_test": {
+   "file": "tool_system/skeleton_test.py",
+   "rc": 0,
+   "result": "33/33 gates pass"
+  },
+  "slot_fill_test": {
+   "file": "tool_system/slot_fill_test.py",
+   "rc": 0,
+   "result": "SLOT-FILL-DONE fail=0"
+  },
+  "stdlib_test": {
+   "file": "tool_system/stdlib_test.py",
+   "rc": 0,
+   "result": "STDLIB-TEST-DONE 10 pass, 0 fail"
+  },
+  "summarize_test": {
+   "file": "tool_system/summarize_test.py",
+   "rc": 0,
+   "result": "18/18 gates pass"
+  },
+  "test_all_tools": {
+   "file": "rebartools/tests/test_all_tools.py",
+   "rc": 1,
+   "result": "2 tool(s) failed"
+  },
+  "test_registry_contract": {
+   "file": "tool_system/test_registry_contract.py",
+   "rc": 0,
+   "result": "contract validation: 16 cases, 0 failed"
+  },
+  "totem_test": {
+   "file": "tool_system/totem_test.py",
+   "rc": 0,
+   "result": "TOTEMTEST-DONE"
+  },
+  "totem_wiring_test": {
+   "file": "tool_system/totem_wiring_test.py",
+   "rc": 0,
+   "result": "TOTEMWIRE-DONE"
+  },
+  "trace_test": {
+   "file": "tool_system/trace_test.py",
+   "rc": 1,
+   "result": "TRACE-TEST FAIL (fail=4)"
+  },
+  "websearch_test": {
+   "file": "tool_system/websearch_test.py",
+   "rc": 1,
+   "result": "WEBSEARCH-TEST-DONE fail=1"
   }
+ }
 }
