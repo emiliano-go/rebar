@@ -10,12 +10,20 @@ Weights-only doctrine: the model runs WITHOUT the persistent index
 (use_index=False both at train and inference time), so the skill survives a
 fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT
 (defaults to /data/ornith-byte/rebar8_intent.pt).
+
+Two inferences in the same process cost what one costs. The decoder never sees
+the user's records, so a proposal is a function of the text and the weights
+alone, and decode() answers a repeat from memory (REBAR_DECODE_CACHE, 512
+entries, 0 disables). warm() pays the load at boot instead of inside somebody's
+first question.
 """
 # rebar layout: the network lives in model/
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import sys
+import threading
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
@@ -24,12 +32,52 @@ TOOL_PREFIX = b"\ntool> "
 MAX_TEXT = 120  # longer requests are not the decoder's business
 
 _M = None
+_MISSING = object()
+# A proposal depends on the text and the weights, nothing else: the decoder
+# never sees the user's records, so the same sentence against the same
+# checkpoint is the same answer, and the answer costs about 200ms to produce.
+# The cache is keyed on the checkpoint's own mtime and size so a retrained
+# model cannot answer from the previous model's memory. REBAR_DECODE_CACHE=0
+# turns it off; the default holds the phrasings a person actually repeats.
+_CACHE = {}
+_CACHE_MAX = int(os.environ.get("REBAR_DECODE_CACHE", "512") or 0)
+_STATS = {"hits": 0, "misses": 0}
+_LOAD_LOCK = threading.Lock()
+_DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
+
+
+def _ckpt():
+    return os.environ.get("REBAR_INTENT_CKPT",
+                          "/data/ornith-byte/rebar8_intent.pt")
+
+
+def _ckpt_id():
+    """Checkpoint identity: path plus the file's mtime and size."""
+    p = _ckpt()
+    try:
+        st = os.stat(p)
+        return (p, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (p, 0, 0)
 
 
 def _load():
-    global _M
+    """Load the weights once, under a lock.
+
+    The warm-up thread and the first abstain turn can arrive together at boot;
+    without this, both build a model and one is thrown away after paying for
+    it.
+    """
     if _M is not None:
         return _M
+    with _LOAD_LOCK:
+        if _M is not None:
+            return _M
+        return _load_now()
+
+
+def _load_now():
+    global _M
     import torch  # lazy: heavy, CPU-only by design
     sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
     sys.path.insert(0, PARENT)
@@ -111,9 +159,30 @@ def decode(text, max_new=200, constrain=None):
     text = text.strip()
     if not text or len(text) > MAX_TEXT:
         return ""
-    m, torch, pidx, base_state = _load()
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
+    key = (text, bool(constrain), int(max_new), _ckpt_id())
+    hit = _CACHE.get(key, _MISSING)
+    if hit is not _MISSING:
+        _STATS["hits"] += 1
+        return hit
+    _STATS["misses"] += 1
+    with _DECODE_LOCK:
+        hit = _CACHE.get(key, _MISSING)   # a caller that waited may have won
+        if hit is not _MISSING:
+            _STATS["hits"] += 1
+            return hit
+        raw = _decode(text, max_new, constrain)
+        if _CACHE_MAX > 0:
+            if len(_CACHE) >= _CACHE_MAX:
+                _CACHE.clear()
+            _CACHE[key] = raw
+        return raw
+
+
+def _decode(text, max_new, constrain):
+    """One pass through the model. decode() holds the contract and the cache."""
+    m, torch, pidx, base_state = _load()
     fsm = None
     if constrain:
         from grammar import Grammar, battery_templates
@@ -171,5 +240,31 @@ def decode(text, max_new=200, constrain=None):
 
 
 def available():
-    return os.path.exists(os.environ.get(
-        "REBAR_INTENT_CKPT", "/data/ornith-byte/rebar8_intent.pt"))
+    return os.path.exists(_ckpt())
+
+
+def warm():
+    """Load the weights and decode one sentence before anyone asks.
+
+    A cold service pays for the torch import, the checkpoint load and the
+    first kernel selection inside the first user's question, which is longer
+    than a client's patience. Returns milliseconds taken, or None when the
+    decoder is disabled.
+    """
+    if os.environ.get("REBAR_DECODER") != "1":
+        return None
+    t0 = time.time()
+    try:
+        _load()
+        decode("add milk to my shopping list")
+    except Exception as e:
+        sys.stderr.write("rebar decoder warm failed: %s\n" % e)
+        return None
+    return round((time.time() - t0) * 1000.0, 1)
+
+
+def stats():
+    """Cache and load counters, for /metrics and for the doctor."""
+    return {"loaded": _M is not None, "size": len(_CACHE),
+            "max": _CACHE_MAX, "hits": _STATS["hits"],
+            "misses": _STATS["misses"], "ckpt": _ckpt()}

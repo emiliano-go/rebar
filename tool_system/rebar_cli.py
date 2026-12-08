@@ -68,12 +68,54 @@ def _verdict(ok, level="FAIL"):
     return "ok  " if ok else level
 
 
+def unit_env():
+    """Environment= and EnvironmentFile= from the user's rebar-api unit.
+
+    The doctor runs in somebody's shell; the service runs with the unit's
+    environment. Reporting "decoder off" because this shell lacks the variable
+    is a false alarm on a perfectly healthy box, and a check that lies is worse
+    than no check at all. The shell wins where it is set, since that is what a
+    hand-started process would use.
+    """
+    out = {}
+    unit = os.path.expanduser("~/.config/systemd/user/rebar-api.service")
+    try:
+        with open(unit) as fh:
+            rows = fh.read().splitlines()
+    except OSError:
+        return out
+    for row in rows:
+        row = row.strip()
+        if row.startswith("Environment="):
+            for part in row.split("=", 1)[1].split():
+                if "=" in part:
+                    k, v = part.split("=", 1)
+                    out[k.strip()] = v.strip().strip('"')
+        elif row.startswith("EnvironmentFile="):
+            path = os.path.expanduser(row.split("=", 1)[1].strip())
+            try:
+                with open(path) as fh:
+                    for ln in fh:
+                        ln = ln.strip()
+                        if ln and not ln.startswith("#") and "=" in ln:
+                            k, v = ln.split("=", 1)
+                            out.setdefault(k.strip(), v.strip())
+            except OSError:
+                pass
+    return out
+
+
 def cmd_doctor(args):
     """Every check that has ever stopped a start, in one pass."""
     user = args.user
     fails = 0
     warns = 0
-    port = int(os.environ.get("REBAR_API_PORT", "8791"))
+    svc = unit_env()
+
+    def envv(name, default=""):
+        return os.environ.get(name) or svc.get(name) or default
+
+    port = int(envv("REBAR_API_PORT", "8791"))
 
     def line(ok, name, detail="", warn=False):
         nonlocal fails, warns
@@ -120,22 +162,7 @@ def cmd_doctor(args):
     line(os.path.isdir(ud), "user workspace",
          ud if os.path.isdir(ud) else "%s (will be created on first turn)" % ud)
 
-    key = os.environ.get("REBAR_API_KEY", "")
-    if not key:
-        # the production unit keeps the key in an EnvironmentFile, so a doctor
-        # that only looks at this shell reports a false alarm on a healthy box
-        try:
-            unit = os.path.expanduser("~/.config/systemd/user/rebar-api.service")
-            with open(unit) as fh:
-                for ln in fh:
-                    if ln.startswith("EnvironmentFile="):
-                        ef = ln.split("=", 1)[1].strip()
-                        with open(os.path.expanduser(ef)) as envf:
-                            for row in envf:
-                                if row.startswith("REBAR_API_KEY="):
-                                    key = row.split("=", 1)[1].strip()
-        except Exception:
-            pass
+    key = envv("REBAR_API_KEY", "")
     line(bool(key), "api key",
          "set" if key else "missing: the socket is loopback-only but any "
          "local page could write")
@@ -158,12 +185,42 @@ def cmd_doctor(args):
     else:
         line(True, "port %d" % port, "free")
 
-    ck = os.environ.get("REBAR_INTENT_CKPT", "")
+    ck = envv("REBAR_INTENT_CKPT", "")
     if ck:
         line(os.path.exists(ck), "intent checkpoint", ck)
     else:
         line(True, "intent checkpoint", "not set (rules-only, decoder off)",
              warn=True)
+
+    # The decoder's own state. A cache that stays empty across a live service
+    # means the decoder is never reached, which is worth knowing before
+    # wondering why repairs stopped happening.
+    if envv("REBAR_DECODER") == "1":
+        line(True, "decoder", "on, cache %s entries"
+             % envv("REBAR_DECODE_CACHE", "512"))
+        if busy:
+            try:
+                req = urllib.request.Request(
+                    "http://127.0.0.1:%d/metrics" % port)
+                if key:
+                    req.add_header("Authorization", "Bearer %s" % key)
+                with urllib.request.urlopen(req, timeout=1.5) as resp:
+                    text = resp.read().decode("utf-8", "replace")
+                got = {}
+                for row in text.splitlines():
+                    if row.startswith("rebar_decoder_"):
+                        nm, _, val = row.partition(" ")
+                        got[nm] = val.strip()
+                line(True, "decoder cache (live)",
+                     "cached %s, hits %s, misses %s, loaded %s"
+                     % (got.get("rebar_decoder_cached", "0"),
+                        got.get("rebar_decoder_hits", "0"),
+                        got.get("rebar_decoder_misses", "0"),
+                        got.get("rebar_decoder_loaded", "0")))
+            except Exception as e:
+                line(False, "decoder cache (live)", str(e)[:90], warn=True)
+    else:
+        line(True, "decoder", "off (rules-only)", warn=True)
 
     try:
         du = shutil.disk_usage(root)
@@ -181,6 +238,13 @@ def cmd_doctor(args):
             except Exception:
                 pass
         line(True, "records", "%d across %d tools" % (total, len(c.tools)))
+        # journals are capped now, so a workspace that keeps growing is
+        # evidence that something writes outside them
+        files = glob.glob(os.path.join(ud, "*.jsonl")) + \
+            glob.glob(os.path.join(ud, "*.jsonl.1"))
+        big = max((os.path.getsize(p) for p in files), default=0)
+        line(True, "journals", "%d files, largest %.1f KB"
+             % (len(files), big / 1024.0))
 
     print("\n%s" % ("DOCTOR-OK" if not fails else "DOCTOR-FAIL"))
     return 1 if fails else 0
