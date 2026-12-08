@@ -915,6 +915,13 @@ def render(r):
                 # sources are cited inside, a trailing "(source: X)" would
                 # land after the ask-back line and read as noise
                 return v
+            if isinstance(src, str) and " > " in src and v and \
+                    src.split(" > ")[0] == v:
+                # the answer IS the file, so citing the file again says
+                # nothing; the half of the citation worth reading is where in
+                # the document it was read
+                return "%s (read from %s)" % (
+                    v, " > ".join(src.split(" > ")[1:]))
             return "%s%s" % (v, " (source: %s)" % src if src else "")
         if act == "forget":
             return "Document archive cleared."
