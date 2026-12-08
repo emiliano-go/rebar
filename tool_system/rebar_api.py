@@ -101,9 +101,19 @@ FILE_HANDLE_RE = re.compile(
     r'verbatim read-only copy saved at "([^"]+)"\.[^\]]*\]')
 
 
-def compose_trace(text, r):
-    """The reasoning path of one handle() call, as event dicts."""
+def compose_trace(text, r, routed=None, route_ms=None):
+    """The reasoning path of one handle() call, as event dicts.
+
+    A plain turn used to explain itself in two lines, because only the repair
+    path appended events. The router's own verdict is the first decision the
+    pipeline makes and the cheapest to state truthfully, so it leads - and it
+    is stated even when it matched nothing, because "no record tool matched,
+    so this went to the fallback" is the interesting half of a plain turn.
+    """
     ev = [{"step": "you", "text": text}]
+    ev.append({"step": "route",
+               "verdict": routed or "no record tool matched",
+               "ms": route_ms})
     if not isinstance(r, dict):
         return ev
     # the repair path first (refusal -> proposal -> gates -> replay),
@@ -1546,6 +1556,14 @@ class Handler(BaseHTTPRequestHandler):
                     if sse is not None:
                         emit_event(ev)
 
+                # the router's verdict, timed on its own: it is the first
+                # decision and costs nothing to state
+                _t_route = time.time()
+                try:
+                    routed = ctl().route(text)
+                except Exception:
+                    routed = None
+                route_ms = int((time.time() - _t_route) * 1000)
                 r = ctl().handle(text, files=files, on_event=on_event)
                 out = render(r)
                 if isinstance(r, dict):
@@ -1557,7 +1575,8 @@ class Handler(BaseHTTPRequestHandler):
                                  "reason": str(r.get("reason") or "-")})
                     METRICS.inc("rebar_turns_by_tool",
                                 {"tool": str(r.get("tool") or "-")})
-                LAST_TRACE["events"] = compose_trace(text, r)
+                LAST_TRACE["events"] = compose_trace(text, r, routed,
+                                                    route_ms)
                 LAST_TRACE["events"][0]["ms"] = 0
                 LAST_TRACE["events"][-1]["ms"] = int(
                     (time.time() - t0) * 1000)
