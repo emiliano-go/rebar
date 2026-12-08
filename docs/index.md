@@ -82,10 +82,13 @@ as dd/mm/yy.
 - [QUICKSTART.md](QUICKSTART.md): install, first answer, the suites, removal.
 - [MODEL.md](MODEL.md): the network, its settings, and what it refuses to do.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
-- [Reference](reference/tools.md): tools, fields, reasons, commands, test files.
+- [Operations](operations/index.md): the unit, restarts, backups, and the order
+  that catches a regression.
+- [Reference](reference/tools.md): tools and fields, abstain reasons, commands,
+  settings, environment variables, the HTTP surface, and the test files.
 - [Limits](limits.md): what this system cannot see or do.
 - [Glossary](glossary.md): every term, defined once.
 
 Pages still to come, listed here so the gap is stated rather than discovered: a
-walkthrough of one turn from bytes to a record, the operations runbook, and
-reference pages for settings, environment variables and the HTTP surface.
+walkthrough of one turn from bytes to a record, and the task oriented guides for
+the everyday requests.

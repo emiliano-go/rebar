@@ -37,6 +37,10 @@ renders from the code so it cannot quietly drift.
 - [docs/reference/fields.md](docs/reference/fields.md): the field type vocabulary.
 - [docs/reference/reasons.md](docs/reference/reasons.md): every abstain reason and where it is raised.
 - [docs/reference/cli.md](docs/reference/cli.md): every command and flag.
+- [docs/reference/settings.md](docs/reference/settings.md): every setting.
+- [docs/reference/env.md](docs/reference/env.md): every environment variable.
+- [docs/reference/api.md](docs/reference/api.md): every endpoint.
+- [docs/operations/index.md](docs/operations/index.md): the runbook.
 - [docs/reference/suites.md](docs/reference/suites.md): every test file, discovered from disk.
 - [docs/limits.md](docs/limits.md): what this system cannot see or do.
 - [docs/glossary.md](docs/glossary.md): every term, defined once.
