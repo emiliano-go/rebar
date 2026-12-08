@@ -54,6 +54,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders (megaplan 432). |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates (plan B1, 07/12/26). |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
+| `tool_system/learning_curve_test.py` | not recorded | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
 | `tool_system/memory_asof_test.py` | not recorded | What did the store believe on a given day, and does it say why not? |
@@ -110,7 +111,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-95 files: 57 clean, 11 not clean, 27 never recorded.
+96 files: 57 clean, 11 not clean, 28 never recorded.
 
 Reading the result column:
 
