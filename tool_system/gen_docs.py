@@ -333,6 +333,224 @@ def page_suites(measured_path):
     return "".join(out)
 
 
+# ---------- environment variables, settings and the HTTP surface ----------
+# Names and shapes are discovered from the source; the meanings are written
+# here. A variable the code reads and this map does not describe is a problem
+# rather than a footnote, because a page that quietly omits one is a page that
+# lies about being complete.
+ENV_MEANING = {
+    "REBAR_API_KEY": "Bearer token every guarded endpoint requires; empty means "
+                     "the check is off, which only the loopback bind makes "
+                     "tolerable.",
+    "REBAR_API_MODEL": "Model id the API reports and echoes on a turn.",
+    "REBAR_API_PORT": "Port the API binds.",
+    "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
+                      "workspace.",
+    "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
+    "REBAR_CAPTURE": "Journal file that records decoder encounters; unset writes "
+                     "no journal, so the moment check has nothing to score.",
+    "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
+    "REBAR_CONSTRAIN": "1 decodes under the grammar templates instead of free "
+                       "form.",
+    "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
+                       "the journal all hang under it.",
+    "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
+    "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
+    "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
+                               "uses.",
+    "REBAR_INTENT_CKPT": "Checkpoint the intent decoder loads.",
+    "REBAR_JOURNAL_MAX": "Journal cap in bytes; 0 disables rotation.",
+    "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
+    "REBAR_MAX_BODY": "Largest request body accepted, in bytes.",
+    "REBAR_MAX_INFLIGHT": "Requests allowed to run at once before the next is "
+                          "refused.",
+    "REBAR_MCP_ALLOW": "Comma separated harness tools that may be called at all.",
+    "REBAR_MCP_DATA": "Data root the harness tool client acts on.",
+    "REBAR_MCP_HARMLESS": "Harness tools that need no confirmation because they "
+                          "only read.",
+    "REBAR_MCP_PATH": "Where the harness tool package lives, when it is not "
+                      "beside rebar.",
+    "REBAR_MCP_TOOLS": "Catalogue of harness tools offered to a turn.",
+    "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
+    "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
+    "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "
+                 "there is no organisation half.",
+    "REBAR_PAIRS": "1 enables the disjoint facts stage; without a checkpoint it "
+                   "is inert.",
+    "REBAR_PAIRS_CKPT": "Checkpoint the disjoint facts stage loads.",
+    "REBAR_POLICY": "`module:factory` naming an access policy to import and call.",
+    "REBAR_RATE_BURST": "Burst allowance for the rate limiter.",
+    "REBAR_RATE_PER_MIN": "Sustained requests per minute per key.",
+    "REBAR_REGISTRY": "Inline registry override, as JSON.",
+    "REBAR_REGISTRY_FILE": "Registry file loaded instead of the built in one.",
+    "REBAR_REQUEST_TIMEOUT": "Seconds before a turn is abandoned.",
+    "REBAR_SCHEDULE": "0 disables the standing job scheduler.",
+    "REBAR_SEARX_URL": "Search endpoint the web tools call.",
+    "REBAR_SETTINGS_FILE": "Settings file read instead of the one under the data "
+                           "root.",
+    "REBAR_SLOT": "1 enables call style span binding; without a checkpoint it is "
+                  "inert.",
+    "REBAR_SLOT_CKPT": "Checkpoint the span binder loads.",
+    "REBAR_STATE": "Scheduler state file.",
+    "REBAR_TICK": "1 runs the scheduler on a one second tick; 0 stops it.",
+    "REBAR_TOOL_DATA": "Data root passed to the tool layer.",
+    "REBAR_TOTEM": "Totem memory integration; 0 disables it.",
+    "REBAR_TOTEM_CMD": "Command used to reach totem.",
+    "REBAR_TOTEM_PROJECT": "Project path handed to totem.",
+    "REBAR_VERBOSE_LOG": "Verbose request logging.",
+    "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
+                           "to verify a proposed change.",
+    "REBAR_WINDOW": "Context window in bytes.",
+    "REBAR_ENTRY": "`app.main:app` style entry point for the code gate's level "
+                   "four run; unset means no entry is assumed.",
+    "REBAR_VENV": "Interpreter `tool_system/sweep.py` uses to run the suites.",
+}
+
+SETTINGS_ROWS = [
+    ("auto_web", "boolean", "off",
+     "Web on miss. When routing and the decoder both find nothing, the question "
+     "is looked up and the page cited instead of refusing. Nothing is recorded."),
+]
+
+API_ROWS = [
+    ("GET", "/healthz", "no", "Liveness: ok, model, user, uptime, rss, inflight."),
+    ("GET", "/health", "no", "Alias of /healthz."),
+    ("GET", "/metrics", "yes", "Text counters with bounded path labels."),
+    ("GET", "/v1/models", "yes", "The model list, one entry."),
+    ("GET", "/models", "yes", "Alias of /v1/models."),
+    ("GET", "/v1/rebar/records", "no",
+     "Every record for a workspace. The one endpoint without the key check, so "
+     "the local UI can read it."),
+    ("GET", "/v1/rebar/records/", "no", "Alias with the trailing slash."),
+    ("POST", "/v1/chat/completions", "yes",
+     "A turn. Accepts the OpenAI request shape, streaming or not."),
+    ("POST", "/chat/completions", "yes", "Alias of /v1/chat/completions."),
+]
+
+
+def _package_roots():
+    return [(HERE, "tool_system"),
+            (_rebartools(), "rebartools")]
+
+
+def _env_defaults():
+    """Every REBAR_ variable in the source, with its literal default.
+
+    The default is taken out of the `os.environ.get` call, and a bare constant
+    is resolved against its assignment in the same file so the page reports the
+    number instead of the name of the constant.
+    """
+    found = {}
+    for root, label in _package_roots():
+        try:
+            names = sorted(os.listdir(root))
+        except OSError:
+            continue
+        for name in names:
+            if not name.endswith(".py"):
+                continue
+            path = os.path.join(root, name)
+            try:
+                with open(path) as fh:
+                    text = fh.read()
+            except OSError:
+                continue
+            flat = re.sub(r"\s+", " ", text)
+            for m in re.finditer(r"REBAR_[A-Z0-9_]+", flat):
+                found.setdefault(m.group(0),
+                                 ("-", os.path.join(label, name)))
+            for m in re.finditer(
+                    r'os\.environ\.get\(\s*"(REBAR_[A-Z0-9_]+)"\s*,\s*'
+                    r'([^()]*(?:\([^()]*\))?[^()]*)\)', flat):
+                var, val = m.group(1), m.group(2).strip()
+                if len(val) > 1 and val[0] == val[-1] and val[0] in "\"'":
+                    val = val[1:-1]
+                elif re.match(r"^[A-Z_][A-Z0-9_]*$", val):
+                    hit = re.search(r"\b%s = ([^\n]+)" % val, text)
+                    if hit:
+                        val = hit.group(1).strip()
+                found[var] = (val or "-", os.path.join(label, name))
+    return found
+
+
+def page_env():
+    found = _env_defaults()
+    out = [BANNER, "# Environment variables\n\n",
+           "Every `REBAR_*` variable either package reads, discovered from the "
+           "source so the page cannot miss one. The default column is taken from "
+           "the `os.environ.get` call; a dash means the code supplies no literal "
+           "default at that site.\n\n",
+           "`--check` fails when the source reads a variable this page does not "
+           "describe, so a new switch cannot ship undocumented.\n\n",
+           "| Variable | Default | Read in | What it does |\n",
+           "|---|---|---|---|\n"]
+    missing = []
+    for var in sorted(found):
+        val, rel = found[var]
+        mean = ENV_MEANING.get(var)
+        if mean is None:
+            missing.append(var)
+            mean = "undescribed"
+        out.append("| %s | %s | %s | %s |\n" % (
+            _code(var), _code(val), _code(rel), _cell(mean)))
+    out.append("\n%d variables.\n" % len(found))
+    return "".join(out), missing
+
+
+def page_settings():
+    src = ""
+    try:
+        with open(os.path.join(_rebartools(), "tool_ctl.py")) as fh:
+            src = fh.read()
+    except OSError:
+        src = ""
+    bad = [row[0] for row in SETTINGS_ROWS if '"%s"' % row[0] not in src]
+    path = os.path.join("data", "users", "<user>", "settings.json")
+    out = [BANNER, "# Settings\n\n",
+           "Settings are a small JSON file per workspace, changed by asking in "
+           "the same conversation rather than by editing the file, though the "
+           "file is plain JSON and editing it works too.\n\n",
+           "The file is ", _code(path),
+           " under the data root. The turns that write it are owned by "
+           "`rebartools/tool_ctl.py`, from line 1022 onward.\n\n",
+           "| Key | Type | Default | Meaning |\n",
+           "|---|---|---|---|\n"]
+    for key, kind, default, mean in SETTINGS_ROWS:
+        out.append("| %s | %s | %s | %s |\n" % (
+            _code(key), kind, _code(default), _cell(mean)))
+    out.append("\n`--check` fails when a key listed here no longer appears in "
+               "the source, so this table cannot outlive the switch it "
+               "describes.\n")
+    return "".join(out), bad
+
+
+def page_api():
+    src = ""
+    try:
+        with open(os.path.join(HERE, "rebar_api.py")) as fh:
+            src = fh.read()
+    except OSError:
+        src = ""
+    bad = [row[1] for row in API_ROWS if '"%s"' % row[1] not in src]
+    out = [BANNER, "# HTTP surface\n\n",
+           "The whole network surface, which is small on purpose: a health "
+           "check, counters, the model list, the records a workspace holds, and "
+           "one turn. Everything else is 404.\n\n",
+           "The server binds to `127.0.0.1` (see [operations](../operations/index.md)). "
+           "\"Key\" means the request must carry `Authorization: Bearer "
+           "$REBAR_API_KEY`; when that variable is empty the check is off, "
+           "which the loopback bind is doing the work for.\n\n",
+           "| Method | Path | Key | Returns |\n",
+           "|---|---|---|---|\n"]
+    for method, path, key, mean in API_ROWS:
+        out.append("| %s | %s | %s | %s |\n" % (
+            _code(method), _code(path), key, _cell(mean)))
+    out.append("\n`--check` fails when a path listed here no longer appears in "
+               "`rebar_api.py`.\n")
+    return "".join(out), bad
+
+
 def _write(path, text):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w") as fh:
@@ -349,11 +567,23 @@ def build(out_dir, measured_path):
     pages[os.path.join(out_dir, "reasons.md")] = reasons
     pages[os.path.join(out_dir, "cli.md")] = page_cli()
     pages[os.path.join(out_dir, "suites.md")] = page_suites(measured_path)
+    env_text, env_missing = page_env()
+    pages[os.path.join(out_dir, "env.md")] = env_text
+    settings_text, settings_bad = page_settings()
+    pages[os.path.join(out_dir, "settings.md")] = settings_text
+    api_text, api_bad = page_api()
+    pages[os.path.join(out_dir, "api.md")] = api_text
     problems = []
     if missing:
         problems.append("reasons with no meaning: " + ", ".join(missing))
     if stale:
         problems.append("meanings with no reason: " + ", ".join(stale))
+    if env_missing:
+        problems.append("variables with no meaning: " + ", ".join(env_missing))
+    if settings_bad:
+        problems.append("settings keys not in the source: " + ", ".join(settings_bad))
+    if api_bad:
+        problems.append("paths not in the source: " + ", ".join(api_bad))
     return pages, problems
 
 
