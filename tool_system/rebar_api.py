@@ -1067,6 +1067,18 @@ def render(r):
         if act == "forget":
             mem = r.get("memory") or {}
             gone = mem.get("forgotten")
+            name = r.get("document")
+            if name:
+                # one file: the answer names it, because "cleared" over an
+                # archive of many documents does not tell the owner which one
+                if gone:
+                    return ("%s is forgotten, and %d remembered section%s went "
+                            "with it."
+                            % (name, gone, "" if gone == 1 else "s"))
+                if mem.get("reason") == "off":
+                    return ("%s is forgotten. Memory is switched off in this "
+                            "deployment, so nothing was removed from it." % name)
+                return "%s is forgotten. Nothing was remembered from it." % name
             if gone:
                 return ("Document archive cleared, and %d remembered "
                         "section%s went with it."
