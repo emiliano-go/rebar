@@ -300,3 +300,13 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `rome`, `tokyo`, `paris`, `kyoto`
 
 Generic nouns, which name the tool but not a record: `trip`
+
+## Answer surfaces outside the registry
+
+These answer without owning an archive. The declaration says where an answer comes from, what counts as evidence for it, and whether it may answer a question about your own records. The fallback reads it: an undeclared surface fails closed, and the open web may not answer a personal question.
+
+| Surface | Level | Evidence | May answer personal | Probe |
+|---|---|---|---|---|
+| `docs` | `store` | `passage` | yes | `archive` |
+| `smalltalk` | `compute` | `template` | yes | `none` |
+| `web` | `external` | `source-url` | no | `network` |
