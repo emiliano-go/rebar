@@ -87,7 +87,32 @@ _CTL = None
 # programmatic analysis) and the user can type "why" to see the path of the
 # previous decision rendered in chat - inspectable, not hidden.
 # ---------------------------------------------------------------------------
-LAST_TRACE = {"events": []}
+class _LastTrace(threading.local):
+    """The trace of the call running on this thread.
+
+    It was one dict shared by every request, so two replies racing each other
+    overwrote one another and a turn could carry the events of the request that
+    named its session. The mapping shape is kept because the rest of the file
+    reads it that way; only the scope changes.
+    """
+
+    def __init__(self):
+        self._events = []
+
+    def get(self, key, default=None):
+        return self._events if key == "events" else default
+
+    def __getitem__(self, key):
+        if key != "events":
+            raise KeyError(key)
+        return self._events
+
+    def __setitem__(self, key, value):
+        if key == "events":
+            self._events = value
+
+
+LAST_TRACE = _LastTrace()
 
 WHY_RE = re.compile(
     r"^\s*(?:why|trace|show your work|show me the trace|"
