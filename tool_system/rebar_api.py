@@ -198,6 +198,7 @@ def _cost_payload():
     return {
         "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(STARTED)),
         "turns": turns,
+        "tier": _tier_payload(),
         "paths": paths,
         "modelTurns": model_turns,
         "decoderProposed": paths["decoder"]["proposedTurns"],
@@ -211,6 +212,32 @@ def _cost_payload():
                   "is that share. Harness turns are tool decisions and carry "
                   "no wall time."),
         "reset": "kept in memory, cleared by a restart",
+    }
+
+
+def _tier_payload():
+    """Which tier of inference this process can use, and whether it loaded.
+
+    Tier 0 is the engine alone. Tier 1 adds the optional intent decoder, asked
+    only when the engine cannot read a sentence. It is reported from the process
+    rather than from the unit file: a checkpoint named and a checkpoint loaded
+    are different states, and only the second one can answer anything.
+    """
+    dec = sys.modules.get("intent_decoder")
+    counters = None
+    if dec is not None:
+        try:
+            counters = dec.stats()
+        except Exception as e:
+            counters = {"error": "%s: %s" % (type(e).__name__, e)}
+    ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
+    return {
+        "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
+        "checkpoint": ckpt or None,
+        "checkpointPresent": bool(ckpt) and os.path.exists(ckpt),
+        "decoderImported": dec is not None,
+        "decoderCounters": counters,
+        "reset": "counters are the decoder's own, in memory",
     }
 
 
@@ -2100,7 +2127,12 @@ class Handler(BaseHTTPRequestHandler):
                 "ok": True, "model": MODEL_ID, "user": CHAT_USER,
                 "uptime_s": round(time.time() - STARTED, 1),
                 "rss_mb": rebar_ops.rss_mb(),
-                "inflight": _INFLIGHT[0]})
+                "inflight": _INFLIGHT[0],
+                # which tier can answer, and whether a model is already in the
+                # process: both are read, neither loads anything
+                "tier": _tier_payload()["declared"],
+                "decoder": ("imported" if sys.modules.get("intent_decoder")
+                            else "absent")})
         if path == "/metrics":
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})

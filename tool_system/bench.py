@@ -51,6 +51,35 @@ import verify  # noqa: E402
 from rebartools.paths import BUNDLED  # noqa: E402
 
 
+def tier_now():
+    """Which tier of inference this run could use, and which one it used.
+
+    Tier 0 is the engine alone: no model, no torch, no checkpoint. Tier 1 adds
+    the optional intent decoder, a byte-level model asked only when the engine
+    cannot read a sentence. The report says what the process did rather than what
+    it was told to do, because a run with the decoder enabled on a machine with
+    no checkpoint is tier 0 wearing tier 1's clothes, and that difference
+    belongs in a published figure.
+    """
+    dec = sys.modules.get("intent_decoder")
+    counters = None
+    if dec is not None:
+        try:
+            counters = dec.stats()
+        except Exception:
+            counters = {"error": "stats unavailable"}
+    ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
+    return {
+        "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
+        "checkpoint": bool(ckpt) and os.path.exists(ckpt),
+        "decoderImported": dec is not None,
+        "decoderCounters": counters,
+        "basis": ("tier 0 is the engine alone; tier 1 adds the optional intent "
+                  "decoder, which is asked only when the engine cannot read a "
+                  "sentence"),
+    }
+
+
 # A tool declared the way a person with the contract in front of them would
 # declare it, and nothing else: no keyword appears anywhere in this file's code.
 BEES = {
@@ -113,6 +142,25 @@ class Bench:
             "wall_ms": round((time.time() - started) * 1000.0, 1),
         })
 
+    def reask(self, name):
+        """Ask a family's questions again, without teaching, for a warm figure.
+
+        Teaching is what writes records, so a family's questions can be repeated
+        safely. The first pass pays for loading whatever answers them; this one
+        pays only for the answers, and the difference between the two is the
+        one-time cost that would otherwise be reported as if every question paid
+        it.
+        """
+        fam = next((f for f in self.families if f["name"] == name), None)
+        if fam is None:
+            return None
+        started = time.time()
+        for row in fam["rows"]:
+            self.ctl.handle(row["question"])
+        self.warm_family = name
+        self.warm_ms = round((time.time() - started) * 1000.0, 1)
+        return self.warm_ms
+
     def summary(self):
         families = []
         for fam in self.families:
@@ -148,6 +196,9 @@ class Bench:
                           "construction; wall time is measured, model calls in "
                           "the organ are not metered here"),
             },
+            "tier": tier_now(),
+            "warm": ({"family": self.warm_family, "ms": self.warm_ms}
+                     if getattr(self, "warm_ms", None) is not None else None),
             "ok": ok,
         }
 
@@ -175,6 +226,16 @@ class Bench:
             print("cost: %d model calls, %d model tokens, %.1f ms wall"
                   % (summary["cost"]["modelCalls"],
                      summary["cost"]["modelTokens"], t["wall_ms"]))
+            tier = summary["tier"]
+            print("tier %d declared, decoder %s, checkpoint %s"
+                  % (tier["declared"],
+                     "imported" if tier["decoderImported"] else "not imported",
+                     "present" if tier["checkpoint"] else "absent"))
+            if summary["warm"]:
+                cold = next(f["wall_ms"] for f in summary["families"]
+                            if f["name"] == summary["warm"]["family"])
+                print("warm: %s asked again in %.1f ms, against %.1f ms cold"
+                      % (summary["warm"]["family"], summary["warm"]["ms"], cold))
         print("BENCH-JSON " + json.dumps(summary))
         return summary["ok"]
 
@@ -297,6 +358,10 @@ def main():
          refused("comparison"), None),
         ("how much did i spend on messages", refused("no_field"), None),
     ])
+
+    # Ask one family a second time, without teaching, so the figure can separate
+    # a one-time load from the cost of an answer.
+    benches.reask("personal_memory")
 
     ok = benches.report(as_json="--json" in sys.argv)
     sys.exit(0 if ok else 1)

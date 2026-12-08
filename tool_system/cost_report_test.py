@@ -149,5 +149,32 @@ gate("no turns yet means no share, not a share of one",
      empty["turns"] == 0 and empty["modelFreeShare"] is None,
      empty["modelFreeShare"])
 
+# A tier is reported from the process, not from the unit file that asked for it.
+fresh()
+os.environ.pop("REBAR_DECODER", None)
+os.environ.pop("REBAR_INTENT_CKPT", None)
+tier0 = rebar_api._tier_payload()
+gate("with no decoder asked for, the process reports tier 0",
+     tier0["declared"] == 0 and tier0["checkpoint"] is None, tier0["declared"])
+os.environ["REBAR_DECODER"] = "1"
+os.environ["REBAR_INTENT_CKPT"] = "/tmp/a_checkpoint_that_is_not_there.pt"
+tier1 = rebar_api._tier_payload()
+gate("a tier is declared from what was asked for",
+     tier1["declared"] == 1, tier1["declared"])
+gate("a named checkpoint that is not there is not present",
+     tier1["checkpointPresent"] is False, tier1["checkpoint"])
+gate("no decoder in the process is said plainly",
+     tier1["decoderImported"] is False, tier1["decoderImported"])
+sys.modules["intent_decoder"] = FakeDecoder(hits=2, misses=1)
+loaded = rebar_api._tier_payload()
+gate("the decoder's own counters are carried, not summarised away",
+     loaded["decoderCounters"] == {"hits": 2, "misses": 1},
+     loaded["decoderCounters"])
+gate("an imported decoder is reported as imported",
+     loaded["decoderImported"] is True, loaded["decoderImported"])
+sys.modules.pop("intent_decoder", None)
+os.environ.pop("REBAR_DECODER", None)
+os.environ.pop("REBAR_INTENT_CKPT", None)
+
 print("COST-REPORT-%s" % ("OK" if fails == 0 else "FAILED (%d)" % fails))
 sys.exit(1 if fails else 0)
