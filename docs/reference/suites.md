@@ -33,6 +33,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/docs_test.py` | 88/88 gates pass | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | FACTS-PRIO-FAILED (exit 1) | facts-vs-archive precedence gates: a taught personal fact outranks the |
+| `tool_system/facts_recall_test.py` | not recorded | Recall of a taught fact whose topic the shared registry has never heard of. |
 | `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
@@ -84,7 +85,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-69 files: 57 clean, 11 not clean, 1 never recorded.
+70 files: 57 clean, 11 not clean, 2 never recorded.
 
 Reading the result column:
 
