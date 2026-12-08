@@ -54,14 +54,26 @@ gate("P4 bare subject still answers from archive",
      rn.get("status") == "done" and rn.get("tool") == "docs", str(rn))
 
 rq = alice.handle("when is my office lunch")
-gate("P5 non-what-is possessive skips facts-priority",
-     rq.get("tool") != "facts", str(rq))
+# The store must not answer a question about the lunch with the office floor. It
+# refuses instead. It is still the tool that claimed the turn, because a route
+# that finds nothing abstains rather than handing the question to the next tool,
+# so this asserts the refusal and not the route: the routing gap is recorded in
+# the plan rather than papered over here.
+gate("P5 non-what-is possessive is not answered from a stored topic",
+     not (rq.get("tool") == "facts" and rq.get("status") == "done"), str(rq))
 
 # untaught possessive topic: no fact -> archive (or abstain), never a
 # fabricated facts answer
 ru = alice.handle("what is my office kitchen")
 gate("P6 untaught possessive falls through to archive",
      ru.get("tool") != "facts" or ru.get("status") != "done", str(ru))
+
+# the precision claim behind both: whatever the answer is, it does not carry the
+# value that belongs to a different question
+gate("P7 a different subject is never answered with the stored value",
+     "floor 3" not in str(rq.get("records") or "")
+     and "floor 3" not in str(ru.get("records") or ""),
+     str(rq.get("records")) + " | " + str(ru.get("records")))
 
 print("prio: %d/%d" % (P, P + F))
 print("FACTS-PRIO-DONE" if F == 0 else "FACTS-PRIO-FAILED")

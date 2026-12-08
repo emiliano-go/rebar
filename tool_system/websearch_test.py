@@ -75,7 +75,22 @@ def spy_condense(query):
 web_fetch.condense = spy_condense
 
 ctl = tool_ctl.ToolCtl(data=ROOT)
-before = sorted(os.listdir(os.path.join(ROOT, "users", "default")))
+
+
+def archive_files():
+    """The user's records, not the plumbing.
+
+    The engine keeps `.turn.lock` open for the cross-process turn lock, so the
+    user directory always holds it once a turn has run. Counting it made this
+    gate fail for a reason that had nothing to do with a lookup writing
+    anything: the dotfiles are handles, and the archives are what a lookup must
+    leave alone.
+    """
+    return sorted(f for f in os.listdir(os.path.join(ROOT, "users", "default"))
+                  if not f.startswith("."))
+
+
+before = archive_files()
 
 fail = 0
 
@@ -141,7 +156,7 @@ chk("unreachable proxy -> honest abstain",
     and "unreachable" in (r.get("detail") or ""))
 
 # --- nothing is recorded: the user's archive is untouched by lookups
-after = sorted(os.listdir(os.path.join(ROOT, "users", "default")))
+after = archive_files()
 chk("no archive writes on lookups", before == after)
 
 # --- tool requests with 'find/search' still route to tools, not web

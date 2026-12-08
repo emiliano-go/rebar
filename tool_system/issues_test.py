@@ -21,6 +21,14 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_LEARN"] = "0"
 os.environ["REBAR_SCHEDULE"] = "0"
 os.environ["REBAR_VERIFY_PYTHON"] = "/tmp/rebarboot/bin/python"
+
+if not os.path.exists(os.environ["REBAR_VERIFY_PYTHON"]):
+    # A suite that cannot start its verify interpreter has not failed, it could
+    # not run: sweep.py reports this as SKIP, because an environment that is
+    # absent is not evidence about the engine either way.
+    print("SKIP %s: no verify interpreter at %s (set REBAR_VERIFY_PYTHON)"
+          % (os.path.basename(__file__), os.environ["REBAR_VERIFY_PYTHON"]))
+    sys.exit(0)
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 ctl = ToolCtl(user="u-issues", data=ROOT + "/data")
