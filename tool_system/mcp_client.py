@@ -193,14 +193,25 @@ def allowed(tools, allow):
             if any(fnmatch.fnmatchcase(_fn(t)["name"], p) for p in pats)]
 
 
+#: The policy that ships with the engine, held in code rather than in a data
+#: file: a fresh clone gets exactly this list, and git review sees any change
+#: to it. Reads only - the common case, and the only shape that cannot change
+#: anything. `mcp_allow`, or REBAR_MCP_ALLOW, replaces it wholesale; ["*"]
+#: permits the whole catalogue; [] permits nothing.
+DEFAULT_ALLOW = ("*_read*", "*_read", "*_list*", "*_search*", "*_get*",
+                 "get_*", "*_find*", "*_stat*", "*_info*", "*_status*",
+                 "*_describe*", "*_output*", "*_view*", "*_show*",
+                 "*_lookup*", "*_query*")
+
+
 def read_allow(controller):
-    """The allowlist as configured, or None when nothing is configured.
+    """The allowlist in force.
 
     The environment wins, because that is the switch you can flip without
     editing the user's own settings: REBAR_MCP_ALLOW="filesystem_*,git_*".
-    Otherwise the organ's settings carry "mcp_allow", so the list can be
-    changed from the data directory. Absent - not empty - means "unrestricted",
-    which keeps the previous behaviour for anyone who never configured it.
+    Otherwise the organ's settings carry "mcp_allow". With neither, the answer
+    is DEFAULT_ALLOW - the same list a fresh clone has, in code, so the policy
+    is versioned instead of living only in one machine's data directory.
     """
     raw = os.environ.get("REBAR_MCP_ALLOW", "").strip()
     if raw:
@@ -208,13 +219,13 @@ def read_allow(controller):
     try:
         d = controller._settings_load() or {}
     except Exception:
-        return None
+        return list(DEFAULT_ALLOW)
     got = d.get("mcp_allow")
     if isinstance(got, list):
         return [str(x).strip() for x in got if str(x).strip()]
     if isinstance(got, str):
         return [x.strip() for x in got.split(",") if x.strip()]
-    return None
+    return list(DEFAULT_ALLOW)
 
 
 def shortlist(text, tools, k=5):
