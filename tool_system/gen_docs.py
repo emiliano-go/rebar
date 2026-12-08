@@ -561,6 +561,9 @@ API_ROWS = [
     ("POST", "/v1/rebar/verify", "no",
      "Takes a receipt and repeats its arithmetic. Reads no store and reaches no "
      "model, so it needs no key; the loopback bind is the boundary."),
+    ("GET", "/v1/rebar/cost", "no",
+     "What turns have cost since the process started, split by the path that "
+     "answered them, with the share answered without a model."),
     ("POST", "/v1/chat/completions", "yes",
      "A turn. Accepts the OpenAI request shape, streaming or not."),
     ("POST", "/chat/completions", "yes", "Alias of /v1/chat/completions."),

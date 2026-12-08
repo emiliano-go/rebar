@@ -116,6 +116,104 @@ class _LastTrace(threading.local):
 
 LAST_TRACE = _LastTrace()
 
+# What a turn costs, measured where the answer is made.
+#
+# REBAR's model is byte-level: one token is one byte, so the usage block on the
+# wire is already a byte count. What it does not say is whether a model was
+# involved, and there are two different questions there:
+#
+#   did a model run      the decoder's own hit and miss counters moved across
+#                        the turn; on a machine with a checkpoint they move
+#                        during routing too, so this does NOT mean the model
+#                        wrote the answer
+#   did the model shape  the result carries proposed_by, which the pipeline sets
+#   the answer           only when a repair from the decoder was adopted
+#
+# Both are reported, because a figure that called the first one "the answer was
+# written by the engine" would overstate what this product does.
+_COST_PATHS = ("harness", "engine", "decoder")
+COST = {name: {"turns": 0, "promptBytes": 0, "completionBytes": 0,
+               "wallMs": 0.0, "proposedTurns": 0} for name in _COST_PATHS}
+_COST_LOCK = threading.Lock()
+_DEC_SEEN = [None]  # the decoder's counter total at the end of the last turn
+
+
+def _decoder_counts():
+    """The decoder's counter total, without importing or loading it."""
+    dec = sys.modules.get("intent_decoder")
+    if dec is None:
+        return None
+    try:
+        st = dec.stats()
+    except Exception:
+        return None
+    return int(st.get("hits") or 0) + int(st.get("misses") or 0)
+
+
+def _note_turn(path, ptok, ctok, ms, proposed=False):
+    """Charge one turn to the path that answered it.
+
+    A None path means work it out from the decoder's counters: they are what
+    moved if a model ran, and a turn that moved them is the only one charged to
+    the decoder. With no decoder module there is no model to run, which is the
+    ordinary state of a machine with no checkpoint.
+
+    proposed is a separate fact: the decoder's repair was adopted into the
+    answer. A turn can run the model and carry no proposal, and the difference
+    is the difference between "the model ran" and "the model decided".
+    """
+    if path is None:
+        now = _decoder_counts()
+        seen = _DEC_SEEN[0]
+        if now is None:
+            path = "engine"
+        else:
+            moved = (now > seen) if seen is not None else (now > 0)
+            path = "decoder" if moved else "engine"
+            _DEC_SEEN[0] = now
+    bucket = COST.get(path) or COST["engine"]
+    with _COST_LOCK:
+        bucket["turns"] += 1
+        bucket["promptBytes"] += int(ptok or 0)
+        bucket["completionBytes"] += int(ctok or 0)
+        if proposed:
+            bucket["proposedTurns"] += 1
+        if ms is not None:
+            bucket["wallMs"] = round(bucket["wallMs"] + float(ms), 1)
+
+
+def _cost_payload():
+    """What answers have cost, and what they did not.
+
+    The figure that matters is `modelFreeShare`: how often a turn was answered
+    with no model at all. It is stated in the same units the wire uses, and the
+    counters behind it are the decoder's own, so the number cannot drift away
+    from what the process did.
+    """
+    with _COST_LOCK:
+        paths = {name: dict(bucket) for name, bucket in COST.items()}
+    turns = sum(p["turns"] for p in paths.values())
+    model_turns = paths["decoder"]["turns"]
+    free = turns - model_turns
+    return {
+        "since": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(STARTED)),
+        "turns": turns,
+        "paths": paths,
+        "modelTurns": model_turns,
+        "decoderProposed": paths["decoder"]["proposedTurns"],
+        "modelFreeTurns": free,
+        "modelFreeShare": round(free / float(turns), 3) if turns else None,
+        "basis": ("one token is one byte. A turn is charged to the decoder when "
+                  "its counters moved, which says a model ran, not that it "
+                  "wrote the answer; decoderProposed counts the turns where a "
+                  "decoder repair was adopted and did shape it. Only a turn "
+                  "with no model run costs no model tokens, and modelFreeShare "
+                  "is that share. Harness turns are tool decisions and carry "
+                  "no wall time."),
+        "reset": "kept in memory, cleared by a restart",
+    }
+
+
 WHY_RE = re.compile(
     r"^\s*(?:why|trace|show your work|show me the trace|"
     r"how did you decide(?: that)?)\s*[?.!]*\s*$", re.I)
@@ -2047,6 +2145,11 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, _recall(asked[0], as_of=as_of))
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._json(200, {"tools": ctl().capabilities()})
+        if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
+            # a rate, not a ledger: keyless on loopback like the records and
+            # memory reads, because it says what this process has spent and
+            # nothing about who asked
+            return self._json(200, _cost_payload())
         return self._json(404, {"error": {"message": "not found"}})
 
     def _mcp_reply(self, cid, created, model, got, sse, stream, ptok):
@@ -2060,6 +2163,8 @@ class Handler(BaseHTTPRequestHandler):
         out = got.get("content") or ""
         reasoning = got.get("trace") or ""
         ctok = len(out.encode("utf-8", "replace"))
+        # a tool decision is not a model turn and carries no wall time
+        _note_turn("harness", ptok, ctok, None)
         usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
                  "total_tokens": ptok + ctok}
         finish = "tool_calls" if calls else "stop"
@@ -2365,6 +2470,11 @@ class Handler(BaseHTTPRequestHandler):
         # the reply), not the wire size of the re-sent conversation history.
         out = _diagram_envelope(out)
         ctok = len(out.encode("utf-8", "replace"))
+        # engine or decoder, decided by whether the decoder's counters moved;
+        # whether the answer was shaped by the decoder is a separate fact it
+        # carries itself
+        _note_turn(None, ptok, ctok, (time.time() - t0) * 1000.0,
+                   proposed=bool(isinstance(r, dict) and r.get("proposed_by")))
         usage = {"prompt_tokens": ptok, "completion_tokens": ctok,
                  "total_tokens": ptok + ctok}
         # The decision pipeline rides reasoning_content: readable text first
