@@ -10,6 +10,7 @@ instead of a tar command somebody has to remember.
   python -m rebar_cli doctor
   python -m rebar_cli backup --keep 7
   python -m rebar_cli records
+  python -m rebar_cli consolidate --org acme --scan
   python -m rebar_cli serve
   python -m rebar_cli bench --turns 2000 --concurrency 100
 """
@@ -287,6 +288,31 @@ def cmd_records(args):
     return 0
 
 
+def cmd_consolidate(args):
+    """The organisation phrasing layer: scan, review, promote, revoke.
+
+    Scanning writes proposals only, and promotion is a separate word, because
+    a layer that rewrites itself is a layer nobody audits. Nothing here touches
+    weights: the layer is read by the copy gate on the next turn.
+    """
+    c = _engine().ToolCtl(user=args.user, data=data_root())
+    if args.org is not None:
+        print(json.dumps({"org": c.set_org(args.org)}, indent=2))
+    if args.accept:
+        print(json.dumps(c.promote_word(args.accept), indent=2))
+        return 0
+    if args.revoke:
+        print(json.dumps(c.revoke_word(args.revoke), indent=2))
+        return 0
+    if args.list:
+        print(json.dumps(c.org_report(), indent=2))
+        return 0
+    rep = c.consolidate(journal=args.journal or None,
+                        min_users=args.min_users, min_uses=args.min_uses)
+    print(json.dumps(rep, indent=2))
+    return 0
+
+
 def cmd_serve(args):
     import rebar_api
     rebar_api.main()
@@ -319,6 +345,22 @@ def main(argv=None):
 
     p = sub.add_parser("records", help="counts per tool")
     p.set_defaults(fn=cmd_records)
+
+    p = sub.add_parser("consolidate",
+                       help="the organisation phrasing layer")
+    p.add_argument("--org", default=None,
+                   help="bind this workspace to an org (empty string clears)")
+    p.add_argument("--scan", action="store_true",
+                   help="count candidates from the journal (the default)")
+    p.add_argument("--list", action="store_true", help="show the layer")
+    p.add_argument("--accept", default="", help="promote a pending word")
+    p.add_argument("--revoke", default="",
+                   help="remove a word from the layer")
+    p.add_argument("--journal", default="",
+                   help="journal path, defaults to REBAR_CAPTURE")
+    p.add_argument("--min-users", dest="min_users", default=None, type=int)
+    p.add_argument("--min-uses", dest="min_uses", default=None, type=int)
+    p.set_defaults(fn=cmd_consolidate)
 
     p = sub.add_parser("serve", help="run the API in the foreground")
     p.set_defaults(fn=cmd_serve)
