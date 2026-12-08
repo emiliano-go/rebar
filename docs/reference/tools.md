@@ -310,3 +310,16 @@ These answer without owning an archive. The declaration says where an answer com
 | `docs` | `store` | `passage` | yes | `archive` |
 | `smalltalk` | `compute` | `template` | yes | `none` |
 | `web` | `external` | `source-url` | no | `network` |
+
+## Memory, by system
+
+Four systems, each declared with where it lives and what it can answer. An absent system says so instead of being implied, because a memory map that pretends is worse than one with a gap in it.
+
+| System | Store | Status | Validity | Retrieval |
+|---|---|---|---|---|
+| factual | `facts.json` | `present` | valid_from plus per-field was | exact title, then fuzzy |
+| episodic | `meetings.json`, `travel.json`, `expenses.json` | `partial` | event time only, no correction history | date window |
+| procedural | none | `absent` | none | none |
+| documentary | `docs.txt` | `present` | ingest time | passage search |
+
+A person's records live under `REBAR_TOOL_DATA`. The coding agent's engineering memory is a different store on purpose: `.totem/totem.db` holds what the agent is working on, and what you tell REBAR does not go there.
