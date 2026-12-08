@@ -485,6 +485,7 @@ ENV_MEANING = {
     "REBAR_INTENT_CKPT": "Checkpoint the intent decoder loads.",
     "REBAR_JOURNAL_MAX": "Journal cap in bytes; 0 disables rotation.",
     "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
+    "REBAR_LANG": "Language of this install's question words; a code that is not shipped refuses at import instead of answering in English.",
     "REBAR_MAX_BODY": "Largest request body accepted, in bytes.",
     "REBAR_MAX_INFLIGHT": "Requests allowed to run at once before the next is "
                           "refused.",
@@ -553,8 +554,14 @@ API_ROWS = [
 
 
 def _package_roots():
+    # The model layer reads exactly one switch, and it reads it in a language pack
+    # one level below model/, so that directory is named here directly: listing
+    # model/ would miss the pack and would cite a test as the place a switch is
+    # read.
+    model = os.path.join(os.path.dirname(HERE), "model")
     return [(HERE, "tool_system"),
-            (_rebartools(), "rebartools")]
+            (_rebartools(), "rebartools"),
+            (os.path.join(model, "rebar_lang"), "model/rebar_lang")]
 
 
 def _env_defaults():

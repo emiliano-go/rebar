@@ -1,0 +1,46 @@
+"""English: the shipped pack, and the one every measurement in this repo used.
+
+Each name below answers one question: which phrases make a sentence ask for this
+answer shape. Substring markers are ordinary words or word pairs; re_patterns are
+anchored where the original classifier anchored them, so moving the words here
+does not move the behaviour.
+"""
+
+# A named document, not a topic: the question wants a file back.
+DOC = ("find the document", "which file", "talks about")
+
+# A claim to hold against the archive rather than a thing to look up.
+VERIFY = ("supported", "which of these", "is it true")
+
+DIFF = ("changed between", "difference between")
+EXPIRE = ("expire",)
+
+# Time first, before any content word, because "when is the plumber charge?"
+# is asking for a date and used to be answered with the price.
+DATE = ("when", "what date")
+
+# Money owns its own interrogatives. SUM narrows it to an aggregate.
+MONEY = ("how much", "charge", "cost", "spend")
+SUM = ("total",)
+
+NAME = ("name of",)
+
+# The second date arm: a time word that is not an interrogative, plus the nouns
+# that name an appointment without anyone saying "when".
+DATE_AGAIN = ("when", "appointment", "meeting", "date")
+
+# A noun that names a deliverable outranks a definition lookup, since "draft the
+# architecture" asks for a drawing and a whatis answer would hand back a fragment.
+DIAGRAM_NOUN = (r"\barchitect\w*\b", r"\bblueprints?\b")
+DIAGRAM_LATE = (r"\b(?:diagram|timeline|visuali[sz]e|flowchart)\b",
+                r"\b(?:chart|graph)\b")
+DRAW = r"\s*draw\b"
+
+# The definition lookup, last: every specialised shape above owns its
+# interrogatives, so only unmatched questions land here. "Where is X" belongs in
+# this list because over a personal archive the sentence that names a thing is
+# the sentence that says where it is.
+WHATIS = (r"\s*(?:what|who)\s+(?:is|are)\b",
+          r"\s*where\s+(?:is|are|was|were)\b",
+          r"\s*(?:explain|describe)\b",
+          r"\s*tell\s+me\s+(?:more\s+)?about\b")

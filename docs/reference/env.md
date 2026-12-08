@@ -24,6 +24,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/intent_decoder.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_INTENT_CKPT` | `-` | `tool_system/intent_decoder.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `rebartools/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
+| `REBAR_LANG` | `"en"` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
@@ -59,4 +60,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `/tmp/rebarboot/bin/python` | `tool_system/sweep.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-50 variables.
+51 variables.

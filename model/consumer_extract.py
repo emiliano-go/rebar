@@ -32,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
 from lexical_index import LexicalIndex
+import rebar_lang as lang
 
 TILE = 1024
 src = open(os.path.join(HERE, "consumer_bench.py")).read()
@@ -259,32 +260,54 @@ def join_on_record(stems, ctx):
     word-sense knowledge (the learned layer, v2 roadmap P2/P3)."""
     return any(stems <= ss for ss in spanstems(ctx))
 
+# The install's language, loaded once at import. A code that is not shipped raises
+# here rather than answering in English, so a mistyped setting fails where it is read.
+_L = lang.load()
+
+
+def _has(text, marks):
+    """True when any of the language's marker phrases appears in the question."""
+    return any(m in text for m in marks)
+
+
+def _match(text, patterns):
+    """True when any pattern matches at the start of the question."""
+    return any(re.match(p, text) for p in patterns)
+
+
+def _search(text, patterns):
+    """True when any pattern appears anywhere in the question."""
+    return any(re.search(p, text) for p in patterns)
+
+
 def qtype(q):
+    """Which answer shape a question asks for, in this install's language.
+
+    The shapes and their order are rebar's; the phrases that name them come from
+    rebar_lang, so an install speaks one language without any answer path knowing
+    which one.
+    """
     ql = q.lower()
-    if ("find the document" in ql or "which file" in ql or "talks about" in ql
-            or "cual documento" in ql or "que documento" in ql
-            or "habla de" in ql or "hablan de" in ql):
+    if _has(ql, _L.DOC):
         return "doc"
-    if ("supported" in ql or "which of these" in ql
-            # "is it true that X" is the natural codebase verify phrasing
-            # (measured: all four repo verify questions abstained on it)
-            or ql.startswith("is it true") or "is it true that" in ql):
+    if _has(ql, _L.VERIFY):
+        # "is it true that X" is the natural codebase verify phrasing
+        # (measured: all four repo verify questions abstained on it)
         return "verify"
-    if "changed between" in ql or "difference between" in ql:
+    if _has(ql, _L.DIFF):
         return "diff"
-    if "expire" in ql:
+    if _has(ql, _L.EXPIRE):
         return "expire"
     # interrogative priority: a "when" question is asking for a time, and must not be
     # rerouted by a content keyword. Measured (battery C): "When is the plumber charge?"
     # answered the price - a type mismatch. Money questions never contain "when".
-    if "when" in ql or "what date" in ql or "cuando" in ql or "que fecha" in ql:
+    if _has(ql, _L.DATE):
         return "date"
-    if ("how much" in ql or "charge" in ql or "cost" in ql or "spend" in ql
-            or "cuanto" in ql or "cuanta" in ql):
-        return "sum" if "total" in ql else "money"
-    if "name of" in ql or "el nombre de" in ql or "quien" in ql or "quienes" in ql:
+    if _has(ql, _L.MONEY):
+        return "sum" if _has(ql, _L.SUM) else "money"
+    if _has(ql, _L.NAME):
         return "name"
-    if "when" in ql or "appointment" in ql or "meeting" in ql or "date" in ql:
+    if _has(ql, _L.DATE_AGAIN):
         return "date"
     # definition lookup LAST: every specialised type above owns its interrogatives
     # ("what is the delivery date" stays date, "what is the plumber charge" stays
@@ -294,7 +317,7 @@ def qtype(q):
     # ("draft me the architecture", "sketch the architecture of X"): the
     # noun names the deliverable, not the verb - and it outranks the whatis
     # definition lookup, which would answer with a prose fragment instead
-    if re.search(r"\barchitect\w*\b", ql) or re.search(r"\bblueprints?\b", ql):
+    if _search(ql, _L.DIAGRAM_NOUN):
         return "diagram"
     # "where is X" is a definition lookup over personal notes, not a second
     # question type: the sentence that names X is the sentence that says where it
@@ -302,17 +325,9 @@ def qtype(q):
     # way to ask about a cupboard got a refusal. Time questions are still caught
     # above (a "when" question owns its interrogative) and a named document is
     # still a doc question, so this arm only catches what nothing else claimed.
-    if re.match(r"\s*(?:what|who)\s+(?:is|are)\b", ql) \
-            or re.match(r"\s*where\s+(?:is|are|was|were)\b", ql) \
-            or re.match(r"\s*(?:que|quien(?:es)?)\s+(?:es|son)\b", ql) \
-            or re.match(r"\s*donde\s+(?:esta|estan)\b", ql) \
-            or re.match(r"\s*como\s+se\b", ql) \
-            or re.match(r"\s*(?:explain|describe)\b", ql) \
-            or re.match(r"\s*tell\s+me\s+(?:more\s+)?about\b", ql):
+    if _match(ql, _L.WHATIS):
         return "whatis"
-    if re.search(r"\b(?:diagram|timeline|visuali[sz]e|flowchart)\b", ql) \
-            or re.search(r"\b(?:chart|graph)\b", ql) \
-            or re.match(r"\s*draw\b", ql):
+    if _search(ql, _L.DIAGRAM_LATE) or re.match(_L.DRAW, ql):
         return "diagram"
     return "unknown"
 
