@@ -90,6 +90,10 @@ gate("tokens are not counted rather than counted as zero",
      and "not counted" in summary["cost"]["basis"],
      summary["cost"]["basis"][:90])
 
+gate("the report carries the memory the run needed",
+     (summary["tier"].get("rss_mb") or 0) > 0,
+     summary["tier"].get("rss_mb"))
+
 warm = summary.get("warm") or {}
 gate("the warm figure is a distribution", len(warm.get("samples") or []) == PASSES,
      warm.get("samples"))
