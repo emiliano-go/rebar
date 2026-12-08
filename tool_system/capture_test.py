@@ -77,8 +77,11 @@ chk("accepted repair actually reached a tool",
     r.get("proposed_by") == "rebar_intent" and r.get("status") != "abstain",
     json.dumps(r, indent=2))
 
-# 3. the copy gate rejects an invention; it is journalled as such
-TEXT3 = "add mlik to my shopping list"
+# 3. the copy gate rejects an invention; it is journalled as such. These are
+#    different words from #2 on purpose: those were repaired and accepted, so
+#    the loop now replays them instead of asking the model again, and they never
+#    reach the copy gate a second time (see songe_loop_test).
+TEXT3 = "add bred to my shopping list"
 ANSWER[TEXT3] = "add avocado to my shopping list"
 ctl._intent_fallback(TEXT3, dict(abstain))
 rows = capture.read(JOURNAL)
