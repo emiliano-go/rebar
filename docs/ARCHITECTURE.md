@@ -11,7 +11,8 @@ RAR — Repair-Augmented Rules, the RAG inversion.)
 
 ## 1. The model (`v6.py`)
 
-Byte-level transformer, 3,104,220 parameters.
+Byte-level transformer, 3,079,826 parameters (3,096,340 with the optional
+index columns).
 
 - **Vocab 260**: byte identity (0-255), EOT=256, BOS=257, EOS=258,
   PAD=259. No tokenizer — text is bytes; UTF-8 works by construction.
