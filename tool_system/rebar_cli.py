@@ -23,6 +23,7 @@ import socket
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import urllib.request
 
@@ -313,6 +314,55 @@ def cmd_consolidate(args):
     return 0
 
 
+def cmd_check(args):
+    """Score the configured decoder at the moments your journal recorded.
+
+    Every replay runs in a throwaway copy of the workspace, so a check never
+    writes to the records it is judging. The candidate and the recorded
+    proposal are replayed the same way, which makes this a comparison between
+    two decisions of the same engine rather than between two pieces of prose.
+    """
+    os.environ.pop("REBAR_CAPTURE", None)
+    c = _engine().ToolCtl(user=args.user, data=data_root())
+    moments = c.moment_set(journal=args.journal or None,
+                           limit=args.limit, per_text=args.per_text)
+    if not moments:
+        print(json.dumps({"decision": "refuse", "measured": 0,
+                          "wins": 0, "losses": 0,
+                          "reason": "no measurable moments in the journal",
+                          "hint": "set REBAR_CAPTURE so turns are journalled"},
+                         indent=2))
+        return 0
+    seed = c.root
+    run = tempfile.mkdtemp(prefix="rebar_check_")
+
+    def fresh():
+        if os.path.isdir(run):
+            shutil.rmtree(run)
+        os.makedirs(run)
+        for sub in ("users", "orgs"):
+            src = os.path.join(seed, sub)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(run, sub))
+
+    def replay(text):
+        fresh()
+        try:
+            cc = _engine().ToolCtl(user=args.user, data=run)
+            return cc.decision_key(cc.handle(text))
+        except Exception as e:
+            return ("error", type(e).__name__)
+
+    rep = c.moment_score(moments, replay)
+    rep["moments"] = len(moments)
+    rep["decoder"] = os.environ.get("REBAR_INTENT_CKPT") or "default"
+    if not os.environ.get("REBAR_DECODER"):
+        rep["note"] = ("REBAR_DECODER is not set, so the candidate is the "
+                       "rules path alone")
+    print(json.dumps(rep, indent=2))
+    return 0
+
+
 def cmd_serve(args):
     import rebar_api
     rebar_api.main()
@@ -361,6 +411,13 @@ def main(argv=None):
     p.add_argument("--min-users", dest="min_users", default=None, type=int)
     p.add_argument("--min-uses", dest="min_uses", default=None, type=int)
     p.set_defaults(fn=cmd_consolidate)
+
+    p = sub.add_parser("check", help="score the decoder at your own moments")
+    p.add_argument("--limit", type=int, default=None)
+    p.add_argument("--per-text", dest="per_text", type=int, default=None)
+    p.add_argument("--journal", default="",
+                   help="journal path, defaults to REBAR_CAPTURE")
+    p.set_defaults(fn=cmd_check)
 
     p = sub.add_parser("serve", help="run the API in the foreground")
     p.set_defaults(fn=cmd_serve)
