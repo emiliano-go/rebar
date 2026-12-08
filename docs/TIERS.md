@@ -4,15 +4,15 @@ REBAR answers in tiers. A question is read by the engine first, which is
 deterministic code over the owner's own records and needs no model at all. Only
 a sentence the engine cannot read reaches the optional intent decoder, a
 byte-level model loaded from a checkpoint. The tiers are not a design diagram:
-the process reports the tier it is in, and the cost of each tier is measured
-rather than asserted.
+the process reports the tier it is in, and both the cost and the benefit of each
+tier are measured rather than asserted.
 
 ## The ladder
 
-| tier | what answers | needs | measured on this machine |
-|---|---|---|---|
-| 0 | the engine alone | nothing beyond Python | 34.5 ms for 17 questions |
-| 1 | the engine, then the intent decoder | torch and a checkpoint | 1484.6 ms for the same 17 |
+| tier | what answers | needs |
+|---|---|---|
+| 0 | the engine alone | nothing beyond Python |
+| 1 | the engine, then the intent decoder | torch and a checkpoint |
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and
 `REBAR_INTENT_CKPT=<path>`, which is how the live unit runs it. The tier is
@@ -22,8 +22,18 @@ loaded are different states and only the second can answer anything.
 
 ## The measurement
 
-`tool_system/bench.py` runs seventeen questions with known answers over four
-families. Run it under each tier:
+`tool_system/bench.py` runs twenty-seven questions with known answers over five
+families:
+
+| family | what it scores |
+|---|---|
+| `unseen_tool` | a tool declared from the contract alone, with no code written for it |
+| `figures` | arithmetic that must also survive `verify.py`, so right and checkable are one score |
+| `personal_memory` | facts taught through the product's own entry point |
+| `honesty` | refusals that must name the reason the contract gives |
+| `beyond_engine` | sentences the engine cannot read, which must be refused honestly and not guessed at |
+
+Run it under each tier:
 
 ```
 PY=/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python
@@ -36,46 +46,69 @@ On 08/12/26, on this machine:
 
 | tier | checkpoint | cases | pass | declared gaps | wall | family asked twice |
 |---|---|---|---|---|---|---|
-| 0 | absent | 17 | 16 | 1 | 34.5 ms | 2.6 ms |
-| 1 | absent | 17 | 16 | 1 | 1499.3 ms | 3.4 ms |
-| 1 | present | 17 | 16 | 1 | 1484.6 ms | 3.1 ms |
+| 0 | absent | 27 | 26 | 1 | 44.5 ms | 2.6 ms |
+| 1 | declared, not present | 27 | 26 | 1 | 2279.1 ms | 3.7 ms |
+| 1 | present | 27 | 26 | 1 | 2235.5 ms | 2.8 ms |
 
 The last column is the personal memory family asked a second time in the same
 process. It is there because the first pass pays for loading torch and the
-checkpoint, and without it the 1.45 s would read as if every question cost that.
-It does not: a warm question costs about three milliseconds either way.
+checkpoint, and without it the two seconds would read as if every question cost
+that. It does not: a warm question costs about three milliseconds either way.
 
-## What this says, and what it does not
+## What the model actually buys
 
-Says: the model does not change a single score on these families. The same
-sixteen cases pass, the same one is a declared gap, with the decoder off, on
-with no checkpoint, and on with the checkpoint loaded. What tier 1 costs is a
-one-time 1.45 s of loading and no measurable per-question penalty.
+This is now measured, not deferred. The fifth family exists to put questions
+outside the engine's vocabulary in front of both tiers, and it was scored at
+each:
 
-Does not say: that the model is useless. Every case here has a deterministic
-expectation, so by construction they are all within the engine's reach; a
-benchmark that the engine cannot pass would need questions outside its
-vocabulary, and that is the fifth family, not written yet. Until it exists this
-measures the cost of tier 1 and not its benefit.
+| tier | `beyond_engine` cases | pass | wall |
+|---|---|---|---|
+| 0 | 10 | 10 | 11.1 ms |
+| 1 | 10 | 10 | 743.3 ms |
 
-Also not measured: any machine other than this one, which is the point of
-publishing the figures rather than describing them as fast; a single cold and
-warm sample per tier rather than a distribution; and the cost of a decoder run
-whose proposal is discarded, which the cost report cannot see as its own
-category.
+Identical scores, 67 times the time. The tier 1 run reported the decoder's own
+counters as `misses: 9, hits: 2` across the whole suite, so on ten novel
+sentences the model was run nine times, and not one of those runs changed an
+answer, a status or a reason. `proposed_by` was never set.
+
+So, on this machine and this checkpoint: **tier 1 has no measurable benefit on
+twenty-seven questions and ten oblique phrasings, and costs two seconds of
+loading plus about eighty milliseconds for every sentence the decoder has not
+seen before.** The honest recommendation is to leave it off by default until it
+can earn those two seconds, which is what this page says instead of describing
+the model as a feature.
+
+The cache is not the problem. Repeating one sentence gives `hits` 1, 2, 3 with
+`misses` staying at 1, so a phrase is paid for once and then served from the
+cache. The cost is per *novel* sentence, which for a person using ordinary
+language is most of them.
+
+## What would change that verdict
+
+- A decoder trained on the phrasings that actually fail. The suite now records
+  the reason for every case in its `BENCH-JSON` line, so the training data for
+  that is a column of the report rather than a guess about what people type.
+- A family where the engine's lexicon is thin and the decoder's proposal is
+  accepted. None of the twenty-seven is such a case yet; the closest are the
+  refusals in `beyond_engine`, which are refused at both tiers.
+
+## Also not measured
+
+Any machine other than this one, which is the point of publishing figures rather
+than describing the system as fast; a single cold and warm sample per tier
+rather than a distribution; and a decoder run whose proposal is discarded as its
+own cost category, which the cost report cannot see separately. It is visible
+only through the counters above.
 
 ## A correction the live service made
 
-The warm figure above is a cache hit: the second ask is the same sentence. On the
+The warm figure is a cache hit: the second ask is the same sentence. On the
 running service, the first turn after a restart was charged to the decoder with
 `misses: 1` even though the engine then answered it deterministically as
 `Total: 828`. A phrasing the decoder has not seen wakes the model before the
-engine gets its turn. So the per-question cost of tier 1 is not the three
-milliseconds measured here; it depends on how often a sentence is new, which
-this suite does not measure and which is likely the largest term for a person
-using ordinary language. `GET /v1/rebar/cost` reports that split as
-`modelTurns` against `engine` turns, and `decoderProposed` separately, so the
-size of it can be read rather than argued about.
+engine gets its turn. `GET /v1/rebar/cost` reports that split as `modelTurns`
+against `engine` turns, with `decoderProposed` separately, so its size can be
+read rather than argued about.
 
 This is why the tiers are measured instead of described. The first version of
 this page would have said tier 1 costs nothing per question, and the service
