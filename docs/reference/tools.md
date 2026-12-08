@@ -277,7 +277,7 @@ Generic nouns, which name the tool but not a record: `procedure`, `recipe`, `che
 | `qty` | `number` | no | no |
 | `bought` | `boolean` | no | yes |
 
-Keywords that name this tool: `shopping`, `list`, `groceries`, `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `bought`
+Keywords that name this tool: `shopping`, `list`, `buy`, `shop`, `groceries`, `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `bought`
 
 Specific nouns: `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `cheese`, `flour`, `bananas`, `rice`, `pasta`, `cookies`, `tea`, `sugar`, `salt`, `oil`, `vinegar`, `napkins`, `shampoo`, `toothpaste`, `ketchup`, `honey`, `oats`, `yogurt`, `cereal`, `tuna`
 
