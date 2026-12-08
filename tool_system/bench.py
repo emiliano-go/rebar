@@ -291,6 +291,14 @@ class Bench:
                        "not_asked": 0}
             for row in fam["rows"]:
                 decoder[row["decoder"]] = decoder.get(row["decoder"], 0) + 1
+            # these come from the answer's own trace, so a guard that answers
+            # over the top of a call and returns its own dict hides that call.
+            # The counter cannot be hidden the same way, so what the rows do not
+            # account for is reported as a number of its own rather than left as
+            # the difference between two totals nobody compares.
+            counted = (decoder["adopted"] + decoder["discarded"]
+                       + decoder["no_proposal"])
+            decoder["unattributed"] = max(0, fam["model"]["asked"] - counted)
             families.append({
                 "name": fam["name"],
                 "cases": len(fam["rows"]),
@@ -314,6 +322,7 @@ class Bench:
         earned = sum(f["decoder"]["adopted"] for f in families)
         refused = sum(f["decoder"]["discarded"] for f in families)
         silent = sum(f["decoder"]["no_proposal"] for f in families)
+        unseen = sum(f["decoder"]["unattributed"] for f in families)
         return {
             "bench": "rebar/families/v1",
             "families": families,
@@ -326,6 +335,7 @@ class Bench:
                        "model_adopted": earned,
                        "model_discarded": refused,
                        "model_no_proposal": silent,
+                       "model_unattributed": unseen,
                        "model_free_share": round(
                            sum(1 for f in families if f["model_free"])
                            / max(1, len(families)), 3)},
@@ -337,6 +347,7 @@ class Bench:
                 "modelAdopted": earned,
                 "modelDiscarded": refused,
                 "modelNoProposal": silent,
+                "modelUnattributed": unseen,
                 "modelCallsWithoutAnswer": asked - earned,
                 "basis": ("model calls are the decoder's own counters read "
                           "before and after each family, so a family at zero "
@@ -399,6 +410,9 @@ class Bench:
                       % (summary["cost"]["modelCallsWithoutAnswer"],
                          summary["cost"]["modelDiscarded"],
                          summary["cost"]["modelNoProposal"]))
+            if summary["cost"]["modelUnattributed"]:
+                print("      %d call(s) left no trace on the answer returned "
+                      "for them" % summary["cost"]["modelUnattributed"])
             tier = summary["tier"]
             print("tier %d declared, decoder %s, checkpoint %s, rss %s MB"
                   % (tier["declared"],

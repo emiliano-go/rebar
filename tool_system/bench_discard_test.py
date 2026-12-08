@@ -63,13 +63,14 @@ def install(proposal):
                                     "max": 0, "loaded": True, "ckpt": None}
 
 
-def run(proposal):
+def run(proposal, questions=None):
     """One family through the bench, returning what it printed and reported."""
+    questions = questions or QUESTIONS
     ASKED["n"] = 0
     install(proposal)
     benches = bench.Bench(bench.ctl_with_unseen_tool())
     benches.family("refusals",
-                   [(q, bench.refused_any(), None) for q in QUESTIONS])
+                   [(q, bench.refused_any(), None) for q in questions])
     out = io.StringIO()
     with redirect_stdout(out):
         benches.report(as_json=False)
@@ -144,10 +145,29 @@ gate("a decoder that was never loaded is not an ask",
      and pfam["decoder"]["discarded"] == 0, pfam["decoder"])
 gate("the categories are the counters, not a second opinion",
      all(f["decoder"]["adopted"] + f["decoder"]["discarded"]
-         + f["decoder"]["no_proposal"] == f["model"]["asked"]
+         + f["decoder"]["no_proposal"] + f["decoder"]["unattributed"]
+         == f["model"]["asked"]
          for f in (refused["families"] + silent["families"] + plain["families"])),
      [(f["name"], f["decoder"], f["model"])
       for f in (refused["families"] + silent["families"] + plain["families"])])
+gate("and nothing is left unattributed",
+     all(f["decoder"]["unattributed"] == 0
+         for f in (refused["families"] + silent["families"] + plain["families"])),
+     [f["decoder"] for f in (refused["families"] + silent["families"]
+                             + plain["families"])])
+
+# 6. a guard that answers over the top of a call has to carry its trace across,
+# or the call disappears from the accounting. A personal question is refused by
+# a guard after the model was asked, and the first version of this reported zero
+# calls for a family that had spent one: the guard returned a dict of its own and
+# the trace naming the decoder's step went with it.
+os.environ["REBAR_DECODER"] = "1"
+text3, personal = run("how many orchards do i have", ["who is my landlord"])
+pfam = personal["families"][0]
+gate("a guard that answers over a call carries its trace",
+     pfam["model"]["asked"] == 1 and pfam["decoder"]["discarded"] == 1
+     and personal["cost"]["modelUnattributed"] == 0,
+     (pfam["decoder"], personal["cost"]["modelUnattributed"]))
 
 print("BENCH-DISCARD-%s" % ("OK" if fails == 0 else "FAILED"))
 print("FAILS:", fails)
