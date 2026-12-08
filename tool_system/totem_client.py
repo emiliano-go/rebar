@@ -126,13 +126,24 @@ class TotemClient:
     #, memory API used by REBAR --------------------------------------
 
     def memory_create(self, mtype, title, statement, tags, metadata=None,
-                      asserted_by="user", project=None):
-        """Create a memory item; returns the raw tool result (dict/str)."""
+                      asserted_by="user", project=None, valid_from=None,
+                      valid_to=None):
+        """Create a memory item; returns the raw tool result (dict/str).
+
+        valid_from is the moment the statement became true, not the moment it
+        was written, so a memory of an old event can be recalled by when it
+        happened. Both bounds are ISO strings and are omitted when unknown,
+        which keeps an undated memory honest rather than dated by accident.
+        """
         args = {"type": mtype, "title": title, "statement": statement,
                 "tags": tags, "asserted_by": asserted_by,
                 "project": project or self.project}
         if metadata:
             args["metadata"] = metadata
+        if valid_from:
+            args["valid_from"] = valid_from
+        if valid_to:
+            args["valid_to"] = valid_to
         return self._call("memory_create_tool", args)
 
     def memory_search(self, query, tags=None, limit=10, types=None,
