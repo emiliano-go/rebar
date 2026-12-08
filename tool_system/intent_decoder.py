@@ -39,7 +39,7 @@ def _load():
     # the mask. An arm records what it was trained with in arm_kw; the user's
     # setting may ask for more, which is extrapolation and is logged as such.
     try:
-        import rebar_window
+        import rebartools.rebar_window as rebar_window
     except Exception:                      # imported from a different cwd
         rebar_window = None
     arm_kw = ck.get("arm_kw") if isinstance(ck.get("arm_kw"), dict) else {}

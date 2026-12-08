@@ -28,7 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 
-from tool_ctl import ToolCtl  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 BENCH_ROOT = "/tmp/ent_bench"
 

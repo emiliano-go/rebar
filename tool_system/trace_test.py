@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DECODER"] = "1"
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import intent_decoder
 import rebar_api
 

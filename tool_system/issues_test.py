@@ -21,7 +21,7 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_LEARN"] = "0"
 os.environ["REBAR_SCHEDULE"] = "0"
 os.environ["REBAR_VERIFY_PYTHON"] = "/tmp/rebarboot/bin/python"
-from tool_ctl import ToolCtl  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 ctl = ToolCtl(user="u-issues", data=ROOT + "/data")
 FASTAPI = "/tmp/fastapi"

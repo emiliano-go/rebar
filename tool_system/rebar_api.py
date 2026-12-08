@@ -52,8 +52,8 @@ API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept al
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
-import tool_ctl  # noqa: E402  (after env + path setup)
-import rebar_access  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402  (after env + path setup)
+import rebartools.rebar_access as rebar_access  # noqa: E402
 
 _CTL = None
 

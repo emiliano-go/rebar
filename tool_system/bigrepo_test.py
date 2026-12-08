@@ -12,7 +12,7 @@ os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-from tool_ctl import ToolCtl
+from rebartools.tool_ctl import ToolCtl
 
 REPOS = [
     ("dbwarden", "/home/eclipse/Documents/GitHub/dbwarden-org/dbwarden", [

@@ -45,7 +45,7 @@ if r.returncode != 0:
 DOCS = os.path.join(FA, "docs_src")
 DATA = tempfile.mkdtemp(prefix="lc_data_")
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_code  # noqa: E402
 import rebar_api  # noqa: E402
 

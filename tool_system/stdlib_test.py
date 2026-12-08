@@ -12,7 +12,7 @@ import tempfile
 os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 PASS = FAIL = 0
 

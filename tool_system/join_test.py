@@ -15,7 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 TMP = "/tmp/rebar_join"
 FOLDER = os.path.join(TMP, "docs")

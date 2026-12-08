@@ -23,7 +23,7 @@ sys.path.insert(0, HERE)
 import rebar_api
 import rebar_code
 import rebar_pr
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 PASS = FAIL = 0
 

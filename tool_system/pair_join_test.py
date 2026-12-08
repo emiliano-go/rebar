@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ.pop("REBAR_PAIRS", None)
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 TMP = "/tmp/rebar_pair_join"
 FOLDER = os.path.join(TMP, "docs")

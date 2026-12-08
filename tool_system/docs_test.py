@@ -25,7 +25,7 @@ os.environ["REBAR_TOTEM"] = "0"          # hermetic: no totem writes from this t
 TMP_DATA = "/tmp/rebar_docs_test/data"   # explicit data root: NEVER the real tool_data
 os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import rebar_api
 
 FOLDER = "/tmp/rebar_docs_test/folder"

@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_LEARN"] = "0"
 os.environ["REBAR_SCHEDULE"] = "0"
-from tool_ctl import ToolCtl  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 BASH = "/tmp/bash"
 SAMPLE = os.path.join(ROOT, "sample.txt")

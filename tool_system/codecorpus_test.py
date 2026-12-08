@@ -15,7 +15,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, HERE)
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 R = "/home/eclipse/Documents/GitHub"
 

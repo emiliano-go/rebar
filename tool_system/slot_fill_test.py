@@ -24,7 +24,7 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_SLOT"] = "1"
 os.environ["REBAR_SLOT_CKPT"] = "/nonexistent/slot.pt"
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import slot_extractor  # noqa: E402
 
 ROOT = "/tmp/rebar_suites/slot_fill_test"  # isolated: never touch production

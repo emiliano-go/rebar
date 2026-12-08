@@ -17,7 +17,7 @@ ROOT = tempfile.mkdtemp(prefix="rebar_wire_")
 os.environ["REBAR_TOTEM"] = "1"
 os.environ["REBAR_TOTEM_PROJECT"] = ROOT
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 from totem_client import TotemClient  # noqa: E402
 
 ok = True

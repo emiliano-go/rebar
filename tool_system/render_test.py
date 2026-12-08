@@ -13,7 +13,7 @@ os.makedirs(DATA)
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import rebar_api
 
 R = tool_ctl.TOOL_REGISTRY if hasattr(tool_ctl, "TOOL_REGISTRY") else None
