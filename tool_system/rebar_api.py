@@ -1294,6 +1294,15 @@ class Handler(BaseHTTPRequestHandler):
             METRICS.set("rebar_rate_keys", RATE.keys())
             METRICS.set("rebar_uptime_seconds", round(time.time() - STARTED, 1))
             METRICS.set("rebar_rss_mb", rebar_ops.rss_mb())
+            # only if the decoder is already in this process: the health of a
+            # service must not load a model in order to report on it
+            dec = sys.modules.get("intent_decoder")
+            if dec is not None:
+                st = dec.stats()
+                METRICS.set("rebar_decoder_cached", st["size"])
+                METRICS.set("rebar_decoder_hits", st["hits"])
+                METRICS.set("rebar_decoder_misses", st["misses"])
+                METRICS.set("rebar_decoder_loaded", 1 if st["loaded"] else 0)
             return self._raw(200, METRICS.render().encode("utf-8"),
                              "text/plain; version=0.0.4; charset=utf-8")
         if path in ("/v1/models", "/models"):
@@ -1643,9 +1652,29 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
 
+def _warm_decoder():
+    """Load the intent model off the request path.
+
+    A cold service otherwise pays for the torch import, the checkpoint load and
+    the first kernel selection inside the first abstain turn, with a person
+    waiting on it. Warming in a thread means /healthz answers immediately and
+    the model is ready before anyone asks anything hard.
+    """
+    try:
+        import intent_decoder
+        ms = intent_decoder.warm()
+        if ms is not None:
+            rebar_ops.log(event="warm", decoder_ms=ms)
+            sys.stderr.write("rebar decoder warm in %.0f ms\n" % ms)
+    except Exception as e:
+        sys.stderr.write("rebar decoder warm failed: %s\n" % e)
+
+
 def main():
     if os.environ.get("REBAR_TICK", "1") == "1":
         threading.Thread(target=_tick_loop, daemon=True).start()
+    if os.environ.get("REBAR_DECODER") == "1":
+        threading.Thread(target=_warm_decoder, daemon=True).start()
     srv = Server(("127.0.0.1", PORT), Handler)
 
     def _drain(signum, frame):
