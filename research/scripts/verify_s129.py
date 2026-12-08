@@ -10,7 +10,7 @@ must reproduce the sequential recurrence exactly.
     differs     delta and additive must not be the same function
     causal      position t must not see anything after t
     capacity    on a toy associative-recall task, delta must beat additive when the
-                number of key/value pairs exceeds the key dimension -- this is the
+                number of key/value pairs exceeds the key dimension: this is the
                 overcapacity regime the memory was in
 """
 
@@ -72,7 +72,7 @@ addm = fwm.FastWeightMemory(d, rank=rank, heads=heads, chunk=1, delta=False).eva
 addm.load_state_dict({k_: v_ for k_, v_ in mem.state_dict().items()
                       if k_ in addm.state_dict()}, strict=False)
 # `out` is zero-initialised by design, so without a non-zero head BOTH models return
-# exactly zero and the comparison is vacuous -- which is how this check first passed.
+# exactly zero and the comparison is vacuous, which is how this check first passed.
 head = torch.randn(d, d)
 with torch.no_grad():
     for m_ in (mem, addm):

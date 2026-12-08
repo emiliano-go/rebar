@@ -22,7 +22,7 @@ class SleepGate:
     def night(self, run, evaluate):
         """run() trains, evaluate() returns a scalar (higher is better).
 
-        The FIRST night only establishes the baseline and is not "promoted" — otherwise a
+        The FIRST night only establishes the baseline and is not "promoted", otherwise a
         first night that made things worse would be recorded as an improvement.
         """
         self._restore(self.best)

@@ -1,6 +1,6 @@
 # REBAR
 
-A personal agent that cannot make things up. 3,079,826 parameters, 11.8 MB of
+A personal agent that cannot make things up. 3,079,954 parameters, 11.8 MB of
 weights, CPU only, and every value it writes has to appear in your own words.
 
 Rebar is the opposite bet from a large model with tools bolted on. A
@@ -22,7 +22,7 @@ and runs it in about five minutes.
   numbers exact, words within a small edit distance. A repair that fails the
   check leaves the refusal standing. The hallucination class is excluded by
   construction rather than filtered afterwards.
-- **Small.** 3,079,826 parameters, 11.8 MB on disk, a 256 byte vocabulary. This
+- **Small.** 3,079,954 parameters, 11.8 MB on disk, a 256 byte vocabulary. This
   is a model you can email, on a device with no accelerator.
 - **Fast where it counts.** A routed request takes 1.2 ms because it never
   touches the network. A repair costs about 200 ms on one CPU core.
@@ -101,7 +101,7 @@ every later line built on it.
 
 | | |
 |---|---|
-| Parameters | 3,079,826 shipped (3,096,340 with the optional index columns) |
+| Parameters | 3,079,954 measured from the released file, plus the optional index columns when enabled |
 | Vocabulary | 260: bytes 0 to 255, EOT 256, BOS 257, EOS 258, PAD 259 |
 | Width, depth | d = 128, 8 layers |
 | Feed forward | 4x expansion, gated SiLU, no bias |

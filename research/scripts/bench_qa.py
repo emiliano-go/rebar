@@ -181,7 +181,7 @@ def run_arm(step_fn, rows: np.ndarray, nbytes: int, copy_at) -> dict:
 
     Rows are independent, so a large question set is decoded in chunks: a forward
     over 200 rows allocates 800 MiB in the MLP and the card is 8 GiB. Chunking is
-    exact here, not an approximation -- it only changes how many rows share one
+    exact here, not an approximation: it only changes how many rows share one
     kernel launch.
     """
     answers = [[] for _ in range(rows.shape[0])]
@@ -211,7 +211,7 @@ def run_arm(step_fn, rows: np.ndarray, nbytes: int, copy_at) -> dict:
         for i, b in enumerate(chosen.tolist()):
             answers[i].append(b)
     # the vocabulary has 260 symbols; anything above 255 (EOT and the reserved
-    # ids) is not a byte and must not raise here -- it is scored as a miss
+    # ids) is not a byte and must not raise here: it is scored as a miss
     return {"answers": [bytes([b if b < 256 else 32 for b in a]) for a in answers]}
 
 
@@ -356,7 +356,7 @@ def main() -> None:
     with torch.no_grad():
         # The fill must cover the TAIL. A range that stops at the last full
         # chunk leaves the final bytes unindexed, so a fact placed there can
-        # never be stored -- that is one of the three unstored facts. The last
+        # never be stored: that is one of the three unstored facts. The last
         # window is trimmed to a whole number of 1,024-byte tiles so the carried
         # state stays tile-aligned.
         starts = list(range(0, len(doc) - step + 1, step)) if idx_on else []

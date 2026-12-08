@@ -106,7 +106,7 @@ class Grammar:
         self.tmpl = [_segments(t) for t in templates]
         self.state = {(i, 0, 0, False) for i in range(len(self.tmpl))}
 
-    # -- queries -------------------------------------------------------
+    #, queries -------------------------------------------------------
 
     def allowed(self):
         """(byte set, termination allowed) at the current state."""
@@ -149,7 +149,7 @@ class Grammar:
                 return True
         return False
 
-    # -- transitions ---------------------------------------------------
+    #, transitions ---------------------------------------------------
 
     def step(self, b):
         """Consume byte b. Returns False when every position died."""

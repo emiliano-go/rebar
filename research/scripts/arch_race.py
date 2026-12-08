@@ -32,7 +32,7 @@ KNORM = False
 
 
 class AttnMixer(nn.Module):
-    """Full causal multi-head attention with RoPE — the strong baseline."""
+    """Full causal multi-head attention with RoPE, the strong baseline."""
 
     def __init__(self, d, heads):
         super().__init__()

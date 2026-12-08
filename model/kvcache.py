@@ -159,7 +159,7 @@ class SlowStepper(Stepper):
     slow-path delta-rule states, and the next-tile read injection. A window
     of a tile-keyed graft must be tile-aligned, so the tile closes at each
     64-byte boundary and a partial tile's z stays pending until its last byte
-    arrives -- which reproduces the tile loop exactly, because in the full
+    arrives, which reproduces the tile loop exactly, because in the full
     forward a partial tile's z is only consumed by positions beyond the tile,
     and by the time any position needs it the tile is complete.
 
@@ -206,7 +206,7 @@ class SlowStepper(Stepper):
         means = [s / self.tile_n for s in self.tile_sums]
         if getattr(m, "zp_w", None) is not None:
             # gate 1 reproduces the ungated softmax mix; gate 0 reduces the
-            # read to the final layer alone -- same arithmetic as forward()
+            # read to the final layer alone, same arithmetic as forward()
             sel = m.zp_w[:len(means)]
             w = torch.softmax(sel, dim=0)
             z_mix = sum(w[l] * means[l] for l in range(len(means)))
@@ -231,7 +231,7 @@ class SlowStepper(Stepper):
 
         The full bank by default; EngramStepper overrides this to hand the
         blocks a selected slice instead, which is the only seam between the
-        two read paths -- the block attends whatever bank it is given.
+        two read paths, the block attends whatever bank it is given.
         """
         return self.bank
 
@@ -409,7 +409,7 @@ class EngramStepper(SlowStepper):
     8-grams query a fixed-slot table (the PersistentIndex, positions only)
     for the tiles that share its content, and the blocks receive those bank
     entries plus a recency tail: O(topk) reads at any context length. The
-    block arithmetic is unchanged -- it attends the bank it is given -- and
+    block arithmetic is unchanged: it attends the bank it is given, and
     while the bank is no larger than recency+8 the slice IS the bank, so
     the logits equal the baseline exactly; the needle harness checks this.
 

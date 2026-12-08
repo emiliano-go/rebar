@@ -1,4 +1,4 @@
-"""shrink2.py — combo B from the weights-shrink research: WIDTH-COMPENSATED
+"""shrink2.py, combo B from the weights-shrink research: WIDTH-COMPENSATED
 sharing. Fewer unique blocks but larger d, at MATCHED TOTAL PARAMS.
 
 Why: shrink1.py showed plain sharing at matched shape costs ~0.39 nats and
@@ -8,13 +8,13 @@ the gain lives in network SHAPE, not parameter revisit) predicts the
 untested arm is sharing + width compensation, not sharing + deltas.
 
 Arms (same data, steps, lr, batch; total params matched ~1.6M):
-  A baseline : 6 distinct blocks, d=128, h=512   (1.61M params — shrink1 ref)
+  A baseline : 6 distinct blocks, d=128, h=512   (1.61M params, shrink1 ref)
   B wide2     : 2 distinct blocks x 3 applications, d=220, h=880 (~1.61M)
   C wide3     : 3 distinct blocks x 2 applications, d=180, h=720 (~1.61M)
 
 If val CE(wide2 or wide3) ~= baseline at the SAME total params, the unique
 weights shrank 3x for free and shape compensation is the real shrink lever.
-If both lag baseline, sharing is dead at REBAR's scale, full stop — and the
+If both lag baseline, sharing is dead at REBAR's scale, full stop, and the
 ship-time route (Matryoshka + QAT) is the only weight-shrink path left.
 
 Usage: accroresolv venv python shrink2.py [--steps 300] [--seeds 2]
@@ -40,7 +40,7 @@ from shrink1 import Block, RMSNorm  # noqa: E402  (Block: attn+SwiGLU, no deltas
 DEV = "cuda"
 VOCAB = 260
 
-# (n_unique_blocks, applications_per_block, d, hidden) — block params ~16d^2
+# (n_unique_blocks, applications_per_block, d, hidden), block params ~16d^2
 # d must be divisible by 8 (4 heads x even head-dim for RoPE's x.chunk(2)).
 # Widths chosen just UNDER baseline params: a CE win is then conservative.
 SHAPES = {

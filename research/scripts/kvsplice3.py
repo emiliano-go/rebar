@@ -2,7 +2,7 @@
 
 kvsplice2.py built the evidence window as `doc[at - back : at + 8]`, where `at` is the
 first answer digit. At small `back` that window starts INSIDE the cue, so the digits
-arrive with the phrase that identifies them cut off — rows that ask for six digits
+arrive with the phrase that identifies them cut off, rows that ask for six digits
 attached to nothing. Its 0.000 at 0-40 bytes was therefore partly a construction
 artifact (see MEGAPLAN, "Result, pass 1").
 

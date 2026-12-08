@@ -29,7 +29,7 @@ class TotemClient:
         self.proc = None
         self._id = 0
 
-    # -- transport ----------------------------------------------------
+    #, transport ----------------------------------------------------
 
     def connect(self):
         if self.proc is not None and self.proc.poll() is None:
@@ -78,7 +78,7 @@ class TotemClient:
     def _notify(self, method):
         self._send({"jsonrpc": "2.0", "method": method})
 
-    # -- tool calls ---------------------------------------------------
+    #, tool calls ---------------------------------------------------
 
     def _call(self, tool, args):
         self.connect()
@@ -105,7 +105,7 @@ class TotemClient:
             raise TotemError(str(msg)[:300])
         return parsed
 
-    # -- memory API used by REBAR --------------------------------------
+    #, memory API used by REBAR --------------------------------------
 
     def memory_create(self, mtype, title, statement, tags, metadata=None,
                       asserted_by="user", project=None):

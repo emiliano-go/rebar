@@ -1,7 +1,7 @@
-"""REBAR v1 — patch-by-patch carried state. No unbounded intermediates anywhere.
+"""REBAR v1, patch-by-patch carried state. No unbounded intermediates anywhere.
 
 Invariants enforced by this file:
-  1. every attention call sees at most (sinks + window + patch) keys — never a
+  1. every attention call sees at most (sinks + window + patch) keys, never a
      tensor whose size grows with stream length;
   2. persistent state is the bounded window KV (<= `window` entries per layer),
      the constant level matrices, and the current read vector;

@@ -2,7 +2,7 @@
 
 The working retrieval path adds `index_w` to the logit of the retrieved byte. Until
 now that weight was hard-wired at 100 from a sweep on the same 32 questions that were
-then reported -- a number fitted on the test set. This fits it on one half and scores
+then reported, a number fitted on the test set. This fits it on one half and scores
 the other, which is the only way to know whether the right strength generalises or is
 an artifact of the questions.
 """

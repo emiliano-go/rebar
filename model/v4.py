@@ -1,4 +1,4 @@
-"""REBAR v4 — the shift-invariant GPU rolling index (297x faster than the dict).
+"""REBAR v4, the shift-invariant GPU rolling index (297x faster than the dict).
 
 The 8-gram index is now fully GPU-resident: keys are packed base-256 into
 int64 (8 shifted multiply-adds, vectorized over the full (B, T) stream),
@@ -7,7 +7,7 @@ up with a single tensor gather per tile. The Python dict loop (112 ms/step)
 is replaced by pack_keys + gather + scatter (0.38 ms/step).
 
 Causality is preserved: writes happen at tile close (after all positions in
-the tile are processed), reads happen at tile start — a position p can only
+the tile are processed), reads happen at tile start, a position p can only
 see snapshots from strictly earlier tiles.
 """
 import sys
@@ -49,7 +49,7 @@ class Rebar4(Rebar2):
         if self.use_index:
             keys = self._pack_keys(ids)                     # (B, T) int64
             # Size the table to the stream: ~1 slot per byte per batch element.
-            # The old fixed 2^18 table was 1 GB at batch 8 — 32x larger than needed.
+            # The old fixed 2^18 table was 1 GB at batch 8, 32x larger than needed.
             tbl_bits = max(10, (B * T - 1).bit_length())    # >= 1024 entries
             tbl_size = 1 << tbl_bits
             idx_table = torch.zeros(B, tbl_size, self.d, device=dev)

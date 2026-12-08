@@ -1,4 +1,4 @@
-"""Phase 5.2: ReSTEM -- sample, verify exactly, and train only on what passed.
+"""Phase 5.2: ReSTEM, sample, verify exactly, and train only on what passed.
 
 Distillation trains on every example equally. Imitation trains on the ones the student can check, so
 the gradient is spent on reachable targets. The acceptance is that it beats distillation on the same

@@ -71,7 +71,7 @@ def load(ckpt, dev):
     """Load a rebar8 checkpoint WITH its graft gates.
 
     A fresh ``Rebar6`` starts with every graft gate at 0, and the bank path
-    under a closed gate divides by ~0 -- feeding more than 128 bytes to such a
+    under a closed gate divides by ~0, feeding more than 128 bytes to such a
     model returns NaN from byte 129 on. The checkpoint stores the trained gate
     values, so they have to be applied or the model is not the trained one.
     """

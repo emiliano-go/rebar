@@ -4,7 +4,7 @@ Our capacity sweep measured: correlated keys + frequent rebinding -> recall coll
 gives the mechanism: the delta-rule correction is written along the QUERY key, so it leaks into
 every past key that is not orthogonal to it; with correlated keys, that is every key. Their fix:
 write along a PRECONDITIONED direction u = C^-1 k (normalized so u.k = 1, which keeps the
-current-key correction exact), where C is the uncentered covariance of past keys -- diagonal
+current-key correction exact), where C is the uncentered covariance of past keys, diagonal
 approximation here, exactly as in the paper. This A/Bs the two rules on:
   recall of the LATEST binding (rebound keys must return their newest value)
   recall of untouched keys (interference on bystanders)

@@ -16,7 +16,7 @@ are kept to make the record checkable, not to be run.
 They remain in history at the tag `research-archive-2026-12-08`:
 
 ```bash
-git checkout research-archive-2026-12-08 -- research/
+git checkout research-archive-2026-12-08, research/
 ```
 
 See [ARCHIVE.md](ARCHIVE.md) for the list of what moved out and why.

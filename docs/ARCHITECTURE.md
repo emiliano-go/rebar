@@ -19,12 +19,12 @@ Byte-level transformer, 3,079,826 parameters (3,096,340 with the optional
 index columns).
 
 - **Vocab 260**: byte identity (0-255), EOT=256, BOS=257, EOS=258,
-  PAD=259. No tokenizer — text is bytes; UTF-8 works by construction.
+  PAD=259. No tokenizer, text is bytes; UTF-8 works by construction.
 - **Shape**: d=128, 8 layers, tiles of 64 bytes, `block64` anchors every
   4th layer, attention window 128, RoPE positions, MoE experts with
   trained gates (`ck["gates"]`), zero-point normalization (`zp=True`).
 - **`PersistentIndex`**: a session-time anchor store. Doctrine: train
-  and infer with `use_index=False` — skill lives in weights, not in a
+  and infer with `use_index=False`, skill lives in weights, not in a
   session index. The index exists for analysis, not for production
   answering.
 - **Loader pattern**:
@@ -39,7 +39,7 @@ EOT-delimited packed streams (seq 1024). The base checkpoint is
 ## 2. The rules layer (`rebartools/tool_ctl.py`)
 
 A deterministic controller. `ToolCtl(user, data)` where `data` is the
-users ROOT — the engine appends `/users/<user>`. One instance never
+users ROOT, the engine appends `/users/<user>`. One instance never
 touches another user's directory.
 
 **Registry contract** (`tools_registry.json`): each tool declares its
@@ -59,7 +59,7 @@ dominate short token collisions. Ties abstain (`tool_ambiguous`).
 - every create needs a name candidate in noun position (novel-noun
   rule) or a registry/learned noun; novel items propose behind a
   pending-confirm
-- every mutation requires a bare confirm (`yes`) — never "wait"
+- every mutation requires a bare confirm (`yes`), never "wait"
 - every mutation journals before/after state to
   `tool_data/journal_<tool>`
 - deletes resolve records and refuse true ambiguity
@@ -76,7 +76,7 @@ Totem (`.totem/totem.db`) when `REBAR_TOTEM=1`.
 
 **Docs model**: answers only with proof-of-definition, a stem-lexicon
 gate, citations, and conflict-of-definition abstention. Possessive
-(`my`/`our`) questions are model territory — the archive never
+(`my`/`our`) questions are model territory, the archive never
 answers them (a typo'd personal query must not become a document
 citation).
 
@@ -96,17 +96,17 @@ The byte model as a repair loop, never as an authority:
 3. The proposal passes the **copy gate**: numeric tokens must be
    exact; alpha tokens within edit distance 1 (len<6) / 2 (len>=6);
    registry grammar tokens are exempt.
-4. The proposal **replays through the full pipeline** — secret scan,
+4. The proposal **replays through the full pipeline**, secret scan,
    validators, confirm gates. A blocked or failed proposal keeps the
    original refusal. Failures degrade to the doorman's answer.
 
 **Arms** (checkpoints in `/data/ornith-byte/`):
-- `rebar8_intent_v3d.pt` — battery arm (personal tools): 154/162 @ 18/18.
-- `rebar8_intent_x.pt` — cross-tool arm (BFCL/SNIPS canonicals):
+- `rebar8_intent_v3d.pt`, battery arm (personal tools): 154/162 @ 18/18.
+- `rebar8_intent_x.pt`, cross-tool arm (BFCL/SNIPS canonicals):
   BFCL action 23.1%, SNIPS action 28.7%.
-- `rebar8_intent_v4z.pt` — 201-family cross-tool dataset, undertrained
+- `rebar8_intent_v4z.pt`, 201-family cross-tool dataset, undertrained
   at 3,000 steps (val exact 0.300).
-- `rebar8_intent_v3e.pt` — accented-value coverage (facts, items,
+- `rebar8_intent_v3e.pt`, accented-value coverage (facts, items,
   names) + expense-query canonicals; first bake used the 800-step
   default (undertrained: decodes `none` on battery-shaped ASCII
   repairs), 4,000-step retrain in flight to match the v3d recipe.
@@ -116,14 +116,14 @@ a copy-only span tagger (same byte model class, no generation) that
 marks value spans in the request text. `_slot_fill` in `tool_ctl.py`
 fills only the fields the deterministic extractor missed, in two
 passes: anchor-proximity first (a span binds to the nearest missing
-field whose anchor word precedes it within 40 bytes — "base 10,
+field whose anchor word precedes it within 40 bytes, "base 10,
 height 5"), order-based only as fallback (SNIPS-style text without
 anchors). String spans never cross commas (bench pair separator);
 numeric spans parse to int/float. Spans are copies, never generations
-— the hallucination class cannot occur by construction. `REBAR_SLOT_CKPT`
+, the hallucination class cannot occur by construction. `REBAR_SLOT_CKPT`
 defaults to `/data/ornith-byte/rebar8_slot_v1.pt`; a wrong path makes
 the fill silently inert (measured trap: a gate run attributed a
-regression to a filter change when in fact the tagger never loaded —
+regression to a filter change when in fact the tagger never loaded, 
 `available()` checks file existence).
 
 **Training** (`training/train_intent.py`, data from `training/intent_data.py` /
@@ -135,13 +135,13 @@ exactly.
 
 ## 4. Surfaces
 
-- `rebar_api.py` — OpenAI-compatible HTTP (chat completions, Bearer
+- `rebar_api.py`, OpenAI-compatible HTTP (chat completions, Bearer
   auth), production on 127.0.0.1:8791 via `launch_rebar.sh`
   (venv python: torch + sklearn live there).
-- `rebar_mcp.py` — MCP server over the model.
-- `rebar_access.py` — access control; `rebar_plan.py` — plan model;
-  `rebar_pr.py` — PR review; `rebar_code.py` — code mode;
-  `rebar_dev.py` — dev tooling; `rebar_hunt.py` — knowledge hunt.
+- `rebar_mcp.py`, MCP server over the model.
+- `rebar_access.py`, access control; `rebar_plan.py`, plan model;
+  `rebar_pr.py`, PR review; `rebar_code.py`, code mode;
+  `rebar_dev.py`, dev tooling; `rebar_hunt.py`, knowledge hunt.
 
 **Environment**: `REBAR_API_PORT`, `REBAR_API_KEY`, `REBAR_DATA_ROOT`
 (production pins `/data/rebar/tool_data`), `REBAR_REGISTRY_FILE`,
@@ -149,7 +149,7 @@ exactly.
 `REBAR_INTENT_CKPT`, `REBAR_CONSTRAIN`, `REBAR_SLOT`,
 `REBAR_SLOT_CKPT`.
 
-**Testing discipline**: every suite runs in an isolated env — tmp
+**Testing discipline**: every suite runs in an isolated env, tmp
 registry copy, tmp data root, `REBAR_TOTEM=0`, explicit tmp `data=`.
 Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
 `injection_test.py`, `plan*_test.py`, `docs_test.py`,
@@ -159,17 +159,17 @@ Suites: `tools10.py`, `tool_eval.py`, `holes_test.py`,
 
 ## 5. Benchmarks
 
-- `bfcl_run.py` — BFCL v3 simple (399) + irrelevance (239), durable
+- `bfcl_run.py`, BFCL v3 simple (399) + irrelevance (239), durable
   data in `/data/bfcl_v3`. Ladder: route -> action -> args, doorman
   first, decoder proposals through gates.
-- `snips_run.py` — SNIPS NLU 2017 custom-intent engines (700
+- `snips_run.py`, SNIPS NLU 2017 custom-intent engines (700
   utterances, 7 intents), same ladder.
-- `longmemeval_run.py` — LongMemEval over the facts/model memory.
+- `longmemeval_run.py`, LongMemEval over the facts/model memory.
 - The args wall (trained slot extractor) is the open front: SNIPS
   args 60/700 = 8.6% with the tagger (was 1.1%); BFCL args 31/399 =
   7.8% on the pre-trim run. Anchor-proximity runs in flight.
 - Dense router (`dense_route.py`): closed-form hashed n-gram
-  retrieval, calibrated but NOT integrated — 2% wrong on SNIPS's 7
+  retrieval, calibrated but NOT integrated, 2% wrong on SNIPS's 7
   intents but 38-43% wrong on BFCL's 369 near-duplicate tools at
   every threshold. ToolRet's finding live: untrained retrievers are
   not tool-savvy; the trained contrastive embedder (self-verified

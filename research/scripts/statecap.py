@@ -56,7 +56,7 @@ CORPUS = Q.corpus(1 << 20)
 def filler(n: int, seed: int) -> bytes:
     # ORDINARY PROSE, because that is what the copy circuit was trained against.
     # A synthetic repeated line ("CHECKED: build step N ok.") scored 0.28 at 64
-    # bytes -- the filler itself was out of distribution.
+    # bytes, the filler itself was out of distribution.
     off = (seed * 4099) % (len(CORPUS) - n - 8)
     return CORPUS[off:off + n]
 
@@ -72,7 +72,7 @@ def run(span: int):
         # rows, so a model could score without holding anything in state.
         tid = _codes[i]
         # SAME cue the copy circuit was trained on. A different phrasing measures
-        # format generalisation, not state capacity -- the first version of this
+        # format generalisation, not state capacity, the first version of this
         # script proved that by scoring zero with gibberish output at every span.
         cue = b"The calibration token for Henderson-%d is " % i
         head = cue + tid + b".\n" + filler(span, i)

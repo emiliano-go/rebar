@@ -1,4 +1,4 @@
-"""REBAR v6 — persistent cross-stream index + predictive-coding loss + sleep.
+"""REBAR v6, persistent cross-stream index + predictive-coding loss + sleep.
 
 Three changes over v5, each from a measured diagnosis:
 
@@ -84,7 +84,7 @@ class PersistentIndex:
         """Invalidate every slot without rewriting the table.
 
         retrieve() gates on `seen > 0 & fp == key`, so clearing those two small
-        vectors -- 2^bits counters and fingerprints -- makes every stored value
+        vectors, 2^bits counters and fingerprints, makes every stored value
         unreachable. Clearing the table itself would be 2^bits x d floats of
         memory traffic between samples for no observable difference.
         """
@@ -94,7 +94,7 @@ class PersistentIndex:
         self.tick = 0
 
     def clone(self):
-        """Deep copy — eval passes a clone so evaluation stores never
+        """Deep copy, eval passes a clone so evaluation stores never
         pollute the live index (findings F2/F3 of the adversarial audit)."""
         other = PersistentIndex(table_bits=int(math.log2(self.size)), d=self.d,
                                 device=self.device, ways=self.ways)
@@ -108,12 +108,12 @@ class PersistentIndex:
         return other
 
     def store(self, keys, snapshots, positions=None):
-        """keys: (n,) int64; snapshots: (n, d) — scatter, latest-wins.
+        """keys: (n,) int64; snapshots: (n, d), scatter, latest-wins.
 
         Duplicate slots WITHIN one call must resolve to the LAST writer for
         all three tensors together: three independent scatters over
         duplicate indices let fp record key K while table holds a different
-        same-call writer's snapshot (audit F1 — the fingerprint defense
+        same-call writer's snapshot (audit F1, the fingerprint defense
         defeated by call-internal collisions). Dedupe first.
         """
         if self.read_only:
@@ -214,7 +214,7 @@ class Rebar6(Rebar5):
 
         `key_order` defaults to 8 and leaves every existing run bit-identical.
         At 16 the key is the 8-gram ending here mixed with the 8-gram ending
-        eight bytes earlier -- sixteen bytes cannot be folded into an int64,
+        eight bytes earlier, sixteen bytes cannot be folded into an int64,
         because 261**8 already overflows it. This is the fix for the ambiguity
         measured on a 1 MiB document: the trailing eight bytes of ordinary
         phrasing occur everywhere, so an 8-byte key fires on the wrong place
@@ -277,7 +277,7 @@ class Rebar6(Rebar5):
         held as one tensor. A window is NOT a stream head: its first positions
         have real 8-grams reaching back into the previous window, so the caller
         passes keys= (built from the bytes before the window) and pack_keys is
-        not used -- otherwise the boundary would be scored with -1 sentinels.
+        not used, otherwise the boundary would be scored with -1 sentinels.
         A window may start anywhere unless a tile-keyed graft is active (`slow`
         or a live index), which is what lets a decode loop carry the KV window
         one byte at a time.
@@ -364,7 +364,7 @@ class Rebar6(Rebar5):
                 seen = seen.view(B, t1 - t0, 1)
                 if t_off + t0 == 0 and t1 >= 7:
                     # stream-head positions 0..6 have partial (zero-padded)
-                    # keys whose most-significant byte IS the current byte —
+                    # keys whose most-significant byte IS the current byte, 
                     # they alias any stored 8-gram ending in it (audit F5).
                     seen[:, :7] = 0.0
                 if getattr(self, "index_val", "tile") == "byte":
@@ -431,10 +431,10 @@ class Rebar6(Rebar5):
             # estimator to converge, so that +31% is a pessimistic bound rather than a
             # verdict. It becomes worth revisiting when all of these hold:
             #   1. a frozen checkpoint is being shipped (ternary is a delivery format, not
-            #      a training win -- it does not make training faster or smaller);
+            #      a training win: it does not make training faster or smaller);
             #   2. a full-budget run shows BPB within ~10% of the fp32 model at
             #      convergence, not at 260 steps;
-            #   3. the exact-retrieval result survives -- verify_s148 must still read 1.000,
+            #   3. the exact-retrieval result survives, verify_s148 must still read 1.000,
             #      which is the property most likely to break first under 1.58 bits;
             #   4. the target device is storage- or bandwidth-bound (phone, browser, edge),
             #      since on a normal desktop 920 KB and 45 KB are both negligible.
@@ -546,7 +546,7 @@ class Rebar6(Rebar5):
                     # its embedding. The key is local (a trailing 8-gram) and
                     # the tile mean is not, so "what came after these eight
                     # bytes" was being answered with "what this kilobyte was
-                    # like on average" -- a mismatch no table size can fix
+                    # like on average", a mismatch no table size can fix
                     # (report §117: seen=1.0 at 1,048,665 bytes and rank 26).
                     # Skipping the last position of the sequence is required
                     # because its next byte does not exist.
@@ -554,7 +554,7 @@ class Rebar6(Rebar5):
                     # real. `keep` above is the rule for TILE-SUMMARY values: it
                     # skips the first 15 of every 64-block because those
                     # summaries reach into the previous block. Applying it here
-                    # dropped 15 of every 64 positions -- 76.6 % stored, which
+                    # dropped 15 of every 64 positions, 76.6 % stored, which
                     # is exactly the 22 % of facts that never reached the index
                     # and the reason `seen` saturated at 0.781.
                     sel = torch.arange(t1 - t0, device=dev)
@@ -708,7 +708,7 @@ def arch_from_state(state_dict):
     constructor initialisation while grading graft weights, so the width is
     read from the tensors instead of from a flag's default.
 
-    ``tile`` is not recoverable -- it is not a parameter -- so callers keep
+    ``tile`` is not recoverable: it is not a parameter, so callers keep
     passing it.
     """
     if "emb.weight" not in state_dict:
