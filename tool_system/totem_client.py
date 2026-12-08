@@ -127,13 +127,18 @@ class TotemClient:
 
     def memory_create(self, mtype, title, statement, tags, metadata=None,
                       asserted_by="user", project=None, valid_from=None,
-                      valid_to=None):
+                      valid_to=None, evidence=None, provenance=None,
+                      confidence=None, importance=None):
         """Create a memory item; returns the raw tool result (dict/str).
 
         valid_from is the moment the statement became true, not the moment it
         was written, so a memory of an old event can be recalled by when it
         happened. Both bounds are ISO strings and are omitted when unknown,
         which keeps an undated memory honest rather than dated by accident.
+
+        evidence, provenance, confidence and importance are optional and only
+        sent when given: an import restores what an export carried, and nothing
+        is invented for a field the source did not have.
         """
         args = {"type": mtype, "title": title, "statement": statement,
                 "tags": tags, "asserted_by": asserted_by,
@@ -144,16 +149,31 @@ class TotemClient:
             args["valid_from"] = valid_from
         if valid_to:
             args["valid_to"] = valid_to
+        if evidence:
+            args["evidence"] = evidence
+        if provenance:
+            args["provenance"] = provenance
+        if confidence is not None:
+            args["confidence"] = confidence
+        if importance is not None:
+            args["importance"] = importance
         return self._call("memory_create_tool", args)
 
     def memory_search(self, query, tags=None, limit=10, types=None,
-                      project=None, require_all_tags=False):
+                      project=None, require_all_tags=False,
+                      include_expired=False, include_stale=False):
         args = {"query": query, "limit": limit,
                 "project": project or self.project}
         if tags:
             args["tags"] = tags
         if types:
             args["types"] = types
+        if include_expired:
+            # A copy that drops what is no longer true is not a copy of the
+            # record; corrections and supersessions are the interesting part.
+            args["include_expired"] = True
+        if include_stale:
+            args["include_stale"] = True
         res = self._call("memory_search_tool", args)
         items = self._items(res)
         if require_all_tags and tags:
