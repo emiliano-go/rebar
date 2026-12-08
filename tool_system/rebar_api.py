@@ -62,6 +62,14 @@ METRICS = rebar_ops.Metrics()
 RATE = rebar_ops.RateLimiter(RATE_PER_MIN, RATE_BURST)
 IDEM = rebar_ops.Idempotency()
 STARTED = time.time()
+
+# Two limits that exist because ThreadingMixIn spawns a thread per connection:
+# a client that opens sockets pays for them. REQUEST_TIMEOUT closes a silent
+# connection instead of letting it hold a worker forever, and MAX_INFLIGHT caps
+# how many turns run at once so the answer to a flood is a sentence, not swap.
+REQUEST_TIMEOUT = float(os.environ.get("REBAR_REQUEST_TIMEOUT", "20"))
+MAX_INFLIGHT = int(os.environ.get("REBAR_MAX_INFLIGHT", "64"))
+_TURN_SLOTS = threading.Semaphore(max(1, MAX_INFLIGHT))
 _INFLIGHT = [0]  # requests currently in a handler, for /healthz and /metrics
 
 os.environ.setdefault("REBAR_TOTEM", "1")
@@ -1203,6 +1211,10 @@ def _records_payload():
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    # StreamRequestHandler applies this to the connection socket, so every read
+    # and write gets a deadline. A connection that says nothing costs one
+    # thread for this long, not one thread forever.
+    timeout = REQUEST_TIMEOUT
 
     def log_message(self, fmt, *args):
         sys.stderr.write("%s rebar-api %s\n" % (time.strftime("%H:%M:%S"), fmt % args))
@@ -1370,6 +1382,24 @@ class Handler(BaseHTTPRequestHandler):
         return None
 
     def do_POST(self):
+        """Take a turn slot first, so a flood is refused instead of queued.
+
+        The socket timeout bounds one stalled connection; this bounds how many
+        can be in flight at all. A refusal with a sentence and a 503 is the
+        honest answer when the alternative is unbounded threads.
+        """
+        if not _TURN_SLOTS.acquire(blocking=False):
+            METRICS.inc("rebar_rejected_total", {"why": "busy"})
+            self.close_connection = True      # the body was never read
+            return self._json(503, {"error": {
+                "message": "busy: %d turns already running, retry shortly"
+                           % MAX_INFLIGHT}})
+        try:
+            return self._post()
+        finally:
+            _TURN_SLOTS.release()
+
+    def _post(self):
         path = urllib.parse.urlparse(self.path).path
         if path not in ("/v1/chat/completions", "/chat/completions"):
             return self._json(404, {"error": {"message": "not found"}})

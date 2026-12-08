@@ -356,5 +356,62 @@ tmp_leftovers = [f for f in os.listdir(root) if ".tmp." in f]
 gate("E2 no temp file outlives an archive user", tmp_leftovers == [], tmp_leftovers)
 
 
+# a client that opens a socket and says nothing must cost one worker for the
+# timeout, not one worker forever: this is the cheapest attack on any threaded
+# server, and the socket deadline is the answer to it
+slow = Server("timeout", REBAR_REQUEST_TIMEOUT="1")
+try:
+    gate("F1 the server starts with a one second request timeout",
+         slow.wait_ready(), slow.stderr_text()[-200:])
+    sock = socket.create_connection(("127.0.0.1", slow.port), timeout=8)
+    sock.settimeout(6)
+    t0 = time.time()
+    try:
+        first = sock.recv(64)          # connect, then never send a request
+    except socket.timeout:
+        first = None
+    held = time.time() - t0
+    sock.close()
+    gate("F2 a silent client is dropped instead of holding a worker",
+         first == b"" and held < 4.5, "recv=%r held=%.1fs" % (first, held))
+
+    # and while it is not dropped, a healthy turn still answers
+    code, _, _ = http(slow.port, "POST", "/v1/chat/completions",
+                      turn("add milk to my shopping list"), auth())
+    gate("F3 a real turn answers beside the silent one", code == 200,
+         "code=%s" % (code,))
+finally:
+    slow.stop()
+
+# the concurrency cap: one slot, one blocked turn holding it, and the flood
+# gets a sentence rather than another thread
+busy = Server("busy", REBAR_MAX_INFLIGHT="1", REBAR_REQUEST_TIMEOUT="10")
+try:
+    gate("G1 the server starts with a one turn concurrency cap",
+         busy.wait_ready(), busy.stderr_text()[-200:])
+    hold = socket.create_connection(("127.0.0.1", busy.port), timeout=10)
+    body = json.dumps(turn("add eggs to my shopping list")).encode()
+    hold.sendall(("POST /v1/chat/completions HTTP/1.1\r\nHost: bench\r\n"
+                  "Authorization: Bearer %s\r\n"
+                  "Content-Type: application/json\r\n"
+                  "Content-Length: %d\r\n\r\n" % (KEY, len(body))).encode())
+    time.sleep(0.4)               # the handler is now blocked on the body read
+    code, payload, _ = http(busy.port, "POST", "/v1/chat/completions",
+                            turn("add bread to my shopping list"), auth())
+    hold.sendall(body)
+    hold.close()
+    gate("G2 the second turn is refused with 503 and a reason",
+         code == 503 and b"busy" in payload, "code=%s body=%r"
+         % (code, payload[:90]))
+
+    # the cap must be a gate, not a leak: once the slots come back, so do turns
+    time.sleep(0.6)
+    code, _, _ = http(busy.port, "POST", "/v1/chat/completions",
+                      turn("add butter to my shopping list"), auth())
+    gate("G3 the slot is released afterwards", code == 200, "code=%s" % (code,))
+finally:
+    busy.stop()
+
+
 print("\n%d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)
