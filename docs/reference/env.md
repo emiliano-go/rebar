@@ -51,7 +51,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SLOT_CKPT` | `/data/ornith-byte/rebar8_slot_v1.pt` | `tool_system/slot_extractor.py` | Checkpoint the span binder loads. |
 | `REBAR_STATE` | `-` | `tool_system/gen_docs.py` | Scheduler state file. |
 | `REBAR_TICK` | `1` | `tool_system/rebar_api.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
-| `REBAR_TOOL_DATA` | `-` | `tool_system/gen_docs.py` | Data root passed to the tool layer. |
+| `REBAR_TOOL_DATA` | `-` | `tool_system/facts_subject_test.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/access_test.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `"totem-mcp"` | `tool_system/totem_client.py` | Command used to reach totem. |
 | `REBAR_TOTEM_EPISODIC` | `1` | `rebartools/tool_ctl.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
