@@ -314,6 +314,13 @@ def cmd_consolidate(args):
     return 0
 
 
+def cmd_metrics(args):
+    """Counts of what the workspace has learned. No request text leaves it."""
+    c = _engine().ToolCtl(user=args.user, data=data_root())
+    print(json.dumps(c.metrics(), indent=2, sort_keys=True))
+    return 0
+
+
 def cmd_check(args):
     """Score the configured decoder at the moments your journal recorded.
 
@@ -418,6 +425,9 @@ def main(argv=None):
     p.add_argument("--journal", default="",
                    help="journal path, defaults to REBAR_CAPTURE")
     p.set_defaults(fn=cmd_check)
+
+    p = sub.add_parser("metrics", help="counts of what has been learned")
+    p.set_defaults(fn=cmd_metrics)
 
     p = sub.add_parser("serve", help="run the API in the foreground")
     p.set_defaults(fn=cmd_serve)

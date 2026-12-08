@@ -68,7 +68,14 @@ code. There is no organisation layer unless `REBAR_ORG` or `org` in
 accepted repairs dropped across distinct users and writes proposals;
 `--accept WORD` promotes one and `--revoke WORD` removes it. Entries carry
 counts and contributing user ids, never request text, and an organisation word
-that names a value inside one workspace is ignored in that workspace.
+that names a value inside one workspace is ignored in that workspace. Forgetting
+is enforced on read: an organisation word unused for 180 days stops excusing
+anything on the next turn, and `--scan` removes expired entries as housekeeping.
+
+`rebar metrics` prints counts of what the workspace has learned: records per
+tool, labels settled, phrasing words, learned nouns, organisation words,
+expired organisation words, and journal rows by verdict. It counts what is on
+disk and never copies request text into the report.
 
 The decoder is judged on your own moments, not on a benchmark. `rebar check`
 reads the journal, holds out up to three requests per distinct text and caps the

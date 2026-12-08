@@ -143,5 +143,41 @@ import rebar_cli
 rc = rebar_cli.main(["consolidate", "--list"])
 fails += check("O8 the operator command runs", rc == 0, str(rc))
 
+# O9: forgetting is enforced on read, so a word nobody needed for 180 days
+# stops excusing a drop immediately, and the operator scan is housekeeping on
+# top of that, not the mechanism
+org("acme")
+c = ctl("ana")
+c._org_save({"quibbly": {"users": 3, "uses": 6, "first": "2025-01-01",
+                         "last": "2025-01-01", "lineage": ["a", "b", "c"]},
+             "freshword": {"users": 3, "uses": 6, "first": "2026-12-01",
+                           "last": "2026-12-01",
+                           "lineage": ["a", "b", "c"]}})
+live = c._org_phrasing_get()
+before = c._copy_ok("zz quibbly 20 lunch", "zz 20 lunch")
+kept_ok = c._copy_ok("zz freshword 20 lunch", "zz 20 lunch")
+gone = c._org_prune()
+after = c._copy_ok("zz quibbly 20 lunch", "zz 20 lunch")
+fails += check("O9 an expired word stops excusing",
+               "freshword" in live and "quibbly" not in live
+               and before is False and kept_ok is True
+               and gone == 1 and after is False
+               and "quibbly" not in c._org_entries(),
+               str([sorted(live), before, kept_ok, gone, after])[:180])
+
+# O10: the metrics report counts what is on disk and carries no request text
+m = c.metrics()
+blob = json.dumps(m)
+fails += check("O10 metrics count the learning",
+               m["records_total"] >= 1 and m["org_words"] == 1
+               and m["journal_rows"] == 0 and "shopping" in m["records"]
+               and "quibbly" not in blob and "zz" not in blob,
+               str({k: m[k] for k in ("records_total", "org_words",
+                                      "journal_rows")})[:180])
+
+# O11: the metrics command runs
+rc = rebar_cli.main(["metrics"])
+fails += check("O11 the metrics command runs", rc == 0, str(rc))
+
 print("ORG-TEST-DONE fails=%d" % fails)
 sys.exit(1 if fails else 0)
