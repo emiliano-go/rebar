@@ -72,7 +72,9 @@ novel scan, create capture, and who/person patterns accept UTF-8
 **Facts tool**: personal ground truth. Teach with
 `remember that my <topic> is <value>`. Possessive questions are
 answered from facts first, never from the docs archive. Mirrors to
-Totem (`.totem/totem.db`) when `REBAR_TOTEM=1`.
+Totem when `REBAR_TOTEM=1`, into its own store at
+`~/.rebar/memory/.totem/totem.db` (see `REBAR_TOTEM_PROJECT`), never into
+the coding agent's engineering memory.
 
 **Docs model**: answers only with proof-of-definition, a stem-lexicon
 gate, citations, and conflict-of-definition abstention. Possessive

@@ -11,10 +11,28 @@ import os
 import subprocess
 
 DEFAULT_COMMAND = "totem-mcp"
-# The harness's LIVE store lives at the git root /home/eclipse/Documents/GitHub
-# (.totem/totem.db there). /home/eclipse/.totem is a STALE legacy store whose
-# FTS index rejects writes; never default to it.
-DEFAULT_PROJECT = os.environ.get("REBAR_TOTEM_PROJECT", "/home/eclipse/Documents/GitHub")
+# REBAR's memory is its own store. This used to default to the coding agent's
+# LIVE engineering store at the git root, which put a person's facts beside
+# build notes and let an agent session read them. It now sits beside the organ's
+# other owner data. A fresh path needs no setup: the server creates
+# .totem/totem.db and runs its migrations on the first write, which was checked
+# against a scratch directory before this default changed.
+DEFAULT_HOME = os.path.join(os.path.expanduser("~"), ".rebar")
+
+
+def default_project():
+    """The directory whose .totem store holds REBAR's memory.
+
+    An explicit REBAR_TOTEM_PROJECT still wins, so a deployment can put the
+    store on another volume or another machine.
+    """
+    explicit = os.environ.get("REBAR_TOTEM_PROJECT", "").strip()
+    if explicit:
+        return explicit
+    return os.path.join(DEFAULT_HOME, "memory")
+
+
+DEFAULT_PROJECT = default_project()
 
 
 class TotemError(Exception):
@@ -24,7 +42,7 @@ class TotemError(Exception):
 class TotemClient:
     def __init__(self, command=None, project=None, timeout=30):
         self.command = command or os.environ.get("REBAR_TOTEM_CMD", DEFAULT_COMMAND)
-        self.project = project or DEFAULT_PROJECT
+        self.project = project or default_project()
         self.timeout = timeout
         self.proc = None
         self._id = 0
