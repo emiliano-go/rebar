@@ -14,6 +14,7 @@ index, so run it with the same interpreter the service uses:
 
 Without a reachable totem-mcp server the checks report SKIP rather than pass.
 """
+import json
 import os
 import shutil
 import sys
@@ -40,6 +41,13 @@ def skip(name, why):
     print("SKIP %s  [%s]" % (name, why))
 
 
+# a filename longer than the store's tag limit: the shape a real book has, and
+# the shape that used to be dropped without a word
+LONG_NAME = ("Linear Algebra and Optimization with Applications to Machine "
+             "Learning Volume I Linear Algebra for Computer Vision Robotics "
+             "and Machine Learning (Jean H. Gallier, Jocelyn Quaintance).md")
+
+
 def fixture(root):
     """One markdown file with two sections, one text file with none."""
     folder = os.path.join(root, "papers")
@@ -52,6 +60,10 @@ def fixture(root):
     with open(os.path.join(folder, "plain.txt"), "w") as fh:
         fh.write("The ledger is kept in the second drawer and reconciled on "
                  "the first Monday of every month.\n")
+    with open(os.path.join(folder, LONG_NAME), "w") as fh:
+        fh.write("# Eigenvalues\n\nThe eigenvalues of a symmetric matrix "
+                 "are real, and its eigenvectors can be chosen "
+                 "orthogonal.\n")
     return folder
 
 
@@ -129,6 +141,31 @@ def main():
         check("a file without headings gets no invented section",
               not (plain[0].get("metadata") or {}).get("section"),
               plain[0].get("metadata"))
+
+    # a name longer than the tag limit made every one of that file's
+    # sections fail to mirror, so a book was absent from documentary memory
+    # and nothing in the ingest said so. It is folded now, and the drops are
+    # reported beside the writes.
+    long_items = [i for i in items
+                  if (i.get("metadata") or {}).get("file") == LONG_NAME]
+    check("a filename longer than the tag limit is still remembered",
+          bool(long_items), [i.get("title") for i in items][:3])
+    if long_items:
+        check("the long-named file keeps the words it declared",
+              "eigenvectors" in json.dumps(long_items[0]).lower(),
+              json.dumps(long_items[0])[:160])
+    _, version_tag = tool_ctl.ToolCtl._doc_tags(LONG_NAME, "abcdef123456")
+    check("a long filename gets a tag the store can hold",
+          len(version_tag) <= 100, version_tag)
+    _, twin_tag = tool_ctl.ToolCtl._doc_tags(
+        LONG_NAME.replace("Quaintance", "Quaintance2"), "abcdef123456")
+    check("two long names that share a prefix do not collide",
+          twin_tag != version_tag and len(twin_tag) <= 100, twin_tag)
+    short_plain, _ = tool_ctl.ToolCtl._doc_tags("notes.md", "abcdef123456")
+    check("a filename that fits keeps the tag it always had",
+          short_plain == "doc:notes.md", short_plain)
+    check("the ingest reports the sections it could not write",
+          "failed" in mem, mem)
 
     again = ctl._docs_ingest(folder)
     check("re-ingesting an unchanged folder writes nothing new",
