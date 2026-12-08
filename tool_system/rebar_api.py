@@ -996,13 +996,23 @@ def render(r):
             recs = r.get("records", [])
             if not recs:
                 return "I have nothing on record for that."
+            # identical rows collapse to one line with a count. Fifteen records
+            # that print the same thing are one fact repeated, and a wall of
+            # repeats reads as a bug while hiding the number that matters. The
+            # count keeps the information; only the repetition goes.
             lines = []
+            seen = {}
             for rec in recs:
                 if "value" in rec:  # facts: topic bold, value in code
-                    lines.append("- **%s**: `%s`" % (rec.get("title", "?"), rec["value"]))
+                    line = "- **%s**: `%s`" % (rec.get("title", "?"), rec["value"])
                 else:
-                    lines.append("- %s" % _kv_md(rec))
-            return "**On record:**\n" + "\n".join(lines)
+                    line = "- %s" % _kv_md(rec)
+                seen[line] = seen.get(line, 0) + 1
+                if seen[line] == 1:
+                    lines.append(line)
+            out = [("%s *(x%d)*" % (ln, seen[ln])) if seen[ln] > 1 else ln
+                   for ln in lines]
+            return "**On record:**\n" + "\n".join(out)
         if act == "create":
             rec = r.get("record", {})
             if "value" in rec:  # facts
