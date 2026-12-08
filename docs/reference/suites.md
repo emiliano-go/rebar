@@ -56,6 +56,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/memory_asof_test.py` | not recorded | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | not recorded | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_import_test.py` | not recorded | An exported memory can be put back, and comes back the same. |
+| `tool_system/memory_paraphrase_test.py` | not recorded | A question that shares no word with a memory can still reach it, and says how. |
 | `tool_system/memory_recall_test.py` | not recorded | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_systems_test.py` | not recorded | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
@@ -105,7 +106,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-90 files: 57 clean, 11 not clean, 22 never recorded.
+91 files: 57 clean, 11 not clean, 23 never recorded.
 
 Reading the result column:
 
