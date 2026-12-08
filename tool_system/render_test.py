@@ -61,10 +61,11 @@ c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
 gate("contacts create markdown",
      "**birthday:** `2026-12-11`" in c1 and "**title:** `pablo`" in c1, c1)
 
-# 6. contacts query: bullet kv lines
+# 6. contacts query: bullet kv lines, leading with what the record is
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query markdown",
-     c3.startswith("**On record:**") and "- **birthday:** `2026-12-11`" in c3, c3)
+     c3.startswith("**On record:**") and "- **title:** `pablo` · " in c3
+     and "**birthday:** `2026-12-11`" in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
 c1b = ctl.handle("Change the Pablo contact to Tuesday")
