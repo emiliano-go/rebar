@@ -55,11 +55,20 @@ fine tune:
 | Record store | Facts, items, expenses, schedules | Stated by the user, with provenance |
 | `label_verdicts.json` | Whether a modifier names a separate line (`olive oil` beside `oil`) | One confirm or decline, reused afterwards |
 | `phrasing.json` | Words a repair dropped where that repair was accepted | Repairs, without asking |
+| `orgs/<org>/phrasing.json` | Value-free words an organisation agreed were phrasing | `rebar consolidate`, reviewed one word at a time |
 | Journal | Each decoder encounter and the verdict it earned | `REBAR_CAPTURE=journal.jsonl`, off by default |
 
 Record-derived classes are computed at read time: a word the user's own records
 use to name a kind counts as a material, so vocabulary comes from the data
 rather than from a shipped list.
+
+Precedence is records, then the person, then the organisation, then the sets in
+code. There is no organisation layer unless `REBAR_ORG` or `org` in
+`state.json` names one. `rebar consolidate --org NAME --scan` counts what
+accepted repairs dropped across distinct users and writes proposals;
+`--accept WORD` promotes one and `--revoke WORD` removes it. Entries carry
+counts and contributing user ids, never request text, and an organisation word
+that names a value inside one workspace is ignored in that workspace.
 
 Two related systems were prototyped, and both are recorded here rather than
 shipped:
