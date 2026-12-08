@@ -108,5 +108,21 @@ c4 = render(ctl.handle("what is my dentist"))
 c5 = render(ctl.handle("what is my dentist"))
 gate("render deterministic", c4 == c5 and "Dr. House" in c4)
 
+# 13. the arithmetic follows the question over the same rows
+render(ctl.handle("i spent 25 dollars on lunch on monday"))
+render(ctl.handle("i spent 12 dollars on lunch on friday"))
+q_sum = ctl.handle("how much did i spend in total")
+q_count = ctl.handle("how many expenses do i have")
+q_plain = ctl.handle("what expenses do i have")
+gate("a spending question sums the rows",
+     q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
+     and render(q_sum).startswith("**Total: 37** across 2"), render(q_sum))
+gate("a counting question counts the rows",
+     q_count.get("aggregate") == "count" and q_count.get("count") == 2
+     and render(q_count).startswith("**2 matching records:"), render(q_count))
+gate("a plain listing claims neither",
+     q_plain.get("aggregate") is None
+     and render(q_plain).startswith("**On record:**"), render(q_plain))
+
 print("%d/%d gates pass" % (PASS, GATES))
 print("RENDER-TEST-DONE")

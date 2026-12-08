@@ -1049,7 +1049,20 @@ def render(r):
                     lines.append(line)
             out = [("%s *(x%d)*" % (ln, seen[ln])) if seen[ln] > 1 else ln
                    for ln in lines]
-            return "**On record:**\n" + "\n".join(out)
+            # the header says which arithmetic answered the question, so a
+            # count question gets a count and a spending question gets a total
+            # over the same bullets. Neither is invented here: both were
+            # computed over exactly these rows before the text was written.
+            agg = r.get("aggregate")
+            n = r.get("count", len(recs))
+            if agg == "count":
+                head = "**%d matching record%s:**" % (n, "" if n == 1 else "s")
+            elif agg == "sum" and r.get("sum") is not None:
+                head = ("**Total: %g** across %d matching record%s:"
+                        % (r["sum"], n, "" if n == 1 else "s"))
+            else:
+                head = "**On record:**"
+            return head + "\n" + "\n".join(out)
         if act == "create":
             rec = r.get("record", {})
             if "value" in rec:  # facts
