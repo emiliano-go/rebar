@@ -1617,18 +1617,93 @@ def _recall_score(question, item, rank, wants, shared=()):
     return score, why
 
 
+def _recall_named(item):
+    """The subject a memory names after its own, if it names one.
+
+    This is the link rebar writes in its own fields rather than as an edge in the
+    store: a fact phrased "sister is Ana" points at the fact about Ana, and the
+    pointer is the shape of the sentence, because that is how a person states a
+    fact about a person. The store's relation kinds are epistemic (supersedes,
+    derived_from, touches) and none of them means "concerns the same subject", so
+    an entity edge written there would be a claim the store cannot back.
+    """
+    statement = str(item.get("statement") or "").strip()
+    if " is " not in statement:
+        return None
+    named = statement.rsplit(" is ", 1)[1]
+    for cut in (",", ";", "."):
+        named = named.split(cut)[0]
+    words = [w for w in _recall_tokens(named)
+             if len(w) >= 3 and w not in _RECALL_STOP]
+    return words[0] if words else None
+
+
+def _recall_tokens(text):
+    """The plain words of a phrase, in order, without punctuation."""
+    return [w for w in "".join(c if c.isalnum() else " "
+                               for c in str(text or "").lower()).split() if w]
+
+
+def _recall_hop(client, question, items):
+    """Follow one link out of the best memory, when the question needs it.
+
+    A question can ask about two things at once ("where does my sister work") and
+    one memory holds only the first, so the subject named inside that memory is
+    looked up as a memory of its own. The hop only runs when the question has a
+    part the first memory left open, which keeps an ordinary question from
+    dragging in an unrelated memory that happens to be named in the sentence.
+    """
+    if not items:
+        return items, []
+    source = items[0]
+    asked = set(_recall_words(question))
+    if not asked - set(_recall_overlap(question, source)):
+        return items, []
+    named = _recall_named(source)
+    if not named:
+        return items, []
+    seen = set(i.get("id") for i in items)
+    try:
+        hits = client.memory_search(query=named, tags=["rebar"], limit=6) or []
+    except Exception:
+        return items, []
+    trailed = []
+    for hit in hits:
+        if hit.get("id") in seen:
+            continue
+        item = _memory_item(hit)
+        # The link is the subject, so a memory that does not contain it is not
+        # what the link points at. The store's search is generous enough to
+        # return something on any query, and an unrelated memory arriving with a
+        # trail attached would read as evidence it is not.
+        if named not in ("%s %s" % (item.get("title") or "",
+                                    item.get("statement") or "")).lower():
+            continue
+        item["when"] = _recall_when(hit)
+        item["score"] = 0.0
+        item["via"] = "reached through '%s', named in '%s'" % (
+            named, source.get("title") or "the memory above")
+        item["why"] = [item["via"]]
+        trailed.append(item)
+        if len(trailed) >= 2:
+            break
+    return items + trailed, [i["via"] for i in trailed]
+
+
 def _recall(question, limit=6):
     """What is remembered about a question, ranked, with what it rests on.
 
     Retrieval is the store's own search plus a reranker in this file, so the same
-    question returns the same memories in the same order. This is one hop: a
-    question that needs two ("where does my sister work", when the employer is
-    remembered under a different subject) will not reach the second memory,
-    because nothing yet links one memory to another. That is the typed-relations
-    work, and memory_recall_test.py measures the gap rather than hiding it.
+    question returns the same memories in the same order.
+
+    One hop is taken out of the best memory when the question has a part that
+    memory left open, because rebar keeps its links between facts in its own
+    fields rather than as edges in the store. What the hop reaches arrives with
+    the trail that led there rather than folded into the ranking, so a person can
+    see which part of an answer came from which memory.
     """
     out = {"question": question, "store": None, "asked": 0, "items": [],
-           "answerable": False, "error": None, "note": None}
+           "via": [], "answerable": False, "error": None, "note": None}
     try:
         from totem_client import default_project
         out["store"] = default_project()
@@ -1679,7 +1754,7 @@ def _recall(question, limit=6):
         item["score"] = round(item["score"], 3)
         ranked.append(item)
     ranked.sort(key=lambda i: i["score"], reverse=True)
-    out["items"] = ranked[:limit]
+    out["items"], out["via"] = _recall_hop(client, words, ranked[:limit])
     out["answerable"] = bool(out["items"])
     if not out["items"]:
         out["note"] = "nothing is remembered about that"
