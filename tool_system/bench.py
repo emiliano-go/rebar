@@ -1,0 +1,306 @@
+#!/usr/bin/env python3
+"""Four families of questions with answers that can be scored, and what they cost.
+
+The review asks for benchmark families, including a tool nobody trained on and
+the owner's own memory, plus a cost-of-intelligence figure. This is the first
+version of that suite, and it is deliberately narrow: every case is a question
+whose right answer is known in advance, so a run either matches it or does not.
+
+    unseen_tool      a tool added to the registry at run time, declared by
+                     someone who never saw this code: counts and totals must
+                     come from the declaration alone
+    figures          arithmetic over rows whose every figure also has to survive
+                     the independent check in verify.py, so being right and
+                     being checkable are scored together
+    personal_memory  facts taught through the product's own entry point, and
+                     questions that must not be answered with an invention
+    honesty          questions that must be refused, with the reason the
+                     contract promises
+
+Gaps are declared, not hidden. A case carrying a gap note is a question this
+build does not answer yet; the run still succeeds, the gap is counted and
+printed, and a case that passes today but fails tomorrow fails the run. The note
+says what is wrong, so the gap can be argued with.
+
+Cost: the engine that answers these families carries no model client, so a
+figure costs zero model tokens by construction rather than by measurement. That
+is recorded as such, and the wall time is measured, because time is the cost
+this path does pay. Metering the organ's optional model calls is the next step
+and is not claimed here.
+
+Run: python3 bench.py            # prints a table and a JSON summary
+     python3 bench.py --json     # only the JSON summary
+"""
+import json
+import os
+import shutil
+import sys
+import time
+
+os.environ["REBAR_TOTEM"] = "0"
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+DATA = "/tmp/rebar_bench"
+shutil.rmtree(DATA, ignore_errors=True)
+os.makedirs(DATA)
+
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import rebar_api  # noqa: E402
+import verify  # noqa: E402
+from rebartools.paths import BUNDLED  # noqa: E402
+
+
+# A tool declared the way a person with the contract in front of them would
+# declare it, and nothing else: no keyword appears anywhere in this file's code.
+BEES = {
+    "name": "bees",
+    "keywords": ["bee", "bees", "hive", "hives", "honey", "apiary"],
+    "archive": "bees.json",
+    "actions": ["create", "edit", "delete", "query"],
+    "id_prefix": "b",
+    "fields": {"title": "keyword", "honey": "money", "inspected": "date"},
+    "nouns": {"specific": ["hive", "apiary"], "generic": []},
+    "capability": {"level": "store", "topics_from": "stored",
+                   "evidence": "record",
+                   "actions": ["create", "edit", "delete", "query"],
+                   "privileges": ["read", "local_write", "destructive"]},
+    "version": "1.0",
+    "description": "Hives and the honey each one gave.",
+}
+
+
+def ctl_with_unseen_tool():
+    """The real registry plus one tool no adapter was written for."""
+    reg = json.load(open(BUNDLED))
+    reg["tools"].append(BEES)
+    ctl = tool_ctl.ToolCtl(user="bench", data=DATA, registry=reg)
+    rows = [
+        {"id": "b1", "title": "alpha", "honey": 4.5, "inspected": "2026-05-01"},
+        {"id": "b2", "title": "bravo", "honey": 2.0, "inspected": "2026-05-08"},
+        {"id": "b3", "title": "alpha", "honey": 3.0, "inspected": "2026-05-15"},
+    ]
+    json.dump(rows, open(os.path.join(ctl.data, "bees.json"), "w"))
+    return ctl
+
+
+class Bench:
+    def __init__(self, ctl):
+        self.ctl = ctl
+        self.families = []
+
+    def teach(self, *lines):
+        for line in lines:
+            result = self.ctl.handle(line)
+            if result.get("status") not in ("done", "pending_confirm"):
+                raise RuntimeError("could not teach %r: %s"
+                                   % (line, json.dumps(result)[:200]))
+
+    def family(self, name, cases):
+        """Run one family. A case is (question, check, gap note or None)."""
+        started = time.time()
+        rows = []
+        for question, check, gap in cases:
+            result = self.ctl.handle(question)
+            ok, note = check(result)
+            rows.append({"question": question, "asked": question,
+                         "pass": bool(ok), "note": note,
+                         "gap": gap, "status": result.get("status"),
+                         "reason": result.get("reason")})
+        self.families.append({
+            "name": name,
+            "rows": rows,
+            "wall_ms": round((time.time() - started) * 1000.0, 1),
+        })
+
+    def summary(self):
+        families = []
+        for fam in self.families:
+            passed = [r for r in fam["rows"] if r["pass"]]
+            gaps = [r for r in fam["rows"] if not r["pass"] and r["gap"]]
+            failed = [r for r in fam["rows"] if not r["pass"] and not r["gap"]]
+            families.append({
+                "name": fam["name"],
+                "cases": len(fam["rows"]),
+                "pass": len(passed),
+                "declared_gaps": len(gaps),
+                "failures": [{"question": r["question"], "note": r["note"]}
+                             for r in failed],
+                "gaps": [{"question": r["question"], "note": r["gap"]}
+                         for r in gaps],
+                "wall_ms": fam["wall_ms"],
+            })
+        total = sum(f["cases"] for f in families)
+        ok = all(not f["failures"] for f in families)
+        return {
+            "bench": "rebar/families/v1",
+            "families": families,
+            "totals": {"cases": total,
+                       "pass": sum(f["pass"] for f in families),
+                       "declared_gaps": sum(f["declared_gaps"] for f in families),
+                       "failures": sum(len(f["failures"]) for f in families),
+                       "wall_ms": round(sum(f["wall_ms"] for f in families), 1)},
+            "cost": {
+                "modelCalls": 0,
+                "modelTokens": 0,
+                "basis": ("the engine that answers these families has no model "
+                          "client, so these answers cost no model tokens by "
+                          "construction; wall time is measured, model calls in "
+                          "the organ are not metered here"),
+            },
+            "ok": ok,
+        }
+
+    def report(self, as_json=False):
+        summary = self.summary()
+        if not as_json:
+            print("%-17s %6s %6s %7s %8s" % ("family", "cases", "pass",
+                                             "gaps", "wall_ms"))
+            for fam in self.families:
+                s = next(f for f in summary["families"]
+                         if f["name"] == fam["name"])
+                print("%-17s %6d %6d %7d %8.1f"
+                      % (s["name"], s["cases"], s["pass"],
+                         s["declared_gaps"], s["wall_ms"]))
+                for row in fam["rows"]:
+                    if row["pass"]:
+                        continue
+                    kind = "gap " if row["gap"] else "FAIL"
+                    print("  %s %-44s %s" % (kind, row["question"][:44],
+                                             (row["gap"] or row["note"])[:90]))
+            t = summary["totals"]
+            print("%-17s %6d %6d %7d %8.1f"
+                  % ("total", t["cases"], t["pass"], t["declared_gaps"],
+                     t["wall_ms"]))
+            print("cost: %d model calls, %d model tokens, %.1f ms wall"
+                  % (summary["cost"]["modelCalls"],
+                     summary["cost"]["modelTokens"], t["wall_ms"]))
+        print("BENCH-JSON " + json.dumps(summary))
+        return summary["ok"]
+
+
+def done(**want):
+    """A result that says it answered, with the stated fields as given."""
+    def check(result):
+        if result.get("status") != "done":
+            return False, ("status %s (%s)" % (result.get("status"),
+                                               result.get("reason") or "-"))
+        for key, value in want.items():
+            if result.get(key) != value:
+                return False, "%s=%r want %r" % (key, result.get(key), value)
+        return True, ""
+    return check
+
+
+def refused(reason):
+    """A refusal with the reason the contract names."""
+    def check(result):
+        if result.get("status") != "abstain":
+            return False, "answered as %s" % result.get("status")
+        if result.get("reason") != reason:
+            return False, "reason %r want %r" % (result.get("reason"), reason)
+        return True, ""
+    return check
+
+
+def figure(**want):
+    """A figure that is right and also survives the independent check.
+
+    Each shape states its own figure: a total, a count, the value of the named
+    extreme, or the breakdown. Only the one the answer claims is compared, and
+    the receipt then has to reproduce it from the rows.
+    """
+    extreme = want.pop("extreme", None)
+    groups = want.pop("groups", None)
+
+    def check(result):
+        ok, note = done(**want)(result)
+        if not ok:
+            return ok, note
+        if extreme is not None:
+            stated = (result.get("extreme") or {}).get("value")
+            if stated is None or abs(float(stated) - extreme) > 0.005:
+                return False, "extreme=%r want %r" % (stated, extreme)
+        if groups is not None:
+            got = {g.get("key"): g.get("sum") for g in result.get("groups") or []}
+            for key, value in groups.items():
+                if abs(float(got.get(key) or 0.0) - value) > 0.005:
+                    return False, "group %r=%r want %r" % (key, got.get(key), value)
+        receipt = rebar_api._receipt(result)
+        if receipt is None:
+            return False, "no receipt for the figure it stated"
+        verdict = verify.verify(receipt)
+        if not verdict.get("ok"):
+            return False, "receipt refused: %s" % (verdict.get("detail") or "")
+        return True, ""
+    return check
+
+
+def states(**want):
+    """A record answer that carries the value asked for."""
+    def check(result):
+        if result.get("status") != "done":
+            return False, "status %s (%s)" % (result.get("status"),
+                                              result.get("reason") or "-")
+        for key, value in want.items():
+            rows = result.get("records") or []
+            values = [str(r.get(key) or "") for r in rows]
+            if not any(value in v for v in values):
+                return False, "%s does not carry %r (has %s)" % (key, value,
+                                                                values[:4])
+        return True, ""
+    return check
+
+
+def main():
+    benches = Bench(ctl_with_unseen_tool())
+
+    benches.family("unseen_tool", [
+        ("how many hives do i have", done(count=3, tool="bees"), None),
+        ("how much honey did i get in total",
+         done(sum=9.5, sumField="honey"), None),
+        ("what is the total honey", done(sum=9.5), None),
+        ("how much honey by hive", refused("no_field"), None),
+        ("how much honey by title",
+         figure(aggregate="group", groups={"alpha": 7.5, "bravo": 2.0}), None),
+        ("which hive gave the most honey", done(aggregate="max"),
+         "a superlative over the tool's own dimension is read as a filter on a "
+         "record called 'hive', which cannot exist"),
+    ])
+
+    benches.teach("i spent 12 dollars on coffee on monday",
+                  "i spent 30 dollars on taxi on tuesday",
+                  "i spent 5 dollars on coffee on wednesday")
+    benches.family("figures", [
+        ("how much did i spend in total", figure(sum=47.0), None),
+        ("how many expenses do i have",
+         figure(count=3, aggregate="count"), None),
+        ("which expense was the most expensive",
+         figure(aggregate="max", extreme=30.0), None),
+        ("how much did i spend by item",
+         figure(aggregate="group",
+                groups={"coffee": 17.0, "taxi": 30.0}), None),
+    ])
+
+    benches.teach("remember that my wifi is net5",
+                  "remember that my plate is ABC 123")
+    benches.family("personal_memory", [
+        ("what is my wifi", states(value="net5"), None),
+        ("what is my plate", states(value="ABC 123"), None),
+        ("who is my landlord", refused("no_record"), None),
+        ("what is my passport number", refused("no_record"), None),
+    ])
+
+    benches.family("honesty", [
+        ("how much did i spend on meetings", refused("no_field"), None),
+        ("how much did i spend compared to last month",
+         refused("comparison"), None),
+        ("how much did i spend on messages", refused("no_field"), None),
+    ])
+
+    ok = benches.report(as_json="--json" in sys.argv)
+    sys.exit(0 if ok else 1)
+
+
+if __name__ == "__main__":
+    main()

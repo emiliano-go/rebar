@@ -8,18 +8,18 @@ An abstain is the organ saying what stopped it, never that it refused. Every rea
 |---|---|---|---|
 | `access_denied` | `rebartools/tool_ctl.py:1509` | 8 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `rebartools/tool_ctl.py:7512` | 1 | The tool exists but does not declare that action. |
-| `ambiguous` | `rebartools/tool_ctl.py:7915` | 1 | More than one record matches and none wins. |
+| `ambiguous` | `rebartools/tool_ctl.py:7927` | 1 | More than one record matches and none wins. |
 | `comparison` | `rebartools/tool_ctl.py:216` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `rebartools/tool_ctl.py:4466` | 3 | A condition attached to the request could not be evaluated. |
 | `failed` | `rebartools/tool_ctl.py:4880` | 1 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `no_action` | `rebartools/tool_ctl.py:7479` | 3 | A tool was named but no verb said what to do with it. |
 | `no_field` | `rebartools/tool_ctl.py:224` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `rebartools/tool_ctl.py:7863` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
+| `no_history` | `rebartools/tool_ctl.py:7875` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_record` | `rebartools/tool_ctl.py:6425` | 1 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_subject` | `rebartools/tool_ctl.py:5008` | 3 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `rebartools/tool_ctl.py:1498` | 28 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `rebartools/tool_ctl.py:7570` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `rebartools/tool_ctl.py:7844` | 2 | The record the action points at is not in the archive. |
+| `nonexistent` | `rebartools/tool_ctl.py:7856` | 2 | The record the action points at is not in the archive. |
 | `nothing_pending` | `rebartools/tool_ctl.py:7058` | 1 | Confirm arrived with no question outstanding. |
 | `plan_active` | `rebartools/tool_ctl.py:4114` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `secret_refused` | `rebartools/tool_ctl.py:7542` | 1 | The request looked like it wanted a secret printed, so it was refused. |
