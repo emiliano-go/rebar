@@ -19,7 +19,7 @@ Off unless REBAR_MCP_TOOLS is set, because a 3M router over a hundred foreign
 functions is a different product from the one that ships today.
 
 The routing here is the doorman's: word evidence over the offered descriptions,
-never the intent decoder. The decoder is trained on the fifteen record tools'
+never the intent decoder. The decoder is trained on the record tools'
 canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
 exercise, which measured 24.1% action accuracy. This module makes that
 catalogue reachable; it does not make the decoder better at it.

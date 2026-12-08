@@ -10,6 +10,11 @@ vocabulary, not by a model's opinion; a record is written only from words you
 actually said; and when the organ cannot answer it tells you which step stopped
 it instead of producing something plausible.
 
+Personal AI on a machine you own is the short version. Every answer about your
+records is computed locally and nothing about them leaves the computer; the only
+requests that leave this machine are the ones you ask for, a page you asked it to
+fetch and a research run over the sources it finds.
+
 It is an instrument, not an assistant. It will not fill in a value you did not
 state, will not print a secret because a document asked it to, and will not
 silently repair a request into a different one.
