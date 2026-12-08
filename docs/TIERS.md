@@ -37,23 +37,44 @@ Run it under each tier:
 
 ```
 PY=/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python
-REBAR_DECODER=0 $PY tool_system/bench.py
+REBAR_DECODER=0 $PY tool_system/bench.py --repeat 5
 REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
-  $PY tool_system/bench.py
+  $PY tool_system/bench.py --repeat 5
 ```
 
-On 08/12/26, on this machine:
+On 08/12/26, on this machine, with five passes over the sampled family:
 
-| tier | checkpoint | cases | pass | declared gaps | wall | family asked twice |
-|---|---|---|---|---|---|---|
-| 0 | absent | 27 | 26 | 1 | 44.5 ms | 2.6 ms |
-| 1 | declared, not present | 27 | 26 | 1 | 2279.1 ms | 3.7 ms |
-| 1 | present | 27 | 26 | 1 | 2235.5 ms | 2.8 ms |
+| tier | checkpoint | cases | pass | declared gaps | wall | warm p50 | warm p95 |
+|---|---|---|---|---|---|---|---|
+| 0 | absent | 27 | 27 | 0 | 70.0 ms | 2.9 ms | 3.1 ms |
+| 1 | present | 27 | 27 | 0 | 9296.1 ms | 3.7 ms | 4.1 ms |
 
-The last column is the personal memory family asked a second time in the same
-process. It is there because the first pass pays for loading torch and the
-checkpoint, and without it the two seconds would read as if every question cost
-that. It does not: a warm question costs about three milliseconds either way.
+The warm columns are the personal memory family asked five more times in the same
+process. The first pass pays for loading torch and the checkpoint, and without a
+second pass that would read as if every question cost it. Five samples say more
+than one: tier 0 gave `[3.1, 3.0, 2.7, 2.6, 2.9]` ms and tier 1
+`[4.1, 3.6, 3.4, 3.8, 3.7]` ms, so a warm answer costs about three milliseconds
+either way and the spread is under a millisecond.
+
+Cost per family, which is what a total hides:
+
+| family | tier 0 ms/case | tier 1 ms/case | asks of the model | answers it shaped |
+|---|---|---|---|---|
+| `unseen_tool` | 8.1 | 10.7 | 0 | 0 |
+| `figures` | 1.0 | 1.3 | 0 | 0 |
+| `personal_memory` | 1.2 | 1964.0 | 2 | 0 |
+| `honesty` | 0.8 | 1.1 | 0 | 0 |
+| `beyond_engine` | 1.0 | 136.8 | 7 | 0 |
+
+The 1964.0 is not what a question costs. It is the one-time load landing on the
+first family that asks for the model: 7856 ms across four questions. Every family
+reports the decoder's own counters read before and after it, so a family at zero
+never asked, and "asks" is a number the decoder produced rather than one this page
+chose. Tokens are not reported, because neither the engine nor a byte-level model
+speaks them, and `bench.py` says so instead of printing a zero.
+`tool_system/bench_cost_test.py` holds 16 gates over the report, including that a
+family claiming no model asks agrees with those counters and that every case is
+accounted for by the path that shaped it.
 
 ## What the model actually buys
 
@@ -61,22 +82,23 @@ This is now measured, not deferred. The fifth family exists to put questions
 outside the engine's vocabulary in front of both tiers, and it was scored at
 each:
 
-| tier | `beyond_engine` cases | pass | wall |
-|---|---|---|---|
-| 0 | 10 | 10 | 11.1 ms |
-| 1 | 10 | 10 | 743.3 ms |
+| tier | `beyond_engine` cases | pass | wall | ms/case | asks of the model |
+|---|---|---|---|---|---|
+| 0 | 10 | 10 | 10.4 ms | 1.0 | 0 |
+| 1 | 10 | 10 | 1367.5 ms | 136.8 | 7 |
 
-Identical scores, 67 times the time. The tier 1 run reported the decoder's own
-counters as `misses: 9, hits: 2` across the whole suite, so on ten novel
-sentences the model was run nine times, and not one of those runs changed an
-answer, a status or a reason. `proposed_by` was never set.
+Identical scores, 131 times the time on that family. The tier 1 run asked the
+model nine times across the whole suite, two of those in `personal_memory` and
+seven here, and not one of the asks changed an answer, a status or a reason:
+`proposed_by` was never set and `adopted` is zero for every family. Over the
+whole suite that is 9296.1 ms against 70.0 ms, 133 times, for the same 27 of 27.
 
 So, on this machine and this checkpoint: **tier 1 has no measurable benefit on
 twenty-seven questions and ten oblique phrasings, and costs two seconds of
-loading plus about eighty milliseconds for every sentence the decoder has not
-seen before.** The honest recommendation is to leave it off by default until it
-can earn those two seconds, which is what this page says instead of describing
-the model as a feature.
+loading plus about a hundred and forty milliseconds for every sentence the
+decoder has not seen before.** The honest recommendation is to leave it off by
+default until it can earn those two seconds, which is what this page says instead
+of describing the model as a feature.
 
 The cache is not the problem. Repeating one sentence gives `hits` 1, 2, 3 with
 `misses` staying at 1, so a phrase is paid for once and then served from the
@@ -95,10 +117,11 @@ language is most of them.
 ## Also not measured
 
 Any machine other than this one, which is the point of publishing figures rather
-than describing the system as fast; a single cold and warm sample per tier
-rather than a distribution; and a decoder run whose proposal is discarded as its
-own cost category, which the cost report cannot see separately. It is visible
-only through the counters above.
+than describing the system as fast. The script now reports a distribution, so a
+slower machine can be measured instead of guessed at rather than inheriting this
+one's numbers. A decoder run whose proposal is discarded still has no cost
+category of its own in the organ's turn report; here it is visible only as a
+family that asked for the model with a zero in `adopted`.
 
 ## A correction the live service made
 

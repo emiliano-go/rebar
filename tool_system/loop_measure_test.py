@@ -8,12 +8,14 @@ loop is worth having:
   decodes   how many times the model is asked, per attempt
   ms        what a replayed answer costs against a decoded one
 
-The checkpoint is looked for where the service looks for it, and the script says
-SKIPPED and exits 0 when there is none, because a measurement that cannot run is
-not a failure of the code under it. Nothing here touches an owner's store: the
-records are taught into a scratch directory.
+The script says SKIPPED and exits 0 when it cannot measure, and names which half
+is missing: no checkpoint where the service looks for one, or no torch in the
+interpreter it was run with. A measurement that cannot run is not a failure of
+the code under it, but a traceback would suggest otherwise. Nothing here touches
+an owner's store: the records are taught into a scratch directory.
 
-    python tool_system/loop_measure_test.py
+    python tool_system/loop_measure_test.py          # skips without torch
+    /path/to/venv/bin/python tool_system/loop_measure_test.py
 """
 
 import os
@@ -29,9 +31,13 @@ os.environ.pop("REBAR_CAPTURE", None)
 import intent_decoder
 import rebartools.tool_ctl as tool_ctl
 
-if not intent_decoder.available():
-    print("loop measure: SKIPPED - no checkpoint at %s" %
-          os.environ.get("REBAR_INTENT_CKPT") or "the default path")
+if not intent_decoder.runnable():
+    if intent_decoder.available():
+        why = "no torch in %s" % sys.executable
+    else:
+        why = ("no checkpoint at %s"
+               % (os.environ.get("REBAR_INTENT_CKPT") or "the default path"))
+    print("loop measure: SKIPPED - %s" % why)
     print("LOOP-MEASURE-SKIPPED")
     sys.exit(0)
 
