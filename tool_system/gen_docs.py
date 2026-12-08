@@ -218,6 +218,25 @@ def page_tools(ctl, tool_ctl):
                        "what you tell REBAR does not go there.\n" % (
                            _code(sep.get("personal_root")),
                            _code(sep.get("engineering_memory"))))
+    out.append("\n## What an answer carries\n\n")
+    out.append("An answer that came from a store carries the evidence for it: "
+               "the tool, the archive, the record id, the window the value was "
+               "true for, and whether a store produced it rather than a model. "
+               "A record written before the store kept windows reports that "
+               "window as unknown rather than reading a date off a file. "
+               "`hallucination_test.py` measures that no answer with records "
+               "lacks it, that every citation resolves to a record the store "
+               "holds, and that an abstention never carries one, because there "
+               "is nothing to cite and a decoration would be worse than the "
+               "abstention.\n\n")
+    out.append("```json\n"
+               '{"status": "done", "tool": "facts", "records": ["..."] ,\n'
+               ' "evidence": [{"tool": "facts", "archive": "facts.json",\n'
+               '               "id": "f1", "title": "wifi",\n'
+               '               "verified": "stored",\n'
+               '               "since": "2026-12-08T14:55:19.118342",\n'
+               '               "source": "user:default"}]}\n'
+               "```\n")
     return "".join(out)
 
 
