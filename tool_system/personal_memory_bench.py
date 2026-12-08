@@ -12,6 +12,7 @@ because "6/9" with three named misses is worth more than a percentage.
     python tool_system/personal_memory_bench.py
 """
 
+import glob
 import os
 import shutil
 import sys
@@ -141,6 +142,42 @@ def main():
     r, v = ask(again, "What is my garage door?")
     check("a fresh process over the same data root knows the person",
           v == "up then left", v)
+
+    # --- 8. the mirror answers when the local record is gone --------------------
+    # The served organ turns the mirror on; these benches do not. This is the one
+    # section that does, against a scratch store of its own, because the reason
+    # the mirror exists is a local record that is no longer there.
+    if shutil.which(os.environ.get("REBAR_TOTEM_CMD", "totem-mcp")):
+        os.environ["REBAR_TOTEM"] = "1"
+        os.environ["REBAR_TOTEM_PROJECT"] = tempfile.mkdtemp(
+            prefix="rebar_bench_mirror_")
+        mirror_data = tempfile.mkdtemp(prefix="rebar_bench_mdata_")
+        m = tool_ctl.ToolCtl(user="bench", data=mirror_data)
+        m.handle("remember that my wifi is net7")
+        m.handle("change my wifi to net9")
+        m.handle("confirm")
+        r, _ = ask(m, "What is my allergies?")
+        check("a topic nobody taught is not answered with a neighbour's value",
+              r.get("status") == "abstain" and not r.get("records"),
+              "%s %s" % (r.get("status"), r.get("reason")))
+        for f in glob.glob(os.path.join(mirror_data, "**", "facts*.json"),
+                           recursive=True):
+            os.remove(f)
+        r, v = ask(m, "What is my wifi?")
+        check("a deleted local archive is answered from the mirror",
+              r.get("status") == "done" and r.get("source") == "totem",
+              "%s %s" % (r.get("status"), r.get("source")))
+        check("the mirror answer is the current value, said once",
+              v == "net9" and len(r.get("records") or []) == 1,
+              "%r x%d" % (v, len(r.get("records") or [])))
+        ev = (r.get("evidence") or [{}])[0]
+        check("a mirror answer cites the memory, not an archive digest",
+              ev.get("source") == "totem" and bool(ev.get("memory"))
+              and "digest" not in ev, str(ev)[:90])
+        os.environ.pop("REBAR_TOTEM", None)
+        os.environ.pop("REBAR_TOTEM_PROJECT", None)
+    else:
+        print("SKIP the mirror is not installed here")
 
     print("\nPERSONAL-MEMORY-BENCH %d/%d" % (ran - failed, ran))
     print("PERSONAL-MEMORY-DONE")
