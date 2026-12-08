@@ -42,6 +42,11 @@ import shutil
 import sys
 import time
 
+try:
+    import resource  # POSIX; absent on Windows, where the figure is skipped
+except ImportError:  # pragma: no cover
+    resource = None
+
 os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -54,6 +59,18 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
 import verify  # noqa: E402
 from rebartools.paths import BUNDLED  # noqa: E402
+
+
+def _rss_mb():
+    """Highest resident memory this process reached, in megabytes.
+
+    A tier's cost is not only time. The decoder is 11.8 MB of weights plus the
+    library that runs them, and that is memory a small machine has to find, so a
+    report that leaves it out is cheaper than the thing it describes.
+    """
+    if resource is None:
+        return None
+    return round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1)
 
 
 def tier_now():
@@ -79,6 +96,7 @@ def tier_now():
         "checkpoint": bool(ckpt) and os.path.exists(ckpt),
         "decoderImported": dec is not None,
         "decoderCounters": counters,
+        "rss_mb": _rss_mb(),
         "basis": ("tier 0 is the engine alone; tier 1 adds the optional intent "
                   "decoder, which is asked only when the engine cannot read a "
                   "sentence"),
@@ -308,10 +326,11 @@ class Bench:
                   % (t["model_asked"], len(summary["families"]),
                      100.0 * t["model_free_share"], t["wall_ms"]))
             tier = summary["tier"]
-            print("tier %d declared, decoder %s, checkpoint %s"
+            print("tier %d declared, decoder %s, checkpoint %s, rss %s MB"
                   % (tier["declared"],
                      "imported" if tier["decoderImported"] else "not imported",
-                     "present" if tier["checkpoint"] else "absent"))
+                     "present" if tier["checkpoint"] else "absent",
+                     tier["rss_mb"] if tier.get("rss_mb") is not None else "?"))
             if summary["warm"]:
                 cold = next(f["wall_ms"] for f in summary["families"]
                             if f["name"] == summary["warm"]["family"])

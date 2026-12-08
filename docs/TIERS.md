@@ -72,9 +72,22 @@ reports the decoder's own counters read before and after it, so a family at zero
 never asked, and "asks" is a number the decoder produced rather than one this page
 chose. Tokens are not reported, because neither the engine nor a byte-level model
 speaks them, and `bench.py` says so instead of printing a zero.
-`tool_system/bench_cost_test.py` holds 16 gates over the report, including that a
+`tool_system/bench_cost_test.py` holds 17 gates over the report, including that a
 family claiming no model asks agrees with those counters and that every case is
 accounted for by the path that shaped it.
+
+Memory, which a small machine has to find:
+
+| tier | resident high-water |
+|---|---|
+| 0 | 26.2 MB |
+| 1 | 548.7 MB |
+
+The weights are 11.8 MB of that; the rest is the library that runs them. Both
+figures are the process's own resident set, reported in the bench's `tier` block
+as `rss_mb`, because a cost page that counts seconds and not memory describes a
+smaller thing than the one running. Twenty-one times the footprint for an answer
+that comes out the same.
 
 ## What the model actually buys
 
