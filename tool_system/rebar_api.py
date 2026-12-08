@@ -20,6 +20,7 @@ Env:
   REBAR_DATA_ROOT          ToolCtl data root override (tests only)
 """
 
+import datetime
 import json
 import os
 import random
@@ -1696,7 +1697,52 @@ def _recall_hop(client, question, items):
     return items + trailed, [i["via"] for i in trailed]
 
 
-def _recall(question, limit=6):
+def _as_of_moment(text):
+    """The moment an as-of read means, or None when it cannot be read.
+
+    A date alone means the end of that day, because "what did I believe on
+    1 March" asks about the day and a memory recorded during it was believed by
+    its end. A full timestamp is taken as given. Anything else returns None, and
+    the caller refuses: a temporal question answered at the wrong moment is
+    worse than a temporal question declined.
+    """
+    raw = str(text or "").strip()
+    if not raw:
+        return None
+    if len(raw) == 10:
+        raw += "T23:59:59+00:00"
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    try:
+        moment = datetime.datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=datetime.timezone.utc)
+    return moment
+
+
+def _valid_at(item, moment):
+    """Whether a memory's own window contains a moment.
+
+    The lower bound is validFrom, falling back to created when the item makes no
+    validity claim: that is the closest the store comes to saying "true since",
+    and a memory recorded today was not believed last year. The upper bound is
+    validTo, which a supersession or a correction sets; an open end means the
+    memory still stands. When both are missing the item says nothing about time
+    and it is kept, because answering a temporal question by silently dropping a
+    memory would hide the one thing this read exists to show.
+    """
+    start = _as_of_moment(item.get("validFrom") or item.get("createdAt") or "")
+    end = _as_of_moment(item.get("validTo") or "")
+    if start is not None and start > moment:
+        return False
+    if end is not None and end <= moment:
+        return False
+    return True
+
+
+def _recall(question, limit=6, as_of=None):
     """What is remembered about a question, ranked, with what it rests on.
 
     Retrieval is the store's own search plus a reranker in this file, so the same
@@ -1707,9 +1753,23 @@ def _recall(question, limit=6):
     fields rather than as edges in the store. What the hop reaches arrives with
     the trail that led there rather than folded into the ranking, so a person can
     see which part of an answer came from which memory.
+
+    An as-of read asks the same question of the store as it stood at a moment:
+    a memory whose own window does not contain that moment is dropped before
+    ranking and counted, because "I believe this now" and "I believed this in
+    March" are different claims and only one of them may be true.
     """
     out = {"question": question, "store": None, "asked": 0, "items": [],
-           "via": [], "answerable": False, "error": None, "note": None}
+           "via": [], "answerable": False, "error": None, "note": None,
+           "asOf": None, "dropped": 0}
+    moment = None
+    if as_of:
+        moment = _as_of_moment(as_of)
+        if moment is None:
+            out["error"] = ("%r is not a moment this can read: give a date like "
+                            "2026-03-01, or a full timestamp" % str(as_of))
+            return out
+        out["asOf"] = moment.isoformat()
     try:
         from totem_client import default_project
         out["store"] = default_project()
@@ -1737,7 +1797,9 @@ def _recall(question, limit=6):
     try:
         for probe in probes:
             for hit in (client.memory_search(query=probe, tags=["rebar"],
-                                             limit=max(limit * 3, 12)) or []):
+                                             limit=max(limit * 3, 12),
+                                             include_expired=bool(moment))
+                        or []):
                 key = hit.get("id") or ("%s|%s" % (hit.get("title"), hit.get("statement")))
                 if key in seen:
                     continue
@@ -1750,6 +1812,12 @@ def _recall(question, limit=6):
     wants = _recall_wants(words)
     ranked = []
     for rank, hit in enumerate(hits):
+        if moment is not None and not _valid_at(hit, moment):
+            # it answers the question, but not as of the moment asked about:
+            # counted rather than dropped in silence, because a temporal answer
+            # that hides what it excluded cannot be argued with
+            out["dropped"] += 1
+            continue
         item = _memory_item(hit)
         shared = _recall_overlap(words, item)
         if not shared:
@@ -1763,7 +1831,14 @@ def _recall(question, limit=6):
     out["items"], out["via"] = _recall_hop(client, words, ranked[:limit])
     out["answerable"] = bool(out["items"])
     if not out["items"]:
-        out["note"] = "nothing is remembered about that"
+        if moment is not None and out["dropped"]:
+            out["note"] = ("nothing was believed about that on %s; %d memory(s) "
+                           "answer the question but only from later"
+                           % (out["asOf"], out["dropped"]))
+        elif moment is not None:
+            out["note"] = "nothing was believed about that on %s" % out["asOf"]
+        else:
+            out["note"] = "nothing is remembered about that"
     return out
 
 
@@ -1893,9 +1968,13 @@ class Handler(BaseHTTPRequestHandler):
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
-            asked = urllib.parse.parse_qs(
-                urllib.parse.urlparse(self.path).query).get("q") or [""]
-            return self._json(200, _recall(asked[0]))
+            query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            asked = query.get("q") or [""]
+            # as of a moment: "what did I believe on 1 March" is a different
+            # question from "what do I believe", and only one of the two answers
+            # may still be true
+            as_of = (query.get("as_of") or [""])[0] or None
+            return self._json(200, _recall(asked[0], as_of=as_of))
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._json(200, {"tools": ctl().capabilities()})
         return self._json(404, {"error": {"message": "not found"}})
