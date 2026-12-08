@@ -1,20 +1,32 @@
 """Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives.
 
-Run with the venv python (the only interpreter with sklearn). Compares search()
-results query-by-query: same tiles in the same order, scores within 1e-6.
+Compares search() results query by query: same tiles in the same order, scores
+within 1e-6. Needs scikit-learn and the fixture the corpus suites build. When
+either is missing it skips and exits 0: the stdlib implementation is the one
+that ships, and the corpus suites cover it.
 """
+import os
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+FOLDER = "/tmp/rebar_docs_test/folder"
+if not os.path.isdir(FOLDER):
+    print("SKIP parity: %s is not there, build it with the corpus suites" % FOLDER)
+    raise SystemExit(0)
+try:
+    import sklearn  # noqa: F401
+except ImportError:
+    print("SKIP parity: scikit-learn is not installed")
+    raise SystemExit(0)
 
 import ingest
 import lexical_index as NEW
 import lexical_index_sk as OLD
 
-FOLDER = "/tmp/rebar_docs_test/folder"
-
 paths = []
-import os
 for root, dirs, files in os.walk(FOLDER):
     for f in sorted(files):
         paths.append(os.path.join(root, f))

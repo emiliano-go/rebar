@@ -11,6 +11,11 @@ rules cannot parse, and it is never allowed to answer in their place.
 The name: **R**ules-first, **E**cho-gated, **B**yte-masked,
 **A**bstain-triggered **R**epair.
 
+The weights are one file on the [release
+page](https://github.com/emiliano-go/rebar/releases/tag/v0.1.0):
+`rebar-intent-v3d.pt`, 11.8 MB, MIT. `bash scripts/bootstrap.sh` installs it
+and runs it in about five minutes.
+
 ## What it is good at
 
 - **Nothing invented.** A proposed value must be a copy of something you typed:
@@ -33,32 +38,32 @@ The name: **R**ules-first, **E**cho-gated, **B**yte-masked,
 
 ## Quick start
 
-The rules layer ships separately, as the `rebartools` package in
-[rebar-mcp](https://github.com/emiliano-go/rebar-mcp).
-
 ```bash
-git clone https://github.com/emiliano-go/rebar-mcp
-pip install -e rebar-mcp
-
+git clone https://github.com/emiliano-go/rebar
 cd rebar
-python3 run_suites.py        # every suite, each with its own data root
+bash scripts/bootstrap.sh
 ```
 
-Serve it:
+That is the whole install: a virtual environment, a CPU build of torch, the
+record tools from GitHub, the arm from the release page, a sha256 check, and a
+demo that repairs a typo'd request into a command. Most of the five minutes is
+the 200 MB torch download. Nothing goes system-wide, and re-running skips
+whatever already worked.
+
+Then, in the same checkout:
 
 ```bash
-REBAR_API_KEY=something bash tool_system/launch_rebar.sh    # port 8791
-```
-
-Turn on the repair network:
-
-```bash
-REBAR_DECODER=1 REBAR_INTENT_CKPT=/path/to/rebar8_intent_v3d.pt \
-  bash tool_system/launch_rebar.sh
+.venv/bin/python scripts/demo.py "add mlik to my shopping list"
+.venv/bin/python run_suites.py                    # every suite, own data root
+REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
+  .venv/bin/python tool_system/rebar_api.py       # port 8791
 ```
 
 Use an interpreter with torch. A torch-less one silently degrades to rules only,
 which reads as a quality regression rather than a missing dependency.
+
+Step by step in [docs/QUICKSTART.md](docs/QUICKSTART.md). What the file is, and
+how to load it in your own code, in [docs/MODEL.md](docs/MODEL.md).
 
 ## What a turn looks like
 
@@ -170,11 +175,14 @@ each data change and a stale table is worse than none.
 | `model/kvcache.py`, `model/index2.py`, `model/tile_index.py` | Cache and the optional anchor store |
 | `model/lexical_index.py`, `model/ingest.py` | Lexical recall and document ingestion |
 | `model/rebarloop.py`, `model/rebar_system.py` | Generation loop and the assembled engine |
+| `model/loader.py` | Loads an arm without knowing its shape; `python3 model/loader.py <file>` prints what it is |
 | `training/` | `train_intent.py`, `train_slot.py`, `intent_data.py` |
 | `tool_system/grammar.py` | Finite state machines for constrained decode |
 | `tool_system/intent_decoder.py` | The repair loop |
 | `tool_system/*_test.py`, `model/*_test.py` | Regression suites |
 | `tool_system/paraphrase_battery.py` | The frozen battery |
+| `scripts/bootstrap.sh` | Install and demo, from a bare checkout |
+| `scripts/demo.py` | Text in, proposal out, and what the pipeline did with it |
 | `research/` | The probes the record cites, and their artifacts |
 | `run_suites.py` | Runs every suite against its own data root |
 

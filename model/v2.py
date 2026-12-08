@@ -21,8 +21,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-from byte_agent.model import RMSNorm, SwiGLU  # noqa: E402
+try:                                   # the training repo, when it is around
+    from byte_agent.model import RMSNorm, SwiGLU  # noqa: E402
+except Exception:                      # a bare checkout: use the vendored pair
+    from blocks import RMSNorm, SwiGLU  # noqa: E402
 
 TILE = 64   # the reference tile. Mask rows anchor to it, so a query block
             # wider than one tile has to reproduce what that many separate
