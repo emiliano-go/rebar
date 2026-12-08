@@ -15,7 +15,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from tool_ctl import ToolCtl  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 ROOT = "/tmp/rebar_suites/tool_eval"  # isolated: suites never touch production workspaces
 shutil.rmtree(ROOT, ignore_errors=True)

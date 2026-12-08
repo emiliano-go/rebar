@@ -14,7 +14,7 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["REBAR_TOTEM"] = "0"
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 D = "/home/eclipse/Documents/GitHub/dbwarden-org/dbwarden/dbwarden/cli"
 T = "/home/eclipse/Documents/GitHub/trustsight/trustsight/src/trustsight"

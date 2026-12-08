@@ -24,7 +24,7 @@ os.environ["REBAR_DATA_ROOT"] = ROOT
 os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, HERE)
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
 
 shutil.copy(os.path.join(HERE, "tools_registry.json"),

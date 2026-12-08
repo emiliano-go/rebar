@@ -22,7 +22,7 @@ shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 fail = 0
 

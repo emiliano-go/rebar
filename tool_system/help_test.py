@@ -14,7 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import rebar_api
 
 ROOT = tempfile.mkdtemp(prefix="rebar_help_test_")

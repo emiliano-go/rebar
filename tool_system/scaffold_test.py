@@ -9,7 +9,7 @@ import sys
 os.environ["REBAR_TOTEM"] = "0"
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 FASTAPI = "/tmp/fastapi"
 VITE = "/tmp/vite/packages/create-vite"

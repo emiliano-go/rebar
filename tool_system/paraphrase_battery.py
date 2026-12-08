@@ -223,7 +223,7 @@ SEED = {  # one record per name: edits/deletes resolve unambiguously, and no
 
 
 def score(handler=None):
-    from tool_ctl import ToolCtl
+    from rebartools.tool_ctl import ToolCtl
     data = json.load(open(BATTERY))
     rows = []
     for it in data["items"]:

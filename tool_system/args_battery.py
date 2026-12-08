@@ -193,7 +193,7 @@ def generate():
 
 def score(handler=None):
     import shutil
-    from tool_ctl import ToolCtl
+    from rebartools.tool_ctl import ToolCtl
     data = json.load(open(BATTERY))
     rows = []
     for it in data["items"]:

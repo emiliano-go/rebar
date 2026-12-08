@@ -72,7 +72,7 @@ gate("G8 js parse error caught", v["parse"] is False, v)
 os.environ["REBAR_VERIFY_PYTHON"] = BOOT
 codegate._CACHE.pop("pf", None)
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import tempfile  # noqa: E402
 import json  # noqa: E402
 

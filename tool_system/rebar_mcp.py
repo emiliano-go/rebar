@@ -34,8 +34,8 @@ sys.path.insert(0, HERE)
 
 os.environ.setdefault("REBAR_TOTEM", "1")
 
-import tool_ctl  # noqa: E402
-import rebar_access  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import rebartools.rebar_access as rebar_access  # noqa: E402
 
 _CONTROLLERS = {}
 

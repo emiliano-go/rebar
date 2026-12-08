@@ -25,7 +25,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "tool_system"))
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 ROOT = "/tmp/rebar_suites/injection_test"  # isolated: suites never touch production workspaces
 import shutil

@@ -9,7 +9,7 @@ TMP = tempfile.mkdtemp(prefix="rebar_prio_")
 os.environ["REBAR_DATA_ROOT"] = TMP
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_TOTEM_PROJECT"] = TMP
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 FOLDER = os.path.join(TMP, "docs")
 os.makedirs(FOLDER)

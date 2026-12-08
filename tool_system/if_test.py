@@ -20,7 +20,7 @@ os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 shutil.copy(os.path.join(HERE, "tools_registry.json"),
             os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
-from tool_ctl import ToolCtl  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 FAILS = []
 

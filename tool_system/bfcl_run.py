@@ -45,7 +45,7 @@ def _setup_work():
     os.environ["REBAR_REGISTRY_FILE"] = REG
 
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 # extract_data is imported at module level for its spec-derivation
 # helpers. Its own `import bfcl_run` executes a second copy of this

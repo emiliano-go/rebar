@@ -26,8 +26,8 @@ REG_TMP = os.path.join(ROOT, "registry.json")
 shutil.copy(os.path.join(HERE, "tools_registry.json"), REG_TMP)
 os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 
-import tool_ctl  # noqa: E402
-import rebar_access  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import rebartools.rebar_access as rebar_access  # noqa: E402
 
 SEED = {
     "shopping.json": [{"id": "s1", "item": "milk", "qty": 1,

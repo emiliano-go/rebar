@@ -22,7 +22,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 BATTERY = os.path.join(HERE, "pair_battery.json")
 RESULTS = os.path.join(HERE, "pair_results.json")

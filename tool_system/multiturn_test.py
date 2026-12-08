@@ -26,7 +26,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 ROOT = "/tmp/rebar_suites/multiturn_test"
 shutil.rmtree(ROOT, ignore_errors=True)

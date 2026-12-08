@@ -1,7 +1,7 @@
 """Smoke: smalltalk layer fires on bare greetings only; real requests route."""
 import os, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 ROOT = "/tmp/rebar_suites/smalltalk_smoke"  # isolated: suites never touch production workspaces
 import shutil

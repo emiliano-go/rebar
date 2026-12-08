@@ -16,7 +16,7 @@ os.environ.setdefault("REBAR_DATA_ROOT", "/tmp/rebar_summ_test")
 BASE = "/tmp/rebar_summ_test"
 shutil.rmtree(BASE, ignore_errors=True)
 
-import tool_ctl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 F = os.path.join(BASE, "folder")
 DEEP = os.path.join(F, "deep", "deeper")

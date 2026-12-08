@@ -8,7 +8,7 @@ sys.path.insert(0, HERE)
 TMP = tempfile.mkdtemp(prefix="rebar_compound_")
 os.environ["REBAR_DATA_ROOT"] = TMP
 os.environ["REBAR_TOTEM"] = "0"
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 
 P = F = 0
 def gate(name, ok, detail=""):

@@ -30,7 +30,7 @@ with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
 os.environ["REBAR_REGISTRY_FILE"] = REG
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import web_fetch
 
 

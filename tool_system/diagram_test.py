@@ -25,7 +25,7 @@ TMP = "/tmp/rebar_diag_test"
 TMP_DATA = TMP + "/data"
 os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
-import tool_ctl
+import rebartools.tool_ctl as tool_ctl
 import rebar_api
 
 FOLDER = TMP + "/folder"
