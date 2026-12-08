@@ -70,6 +70,15 @@ accepted repairs dropped across distinct users and writes proposals;
 counts and contributing user ids, never request text, and an organisation word
 that names a value inside one workspace is ignored in that workspace.
 
+The decoder is judged on your own moments, not on a benchmark. `rebar check`
+reads the journal, holds out up to three requests per distinct text and caps the
+set at 24, replays each one in a throwaway copy of the workspace, and compares
+the decision reached from the raw request with the decision reached from the
+recorded proposal. Agreement is a win where the record says the proposal was
+right, and a loss where the record says it was wrong and the new run repeats it.
+Under five measurable moments the check refuses, because a gate that decides on
+three moments is not a gate. Nothing is written to the records it judges.
+
 Two related systems were prototyped, and both are recorded here rather than
 shipped:
 
@@ -77,10 +86,11 @@ shipped:
   and rejected for facts: 52 to 66 percent recall on unseen wording, against 100
   percent for a citable record. The negative-score threshold from that work is
   used in routing.
-- **Songe loop.** The journal records each decoder encounter with its verdict;
+- **Songe loop.** The journal records each decoder encounter with its verdict,
   `capture.export()` turns accepted repairs into training rows for the next
-  decoder run. The recording half is wired, the training half is a scheduled
-  run, not an online loop.
+  decoder run, and `rebar check` scores a candidate at the recorded moments
+  before it is allowed to serve. The recording half is wired; the training half
+  is a scheduled run, not an online loop.
 
 ## Quick start
 
