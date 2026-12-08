@@ -238,8 +238,8 @@
   },
   "rebarcode_test": {
    "file": "tool_system/rebarcode_test.py",
-   "rc": 1,
-   "result": "REBARCODE-DONE 29 pass, 4 fail"
+   "rc": 0,
+   "result": "REBARCODE-DONE 33 pass, 0 fail"
   },
   "rebardev_test": {
    "file": "tool_system/rebardev_test.py",
@@ -333,8 +333,8 @@
   },
   "trace_test": {
    "file": "tool_system/trace_test.py",
-   "rc": 1,
-   "result": "TRACE-TEST FAIL (fail=4)"
+   "rc": 0,
+   "result": "TRACE-TEST PASS (24 gates)"
   },
   "websearch_test": {
    "file": "tool_system/websearch_test.py",

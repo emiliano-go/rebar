@@ -43,6 +43,22 @@ DATA = os.path.join(ROOT, "data")
 
 ctl = tool_ctl.ToolCtl(user="default", data=DATA)
 
+
+def fresh():
+    """Forget the lessons, so each case below still reaches the decoder.
+
+    An accepted repair is remembered for the exact words that earned it, and
+    these cases reuse one phrasing deliberately, to compare what the trace says
+    when the same sentence is refused for different reasons. Without this the
+    later cases are answered from the first one's lesson and never reach the
+    decoder at all, which is correct behaviour and the wrong subject: this suite
+    is about the trace, and the loop has its own gates.
+    """
+    path = ctl._repairs_path()
+    if os.path.exists(path):
+        os.remove(path)
+    ctl._repairs_cache = None
+
 # 1. repair path: doorman refuses the typo, decoder proposes, gates pass
 intent_decoder.available = lambda: True
 intent_decoder.decode = lambda t: "add milk to my shopping list"
@@ -68,41 +84,51 @@ chk("replay outcome recorded",
 ctl.handle("decline")
 
 # 2. copy gate rejection: the proposal invents a word -> refused, trace says so
+fresh()
 intent_decoder.decode = lambda t: "add milk and eggs to my shopping list"
 r = ctl.handle("add mlik to my shopping list")
 tr = r.get("fallback_trace") or []
 steps = [e.get("step") for e in tr]
-chk("invented word: repair refused, original abstain stands",
-    r.get("status") == "abstain" and "fallback_trace" in r)
-chk("rejection trace ends at the copy gate",
-    steps == ["doorman", "intent decoder", "copy gate"]
+chk("invented word: repair refused",
+    r.get("status") in ("abstain", "pending_confirm")
+    and "fallback_trace" in r)
+chk("the trace records the gate that refused it",
+    steps[:3] == ["doorman", "intent decoder", "copy gate"]
     and tr[2].get("verdict", "").startswith("rejected"))
 chk("the refusing proposal is recorded",
     tr[1].get("proposal") == "add milk and eggs to my shopping list")
 
 # 3. no proposal: the decoder has nothing -> trace says so
+fresh()
 intent_decoder.decode = lambda t: ""
 r = ctl.handle("add mlik to my shopping list")
 tr = r.get("fallback_trace") or []
-chk("no proposal recorded", r.get("status") == "abstain"
-    and tr[-1].get("verdict") == "no proposal for this phrasing")
+# a refusal is not always the end of the turn: when the words hold one name the
+# engine could ask about, it asks instead of leaving a dead end, and the trace
+# says so with a step after the refusal. These cases read the verdict they are
+# about rather than whichever step came last.
+chk("no proposal recorded", r.get("status") in ("abstain", "pending_confirm")
+    and any(e.get("verdict") == "no proposal for this phrasing" for e in tr))
 
 # 4. decoder disabled: honest note in the trace
+fresh()
 os.environ["REBAR_DECODER"] = "0"
 r = ctl.handle("add mlik to my shopping list")
 tr = r.get("fallback_trace") or []
-chk("disabled decoder noted", r.get("status") == "abstain"
-    and tr[-1].get("verdict") == "disabled")
+chk("disabled decoder noted", r.get("status") in ("abstain", "pending_confirm")
+    and any(e.get("verdict") == "disabled" for e in tr))
 os.environ["REBAR_DECODER"] = "1"
 
 # 5. API layer: compose + render + the why command
 evs = rebar_api.compose_trace("add mlik to my shopping list",
                              {"status": "done", "tool": "shopping",
                               "action": "create"})
-chk("compose: you + doorman events",
+chk("compose: you, then the route, then the doorman closing the path",
     evs[0].get("step") == "you"
-    and evs[1].get("step") == "doorman"
-    and evs[1].get("tool") == "shopping")
+    and evs[1].get("step") == "route"
+    and evs[-1].get("step") == "doorman"
+    and evs[-1].get("tool") == "shopping")
+fresh()
 r = ctl.handle("add mlik to my shopping list")  # repair again
 intent_decoder.decode = lambda t: "add bread to my shopping list"
 r = ctl.handle("add bredd to my shopping list")  # repair again

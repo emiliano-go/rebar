@@ -80,7 +80,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/procedural_memory_test.py` | not recorded | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-FAIL (exit 1) | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebarcode_test.py` | REBARCODE-DONE 29 pass, 4 fail (exit 1) | rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B. |
+| `tool_system/rebarcode_test.py` | REBARCODE-DONE 33 pass, 0 fail | rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | rebardev: 52 pass, 0 fail | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | PASS 42 FAIL 0 | rebar_pr + outline suite (rebar-code round 2). |
 | `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
@@ -106,7 +106,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/totem_store_test.py` | not recorded | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
-| `tool_system/trace_test.py` | TRACE-TEST FAIL (fail=4) (exit 1) | Decision-trace regression tests (07/12/26). |
+| `tool_system/trace_test.py` | TRACE-TEST PASS (24 gates) | Decision-trace regression tests (07/12/26). |
 | `tool_system/verify_test.py` | not recorded | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/declared_dimension_test.py` | not recorded | A tool declared from the contract answers the three shapes people ask. |
@@ -122,7 +122,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-107 files: 57 clean, 11 not clean, 39 never recorded.
+107 files: 59 clean, 9 not clean, 39 never recorded.
 
 Reading the result column:
 
