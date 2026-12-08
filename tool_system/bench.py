@@ -347,9 +347,7 @@ def main():
         ("how much honey by hive", refused("no_field"), None),
         ("how much honey by title",
          figure(aggregate="group", groups={"alpha": 7.5, "bravo": 2.0}), None),
-        ("which hive gave the most honey", done(aggregate="max"),
-         "a superlative over the tool's own dimension is read as a filter on a "
-         "record called 'hive', which cannot exist"),
+        ("which hive gave the most honey", done(aggregate="max"), None),
     ])
 
     benches.teach("i spent 12 dollars on coffee on monday",
