@@ -1117,6 +1117,13 @@ def render(r):
             base = r["question"]
         det = r.get("detail")
         out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
+        note = (r.get("advice") or "").strip()
+        if note and note not in out:
+            # a refusal that says what would work is the difference between a
+            # dead end and a rephrase, and the engine already wrote the exit.
+            # Only advice, never a detail note: "closest: dentist" is noise to
+            # someone who asked about their office wifi.
+            out += "\n\n%s" % note
         if reason == "no_tool":
             # every refusal is a dead end unless it names the exit:
             # point at the help card, which teaches the canonical grammar
