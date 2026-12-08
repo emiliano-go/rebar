@@ -978,6 +978,8 @@ def render(r):
             "no_value": "I couldn't tell what to record, so I did nothing.",
             "secret_refused": "I don't store secrets - nothing was recorded.",
             "nothing_pending": "There is nothing waiting for confirmation.",
+            "no_field": "I can't group this the way you asked, so I didn't guess.",
+            "comparison": "That asks for two numbers at once, so I didn't guess.",
         }
         base = friendly.get(reason, "I won't answer that (%s)." % reason)
         if reason == "ambiguous" and r.get("question"):
@@ -1050,11 +1052,41 @@ def render(r):
             out = [("%s *(x%d)*" % (ln, seen[ln])) if seen[ln] > 1 else ln
                    for ln in lines]
             # the header says which arithmetic answered the question, so a
-            # count question gets a count and a spending question gets a total
-            # over the same bullets. Neither is invented here: both were
-            # computed over exactly these rows before the text was written.
+            # count question gets a count, a spending question gets a total, a
+            # grouping question gets a breakdown and an extreme question gets
+            # the cheapest or the dearest row. None of it is invented here:
+            # every figure was computed over exactly these rows before the text
+            # was written.
             agg = r.get("aggregate")
             n = r.get("count", len(recs))
+            groups = r.get("groups") or []
+            if agg == "group" and groups:
+                show = r.get("show") or "sum"
+                body = []
+                for g in groups:
+                    many = "" if g.get("count") == 1 else "s"
+                    if show == "count":
+                        body.append("- `%s`: %d record%s"
+                                    % (g.get("key"), g.get("count"), many))
+                    else:
+                        body.append("- `%s`: %g across %d record%s"
+                                    % (g.get("key"), g.get("sum") or 0,
+                                       g.get("count"), many))
+                return ("**By %s:**\n" % r.get("groupBy", "value")
+                        + "\n".join(body))
+            extreme = r.get("extreme") or {}
+            if extreme.get("kind"):
+                label = ("Cheapest" if extreme["kind"] == "min"
+                         else "Most expensive")
+                rec = extreme.get("record") or {}
+                if "value" in rec:
+                    line = "- **%s**: `%s`" % (rec.get("title", "?"),
+                                               rec["value"])
+                else:
+                    line = "- %s" % _kv_md(rec)
+                return ("**%s: %g** among %d matching record%s:\n%s"
+                        % (label, extreme.get("value") or 0, n,
+                           "" if n == 1 else "s", line))
             if agg == "count":
                 head = "**%d matching record%s:**" % (n, "" if n == 1 else "s")
             elif agg == "sum" and r.get("sum") is not None:

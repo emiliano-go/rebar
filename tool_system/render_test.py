@@ -124,5 +124,38 @@ gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
      and render(q_plain).startswith("**On record:**"), render(q_plain))
 
+# 14. grouping and extremes run over the same rows, and a shape the tool
+# cannot answer is refused instead of answered with the total of everything
+q_group = ctl.handle("how much did i spend by item")
+q_counted = ctl.handle("how many expenses per item")
+q_min = ctl.handle("what is my cheapest expense")
+q_max = ctl.handle("what is my most expensive expense")
+q_nofield = ctl.handle("how much did i spend by category")
+q_versus = ctl.handle("how much did i spend on lunch versus taxi")
+gate("a grouping question breaks the rows down",
+     q_group.get("aggregate") == "group"
+     and q_group.get("groups") == [{"key": "lunch", "count": 2,
+                                    "sum": 37.0}]
+     and render(q_group) == "**By item:**\n- `lunch`: 37 across 2 records",
+     render(q_group))
+gate("a counting grouping question counts instead of summing",
+     q_counted.get("show") == "count"
+     and render(q_counted) == "**By item:**\n- `lunch`: 2 records",
+     render(q_counted))
+gate("the cheapest row is named, not left to be found",
+     q_min.get("aggregate") == "min"
+     and render(q_min).startswith("**Cheapest: 12** among 2 matching records:")
+     and "`12.0`" in render(q_min), render(q_min))
+gate("the dearest row is named",
+     q_max.get("aggregate") == "max"
+     and render(q_max).startswith("**Most expensive: 25** among 2"), render(q_max))
+gate("grouping by a field the tool does not hold is refused, with the exit",
+     q_nofield.get("status") == "abstain"
+     and q_nofield.get("reason") == "no_field"
+     and "I can group by date, item" in render(q_nofield), render(q_nofield))
+gate("a comparison is refused rather than totalled as one number",
+     q_versus.get("status") == "abstain"
+     and q_versus.get("reason") == "comparison", render(q_versus))
+
 print("%d/%d gates pass" % (PASS, GATES))
 print("RENDER-TEST-DONE")
