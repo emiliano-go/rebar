@@ -84,17 +84,12 @@ UNKNOWN = [
     "when did i last visit iceland",
     "what is my driving licence number",
     "who is my landlord",
-]
-
-# Measured, not gated: a defect this suite found on its first run and that is
-# still open. The qualifier is dropped rather than refused, so the answer is the
-# unqualified total with real rows under it. Nothing is fabricated and the
-# arithmetic is right, which is exactly why it is the dangerous shape: a person
-# asking about a submarine spend is told 37.00 and cannot see that the word went
-# nowhere. Listed here so the number stays in the report instead of the case
-# being quietly removed.
-KNOWN_OPEN = [
+    # A qualifier this archive cannot satisfy used to be dropped rather than
+    # refused, so these answered with the unqualified total: real rows, right
+    # arithmetic, answer to a different question. They are gated here now
+    # because the qualifier is either matched as a filter or refused.
     "how much did i spend on a submarine",
+    "how much did i spend on the boiler",
 ]
 
 
@@ -142,15 +137,6 @@ print()
 print("known answered   %d/%d" % (known_ok, len(KNOWN)))
 print("unknown refused  %d/%d" % (refused, len(UNKNOWN)))
 print("unknown answered %d/%d" % (len(invented), len(UNKNOWN)))
-
-opened = []
-for question in KNOWN_OPEN:
-    res, seen = outcome(question)
-    if seen["status"] == "done":
-        opened.append((question, seen))
-print("open, measured, not gated %d/%d" % (len(opened), len(KNOWN_OPEN)))
-for question, seen in opened:
-    print("  STILL OPEN %s -> %s" % (question, json.dumps(seen)))
 
 for question, seen, said in invented:
     print("  INVENTED %s -> %s | %s" % (question, json.dumps(seen), said))
