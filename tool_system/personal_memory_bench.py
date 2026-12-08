@@ -1,0 +1,130 @@
+"""The personal-memory family: what a person told it, said back, and unsaid.
+
+The recall suite proves individual answers. This measures the thing a person
+actually judges: taught in one wording, asked back in another; a fact never
+taught refused rather than guessed; a correction that the old value stops
+answering for; a forgotten fact that stops answering at all; and a store that is
+a file, so a second process over the same data root still knows the person.
+
+Every claim is scored on its own line, and a miss prints what happened instead,
+because "6/9" with three named misses is worth more than a percentage.
+
+    python tool_system/personal_memory_bench.py
+"""
+
+import os
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+for p in (os.path.join(os.path.dirname(ROOT), "rebar-mcp"), os.path.join(ROOT, "model")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+import rebartools.tool_ctl as tool_ctl
+
+ok = True
+ran = 0
+failed = 0
+
+
+def check(name, cond, note=""):
+    global ok, ran, failed
+    ran += 1
+    failed += 0 if cond else 1
+    print("%s %s %s" % ("PASS" if cond else "FAIL", name, str(note)[:110]))
+    ok = ok and bool(cond)
+
+
+SCRATCH = os.path.join(tempfile.gettempdir(), "rebar_bench", "personal_memory")
+
+# taught once, each in the shape a person would use, asked back in another
+FACTS = [("wifi", "net5"), ("locker code", "4417"), ("bike lock", "7712"),
+         ("garage door", "up then left"), ("storage unit", "bay four")]
+
+
+def teach(ctl, topic, value):
+    return ctl.handle("Remember that my %s is %s" % (topic, value))
+
+
+def ask(ctl, q):
+    """The value a person would read back, from the record the answer carries."""
+    r = ctl.handle(q)
+    rows = r.get("records") or []
+    return r, str((rows[0].get("value") if rows else "") or "")
+
+
+def main():
+    global ok
+    shutil.rmtree(SCRATCH, ignore_errors=True)
+    os.makedirs(SCRATCH, exist_ok=True)
+    ctl = tool_ctl.ToolCtl(user="bench", data=SCRATCH)
+
+    # --- 1. teaching is a write -------------------------------------------------
+    taught = [teach(ctl, t, v) for t, v in FACTS]
+    check("every fact teaches",
+          all(r.get("status") == "done" for r in taught),
+          [r.get("status") for r in taught])
+
+    # --- 2. recall in the wording it was taught in ------------------------------
+    back = [(t, ask(ctl, "What is my %s?" % t)) for t, _v in FACTS]
+    check("the canonical question recalls every fact",
+          all(v == val for (t, (r, v)), (_t, val) in zip(back, FACTS)),
+          [(t, v) for t, (r, v) in back])
+
+    # --- 3. recall in a wording it was never taught in --------------------------
+    # this is the property a person feels: asking differently is not a new question
+    other = [(t, ask(ctl, "Do you remember my %s?" % t)) for t, _v in FACTS]
+    check("a reworded question recalls the same facts",
+          all(v == val for (t, (r, v)), (_t, val) in zip(other, FACTS)),
+          [(t, v) for t, (r, v) in other])
+
+    # --- 4. a fact nobody taught is refused, never guessed ----------------------
+    strangers = ["blood type", "passport number", "hotel booking"]
+    stranger = [(t, ask(ctl, "What is my %s?" % t)) for t in strangers]
+    check("an untaught fact is refused rather than invented",
+          all(v == "" for _t, (r, v) in stranger),
+          [(t, v or r.get("status")) for t, (r, v) in stranger])
+
+    # --- 5. a correction replaces the value without losing the old one ----------
+    ctl.handle("change my wifi to net9")
+    ctl.handle("confirm")
+    r, now = ask(ctl, "What is my wifi?")
+    check("a correction answers with the new value", now == "net9", now)
+    # the question is answered with the current value and the history rides
+    # along in the record; this measures the fact that it is kept at all, with
+    # the window it was true for, not that the engine answers a past tense
+    hist = ctl.handle("what was my wifi before?")
+    row = (hist.get("records") or [{}])[0]
+    was = (row.get("was") or [{}])[0]
+    check("the replaced value survives, with the window it was true",
+          (was.get("changed") or {}).get("value") == "net5" and was.get("valid_from"),
+          "value now %r, was %r from %s" % (row.get("value"),
+                                            (was.get("changed") or {}).get("value"),
+                                            str(was.get("valid_from"))[:19]))
+
+    # --- 6. forgetting stops the answer ----------------------------------------
+    ctl.handle("forget my bike lock")
+    ctl.handle("confirm")
+    r, gone = ask(ctl, "What is my bike lock?")
+    check("a forgotten fact stops answering", gone == "",
+          "%s %s" % (r.get("status"), gone))
+    r, kept = ask(ctl, "What is my locker code?")
+    check("forgetting one fact leaves the others", kept == "4417", kept)
+
+    # --- 7. the store is a file, not this process ------------------------------
+    # a second controller is how a different process, or the next boot, sees it
+    again = tool_ctl.ToolCtl(user="bench", data=SCRATCH)
+    r, v = ask(again, "What is my garage door?")
+    check("a fresh process over the same data root knows the person",
+          v == "up then left", v)
+
+    print("\nPERSONAL-MEMORY-BENCH %d/%d" % (ran - failed, ran))
+    print("PERSONAL-MEMORY-DONE")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
