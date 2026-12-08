@@ -148,7 +148,11 @@ def _mcp_turn(controller, text, tools, messages):
         # actually offering tools on this turn - silence here means it is not
         sys.stderr.write("mcp: %d harness tools offered\n" % len(tools))
     try:
-        return mcp_client.turn(controller, text, tools, messages)
+        allow = mcp_client.read_allow(controller)
+    except Exception:                           # pragma: no cover - defensive
+        allow = None
+    try:
+        return mcp_client.turn(controller, text, tools, messages, allow=allow)
     except Exception as e:                      # pragma: no cover - defensive
         sys.stderr.write("mcp turn failed: %s\n" % e)
         return None
