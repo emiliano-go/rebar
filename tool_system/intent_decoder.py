@@ -278,6 +278,23 @@ def available():
     return os.path.exists(_ckpt())
 
 
+def runnable():
+    """Whether this interpreter can actually run the model.
+
+    available() answers "the weights are on disk". This answers "and this
+    process can use them", which a machine holding the file without torch
+    cannot, and a caller that reports a tier should ask this rather than infer
+    the answer from a path.
+    """
+    if not available():
+        return False
+    try:
+        import torch  # noqa: F401  (the same lazy import _load_now makes)
+    except Exception:
+        return False
+    return True
+
+
 def warm():
     """Load the weights and decode one sentence before anyone asks.
 

@@ -22,14 +22,19 @@ build does not answer yet; the run still succeeds, the gap is counted and
 printed, and a case that passes today but fails tomorrow fails the run. The note
 says what is wrong, so the gap can be argued with.
 
-Cost: the engine that answers these families carries no model client, so a
-figure costs zero model tokens by construction rather than by measurement. That
-is recorded as such, and the wall time is measured, because time is the cost
-this path does pay. Metering the organ's optional model calls is the next step
-and is not claimed here.
+Cost: measured per family, because a run's total hides the family that paid for
+it. Each family reports the wall time it spent, the time per case, how many times
+the optional decoder was asked, how many answers its cache served, how many
+answers it shaped, and whether the family never consulted the model at all. The
+counters are the decoder's own, so a family that never asks it says so with a
+zero it earned rather than a zero it assumed. Tokens are not counted: these
+questions are answered by the engine and by a byte-level model, and neither
+speaks tokens.
 
-Run: python3 bench.py            # prints a table and a JSON summary
-     python3 bench.py --json     # only the JSON summary
+Run: python3 bench.py                # prints a table and a JSON summary
+     python3 bench.py --json         # only the JSON summary
+     python3 bench.py --repeat 5     # ask the sampled family five times, so the
+                                     # warm cost is a distribution, not a sample
 """
 import json
 import os
@@ -80,6 +85,40 @@ def tier_now():
     }
 
 
+def _model_counters():
+    """How often the decoder was asked, and how often its cache answered.
+
+    Read from the module only if it is already imported. Importing torch in
+    order to report that torch was not used would change the cost this file
+    exists to measure, so a run that never consults the model reports a zero it
+    earned rather than a zero it assumed.
+    """
+    dec = sys.modules.get("intent_decoder")
+    if dec is None:
+        return {"asked": 0, "fromCache": 0}
+    try:
+        counters = dec.stats()
+    except Exception:
+        return {"asked": 0, "fromCache": 0}
+    return {"asked": int(counters.get("misses") or 0),
+            "fromCache": int(counters.get("hits") or 0)}
+
+
+def _delta(now, before):
+    """What one family added to counters that live for the whole process."""
+    return {"asked": max(0, now["asked"] - before["asked"]),
+            "fromCache": max(0, now["fromCache"] - before["fromCache"])}
+
+
+def _percentile(samples, share):
+    """Nearest-rank percentile: no interpolation, so the figure is a sample."""
+    if not samples:
+        return None
+    ordered = sorted(samples)
+    index = int(round(share * (len(ordered) - 1)))
+    return ordered[max(0, min(len(ordered) - 1, index))]
+
+
 # A tool declared the way a person with the contract in front of them would
 # declare it, and nothing else: no keyword appears anywhere in this file's code.
 BEES = {
@@ -127,6 +166,7 @@ class Bench:
 
     def family(self, name, cases):
         """Run one family. A case is (question, check, gap note or None)."""
+        before = _model_counters()
         started = time.time()
         rows = []
         for question, check, gap in cases:
@@ -135,14 +175,18 @@ class Bench:
             rows.append({"question": question, "asked": question,
                          "pass": bool(ok), "note": note,
                          "gap": gap, "status": result.get("status"),
-                         "reason": result.get("reason")})
+                         "reason": result.get("reason"),
+                         # who shaped the answer: the engine, or a repair the
+                         # model proposed that the gates then adopted
+                         "path": result.get("proposed_by") or "engine"})
         self.families.append({
             "name": name,
             "rows": rows,
             "wall_ms": round((time.time() - started) * 1000.0, 1),
+            "model": _delta(_model_counters(), before),
         })
 
-    def reask(self, name):
+    def reask(self, name, times=1):
         """Ask a family's questions again, without teaching, for a warm figure.
 
         Teaching is what writes records, so a family's questions can be repeated
@@ -150,15 +194,24 @@ class Bench:
         pays only for the answers, and the difference between the two is the
         one-time cost that would otherwise be reported as if every question paid
         it.
+
+        One pass is a single sample, and a single sample is a mean in disguise:
+        the cost of a warm answer varies with the sentence and with whatever else
+        the machine is doing. More passes make the figure a distribution, and the
+        p95 is the one a person feels.
         """
         fam = next((f for f in self.families if f["name"] == name), None)
         if fam is None:
             return None
-        started = time.time()
-        for row in fam["rows"]:
-            self.ctl.handle(row["question"])
+        samples = []
+        for _ in range(max(1, int(times))):
+            started = time.time()
+            for row in fam["rows"]:
+                self.ctl.handle(row["question"])
+            samples.append(round((time.time() - started) * 1000.0, 1))
         self.warm_family = name
-        self.warm_ms = round((time.time() - started) * 1000.0, 1)
+        self.warm_samples = samples
+        self.warm_ms = samples[0]
         return self.warm_ms
 
     def summary(self):
@@ -167,6 +220,9 @@ class Bench:
             passed = [r for r in fam["rows"] if r["pass"]]
             gaps = [r for r in fam["rows"] if not r["pass"] and r["gap"]]
             failed = [r for r in fam["rows"] if not r["pass"] and not r["gap"]]
+            by_path = {}
+            for row in fam["rows"]:
+                by_path[row["path"]] = by_path.get(row["path"], 0) + 1
             families.append({
                 "name": fam["name"],
                 "cases": len(fam["rows"]),
@@ -177,9 +233,15 @@ class Bench:
                 "gaps": [{"question": r["question"], "note": r["gap"]}
                          for r in gaps],
                 "wall_ms": fam["wall_ms"],
+                "ms_per_case": round(fam["wall_ms"] / max(1, len(fam["rows"])), 2),
+                "model": fam["model"],
+                "adopted": sum(1 for r in fam["rows"] if r["path"] != "engine"),
+                "by_path": by_path,
+                "model_free": not fam["model"]["asked"],
             })
         total = sum(f["cases"] for f in families)
         ok = all(not f["failures"] for f in families)
+        asked = sum(f["model"]["asked"] for f in families)
         return {
             "bench": "rebar/families/v1",
             "families": families,
@@ -187,17 +249,25 @@ class Bench:
                        "pass": sum(f["pass"] for f in families),
                        "declared_gaps": sum(f["declared_gaps"] for f in families),
                        "failures": sum(len(f["failures"]) for f in families),
-                       "wall_ms": round(sum(f["wall_ms"] for f in families), 1)},
+                       "wall_ms": round(sum(f["wall_ms"] for f in families), 1),
+                       "model_asked": asked,
+                       "model_free_share": round(
+                           sum(1 for f in families if f["model_free"])
+                           / max(1, len(families)), 3)},
             "cost": {
-                "modelCalls": 0,
-                "modelTokens": 0,
-                "basis": ("the engine that answers these families has no model "
-                          "client, so these answers cost no model tokens by "
-                          "construction; wall time is measured, model calls in "
-                          "the organ are not metered here"),
+                "modelCalls": asked,
+                "modelTokens": None,
+                "basis": ("model calls are the decoder's own counters read "
+                          "before and after each family, so a family at zero "
+                          "never asked the model; tokens are not counted because "
+                          "the engine and the byte-level decoder do not speak "
+                          "them"),
             },
             "tier": tier_now(),
-            "warm": ({"family": self.warm_family, "ms": self.warm_ms}
+            "warm": ({"family": self.warm_family, "ms": self.warm_ms,
+                      "samples": self.warm_samples,
+                      "p50": _percentile(self.warm_samples, 0.5),
+                      "p95": _percentile(self.warm_samples, 0.95)}
                      if getattr(self, "warm_ms", None) is not None else None),
             "ok": ok,
         }
@@ -223,9 +293,20 @@ class Bench:
             print("%-17s %6d %6d %7d %8.1f"
                   % ("total", t["cases"], t["pass"], t["declared_gaps"],
                      t["wall_ms"]))
-            print("cost: %d model calls, %d model tokens, %.1f ms wall"
-                  % (summary["cost"]["modelCalls"],
-                     summary["cost"]["modelTokens"], t["wall_ms"]))
+            print("")
+            print("%-17s %9s %7s %7s %8s %s"
+                  % ("cost per family", "ms/case", "asked", "cached",
+                     "adopted", "model-free"))
+            for s in summary["families"]:
+                print("%-17s %9.1f %7d %7d %8d %s"
+                      % (s["name"], s["ms_per_case"], s["model"]["asked"],
+                         s["model"]["fromCache"], s["adopted"],
+                         "yes" if s["model_free"] else "no"))
+            print("")
+            print("cost: %d asks of the model across %d families (%.0f%% never "
+                  "consulted it), %.1f ms wall"
+                  % (t["model_asked"], len(summary["families"]),
+                     100.0 * t["model_free_share"], t["wall_ms"]))
             tier = summary["tier"]
             print("tier %d declared, decoder %s, checkpoint %s"
                   % (tier["declared"],
@@ -234,8 +315,11 @@ class Bench:
             if summary["warm"]:
                 cold = next(f["wall_ms"] for f in summary["families"]
                             if f["name"] == summary["warm"]["family"])
-                print("warm: %s asked again in %.1f ms, against %.1f ms cold"
-                      % (summary["warm"]["family"], summary["warm"]["ms"], cold))
+                warm = summary["warm"]
+                print("warm: %s re-asked %d time(s) in %s ms, p50 %.1f, p95 "
+                      "%.1f, against %.1f ms cold"
+                      % (warm["family"], len(warm["samples"]),
+                         warm["samples"], warm["p50"], warm["p95"], cold))
         print("BENCH-JSON " + json.dumps(summary))
         return summary["ok"]
 
@@ -402,9 +486,16 @@ def main():
         ("how much did i spend on coffee", figure(sum=17.0), None),
     ])
 
-    # Ask one family a second time, without teaching, so the figure can separate
-    # a one-time load from the cost of an answer.
-    benches.reask("personal_memory")
+    # Ask one family again, without teaching, so the figure can separate a
+    # one-time load from the cost of an answer. A few passes turn that one
+    # number into the distribution a p95 needs.
+    repeat = 1
+    if "--repeat" in sys.argv:
+        try:
+            repeat = max(1, int(sys.argv[sys.argv.index("--repeat") + 1]))
+        except (IndexError, ValueError):
+            repeat = 1
+    benches.reask("personal_memory", repeat)
 
     ok = benches.report(as_json="--json" in sys.argv)
     sys.exit(0 if ok else 1)
