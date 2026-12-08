@@ -60,6 +60,7 @@ REASON_MEANING = {
     "no_field": "A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading.",
     "comparison": "The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both.",
     "no_history": "The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report.",
+    "no_stock": "The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number.",
     "failed": "An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind.",
     "tool_ambiguous": "More than one tool claims the request and none wins.",
     "ambiguous": "More than one record matches and none wins.",
