@@ -62,6 +62,7 @@ REASON_MEANING = {
     "no_history": "The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report.",
     "no_stock": "The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number.",
     "failed": "An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind.",
+    "off": "The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one.",
     "tool_ambiguous": "More than one tool claims the request and none wins.",
     "ambiguous": "More than one record matches and none wins.",
     "condition_unknown": "A condition attached to the request could not be evaluated.",

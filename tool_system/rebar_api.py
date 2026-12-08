@@ -1065,7 +1065,18 @@ def render(r):
                     v, " > ".join(src.split(" > ")[1:]))
             return "%s%s" % (v, " (source: %s)" % src if src else "")
         if act == "forget":
-            return "Document archive cleared."
+            mem = r.get("memory") or {}
+            gone = mem.get("forgotten")
+            if gone:
+                return ("Document archive cleared, and %d remembered "
+                        "section%s went with it."
+                        % (gone, "" if gone == 1 else "s"))
+            if mem.get("reason") == "off":
+                # a zero over a store nobody consulted would read as an empty
+                # memory rather than as a missing one
+                return ("Document archive cleared. Memory is switched off in "
+                        "this deployment, so nothing was removed from it.")
+            return "Document archive cleared. Nothing was remembered from it."
         if act == "diagram":
             src = r.get("source")
             return ("```mermaid\n%s\n```\n\nA grounded outline of **%s** from *%s* "
