@@ -338,7 +338,7 @@ Four systems, each declared with where it lives and what it can answer. An absen
 | factual | `facts.json` | `present` | valid_from plus per-field was | exact title, then idf-weighted lexical rank, no embedding model |
 | episodic | `meetings.json`, `travel.json`, `expenses.json` | `partial` | event time only, no correction history | date window |
 | procedural | `procedures.json` | `present` | valid_from plus per-field was | exact title, then tool mention, then lexical rank |
-| documentary | `docs.txt` | `present` | ingest time | passage search |
+| documentary | `docs.txt` | `present` | ingest time, section per span | passage search, spans carry the section (headings, pdf pages) |
 
 A person's records live under `REBAR_TOOL_DATA`. The coding agent's engineering memory is a different store on purpose: `.totem/totem.db` holds what the agent is working on, and what you tell REBAR does not go there.
 

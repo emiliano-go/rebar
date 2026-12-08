@@ -12,8 +12,12 @@ docx/xlsx/pptx -> stdlib zipfile + xml text extraction. gz -> gunzip (text assum
 Everything else passes through byte-identical.
 
 ingest_files(paths) assembles an archive the controller consumes unchanged: each file
-becomes one span labelled with its filename, so doc-branch questions ("find the
-document...") answer with the filename. The model and every query stay format-blind.
+becomes one or more spans, every span labelled with its filename (so doc-branch
+questions, "find the document...", answer with the filename) and carrying the section
+it came from (so an answer can say where in the document it read). A file with no
+headings and no page breaks is one span whose section is empty, because a split nobody
+wrote is invented structure, and an invented citation is a lie with a page number.
+The model and every query stay format-blind.
 """
 import gzip
 import html
@@ -121,30 +125,97 @@ def read_file(path: str):
         return f.read(), "text"
 
 
+_HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)
+
+
+def _units(blob: bytes, name: str):
+    """-> [(section, chunk)]: where the document itself says it splits.
+
+    A file used to become one span named after itself, so a question answered from
+    page 40 of a book cited the whole book. Two structures arrive here as bytes:
+    markdown headings say how the author organised the text, and pdftotext puts a
+    form feed between pages. Both are honoured, because both are things the author
+    or the extractor actually did. Anything else stays one span with an empty
+    section: a split nobody wrote is invented structure, and an invented structure
+    turns a citation into a claim about a document that the document cannot support.
+
+    Section paths are full chains ("Personal notes > Dentist"), so a heading whose
+    parent matters keeps its parent. Text before the first heading keeps the empty
+    section, which reads as "the top of the file" rather than as a title nobody gave.
+    """
+    if blob.count(b"\f") >= 2:
+        pages = [(i, page) for i, page in enumerate(blob.split(b"\f"), 1)
+                 if page.strip()]
+        if len(pages) > 1:
+            return [("%s p%d" % (name, i), page) for i, page in pages]
+    # latin-1 keeps one byte per char, so the heading offsets are byte offsets and
+    # the slices below stay exact (the same convention the docstring relies on)
+    text = blob.decode("latin-1")
+    hits = list(_HEAD.finditer(text))
+    if len(hits) >= 2:
+        out = []
+        if text[:hits[0].start()].strip():
+            out.append(("", blob[:hits[0].start()]))
+        stack = []
+        for i, hit in enumerate(hits):
+            level = len(hit.group(1))
+            while stack and stack[-1][0] >= level:
+                stack.pop()
+            stack.append((level, hit.group(2).strip()))
+            end = hits[i + 1].start() if i + 1 < len(hits) else len(blob)
+            out.append((" > ".join(title for _, title in stack),
+                        blob[hit.start():end]))
+        if len(out) > 1:
+            return out
+    return [("", blob)]
+
+
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
                  strip=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
-    consumer_extract.answer unchanged. ctx carries (doc, tile, spans); each file is one
-    span labelled by its filename, so doc-branch questions answer with the filename.
-    strip(blob) -> blob, if given, runs per decoded file (boilerplate removal)."""
+    consumer_extract.answer unchanged. ctx carries (doc, tile, spans, sections):
+    spans are the (start, end, filename) triples the controller already reads, and
+    sections is the same list with the section each span came from, so an answer
+    can cite where inside a file it read. strip(blob) -> blob, if given, runs per
+    decoded file (boilerplate removal)."""
     from lexical_index import LexicalIndex
-    parts, spans, off = [], [], 0
+    parts, spans, sections, off = [], [], [], 0
     for p in paths:
         blob, kind = read_file(p)
         if strip is not None:
             blob = strip(blob)
-        chunk = ("### %s (%s)\n" % (os.path.basename(p), kind)).encode() + blob
-        if not chunk.endswith(b"\n"):
-            chunk += b"\n"
-        # pad to whole tiles: ranked_spans maps tiles to spans, so a file smaller than one
-        # tile would otherwise be invisible behind whichever span starts the shared tile
-        # (measured: three small files in tile 0 made every doc-branch answer 'test.md').
-        pad = (-len(chunk)) % tile
-        if pad:
-            chunk += b"\n" * pad
-        parts.append(chunk)
-        spans.append((off, off + len(chunk), os.path.basename(p)))
-        off += len(chunk)
+        name = os.path.basename(p)
+        for section, unit in _units(blob, name):
+            chunk = ("### %s (%s)\n" % (name, kind)).encode() + unit
+            if not chunk.endswith(b"\n"):
+                chunk += b"\n"
+            # pad to whole tiles: ranked_spans maps tiles to spans, so a span smaller
+            # than one tile would otherwise be invisible behind whichever span starts
+            # the shared tile (measured: three small files in tile 0 made every
+            # doc-branch answer 'test.md'). Padding per section, not per file, is what
+            # keeps a two line section from being swallowed by the one above it.
+            pad = (-len(chunk)) % tile
+            if pad:
+                chunk += b"\n" * pad
+            parts.append(chunk)
+            spans.append((off, off + len(chunk), name))
+            sections.append({"start": off, "end": off + len(chunk),
+                             "file": name, "section": section})
+            off += len(chunk)
     doc = b"".join(parts)
     L = LexicalIndex(tile=tile, method=method, expand=expand).build(doc)
-    return doc, L, {"doc": doc, "tile": tile, "spans": spans}
+    return doc, L, {"doc": doc, "tile": tile, "spans": spans,
+                    "sections": sections}
+
+
+def section_at(ctx, at: int) -> str:
+    """The section a byte offset falls in, or "" when the document declared none.
+
+    Empty means the file had no heading and no page break, so the honest citation is
+    the file alone. Returning a made up section here would put a title in an answer
+    that nobody wrote.
+    """
+    for s in ctx.get("sections") or []:
+        if s["start"] <= at < s["end"]:
+            return s["section"]
+    return ""
