@@ -7,27 +7,27 @@ An abstain is the organ saying what stopped it, never that it refused. Every rea
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
 | `access_denied` | `rebartools/tool_ctl.py:1770` | 8 | Policy forbids this tool, this argument, or this caller. |
-| `action_not_allowed` | `rebartools/tool_ctl.py:8119` | 1 | The tool exists but does not declare that action. |
-| `ambiguous` | `rebartools/tool_ctl.py:8565` | 1 | More than one record matches and none wins. |
+| `action_not_allowed` | `rebartools/tool_ctl.py:8153` | 1 | The tool exists but does not declare that action. |
+| `ambiguous` | `rebartools/tool_ctl.py:8599` | 1 | More than one record matches and none wins. |
 | `comparison` | `rebartools/tool_ctl.py:455` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
-| `condition_unknown` | `rebartools/tool_ctl.py:4759` | 3 | A condition attached to the request could not be evaluated. |
-| `failed` | `rebartools/tool_ctl.py:5173` | 1 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
-| `no_action` | `rebartools/tool_ctl.py:8086` | 3 | A tool was named but no verb said what to do with it. |
+| `condition_unknown` | `rebartools/tool_ctl.py:4793` | 3 | A condition attached to the request could not be evaluated. |
+| `failed` | `rebartools/tool_ctl.py:5207` | 1 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
+| `no_action` | `rebartools/tool_ctl.py:8120` | 3 | A tool was named but no verb said what to do with it. |
 | `no_field` | `rebartools/tool_ctl.py:463` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `rebartools/tool_ctl.py:8508` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `rebartools/tool_ctl.py:6994` | 2 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
-| `no_stock` | `rebartools/tool_ctl.py:6450` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
-| `no_subject` | `rebartools/tool_ctl.py:5301` | 3 | A verb said what to do, but the thing to do it to was not stated. |
+| `no_history` | `rebartools/tool_ctl.py:8542` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
+| `no_record` | `rebartools/tool_ctl.py:7028` | 2 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_stock` | `rebartools/tool_ctl.py:6484` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_subject` | `rebartools/tool_ctl.py:5335` | 3 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `rebartools/tool_ctl.py:1759` | 29 | No tool was named and no routine knew the word, so nothing was called. |
-| `no_value` | `rebartools/tool_ctl.py:8177` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `rebartools/tool_ctl.py:8489` | 2 | The record the action points at is not in the archive. |
-| `nothing_pending` | `rebartools/tool_ctl.py:7644` | 1 | Confirm arrived with no question outstanding. |
-| `plan_active` | `rebartools/tool_ctl.py:4407` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
-| `secret_refused` | `rebartools/tool_ctl.py:8149` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `teach_refused` | `rebartools/tool_ctl.py:6598` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
-| `tool_ambiguous` | `rebartools/tool_ctl.py:8023` | 1 | More than one tool claims the request and none wins. |
-| `unsupported` | `rebartools/tool_ctl.py:4503` | 6 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `rebartools/tool_ctl.py:8133` | 1 | A field was named that this tool does not declare. |
-| `verify_failed` | `rebartools/tool_ctl.py:6775` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
+| `no_value` | `rebartools/tool_ctl.py:8211` | 4 | The field the verb needs was not given a value. |
+| `nonexistent` | `rebartools/tool_ctl.py:8523` | 3 | The record the action points at is not in the archive. |
+| `nothing_pending` | `rebartools/tool_ctl.py:7678` | 1 | Confirm arrived with no question outstanding. |
+| `plan_active` | `rebartools/tool_ctl.py:4441` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
+| `secret_refused` | `rebartools/tool_ctl.py:8183` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `teach_refused` | `rebartools/tool_ctl.py:6632` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `tool_ambiguous` | `rebartools/tool_ctl.py:8057` | 1 | More than one tool claims the request and none wins. |
+| `unsupported` | `rebartools/tool_ctl.py:4537` | 6 | The request asks for something the tool set has no tool for. |
+| `unsupported_field` | `rebartools/tool_ctl.py:8167` | 1 | A field was named that this tool does not declare. |
+| `verify_failed` | `rebartools/tool_ctl.py:6809` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 23 reasons.
