@@ -55,6 +55,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates (plan B1, 07/12/26). |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | not recorded | Does the assistant get better from being corrected, and by how much? |
+| `tool_system/loop_measure_test.py` | not recorded | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
 | `tool_system/memory_asof_test.py` | not recorded | What did the store believe on a given day, and does it say why not? |
@@ -92,6 +93,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | 33/33 gates pass | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests (07/12/26). |
+| `tool_system/songe_loop_test.py` | not recorded | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/summarize_test.py` | 18/18 gates pass | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | not recorded | The surfaces outside the record registry, declared and obeyed. |
@@ -115,7 +117,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-100 files: 57 clean, 11 not clean, 32 never recorded.
+102 files: 57 clean, 11 not clean, 34 never recorded.
 
 Reading the result column:
 

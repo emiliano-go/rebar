@@ -1344,7 +1344,10 @@ def ui_metadata(r, text=""):
                    "detail": "facts mirrored from the memory layer"})
     if r.get("proposed_by"):
         ui.append({"kind": "hint",
-                   "label": "phrasing repaired by the intent decoder"})
+                   "label": ("phrasing repaired earlier and replayed from what "
+                             "it taught"
+                             if r.get("proposed_by") == "learned repair"
+                             else "phrasing repaired by the intent decoder")})
     return ui
 
 
