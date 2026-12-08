@@ -58,7 +58,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | not recorded | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/loop_measure_test.py` | not recorded | The songe loop, measured with the real repair model. |
-| `tool_system/mathbooks_test.py` | FAILED: es doc-find routes and returns the eigenvalue book (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
+| `tool_system/mathbooks_test.py` | 13/16 gates pass, 5 deferred (es pack unshipped); 3 English attribution gates red (exit 1) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | 0 case(s) failed | - |
 | `tool_system/memory_asof_test.py` | not recorded | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | not recorded | The memory contract: four systems declared, corrections kept as data. |

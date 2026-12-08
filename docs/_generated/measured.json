@@ -162,9 +162,8 @@
    "result": "LEARN-TEST-DONE fails=0"
   },
   "mathbooks_test": {
-   "file": "tool_system/mathbooks_test.py",
    "rc": 1,
-   "result": "FAILED: es doc-find routes and returns the eigenvalue book"
+   "result": "13/16 gates pass, 5 deferred (es pack unshipped); 3 English attribution gates red"
   },
   "mcp_client_test": {
    "file": "tool_system/mcp_client_test.py",
