@@ -60,7 +60,10 @@ def battery_templates():
     """The canonical templates + the 'none' abstention, parsed from the
     training-data source file (no import: intent_data has heavy side
     effects; the regex reads exactly what the generator trains on)."""
-    with open(os.path.join(PARENT, "intent_data.py")) as fh:
+    src_path = os.path.join(PARENT, "training", "intent_data.py")
+    if not os.path.exists(src_path):
+        src_path = os.path.join(PARENT, "intent_data.py")
+    with open(src_path) as fh:
         src = fh.read()
     block = src.split("CANONICALS = [", 1)[1].split("\n]", 1)[0]
     templates = re.findall(r'\("([^"]+)"', block)

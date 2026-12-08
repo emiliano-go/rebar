@@ -11,6 +11,9 @@ Weights-only doctrine: the model runs WITHOUT the persistent index
 fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT
 (defaults to /data/ornith-byte/rebar8_intent.pt).
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import sys
 

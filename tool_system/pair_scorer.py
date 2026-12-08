@@ -12,6 +12,9 @@ Weights-only doctrine: no persistent index at train or inference time.
 Enabled by env REBAR_PAIRS=1; checkpoint REBAR_PAIRS_CKPT (default
 /data/ornith-byte/rebar8_pairs.pt).
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import sys
 

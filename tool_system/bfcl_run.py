@@ -16,6 +16,9 @@ Honest adaptation notes: BFCL functions are arbitrary Python APIs. A
 grammar does not cover parse as no_action - the known tier-2 routing gap,
 measured here against an external benchmark.
 """
+# rebar layout: the network lives in model/
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
 import re

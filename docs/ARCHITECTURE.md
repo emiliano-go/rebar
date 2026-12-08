@@ -13,7 +13,7 @@ proposes must echo the user's own words; and every proposal replays through the
 same doorman before it counts. The network has no trusted path. (Prose
 shorthand: RAR, Repair-Augmented Rules, the RAG inversion.)
 
-## 1. The network (`v6.py`)
+## 1. The network (`model/v6.py`)
 
 Byte-level transformer, 3,079,826 parameters (3,096,340 with the optional
 index columns).
@@ -126,7 +126,7 @@ the fill silently inert (measured trap: a gate run attributed a
 regression to a filter change when in fact the tagger never loaded —
 `available()` checks file existence).
 
-**Training** (`train_intent.py`, data from `intent_data.py` /
+**Training** (`training/train_intent.py`, data from `training/intent_data.py` /
 `extract_data.py`): every training pair is verified through the model
 before emission; the doorman is the arbiter of what counts as a
 canonical command. Cross-tool data derives specs (name-token claiming

@@ -40,8 +40,8 @@ The rules layer ships separately, as the `rebartools` package in
 git clone https://github.com/emiliano-go/rebar-mcp
 pip install -e rebar-mcp
 
-cd tool_system
-python3 learn_test.py        # 31 cases, pure Python, no weights needed
+cd rebar
+python3 run_suites.py        # every suite, each with its own data root
 ```
 
 Serve it:
@@ -166,14 +166,17 @@ each data change and a stale table is worse than none.
 
 | Path | What it is |
 |---|---|
-| `v2.py` to `v7.py` | The model lineage, each generation extending the last |
-| `kvcache.py`, `index2.py`, `tile_index.py` | Cache and optional anchor store |
-| `train_intent.py`, `intent_data.py`, `train_slot.py` | Decoder and tagger training |
+| `model/v2.py` to `model/v7.py` | The network lineage, each generation extending the last |
+| `model/kvcache.py`, `model/index2.py`, `model/tile_index.py` | Cache and the optional anchor store |
+| `model/lexical_index.py`, `model/ingest.py` | Lexical recall and document ingestion |
+| `model/rebarloop.py`, `model/rebar_system.py` | Generation loop and the assembled engine |
+| `training/` | `train_intent.py`, `train_slot.py`, `intent_data.py` |
 | `tool_system/grammar.py` | Finite state machines for constrained decode |
 | `tool_system/intent_decoder.py` | The repair loop |
-| `tool_system/*_test.py` | 56 regression suites, run from `tool_system/` |
+| `tool_system/*_test.py`, `model/*_test.py` | Regression suites |
 | `tool_system/paraphrase_battery.py` | The frozen battery |
-| `research/` | Probes, run artifacts and the decision record |
+| `research/` | The probes the record cites, and their artifacts |
+| `run_suites.py` | Runs every suite against its own data root |
 
 ## Configuration
 
@@ -187,4 +190,4 @@ each data change and a stale table is worse than none.
 
 ## Licence
 
-No licence file yet, so the default applies: all rights reserved.
+MIT. See [LICENSE](LICENSE).
