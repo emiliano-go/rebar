@@ -208,7 +208,7 @@
   "paraphrase_battery": {
    "file": "tool_system/paraphrase_battery.py",
    "rc": 0,
-   "result": "recall    159/170, precision 18/18"
+   "result": "recall 144/170 at tier 1 with the decoder, 127/170 at tier 0 without it, precision 18/18"
   },
   "phase2_test": {
    "file": "tool_system/phase2_test.py",

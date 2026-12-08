@@ -160,6 +160,40 @@ kept = ctl.learned_repairs()
 chk("the store stays bounded", len(kept) == 2, kept)
 ctl.REPAIR_LIMIT = 200
 
+# 9. a lesson that keeps earning is told apart from one that was a typo
+mine = [r for r in ctl.learned_repairs() if r["phrase"] == TEXT][0]
+chk("replaying a lesson counts the times it answered",
+    int(mine.get("used") or 0) >= 2 and mine.get("last"), mine)
+
+# 10. bounded, and bounded by use rather than by age: the lesson that answered
+#     outlives two newer ones nobody repeated
+ctl.REPAIR_LIMIT = 2
+ctl._remember_repair("a phrase nobody repeats", "a phrase nobody repeats x",
+                     "shopping")
+ctl._remember_repair("another nobody repeats", "another nobody repeats x",
+                     "shopping")
+kept = [r["phrase"] for r in ctl.learned_repairs()]
+chk("eviction drops the unused lesson, not the one that answered",
+    TEXT in kept and len(kept) == 2, kept)
+ctl.REPAIR_LIMIT = 200
+
+# 11. forgettable: one lesson, then the lot. A lesson is the install's guess at
+#     what a phrasing meant, so the person who typed it can overrule the guess
+#     without hunting for a file.
+before = len(ctl.learned_repairs())
+gone = ctl.forget_learning(TEXT)
+chk("the owner can forget one lesson",
+    gone == 1 and ctl._learned_repair(TEXT) is None
+    and len(ctl.learned_repairs()) == before - 1,
+    (gone, before, len(ctl.learned_repairs())))
+chk("forgetting a lesson that is not there says nothing was removed",
+    ctl.forget_learning(TEXT) == 0)
+ctl._remember_repair("a third phrase", "a third phrase x", "shopping")
+left = len(ctl.learned_repairs())
+dropped = ctl.forget_learning(None)
+chk("and can forget every lesson at once",
+    dropped == left and ctl.learned_repairs() == [], (dropped, left))
+
 print("SONGE-LOOP-%s (%d failed)" % ("OK" if not fails else "FAILED",
                                      len(fails)))
 sys.exit(1 if fails else 0)
