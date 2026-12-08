@@ -84,7 +84,7 @@
   "docs_test": {
    "file": "tool_system/docs_test.py",
    "rc": 0,
-   "result": "88/88 gates pass"
+   "result": "DOCS-TEST-DONE (88/88)"
   },
   "facts_compound_test": {
    "file": "tool_system/facts_compound_test.py",
@@ -94,12 +94,12 @@
   "facts_prio_test": {
    "file": "tool_system/facts_prio_test.py",
    "rc": 0,
-   "result": "FACTS-PRIO-DONE (8/8)"
+   "result": "FACTS-PRIO-DONE (11/11)"
   },
   "facts_test": {
    "file": "tool_system/facts_test.py",
    "rc": 0,
-   "result": "FAILS: 0"
+   "result": "FACTS-DONE"
   },
   "gen_docs_test": {
    "file": "tool_system/gen_docs_test.py",

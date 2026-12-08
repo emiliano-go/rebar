@@ -33,15 +33,15 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
-| `tool_system/docs_test.py` | 88/88 gates pass | Docs model end-to-end: a folder of files becomes durable context. |
+| `tool_system/docs_test.py` | DOCS-TEST-DONE (88/88) | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_memory_test.py` | not recorded | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | not recorded | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/fact_history_test.py` | not recorded | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
-| `tool_system/facts_prio_test.py` | FACTS-PRIO-DONE (8/8) | facts-vs-archive precedence gates: a taught personal fact outranks the |
+| `tool_system/facts_prio_test.py` | FACTS-PRIO-DONE (11/11) | facts-vs-archive precedence gates: a taught personal fact outranks the |
 | `tool_system/facts_recall_test.py` | not recorded | Recall of a taught fact whose topic the shared registry has never heard of. |
 | `tool_system/facts_subject_test.py` | not recorded | A lesson about someone other than its owner keeps that person's name. |
-| `tool_system/facts_test.py` | FAILS: 0 | Memory-layer learning battery (the songe loop minus weight writes). |
+| `tool_system/facts_test.py` | FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
 | `tool_system/hallucination_measure_test.py` | not recorded | How often REBAR invents an answer, as a number rather than a claim. |

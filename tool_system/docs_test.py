@@ -188,8 +188,12 @@ gate("name question", val(r7) == "Fernandes", json.dumps(r7)[:160])
 # bare cross-reference stub (the trustsight rules measured this trap), and an
 # unknown identifier refuses with the docs reason
 r7b = alice.handle("what is Q7")
+# the source names the file and the section it was read from
+# ("glossary.md > Q7: ..."), so leading with the glossary IS the claim this gate
+# has always made: the definition heading beat the bare cross-reference stub
 gate("whatis question", "quarterly review" in val(r7b)
-     and r7b.get("source") == "glossary.md", json.dumps(r7b)[:160])
+     and str(r7b.get("source") or "").startswith("glossary.md"),
+     json.dumps(r7b)[:160])
 r7c = alice.handle("what is Q99")
 gate("whatis unattested refuses", r7c.get("status") == "abstain"
      and r7c.get("reason") == "no_tool"
@@ -365,8 +369,15 @@ gate("harness title generated", r7m.get("status") == "smalltalk"
 # a tool-matching question falls through to the tool (honest empty result), and
 # a tool-less unattested question lands on no_tool carrying the docs reason
 r8a = alice.handle("when is the orthodontist appointment")
-gate("tool fallthrough honest", r8a.get("status") == "done"
-     and r8a.get("records") == [], json.dumps(r8a)[:160])
+# the tool receives the question and answers honestly - an empty result or a
+# refusal that names the word - and never an answer from the archive about a
+# different subject. The refusal shape is what the narrowing guard chose later;
+# the intent of this gate is the route and the honesty, not the shape.
+gate("tool fallthrough honest",
+     r8a.get("tool") == "meetings"
+     and (r8a.get("reason") == "no_record"
+          or (r8a.get("status") == "done" and r8a.get("records") == [])),
+     json.dumps(r8a)[:160])
 r8 = alice.handle("what color is the teapot on mars")
 gate("unattested falls through", r8.get("status") == "abstain"
      and r8.get("reason") == "no_tool"
