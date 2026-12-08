@@ -1573,6 +1573,58 @@ def _recall_words(text):
             if len(w) >= 4 and w not in _RECALL_STOP]
 
 
+# Everyday equivalents, for asking the store a second way.
+#
+# The store matches words. A question that shares none with a memory returns
+# nothing, however plainly it means the same thing: "what is my slogan" against
+# a memory titled motto. This is a curated lexicon rather than a model, small
+# enough to read, free to run on the owner's own machine, and wrong in ways a
+# person can see and take out. Embeddings are the general answer and the store
+# has a table for them; this is what can be trusted today.
+_SYNONYMS = {
+    "slogan": ("motto",), "motto": ("slogan",),
+    "network": ("wifi",), "wifi": ("network",),
+    "medicine": ("meds", "pills", "tablets"), "meds": ("medicine", "pills"),
+    "tablets": ("medicine", "pills"), "pills": ("medicine", "meds"),
+    "doctor": ("dentist", "clinic"), "dentist": ("doctor", "teeth"),
+    "clinic": ("doctor", "surgery"),
+    "car": ("van", "vehicle"), "vehicle": ("car", "van"), "van": ("car",),
+    "spend": ("spent", "paid", "cost"), "spent": ("spend", "paid", "cost"),
+    "paid": ("spend", "spent", "cost"), "cost": ("spent", "price"),
+    "price": ("cost", "paid"), "bought": ("spend", "paid", "order"),
+    "bill": ("invoice", "receipt"), "invoice": ("bill", "receipt"),
+    "receipt": ("bill", "invoice"),
+    "home": ("house", "flat"), "house": ("home", "flat"),
+    "phone": ("mobile",), "mobile": ("phone",),
+    "job": ("work",), "work": ("job",),
+    "birthday": ("born",), "born": ("birthday",),
+    "wife": ("spouse", "partner"), "husband": ("spouse", "partner"),
+    "partner": ("spouse",), "spouse": ("wife", "husband", "partner"),
+    "sister": ("sibling",), "brother": ("sibling",),
+    "email": ("mail", "inbox"), "mail": ("email", "inbox"),
+    "bank": ("account",), "account": ("bank",),
+    "insurance": ("policy",), "policy": ("insurance",),
+}
+
+
+def _recall_expand(words):
+    """The question's words plus everyday equivalents, as one string.
+
+    One step only, and only out of words the question already carries: a chain
+    would drift away from what was asked. The result is used both to probe the
+    store and to test overlap, because a memory reached through an equivalent
+    word would otherwise be fetched and then dropped for sharing no word with
+    the sentence as it was spoken.
+    """
+    tokens = _recall_words(words)
+    extra = []
+    for word in tokens:
+        for other in _SYNONYMS.get(word, ()):
+            if other not in tokens and other not in extra:
+                extra.append(other)
+    return " ".join(tokens + extra)
+
+
 def _recall_overlap(question, item):
     """Which of the question's words this memory actually contains.
 
@@ -1792,6 +1844,12 @@ def _recall(question, limit=6, as_of=None):
     content = " ".join(_recall_words(words))
     if content and content != words.strip():
         probes.append(content)
+    # Third probe: the same words with their everyday equivalents, so a question
+    # that shares none with a memory can still reach it. The store is asked, not
+    # guessed at, and whatever comes back is scored below like anything else.
+    expanded = _recall_expand(words)
+    if expanded and expanded not in probes:
+        probes.append(expanded)
     hits = []
     seen = set()
     try:
@@ -1819,13 +1877,25 @@ def _recall(question, limit=6, as_of=None):
             out["dropped"] += 1
             continue
         item = _memory_item(hit)
-        shared = _recall_overlap(words, item)
+        shared = _recall_overlap(expanded or words, item)
         if not shared:
             continue
+        reached = sorted(set(shared) - set(_recall_words(words)))
+        if reached:
+            # it answers the question through a different word than the one
+            # asked with, and the trail says so rather than letting a synonym
+            # pass for a plain match
+            item["reachedBy"] = reached
         item["confidence"] = hit.get("confidence")
         item["when"] = _recall_when(hit)
         item["score"], item["why"] = _recall_score(words, item, rank, wants, shared)
         item["score"] = round(item["score"], 3)
+        if reached:
+            # the word that carried it is not the word it was asked with, and the
+            # reason line should not read as though the asker had said "motto"
+            asked = sorted(set(_recall_words(words)) - set(shared))[:2]
+            item["why"].append("reached by '%s', asked with '%s'"
+                               % (", ".join(reached), ", ".join(asked) or "?"))
         ranked.append(item)
     ranked.sort(key=lambda i: i["score"], reverse=True)
     out["items"], out["via"] = _recall_hop(client, words, ranked[:limit])

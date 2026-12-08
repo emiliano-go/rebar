@@ -121,8 +121,8 @@ doc = recall()
 gate("without as_of every memory still answers",
      len(names(doc)) == 4 and not doc.get("dropped"), names(doc))
 gate("the store is only asked for ended memories when a moment is given",
-     recall().get("_store").expired == [False, False] and
-     recall("2026-11-15").get("_store").expired[0] is True,
+     not any(recall().get("_store").expired) and
+     all(recall("2026-11-15").get("_store").expired),
      str(recall("2026-11-15").get("_store").expired))
 
 print("MEMORY-ASOF-%s" % ("OK" if fails == 0 else "FAILED"))
