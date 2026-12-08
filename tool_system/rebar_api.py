@@ -979,7 +979,7 @@ def render(r):
             "no_value": "I couldn't tell what to record, so I did nothing.",
             "secret_refused": "I don't store secrets - nothing was recorded.",
             "nothing_pending": "There is nothing waiting for confirmation.",
-            "no_field": "I can't group this the way you asked, so I didn't guess.",
+            "no_field": "I don't hold what that question needs, so I didn't guess.",
             "comparison": "That asks for two numbers at once, so I didn't guess.",
         }
         base = friendly.get(reason, "I won't answer that (%s)." % reason)

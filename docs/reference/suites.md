@@ -98,8 +98,9 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_capabilities.py` | not recorded | What a tool declares it may do, and that the policy holds it to that. |
 | `rebartools/tests/test_declaration.py` | not recorded | A tool that exists only as a declaration, used in plain words. |
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
+| `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-84 files: 57 clean, 11 not clean, 16 never recorded.
+85 files: 57 clean, 11 not clean, 17 never recorded.
 
 Reading the result column:
 
