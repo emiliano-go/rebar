@@ -1340,6 +1340,114 @@ def _records_payload():
     return {"user": getattr(c, "user", "default"), "total": total, "tools": tools}
 
 
+# The four memory systems the model keeps, in the order a person would look for
+# them. A record is not memory: records are the deterministic store and are read
+# straight from their archives, while these are the things the model was told or
+# learned, which is why they are reported separately and with their evidence.
+MEMORY_CLASSES = ("factual", "episodic", "procedural", "documentary")
+
+
+def _memory_class(item):
+    """Which of the four systems one remembered thing belongs to.
+
+    The writers used two spellings for the same idea, memory:<class> on the
+    episodic and documentary layers and a bare name on the other two, so both
+    are read here. The writers were brought into line with each other, and this
+    still understands items written before that, which is the only reason the
+    tag names are checked twice.
+    """
+    tags = [str(t) for t in (item.get("tags") or [])]
+    for tag in tags:
+        if tag.startswith("memory:"):
+            name = tag.split(":", 1)[1]
+            if name in MEMORY_CLASSES:
+                return name
+    meta = item.get("metadata") or {}
+    if str(meta.get("memory") or "") in MEMORY_CLASSES:
+        return str(meta.get("memory"))
+    for bare, name in (("fact", "factual"), ("procedure", "procedural"),
+                       ("episode", "episodic"), ("document", "documentary")):
+        if bare in tags:
+            return name
+    return "other"
+
+
+def _memory_item(item):
+    """One remembered thing, in the shape a panel or an export needs.
+
+    Every field is read from what the store returned; nothing is inferred and
+    nothing is summarised, so a person reading this sees the claim, its class,
+    its tags and the files it came from.
+    """
+    return {
+        "id": item.get("id"),
+        "class": _memory_class(item),
+        "type": item.get("type"),
+        "title": item.get("title"),
+        "statement": item.get("statement"),
+        "tags": item.get("tags") or [],
+        "confidence": item.get("confidence"),
+        "verifiedAt": item.get("verifiedAt") or item.get("verified_at"),
+        "createdAt": item.get("createdAt") or item.get("created_at"),
+        "validFrom": item.get("validFrom") or item.get("valid_from"),
+        "validTo": item.get("validTo") or item.get("valid_to"),
+        "evidence": [e.get("path") for e in (item.get("evidence") or [])
+                     if isinstance(e, dict) and e.get("path")],
+    }
+
+
+def _memory_payload(limit=60):
+    """What REBAR remembers, read-only, for the panels and for export.
+
+    The store is the one totem_client.default_project() names: the owner's own,
+    beside the rest of their data, never the coding agent's engineering memory.
+    When the mirror is off this says so rather than reporting an empty memory,
+    because "nothing remembered" and "not remembering at all" are different
+    answers and only one of them is about the person's data.
+    """
+    out = {"store": None, "user": getattr(ctl(), "user", "default"),
+           "total": 0, "classes": {name: 0 for name in MEMORY_CLASSES},
+           "items": [], "error": None}
+    try:
+        from totem_client import default_project
+        out["store"] = default_project()
+    except Exception as e:
+        out["error"] = "%s: %s" % (type(e).__name__, e)
+        return out
+    client = getattr(ctl(), "_totem", lambda: None)()
+    if client is None:
+        out["error"] = "the memory mirror is off, so nothing is written or read"
+        return out
+    try:
+        hits = client.memory_search(query="", tags=["rebar"], limit=limit) or []
+    except Exception as e:
+        out["error"] = "%s: %s" % (type(e).__name__, e)
+        return out
+    items = [_memory_item(h) for h in hits]
+    for item in items:
+        if item["class"] in out["classes"]:
+            out["classes"][item["class"]] += 1
+    out["items"] = items
+    out["total"] = len(items)
+    return out
+
+
+def _memory_export():
+    """A portable copy of the memory, so it can leave with its owner.
+
+    Plain JSON with a format and a timestamp, no database handle and no path
+    into the store, so it can be imported elsewhere or read by eye. The limit is
+    high on purpose: an export that silently stops at sixty items would be a lie
+    about what was exported.
+    """
+    doc = _memory_payload(limit=1000)
+    return {"format": "rebar.memory/v1",
+            "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+            "store": doc["store"], "user": doc["user"],
+            "classes": doc["classes"], "count": doc["total"],
+            "error": doc["error"], "items": doc["items"]}
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # StreamRequestHandler applies this to the connection socket, so every read
@@ -1397,12 +1505,14 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _json(self, code, obj):
+    def _json(self, code, obj, headers=None):
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Request-Id", getattr(self, "_rid", ""))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         origin = self.headers.get("Origin") or ""
         # the harness web UI runs on its own loopback port and reads what the
         # model keeps; nothing off this machine may. the socket is bound to
@@ -1457,6 +1567,12 @@ class Handler(BaseHTTPRequestHandler):
             })
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             return self._json(200, _records_payload())
+        if path in ("/v1/rebar/memory", "/v1/rebar/memory/"):
+            return self._json(200, _memory_payload())
+        if path in ("/v1/rebar/memory/export", "/v1/rebar/memory/export/"):
+            return self._json(200, _memory_export(), {
+                "Content-Disposition":
+                    'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._json(200, {"tools": ctl().capabilities()})
         return self._json(404, {"error": {"message": "not found"}})
