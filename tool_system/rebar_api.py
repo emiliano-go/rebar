@@ -1518,6 +1518,174 @@ def _memory_export():
             "error": doc["error"], "items": doc["items"]}
 
 
+# What shape of question wants what kind of memory. A "when" wants the events
+# that happened, a "how do I" wants the rule somebody settled, and a plain "who
+# is" wants the fact. Order matters: the contract question below carries both
+# "what is" and "contract", and the document is what it is really asking about.
+_RECALL_WANTS = (
+    (("when ", "when did", "when was", "last time", "how long ago"), "episodic"),
+    (("how do i", "how should i", "how to", "what do i do"), "procedural"),
+    (("where in the", "which section", "what does the", "contract", "manual",
+      "document", "paperwork"), "documentary"),
+    (("who ", "who is", "what is", "what's", "how much", "do i have"), "factual"),
+)
+
+
+def _recall_wants(question):
+    """The kind of memory a question is shaped like, or None when it is vague.
+
+    A preference, never a filter: the store is the only thing that knows what it
+    has, and a question can be answered by a class it did not ask for.
+    """
+    low = " %s " % (question or "").strip().lower()
+    for cues, name in _RECALL_WANTS:
+        for cue in cues:
+            if cue in low:
+                return name
+    return None
+
+
+def _recall_when(item):
+    """The moment a memory is about, as the store recorded it."""
+    for key in ("validFrom", "createdAt"):
+        stamp = item.get(key)
+        if stamp:
+            return str(stamp)
+    return None
+
+
+_RECALL_STOP = set("""a an and are as at be but by did do does for from had has
+have i if in into is it its last me my of on or so that the their them then
+there these they this to was we were what when where which who why will with
+you your about after before much many""".split())
+
+
+def _recall_words(text):
+    """The words a question carries that could name something."""
+    return [w for w in re.findall(r"[a-z0-9]+", (text or "").lower())
+            if len(w) >= 4 and w not in _RECALL_STOP]
+
+
+def _recall_overlap(question, item):
+    """Which of the question's words this memory actually contains.
+
+    The store's own search is generous and will return a memory that shares no
+    word with the question. Retrieval that always answers something cannot say
+    "nothing is remembered", so a memory with no shared word is dropped rather
+    than ranked last.
+    """
+    hay = " ".join([str(item.get("title") or ""),
+                    str(item.get("statement") or ""),
+                    " ".join(str(t) for t in (item.get("tags") or []))]).lower()
+    return [w for w in _recall_words(question) if w in hay]
+
+
+def _recall_score(question, item, rank, wants, shared=()):
+    """Score one memory against one question, and say why it scored.
+
+    The reasons travel with the score so a person can argue with the order
+    instead of with a number. Nothing here asks a model: the same question
+    returns the same order every time.
+    """
+    score = 1.0 / (rank + 1)
+    why = ["found by search at rank %d" % (rank + 1)]
+    if shared:
+        score += 0.05 * len(shared)
+        why.append("shares %s" % ", ".join("'%s'" % w for w in shared[:3]))
+    if wants and item.get("class") == wants:
+        # Large on purpose. A one-rank lexical gap is worth more than a small
+        # bonus, and then a "when did I last buy olive oil" is answered by the
+        # rule about olive oil because its title matches the shop's better. The
+        # shape of the question is the strongest evidence about which kind of
+        # memory answers it; the rest of the score orders within that.
+        score += 0.9
+        why.append("the question is shaped like %s" % wants)
+    conf = item.get("confidence")
+    if isinstance(conf, (int, float)):
+        score += 0.15 * max(0.0, min(1.0, float(conf)))
+        why.append("confidence %.2f" % float(conf))
+    when = _recall_when(item)
+    if when:
+        try:
+            stamp = time.strptime(when[:19].replace("T", " "), "%Y-%m-%d %H:%M:%S")
+            age = (time.time() - time.mktime(stamp)) / 86400.0
+            if 0 <= age < 14:
+                score += 0.10
+                why.append("within the last two weeks")
+        except Exception:
+            pass
+    return score, why
+
+
+def _recall(question, limit=6):
+    """What is remembered about a question, ranked, with what it rests on.
+
+    Retrieval is the store's own search plus a reranker in this file, so the same
+    question returns the same memories in the same order. This is one hop: a
+    question that needs two ("where does my sister work", when the employer is
+    remembered under a different subject) will not reach the second memory,
+    because nothing yet links one memory to another. That is the typed-relations
+    work, and memory_recall_test.py measures the gap rather than hiding it.
+    """
+    out = {"question": question, "store": None, "asked": 0, "items": [],
+           "answerable": False, "error": None, "note": None}
+    try:
+        from totem_client import default_project
+        out["store"] = default_project()
+    except Exception as e:
+        out["error"] = "%s: %s" % (type(e).__name__, e)
+        return out
+    client = getattr(ctl(), "_totem", lambda: None)()
+    if client is None:
+        out["error"] = "the memory mirror is off, so nothing is written or read"
+        return out
+    words = (question or "").strip()
+    if not words:
+        out["note"] = "ask a question and this reports what is remembered about it"
+        return out
+    # Ask the store twice: once with the question as spoken, and once with only
+    # the words that could name something. The spoken question is what a person
+    # meant; the short one is what a keyword index can match, and asking only the
+    # first loses a memory whose subject is one word of a longer sentence.
+    probes = [words]
+    content = " ".join(_recall_words(words))
+    if content and content != words.strip():
+        probes.append(content)
+    hits = []
+    seen = set()
+    try:
+        for probe in probes:
+            for hit in (client.memory_search(query=probe, tags=["rebar"],
+                                             limit=max(limit * 3, 12)) or []):
+                key = hit.get("id") or ("%s|%s" % (hit.get("title"), hit.get("statement")))
+                if key in seen:
+                    continue
+                seen.add(key)
+                hits.append(hit)
+    except Exception as e:
+        out["error"] = "%s: %s" % (type(e).__name__, e)
+        return out
+    out["asked"] = len(hits)
+    wants = _recall_wants(words)
+    ranked = []
+    for rank, hit in enumerate(hits):
+        item = _memory_item(hit)
+        shared = _recall_overlap(words, item)
+        if not shared:
+            continue
+        item["confidence"] = hit.get("confidence")
+        item["when"] = _recall_when(hit)
+        item["score"], item["why"] = _recall_score(words, item, rank, wants, shared)
+        item["score"] = round(item["score"], 3)
+        ranked.append(item)
+    ranked.sort(key=lambda i: i["score"], reverse=True)
+    out["items"] = ranked[:limit]
+    out["answerable"] = bool(out["items"])
+    if not out["items"]:
+        out["note"] = "nothing is remembered about that"
+    return out
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # StreamRequestHandler applies this to the connection socket, so every read
@@ -1643,6 +1811,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, _memory_export(), {
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
+        if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
+            asked = urllib.parse.parse_qs(
+                urllib.parse.urlparse(self.path).query).get("q") or [""]
+            return self._json(200, _recall(asked[0]))
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             return self._json(200, {"tools": ctl().capabilities()})
         return self._json(404, {"error": {"message": "not found"}})
