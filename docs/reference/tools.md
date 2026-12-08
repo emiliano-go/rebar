@@ -9,30 +9,33 @@ Two lists decide what a request must say before a record can exist:
 - **required fields** live in `REQ_FIELDS`, and a create refuses without one.
 - **hard fields** are, in the words of the module, fields where an explicit mismatch excludes a record, so they are never inferred from prose.
 
+## The contract each tool declares
+
+`level` says where an answer comes from, `topics_from` says whether the topics are the user's own or fixed in advance, and `evidence` says what has to accompany an answer before it counts as supported. Routing reads this: a tool that declares its topics `stored` is named by the titles it actually holds, so a topic you invented stays reachable for reading, correcting and forgetting.
+
 ## Summary
 
-| Tool | Archive | Actions | Fields | Required on create |
-|---|---|---|---|---|
-| [books](#books) | `books.json` | create, edit, delete, query | 3 | none |
-| [contacts](#contacts) | `contacts.json` | create, edit, query | 3 | none |
-| [crm](#crm) | `crm.json` | create, edit, query | 3 | none |
-| [expenses](#expenses) | `expenses.json` | create, edit, delete, query | 3 | `amount` |
-| [facts](#facts) | `facts.json` | create, edit, delete, query | 3 | none |
-| [inventory](#inventory) | `inventory.json` | create, edit, delete, query | 3 | none |
-| [invoices](#invoices) | `invoices.json` | create, edit, delete, query | 4 | none |
-| [issues](#issues) | `issues.json` | create, edit, query | 4 | none |
-| [jobs](#jobs) | `jobs.json` | create, edit, query | 3 | none |
-| [meds](#meds) | `meds.json` | create, edit, query | 3 | `time` |
-| [meetings](#meetings) | `meetings.json` | create, edit, delete, query | 5 | `date`, `time` |
-| [messages](#messages) | `messages.json` | create, edit, query | 3 | none |
-| [shopping](#shopping) | `shopping.json` | create, edit, delete, query | 3 | none |
-| [subscriptions](#subscriptions) | `subscriptions.json` | create, edit, delete, query | 3 | none |
-| [travel](#travel) | `travel.json` | create, edit, delete, query | 3 | none |
-| [triangle_probe](#triangle_probe) | `triangle_probe.json` | create | 3 | none |
+| Tool | Archive | Contract | Actions | Fields | Required on create |
+|---|---|---|---|---|---|
+| [books](#books) | `books.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [contacts](#contacts) | `contacts.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [crm](#crm) | `crm.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | `amount` |
+| [facts](#facts) | `facts.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [inventory](#inventory) | `inventory.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [issues](#issues) | `issues.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
+| [jobs](#jobs) | `jobs.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query | 3 | `time` |
+| [meetings](#meetings) | `meetings.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `date`, `time` |
+| [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [travel](#travel) | `travel.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 
 ## books
 
-`books.json`, ids prefixed `b`. Actions: `create`, `edit`, `delete`, `query`.
+`books.json`, ids prefixed `b`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -50,7 +53,7 @@ Generic nouns, which name the tool but not a record: `novel`, `reading`
 
 ## contacts
 
-`contacts.json`, ids prefixed `c`. Actions: `create`, `edit`, `query`.
+`contacts.json`, ids prefixed `c`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -66,7 +69,7 @@ Generic nouns, which name the tool but not a record: `contact`
 
 ## crm
 
-`crm.json`, ids prefixed `a`. Actions: `create`, `edit`, `query`.
+`crm.json`, ids prefixed `a`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -84,7 +87,7 @@ Generic nouns, which name the tool but not a record: `account`, `deal`
 
 ## expenses
 
-`expenses.json`, ids prefixed `e`. Actions: `create`, `edit`, `delete`, `query`.
+`expenses.json`, ids prefixed `e`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -102,7 +105,7 @@ Generic nouns, which name the tool but not a record: `purchase`, `expense`, `spe
 
 ## facts
 
-`facts.json`, ids prefixed `f`. Actions: `create`, `edit`, `delete`, `query`.
+`facts.json`, ids prefixed `f`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -120,7 +123,7 @@ Generic nouns, which name the tool but not a record: `fact`, `preference`, `note
 
 ## inventory
 
-`inventory.json`, ids prefixed `w`. Actions: `create`, `edit`, `delete`, `query`.
+`inventory.json`, ids prefixed `w`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -138,7 +141,7 @@ Generic nouns, which name the tool but not a record: `stock`, `supplies`
 
 ## invoices
 
-`invoices.json`, ids prefixed `v`. Actions: `create`, `edit`, `delete`, `query`.
+`invoices.json`, ids prefixed `v`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -157,7 +160,7 @@ Generic nouns, which name the tool but not a record: `invoice`
 
 ## issues
 
-`issues.json`, ids prefixed `i`. Actions: `create`, `edit`, `query`.
+`issues.json`, ids prefixed `i`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -176,7 +179,7 @@ Generic nouns, which name the tool but not a record: `issue`, `ticket`, `bug`
 
 ## jobs
 
-`jobs.json`, ids prefixed `j`. Actions: `create`, `edit`, `query`.
+`jobs.json`, ids prefixed `j`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -194,7 +197,7 @@ Generic nouns, which name the tool but not a record: `role`, `application`
 
 ## meds
 
-`meds.json`, ids prefixed `d`. Actions: `create`, `edit`, `query`.
+`meds.json`, ids prefixed `d`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -212,7 +215,7 @@ Generic nouns, which name the tool but not a record: `dose`, `med`
 
 ## meetings
 
-`meetings.json`, ids prefixed `m`. Actions: `create`, `edit`, `delete`, `query`.
+`meetings.json`, ids prefixed `m`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -230,7 +233,7 @@ Generic nouns, which name the tool but not a record: `meeting`, `appointment`, `
 
 ## messages
 
-`messages.json`, ids prefixed `g`. Actions: `create`, `edit`, `query`.
+`messages.json`, ids prefixed `g`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -248,7 +251,7 @@ Generic nouns, which name the tool but not a record: `memo`, `message`
 
 ## shopping
 
-`shopping.json`, ids prefixed `s`. Actions: `create`, `edit`, `delete`, `query`.
+`shopping.json`, ids prefixed `s`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -264,7 +267,7 @@ Generic nouns, which name the tool but not a record: `thing`, `stuff`, `item`
 
 ## subscriptions
 
-`subscriptions.json`, ids prefixed `r`. Actions: `create`, `edit`, `delete`, `query`.
+`subscriptions.json`, ids prefixed `r`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -282,7 +285,7 @@ Generic nouns, which name the tool but not a record: `subscription`
 
 ## travel
 
-`travel.json`, ids prefixed `t`. Actions: `create`, `edit`, `delete`, `query`.
+`travel.json`, ids prefixed `t`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|
@@ -297,19 +300,3 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `rome`, `tokyo`, `paris`, `kyoto`
 
 Generic nouns, which name the tool but not a record: `trip`
-
-## triangle_probe
-
-`triangle_probe.json`, ids prefixed `tp`. Actions: `create`.
-
-| Field | Type | Required on create | Hard |
-|---|---|---|---|
-| `base` | `number@base` | no | no |
-| `height` | `number@height` | no | no |
-| `unit` | `value@unit` | no | no |
-
-Keywords that name this tool: `triangle_probe`*, `triangle`*, `area`
-
-A star marks a strong keyword, which counts double and survives one typing slip.
-
-Specific nouns: `triangle`

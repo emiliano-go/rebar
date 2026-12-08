@@ -66,6 +66,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/rebardev_test.py` | rebardev: 52 pass, 0 fail | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | PASS 42 FAIL 0 | rebar_pr + outline suite (rebar-code round 2). |
 | `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
+| `tool_system/registry_contract_test.py` | not recorded | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_test.py` | 13/13 gates pass | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -85,7 +86,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 
-70 files: 57 clean, 11 not clean, 2 never recorded.
+71 files: 57 clean, 11 not clean, 3 never recorded.
 
 Reading the result column:
 
