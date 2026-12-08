@@ -27,6 +27,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/contacts_test.py` | contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
 | `tool_system/corpus_click_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | FileNotFoundError: [Errno 2] No such file or directory: '/tmp/rebarboot/bin/python' (exit 1) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
+| `tool_system/cost_report_test.py` | not recorded | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
@@ -106,7 +107,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-91 files: 57 clean, 11 not clean, 23 never recorded.
+92 files: 57 clean, 11 not clean, 24 never recorded.
 
 Reading the result column:
 
