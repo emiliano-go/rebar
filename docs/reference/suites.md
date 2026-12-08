@@ -73,7 +73,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok | The PAIR battery (plan B2, 07/12/26): the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates (plan B3, 07/12/26). |
-| `tool_system/paraphrase_battery.py` | recall 144/170 at tier 1 with the decoder, 127/170 at tier 0 without it, precision 18/18 | The paraphrase battery: the fixed target for the intent fallback decoder. |
+| `tool_system/paraphrase_battery.py` | recall 153/170 at tier 1 (127/170 at tier 0), precision 18/18 | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/phase2_test.py` | phase2: 13 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
