@@ -77,29 +77,34 @@ fails += check("A3 taught alias re-applies",
                       if rec.get("who") == "Development Department") == 2,
                str(r2)[:120])
 
-# A4: a label field never asks - novel confirm instead
+# A4: a label is written as asked. The modifier is part of what was asked
+# for, so it is never by itself a reason to interrupt.
 wipe()
 c = ctl()
 r = c.handle("add olive oil to my shopping list")
-fails += check("A4 label gets novel confirm, not ask",
-               r.get("status") == "pending_confirm"
-               and "olive oil" in r.get("note", ""), str(r)[:120])
-
-# A5: confirm creates it and auto-learns the identity
-r = c.handle("confirm")
 s = records(c, "shopping")
-fails += check("A5 confirm creates", r.get("status") == "done"
+fails += check("A4 label keeps its modifier", r.get("status") == "done"
                and any(rec.get("item") == "olive oil" for rec in s),
                str(r)[:120])
 
-# A6: the second add is immediate - no re-confirm. A shopping list is a set,
-# so the repeat folds into the one entry; what this proves is that the label
-# learned in A5 needs no second confirm.
+# A5: only a real ambiguity earns a question - the bare noun is already on the
+# list, so the longer name could be that same thing or a second one.
+r = c.handle("add oil to my shopping list")
 r = c.handle("add olive oil to my shopping list")
+fails += check("A5 ambiguous label asks",
+               r.get("status") == "pending_confirm"
+               and "olive oil" in r.get("note", ""), str(r)[:120])
+
+# A6: confirming adds it as its own entry and teaches the label, so repeating
+# it needs no second question. A shopping list is a set, so the repeat folds
+# into the one entry; what this proves is that nothing asks again.
+r = c.handle("confirm")
 s = records(c, "shopping")
-fails += check("A6 second add immediate", r.get("status") == "done"
-               and sum(1 for rec in s if rec.get("item") == "olive oil") == 1,
-               str(r)[:120])
+r2 = c.handle("add olive oil to my shopping list")
+fails += check("A6 confirm teaches the label",
+               r.get("status") == "done"
+               and sum(1 for rec in s if rec.get("item") == "olive oil") == 1
+               and r2.get("status") == "done", str(r2)[:120])
 
 # A7: decline in ask - nothing learned, nothing created
 wipe()
