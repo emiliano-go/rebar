@@ -104,6 +104,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/verify_test.py` | not recorded | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=1 (exit 1) | Web lookup model regression tests (07/12/26). |
 | `rebartools/tests/intent_correction_test.py` | not recorded | A correction of intent is a lesson, and it is not a correction of data. |
+| `rebartools/tests/stock_question_test.py` | not recorded | What the owner has is not what they need to buy and not what they spent. |
 | `rebartools/tests/test_all_tools.py` | 2 tool(s) failed (exit 1) | Every record tool, rendered from structured args and run through the engine. |
 | `rebartools/tests/test_answer_contract.py` | not recorded | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `rebartools/tests/test_capabilities.py` | not recorded | What a tool declares it may do, and that the policy holds it to that. |
@@ -111,7 +112,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-96 files: 57 clean, 11 not clean, 28 never recorded.
+97 files: 57 clean, 11 not clean, 29 never recorded.
 
 Reading the result column:
 

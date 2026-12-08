@@ -1107,6 +1107,8 @@ def render(r):
             "nothing_pending": "There is nothing waiting for confirmation.",
             "no_field": "I don't hold what that question needs, so I didn't guess.",
             "comparison": "That asks for two numbers at once, so I didn't guess.",
+            "no_stock": "I don't track what you have on hand, so I didn't answer "
+                        "from something else.",
         }
         base = friendly.get(reason, "I won't answer that (%s)." % reason)
         if reason == "ambiguous" and r.get("question"):

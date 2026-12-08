@@ -12,9 +12,10 @@ cannot separate its own cases reports a number about nothing.
 
 Two things are held still on purpose. A control question that was already right
 must score the same before and after, and a correction about milk must not
-swallow a request to add milk to the shopping list, nor a question about soap,
-which was never taught. A lesson that spreads is not a lesson, it is damage,
-and it does not show up without these controls.
+swallow a request to add milk to the shopping list. A word that was never
+taught must not be captured by it either: soap stays untaught, and what it asks
+stays what it is, which for "how much soap do i have" is a question about stock
+that nothing here tracks. A lesson that spreads is not a lesson, it is damage.
 """
 import json
 import os
@@ -29,16 +30,18 @@ os.environ["REBAR_TOTEM"] = "0"
 fails = 0
 
 # rows whose item names belong to the shopping vocabulary, written straight to
-# the expenses store: the person bought milk and also spends on milk, and the
-# reader cannot tell which they mean, which is the situation being measured
+# the expenses store: the person keeps a buy list and also buys the same things,
+# so a price question can land on the list. What is measured is the price
+# question, never an on-hand one: what the owner has in the cupboard is not a
+# list row and not an expense, and no lesson may teach one as the other.
 ROWS = (("milk", 6.5), ("eggs", 3.25), ("bread", 2.75))
 CONTROL_ASK = "how much did i spend in total"
 CONTROL_WANT = 12.5
 
 LESSONS = (
-    ("how much milk do i have", "milk", "how much milk is left", 6.5),
-    ("how much eggs", "eggs", "how much eggs is left", 3.25),
-    ("how much bread", "bread", "how much bread is left", 2.75),
+    ("how much did i buy milk for", "milk", "how much milk", 6.5),
+    ("how much did i buy eggs for", "eggs", "how much eggs", 3.25),
+    ("how much did i buy bread for", "bread", "how much bread", 2.75),
 )
 
 
@@ -115,9 +118,11 @@ gate("a control question is answered the same before and after",
 gate("a request naming a taught word still belongs to its own tool",
      all(r["swallow"].get("tool") == "shopping" for r in runs),
      [r["swallow"].get("tool") for r in runs])
-gate("a shopping word that was never taught still routes to shopping",
-     all(r["soap"].get("tool") == "shopping" for r in runs),
-     [r["soap"].get("tool") for r in runs])
+gate("an untaught word is not captured by the lesson, and its question stays "
+     "what it is",
+     all(r["soap"].get("reason") == "no_stock"
+         and not r["soap"].get("corrected_tool") for r in runs),
+     [(r["soap"].get("reason"), r["soap"].get("corrected_tool")) for r in runs])
 gate("each lesson is one record naming the subject and the shape it taught",
      all(len(r["rows"]) == 1 and r["rows"][0].get("subject") == r["subject"]
          and r["rows"][0].get("shape") == "sum"
