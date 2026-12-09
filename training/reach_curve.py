@@ -345,11 +345,22 @@ def render(rows, geom):
             print("%-6s %7s %-24s %-24s no report"
                   % (row["label"], "-", "-", "-"))
         else:
+            # A row can be judged at the run's own window and bank and still reach less of it,
+            # which is precisely what the truncation control is. Sliced and in-view counts
+            # alone invite reading two different spans as one table, so a row that reaches
+            # less - or that is not a legal geometry at all - says so in its own note.
+            note = row.get("note") or ""
+            reach = s.get("reach")
+            if reach is not None and (row.get("label") == "base"
+                                      or s.get("legal") is False):
+                head = "reaches %s" % reach
+                if s.get("legal") is False:
+                    head += ", not a legal geometry"
+                note = head + (("; " + note) if note else "")
             print("%-6s %7s %-24s %-24s %s"
                   % (row["label"], s.get("sliced_n"),
                      cell(s.get("visible_exact_n"), s.get("visible_n")),
-                     away_cell(s),
-                     row.get("note") or ""))
+                     away_cell(s), note))
     note = empty_curve_note(geom)
     if note:
         print("  " + note)
@@ -463,6 +474,29 @@ def self_test():
     ok, why = columns(rep(val="/y/other/val.jsonl"), geom)
     gate("a base scored on another pool is refused, naming both pools",
          ok is None and "other" in why and "x" in why, why)
+
+    import contextlib
+    import io
+
+    def shown(rows):
+        box = io.StringIO()
+        with contextlib.redirect_stdout(box):
+            render(rows, geom)
+        return box.getvalue()
+
+    short = {"label": "base", "report": "r",
+             "summary": {"window": 16384, "carry": 4096, "val": "/x/val.jsonl",
+                         "around_answer": True, "reach": 4096, "legal": False,
+                         "sliced_n": 104, "visible_n": 104, "visible_exact_n": 0,
+                         "out_of_view_n": 0, "out_of_view_exact_n": 0}}
+    text = shown([short])
+    gate("a base that reaches less than the run says so in its own row",
+         "reaches 4096" in text and "not a legal geometry" in text,
+         text.strip().splitlines()[-1][:80])
+    whole = {"label": "3000", "report": "r",
+             "summary": dict(short["summary"], reach=16384, legal=True)}
+    gate("and a row that reaches the whole window adds nothing to its note",
+         "reaches" not in shown([whole]))
 
     try:
         eval_cmd("/x/c.pt", dict(geom, sink=1), 160, "t", "/x/r.json")
