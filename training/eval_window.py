@@ -508,6 +508,12 @@ def main():
     summary = {
         "val": a.val, "window": a.window, "carry": carry, "rows": len(results),
         "around_answer": bool(a.around_answer),
+        # How many rows the window actually cut belongs here for the same reason the
+        # verdict does: a depth profile over zero slices is the most convincing way to
+        # say nothing, and the ledger row is what a later reader has. It was in the
+        # report and missing from the record for a day, which is enough to make the
+        # reach number uncheckable from the log.
+        "sliced_n": sum(1 for r in results if r["sliced"]),
         "exact_pct": round(100 * exact, 1),
         "exact_ci_pct": band_pct(exact_n, len(results)),
         "answered_pct": round(100 * ans, 1),
