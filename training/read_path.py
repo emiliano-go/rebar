@@ -67,6 +67,45 @@ def band(n, total):
     return [round(100 * max(0.0, p - half), 1), round(100 * min(1.0, p + half), 1)]
 
 
+# The literals that tell a grammar its slot holds a number rather than a token. These
+# are read off the template and never off the answer: a slot followed by ` days` or
+# ` dollars` is a measure, and a slot followed by ` to my shopping list` is a thing.
+# Declaring a kind is also the only way to stop the two failures the pointer actually
+# had - a span that ran across the template boundary, and a span that began inside a
+# word - because neither is a scoring failure and no better score removes it.
+MEASURES = (b" dollars", b" cents", b" days", b" weeks", b" months", b" years",
+            b" minutes", b" hours", b" times", b" percent")
+
+
+def declare_for(suffix, room):
+    """The slot a grammar would declare for a value followed by `suffix`.
+
+    A measure gets digits and a short width, anything else gets whole tokens and a
+    roomy one. Returns None when the tail cannot hold even one byte, so the caller can
+    say the value is unanswerable rather than silently choosing a shorter one.
+    """
+    if room < 1:
+        return None
+    if suffix and suffix.startswith(MEASURES):
+        return S.declare(1, min(6, room), "digits")
+    return S.declare(1, min(24, room), "word")
+
+
+def served():
+    """The decoder the product ships, for the rows that carry nothing to copy.
+
+    A routed system answers a `control` or `none` row from the decoder and a
+    value-bearing row from the pointer, and the two are different halves of one product
+    rather than two competitors. Enabled here because this script exists to read that
+    half too; the checkpoint is the one the unit runs.
+    """
+    os.environ.setdefault("REBAR_DECODER", "1")
+    os.environ.setdefault("REBAR_INTENT_CKPT",
+                          "/data/ornith-byte/rebar8_intent_v3d.pt")
+    import intent_decoder
+    return intent_decoder
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -78,6 +117,12 @@ def main():
                     help="the width a slot declares, low end")
     ap.add_argument("--hi", type=int, default=12,
                     help="the width a slot declares, high end")
+    ap.add_argument("--declare", action="store_true",
+                    help="declare each slot's kind and width from the template's own "
+                         "literal instead of one width for the whole page")
+    ap.add_argument("--route", action="store_true",
+                    help="answer rows that carry no value with the shipped decoder "
+                         "rather than refusing them, as a routed product would")
     ap.add_argument("--no-boundary", dest="boundary", action="store_false",
                     help="score candidates by their own bytes only")
     ap.add_argument("--boundary-tail", type=int, default=3, dest="boundary_tail")
@@ -109,6 +154,7 @@ def main():
     everything = [json.loads(line) for line in open(a.val, encoding="utf-8")]
     best = prior_over(everything)
     rows = everything[:a.limit] if a.limit else everything
+    D = served() if a.route else None
 
     results, times = [], []
     for index, row in enumerate(rows):
@@ -120,7 +166,15 @@ def main():
                  "unguessable": (row.get("answer_at") is not None
                                  and best.get(family, 0.0) < 0.05)}
         if not values:
-            entry.update(exact=False, refused="no value in the row")
+            if D is not None:
+                said = D.decode(str(row.get("question", "")))
+                entry.update(
+                    exact=bool(said) and (W.normalise(said)
+                                          == W.normalise(str(row.get("target", "")))),
+                    refused=None if said else "the decoder answered nothing",
+                    routed="decoder", command=said or None)
+            else:
+                entry.update(exact=False, refused="no value in the row")
             results.append(entry)
             continue
         value = str(values[0]).encode()
@@ -131,13 +185,23 @@ def main():
             continue
         prefix, suffix = want[:at], want[at + len(value):]
         room = len(want) - at
-        hi = min(a.hi, room)
-        entry["expressible"] = hi >= max(a.lo, len(value))
-        if hi < a.lo:
-            entry.update(exact=False, refused="the value is longer than the tail")
-            results.append(entry)
-            continue
-        slot = S.declare(a.lo, hi)
+        if a.declare:
+            slot = declare_for(suffix, room)
+            if slot is None:
+                entry.update(exact=False,
+                             refused="the value is longer than the tail")
+                results.append(entry)
+                continue
+        else:
+            hi = min(a.hi, room)
+            if hi < a.lo:
+                entry.update(exact=False,
+                             refused="the value is longer than the tail")
+                results.append(entry)
+                continue
+            slot = S.declare(a.lo, hi)
+        entry["expressible"] = slot.hi >= max(slot.lo, len(value))
+        entry["kind"] = slot.kind
 
         # The page the model is shown and the page the selector searches are different
         # things on purpose. The model attends one window, so bytes beyond it cannot
@@ -190,6 +254,11 @@ def main():
 
     print()
     n, hits = bucket("all rows", results)
+    with_value = [r for r in results if r.get("kind")]
+    value_n, value_hits = bucket("rows with a value", with_value)
+    routed = [r for r in results if r.get("routed")]
+    if routed:
+        bucket("rows routed to the decoder", routed)
     hard = [r for r in results if r["unguessable"]]
     hard_n, hard_hits = bucket("a guess cannot answer", hard)
     refused = sum(1 for r in results if r["refused"])
@@ -208,6 +277,10 @@ def main():
         "unguessable_exact_pct": round(100.0 * hard_hits / max(1, hard_n), 1),
         "unguessable_ci_pct": band(hard_hits, hard_n),
         "refused_n": refused,
+        "declare": bool(a.declare), "route": bool(a.route),
+        "pointer_n": value_n, "pointer_exact_n": value_hits,
+        "routed_n": len(routed),
+        "kinds": sorted({r.get("kind") for r in with_value if r.get("kind")}),
         "lo": a.lo, "hi": a.hi, "boundary": bool(a.boundary),
         "boundary_tail": a.boundary_tail, "boundary_top": a.boundary_top,
         "doc_budget": a.doc_budget,
