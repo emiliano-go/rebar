@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Compare two intent runs in pairs, not as two rates.
 
-    python -m training.skill_pairs skill300-s2b skill300-smoke
+    python skill_pairs.py xctx/eval/aud300-base.json xctx/eval/aud300-s2400.json
+
+Both arguments are report files. A pairing needs per-row `detail`, and the runlog
+drops it while `eval_intent --out` keeps it, so a bare tag only resolves when the log
+happens to carry detail - which it does not by default. The tag form stays as a
+fallback for a report a future writer keeps whole; the file form is the normal call.
 
 Two percentages over the same rows are not the same claim as a count of the rows that
 moved, and the difference decides arguments. 20.3% against 13.0% at n=300 is a story
