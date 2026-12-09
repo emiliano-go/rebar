@@ -70,6 +70,54 @@ TRAIN = {
     "bk": ["beloved", "gilead", "tinkers", "solaris"],
 }
 
+# The corpus's own list for each slot, so a generated value can be checked
+# against it rather than hoped over.
+TRAINED = {"a": D.SHOPPING_ITEMS, "b": D.EXPENSE_ITEMS, "p": D.PEOPLE,
+           "m": D.MEDS, "bk": D.BOOKS}
+
+# Syllables, so an ablation can ask for hundreds of distinct values. A dozen
+# real words let a model memorise a dozen values; memorising a value is not the
+# skill this measures, and a value nobody wrote cannot be memorised.
+ONSETS = ["b", "br", "d", "dr", "f", "fl", "g", "gr", "k", "kr", "l", "m", "n",
+          "p", "pr", "r", "s", "sk", "t", "tr", "v", "z", "ch", "sh", "th"]
+NUCLEI = ["a", "e", "i", "o", "u", "ai", "ea", "ie", "oa", "ou"]
+CODAS = ["", "l", "m", "n", "r", "s", "t", "x", "ck", "nd", "rk"]
+
+
+def word(rng):
+    """One pronounceable word of two or three syllables."""
+    out = []
+    for _ in range(rng.randrange(2, 4)):
+        out.append(rng.choice(ONSETS) + rng.choice(NUCLEI) + rng.choice(CODAS))
+    return "".join(out)
+
+
+def expand(pool, slot, count, rng):
+    """`count` values that no trained list and neither pool contains.
+
+    A generated value is there to be copied, so it must not be a word the model
+    could recognise, nor a day or a time that the meeting template would read as
+    its own field. Names get their capital half the time, because the product is
+    asked both ways and case is part of what has to survive.
+    """
+    avoid = {v.lower() for v in TRAINED[slot]} \
+        | {v.lower() for v in pool[slot]} \
+        | {v.lower() for v in EVAL[slot]} | {v.lower() for v in TRAIN[slot]}
+    for values in (D.SHOPPING_ITEMS, D.EXPENSE_ITEMS, D.PEOPLE, D.MEDS,
+                   D.BOOKS, D.DAYS, D.TIMES):
+        avoid |= {v.lower() for v in values}
+    made, seen = [], set()
+    while len(made) < count:
+        value = word(rng)
+        if slot == "p" and rng.random() < 0.5:
+            value = value.capitalize()
+        if value.lower() in avoid or value.lower() in seen:
+            continue
+        seen.add(value.lower())
+        made.append(value)
+    return made
+
+
 # Facts vary as a pair, so they get their own pool shape.
 FACTS = {
     "eval": [("boiler", "vaillant eco"), ("bike lock", "4471"),
@@ -114,22 +162,12 @@ def oov_slot_of(canon):
     return None
 
 
-def build(n, seed, identity_frac, where):
-    pool = TRAIN if where == "train" else EVAL
-    rng = random.Random(seed)
-    candidates = [(canon, bases, oov_slot_of(canon))
-                  for canon, bases in D.CANONICALS]
-    candidates = [c for c in candidates if c[2] is not None]
-    rows, seen, dropped = [], set(), {}
-    # The engine is the arbiter, and it is asked once per (canonical, value):
-    # whether the doorman takes `miel` as a shopping item does not depend on
-    # which day the meeting in some other row falls on. Asking per row instead
-    # would spend twenty minutes re-proving the same fifty facts.
-    verdicts = {}
-    attempts = 0
-    while len(rows) < n and attempts < n * 40:
+def _draw(cands, want, rng, pool, where, identity_frac, verdicts, seen, dropped):
+    """`want` admitted rows drawn from `cands`, or as many as the arbiter allows."""
+    rows, attempts = [], 0
+    while len(rows) < want and attempts < max(4000, want * 40):
         attempts += 1
-        canon, bases, slot = rng.choice(candidates)
+        canon, bases, slot = rng.choice(cands)
         kw = fill(canon, rng, slot, pool, where)
         target = canon.format(**kw)
         if target.lower() in seen:
@@ -141,8 +179,7 @@ def build(n, seed, identity_frac, where):
             except Exception:
                 verdict = False
             verdicts[(canon, slot, kw[slot])] = verdict
-        ok = verdict
-        if not ok:
+        if not verdict:
             dropped[target] = dropped.get(target, 0) + 1
             continue
         seen.add(target.lower())
@@ -151,6 +188,45 @@ def build(n, seed, identity_frac, where):
         else:
             text = D.messy(rng.choice(bases).format(**kw), rng)
         rows.append({"text": text, "target": target, "kind": "oov"})
+    return rows
+
+
+def build(n, seed, identity_frac, where, values=0, balance=False):
+    pool = TRAIN if where == "train" else EVAL
+    rng = random.Random(seed)
+    if values:
+        # An ablation asks for hundreds of distinct values per slot, so a model
+        # cannot pass by memorising the handful of real words above.
+        pool = {slot: list(vals) + expand(pool, slot, values, rng)
+                for slot, vals in pool.items()}
+    candidates = [(canon, bases, oov_slot_of(canon))
+                  for canon, bases in D.CANONICALS]
+    candidates = [c for c in candidates if c[2] is not None]
+    rows, seen, dropped = [], set(), {}
+    # The engine is the arbiter, and it is asked once per (canonical, value):
+    # whether the doorman takes `miel` as a shopping item does not depend on
+    # which day the meeting in some other row falls on. Asking per row instead
+    # would spend twenty minutes re-proving the same fifty facts.
+    verdicts = {}
+    if not balance:
+        rows = _draw(candidates, n, rng, pool, where, identity_frac, verdicts,
+                     seen, dropped)
+        return rows, dropped
+    # Drawing uniformly over canonicals lets the meeting shapes take half the
+    # corpus, because several of them exist and their targets are almost all
+    # admitted, while an edit of an item that is not on the list is refused.
+    # That would make "can it copy" a question about names only. So each slot
+    # gets a quota rather than a turn: the arbiter is asked until that slot's
+    # share is filled, and a slot that cannot fill it stays thin rather than
+    # being topped up with somebody else's rows.
+    by_slot = {}
+    for cand in candidates:
+        by_slot.setdefault(cand[2], []).append(cand)
+    per = max(1, n // len(by_slot))
+    for slot in sorted(by_slot):
+        rows += _draw(by_slot[slot], per, rng, pool, where, identity_frac,
+                      verdicts, seen, dropped)
+    rng.shuffle(rows)
     return rows, dropped
 
 
@@ -160,9 +236,14 @@ def main():
     ap.add_argument("--seed", type=int, default=4242)
     ap.add_argument("--identity-frac", type=float, default=0.35)
     ap.add_argument("--pool", choices=("eval", "train"), default="eval")
+    ap.add_argument("--values", type=int, default=0,
+                    help="extra generated values per slot, for an ablation")
+    ap.add_argument("--balance", action="store_true",
+                    help="give every varying slot equal weight in the mix")
     ap.add_argument("--out", default="/data/ornith-byte/intent/val_oov.jsonl")
     a = ap.parse_args()
-    rows, dropped = build(a.n, a.seed, a.identity_frac, a.pool)
+    rows, dropped = build(a.n, a.seed, a.identity_frac, a.pool, a.values,
+                          a.balance)
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as handle:
         for row in rows:
