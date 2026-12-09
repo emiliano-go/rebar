@@ -17,4 +17,9 @@ Every field in the registry carries one type. The set is closed by the code, not
 | `number` | A count or quantity. | `inventory.qty`, `shopping.qty` |
 | `time` | A clock time, normalised to 24 hour form. | `meds.time`, `meetings.time` |
 | `value` | A generic value with no type specific parsing. | `facts.value`, `procedures.value` |
+| `number@base` | Not described yet. | `triangle_probe.base` |
+| `number@height` | Not described yet. | `triangle_probe.height` |
 | `source` | Where a fact came from. | `facts.source` |
+| `value@unit` | Not described yet. | `triangle_probe.unit` |
+
+Undescribed types in the code: `number@base`, `number@height`, `value@unit`
