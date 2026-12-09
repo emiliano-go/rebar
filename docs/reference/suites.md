@@ -141,6 +141,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/list_question_test.py` | recorded by the sibling package's own runner | Asking for the list you keep is not asking about a subject nobody has. |
 | `rebartools/tests/misspelled_qualifier_test.py` | recorded by the sibling package's own runner | A qualifier typed with a doubled letter is read, and said out loud. |
 | `rebartools/tests/personal_statement_test.py` | recorded by the sibling package's own runner | A thing stated plainly is kept, and a sentence never leaves for the web. |
+| `rebartools/tests/procedural_answer_test.py` | recorded by the sibling package's own runner | - |
 | `rebartools/tests/stock_question_test.py` | recorded by the sibling package's own runner | What the owner has is not what they need to buy and not what they spent. |
 | `rebartools/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebartools/tests/test_answer_contract.py` | recorded by the sibling package's own runner | The manifest publishes the questions each tool answers, and the tool answers them. |
@@ -149,7 +150,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-134 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 16 recorded by the sibling package.
+135 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 17 recorded by the sibling package.
 
 110 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
