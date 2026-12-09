@@ -87,9 +87,6 @@ as dd/mm/yy.
 - [QUICKSTART.md](QUICKSTART.md): install, first answer, the suites, removal.
 - [MODEL.md](MODEL.md): the network, its settings, and what it refuses to do.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
-- [Where the review's work stands](ARCHITECTURE-REVIEW-PLAN.md): the outside
-  review of this repository, what has been done against it, what is partial and
-  what has not been started.
 - [Tiers of inference, and what each one costs](TIERS.md): the ladder, the
   switch, and the measured figures on this machine.
 - [What a turn is](concepts/the-turn.md): four real turns, and the four shapes
