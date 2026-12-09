@@ -111,6 +111,14 @@
    "sha256": "e51e6989777f1b76deba4fea23b3563bb087a5ca9961570ba259db21b022c2c9",
    "status": "pass"
   },
+  "copygate_refusal_test": {
+   "file": "tool_system/copygate_refusal_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "COPYGATE-OK: 10 gate(s), 0 failed",
+   "sha256": "e46a1dcbc9599e73fb71cd2ad752f11d8fbba4f9e9d687b8f97f32762f4a0955",
+   "status": "pass"
+  },
   "corpus_click_test": {
    "file": "tool_system/corpus_click_test.py",
    "rc": 0,
@@ -410,7 +418,7 @@
   "mcp_client_test": {
    "file": "tool_system/mcp_client_test.py",
    "rc": 0,
-   "recorded": "08/12/26",
+   "recorded": "09/12/26",
    "result": "tool result turn                           -> content='laptop' calls=None",
    "sha256": "ab925a56b9b9f013b2f417dc5e564a7b93f1cc3bfd7800055810f65e4f92e647",
    "status": "pass"
