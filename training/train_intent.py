@@ -18,6 +18,7 @@ _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 
 import argparse
 import hashlib
 import json
+import ledger
 import random
 import sys
 import time
@@ -386,7 +387,7 @@ def chunked_loss(model, batch, mask, chunk, pidx):
     return total
 
 
-def run_record(a, model, carry, dev, long_rows, event, base=(None, None),
+def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
                measured=None):
     """One row about a run, at the moment it starts or the moment it ends.
 
@@ -395,16 +396,19 @@ def run_record(a, model, carry, dev, long_rows, event, base=(None, None),
     in the log at all until its last step, so `skill_curve` - which reads a run's target
     from this log rather than guessing it - could not draw a curve for the run it was
     written to watch, and the standing instruction to read the tail of the log could not
-    see the job that mattered. So there are two events and one shape: `event` says which
+    see the job that mattered. So there are two events and one shape: `kind` says which
     one this is, and every key the end row fills in is present and None on the start row,
     so a reader cannot crash on a live run and cannot mistake an unfinished one for a
     finished one. The end record stays the authority on how the run went; the start
-    record says what it was asked for, while that is still all there is to say.
+    record says what it was asked for, while that is still all there is to say. The
+    field is `kind` and not a second name for the same idea: the evals, the gates and the
+    copy-ceiling rows have said `kind` since they existed, so a training row that said
+    `event` was invisible to every reader asking the one question a log is read for.
     """
     done = measured or {}
     return {
         "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "event": event,
+        "kind": kind,
         "tag": a.tag,
         "out": a.out,
         "base": a.ckpt,
@@ -452,10 +456,7 @@ def run_record(a, model, carry, dev, long_rows, event, base=(None, None),
 
 def record_run(a, record):
     """Append one record to the log, or nothing at all when the log is switched off."""
-    if not a.runlog:
-        return
-    with open(a.runlog, "a", encoding="utf-8") as fh:
-        fh.write(json.dumps(record) + "\n")
+    ledger.append(record, a.runlog)
 
 
 def main():

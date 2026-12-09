@@ -27,6 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import torch  # noqa: E402
 import train_intent as T  # noqa: E402
+import ledger  # noqa: E402
 from gate_stats import band, band_pct, interval  # noqa: E402
 
 EOT = T.EOT
@@ -360,8 +361,7 @@ def main():
                       tag=a.tag, kind="eval", ckpt=a.ckpt,
                       p50_ms=round(1000 * clock[len(clock) // 2], 1),
                       seconds=round(sum(times), 1))
-        with open(a.runlog, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
+        ledger.append(record, a.runlog)
 
     # A threshold that is not met is a failure, and a threshold set on an empty
     # bucket is an unknown rather than a pass: otherwise a stage clears its

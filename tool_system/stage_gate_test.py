@@ -144,7 +144,18 @@ def main():
          and S.default_tag({}, "/data/r/s0.json") == "gate-s0"
          and S.default_tag(None, None) == "gate-unknown")
     gate("an unwritable ledger warns instead of changing a verdict",
-         S.write_record("/nonexistent-dir/x.jsonl", {"a": 1}) is False)
+         S.write_record("/nonexistent-dir/x.jsonl",
+                        {"kind": "gate", "at": "2026-12-09T13:00:00-0300"}) is False)
+    # The record used to be a bare dict, so this path could only test the write. Now
+    # the record has to say what it is, and a caller that forgets has to hear about it
+    # rather than write a row nothing can find.
+    try:
+        S.write_record("/nonexistent-dir/x.jsonl", {"a": 1})
+        refused = ""
+    except ValueError as why:
+        refused = str(why)
+    gate("a record that does not say what it is is refused, not written",
+         "kind" in refused and "at" in refused)
 
     # The command itself, on files, including the exit code that must differ.
     with tempfile.TemporaryDirectory() as tmp:

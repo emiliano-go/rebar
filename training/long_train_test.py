@@ -322,8 +322,8 @@ def main():
          all(start[k] == end[k] for k in ("tag", "out", "base", "steps", "window",
                                           "carry", "tile", "chunk", "lr", "seed",
                                           "loss", "device")))
-    gate("the event says which row a reader is looking at",
-         start["event"] == "start" and end["event"] == "end")
+    gate("the kind says which row a reader is looking at",
+         start["kind"] == "start" and end["kind"] == "end")
     tmp = "/tmp/rec_gate.jsonl"
     if os.path.exists(tmp):
         os.unlink(tmp)
@@ -334,7 +334,7 @@ def main():
     with open(tmp, encoding="utf-8") as fh:
         lines = [line for line in fh.read().splitlines() if line.strip()]
     gate("a record writes one JSON line, and a log that is off writes none",
-         len(lines) == 1 and json.loads(lines[0])["event"] == "start", lines)
+         len(lines) == 1 and json.loads(lines[0])["kind"] == "start", lines)
     os.unlink(tmp)
 
     if FAILS:
