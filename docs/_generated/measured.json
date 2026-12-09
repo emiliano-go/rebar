@@ -247,6 +247,14 @@
    "sha256": "290ebf2bfde4bf486d1bc982de54e9fc60f3a8b6e682122722abf1efff7b5591",
    "status": "skip"
   },
+  "eval_window_test": {
+   "file": "training/eval_window_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "WINDOW-OK: 10 gate(s), 0 failed",
+   "sha256": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
+   "status": "pass"
+  },
   "fact_dated_test": {
    "file": "tool_system/fact_dated_test.py",
    "rc": 0,

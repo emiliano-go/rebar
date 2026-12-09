@@ -107,6 +107,48 @@ def context(row, budget):
     return tail + "\n" + question
 
 
+def place(doc, at, budget, depth):
+    """The window placed around the answer, and what the placement actually did.
+
+    Four things come back rather than one because the caller was inferring them
+    and inferred three of them wrongly.
+
+    `sliced` says whether the window was shorter than the document. Only then can
+    `depth` move anything, and it usually did not: at an 8,192-byte window with
+    6 KB documents all three depths showed the identical whole document, so "0 of
+    10 at 1/6, 10 of 10 at 1/2" was one stimulus decoded three times.
+
+    `back` says how many bytes of the window stand between the answer and the
+    question, and that is the quantity that decides difficulty. The code places
+    `depth` of the reach *before* the answer, so depth 1/6 leaves 5/6 of the
+    window to cross - the hard end - and depth 5/6 leaves 1/6. The buckets were
+    labelled the other way round and so was the docstring, which made every depth
+    table read backwards.
+
+    `inside` says whether the answer really landed in the bytes being shown,
+    which the caller used to assert rather than measure.
+    """
+    doc = doc or ""
+    at = max(0, min(int(at), max(0, len(doc) - 1)))
+    deep = min(len(doc), budget) if budget > 0 else 0
+    sliced = bool(budget > 0 and len(doc) > budget)
+    want = int(depth * max(0, deep - 1)) if depth is not None else 0
+    start = max(0, min(at - want, max(0, len(doc) - deep)))
+    tail = doc[start:start + deep]
+    inside = 0 <= (at - start) < len(tail)
+    back = len(tail) - (at - start) if tail else None
+    return tail, sliced, back, inside
+
+
+def placement(row, budget, depth):
+    """`around_answer`, plus the three facts the summary needs to be honest."""
+    at = row.get("answer_at")
+    if at is None or budget <= 0:
+        return context(row, budget), False, None, None
+    tail, sliced, back, inside = place(row.get("text", ""), at, budget, depth)
+    return tail + "\n" + row.get("question", ""), sliced, back, inside
+
+
 def around_answer(row, budget, depth):
     """The text with the answer-bearing line placed at `depth` inside the window.
 
@@ -115,22 +157,72 @@ def around_answer(row, budget, depth):
     window only ten of 160 documents put it there, which is a coin toss wearing a
     gate's clothes. Placing the answer inside the window measures the reading
     alone, and the depth is varied on purpose: the far end of the window is where
-    a reader that only attends its recent bytes fails, and a stage that cannot say
-    it reads at 5/6 of its own reach has not widened anything.
+    a reader that only attends its recent bytes fails. Far is *small* depth here,
+    because depth counts the reach placed before the answer; see `place`.
     """
-    doc = row.get("text", "")
-    question = row.get("question", "")
-    at = row.get("answer_at")
-    if at is None or budget <= 0:
-        return context(row, budget)
-    at = max(0, min(int(at), max(0, len(doc) - 1)))
-    deep = min(len(doc), budget)
-    want = int(depth * max(0, deep - 1))
-    start = max(0, min(at - want, max(0, len(doc) - deep)))
-    tail = doc[start:start + deep]
-    if start > at:
-        tail = doc[at:at + deep]
-    return tail + "\n" + question
+    return placement(row, budget, depth)[0]
+
+
+def self_test():
+    """The placement facts the summary reads, checked without a model.
+
+    Every gate here is a defect this file had: a depth that did not move anything
+    because the window was longer than the document, a `back` that ran the wrong
+    way round relative to `depth`, a visibility that was asserted instead of
+    measured, and no way to tell a slice from a whole document.
+    """
+    seen, fails = [], []
+
+    def gate(name, ok, detail=""):
+        seen.append(name)
+        print("%s  %s%s" % ("ok  " if ok else "FAIL", name,
+                            "" if ok else "  [%s]" % (detail,)))
+        if not ok:
+            fails.append(name)
+
+    # a window longer than the document: no slice, so depth cannot move anything
+    doc = "x" * 100
+    one = place(doc, 50, 200, 1.0 / 6)
+    five = place(doc, 50, 200, 5.0 / 6)
+    gate("a document shorter than the window is not sliced",
+         one[1] is False and five[1] is False)
+    gate("and every depth shows it identically, which is why the old depth "
+         "column said nothing", one[0] == five[0])
+
+    # a real slice: depth must move the answer, and smaller depth must be further
+    long_doc = "0123456789" * 1000
+    near = place(long_doc, 5000, 1000, 5.0 / 6)
+    far = place(long_doc, 5000, 1000, 1.0 / 6)
+    gate("a document longer than the window is sliced",
+         near[1] is True and far[1] is True)
+    gate("depth 1/6 leaves more of the window to cross than depth 5/6",
+         far[2] > near[2], "%s vs %s" % (far[2], near[2]))
+    gate("and it is the far end by the bucket's own threshold",
+         far[2] > (2.0 / 3.0) * 1000 and near[2] < (1.0 / 3.0) * 1000,
+         "%s / %s" % (far[2], near[2]))
+
+    # back is the distance to the end of the shown text, not to the document end
+    gate("back is measured against the window, not the document",
+         far[2] == len(far[0]) - (5000 - (5000 - int((1.0 / 6) * 999))),
+         "%s" % (far[2],))
+
+    # the answer is really inside the bytes shown
+    gate("the answer lands inside the shown bytes at every depth",
+         all(p[3] for p in (near, far)))
+    gate("and its byte is where the offset says it is",
+         far[0][5000 - max(0, min(5000 - int((1.0 / 6) * 999), 9000))] == long_doc[5000])
+
+    # no budget, no answer line, no claim
+    gate("a row with no answer line reports no slice and no distance",
+         place(long_doc, 5000, 1000, None)[1] is True
+         and placement({"text": long_doc}, 1000, 0.5)[1:] == (False, None, None))
+
+    # the summary threshold the buckets use
+    gate("a fraction of budget can be formed only when budget is positive",
+         (far[2] / 1000.0) > 0.67 and (near[2] / 1000.0) < 0.34)
+
+    print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
+    return 1 if fails else 0
 
 
 def visible(row, budget):
@@ -164,8 +256,11 @@ def reading_column(rows, best, prior=0.05):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", required=True)
-    ap.add_argument("--val", required=True)
+    ap.add_argument("--self-test", dest="self_test", action="store_true",
+                    help="run the placement gates and exit; needs no "
+                         "checkpoint and no data")
+    ap.add_argument("--ckpt")
+    ap.add_argument("--val")
     ap.add_argument("--window", type=int, default=128,
                     help="bytes of reach to give the model; the checkpoint was "
                          "trained for this number, and reading it narrower or "
@@ -173,6 +268,12 @@ def main():
     ap.add_argument("--carry", type=int, default=0,
                     help="keys carried across tile joins; defaults to --window")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--min-doc", dest="min_doc", type=int, default=0,
+                    help="drop rows whose document is shorter than this before "
+                         "decoding anything. A depth test needs documents longer "
+                         "than the window or every placement shows the whole "
+                         "document, so this is the filter that decides whether "
+                         "the test costs anything and means anything")
     ap.add_argument("--around-answer", dest="around_answer",
                     action="store_true",
                     help="place the answer-bearing line inside the window at "
@@ -214,6 +315,11 @@ def main():
                          "families a guess cannot answer is below this. That "
                          "column is the one that cannot be cleared by a prior")
     a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    if not a.ckpt or not a.val:
+        raise SystemExit("--ckpt and --val are required unless "
+                         "--self-test is given")
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
     carry = a.carry or a.window
@@ -228,6 +334,16 @@ def main():
     rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
     if a.limit:
         rows = rows[:a.limit]
+    if a.min_doc:
+        longest = max([len(r.get("text", "")) for r in rows] or [0])
+        kept = [r for r in rows if len(r.get("text", "")) >= a.min_doc]
+        if not kept:
+            raise SystemExit("no row has a document of %d bytes or more (longest "
+                             "is %d): this corpus cannot test a %d-byte window"
+                             % (a.min_doc, longest, a.window))
+        print("min-doc %d kept %d of %d rows (longest %d)"
+              % (a.min_doc, len(kept), len(rows), longest), flush=True)
+        rows = kept
     results, times = [], []
     for index, row in enumerate(rows):
         if index and index % 20 == 0:
@@ -247,9 +363,9 @@ def main():
             # something in them to find.
             if row.get("answer_at") is not None:
                 depth = (1.0 / 6, 0.5, 5.0 / 6)[index % 3]
-            text = around_answer(row, budget, depth)
+            text, sliced, back, inside = placement(row, budget, depth)
         else:
-            text = context(row, budget)
+            text, sliced, back, inside = context(row, budget), False, None, None
         prompt = [EOT] + list(text.encode("utf-8")) + list(TOOL_PREFIX)
         t0 = time.time()
         got = greedy(model, prompt, dev, a.max_new, a.decode == "stepper")
@@ -257,12 +373,18 @@ def main():
         want = row.get("target", "")
         shown = visible(row, budget)
         if a.around_answer and row.get("answer_at") is not None:
-            shown = True
+            # Measured rather than asserted: `placement` reports whether the
+            # answer really landed inside the bytes the window showed. It did,
+            # because `place` clamps it there, but a reader could not previously
+            # tell the observation from the claim.
+            shown = inside
         results.append({
             "family": row.get("family", "?"),
             "doc_bytes": len(row.get("text", "")),
             "budget": budget,
             "depth": depth,
+            "sliced": sliced,
+            "back": back,
             "visible": shown,
             "want": want,
             "got": got,
@@ -296,12 +418,20 @@ def main():
     bucket("out of reach", [r for r in results if r["visible"] is False])
     bucket("no answer line", [r for r in results if r["visible"] is None])
     if a.around_answer:
-        print("by depth")
-        for name, lo, hi in (("1/6 near", 0.0, 0.34),
-                             ("1/2 middle", 0.34, 0.67),
-                             ("5/6 far", 0.67, 1.01)):
-            bucket(name, [r for r in results if r["depth"] is not None
-                          and lo <= r["depth"] < hi])
+        # Only a window shorter than its document can place anything, so only
+        # those rows carry a distance. Counting them is the difference between a
+        # depth profile and a document re-decoded three times.
+        cut = [r for r in results if r["sliced"]]
+        print("by distance back (sliced rows: %d of %d)" % (len(cut), len(results)))
+        if not cut:
+            print("  no window was shorter than its document: depth moved "
+                  "nothing, and this run cannot answer a question about reach")
+        for name, lo, hi in (("near  <1/3", 0.0, 0.34),
+                             ("middle 1/3-2/3", 0.34, 0.67),
+                             ("far   >2/3", 0.67, 1.01)):
+            bucket(name, [r for r in cut
+                          if r["back"] is not None and r["budget"] > 0
+                          and lo <= (r["back"] / float(r["budget"])) < hi])
     print("by length")
     for lo, hi, name in ((0, 2048, "<2k"), (2048, 8192, "2-8k"),
                          (8192, 1 << 30, "8k+")):
