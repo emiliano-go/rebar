@@ -133,6 +133,12 @@ SUITES = [
     # together, a question that carries its own answer. Hermetic - slots come from
     # the module's own lists, so no live organ is needed to check a corpus.
     ("long_docs_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
+    # the driver that runs a stage's three measurements in order and hands back the
+    # gate's own verdict. Its gates are strings and fixtures - no model is loaded -
+    # because what it gets wrong is a path, a flag or a carried number, and each of
+    # those produces a verdict with no error printed.
+    ("stage_verdict_test.py", os.path.join(HERE, "..", "training"), {},
+     sys.executable),
     # the carried-key stepper at a wider window, because it is what makes a stage
     # gate affordable and it is a second implementation of the same mask. It also
     # pins the served 128-byte window to the arithmetic that shipped, and needs

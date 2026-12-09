@@ -30,6 +30,8 @@ keep_valid.
 """
 
 import collections
+import json
+import os
 import re
 
 import long_docs as L
@@ -37,6 +39,7 @@ import long_docs as L
 FAILS = []
 PER_FAMILY = 120
 MIN_DOC, MAX_DOC = 512, 8192
+CORPORA = "/data/ornith-byte/longctx"
 
 
 def gate(name, ok, detail=None):
@@ -153,6 +156,29 @@ def main():
     short = [r["doc_bytes"] for rs in by_family.values() for r in rs
              if r["doc_bytes"] < MIN_DOC]
     gate("every document reaches the requested length", not short, short[:5])
+
+    # An ablation's premise is that only the variable under test moved. The value
+    # corpus exists so a stage can be trained on the bytes that were read instead
+    # of on the sentence around them, and the contrast against the previous stage
+    # is the loss *only* while the documents are the same documents - the
+    # generation is deterministic per seed, but each split was written by a
+    # separate run and a regenerated one would move the rows without moving a
+    # line of the trainer.
+    base = os.path.join(CORPORA, "v3", "val.jsonl")
+    values = os.path.join(CORPORA, "v4", "val.jsonl")
+    if os.path.exists(base) and os.path.exists(values):
+        with open(base, encoding="utf-8") as handle:
+            before = [json.loads(line) for line in handle if line.strip()]
+        with open(values, encoding="utf-8") as handle:
+            after = [json.loads(line) for line in handle if line.strip()]
+        fields = ("text", "question", "target", "family", "answer_at")
+        same = (len(before) == len(after) and all(
+            tuple(a.get(f) for f in fields) == tuple(b.get(f) for f in fields)
+            for a, b in zip(before, after)))
+        gate("the value corpus is the base corpus and not a regeneration", same,
+             (len(before), len(after)))
+        gate("and every value row says what had to be read for it",
+             all("values" in row for row in after))
 
     print()
     if FAILS:
