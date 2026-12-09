@@ -182,6 +182,19 @@ class SlowStepper(Stepper):
             raise ValueError("decoder doctrine: build with use_index=False")
         if getattr(m, "mem", None) is not None:
             raise NotImplementedError("the mem fast-weight graft is not carried")
+        if int(getattr(m, "summary_tiles", 0) or 0) > 0:
+            # The carry here is a ring of the last `keep` keys, which is the same
+            # past as the join only while the join deletes everything it does not
+            # keep. A model carrying summaries keeps bytes this ring has already
+            # dropped, so decoding it here would answer from a different past than
+            # the one it was trained to read - silently, and in the direction that
+            # looks better. Refused rather than approximated: re-prefilling has no
+            # carry to get wrong, so `--decode repfill` scores it correctly.
+            raise NotImplementedError(
+                "this model carries %d summarised slots at the tile join "
+                "(summary_tiles); the stepper's carry is a ring without "
+                "summaries, so it would answer from a different past. Score it "
+                "with --decode repfill" % int(m.summary_tiles))
         if getattr(m, "engram", None) is not None:
             raise NotImplementedError("an attached engram is not carried")
         if int(getattr(m, "n_passes", 1)) != 1:

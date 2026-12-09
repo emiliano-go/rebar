@@ -105,6 +105,50 @@ def main():
     gate("a buffer already inside the window is untouched",
          short_k.shape[2] == 5)
 
+
+    # Summarised carry. Compatibility first, because a default that moved the
+    # arithmetic would move every number already published.
+    gate("mem 0 is keep_keys bit for bit",
+         all(torch.equal(x, y) for x, y in zip(
+             M.compress_carry(k, g, 8, 2, 0, 2), M.keep_keys(k, g, 8, 2))))
+    mem_k, _ = M.compress_carry(k, g, 8, 0, 4, 2)
+    gate("summaries ride beside the window rather than replacing it",
+         mem_k.shape[2] == 12 and torch.equal(mem_k[:, :, -8:], k[:, :, -8:]),
+         mem_k.shape)
+    gate("and they are the means of the bytes that left it",
+         [round(float(x), 3) for x in mem_k[0, 0, :-8, 0]]
+         == [25.5, 27.5, 29.5, 31.5],
+         [float(x) for x in mem_k[0, 0, :-8, 0]])
+    odd = torch.arange(1.0, 10.0).reshape(1, 1, 9, 1)
+    odd_k, _ = M.compress_carry(odd, odd, 4, 0, 2, 4)
+    gate("a short tail group averages what is there, not zeros",
+         [round(float(x), 3) for x in odd_k[0, 0, :-4, 0]] == [2.5, 5.0],
+         [float(x) for x in odd_k[0, 0, :-4, 0]])
+    gate("rate 1 keeps the most recent evicted keys verbatim",
+         torch.equal(M.compress_carry(odd, odd, 4, 0, 2, 1)[0][:, :, :-4],
+                     odd[:, :, 3:5]))
+    wide_k, _ = M.compress_carry(k, g, 4, 2, 3, 3)
+    gate("the bank is sink, summaries, window, in that order",
+         wide_k.shape[2] == 7
+         and torch.equal(wide_k[:, :, :2], k[:, :, :2])
+         and torch.equal(wide_k[:, :, -2:], k[:, :, -2:]),
+         wide_k.shape)
+    gate("a buffer inside the window is not compressed at all",
+         torch.equal(
+             M.compress_carry(odd[:, :, :3], odd[:, :, :3], 4, 0, 2, 4)[0],
+             odd[:, :, :3]))
+
+    try:
+        model.summary_tiles = 4
+        SlowStepper(model, window=128)
+        refused = ""
+    except NotImplementedError as why:
+        refused = str(why)
+    finally:
+        model.summary_tiles = 0
+    gate("the stepper refuses a model whose join it does not reproduce",
+         "summary_tiles" in refused and "repfill" in refused, refused[:60])
+
     for window in (128, 512):
         model.window = window
         model.carry = window

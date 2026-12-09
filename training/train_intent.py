@@ -82,7 +82,7 @@ def rows_digest(rows):
 
 
 def set_geometry(model, window, carry=None, tile=0,
-                 detach_carry=None, sink=None):
+                 detach_carry=None, sink=None, summary=None, rate=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -123,6 +123,13 @@ def set_geometry(model, window, carry=None, tile=0,
         # recent ones (item 26c). 0 is the old truncation exactly, and leaving it
         # unset leaves whatever the checkpoint carried, so no existing run moves.
         model.sink_tiles = int(sink)
+    if summary is not None:
+        # Summarised carry (item 26d): how many pooled slots survive the join,
+        # and how many evicted keys each one stands for. 0 is `keep_keys`
+        # exactly, and leaving it unset leaves whatever the checkpoint carried,
+        # so no existing run moves.
+        model.summary_tiles = int(summary)
+        model.summary_rate = int(rate or 2)
     return carry
 
 
@@ -469,6 +476,12 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # A sink is part of the recipe the same way the tile is: two runs that
         # differ on it are not comparable, and the join is where reach lives.
         "sink_tiles": int(getattr(model, "sink_tiles", 0) or 0),
+        # Summarised carry is the join's other half and is named for the same
+        # reason: two runs that differ on it are not comparable, and the loss
+        # that trains the summaries is only judgeable against the untrained
+        # control it replaces, so the recipe has to say which one ran.
+        "summary_tiles": int(getattr(model, "summary_tiles", 0) or 0),
+        "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
         "chunk": a.chunk,
         "long": a.long or None,
         "long_share": a.long_share if a.long else None,
@@ -552,7 +565,7 @@ def main():
                          "tile 512, batch 2. It is NOT quite loss-neutral - "
                          "4.465889 in one call against 4.451546 cut at 128 and "
                          "4.449511 at 256, at seq 512, so the cut keeps about "
-                         "0.3% more reach than the single call and the claim that "
+                         "0.3%% more reach than the single call and the claim that "
                          "it is neutral by construction was wrong. It changes no "
                          "semantics the model can see beyond that reach, which is "
                          "why it is adopted with the number recorded rather than "
@@ -566,6 +579,20 @@ def main():
                          "sink StreamingLLM shows window attention collapsing "
                          "without. 0 is the old truncation exactly and is the "
                          "default for every run that does not set it (item 26c)")
+    ap.add_argument("--summary-tiles", type=int, default=None, dest="summary_tiles",
+                    help="summarised slots carried beside the window at each tile "
+                         "join: the evicted middle is mean-pooled in groups of "
+                         "--summary-rate and the most recent --summary-tiles summaries "
+                         "ride beside the sink and the recent keys (item 26d). 0 "
+                         "is keep_keys exactly, and unset leaves whatever the "
+                         "checkpoint carried. Carrying summaries without the "
+                         "attention-reconstruction loss measures an untrained "
+                         "summary - the control that loss has to beat, not a "
+                         "mechanism credited in advance")
+    ap.add_argument("--summary-rate", type=int, default=None, dest="summary_rate",
+                    help="how many evicted keys pool into one summary; 1 keeps "
+                         "them verbatim, 2 halves the slots. Ignored unless "
+                         "--summary-tiles is set")
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the carry's graph at the tile join, so the backward "
                          "pass does not hold one window's keys once per tile. Measured "
@@ -631,7 +658,8 @@ def main():
           % (dev, a.deterministic, a.seed))
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
-    set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink)
+    set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
+                 a.summary_tiles, a.summary_rate)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
