@@ -80,31 +80,10 @@ def band(n, total):
     return [round(100 * max(0.0, p - half), 1), round(100 * min(1.0, p + half), 1)]
 
 
-# The literals that tell a grammar its slot holds a number rather than a token. These
-# are read off the template and never off the answer: a slot followed by ` days` or
-# ` dollars` is a measure, and a slot followed by ` to my shopping list` is a thing.
-# Declaring a kind is also the only way to stop the two failures the pointer actually
-# had - a span that ran across the template boundary, and a span that began inside a
-# word - because neither is a scoring failure and no better score removes it.
-MEASURES = (b" dollars", b" cents", b" days", b" weeks", b" months", b" years",
-            b" minutes", b" hours", b" times", b" percent")
-
-def declare_for(prefix, suffix, room):
-    """The slot a grammar would declare for a value between `prefix` and `suffix`.
-
-    A measure gets digits and a short width, anything else gets whole tokens and a roomy
-    one, and the role comes from the template's own words rather than from the kind -
-    `pointer.role_for`, because which half of the page an answer lives in is the product's
-    decision and not this harness's.
-    Returns None when the tail cannot hold even one byte, so the caller can say the value
-    is unanswerable rather than silently choosing a shorter one.
-    """
-    if room < 1:
-        return None
-    role = P.role_for(prefix)
-    if suffix and suffix.startswith(MEASURES):
-        return S.declare(1, min(6, room), "digits", role)
-    return S.declare(1, min(24, room), "word", role)
+# The declaration itself lives in the product - `pointer.declare_for` - because a slot's
+# width, kind and role are one decision and that decision is the product's; this harness
+# only asks for it. It lived here until 09/12/26, split from `role_for`, which is exactly
+# the shape a capability contract is supposed to prevent.
 
 
 def served():
@@ -411,7 +390,7 @@ def main():
         prefix, suffix = want[:at], want[at + len(value):]
         room = len(want) - at
         if a.declare:
-            slot = declare_for(prefix, suffix, room)
+            slot = P.declare_for(prefix, suffix, room)
             if slot is None:
                 entry.update(exact=False,
                              refused="the value is longer than the tail")

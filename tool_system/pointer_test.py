@@ -151,6 +151,32 @@ def main():
     gate("a template with nothing to say declares the default",
          P.role_for(b"") == "thing")
 
+    # The declaration as a whole: width, kind and role taken together. It moved here from
+    # the reading harness on 09/12/26, because a slot's declaration is the product's
+    # decision and a capability contract that lives half in the harness is the shape the
+    # review warns about.
+    gate("a measure's tail declares digits and a short width",
+         P.declare_for(b"i spent ", b" dollars on taxi", 100)
+         == (1, 6, "digits", "thing"),
+         P.declare_for(b"i spent ", b" dollars on taxi", 100))
+
+    gate("anything else declares whole tokens and a roomy width",
+         P.declare_for(b"add ", b" to my shopping list", 100)
+         == (1, 24, "word", "thing"),
+         P.declare_for(b"add ", b" to my shopping list", 100))
+
+    gate("the declaration carries the role beside the kind",
+         P.declare_for(b"schedule a meeting with ", b" on friday at 7am", 100)
+         == (1, 24, "word", "person"),
+         P.declare_for(b"schedule a meeting with ", b" on friday at 7am", 100))
+
+    gate("the width stays inside the bytes the page has left",
+         P.declare_for(b"add ", b" to my list", 5).hi == 5,
+         P.declare_for(b"add ", b" to my list", 5))
+
+    gate("a tail with no room declares nothing rather than a shorter value",
+         P.declare_for(b"add ", b" x", 0) is None)
+
     print()
     if FAILS:
         print("POINTER-FAILED: %d gate(s)" % len(FAILS))

@@ -195,12 +195,28 @@ warmed = []
 idec._load = lambda: warmed.append("load") or (None, None, None, None)
 idec._decode = lambda t, m, k: warmed.append("decode") or "add milk"
 try:
+    # W2 asserted the torch load unconditionally, which is only true where the Rust path
+    # is absent. warm() skips that load when Rust will answer, because warming the wrong
+    # one is the difference between a 44 MB deployment and a 564 MB one - so each gate
+    # pins the branch it means instead of whichever branch the machine happens to have.
+    os.environ["REBAR_DECODER_BACKEND"] = "torch"
     ms = idec.warm()
     gate("W2 warm() loads and decodes before the first question",
-         "load" in warmed and "decode" in warmed and isinstance(ms, float),
+         warmed == ["load", "decode"] and isinstance(ms, float),
+         "calls=%r ms=%r" % (warmed, ms))
+
+    warmed[:] = []
+    idec._CACHE.clear()          # W2 warmed with the same sentence, and a cache hit is
+                                 # answered without calling _decode at all
+    os.environ["REBAR_DECODER_BACKEND"] = "rust"
+    idec._rust = lambda: object()
+    ms = idec.warm()
+    gate("W3 warm() leaves torch alone when the Rust path will answer",
+         warmed == ["decode"] and isinstance(ms, float),
          "calls=%r ms=%r" % (warmed, ms))
 finally:
     os.environ.pop("REBAR_DECODER", None)
+    os.environ.pop("REBAR_DECODER_BACKEND", None)
     idec._CACHE.clear()
 
 print("\nphase2: %d passed, %d failed" % (PASS, FAIL))
