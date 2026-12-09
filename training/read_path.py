@@ -19,6 +19,19 @@ the candidate's own bytes are scored where the slot sits, and the literal the te
 puts after the slot is scored by feeding the candidate back through the model. Both come
 from `copy_ceiling`, so there is one implementation of each and this script adds only the
 composition.
+
+The layout is the trainer's, not this script's: `[EOT] doc \\n question \\ntool> target`,
+with the document budget coming from `train_intent.long_budget` itself. The first version
+of this instrument left the question out and showed the page's tail, which is two
+departures from the data the checkpoint was trained on - and it is why a numeric slot
+could not be adjudicated: the model was asked to choose between `404` and `412` while
+shown a part of the page the answer was never in.
+
+`--local` is item 19's next action: score each candidate inside the passage it came from
+rather than at the slot with the page's tail behind it. A cheap first pass over the whole
+page picks a shortlist, and the passage around each shortlisted occurrence does the
+adjudicating, which is a retrieval step and the only thing that can separate two numbers
+the template surrounds identically.
 """
 
 import argparse
@@ -106,6 +119,123 @@ def served():
     return intent_decoder
 
 
+STOP = frozenset(b"""a an and are as at be been but by did do does for from had has have
+how i if in into is it its me my not of on or our so than that the their them then there
+these this those to was we were what when where which who why will with you your""".split())
+
+
+def content_words(*texts):
+    """The words in a question and a template that could index a page.
+
+    A question names what it is about - `the ticket`, `the notice period` - and a page
+    repeats those names next to the value. They are used here as an index and never as a
+    decision: a candidate near one of them is worth a passage forward and one near none of
+    them is not, which is the difference between reranking eight spans that exclude the
+    answer and reranking the ones the question actually points at.
+    """
+    words = set()
+    for text in texts:
+        for word in text.lower().split():
+            word = word.strip(b".,;:!?\"'()[]-")
+            if len(word) >= 4 and word not in STOP:
+                words.add(word)
+    return words
+
+
+def anchored(doc, span, words, reach=64):
+    """Whether a candidate has one of those names near it, so it is worth scoring.
+
+    No claim that the nearest one is right: this only decides what is cheap enough to
+    put in front of the model, because scoring every span of a 2.5 KB page inside its own
+    passage is a forward per candidate and the page has thousands.
+    """
+    at = doc.find(span)
+    if at < 0 or not words:
+        return True
+    around = doc[max(0, at - reach):at + len(span) + reach].lower()
+    return any(word in around for word in words)
+
+
+def follows(doc, span, head):
+    """Whether the page puts the template's next word right after this candidate.
+
+    The sharpest index available without a model: a command says `i spent ___ dollars on
+    ticket`, so a number the page follows with `dollars` is a candidate and a number it
+    follows with `months` is not. The template's own next token is free, exact, and it is
+    the one piece of the command that constrains the page rather than describing it.
+    """
+    at = doc.find(span)
+    if at < 0:
+        return False
+    if not head:
+        return True
+    after = doc[at + len(span):at + len(span) + len(head) + 3]
+    return after.lstrip()[:len(head)].lower() == head.lower()
+
+
+def prompt_for(shown, question):
+    """The trainer's layout, built in one place so it can be checked against it.
+
+    `[EOT] doc \\n question \\ntool> target`. It lives in a function because the first
+    version of this instrument built the same thing inline without the question, and a
+    layout fault of that kind does not raise - it just reads as a smaller number, which
+    is the worst kind of bug to have in a measuring device.
+    """
+    return ([EOT] + list(shown) + [10] + list(question.encode("utf-8"))
+            + list(TOOL_PREFIX))
+
+
+def layout_problem():
+    """Why this script's prompt is not the trainer's layout, or None if it is.
+
+    Two claims, both checked rather than believed: that the trainer puts the question and
+    the prefix immediately before the target, and that this script puts the question and
+    the prefix at the end of what it builds. It runs at startup against
+    `train_intent.long_example` itself, so the day the trainer changes its layout this
+    device says so instead of quietly measuring a different task.
+    """
+    import random
+    row = {"text": "a page of ordinary words " * 40, "question": "what is the total",
+           "target": "spent 12 dollars", "answer_at": 400}
+    made = T.long_example(row, 2048, random.Random(0), window=2048)
+    if made is None:
+        return "the trainer would not build the example this check needs"
+    ids, _ = made
+    question = row["question"].encode("utf-8")
+    needle = question + T.TOOL_PREFIX + row["target"].encode("utf-8")
+    blob = bytes([b for b in ids if b != EOT])
+    if needle not in blob:
+        return ("the trainer no longer puts question + prefix + target together, so "
+                "this script's layout is not the layout it was written against")
+    ours = prompt_for(b"a page", row["question"])
+    tail = list(question) + list(T.TOOL_PREFIX)
+    if ours[-len(tail):] != tail:
+        return "this script does not end its prompt with the question and the prefix"
+    if ours[-len(tail) - 1] != 10:
+        return ("this script does not separate the document from the question with a "
+                "newline, which the trainer's layout does")
+    return None
+
+
+def passage_around(doc, span, room):
+    """The window of page a candidate sits inside, sliced the way training slices it.
+
+    `train_intent.long_slice` puts the answer at a depth inside a window of `room`
+    bytes so a reader learns to reach rather than to look at the tail. The same shape
+    here, centred on the occurrence: a candidate scored against the bytes that actually
+    surround it is a different question from the same candidate scored against the end of
+    the page, and only the first one can tell `404` from `412` when the template surrounds
+    both with ` dollars`.
+    """
+    at = doc.find(span)
+    if at < 0 or room < 1:
+        return b""
+    deep = min(len(doc), room)
+    lo = at - (deep - len(span)) // 2
+    lo = max(0, min(lo, len(doc) - deep))
+    return doc[lo:lo + deep]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -123,6 +253,16 @@ def main():
     ap.add_argument("--route", action="store_true",
                     help="answer rows that carry no value with the shipped decoder "
                          "rather than refusing them, as a routed product would")
+    ap.add_argument("--local", action="store_true",
+                    help="score each candidate inside the passage it came from rather "
+                         "than at the slot with the page's tail behind it")
+    ap.add_argument("--local-pool", type=int, default=8, dest="local_pool",
+                    help="how many candidates the cheap whole-page pass keeps for the "
+                         "passage scoring, because a forward per candidate is the cost")
+    ap.add_argument("--anchor", action="store_true",
+                    help="shortlist only candidates with a content word from the "
+                         "question or the template near them, since the question names "
+                         "what the page is about and the page repeats that name")
     ap.add_argument("--no-boundary", dest="boundary", action="store_false",
                     help="score candidates by their own bytes only")
     ap.add_argument("--boundary-tail", type=int, default=3, dest="boundary_tail")
@@ -137,6 +277,11 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--runlog", default=RUNLOG)
     a = ap.parse_args()
+
+    problem = layout_problem()
+    if problem:
+        sys.stderr.write("read_path: %s\n" % problem)
+        return 2
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     carry = a.carry or a.window
@@ -208,8 +353,16 @@ def main():
         # change a score - that is measured, not assumed, and it is why a 32 KB page
         # costs 5.28 GB for nothing. The selector still proposes from the whole page,
         # because reaching beyond the model's window is the entire job.
-        shown = doc[-a.doc_budget:] if a.doc_budget else doc
-        prompt = [EOT] + list(shown) + list(TOOL_PREFIX)
+        #
+        # The budget is the trainer's own: `long_budget` subtracts the question, the
+        # prefix and the target from the window, because a document longer than what is
+        # left puts the answer-bearing line further back than the model can attend. Using
+        # anything else here would measure a layout the checkpoint was never trained on.
+        question = str(row.get("question", ""))
+        room = T.long_budget(10 ** 9, question, str(row.get("target", "")),
+                             a.window)
+        shown = doc[-room:] if room > 0 else b""
+        prompt = prompt_for(shown, question)
         ids = torch.tensor([prompt + list(want[:-1])], device=dev,
                            dtype=torch.long)
         t0 = time.time()
@@ -221,18 +374,48 @@ def main():
         def own(span, _lp=log_probs, _at=at):
             return float(own_score(_lp, _at, span, True))
 
-        pool, bfun = None, None
-        if a.boundary:
+        pool, bfun, pick = None, None, own
+        if a.boundary or a.local:
             literal = list(suffix[:a.boundary_tail]) or [10]
-            if a.boundary_top:
-                pool = sorted(S.candidates(doc, slot),
-                              key=lambda c: -own(c))[:a.boundary_top]
+            # One shortlist, sized by whichever stage will spend a forward on it: the
+            # whole-page own score is cheap enough to rank thousands, a passage forward
+            # per candidate is not, so a local rerank keeps eight.
+            top = a.local_pool if a.local else a.boundary_top
+            if a.anchor:
+                words = content_words(question.encode("utf-8"), prefix, suffix)
+                head = (suffix.split()[0].strip(b".,;:!?\"'()[]-").lower()
+                        if suffix.split() else b"")
+                cands = [c for c in S.candidates(doc, slot)
+                         if follows(doc, c, head) and anchored(doc, c, words)]
+                if not cands:
+                    cands = [c for c in S.candidates(doc, slot)
+                             if anchored(doc, c, words)]
+                entry["anchored"] = len(cands)
             else:
-                pool = sorted(S.candidates(doc, slot))
-            scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
-                                     pool, literal)
-            bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
-        rd = P.read(doc, prefix, suffix, slot, own=own, boundary=bfun,
+                cands = S.candidates(doc, slot)
+            pool = sorted(cands, key=lambda c: -own(c))[:top]
+            if a.boundary:
+                scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
+                                        pool, literal)
+                bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
+        if a.local and pool:
+            # Item 19 (c): the same candidate, scored inside the bytes that surround its
+            # own occurrence instead of at the slot with the page's tail behind it.
+            deep = min(len(doc), room) if room > 0 else 0
+            local = {}
+            for span in pool:
+                head = prompt_for(passage_around(doc, span, deep), question)
+                ids_l = torch.tensor([head + list(span)], device=dev,
+                                     dtype=torch.long)
+                with torch.no_grad():
+                    lg, _ = model(ids_l, ids_cpu=ids_l.cpu(), persistent_index=pidx)
+                cut = len(head)
+                lp = torch.log_softmax(
+                    lg[0, cut - 1:cut - 1 + len(span)].float(), dim=-1)
+                local[span] = float(own_score(lp, 0, span, True))
+            pick = lambda span, _l=local, _o=own: _l.get(span, _o(span))  # noqa: E731
+            entry["gold_in_pool"] = value in local
+        rd = P.read(doc, prefix, suffix, slot, own=pick, boundary=bfun,
                     spans=pool)
         got = rd.command
         times.append(time.time() - t0)
@@ -278,6 +461,8 @@ def main():
         "unguessable_ci_pct": band(hard_hits, hard_n),
         "refused_n": refused,
         "declare": bool(a.declare), "route": bool(a.route),
+        "local": bool(a.local), "local_pool": a.local_pool,
+        "gold_in_pool_n": sum(1 for r in with_value if r.get("gold_in_pool")),
         "pointer_n": value_n, "pointer_exact_n": value_hits,
         "routed_n": len(routed),
         "kinds": sorted({r.get("kind") for r in with_value if r.get("kind")}),
