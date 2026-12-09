@@ -21,6 +21,12 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUITE_DIRS = ["tool_system", "model", "calc"]
 
+# The tool packages live beside this repository, not inside it: rebartools is in
+# ../rebar-mcp. A suite that imports it fails with ModuleNotFoundError, which a
+# reader sees as dozens of broken suites rather than as one missing path, so the
+# sibling is put on the import path here and its absence is said once below.
+SIBLING_TOOLS = os.path.join(os.path.dirname(HERE), "rebar-mcp")
+
 # Suites that need a checkpoint, a corpus, or many minutes: opt in.
 HEAVY = {
     "paraphrase_battery.py",
@@ -78,6 +84,14 @@ def run(path):
     env["REBAR_TOTEM"] = "0"
     env["REBAR_DATA_ROOT"] = root
     env.pop("REBAR_AUTO_WEB", None)
+    # Every suite gets the same import path, so a suite that passes on its own
+    # passes here, and a real failure is never hidden behind an ImportError.
+    imports = [HERE]
+    if os.path.isdir(SIBLING_TOOLS):
+        imports.append(SIBLING_TOOLS)
+    if env.get("PYTHONPATH"):
+        imports.append(env["PYTHONPATH"])
+    env["PYTHONPATH"] = os.pathsep.join(imports)
     try:
         p = subprocess.run(
             [sys.executable, path],
@@ -101,6 +115,12 @@ def main():
     if not suites:
         print("no suites matched")
         return 1
+
+    if not os.path.isdir(SIBLING_TOOLS):
+        # Its import failure would surface as one suite failing per importer,
+        # so the single thing actually wrong is said once and named.
+        print("warning: %s is missing, so every suite importing rebartools "
+              "will fail with ModuleNotFoundError" % SIBLING_TOOLS)
 
     fails = 0
     rows = []
