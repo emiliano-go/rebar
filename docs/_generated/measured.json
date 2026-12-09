@@ -734,7 +734,7 @@
    "file": "training/reach_curve_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "REACH-OK: 65 gate(s), 0 failed",
+   "result": "REACH-OK: 67 gate(s), 0 failed",
    "sha256": "838f05e114749f0203af51e444a7b89f0c0d40bb288559b3eded3ca3b6775a0d",
    "status": "pass"
   },
