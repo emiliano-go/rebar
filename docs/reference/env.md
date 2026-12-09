@@ -21,6 +21,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER` | `-` | `tool_system/access_test.py` | 1 enables the intent decoder on the abstain path. |
 | `REBAR_DECODE_CACHE` | `512` | `tool_system/intent_decoder.py` | How many decodes are remembered in process. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point for the code gate's level four run; unset means no entry is assumed. |
+| `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/intent_decoder.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_INTENT_CKPT` | `-` | `tool_system/intent_decoder.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `rebartools/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
@@ -28,6 +29,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
+| `REBAR_MCP` | `/home/eclipse/Documents/GitHub/rebar-mcp` | `tool_system/sweep.py` | Where the sibling tool repository lives, which `sweep.py` puts on the path for the suite that measures the tiers. |
 | `REBAR_MCP_ALLOW` | `-` | `tool_system/mcp_client.py` | Comma separated harness tools that may be called at all. |
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
@@ -61,4 +63,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `/tmp/rebarboot/bin/python` | `tool_system/sweep.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-52 variables.
+54 variables.

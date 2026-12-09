@@ -43,6 +43,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/facts_recall_test.py` | not recorded | Recall of a taught fact whose topic the shared registry has never heard of. |
 | `tool_system/facts_subject_test.py` | not recorded | A lesson about someone other than its owner keeps that person's name. |
 | `tool_system/facts_test.py` | FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
+| `tool_system/footprint_test.py` | not recorded | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/gen_docs_test.py` | 17 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py (07/12/26). |
 | `tool_system/hallucination_measure_test.py` | not recorded | How often REBAR invents an answer, as a number rather than a claim. |
@@ -124,7 +125,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-109 files: 64 clean, 4 not clean, 41 never recorded.
+110 files: 64 clean, 4 not clean, 42 never recorded.
 
 Reading the result column:
 

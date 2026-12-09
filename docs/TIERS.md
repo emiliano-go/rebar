@@ -78,16 +78,59 @@ accounted for by the path that shaped it.
 
 Memory, which a small machine has to find:
 
-| tier | resident high-water |
-|---|---|
-| 0 | 26.2 MB |
-| 1 | 548.7 MB |
+| tier | resident high-water | measured by |
+|---|---|---|
+| 0 | 26.2 MB | the bench's own process |
+| 1 | 548.7 MB | the bench's own process |
+| 0 | 22 MB | `footprint_test.py`, engine only |
+| 1 | 566 MB | `footprint_test.py`, a child process |
 
 The weights are 11.8 MB of that; the rest is the library that runs them. Both
 figures are the process's own resident set, reported in the bench's `tier` block
 as `rss_mb`, because a cost page that counts seconds and not memory describes a
 smaller thing than the one running. Twenty-one times the footprint for an answer
 that comes out the same.
+
+`tool_system/footprint_test.py` measures the two tiers in separate processes,
+because a process that has already imported torch cannot say what the engine
+costs on its own. It gates that property rather than asserting it: after
+seventy-five questions the engine has answered, `torch` is not in
+`sys.modules`. What the 500 MB is, in the decoder's own process:
+
+| what | resident |
+|---|---|
+| the engine, after 75 questions | 22 MB |
+| `import torch` alone, before any weights | 517 MB |
+| torch and the checkpoint | 566 MB |
+| the checkpoint on disk | 11.8 MB |
+| `libcublasLt.so.13` | 60.8 MB |
+| `libtorch_cpu.so` | 51.7 MB |
+| `libnvrtc.so.13` | 27.4 MB |
+| `libnvJitLink.so.13` | 24.7 MB |
+
+Those last four are the shape of the finding: the deployment loads a CUDA build
+of torch (`2.14.0+cu130`) to run a model on the CPU, and about a hundred and
+fifty megabytes of its resident set is GPU machinery that never executes.
+Measured rather than guessed, by pointing the same three sentences at a CPU-only
+wheel:
+
+| build | torch | resident with weights | first decodes | repairs |
+|---|---|---|---|---|
+| `2.14.0+cu130` | CUDA | 566 MB | 137, 187, 252 ms | the same three |
+| `2.15.0+cpu` | CPU only | 285 MB | 108, 145, 192 ms | identical |
+
+Half the footprint, slightly faster, and the repairs are byte-identical, which is
+the part that matters: a lighter runtime that answered differently would be a
+different tier, so the comparison gates equality of proposals instead of assuming
+it. The two differ by a minor version as well as by build, so most of the 281 MB
+is the CUDA libraries above rather than the version.
+
+None of this puts the decoder on a 1999 Toshiba, and it is worth being plain
+about that: 285 MB is still an order of magnitude past what such a machine has.
+What that class of machine can host is tier 0, at 22 MB, and even that is a floor
+set by CPython rather than by REBAR. Whether it fits is a measurement nobody here
+can take, because the machine is not here, which is what the published
+legacy-hardware half is still waiting for.
 
 ## What the model actually buys
 
@@ -154,5 +197,8 @@ said otherwise within one turn.
 
 - `tool_system/bench.py` prints the table and a `BENCH-JSON` line, and fails on
   any undeclared failure.
+- `tool_system/footprint_test.py` reports each tier's resident set and latency
+  per question shape from its own process, and compares two interpreters when
+  `REBAR_FOOTPRINT_ALT_PY` names a second one. It runs in `sweep.py`.
 - `GET /v1/rebar/cost` reports live turns split by the path that answered them,
   with bytes and wall time, and the tier the process is in.
