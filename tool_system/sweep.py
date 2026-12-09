@@ -44,6 +44,12 @@ SUITES = [
     ("docs_test.py", HERE, {}, sys.executable),
     ("facts_test.py", HERE, {}, sys.executable),
     ("facts_compound_test.py", HERE, {}, sys.executable),
+    # one sentence carrying two requests. The halves are read separately so a
+    # compound turn cannot store a record stitched from both, and the gate
+    # beside it is the one that says "with Nina and Leo" is a single joint
+    # record - which the split must never turn into two meetings.
+    ("compound_test.py", HERE, {"PYTHONPATH": SIBLING}, sys.executable),
+    ("multiarg_test.py", HERE, {"PYTHONPATH": SIBLING}, sys.executable),
     ("multiuser_test.py", HERE, {}, sys.executable),
     ("holes_test.py", HERE, {}, sys.executable),
     ("contacts_test.py", HERE, {}, sys.executable),
