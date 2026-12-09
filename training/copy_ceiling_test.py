@@ -192,6 +192,38 @@ def main():
     gate("the count of candidates is reported with the rank",
          C.rank_spans(both, 0, b"ab", {b"ab", b"cx", b"qq"})[1] == 3)
 
+    # A selector does not know the value's length, so it offers lengths and lets
+    # the score decide. The room is what stops a candidate from borrowing the
+    # literal after the slot and scoring itself against bytes it does not own.
+    gate("every length in the range is offered",
+         C.candidate_spans_search(b"abcd", 2, 3, room=9) >= {b"ab", b"abc"})
+    gate("a length beyond the range is not",
+         b"abcd" not in C.candidate_spans_search(b"abcd", 2, 3, room=9))
+    gate("the room caps the longest candidate offered",
+         all(len(cand) <= 2
+             for cand in C.candidate_spans_search(b"abcd", 1, 6, room=2)))
+    roomy = logprobs([[ord("a")], [ord("b"), ord("x")], [ord("c")]])
+    gate("a candidate longer than the room cannot borrow the literal's bytes",
+         C.rank_spans(roomy, 0, b"ax", {b"ax", b"abc"}, room=2)[0] == 1)
+    gate("and without the room it wins, so the room is load-bearing",
+         C.rank_spans(roomy, 0, b"ax", {b"ax", b"abc"})[0] == 2)
+
+    # Searching lengths with a raw sum answers "one byte" to every question,
+    # because every extra byte adds a negative term. Measured: the correct value
+    # falls from first 91.7% of spans to first 0.0%, median rank 12, out of 3,527.
+    # These two gates hold both halves of that: the defect, and the mean that
+    # ordinary practice uses instead.
+    meaney = torch.tensor([
+        [-0.5 if i == ord("a") else (-1.0 if i == ord("b") else -20.0)
+         for i in range(260)],
+        [-0.01 if i == ord("c") else -20.0 for i in range(260)],
+        [-0.01 if i == ord("d") else -20.0 for i in range(260)],
+    ])
+    gate("summing prefers the candidate that says less, which is why mean exists",
+         C.rank_spans(meaney, 0, b"a", {b"a", b"bcd"}, room=9)[0] == 1)
+    gate("a mean score lets a well-predicted longer candidate win",
+         C.rank_spans(meaney, 0, b"a", {b"a", b"bcd"}, room=9, mean=True)[0] == 2)
+
     print("COPYCEIL-OK: %d gate(s) failed" % len(FAILS))
     return 1 if FAILS else 0
 
