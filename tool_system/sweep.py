@@ -64,6 +64,11 @@ SUITES = [
     # under the deployment's interpreter because the tier that matters is the
     # one with the model in it, and the sibling repository supplies rebartools.
     ("footprint_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
+    # the training recipe has to reproduce itself, or a stage comparison
+    # measures the machine instead of the window. It lives beside the trainer,
+    # and it takes the cheap shape on the CPU so the sweep needs neither the
+    # accelerator nor a full run; the CUDA arm is a command in the plan.
+    ("s1_determinism.py", os.path.join(HERE, "..", "training"), {}, VENV),
     # a faster decoder that proposes different bytes is a different tier, so the
     # port is gated against the reference. It runs under the same interpreter as
     # the footprint suite because the comparison needs torch; without it the
