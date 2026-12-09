@@ -21,6 +21,7 @@ import json
 import os
 import sys
 import time
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -171,6 +172,27 @@ def visible(row, budget):
     return int(at) >= len(row.get("text", "")) - budget
 
 
+def prior_best(rows):
+    """Per family, what always answering its commonest target would score.
+
+    A family where a constant answers a tenth of the time cannot show that a
+    stage read anything, and computing this from the rows in hand means the
+    judgement follows the corpus instead of a list that would go stale without
+    saying so.
+    """
+    best = {}
+    for family in {r["family"] for r in rows}:
+        wants = [normalise(r["want"]) for r in rows if r["family"] == family]
+        best[family] = max(Counter(wants).values()) / max(1, len(wants))
+    return best
+
+
+def reading_column(rows, best, prior=0.05):
+    """The rows whose answer was in the window in a family a guess cannot answer."""
+    return [r for r in rows if r["visible"] is True
+            and best.get(r["family"], 0.0) < prior]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -212,6 +234,16 @@ def main():
                          "the reading gate: a stage reaches a score above zero "
                          "by answering `none` on every negative row and reading "
                          "nothing, so the overall column cannot be the gate")
+    ap.add_argument("--guessable-prior", dest="guessable_prior", type=float,
+                    default=0.05,
+                    help="a family whose commonest target scores at least this "
+                         "fraction of its rows is guessable and is left out of "
+                         "the reading column, because a constant would pass it")
+    ap.add_argument("--min-unguessable-exact", dest="min_unguessable_exact",
+                    type=float, default=None,
+                    help="exit non-zero when the reading column over the "
+                         "families a guess cannot answer is below this. That "
+                         "column is the one that cannot be cleared by a prior")
     a = ap.parse_args()
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
@@ -269,6 +301,15 @@ def main():
             "answered": bool(normalise(got)),
         })
 
+    # Reading is judged on the families where a guess cannot answer, and which
+    # those are is measured from the rows in hand rather than declared, because
+    # the corpus is not fixed and a hardcoded list goes stale silently.
+    best = prior_best(results)
+    guessable = sorted(f for f in best if best[f] >= a.guessable_prior)
+    hard = reading_column(results, best, a.guessable_prior)
+    hard_n = sum(1 for r in hard if r["exact"])
+    hard_rate = (hard_n / len(hard)) if hard else None
+
     def bucket(name, group):
         if not group:
             return
@@ -311,6 +352,12 @@ def main():
              len(seen), len(results),
              "none in window" if visible_exact is None
              else "%.1f%%%s" % (100 * visible_exact, band(seen_n, len(seen)))))
+    print("read where a guess cannot answer: %s of %d%s"
+          % ("none" if hard_rate is None else "%.1f%%" % (100 * hard_rate),
+             len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
+    if guessable:
+        print("  excluded as guessable (a constant target scores this): %s"
+              % ", ".join("%s %.0f%%" % (f, 100 * best[f]) for f in guessable))
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
@@ -330,6 +377,11 @@ def main():
             "visible_exact_pct": (
                 None if visible_exact is None else round(100 * visible_exact, 1)),
             "visible_exact_ci_pct": band_pct(seen_n, len(seen)),
+            "unguessable_n": len(hard),
+            "unguessable_exact_pct": (
+                None if hard_rate is None else round(100 * hard_rate, 1)),
+            "unguessable_ci_pct": band_pct(hard_n, len(hard)),
+            "guessable_families": guessable,
             "p50_ms": round(1000 * clock[len(clock) // 2], 1),
             "seconds": round(sum(times), 1),
         }
@@ -349,6 +401,13 @@ def main():
         elif 100 * visible_exact < a.min_visible_exact:
             failed.append("visible exact %.1f%% is below %.1f%%"
                           % (100 * visible_exact, a.min_visible_exact))
+    if a.min_unguessable_exact is not None:
+        if hard_rate is None:
+            failed.append("every family was guessable, so the reading column "
+                          "held no row that a constant could not have answered")
+        elif 100 * hard_rate < a.min_unguessable_exact:
+            failed.append("reading where a guess cannot answer %.1f%% is below "
+                          "%.1f%%" % (100 * hard_rate, a.min_unguessable_exact))
     for why in failed:
         print("GATE-FAILED " + why)
     return 1 if failed else 0
