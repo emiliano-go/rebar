@@ -1,4 +1,4 @@
-"""Jobs model battery - standing orders (megaplan 432).
+"""Jobs model battery - standing orders.
 
 Covers: chat create behind the confirm gate, schedule parsing (daily /
 weekdays / interval / once), due logic, budget enforcement, docs diff
@@ -171,7 +171,7 @@ r = c8.handle("list my jobs")
 check("other user has no jobs", r.get("status") == "done"
       and "no standing jobs" in r.get("reply", ""))
 
-# 11. a job-APPLICATION record beside standing jobs (08/12/26). `jobs.json`
+# 11. a job-APPLICATION record beside standing jobs. `jobs.json`
 # holds both shapes, and the tick read `job["schedule"]` off an application
 # record: six of them on the owner's machine stopped every standing job, once a
 # minute, as a log line that named neither the cause nor the consequence.

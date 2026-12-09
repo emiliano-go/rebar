@@ -1,4 +1,4 @@
-"""Training data for the knowledge-join pair scorer (plan B3, 07/12/26).
+"""Training data for the knowledge-join pair scorer.
 
 Byte-level SFT: a (document span, record) pair -> "related: yes|no".
 The scorer's job in the model is to bridge same-subject pairs whose

@@ -1,4 +1,4 @@
-"""Web lookup model regression tests (07/12/26).
+"""Web lookup model regression tests.
 
 Covers the routing doctrine and the handler contract:
 1. EXPLICIT web phrasing routes to the web model; plain questions

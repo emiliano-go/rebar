@@ -404,7 +404,7 @@ class Rebar6(Rebar5):
             # k == len(blocks) and m == 1 reproduces the original model bit for bit, so
             # every existing checkpoint keeps its exact behaviour.
             #
-            # --- depth sharing at 250M: measured sweep (03/12/26) -----------------------
+            # --- depth sharing at 250M: measured sweep -----------------------
             # spike_weights/bench_loop.py, d=1280, L=12, 400 steps, identical batches, every
             # arm doing 12 block-applications per token so FLOPs are equal:
             #

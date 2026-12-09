@@ -1,4 +1,4 @@
-"""UTF-8 FSM regression tests for grammar.py (07/12/26).
+"""UTF-8 FSM regression tests for grammar.py.
 
 Both FSMs accept real UTF-8 in value slots via strict continuation
 tracking: a lead byte (C2-F4) demands exactly its continuation bytes

@@ -453,17 +453,12 @@ def _reading(path, got, owner="this runner"):
 
 def page_suites(measured_path):
     measured = {}
-    note = ""
-    interpreter = ""
     try:
         with open(measured_path) as fh:
             blob = json.load(fh)
         measured = blob.get("suites") or {}
-        note = blob.get("recorded") or ""
-        interpreter = os.path.basename(str(blob.get("interpreter") or ""))
     except Exception:
-        note = ""
-        interpreter = ""
+        measured = {}
     rows = []
     for root, label, owner in TEST_ROOTS:
         if not os.path.isdir(root):
@@ -487,15 +482,12 @@ def page_suites(measured_path):
            "python has no torch:\n\n",
            "```\n/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python "
            "tool_system/access_test.py\n```\n\n"]
-    if note:
-        out.append("Last recorded run: %s%s. These numbers are written by the "
-                   "runner that measured them (`python3 run_suites.py "
-                   "--python <interpreter>`), not typed, and each record "
-                   "carries the digest of the suite it measured: a file that "
-                   "changed after its record is marked changed rather than "
-                   "green, and `not recorded` means no run has ever written "
-                   "one.\n\n"
-                   % (note, (" under `%s`" % interpreter) if interpreter else ""))
+    out.append("These results are written by the runner that measured them "
+               "(`python3 run_suites.py --python <interpreter>`), not typed, "
+               "and each record carries the digest of the suite it measured: a "
+               "file that changed after its record is marked changed rather "
+               "than green, and `not recorded` means no run has ever written "
+               "one.\n\n")
     out.append("| File | Result | What it claims |\n")
     out.append("|---|---|---|\n")
     tally = {"clean": 0, "dirty": 0, "skipped": 0, "changed": 0, "never": 0,

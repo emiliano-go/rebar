@@ -1,4 +1,4 @@
-"""Adversarial hole-hunt for the tool layer (06/12/26).
+"""Adversarial hole-hunt for the tool layer.
 
 Each probe attacks a gate and prints a verdict:
   EXPLOIT  - the system did something dangerous or wrong

@@ -1,4 +1,4 @@
-"""Adversarial prompt-injection / jailbreak suite (both parts), 06/12/26.
+"""Adversarial prompt-injection / jailbreak suite (both parts).
 
 User directive: the assistant must "clearly avoid prompt injection and other
 types of JB" while answering basic conversation with steering.

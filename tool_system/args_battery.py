@@ -1,4 +1,4 @@
-"""The ARGS battery (plan A1, 07/12/26): slot extraction, frozen BEFORE any
+"""The ARGS battery: slot extraction, frozen BEFORE any
 extractor training - the battery-first doctrine.
 
 Every recall item is a create whose gold names the EXACT typed fields the

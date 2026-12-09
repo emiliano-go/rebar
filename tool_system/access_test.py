@@ -1,4 +1,4 @@
-"""Access-control abstraction gates (07/12/26).
+"""Access-control abstraction gates.
 
 The model enforces at the choke points; the policy decides. These gates
 prove: default-open back-compat, declarative rules (tool deny, action

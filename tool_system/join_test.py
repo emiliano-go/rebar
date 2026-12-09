@@ -1,4 +1,4 @@
-"""The knowledge-join gates (plan B1, 07/12/26).
+"""The knowledge-join gates.
 
 The docs layer answers from the loaded archive; the join model appends
 what the user personally put on record when the QUESTION's subject
