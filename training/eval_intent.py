@@ -103,6 +103,29 @@ def rate(subset, key):
     return round(100.0 * sum(1 for row in subset if row[key]) / len(subset), 1)
 
 
+def report_path(tag, out, runlog):
+    """Where the per-row report goes when no path was given.
+
+    The runlog drops `detail` so that a row stays small, and a paired comparison
+    needs it, so a tagged run that writes no report leaves behind a measurement
+    nothing can be compared against afterwards - which is what happened to the
+    first two audits of the 8,192-byte run, measured without `--out` and therefore
+    unpairable. Deriving the path from the runlog's own directory keeps the detail
+    beside the rows it belongs to instead of inventing a second convention: a
+    runlog at `xctx/runs.jsonl` files its reports under `xctx/eval/<tag>.json`.
+
+    An explicit `--out` always wins. A run with neither a tag nor a path writes no
+    report, because there is no name to file it under, and one with no runlog
+    writes none either, so switching logging off cannot scatter reports into
+    whatever directory the caller happened to be in.
+    """
+    if out:
+        return out
+    if not tag or not runlog:
+        return ""
+    return os.path.join(os.path.dirname(runlog), "eval", tag + ".json")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_intent_v3d.pt",
@@ -113,7 +136,10 @@ def main():
                     help="rows to score; 0 scores every row")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--max-new", type=int, default=120)
-    ap.add_argument("--out", default="", help="write the per-row report here")
+    ap.add_argument("--out", default="",
+                    help="write the per-row report here; with a --tag and no path "
+                         "it goes to <runlog dir>/eval/<tag>.json, because the "
+                         "runlog drops the detail a paired comparison needs")
     ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
     ap.add_argument("--tag", default="")
     ap.add_argument("--tile", type=int, default=0,
@@ -231,10 +257,13 @@ def main():
     print("copy    byte %5.1f%%   whole %5.1f%%"
           % (report["copy_byte_pct"] or 0.0, report["copy_whole_pct"] or 0.0))
 
-    if a.out:
-        with open(a.out, "w", encoding="utf-8") as handle:
+    out = report_path(a.tag, a.out, a.runlog)
+    if out:
+        if os.path.dirname(out):
+            os.makedirs(os.path.dirname(out), exist_ok=True)
+        with open(out, "w", encoding="utf-8") as handle:
             json.dump(report, handle)
-        print("wrote %s" % a.out)
+        print("wrote %s" % out)
 
     if a.runlog:
         record = dict(report)
