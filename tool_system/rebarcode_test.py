@@ -5,8 +5,13 @@ Run (single call, self-contained - clones fastapi itself):
 
 REBAR_VERIFY_PYTHON must have: fastapi, uvicorn, pyflakes, pytest (the
 boot venv built in the same call). ruff must be on PATH for the ruff gates.
+Without it the suite uses the first interpreter that can import fastapi, and
+says which one, so a missing fixture dependency is never reported as a broken
+scaffold.
 """
+import atexit
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,7 +19,38 @@ import tempfile
 os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-BOOT = os.environ.get("REBAR_VERIFY_PYTHON") or sys.executable
+
+
+def _boot_python():
+    """The interpreter the import smoke runs under, or None.
+
+    The fixture tree is a FastAPI application, so the interpreter that imports
+    it needs fastapi installed. The suite used to fall back to whichever
+    interpreter ran it, which made four gates report a broken scaffold when the
+    truth was that the service venv has no FastAPI (measured 08/12/26: system
+    python3 has fastapi 0.141.1, the rebar venv has none). The documented
+    variable wins and is never silently replaced; without it the first
+    candidate that can import the fixture is used, and when none can the block
+    says so instead of failing.
+    """
+    def can_import(cand):
+        try:
+            p = subprocess.run([cand, "-c", "import fastapi"], timeout=60,
+                               stdout=subprocess.DEVNULL,
+                               stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return p.returncode == 0
+
+    explicit = os.environ.get("REBAR_VERIFY_PYTHON")
+    if explicit:
+        return explicit if can_import(explicit) else None
+    for cand in (sys.executable, "python3"):
+        if cand and can_import(cand):
+            return cand
+    return None
+
+BOOT = _boot_python()
 
 PASS = FAIL = 0
 
@@ -34,8 +70,29 @@ def w(path, content):
         f.write(content)
 
 
+_TEMP = []
+
+
+def _temp(prefix):
+    """A scratch directory removed when the suite ends.
+
+    The fastapi clone alone is 59 MB and the suite made five scratch trees per
+    invocation without removing one: fifty leftover lc_fa_* directories, about
+    3 GB, had filled /tmp by round 92, and the next run's clone died with
+    "Disk quota exceeded" in a way that read as a broken scaffold. A suite that
+    fills the machine it measures on turns every later failure into a reviewable
+    mystery.
+    """
+    d = tempfile.mkdtemp(prefix=prefix)
+    _TEMP.append(d)
+    return d
+
+
+atexit.register(lambda: [shutil.rmtree(d, ignore_errors=True) for d in _TEMP])
+
+
 # ---------- fixtures ----------
-FA = tempfile.mkdtemp(prefix="lc_fa_")
+FA = _temp("lc_fa_")
 r = subprocess.run(["git", "clone", "--depth", "1", "--quiet",
                     "https://github.com/fastapi/fastapi.git", FA],
                    capture_output=True, timeout=180)
@@ -43,14 +100,14 @@ if r.returncode != 0:
     print("CLONE FAILED", r.stderr.decode()[:200])
     sys.exit(1)
 DOCS = os.path.join(FA, "docs_src")
-DATA = tempfile.mkdtemp(prefix="lc_data_")
+DATA = _temp("lc_data_")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_code  # noqa: E402
 import rebar_api  # noqa: E402
 
 # ---------- 1. shape fingerprint ----------
-t1 = tempfile.mkdtemp(prefix="lc_shape_")
+t1 = _temp("lc_shape_")
 w(os.path.join(t1, "a.py"),
   "def total(items):\n    acc = 0\n    for it in items:\n"
   "        acc += it.price\n    return acc\n")
@@ -77,7 +134,7 @@ gate("S6 unparseable yields None",
      rebar_code.shape_fp("def broken(:", ".py") is None)
 
 # ---------- 2. the review layer, end to end ----------
-REV = tempfile.mkdtemp(prefix="lc_rev_")
+REV = _temp("lc_rev_")
 BAD = """import os
 import sys
 
@@ -198,7 +255,7 @@ gate("R14 whole-tree review runs",
      and isinstance(r.get("counts"), dict), r)
 
 # long-function threshold: a generated 70-line body must be flagged
-LONG = tempfile.mkdtemp(prefix="lc_long_")
+LONG = _temp("lc_long_")
 body = "\n".join("    v%d = v%d + %d" % (i, i - 1, i)
                  for i in range(1, 66))
 w(os.path.join(LONG, "verylong.py"),
@@ -234,36 +291,45 @@ gate("L2 failing suite -> failed + excerpt",
 gate("L3 tree without tests -> na", rebar_code.verify_tests(notree) == "na")
 
 # ---------- 4. CEGIS on the measured failure case ----------
-os.environ["REBAR_VERIFY_PYTHON"] = BOOT
-ctl2 = tool_ctl.ToolCtl(user="bob", data=DATA)
-r = ctl2.handle("read the documents in " + DOCS)
-gate("C0 fastapi archive loaded",
-     r.get("status") == "done" and r.get("tool") == "docs", r)
+# The fixture tree imports FastAPI, so the interpreter that runs the import
+# smoke must have it; otherwise these gates report a broken scaffold for a
+# missing package. BOOT is that interpreter, and when none can import the
+# fixture the block says so rather than calling the code wrong.
+if BOOT is None:
+    print("SKIP C0-C5 cegis block: no interpreter here imports fastapi "
+          "(set REBAR_VERIFY_PYTHON to one that does)")
+else:
+    print("cegis fixture interpreter: %s" % BOOT)
+    os.environ["REBAR_VERIFY_PYTHON"] = BOOT
+    ctl2 = tool_ctl.ToolCtl(user="bob", data=DATA)
+    r = ctl2.handle("read the documents in " + DOCS)
+    gate("C0 fastapi archive loaded",
+         r.get("status") == "done" and r.get("tool") == "docs", r)
 
-r = ctl2.handle("scaffold myapp from docs_src/bigger_applications "
-                "renaming dependencies to dep2 everywhere")
-ceg = r.get("cegis")
-gate("C1 cegis fired on the gate-named segment",
-     bool(ceg) and any("dependencies" in d["segment"]
-                      for d in ceg.get("dropped", [])),
-     ceg)
-gate("C2 cegis terminated with a clean import smoke",
-     ceg and ceg.get("terminated_clean") is True
-     and r.get("gate", {}).get("import_smoke") is True,
-     {"cegis": ceg, "smoke": r.get("gate", {}).get("import_smoke")})
-gate("C3 ledger is honest (recorded drop, passes)",
-     bool(ceg) and ceg.get("passes", 0) >= 1
-     and ceg["dropped"][0]["gate_named"] == "dep2", ceg)
+    r = ctl2.handle("scaffold myapp from docs_src/bigger_applications "
+                    "renaming dependencies to dep2 everywhere")
+    ceg = r.get("cegis")
+    gate("C1 cegis fired on the gate-named segment",
+         bool(ceg) and any("dependencies" in d["segment"]
+                          for d in ceg.get("dropped", [])),
+         ceg)
+    gate("C2 cegis terminated with a clean import smoke",
+         ceg and ceg.get("terminated_clean") is True
+         and r.get("gate", {}).get("import_smoke") is True,
+         {"cegis": ceg, "smoke": r.get("gate", {}).get("import_smoke")})
+    gate("C3 ledger is honest (recorded drop, passes)",
+         bool(ceg) and ceg.get("passes", 0) >= 1
+         and ceg["dropped"][0]["gate_named"] == "dep2", ceg)
 
-r = ctl2.handle("scaffold myapp2 from docs_src/bigger_applications")
-gate("C4 clean scaffold carries no cegis key",
-     r.get("status") == "done" and "cegis" not in r,
-     {k: r.get(k) for k in ("status", "cegis")})
-rend = rebar_api.render(ctl2.handle(
-    "scaffold myapp3 from docs_src/bigger_applications "
-    "renaming dependencies to dep2 everywhere"))
-gate("C5 renderer shows the cegis ledger",
-     "CEGIS" in rend and "dependencies" in rend, rend[-200:])
+    r = ctl2.handle("scaffold myapp2 from docs_src/bigger_applications")
+    gate("C4 clean scaffold carries no cegis key",
+         r.get("status") == "done" and "cegis" not in r,
+         {k: r.get(k) for k in ("status", "cegis")})
+    rend = rebar_api.render(ctl2.handle(
+        "scaffold myapp3 from docs_src/bigger_applications "
+        "renaming dependencies to dep2 everywhere"))
+    gate("C5 renderer shows the cegis ledger",
+         "CEGIS" in rend and "dependencies" in rend, rend[-200:])
 
 # ---------- 5. LOO template-ranking A/B (pre-registered) ----------
 import collections  # noqa: E402
