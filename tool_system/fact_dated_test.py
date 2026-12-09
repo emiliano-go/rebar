@@ -16,6 +16,7 @@ The store is a temporary project and the facts are probe values, so nothing here
 touches the owner's memory.
 """
 
+import datetime
 import os
 import sys
 import tempfile
@@ -119,6 +120,70 @@ gate("the day it was written is kept apart from the day it began",
 spoken = rebar_api.render(ctl.handle("what is my home town"))
 gate("the answer says the day back",
      "since 2019" in spoken, spoken[:120])
+
+
+def said(doc):
+    return [str(i.get("statement", "")) for i in doc.get("items") or []]
+
+
+# 10. a correction can date the value it states, and that day is kept
+taught("update my home town to salto since 2020")
+home = record("home town") or {}
+gate("a correction that dates its value keeps the day",
+     str(home.get("stated_since") or "").startswith("2020-01-01")
+     and str(home.get("value", "")).strip().lower() == "salto",
+     (home.get("stated_since"), home.get("value")))
+
+# 11. the two windows meet at that day instead of overlapping across the years
+# between: the replaced value was true up to 2020 and the new one from 2020, so
+# a question about 2019 reaches exactly the first and one about 2021 exactly the
+# second. Before the close was dated, both answered every year up to this turn.
+before = rebar_api._recall("what is my home town", as_of="2019-06-01")
+after = rebar_api._recall("what is my home town", as_of="2021-06-01")
+gate("a correction dated in the past opens the new value's window there",
+     len(said(after)) == 1 and "salto" in said(after)[0], said(after))
+gate("and the value it replaced stops where the new one starts",
+     len(said(before)) == 1 and "montevideo" in said(before)[0],
+     said(before))
+
+# 12. the replaced value keeps the day it said it began, which is what the close
+# was compared against
+was = (home.get("was") or [{}])[-1]
+gate("the replaced value keeps the day it began",
+     str(was.get("since") or "").startswith("2019-01-01"), was.get("since"))
+
+# 13. a correction with no date is a statement about now, so the new value starts
+# now and the year before it still answers the value it replaced
+taught("remember that my main vehicle is a renault since 2010")
+taught("update my main vehicle to fiat")
+vehicle = record("main vehicle") or {}
+gate("a correction with no date starts the new value now",
+     not vehicle.get("stated_since"), vehicle.get("stated_since"))
+doc = rebar_api._recall("what is my main vehicle", as_of="2011-06-01")
+gate("and the year before it still answers the value it replaced",
+     any("renault" in one for one in said(doc)), said(doc))
+tomorrow = (datetime.datetime.now()
+            + datetime.timedelta(days=1)).isoformat()[:10]
+doc = rebar_api._recall("what is my main vehicle", as_of=tomorrow)
+gate("and a question about tomorrow answers the new one",
+     any("fiat" in one for one in said(doc))
+     and not any("renault" in one for one in said(doc)), said(doc))
+
+# 14. a correction dated earlier than the value it replaces cannot close that
+# window before it opens, so the old one stops now rather than never: the store
+# still holds one current value and not two
+taught("remember that my cottage is in the hills since 2008")
+taught("update my cottage to by the lake since 2005")
+doc = rebar_api._recall("what is my cottage", as_of="2030-01-01")
+gate("a correction dated earlier than the value it replaces still closes it",
+     len(said(doc)) == 1 and "lake" in said(doc)[0], said(doc))
+
+# 15. a corrected value is still written on the day it was said, which is not the
+# day it claims to have begun
+gate("a corrected value is still written when it was said",
+     bool(home.get("valid_from"))
+     and not str(home.get("valid_from")).startswith("2020"),
+     home.get("valid_from"))
 
 print("\nGATES: %d failed" % fails)
 print("DONE")
