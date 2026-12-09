@@ -26,6 +26,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codebase_test.py` | CODEBASE-TEST-DONE | Codebase A/B: does the docs layer answer questions over real codebases, |
 | `tool_system/codecorpus_test.py` | CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
+| `tool_system/compound_test.py` | not recorded | Two requests in one sentence are two requests, not one chimera. |
 | `tool_system/contacts_test.py` | contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
 | `tool_system/corpus_click_test.py` | skipped: corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | skipped: corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
@@ -135,7 +136,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-120 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 3 never recorded, 13 recorded by the sibling package.
+121 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 4 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
