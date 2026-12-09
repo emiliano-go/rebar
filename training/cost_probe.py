@@ -1,0 +1,144 @@
+"""What one training step costs at each window, measured rather than modelled.
+
+The plan in `Documents/plans/rebar-long-context.md` has to decide how far the
+window can go on one 8 GB card, and the deciding number is the cost of a step at
+a saturated window. It cannot be read off the parameter count: every 64-byte tile
+attends over the whole carried window, so a step costs what it costs to read
+`window x 8 KB` per byte, and that is bandwidth rather than arithmetic.
+
+A sequence only has to be a little longer than the window for the window to be
+full, so each arm runs `window + 256` bytes instead of padding every arm out to
+32k. The arms are ordered and each row is written as it is measured, because a
+probe whose output dies with its process measures nothing.
+
+    python training/cost_probe.py --ckpt /data/ornith-byte/rebar8_intent_v3d.pt \
+        --wins 128 1024 4096 8192 16384 32768 --log /data/ornith-byte/xctx/logs/cost.log
+
+Run it detached; it writes JSON lines to the log and to stdout.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+import torch
+import torch.nn.functional as F
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+from train_intent import load_model  # noqa: E402
+
+
+def one(window: int, ckpt: str, batch: int, dev: str,
+        chunk: int = 0, seq: int = 0) -> dict:
+    """Time one forward and backward with the window saturated.
+
+    `chunk=0` runs the whole sequence as one graph, which is how a naive trainer
+    would do it and is not how a long window can be trained: every checkpointed
+    tile keeps the carried buffer it read, so the retained set grows with the
+    number of tiles rather than with the window. `chunk>0` scans the sequence in
+    windows, handing `state`/`state_out` across the join -- the state comes back
+    detached, so the graph stops at each chunk and memory follows the chunk.
+    """
+    model, _ck, _kw, pidx = load_model(ckpt, dev, use_index=False)
+    model.train()
+    model.window = window
+    model.carry = window
+    model.win_kv = window
+    for blk in model.blocks:
+        blk.window = window
+    # Checkpointing is what makes an 8 GB card plausible at all; measure the
+    # configuration the plan will actually run.
+    model.grad_ckpt = True
+
+    seq = seq or window + 256
+    seq = ((seq + 63) // 64) * 64
+    x = torch.randint(0, 256, (batch, seq), device=dev)
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    t0 = time.perf_counter()
+    if chunk:
+        st = {}
+        total = 0.0
+        for i in range(0, seq, chunk):
+            xc = x[:, i:i + chunk]
+            if xc.shape[1] < 2:
+                break
+            logits, _st = model(xc, ids_cpu=xc.cpu(), state=st, state_out=st,
+                               persistent_index=pidx)
+            loss = F.cross_entropy(
+                logits[:, :-1].reshape(-1, logits.shape[-1]).float(),
+                xc[:, 1:].reshape(-1))
+            loss.backward()
+            total += float(loss.detach())
+            model.zero_grad(set_to_none=True)
+            del logits, loss
+        loss = total
+    else:
+        logits, _st = model(x, ids_cpu=x.cpu(), persistent_index=pidx)
+        loss = F.cross_entropy(
+            logits[:, :-1].reshape(-1, logits.shape[-1]).float(),
+            x[:, 1:].reshape(-1))
+        loss.backward()
+    torch.cuda.synchronize()
+    ms = (time.perf_counter() - t0) * 1000.0
+    row = {
+        "window": window,
+        "seq": seq,
+        "batch": batch,
+        "chunk": chunk,
+        "ms": round(ms, 1),
+        "ms_per_byte": round(ms / (seq * batch), 4),
+        "peak_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
+        "loss": round(float(loss.detach()) if torch.is_tensor(loss) else loss, 4),
+        # What a 200 MB epoch would take at this rate, forward and backward both.
+        "epoch_200mb_hours": round(ms / (seq * batch) * 200e6 / 3.6e6, 1),
+    }
+    del x
+    return row
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_intent_v3d.pt")
+    ap.add_argument("--wins", type=int, nargs="+", default=[128, 1024, 4096, 8192, 16384, 32768])
+    ap.add_argument("--batch", type=int, default=1)
+    ap.add_argument("--chunk", type=int, default=0,
+                    help="scan the sequence in chunks of this many bytes, handing "
+                         "detached state across the join; 0 runs one graph")
+    ap.add_argument("--seq", type=int, default=0,
+                    help="sequence length; 0 means window + 256")
+    ap.add_argument("--log", default="")
+    a = ap.parse_args()
+
+    sink = open(a.log, "a", encoding="utf-8") if a.log else None
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
+    print("cost_probe: ckpt %s device %s batch %d chunk %d"
+          % (a.ckpt, dev, a.batch, a.chunk), flush=True)
+
+    for window in a.wins:
+        try:
+            row = one(window, a.ckpt, a.batch, dev, chunk=a.chunk, seq=a.seq)
+        except torch.cuda.OutOfMemoryError as exc:
+            row = {"window": window, "seq": window + 256, "batch": a.batch,
+                   "oom": str(exc).splitlines()[0][:160]}
+            torch.cuda.empty_cache()
+        except Exception as exc:  # a broken arm must not hide the arms after it
+            row = {"window": window, "error": "%s: %s" % (type(exc).__name__, exc)}
+        line = json.dumps(row, sort_keys=True)
+        print("COST " + line, flush=True)
+        if sink is not None:
+            sink.write(line + "\n")
+            sink.flush()
+    if sink is not None:
+        sink.close()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
