@@ -1,6 +1,6 @@
 """One install, one language: the pack is chosen at start and refuses quietly.
 
-Three things are measured here, because each has a way of going wrong that is
+Four things are measured here, because each has a way of going wrong that is
 invisible until a person asks a question in the wrong language:
 
 - English still classifies exactly as it did when the phrases were inline, so
@@ -10,7 +10,11 @@ invisible until a person asks a question in the wrong language:
   setting actually gets read;
 - every pack declares every marker qtype reads, so shipping a language later is
   a one line change in SHIPPED instead of a hunt for an AttributeError at
-  question time.
+  question time;
+- the deferred Spanish pack is measured over a Spanish battery rather than
+  described, because "present but not shipped" said nothing about whether the
+  work was any good. It read twelve of sixteen before this measurement existed:
+  verify, diff and expire were empty lists and one verb was missing.
 
 Run: python3 lang_test.py
 """
@@ -98,6 +102,61 @@ for label, mod in (("english", pack), ("deferred spanish", es)):
     check("%s declares every marker qtype reads" % label, not missing, missing)
 check("the deferred pack is not shipped", "es" not in rebar_lang.SHIPPED,
       rebar_lang.SHIPPED)
+
+# --- 6. the Spanish pack is measured, not described --------------------------
+# A Spanish install today reads the shape of none of these: the shipped pack is
+# English and every marker is an English word. The deferred pack reads them, and
+# the number is the point - "present but not shipped" without a measure says
+# nothing about whether the work was any good. Questions are folded the way the
+# answer path folds them before classifying, because that is where they are read.
+ES_CASES = [
+    # money owns its own interrogatives, and an aggregate narrows them
+    ("¿Cuánto gasté en total?", "sum"),
+    ("cuánto cuesta el gas", "money"),
+    ("cuánto gasté en el supermercado", "money"),
+    # time before any content word
+    ("¿Cuándo compré la leche?", "date"),
+    ("cuando es la reunion", "date"),
+    # a named document is a file back, not a topic
+    ("¿Qué documento habla de la garantía?", "doc"),
+    ("cual archivo habla de la entrega", "doc"),
+    # who and what-is
+    ("¿Cuál es el nombre de mi veterinario?", "name"),
+    ("quien es mi veterinario", "name"),
+    ("qué es una monada", "whatis"),
+    ("dónde está la pava", "whatis"),
+    ("explícame la garantía", "whatis"),
+    # a deliverable noun outranks a definition
+    ("dibújame la arquitectura", "diagram"),
+    # the three shapes that claimed nothing at all
+    ("¿Cuándo vence la suscripción?", "expire"),
+    ("¿Es cierto que la garantía cubre piezas?", "verify"),
+    ("¿Qué cambió entre las dos cotizaciones?", "diff"),
+]
+
+
+def classified(pack):
+    had = ce._L
+    ce._L = pack
+    try:
+        return [ce.qtype(ce._fold(q)) for q, _ in ES_CASES]
+    finally:
+        ce._L = had
+
+
+got_es = classified(es)
+got_en = classified(pack)
+misses = [(q, want, got) for (q, want), got in zip(ES_CASES, got_es)
+          if got != want]
+check("the deferred pack reads every Spanish shape", not misses,
+      "%d/%d, misses %s" % (len(ES_CASES) - len(misses), len(ES_CASES),
+                            misses[:3]))
+en_hits = sum(1 for (q, want), got in zip(ES_CASES, got_en) if got == want)
+check("an English install reads none of them", en_hits == 0,
+      "%d of %d" % (en_hits, len(ES_CASES)))
+check("the shapes that were empty lists now name something",
+      all(len(getattr(es, n)) for n in ("VERIFY", "DIFF", "EXPIRE")),
+      {n: len(getattr(es, n)) for n in ("VERIFY", "DIFF", "EXPIRE")})
 
 print("LANG-TEST %s" % ("PASS" if ok else "FAILS"))
 sys.exit(0 if ok else 1)
