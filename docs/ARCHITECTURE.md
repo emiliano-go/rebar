@@ -32,6 +32,11 @@ index columns).
   then `load_state_dict(ck["model"], strict=False)` and open the gates
   from `ck["gates"]`.
 
+Why the window is measured in bytes rather than in millions, why the corpus is
+not in it, and why the work is done on the processor while a graphics card sits
+idle, are all measurements rather than preferences: [why.md](why.md) gives the
+number behind each.
+
 Training: cross-entropy on `logits[:, :-1]` vs `ids[:, 1:]` over
 EOT-delimited packed streams (seq 1024). The base checkpoint is
 `/data/ornith-byte/rebar8_v6_clean.pt`.

@@ -38,6 +38,9 @@ tokenise, so there is nothing to get wrong at the boundary.
 
 ## What it does, and what it refuses to do
 
+Each setting above is a measurement instead of a preference: [why.md](why.md)
+gives the number behind the window, the byte vocabulary and the size.
+
 It proposes. That is the whole job. A proposal is a string like
 `add milk to my shopping list`, decoded under a grammar so it cannot emit a
 shape the pipeline does not understand. It is then replayed through four
