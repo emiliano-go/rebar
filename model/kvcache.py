@@ -169,7 +169,7 @@ class SlowStepper(Stepper):
     against the full forward.
     """
 
-    def __init__(self, model, window=128, band=64, keep=KEEP):
+    def __init__(self, model, window=128, band=64, keep=None):
         super().__init__(model, window, band, keep)
         m = self.m
         if getattr(m, "use_index", False):
@@ -419,7 +419,7 @@ class EngramStepper(SlowStepper):
     a digit or an uppercase byte (the measured needle density).
     """
 
-    def __init__(self, model, window=128, band=64, keep=KEEP, table_bits=20,
+    def __init__(self, model, window=128, band=64, keep=None, table_bits=20,
                  topk=64, recency=16, admission="all", gram=8):
         super().__init__(model, window, band, keep)
         if admission not in ("all", "first", "needle"):
