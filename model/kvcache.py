@@ -18,9 +18,15 @@ neither (levels 0, use_index False); a checkpoint with them would also need
 their per-block reads and writes replayed here.
 
 Compiled repeats the same arithmetic through torch.compile, which folds the
-roughly 120 python-level operations per call into one graph: 18.4 us per byte
-against 103 for Stepper fed 64 bytes at a time. bench_cached.py checks both
-against a full prefill before quoting either.
+roughly 120 python-level operations per call into one graph. Measured 09/12/26
+on identical arithmetic - the same weights with the tile-keyed grafts stripped
+so both sides step the same thing - at 1,466 us per byte traced against 4,146
+eager, 2.8x, on a CPU shared with a training run. The 18.4-against-103 this
+paragraph used to quote is a different machine and a different assembly, and
+bench_cached.py, which it names as the equality harness, is not in this tree.
+The equality is checked by model/kvcache_test.py instead: the traced path is
+allowed 1e-4 of float reassociation and no more, and it refuses a checkpoint
+whose grafts it does not carry.
 """
 import torch
 
@@ -316,13 +322,28 @@ class Compiled(Stepper):
     def __init__(self, model, window: int = 128, band: int = 64, mode: str = "default",
                  dynamic: bool = True, keep: "int | None" = None):
         super().__init__(model, window, band, keep)
+        # The lean assembly, and it says so here rather than answering: with the
+        # tile-keyed grafts present this stepper returned logits 12.8 nats away from
+        # the full forward - measured on the audit checkpoint, 09/12/26 - instead of
+        # raising, which is the one failure mode a fast decode path must not have.
+        if (getattr(model, "slow", None) is not None
+                or getattr(model, "pool", None) is not None
+                or getattr(model, "zp_w", None) is not None):
+            raise NotImplementedError(
+                "the tile-keyed grafts (slow, pool, zp_w) are not carried by this "
+                "stepper; use SlowStepper for a checkpoint that has them")
         # The carry is one fixed width, so every call has the same shape and
         # dynamo keeps one graph. window + band bounds what any byte may see:
         # the anchor sits at most band-1 rows back, so the oldest visible key is
         # t - band + 1 - window, which this width covers at every phase.
         self.cw = window + band
-        if keep < self.cw:
-            raise ValueError(f"keep {keep} cannot hold the {self.cw}-key carry")
+        # `keep` as a parameter is None unless the caller pins it, and the
+        # super().__init__ above is what turns None into a width. Comparing the
+        # parameter raised TypeError on every construction, which is why nothing in
+        # this repo instantiates this class and why the 18.4 us/byte its docstring
+        # quotes was never measured against the stepper the decoder actually runs.
+        if self.keep < self.cw:
+            raise ValueError(f"keep {self.keep} cannot hold the {self.cw}-key carry")
         self.sinks = int(model.blocks[0].sinks)
         self._wmask = {}
         self.k = self.v = None           # stacked (layers, 1, heads, keys, dim)
