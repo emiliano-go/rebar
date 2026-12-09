@@ -286,14 +286,23 @@ def score(path, geom, limit, out_dir, run):
     if not os.path.exists(report):
         if not run:
             return None, ""
+        started = time.time()
+        # Bracketing the point, not only following it. The heartbeat below was written for
+        # exactly this problem and still left the first point invisible for its whole
+        # duration: the log said nothing between the decoder note and the first "scored",
+        # so a sweep that was working and a sweep that was wedged looked identical. A start
+        # line, and the cost of the point before it, is what turns the log into somewhere a
+        # reader can tell where the sweep has got to.
+        print("scoring %s" % name, flush=True)
         done = subprocess.run(eval_cmd(path, geom, limit, name[:-5], report),
                               capture_output=True, text=True)
         if done.returncode:
+            print("  failed after %.0fs" % (time.time() - started), flush=True)
             return None, failed_tail(done)
         # One line per point is the heartbeat of an unattended table: the eval's own output
-        # is captured so a failure can be quoted, and without this the log goes quiet for
-        # the twenty minutes a point costs.
-        print("scored %s" % name)
+        # is captured so a failure can be quoted, and the duration is what lets a reader
+        # size the next point instead of merely noticing that this one ended.
+        print("scored %s in %.0fs" % (name, time.time() - started), flush=True)
     return report, ""
 
 
@@ -559,6 +568,32 @@ def self_test():
     # gate of its own, because that is the shape the corpus actually has.
     loose = os.path.join(room, "loose.jsonl")
     open(loose, "w").close()
+    # The heartbeat has to bracket a point, not follow it. A sweep whose only line comes
+    # after the work is indistinguishable from a wedged one for the whole duration of the
+    # first point, which is what happened at 16,384: the log held one decoder note for
+    # twenty-seven minutes while the job was in fact at 99.5 percent of a core.
+    import io
+    from contextlib import redirect_stdout
+    point_dir = tempfile.mkdtemp()
+    point = os.path.join(point_dir, "run-step10.pt")
+    open(point, "w").close()
+    real_cmd = eval_cmd
+    globals()["eval_cmd"] = lambda *a, **k: [sys.executable, "-c", "pass"]
+    spoken = io.StringIO()
+    try:
+        with redirect_stdout(spoken):
+            report, failed = score(point, {"window": 8, "carry": 8, "val": "x"},
+                                   0, point_dir, True)
+    finally:
+        globals()["eval_cmd"] = real_cmd
+    said = spoken.getvalue()
+    gate("a point says it is starting before it starts",
+         "scoring run-step10.json" in said, said)
+    gate("and says how long it cost when it ends",
+         "scored run-step10.json in" in said, said)
+    gate("a failed point still says how long it spent failing",
+         "failed after" in said or failed == "", (said, failed))
+
     gate("a pool given as a row file is used as it stands",
          val_for({"long": loose}, "") == (loose, ""))
     loose_dir = os.path.join(room, "loosedir")
