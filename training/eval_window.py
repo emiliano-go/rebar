@@ -710,6 +710,16 @@ def main():
         # column moved three rows and this one moved twenty-five.
         **away,
         "guessable_families": guessable,
+        # The recipe that produced the score, not only the geometry it was scored at.
+        # reach_line() states the reach that a bank plus slots implies, but nothing said
+        # whether this run of the eval actually passed the summarised carry through, and
+        # a report scored without it has the same window and the same bank and is a
+        # different model. Found by rehearsing: the flag was given and the artifact said
+        # None, so the artifact could not have been checked against the run.
+        "summary_tiles": int(a.summary_tiles or 0),
+        "summary_rate": int(a.summary_rate) if int(a.summary_tiles or 0) else None,
+        "decode": a.decode,
+        "tile": int(a.tile or 0),
     }
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
