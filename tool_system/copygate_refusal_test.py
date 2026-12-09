@@ -150,6 +150,39 @@ def main():
          "cost" in args, args)
     gate("and never reported as a refusal", normalised == [], normalised)
 
+    print("\n-- the account the person is given --------------------------------")
+
+    # The trace is the person's only account of the turn, so it may not claim more than
+    # the gate enforced. A dropped value was covered by "every argument came from your
+    # words" - true of the arguments, false of the turn (section 2.29).
+    wrap = lambda inner: {"type": "function", "function": inner}
+    stubbed = "log 129 for the plumber, note it was urgent"
+    real_phrase, real_cues = mc._phrase, mc.FIELD_CUES
+    try:
+        mc.FIELD_CUES = {}
+        mc._phrase = lambda text, hint="": "electrician"
+        dropped = mc.turn(ctl, stubbed, [wrap(EXPENSE)], [])
+    finally:
+        mc._phrase, mc.FIELD_CUES = real_phrase, real_cues
+    gate("a turn still makes its call when an optional value was dropped",
+         isinstance(dropped, dict) and bool(dropped.get("tool_calls")), dropped)
+    trace = (dropped or {}).get("trace", "")
+    gate("the account names the dropped value instead of claiming every "
+         "argument came from your words",
+         "electrician" in trace
+         and "every argument came from your words" not in trace, trace)
+    sent = ""
+    if dropped and dropped.get("tool_calls"):
+        sent = dropped["tool_calls"][0]["function"]["arguments"]
+    gate("and the call agrees with the account: that argument is absent",
+         '"note"' not in sent and '"amount"' in sent, sent)
+
+    plain = mc.turn(ctl, "log 129 for the plumber", [wrap(EXPENSE)], [])
+    gate("a turn with nothing dropped keeps the plain account",
+         isinstance(plain, dict)
+         and "every argument came from your words" in (plain or {}).get("trace", ""),
+         (plain or {}).get("trace"))
+
     print("\n-- the measurement -------------------------------------------------")
 
     trips = 0

@@ -115,8 +115,8 @@
    "file": "tool_system/copygate_refusal_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "COPYGATE-OK: 10 gate(s), 0 failed",
-   "sha256": "e46a1dcbc9599e73fb71cd2ad752f11d8fbba4f9e9d687b8f97f32762f4a0955",
+   "result": "COPYGATE-OK: 14 gate(s), 0 failed",
+   "sha256": "f8f3325cc8d5da5406534722ad1adbdf496a5450aee335dac74ef7d42837304a",
    "status": "pass"
   },
   "corpus_click_test": {

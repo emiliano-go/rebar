@@ -28,7 +28,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codegate_test.py` | CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
 | `tool_system/compound_test.py` | not recorded | Two requests in one sentence are two requests, not one chimera. |
 | `tool_system/contacts_test.py` | contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
-| `tool_system/copygate_refusal_test.py` | COPYGATE-OK: 10 gate(s), 0 failed | The copy gate as a tripwire, and whether a drop can be audited. |
+| `tool_system/copygate_refusal_test.py` | COPYGATE-OK: 14 gate(s), 0 failed | The copy gate as a tripwire, and whether a drop can be audited. |
 | `tool_system/corpus_click_test.py` | skipped: corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | skipped: corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/cost_report_test.py` | COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
