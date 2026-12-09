@@ -81,6 +81,39 @@ def main():
     gate("a width below its own floor is refused",
          raises(lambda: S.declare(4, 2)))
 
+    # The two-signal choice: the average is the point, so the gate needs a case where
+    # neither signal would pick the winner on its own. Without that, averaging could be
+    # broken and every gate would still pass.
+    two = b"abcabc"
+    own = {b"ab": 0.0, b"bc": -2.0, b"ca": -0.4}.get
+    bnd = {b"ab": -2.0, b"bc": 0.0, b"ca": -0.4}.get
+    gate("a selector with no signal is refused rather than handed a favourite",
+         raises(lambda: S.choose(two, S.declare(2, 2))))
+    gate("one signal picks what that signal likes",
+         S.choose(two, S.declare(2, 2), own=own).span == b"ab")
+    gate("the other signal picks something else",
+         S.choose(two, S.declare(2, 2), boundary=bnd).span == b"bc")
+    gate("and averaged they agree on a span neither would pick alone",
+         S.choose(two, S.declare(2, 2), own=own, boundary=bnd).span == b"ca",
+         S.choose(two, S.declare(2, 2), own=own, boundary=bnd))
+    gate("the number of signals used travels with the choice",
+         S.choose(two, S.declare(2, 2), own=own, boundary=bnd).signals == 2
+         and S.choose(two, S.declare(2, 2), own=own).signals == 1)
+    gate("a pool span the source does not carry is refused",
+         raises(lambda: S.choose(src, slot, boundary=lambda s: 0.0,
+                                 spans=[b"zzz"])))
+
+    pool_own = {b"a": 0.0, b"b": -3.0, b"c": -2.0, b"d": -1.0}.get
+    capped = S.choose(b"abcd", S.declare(1, 1), own=pool_own, pool=2)
+    gate("a pool bounds what is weighed, and the count says so",
+         capped.considered == 2 and capped.span == b"a", capped)
+
+    picks = [S.choose(s, S.declare(1, 3), own=lambda span: -float(len(span)))
+             for s in (b"hello", b"x", b"")]
+    gate("the choice is always a slice of the source, or nothing",
+         all(c.span is None or c.span in s
+             for c, s in zip(picks, (b"hello", b"x", b""))), picks)
+
     print("%s: %d gate(s) failed"
           % ("SPANSELECT-FAILED" if FAILS else "SPANSELECT-OK", len(FAILS)))
     return 1 if FAILS else 0

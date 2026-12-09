@@ -23,11 +23,21 @@ no longer a validator, so the gate keeps refusing and this proposes beside it.
 And it does not guess a value's length. The caller declares a width, which is safer
 than a character class: `grammar.py` learned that a narrow class masks legitimate bytes
 (a capital 'F' in 'Friday'), while a width excludes no byte at all and can only be too
-short. What a width costs is measured rather than assumed - 2-4 bytes reached 68.8%
-first choice and 91.7% in the top three on the reading corpus, 2-8 reached 47.9% and
-72.9% (`training/copy_ceiling.py`, plan section 2.14) - so a generous width is the
-price of admitting a long name, and the figure that matters is the one for the slot's
-own kind.
+short. What a width costs is measured rather than assumed - at 2-4 bytes 50.0% of
+values come first and 87.9% in the top three, but only 58 of 96 values fit that width
+at all, so a width is a coverage trade and not a free win (`training/copy_ceiling.py`,
+plan section 2.14). The figure to quote is the one for the slot's own kind, and it has
+to be quoted with the count of values the width makes unanswerable, or it flatters
+itself.
+
+Ranking takes two signals, and they are complementary rather than one signal at higher
+resolution (plan section 2.15). A span's own bytes say how likely those bytes are in
+this place; the literal the template puts after the slot says whether the continuation
+follows them, and a wrong value can pass one and fail the other. Own bytes alone reach
+50.0% first choice, the boundary alone 63.8%, and averaged 87.9% against a 91.7%
+ceiling from being told the length. So `choose` averages whichever signals the caller
+supplies and reports how many it used: a selector with one opinion is not an error, it
+is a weaker answer that has to be labelled as one.
 """
 
 from collections import namedtuple
@@ -35,6 +45,10 @@ from collections import namedtuple
 # A slot's declared width, in bytes: the one integer per slot that a grammar can
 # afford and that a search over lengths was measured to need.
 Slot = namedtuple("Slot", "lo hi")
+
+# What a choice was made from, so a caller can say how much stood behind it: the span,
+# its score, how many candidates were weighed, and how many signals agreed.
+Choice = namedtuple("Choice", "span score considered signals")
 
 
 def declare(lo, hi):
@@ -77,6 +91,49 @@ def rank(source, slot, score):
         if best_score is None or value > best_score:
             best, best_score = span, value
     return best, best_score, len(spans)
+
+
+def choose(source, slot, own=None, boundary=None, spans=None, pool=None):
+    """The best span of `source`, by whichever signals the caller can supply.
+
+    Both signals are mean log-probabilities, so averaging them gives each equal weight;
+    that is the combination the reading corpus measured at 87.9% first choice. A caller
+    with scores on some other scale should not pretend otherwise, and this cannot check.
+
+    `spans` restricts the pool to candidates the caller has already scored, which is how
+    a boundary signal is made affordable: it costs a forward pass over each candidate, so
+    the pool is normally the best few by the cheap signal. `pool` caps it further after
+    the first-ranked signal. Every span in a caller's pool is still checked against the
+    source, because the guarantee this module makes is that no value arrives from
+    anywhere else, and a caller passing its own pool must not be able to break it.
+    """
+    if own is None and boundary is None:
+        raise ValueError("a selector with no signal cannot choose anything")
+    if spans is None:
+        pool_spans = sorted(candidates(source, slot))
+    else:
+        for span in spans:
+            if span not in source:
+                raise ValueError("%r is not a span of the source" % (span,))
+        pool_spans = sorted(set(spans))
+    if own is not None:
+        pool_spans.sort(key=lambda span: -own(span))
+    if pool:
+        pool_spans = pool_spans[:pool]
+    signals = int(own is not None) + int(boundary is not None)
+    if not pool_spans:
+        return Choice(None, None, 0, signals)
+    best, best_score = None, None
+    for span in pool_spans:            # sorted, so a tie breaks the same way twice
+        total = 0.0
+        if own is not None:
+            total += own(span)
+        if boundary is not None:
+            total += boundary(span)
+        value = total / signals
+        if best_score is None or value > best_score:
+            best, best_score = span, value
+    return Choice(best, best_score, len(pool_spans), signals)
 
 
 def evidence(span, source):
