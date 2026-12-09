@@ -150,6 +150,60 @@ check("the counts name every kind of answer",
       and "1 not clean" in summary and "0 never recorded" in summary,
       summary)
 
+# 7. a record guards the modules a suite exercises, not only the file it ran.
+# eval_interval_test reported a green pass for as long as eval_window returned a
+# float where it now returns a rate and a row count. Its own file never moved, so
+# the digest this page already kept said nothing about the reason it was dead.
+GRAPH = os.path.join(WORK, 'graph')
+os.makedirs(GRAPH)
+
+
+def put(rel, text):
+    path = os.path.join(GRAPH, rel)
+    if os.path.dirname(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'w') as fh:
+        fh.write(text)
+    return path
+
+
+put('training/inner.py', 'VALUE = 1\n')
+put('training/outer.py', 'import inner\n')
+GUARD = put('tool_system/guard_test.py', 'import outer\nfrom os import path\n')
+guarded = run_suites.input_digests(GUARD, GRAPH)
+check('a pass vouches for the modules the suite imports, two levels deep',
+      'training/outer.py' in guarded and 'training/inner.py' in guarded,
+      sorted(guarded))
+check('and for the file it ran', 'tool_system/guard_test.py' in guarded,
+      sorted(guarded))
+check('but not for the standard library it also imports',
+      not any(k.endswith('os.py') for k in guarded), sorted(guarded))
+put('training/inner.py', 'VALUE = 2\n')
+again = run_suites.input_digests(GUARD, GRAPH)
+check('so an edit to a module the suite exercises moves the guard',
+      again['training/inner.py'] != guarded['training/inner.py'])
+check('while the suite file it ran has not moved at all',
+      again['tool_system/guard_test.py'] == guarded['tool_system/guard_test.py'])
+
+# 8. and the page reads that: a dependency moving outranks a green result.
+DELTA = suite('delta_test.py', 'The fourth fixture')
+MOVED = os.path.join(WORK, 'dep.py')
+with open(MOVED, 'w') as fh:
+    fh.write('VALUE = 1\n')
+kept = {'file': 'tool_system/delta_test.py', 'rc': 0, 'status': 'pass',
+        'result': 'DELTA-OK', 'recorded': '09/12/26',
+        'sha256': run_suites.digest(DELTA),
+        'imports': {MOVED: run_suites.digest(MOVED)}}
+said, kind = gen_docs._reading(DELTA, kept)
+check('a fresh record reports what the run said',
+      said == 'DELTA-OK' and kind == 'clean', (said, kind))
+with open(MOVED, 'w') as fh:
+    fh.write('VALUE = 2\n')
+said, kind = gen_docs._reading(DELTA, kept)
+check('a module it exercises moving makes the record stale, not green',
+      kind == 'changed' and 'changed since it was recorded' in said,
+      (said, kind))
+
 shutil.rmtree(WORK, ignore_errors=True)
 print("MEASURED-RECORD-DONE fails=%d" % (0 if ok else 1))
 sys.exit(0 if ok else 1)

@@ -257,6 +257,14 @@
   },
   "eval_interval_test": {
    "file": "tool_system/eval_interval_test.py",
+   "imports": {
+    "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
+    "tool_system/eval_interval_test.py": "ffa1b319ff393121fb84bd9e5230aab499f0c5e7345597fa68c65aa00f689a5d",
+    "training/eval_window.py": "778cf5b601704e9d908b86cdc78320ff5145d863b44fc3907282babe1d3a742f",
+    "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
+    "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/train_intent.py": "aa340860695ffc8dc7514ebcb2e91e9d0b6e4d420e29e0b191ef22cfd318f3f5"
+   },
    "rc": 0,
    "recorded": "09/12/26",
    "result": "INTERVAL-OK: 0 gate(s) failed",
@@ -337,6 +345,9 @@
   },
   "gen_docs_test": {
    "file": "tool_system/gen_docs_test.py",
+   "imports": {
+    "tool_system/gen_docs_test.py": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f"
+   },
    "rc": 0,
    "recorded": "09/12/26",
    "result": "19 doc(s) checked, 0 fail(s)",
@@ -545,10 +556,16 @@
   },
   "measured_record_test": {
    "file": "tool_system/measured_record_test.py",
+   "imports": {
+    "run_suites.py": "b12c7a2718c9d68dc040ad785e57b51323b290082d3ae528b902de3e78a0ea4f",
+    "tool_system/gen_docs.py": "6cb5b0b12c518af53dc31dd16600cfb9e2aca7ed04002e273470c9aff2e85af2",
+    "tool_system/measured_record_test.py": "d73175be782537bf9af2ffc02703269e6e2d47dbc89f0724795821d0671bdd6c",
+    "tool_system/rebar_cli.py": "beee676a1dbeced144e3d4e08135c4108004227d020da7c3201f4a84fda163b2"
+   },
    "rc": 0,
    "recorded": "09/12/26",
    "result": "MEASURED-RECORD-DONE fails=0",
-   "sha256": "c291ccda26bd6d5a3706db36a01b001b6d2c633ce359bb0e30a3b2710d98dcb5",
+   "sha256": "d73175be782537bf9af2ffc02703269e6e2d47dbc89f0724795821d0671bdd6c",
    "status": "pass"
   },
   "memory_asof_test": {
