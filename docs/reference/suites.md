@@ -148,10 +148,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 
 131 files: 113 clean, 0 not clean, 5 skipped, 0 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
 
+110 of the 113 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+
 Reading the result column:
 
 - a number pair is the suite's own count, taken from its last line by the run that measured it;
 - `changed since it was recorded` means the suite's own file moved after that run, so the old result describes code that no longer exists and is kept only to show what it used to say;
-- `skipped` means the run could not execute it - a module this interpreter lacks, or a full scratch disk - which is not a verdict;\n- `exit 124` means the sweep killed it at its timeout, which is a fact about the timeout and not yet a fact about the suite;
+- `skipped` means the run could not execute it - a module this interpreter lacks, or a full scratch disk - which is not a verdict;
+- `exit 124` means the sweep killed it at its timeout, which is a fact about the timeout and not yet a fact about the suite;
 - `FileNotFoundError` naming a path under `/tmp` means the suite wants a fixture interpreter that is not on this machine, so it says nothing about the code;
 - a suite that prints failures and still exits 0 reports them on stdout only, so a gate that runs by exit code alone is blind to it. Those rows carry their text and their zero side by side on purpose.

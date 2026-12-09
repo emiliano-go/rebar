@@ -17,6 +17,7 @@ that says neither cannot.
 """
 
 import argparse
+import ast
 import hashlib
 import json
 import os
@@ -125,6 +126,69 @@ def digest(path):
     return h.hexdigest()
 
 
+DEPTH_LIMIT = 2
+FILE_LIMIT = 80
+
+
+def _repo_module(name, root):
+    """The file a bare or dotted module name resolves to in the repository."""
+    tail = os.path.join(*name.split("."))
+    for candidate in (tail + ".py", os.path.join(tail, "__init__.py"),
+                      os.path.join("training", tail + ".py"),
+                      os.path.join("tool_system", tail + ".py"),
+                      os.path.join("model", tail + ".py")):
+        got = os.path.join(root, candidate)
+        if os.path.isfile(got):
+            return got
+    return None
+
+
+def _imported_files(path, root, depth=DEPTH_LIMIT, found=None):
+    """The repository files this one imports, transitively, to a bounded depth."""
+    found = {} if found is None else found
+    if depth <= 0 or len(found) >= FILE_LIMIT:
+        return found
+    try:
+        with open(path, encoding="utf-8") as fh:
+            tree = ast.parse(fh.read())
+    except (OSError, SyntaxError):
+        return found
+    names = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            names.extend(alias.name for alias in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            names.append(node.module)
+    for name in names:
+        got = _repo_module(name, root)
+        if not got or os.path.abspath(got) in found:
+            continue
+        found[os.path.abspath(got)] = None
+        _imported_files(got, root, depth - 1, found)
+    return found
+
+
+def input_digests(path, root=None):
+    """What a pass vouches for: the suite it ran and the modules it exercises.
+
+    The file alone was not enough. eval_interval_test went on reporting a green
+    pass for as long as eval_window returned a float where it now returns a rate
+    and a row count, because the suite file had not moved and the record guarded
+    nothing else - so the page called a dead suite green, which is worse than
+    calling it stale. Keys are relative to the repository so a record means the
+    same thing wherever it is read from.
+    """
+    root = root or os.path.dirname(os.path.abspath(__file__))
+    out = {}
+    try:
+        out[os.path.relpath(os.path.abspath(path), root)] = digest(path)
+    except OSError:
+        pass
+    for full in sorted(_imported_files(path, root)):
+        out[os.path.relpath(full, root)] = digest(full)
+    return {k: v for k, v in out.items() if v}
+
+
 def record(path, measured, interpreter):
     """Merge what this run measured into the file the suites page is built from.
 
@@ -156,6 +220,9 @@ def record(path, measured, interpreter):
             "result": last,
             "recorded": stamp,
             "sha256": sha,
+            # The modules this pass exercised as well as the file it ran, so a
+            # green line cannot outlive an edit to the thing it measures.
+            "imports": input_digests(rel),
         }
     blob["suites"] = suites
     blob["recorded"] = stamp

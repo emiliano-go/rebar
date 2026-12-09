@@ -440,6 +440,16 @@ def _reading(path, got, owner="this runner"):
     rc = got.get("rc")
     if sha and sha != _digest(path):
         return "changed since it was recorded: %s" % res, "changed"
+    kept = got.get("imports")
+    if isinstance(kept, dict) and kept:
+        moved = [rel for rel, seen in sorted(kept.items())
+                 if _digest(os.path.join(REPO, rel)) != seen]
+        if moved:
+            # A suite vouches for the modules it exercises, not only for its own
+            # file. eval_interval_test read green here while it could not run at
+            # all, because eval_window changed and the suite file did not.
+            return ("changed since it was recorded (%s): %s"
+                    % (", ".join(moved[:2]), res), "changed")
     if status == "skip":
         said = res[4:].strip() if res.upper().startswith("SKIP") else res
         return "skipped: %s" % said, "skipped"
@@ -491,9 +501,17 @@ def page_suites(measured_path):
     out.append("|---|---|---|\n")
     tally = {"clean": 0, "dirty": 0, "skipped": 0, "changed": 0, "never": 0,
              "elsewhere": 0}
+    unguarded = 0
     for stem, rel, head, path, owner in rows:
-        res, kind = _reading(path, measured.get(stem), owner)
+        got = measured.get(stem)
+        res, kind = _reading(path, got, owner)
         tally[kind] += 1
+        # A clean line from before records covered the modules a suite
+        # exercises proves only that the file did not move, which is the weaker
+        # claim and the one that let eval_interval_test read green while dead.
+        # Counted rather than relabelled: the result is still what the run said.
+        if kind == "clean" and isinstance(got, dict) and not got.get("imports"):
+            unguarded += 1
         out.append("| %s | %s | %s |\n" % (
             _code(rel), _cell(res), _cell(head)))
     out.append("\n%d files: %d clean, %d not clean, %d skipped, "
@@ -501,6 +519,10 @@ def page_suites(measured_path):
                "the sibling package.\n"
                % (len(rows), tally["clean"], tally["dirty"], tally["skipped"],
                   tally["changed"], tally["never"], tally["elsewhere"]))
+    out.append("\n%d of the %d clean records guard only the file they ran, "
+               "having been written before a record carried the modules its "
+               "suite exercises; re-running the suite replaces the line with "
+               "one that vouches for them.\n" % (unguarded, tally["clean"]))
     out.append(
         "\nReading the result column:\n\n"
         "- a number pair is the suite's own count, taken from its last line by "
@@ -509,7 +531,7 @@ def page_suites(measured_path):
         "after that run, so the old result describes code that no longer exists "
         "and is kept only to show what it used to say;\n"
         "- `skipped` means the run could not execute it - a module this "
-        "interpreter lacks, or a full scratch disk - which is not a verdict;\\n"
+        "interpreter lacks, or a full scratch disk - which is not a verdict;\n"
         "- `exit 124` means the sweep killed it at its timeout, which is a fact "
         "about the timeout and not yet a fact about the suite;\n"
         "- `FileNotFoundError` naming a path under `/tmp` means the suite wants "
