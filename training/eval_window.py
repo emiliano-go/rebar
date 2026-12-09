@@ -130,6 +130,39 @@ def around_answer(row, budget, depth):
     return tail + "\n" + question
 
 
+def interval(k, n, z=1.96):
+    """Wilson score interval for k successes of n, as fractions, or None.
+
+    The decision column is small. S2b read 3 rows of 110, which is 2.7% whose own
+    95% interval runs to 7.7%, so a stage could triple its reading and still look
+    like noise, or look like progress on a lucky draw. A point estimate cannot
+    carry a decision at that size, so the interval is computed here and travels
+    with every number that sets a gate.
+    """
+    if n <= 0:
+        return None
+    p = k / n
+    denom = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / denom
+    half = z * ((p * (1 - p) / n + z * z / (4 * n * n)) ** 0.5) / denom
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def band(k, n):
+    """The interval as a printable suffix, empty when there is nothing to show."""
+    got = interval(k, n)
+    if got is None:
+        return ""
+    return " [%.1f-%.1f]" % (100 * got[0], 100 * got[1])
+
+
+def band_pct(k, n):
+    got = interval(k, n)
+    if got is None:
+        return None
+    return [round(100 * got[0], 1), round(100 * got[1], 1)]
+
+
 def visible(row, budget):
     """Whether the answer-bearing line is inside the window that was shown."""
     at = row.get("answer_at")
@@ -267,15 +300,17 @@ def main():
     print("by family")
     for fam in sorted({r["family"] for r in results}):
         bucket(fam, [r for r in results if r["family"] == fam])
-    exact = sum(1 for r in results if r["exact"]) / max(1, len(results))
+    exact_n = sum(1 for r in results if r["exact"])
+    exact = exact_n / max(1, len(results))
     ans = sum(1 for r in results if r["answered"]) / max(1, len(results))
     seen = [r for r in results if r["visible"] is True]
-    visible_exact = (sum(1 for r in seen if r["exact"]) / len(seen)
-                     if seen else None)
-    print("exact %.1f%%  answered %.1f%%  visible %d/%d%s"
-          % (100 * exact, 100 * ans, len(seen), len(results),
-             "" if visible_exact is None
-             else "  visible exact %.1f%%" % (100 * visible_exact)))
+    seen_n = sum(1 for r in seen if r["exact"])
+    visible_exact = (seen_n / len(seen)) if seen else None
+    print("exact %.1f%%%s  answered %.1f%%  visible %d/%d  visible exact %s"
+          % (100 * exact, band(exact_n, len(results)), 100 * ans,
+             len(seen), len(results),
+             "none in window" if visible_exact is None
+             else "%.1f%%%s" % (100 * visible_exact, band(seen_n, len(seen)))))
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
@@ -289,10 +324,12 @@ def main():
             "window": a.window, "carry": carry, "rows": len(results),
             "around_answer": bool(a.around_answer),
             "exact_pct": round(100 * exact, 1),
+            "exact_ci_pct": band_pct(exact_n, len(results)),
             "answered_pct": round(100 * ans, 1),
             "visible_n": len(seen),
             "visible_exact_pct": (
                 None if visible_exact is None else round(100 * visible_exact, 1)),
+            "visible_exact_ci_pct": band_pct(seen_n, len(seen)),
             "p50_ms": round(1000 * clock[len(clock) // 2], 1),
             "seconds": round(sum(times), 1),
         }
