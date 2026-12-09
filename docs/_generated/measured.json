@@ -515,8 +515,8 @@
    "file": "training/long_train_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "LONG-OK: 60 gate(s), 0 failed",
-   "sha256": "4ddc4f1f6f7d59555ded464d6580465c13ca36b836a60261f971632d0593b799",
+   "result": "LONG-OK: 64 gate(s), 0 failed",
+   "sha256": "1243f3a8e2d2fbcb4821ca8c9ba57d89908cdec0553899e5c525fa85b9175ad2",
    "status": "pass"
   },
   "loop_measure_test": {

@@ -125,6 +125,21 @@ def check_reach(window, carry, slots=0, rate=2):
     return None
 
 
+def cadence_warning(steps, save_every):
+    """What a run loses by writing only its last checkpoint.
+
+    The flag's own help has said for a while that saving only at the end is right for a
+    smoke and wrong for a run measured in hours, and the 16,384 stage was launched with
+    it anyway: its judgement will be one point at step 3,000 rather than a curve, and an
+    interruption at any step costs the entire run. Said at launch, where the person who
+    can still pass the flag is looking, rather than found later by an empty directory.
+    """
+    if save_every or int(steps or 0) < 1000:
+        return ""
+    return ("%d steps and no --save-every: one checkpoint at the end, nothing to "
+            "audit while it runs, and an interruption leaves nothing" % int(steps))
+
+
 def set_geometry(model, window, carry=None, tile=0,
                  detach_carry=None, sink=None, summary=None, rate=None,
                  recon=None):
@@ -583,6 +598,11 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         "device": dev,
         "deterministic": bool(a.deterministic),
         "val_every": a.val_every,
+        # The cadence belongs in the recipe because it decides what a judgement of this
+        # run can consist of: without it the curve is a point, and a crashed run leaves
+        # nothing at all. It was invisible here until the 16,384 stage turned out to be
+        # that case, and a reader of the record had no way to see it coming.
+        "save_every": int(getattr(a, "save_every", 0) or 0),
         "base_val_ce": None if a.no_val else round(float(base[0]), 4),
         "base_val_exact": None if a.no_val else round(float(base[1]), 4),
         # The peak belongs beside the tile and the chunk, not instead of them: a recipe
@@ -753,6 +773,9 @@ def main():
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))
+    cadence = cadence_warning(a.steps, a.save_every)
+    if cadence:
+        print("note: " + cadence)
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
 
