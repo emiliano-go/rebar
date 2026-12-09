@@ -123,6 +123,29 @@ def main():
     gate("a reference nobody can clear is reported as unresolvable",
          not passed and any("unresolvable" in line for line in lines), lines)
 
+    # The ruling itself: a record that disagrees with the exit code would let the
+    # ladder's history claim a stage passed that the command refused.
+    rec = S.ruling_record("t", "unguessable", {"ckpt": "/x/a.pt"},
+                          {"ckpt": "/x/b.pt"}, (5, 177), (0, 177), 8, 1,
+                          short_pct=9.0, short_floor_pct=7.0)
+    gate("a ruling names both inputs, so it can be re-read later",
+         rec["candidate"] == "/x/a.pt" and rec["reference"] == "/x/b.pt")
+    gate("the intervals in the record are the printed intervals",
+         rec["candidate_ci_pct"] == [round(100 * x, 1)
+                                     for x in G.interval(5, 177)], rec)
+    gate("the verdict is spelled out beside the exit code",
+         rec["verdict"] == "fail" and rec["exit"] == 1, rec)
+    gate("an unknown never records as a pass",
+         S.ruling_record("t", "unguessable", {}, {}, None, None, None, 2,
+                         short_pct=9.0, short_floor_pct=7.0)["verdict"]
+         == "unknown")
+    gate("a ruling is named after its checkpoint, or its report, or nothing",
+         S.default_tag({"ckpt": "/x/w512.pt"}) == "gate-w512"
+         and S.default_tag({}, "/data/r/s0.json") == "gate-s0"
+         and S.default_tag(None, None) == "gate-unknown")
+    gate("an unwritable ledger warns instead of changing a verdict",
+         S.write_record("/nonexistent-dir/x.jsonl", {"a": 1}) is False)
+
     # The command itself, on files, including the exit code that must differ.
     with tempfile.TemporaryDirectory() as tmp:
         def write(name, obj):
@@ -135,28 +158,81 @@ def main():
         bad = write("bad.json", report(296, need - 1))
         old = write("old.json", {"ckpt": "old", "rows": []})
         ref = write("ref.json", reference)
-        gate("the command exits 0 on a pass",
-             call([good, ref, "9.0", "7.0"]) == 0)
-        gate("the command exits 1 on a fail",
-             call([bad, ref, "9.0", "7.0"]) == 1)
+        gate("the command exits 0 on a pass", call([good, ref, "9.0", "7.0"])[0] == 0)
+        gate("the command exits 1 on a fail", call([bad, ref, "9.0", "7.0"])[0] == 1)
         gate("the command exits 2 when it cannot see its evidence",
-             call([old, ref, "9.0", "7.0"]) == 2)
+             call([old, ref, "9.0", "7.0"])[0] == 2)
+
+        code, records = call([good, ref, "9.6", "7.0"])
+        gate("a pass writes exactly one ruling",
+             code == 0 and len(records) == 1, records)
+        one = records[0] if records else {}
+        gate("the ruling says what it was",
+             one.get("kind") == "gate" and one.get("verdict") == "pass"
+             and one.get("exit") == 0, one)
+        gate("the ruling carries the counts behind each clause",
+             one.get("candidate_n") == 296 and one.get("candidate_k") == need
+             and one.get("reference_n")
+             == reference["summary"]["unguessable_n"]
+             and one.get("reference_k")
+             == reference["summary"]["unguessable_exact_n"], one)
+        gate("and the bar it had to clear", one.get("need_k") == need, one)
+        gate("and the short figures, so the floor stays recheckable",
+             one.get("short_pct") == 9.6 and one.get("short_floor_pct") == 7.0, one)
+
+        code, records = call([bad, ref, "9.0", "7.0"])
+        gate("a fail records the fail it is",
+             code == 1 and bool(records) and records[0]["verdict"] == "fail"
+             and records[0]["exit"] == 1, records)
+
+        code, records = call([old, ref, "9.0", "7.0"])
+        gate("an unknown records unknown with nulls rather than zeros",
+             code == 2 and bool(records) and records[0]["verdict"] == "unknown"
+             and records[0]["candidate_k"] is None
+             and records[0]["candidate_n"] is None, records)
+        gate("and it is named after the report it tried to read",
+             bool(records) and records[0]["tag"] == "gate-old", records)
+
+        code, records = call([good, ref, "9.6", "7.0"],
+                             runlog=os.path.join(tmp, "off.jsonl"))
+        gate("an explicit path receives the ruling",
+             code == 0 and len(records) == 1, records)
+        code, records = call([good, ref, "9.6", "7.0"], runlog="")
+        gate("an empty runlog rules without recording",
+             code == 0 and records == [], records)
 
     print("GATE-%s: %d gate(s) failed" % ("OK" if not FAILS else "FAILED",
                                           len(FAILS)))
     return 1 if FAILS else 0
 
 
-def call(args):
-    """Run the command as a subprocess and return only its exit code."""
+def call(args, runlog=None):
+    """Run the command as a subprocess; return its exit code and what it recorded.
+
+    The ledger is always pointed somewhere temporary: a suite that appended to the
+    real run log would make every sweep look like a series of decisions nobody
+    made, and the log's whole value is that its rows mean something.
+    """
     import subprocess
     report_path, ref_path, short, floor = args
+    owned = runlog is None
+    if owned:
+        handle, runlog = tempfile.mkstemp(suffix=".jsonl")
+        os.close(handle)
+        os.unlink(runlog)
     proc = subprocess.run(
         [sys.executable, os.path.join(TRAIN, "stage_gate.py"),
          "--report", report_path, "--reference", ref_path,
-         "--short-pct", short, "--short-floor-pct", floor],
+         "--short-pct", short, "--short-floor-pct", floor,
+         "--runlog", runlog],
         capture_output=True, text=True)
-    return proc.returncode
+    records = []
+    if os.path.exists(runlog):
+        with open(runlog, encoding="utf-8") as handle:
+            records = [json.loads(line) for line in handle if line.strip()]
+    if owned and os.path.exists(runlog):
+        os.unlink(runlog)
+    return proc.returncode, records
 
 
 if __name__ == "__main__":
