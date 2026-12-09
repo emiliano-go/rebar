@@ -96,6 +96,10 @@ SUITES = [
     # measurement, and a refused request proven to cost no model load. Pure
     # python, because the point is what happens before the model is touched.
     ("decoder_ceiling_test.py", HERE, {}, sys.executable),
+    # the selector the copy gate has no counterpart for: a value that is a slice of
+    # the source, its width, its candidate count, and where it sits. Pure arithmetic,
+    # no model, so the repository's own interpreter runs it.
+    ("spanselect_test.py", HERE, {}, sys.executable),
     # the frame the copy control was missing: an unseen value inside an edit or a
     # delete. What is gated is the invariant (no value was ever taught) and the
     # instrument itself, on three decoders whose answers are known without a

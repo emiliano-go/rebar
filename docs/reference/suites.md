@@ -105,6 +105,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/skeleton_test.py` | SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded: SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
+| `tool_system/spanselect_test.py` | not recorded | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | not recorded | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
@@ -140,7 +141,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-125 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 8 never recorded, 13 recorded by the sibling package.
+126 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 9 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

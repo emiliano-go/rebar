@@ -36,6 +36,10 @@ import torch
 import eval_window as W
 import train_intent as T
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                os.pardir, "tool_system"))
+import spanselect                       # noqa: E402  (wants the path above)
+
 
 EOT = 256
 TOOL_PREFIX = T.TOOL_PREFIX
@@ -185,6 +189,36 @@ def rank_spans(log_probs, at, gold, candidates, room=None, mean=False):
     return above + 1, len(candidates)
 
 
+def width_admits(gold, lo, hi):
+    """Whether a declared width could ever choose this value.
+
+    A selector cannot return a span longer than its declared width, so a gold outside
+    it is unanswerable rather than chosen badly. Ranking one anyway scored a long gold
+    against short candidates and inflated the width curve; this keeps "a width that
+    cannot express the value" apart from "a width that chose wrongly", which are the
+    two different things a narrower width buys and costs.
+    """
+    return lo <= len(gold) <= hi
+
+
+def spanselect_pick(log_probs, at, doc, lo, hi, mean):
+    """The shipping selector's answer, ranked by the same forward pass.
+
+    rank_spans answers "where does the gold sit among the candidates". This asks
+    tool_system/spanselect.py what it would actually choose, so the product module and
+    the research measurement can be compared on identical rows: they must agree, and a
+    disagreement is a bug in one of them rather than a fact about the model.
+    """
+    slot = spanselect.declare(lo, hi)
+
+    def score(span):
+        total = sum(float(log_probs[at + i][byte]) for i, byte in enumerate(span))
+        return total / float(len(span)) if mean else total
+
+    best, _, considered = spanselect.rank(doc, slot, score)
+    return best, considered
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -212,6 +246,10 @@ def main():
                     help="score a candidate by its mean log-probability per byte "
                          "rather than its total, without which a search over "
                          "lengths always prefers the shortest candidate")
+    ap.add_argument("--via-selector", action="store_true",
+                    help="also ask tool_system/spanselect.py what it would choose, so "
+                         "the shipping module and this measurement are compared on the "
+                         "same rows rather than assumed to agree")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--tag", default="")
     ap.add_argument("--out", default="")
@@ -240,6 +278,8 @@ def main():
     spans_computed = 0
     rows_copied_for_grounding = rows_grounded_ok = rows_plain_ok = 0
     span_ranks, span_candidates = [], []
+    selector_hits, selector_considered = [], []
+    spans_outside_width = 0
     per_family = {}
     for index, row in enumerate(rows):
         if index and index % 40 == 0:
@@ -299,14 +339,28 @@ def main():
                 plain_ok += 1
             room = len(want) - at
             if a.length_search:
-                cands = candidate_spans_search(doc_bytes, a.len_min,
-                                               a.length_search, room=room)
+                lo, hi = a.len_min, min(a.length_search, room)
             else:
-                cands = candidate_spans(doc_bytes, len(gold))
-            rank, considered = rank_spans(log_probs, at, gold, cands, room=room,
-                                          mean=a.mean_score)
-            span_ranks.append(rank)
-            span_candidates.append(considered)
+                lo = hi = len(gold)
+            # A selector can only choose a value its declared width admits, so a gold
+            # outside the width is not a candidate at all and cannot be ranked.
+            # Scoring it anyway inflated the width curve by rewarding a long gold
+            # against short candidates; counting it as a miss would understate the
+            # width instead. It is reported apart, because it measures how many values
+            # a width makes unanswerable rather than how well the width chooses.
+            if not width_admits(gold, lo, hi):
+                spans_outside_width += 1
+            else:
+                cands = candidate_spans_search(doc_bytes, lo, hi, room=room)
+                rank, considered = rank_spans(log_probs, at, gold, cands, room=room,
+                                              mean=a.mean_score)
+                span_ranks.append(rank)
+                span_candidates.append(considered)
+                if a.via_selector:
+                    chosen, weighed = spanselect_pick(
+                        log_probs, at, doc_bytes, lo, hi, a.mean_score)
+                    selector_hits.append(1 if chosen == gold else 0)
+                    selector_considered.append(weighed)
         if row_copied:
             rows_copied_for_grounding += 1
             if grounded_ok == row_copied:
@@ -399,6 +453,15 @@ def main():
                      / len(span_ranks),
                      sorted(span_ranks)[len(span_ranks) // 2],
                      sum(span_candidates) // len(span_candidates)))
+        if selector_hits:
+            print("        the shipping selector chose the gold span %5.1f%% "
+                  "of %d spans (mean %d candidates)"
+                  % (100.0 * sum(selector_hits) / len(selector_hits),
+                     len(selector_hits),
+                     sum(selector_considered) // len(selector_considered)))
+        if spans_outside_width:
+            print("      outside the declared width (n=%d spans): a selector could "
+                  "not choose them at all" % spans_outside_width)
 
     report = {
         "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
@@ -430,6 +493,10 @@ def main():
                                 / len(span_ranks), 1) if span_ranks else None),
         "span_candidates_per_span": (sum(span_candidates) // len(span_candidates)
                                      if span_candidates else None),
+        "selector_exact_pct": (round(100.0 * sum(selector_hits)
+                                     / len(selector_hits), 1)
+                               if selector_hits else None),
+        "spans_outside_width": spans_outside_width,
         "length_search": a.length_search,
         "computed_spans": spans_computed,
         "by_family": {f: rank_buckets(per_family[f]) for f in per_family},

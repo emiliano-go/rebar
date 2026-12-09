@@ -224,6 +224,15 @@ def main():
     gate("a mean score lets a well-predicted longer candidate win",
          C.rank_spans(meaney, 0, b"a", {b"a", b"bcd"}, room=9, mean=True)[0] == 2)
 
+    gate("a width that cannot express the value admits it not at all",
+         not C.width_admits(b"detergent", 2, 4))
+    gate("and one that can counts it as a candidate",
+         C.width_admits(b"129", 2, 4))
+    gate("a width admits its own ends and nothing beyond them",
+         C.width_admits(b"ab", 2, 4) and C.width_admits(b"abcd", 2, 4)
+         and not C.width_admits(b"a", 2, 4)
+         and not C.width_admits(b"abcde", 2, 4))
+
     print("COPYCEIL-OK: %d gate(s) failed" % len(FAILS))
     return 1 if FAILS else 0
 
