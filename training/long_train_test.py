@@ -305,6 +305,36 @@ def main():
          == T.rows_digest([{"target": "b", "text": "a"}]))
     gate("the digest identifies rows, not a row count",
          T.rows_digest(same) != T.rows_digest([same[0]]))
+    # The compressor has to be a registered module on the model, built from the
+    # per-head width, before the optimizer is constructed. A lazily created one sits
+    # outside model.parameters(), is trained by nothing, and the run reports the
+    # mechanism failing when it was never wired - which is the silent version of this
+    # whole item.
+    class _Stub(T.torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.d = 8
+            self.blank = T.torch.nn.Parameter(T.torch.zeros(1))
+            self.blocks = [T.torch.nn.Module()]
+            self.blocks[0].h = 2
+
+    stub = _Stub()
+    T.set_geometry(stub, 128, summary=4, rate=4, recon=0.5)
+    gate("the compressor is built for the per-head width, not the model width",
+         stub.summary_conv is not None
+         and stub.summary_conv.conv.in_channels == 4,
+         stub.summary_conv.conv.in_channels if stub.summary_conv else None)
+    gate("and it is a registered parameter, so the optimizer can see it",
+         any(p is stub.summary_conv.conv.weight for p in stub.parameters()))
+    gate("and it lives on the model's device, not the one it was built on",
+         stub.summary_conv.conv.weight.device == stub.blank.device,
+         stub.summary_conv.conv.weight.device)
+    gate("the reconstruction weight travels with the recipe",
+         abs(stub.recon_weight - 0.5) < 1e-9)
+    T.set_geometry(stub, 128, summary=0, rate=4, recon=0.0)
+    gate("summary 0 leaves no compressor and no term to train",
+         stub.summary_conv is None and stub.recon_weight == 0.0)
+
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
 

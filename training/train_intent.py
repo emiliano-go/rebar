@@ -28,7 +28,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
-from v6 import Rebar6, PersistentIndex  # noqa: E402
+from v6 import Rebar6, PersistentIndex, SummaryConv, recon_term  # noqa: E402
 
 EOT = 256
 TOOL_PREFIX = b"\ntool> "
@@ -82,7 +82,8 @@ def rows_digest(rows):
 
 
 def set_geometry(model, window, carry=None, tile=0,
-                 detach_carry=None, sink=None, summary=None, rate=None):
+                 detach_carry=None, sink=None, summary=None, rate=None,
+                 recon=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -130,6 +131,27 @@ def set_geometry(model, window, carry=None, tile=0,
         # so no existing run moves.
         model.summary_tiles = int(summary)
         model.summary_rate = int(rate or 2)
+        model.recon_weight = float(recon or 0.0)
+        # The compressor is a module on the model rather than a closure inside the
+        # join, because the optimizer is built from model.parameters() a few lines
+        # after this function returns: a module created lazily in forward would sit
+        # outside that list, be trained by nothing, and the run would report the idea
+        # failing when it was never wired. The channel count is the per-head width,
+        # which is what the carry's last axis actually is; the model's own width is
+        # heads times too large and fails inside the convolution.
+        heads = max(1, int(getattr(model.blocks[0], "h", 1) or 1))
+        hd = int(getattr(model, "d", 0)) // heads
+        conv = SummaryConv(hd, int(rate or 2)) if int(summary) > 0 and hd > 0 else None
+        if conv is not None:
+            # A module built here is a module built on the CPU: the model was loaded
+            # straight onto the card, so the first forward would meet cuda activations
+            # and a float32 weight and refuse. Cheap to get right here, and a run
+            # wasted to discover, which is how it was found.
+            try:
+                conv = conv.to(next(model.parameters()).device)
+            except StopIteration:
+                pass
+        model.summary_conv = conv
     return carry
 
 
@@ -430,7 +452,14 @@ def chunked_loss(model, batch, mask, chunk, pidx):
         got = got.view(B, -1)
         w = mask[:, at:at + got.shape[1]].float()
         share = ((got * w).sum(dim=1) / reach).mean()
-        share.backward()
+        # The reconstruction term joins the backward but not the reported loss: it is
+        # the same optimisation step, and a loss column that silently included it
+        # could not be compared with any run that came before. Whether it was on is a
+        # recipe field on the record instead, and recon_term returns None when the
+        # weight is zero, so nothing here fires unless a caller asked for it.
+        term = recon_term(getattr(model, "recon_weight", 0.0),
+                          getattr(model, "recon_parts", None))
+        (share + term if term is not None else share).backward()
         total = total + share.detach()
     return total
 
@@ -481,6 +510,9 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # that trains the summaries is only judgeable against the untrained
         # control it replaces, so the recipe has to say which one ran.
         "summary_tiles": int(getattr(model, "summary_tiles", 0) or 0),
+        # The term is part of the objective, so a record that omits it describes a
+        # different optimisation problem than the one that ran.
+        "recon_weight": float(getattr(model, "recon_weight", 0.0) or 0.0),
         "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
         "chunk": a.chunk,
         "long": a.long or None,
@@ -579,6 +611,11 @@ def main():
                          "sink StreamingLLM shows window attention collapsing "
                          "without. 0 is the old truncation exactly and is the "
                          "default for every run that does not set it (item 26c)")
+    ap.add_argument("--recon-weight", type=float, default=0.0,
+                    dest="recon_weight",
+                    help="weight on the attention-reconstruction loss for the carried "
+                         "summaries (item 26d). 0 is off, and leaves both the join's "
+                         "arithmetic and the objective exactly as they were.")
     ap.add_argument("--summary-tiles", type=int, default=None, dest="summary_tiles",
                     help="summarised slots carried beside the window at each tile "
                          "join: the evicted middle is mean-pooled in groups of "
@@ -659,7 +696,7 @@ def main():
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
-                 a.summary_tiles, a.summary_rate)
+                 a.summary_tiles, a.summary_rate, a.recon_weight)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
@@ -829,7 +866,9 @@ def main():
             logits, _ = model(batch, ids_cpu=batch.cpu(),
                               persistent_index=pidx)
             loss = masked_loss(logits, batch, mask)
-            loss.backward()
+            term = recon_term(getattr(model, "recon_weight", 0.0),
+                              getattr(model, "recon_parts", None))
+            (loss + term if term is not None else loss).backward()
         opt.step()
         if step % 50 == 0:
             print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),

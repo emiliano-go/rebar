@@ -97,7 +97,7 @@ def _pool_groups(t, rate):
 
 
 def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2,
-                    conv=None):
+                    conv=None, evicted=None):
     """The keys and values that survive a tile join, with the evicted middle kept
     as a summary rather than deleted.
 
@@ -137,6 +137,13 @@ def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2,
     if end > sink:
         body_k = wk[:, :, sink:end]
         body_v = wv[:, :, sink:end]
+        if evicted is not None:
+            # What the join discarded, handed back rather than re-derived. The rule
+            # for which bytes leave the window lives here and nowhere else, so a
+            # caller that needs them for a loss must not compute its own copy: two
+            # copies of that rule is how a reconstruction loss starts training
+            # against a region the join did not actually throw away.
+            evicted.append((body_k, body_v))
         if conv is not None:
             # A learned summary replaces the fixed one. The conv is given the
             # evicted region and nothing else, so what a summary can know is
@@ -225,6 +232,20 @@ def recon_loss(ev_k, ev_v, s_k, s_v, probes=64, sample=256):
     want = torch.softmax(q @ ev_k.transpose(-1, -2) * scale, -1) @ ev_v
     got = torch.softmax(q @ s_k.transpose(-1, -2) * scale, -1) @ s_v
     return (want - got).pow(2).mean()
+
+
+def recon_term(weight, parts):
+    """The step's reconstruction term, or None when nothing asked for one.
+
+    None and not zero, because that is the difference between a feature that is off
+    and a feature that is on and doing nothing: a zero enters the backward as a
+    zero-gradient leaf, and the run reports a null result for a mechanism that was
+    never connected. The trainer decides the weight once, in set_geometry, and this
+    refuses to invent one.
+    """
+    if not weight or not parts:
+        return None
+    return float(weight) * torch.stack(list(parts)).mean()
 
 
 
@@ -465,6 +486,12 @@ class Rebar6(Rebar5):
         """
         B, T = ids.shape
         dev = ids.device
+        # Reset per call. A step may cut its window into several forwards and each
+        # produces the reconstruction term for the tiles it ran; accumulating across
+        # calls would count an earlier chunk twice, and clearing it in the trainer
+        # instead would leave a stale term to be added on the step after the feature
+        # was switched off.
+        self.recon_parts = []
         # Padding-aware batch. pos_off[b] is how many pad columns precede row
         # b's real content, and valid[b, j] is whether column j holds a real
         # byte. Both default to None, which leaves every existing run
@@ -673,10 +700,35 @@ class Rebar6(Rebar5):
                 # `sink_tiles` keeps that many of the *first* keys verbatim
                 # beside the recent ones; 0 is the old truncation exactly.
                 wlim = int(getattr(self, "win_kv", 128))
+                conv = getattr(self, "summary_conv", None)
+                slots = int(getattr(self, "summary_tiles", 0) or 0)
+                rate = int(getattr(self, "summary_rate", 2) or 2)
+                want_recon = bool(conv is not None and slots > 0
+                                  and float(getattr(self, "recon_weight", 0.0)))
+                held = [] if want_recon else None
+                if conv is not None and conv.conv.in_channels != wk.shape[-1]:
+                    # The carry's last axis is the per-head width, not the model
+                    # width. A conv built from the wrong one fails inside a
+                    # convolution on the first step, which says nothing about which
+                    # number was wrong; say it here instead.
+                    raise ValueError(
+                        "summary_conv is built for %d channels and the join carries "
+                        "%d: build it from the per-head width (d // heads)"
+                        % (conv.conv.in_channels, wk.shape[-1]))
                 wk, wv = compress_carry(wk, wv, wlim,
                                         getattr(self, "sink_tiles", 0),
-                                        getattr(self, "summary_tiles", 0),
-                                        getattr(self, "summary_rate", 2))
+                                        slots, rate, conv, evicted=held)
+                if held:
+                    body_k, body_v = held[0]
+                    # A second application of the same module, on a detached copy.
+                    # The carry's own summaries stay differentiable through the trunk,
+                    # because that is how the model learns what to write; this copy
+                    # must not be, because a compression loss reaching the main
+                    # network prevents learning (Compressive Transformer, item 26d).
+                    # One module, two graph boundaries.
+                    self.recon_parts.append(recon_loss(
+                        body_k, body_v, conv(body_k.detach()),
+                        conv(body_v.detach())))
                 if getattr(self, "detach_carry", False):
                     # A carry that is re-concatenated on every tile is *retained* on
                     # every tile, because the join is part of each tile's graph. At
