@@ -902,8 +902,8 @@
    "file": "training/stepper_window_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "STEPPER-SKIP: no torch in this interpreter",
-   "sha256": "d920ada214b9eae4e3e5ac6fa8fa540b40c149f7de7cfdf5520b03f21a535a34",
+   "result": "STEPPER-OK",
+   "sha256": "7419e8bf0d1b4080f3089286988448fd6e597abf2ba4846f53de91f78437a80a",
    "status": "pass"
   },
   "suite_runner_test": {
