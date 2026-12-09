@@ -129,10 +129,15 @@ def cadence_warning(steps, save_every):
     """What a run loses by writing only its last checkpoint.
 
     The flag's own help has said for a while that saving only at the end is right for a
-    smoke and wrong for a run measured in hours, and the 16,384 stage was launched with
-    it anyway: its judgement will be one point at step 3,000 rather than a curve, and an
-    interruption at any step costs the entire run. Said at launch, where the person who
-    can still pass the flag is looking, rather than found later by an empty directory.
+    smoke and wrong for a run measured in hours. What could not be answered from the
+    record was whether a given run had passed it, and the first draft of this docstring
+    answered wrongly: it said the 16,384 stage had been launched without a cadence. That
+    process's own command line, still readable, says --save-every 500, and the absence of
+    a note in its log proved nothing because this function did not exist when it loaded.
+    A claim about a run, made from the run's record, is only as good as the fields that
+    record actually has - which is the whole reason the cadence is a field now. Said at
+    launch, where the person who can still pass the flag is looking, rather than found
+    later by an empty directory.
     """
     if save_every or int(steps or 0) < 1000:
         return ""
