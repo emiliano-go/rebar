@@ -149,6 +149,44 @@ def main():
     gate("the stepper refuses a model whose join it does not reproduce",
          "summary_tiles" in refused and "repfill" in refused, refused[:60])
 
+    # The learned compressor, and the loss that can only exist because it has
+    # parameters. Mean pooling is the control: a loss over pooled summaries moves
+    # nothing, which would read as the idea failing rather than the default doing.
+    scg = M.SummaryConv(3, 2)
+    gate("a conv summarises a group of rate positions into one slot",
+         scg(torch.zeros(1, 2, 8, 3)).shape[2] == 4
+         and scg(torch.zeros(1, 2, 7, 3)).shape[2] == 3,
+         scg(torch.zeros(1, 2, 7, 3)).shape)
+    pool_k, _ = M.compress_carry(k, g, 8, 0, 16, 2)
+    conv_k, _ = M.compress_carry(k, g, 8, 0, 16, 2, M.SummaryConv(3, 2))
+    gate("and the join takes it in the same place as the mean",
+         conv_k.shape[2] == pool_k.shape[2] == 24
+         and not torch.equal(conv_k[:, :, :-8], pool_k[:, :, :-8]),
+         (conv_k.shape, pool_k.shape))
+    odd_c, _ = M.compress_carry(odd, odd, 4, 0, 2, 4, M.SummaryConv(1, 4))
+    gate("a conv drops a short tail rather than inventing a group",
+         odd_c.shape[2] == 5, odd_c.shape)
+
+    ev = torch.randn(1, 2, 16, 3, requires_grad=True)
+    scs = M.SummaryConv(3, 2)
+    M.recon_loss(ev, ev, scs(ev.detach()), scs(ev.detach())).backward()
+    gate("a stopped copy keeps the compression loss out of the trunk",
+         ev.grad is None)
+    gate("and the compressor itself is trained by it",
+         any(q.grad is not None and float(q.grad.abs().sum()) > 0
+             for q in scs.parameters()))
+    ev2 = torch.randn(1, 2, 16, 3, requires_grad=True)
+    sc2 = M.SummaryConv(3, 2)
+    M.recon_loss(ev2, ev2, sc2(ev2), sc2(ev2)).backward()
+    gate("an unstopped copy leaks, which is why the wiring detaches",
+         ev2.grad is not None)
+    perfect = torch.randn(1, 2, 12, 3)
+    gate("reading the evicted keys themselves costs nothing",
+         float(M.recon_loss(perfect, perfect, perfect, perfect)) < 1e-6)
+    gate("no summaries is a zero, not a crash",
+         float(M.recon_loss(perfect, perfect, perfect[:, :, :0],
+                            perfect[:, :, :0])) == 0.0)
+
     for window in (128, 512):
         model.window = window
         model.carry = window
