@@ -335,6 +335,15 @@ def main():
     gate("summary 0 leaves no compressor and no term to train",
          stub.summary_conv is None and stub.recon_weight == 0.0)
 
+    # A weight with nothing to reconstruct must refuse rather than run silently.
+    try:
+        T.set_geometry(stub, 128, summary=0, rate=4, recon=0.5)
+        refused = ""
+    except ValueError as why:
+        refused = str(why)
+    gate("a reconstruction weight with no summaries is refused, not ignored",
+         "no-op" in refused or "never computed" in refused, refused[:70])
+
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
 
