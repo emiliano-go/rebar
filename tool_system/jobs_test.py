@@ -216,6 +216,27 @@ check("and it does not take the others with it",
       len(good) == 1 and good[0]["status"] == "done", json.dumps(good)[:150])
 shutil.rmtree(ROOT3, ignore_errors=True)
 
+# 13. the limit counts standing jobs, not application records sharing the file
+ROOT4 = tempfile.mkdtemp(prefix="rebar_jobs4_")
+ARCH4 = os.path.join(ROOT4, "users", "default")
+os.makedirs(ARCH4, exist_ok=True)
+LIMIT = tool_ctl.JOBS_MAX_PER_USER
+json.dump([{"id": "j%d" % i, "title": "backend"} for i in range(LIMIT)],
+          open(os.path.join(ARCH4, "jobs.json"), "w"))
+c11 = tool_ctl.ToolCtl(user="default", data=ROOT4)
+r = c11.handle("schedule a daily digest at 8am")
+check("application records do not use up the standing-job limit",
+      r.get("status") == "pending_confirm", json.dumps(r)[:120])
+json.dump([{"id": "j%d" % i, "kind": "morning", "enabled": True,
+            "schedule": {"kind": "interval", "minutes": 60}}
+           for i in range(LIMIT)], open(os.path.join(ARCH4, "jobs.json"), "w"))
+c12 = tool_ctl.ToolCtl(user="default", data=ROOT4)
+r = c12.handle("schedule a daily digest at 8am")
+check("and the limit still stops a standing job at the limit",
+      r.get("status") == "abstain" and "job limit" in r.get("detail", ""),
+      json.dumps(r)[:120])
+shutil.rmtree(ROOT4, ignore_errors=True)
+
 print("JOBS-TEST-DONE fails=%d" % len(FAILS))
 shutil.rmtree(ROOT, ignore_errors=True)
 shutil.rmtree(ROOT2, ignore_errors=True)
