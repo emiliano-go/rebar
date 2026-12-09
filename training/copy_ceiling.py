@@ -135,6 +135,29 @@ def plain_walk(head, start, length):
     return bytes(picked)
 
 
+def candidate_spans(doc, length):
+    """Every distinct substring of the document of the given length."""
+    return {doc[at:at + length] for at in range(len(doc) - length + 1)}
+
+
+def rank_spans(log_probs, at, gold, candidates):
+    """Where a value sits among the document's own substrings, scored as spans.
+
+    A span is scored by every one of its bytes at once, which is the difference
+    from the byte-wise walk: a single document byte is shared by many words, while
+    a whole word is not. A pointer decoder that picks the best span needs the value
+    to come first; this says how often it does, and how much a later candidate
+    (top 3) would buy. Returns the rank (1 is best) and how many were considered.
+    """
+    def score(candidate):
+        return sum(float(log_probs[at + i][byte])
+                   for i, byte in enumerate(candidate))
+
+    best = score(gold)
+    above = sum(1 for cand in candidates if score(cand) > best)
+    return above + 1, len(candidates)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -177,6 +200,7 @@ def main():
     spans_copied = spans_copied_ok_g = spans_copied_ok_p = 0
     spans_computed = 0
     rows_copied_for_grounding = rows_grounded_ok = rows_plain_ok = 0
+    span_ranks, span_candidates = [], []
     per_family = {}
     for index, row in enumerate(rows):
         if index and index % 40 == 0:
@@ -220,6 +244,7 @@ def main():
         # that enforces reading and a rule that makes a whole task impossible.
         doc_bytes = bytes(text, "utf-8")
         spans = value_spans(want, values)
+        log_probs = torch.log_softmax(head, dim=-1)
         grounded_ok = plain_ok = row_copied = 0
         for at, end, gold in spans:
             if doc_bytes.find(gold) < 0:
@@ -233,6 +258,10 @@ def main():
             if plain_walk(head, at, len(gold)) == gold:
                 spans_copied_ok_p += 1
                 plain_ok += 1
+            rank, considered = rank_spans(log_probs, at, gold,
+                                          candidate_spans(doc_bytes, len(gold)))
+            span_ranks.append(rank)
+            span_candidates.append(considered)
         if row_copied:
             rows_copied_for_grounding += 1
             if grounded_ok == row_copied:
@@ -315,6 +344,16 @@ def main():
                  100.0 * rows_plain_ok / rows_copied_for_grounding))
         print("    computed values (n=%d spans): no span carries them, so an "
               "evidence rule cannot reach them" % spans_computed)
+        if span_ranks:
+            print("      picked as a span, scored by all its bytes at once:")
+            print("        first %5.1f%%   top3 %5.1f%%   median rank %d   "
+                  "(of about %d candidates)"
+                  % (100.0 * sum(1 for r in span_ranks if r == 1)
+                     / len(span_ranks),
+                     100.0 * sum(1 for r in span_ranks if r <= 3)
+                     / len(span_ranks),
+                     sorted(span_ranks)[len(span_ranks) // 2],
+                     sum(span_candidates) // len(span_candidates)))
 
     report = {
         "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
@@ -340,6 +379,12 @@ def main():
         "plain_row_pct": (round(100.0 * rows_plain_ok
                                 / max(1, rows_copied_for_grounding), 1)
                           if spans_copied else None),
+        "span_first_pct": (round(100.0 * sum(1 for r in span_ranks if r == 1)
+                                 / len(span_ranks), 1) if span_ranks else None),
+        "span_top3_pct": (round(100.0 * sum(1 for r in span_ranks if r <= 3)
+                                / len(span_ranks), 1) if span_ranks else None),
+        "span_candidates_per_span": (sum(span_candidates) // len(span_candidates)
+                                     if span_candidates else None),
         "computed_spans": spans_computed,
         "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
     }
