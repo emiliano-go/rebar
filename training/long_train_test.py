@@ -159,19 +159,37 @@ def main():
         import torch
         import torch.nn.functional as F
         torch.manual_seed(0)
-        logits = torch.randn(2, 16, 260)
-        tgt = torch.randint(0, 260, (2, 16))
-        plain = F.cross_entropy(logits.reshape(-1, 260), tgt.reshape(-1))
-        flat = F.cross_entropy(logits.reshape(-1, 260), tgt.reshape(-1),
-                               reduction="none")
-        ones = torch.ones(2 * 16)
-        masked = (flat * ones).sum() / ones.sum().clamp(min=1)
+        ids = torch.randint(0, 260, (2, 17))
+        logits = torch.randn(2, 17, 260)
+        plain = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
+                                ids[:, 1:].reshape(-1))
+        ones = torch.ones(2, 16)
         gate("an all-ones mask is the unmasked loss",
-             abs(float(plain) - float(masked)) < 1e-6,
-             (float(plain), float(masked)))
-        zeros = torch.zeros(2 * 16)
+             abs(float(plain) - float(T.masked_loss(logits, ids, ones))) < 1e-6,
+             float(T.masked_loss(logits, ids, ones)))
+        zeros = torch.zeros(2, 16)
         gate("an all-zero mask cannot divide by zero",
-             float((flat * zeros).sum() / zeros.sum().clamp(min=1)) == 0.0)
+             float(T.masked_loss(logits, ids, zeros)) == 0.0)
+        # A long example is scored on a few dozen bytes and a packed short stream
+        # on a thousand, so averaging over scored positions would hand the
+        # document about three per cent of the gradient. That would make "the
+        # model cannot read" a property of the arithmetic rather than of the
+        # model, so both the value and the fact that it is not the weighted mean
+        # are gated.
+        sparse = torch.zeros(2, 16)
+        sparse[0, :3] = 1
+        sparse[1, :] = 1
+        flat = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
+                               ids[:, 1:].reshape(-1),
+                               reduction="none").view(2, -1)
+        per = [(flat[i] * sparse[i]).sum() / sparse[i].sum() for i in range(2)]
+        want = (per[0] + per[1]) / 2
+        got = float(T.masked_loss(logits, ids, sparse))
+        gate("each sample counts once, however few of its bytes are scored",
+             abs(got - float(want)) < 1e-6, (got, float(want)))
+        weighted = float((flat * sparse).sum() / sparse.sum())
+        gate("and that is not the position-weighted mean",
+             abs(got - weighted) > 1e-3, (got, weighted))
     except ImportError:
         print("  %-62s %s" % ("torch absent, loss identity unchecked", "skip"))
 
