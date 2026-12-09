@@ -61,6 +61,20 @@ def asks_for_repair(row):
     return normalise(row.get("text")) != normalise(row.get("target"))
 
 
+def is_abstention(row):
+    """Whether the correct answer is to name no tool at all.
+
+    The audit set is two tasks rather than one, and `exact` blends them: a row whose
+    target is `none` is exact when the model also says `none`, and `answered` is false
+    for that same row, so a single headline mixes correct abstention with correct
+    commands - about eleven points of the first and nine of the second on the 300-row
+    set (§2.37). The rate over the rows that expect a command is the served skill this
+    run's bar is about, and unlike a rate among answered rows it cannot move just
+    because the model chose to say nothing.
+    """
+    return (row.get("want") or "").strip().lower() in ("none", "")
+
+
 def decode(model, text, dev, max_new, pidx=None):
     """The served shape: EOT, the text, the tool prefix, then greedy bytes."""
     prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
@@ -213,6 +227,8 @@ def main():
 
     repair = [row for row in results if row["repair"]]
     clean = [row for row in results if not row["repair"]]
+    abstain = [row for row in results if is_abstention(row)]
+    command = [row for row in results if not is_abstention(row)]
     bytes_scored = [row["copy_byte"] for row in results
                     if row["copy_byte"] is not None]
     digest = trainer.weights_sha256(model)
@@ -237,6 +253,12 @@ def main():
         "repair_exact_pct": rate(repair, "exact"),
         "clean_n": len(clean),
         "clean_exact_pct": rate(clean, "exact"),
+        # Kept apart because they are different tasks, and because `exact / answered`
+        # divides by a set that excludes some of the rows its numerator counts.
+        "abstain_n": len(abstain),
+        "abstain_exact_pct": rate(abstain, "exact"),
+        "command_n": len(command),
+        "command_exact_pct": rate(command, "exact"),
         "copy_byte_pct": round(sum(bytes_scored) / len(bytes_scored), 1)
         if bytes_scored else None,
         "copy_whole_pct": rate(results, "copy_whole"),
@@ -254,6 +276,9 @@ def main():
           % (report["repair_n"], report["repair_exact_pct"] or 0.0))
     print("clean   n=%-4d exact %5.1f%%   (text already said it)"
           % (report["clean_n"], report["clean_exact_pct"] or 0.0))
+    print("split   command %5.1f%% of %-4d   abstain %5.1f%% of %d"
+          % (report["command_exact_pct"] or 0.0, report["command_n"],
+             report["abstain_exact_pct"] or 0.0, report["abstain_n"]))
     print("copy    byte %5.1f%%   whole %5.1f%%"
           % (report["copy_byte_pct"] or 0.0, report["copy_whole_pct"] or 0.0))
 

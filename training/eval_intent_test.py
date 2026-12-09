@@ -1,4 +1,4 @@
-"""Where a scored run leaves its per-row detail.
+"""Where a scored run leaves its detail, and which task each row is.
 
 The runlog keeps rows small by dropping `detail`, and a paired comparison needs
 exactly that, so a run that keeps no report is a measurement that can never be
@@ -6,11 +6,15 @@ compared against another one. The first two audits of the 8,192-byte run were
 measured that way - tagged, recorded, and unpairable - and the cost was a bound
 that could only be tightened by scoring ten times as many rows.
 
-The rule is written down as cases because it is a convention rather than a
-computation, and a convention that lives only in an incantation is forgotten the
-next time somebody launches an audit from memory: an explicit path wins, a tagged
-run files its report beside the runlog, and a run with no name writes nothing at
-all rather than scattering files into the caller's directory.
+The second convention is that a row belongs to one of two tasks. Twice now the
+headline has been read as if it named one: `exact` counts a correct `none` the same
+as a correct command, and `exact / answered` divides by a set that excludes a third
+of its own numerator. Both rules are written down as cases because they are
+conventions rather than computations, and a convention that lives only in an
+incantation is forgotten the next time somebody launches an audit from memory: an
+explicit path wins, a tagged run files its report beside the runlog, a run with no
+name writes nothing at all, and a row whose answer is `none` is an abstention
+rather than a command.
 
 It needs no model and no device, so it runs in a second.
 """
@@ -53,6 +57,20 @@ def main():
 
     gate("a run with logging off writes nothing to the working directory",
          E.report_path("aud300-s600", "", "") == "")
+
+    # The audit set is two tasks, and `exact` blends them. A rate that cannot say
+    # which task it is over is the sort of figure that reads as 22.5% when it is
+    # really 10.2% (§2.37), so the split is a property of the row rather than a
+    # judgement made while reading a table.
+    gate("a row whose answer is no tool is an abstention",
+         E.is_abstention({"want": "none"}))
+    gate("a row whose answer is a command is not an abstention",
+         not E.is_abstention({"want": "add milk to my shopping list"}))
+    gate("case and padding do not decide which task a row is",
+         E.is_abstention({"want": "  None "})
+         and not E.is_abstention({"want": "none of these"}))
+    gate("an empty target counts with the abstentions, not the commands",
+         E.is_abstention({"want": ""}) and not E.is_abstention({"want": "60 days"}))
 
     print("EVAL-INTENT-OK" if not FAILS else "EVAL-INTENT-FAILED: %d" % len(FAILS))
     return 0 if not FAILS else 1
