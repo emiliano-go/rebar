@@ -46,12 +46,19 @@ COLUMNS = ("sliced_n", "visible_n", "visible_exact_n", "out_of_view_n",
            "out_of_view_absent_exact_n")
 
 
-def discover(out):
+def discover(out, total=None):
     """The step files a run wrote, ordered by the step number they carry.
 
     Text order is wrong for the same reason it is wrong in the skill curve - step4800
     sorts before step600 - so a curve drawn in glob order would run backwards and call
     the second checkpoint the last one.
+
+    A run launched without a save cadence writes one file and leaves no step siblings, and
+    that is the shape the 16,384 stage has: a glob alone returns nothing for it, and a curve
+    with no points prints a header and reports success, which is the quietest possible way
+    to lose the only measurement that matters. So the run's own final file is its last
+    point when it exists, carrying the step the record says the run ended at - and an
+    unrecorded step stays zero rather than being guessed at.
     """
     stem = os.path.splitext(out)[0]
     found = []
@@ -59,7 +66,23 @@ def discover(out):
         tail = os.path.basename(path)[:-3].rsplit("-step", 1)[-1]
         if tail.isdigit():
             found.append((int(tail), path))
+    if os.path.exists(out) and all(path != out for _, path in found):
+        found.append((int(total or 0), out))
     return sorted(found)
+
+
+def empty_curve_note(geom):
+    """Why a curve has no checkpoint rows, or the empty string when it has some.
+
+    A header, a profile line and then nothing reads as a tool that broke. The honest state
+    is that the run has a geometry and a path and has not written the file yet, which is
+    what a stage looks like for the four hours before its first save - and saying which
+    path it is waiting on is the difference between waiting and debugging.
+    """
+    if discover(geom.get("out") or "", geom.get("steps")):
+        return ""
+    return ("no checkpoint yet at %s: this run has not written one, so there is nothing "
+            "to score" % (geom.get("out") or "(no path)"))
 
 
 def record_for(tag, runlog=RUNLOG):
@@ -262,7 +285,7 @@ def curve(geom, base_report, limit, out_dir, run):
         if why:
             row["refused"] = why
         rows.append(row)
-    for step, path in discover(geom["out"]):
+    for step, path in discover(geom["out"], geom.get("steps")):
         report = score(path, geom, limit, out_dir, run)
         row = {"label": str(step), "path": path}
         if report is None:
@@ -304,6 +327,9 @@ def render(rows, geom):
                      cell(s.get("visible_exact_n"), s.get("visible_n")),
                      away_cell(s),
                      row.get("note") or ""))
+    note = empty_curve_note(geom)
+    if note:
+        print("  " + note)
 
 
 def self_test():
@@ -349,6 +375,26 @@ def self_test():
          decode == "repfill" and "1536" in why, (decode, why))
     gate("and a run without summaries keeps the shipped decoder",
          decode_for({"summary_tiles": 0})[0] == "stepper")
+    solo = os.path.join(room, "solo.pt")
+    open(solo, "w").close()
+    gate("a run with no cadence and one file is one point, not none",
+         discover(solo, 3000) == [(3000, solo)], discover(solo, 3000))
+    gate("and its step stays zero rather than being invented",
+         discover(solo) == [(0, solo)], discover(solo))
+    pair = os.path.join(room, "pair.pt")
+    open(pair, "w").close()
+    open(os.path.join(room, "pair-step100.pt"), "w").close()
+    got = discover(pair, 200)
+    gate("a run with both cadence files and a final file ends on the final one",
+         [s for s, _ in got] == [100, 200], got)
+    gate("and no checkpoint is listed twice", len({p for _, p in got}) == len(got))
+
+    gate("an empty curve says which checkpoint it is waiting for",
+         "missing.pt" in empty_curve_note({"out": os.path.join(room, "missing.pt")}),
+         empty_curve_note({"out": os.path.join(room, "missing.pt")}))
+    gate("and a curve with a point says nothing extra",
+         empty_curve_note({"out": solo, "steps": 3000}) == "")
+
     gate("a run with no record is not assumed to carry summaries",
          decode_for({})[0] == "stepper")
 
@@ -429,6 +475,7 @@ def draw(a):
             "window": a.window or record.get("window") or 0,
             "carry": a.carry or record.get("carry") or 0,
             "tile": a.tile or record.get("tile") or 0,
+            "steps": record.get("steps"),
             "summary_tiles": a.summary_tiles if a.summary_tiles is not None
             else record.get("summary_tiles") or 0,
             "summary_rate": a.summary_rate if a.summary_rate is not None
