@@ -399,6 +399,14 @@
    "sha256": "dd2935ff826065e2a0db3c31e1bcd0ff24d396c8bf59342af5c897a05c98bae2",
    "status": "pass"
   },
+  "long_docs_test": {
+   "file": "training/long_docs_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "LONGDOCS-OK: 0 gate(s) failed",
+   "sha256": "77c0446a5ba6dd9229cc2c707ac62b058ee4da3e0290e56364f32f804a994eb8",
+   "status": "pass"
+  },
   "loop_measure_test": {
    "file": "tool_system/loop_measure_test.py",
    "rc": 0,
