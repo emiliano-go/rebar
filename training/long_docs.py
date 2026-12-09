@@ -23,6 +23,10 @@ Four rules make the rows honest:
    slot words cannot be held out (the doorman owns them), so the split holds out
    people, vendors, labs and document phrasing, and the manifest says exactly
    which, because a split you cannot describe is a split you cannot trust.
+   `--val-vocab train` builds the same documents out of trained words instead,
+   and it is a diagnostic rather than a split: when a reader scores well there
+   and at nothing on the held split, the wall is copying a value out of the page
+   rather than reaching it, and no window will move it.
 
 Lengths are log-uniform, so 32 KB documents are rare enough to be affordable and
 common enough to be seen, and the needle depth is uniform, so a model that only
@@ -428,6 +432,18 @@ def main():
     ap.add_argument("--replay-rate", type=float, default=0.20)
     ap.add_argument("--no-validate", action="store_true",
                     help="ship rows without asking the doorman (never for training)")
+    ap.add_argument("--val-docs", type=int, default=0,
+                    help="override the val count instead of taking 2%% of "
+                         "--docs; a diagnostic split of 160 rows does not need "
+                         "thousands of training rows generated beside it")
+    ap.add_argument("--val-vocab", choices=("held", "train"), default="held",
+                    help="which vocabulary the val split is built from. `held` "
+                         "(the default) is the honest split: an answer can only "
+                         "come back by being read, so the score is about reading. "
+                         "`train` builds the same documents out of words the "
+                         "model was trained on, which scores reading with recall "
+                         "- and when the two scores disagree the wall is copying "
+                         "rather than reach")
     a = ap.parse_args()
 
     started = time.time()
@@ -441,9 +457,18 @@ def main():
     if "control" in mix and not slots["controls"]:
         raise SystemExit("no control questions survived probing")
 
-    val_count = max(4, int(a.docs * 0.02))
+    val_count = a.val_docs or max(4, int(a.docs * 0.02))
+    val_held = a.val_vocab == "held"
     train_rows = make_rows(a.docs, a.seed, a.min_doc, a.max_doc, False, mix, slots)
-    val_rows = make_rows(val_count, a.seed + 1, a.min_doc, a.max_doc, True, mix, slots)
+    val_rows = make_rows(val_count, a.seed + 1, a.min_doc, a.max_doc, val_held,
+                         mix, slots)
+    if not val_held:
+        # The rows are val in every way that matters to a reader - unseen
+        # documents, unseen phrasing - but they are built from the training
+        # vocabulary, so a correct answer can come from recall. Flag them val so
+        # nobody mistakes the file for something it is not.
+        for row in val_rows:
+            row["val"] = True
 
     refused = 0
     if not a.no_validate:
@@ -483,6 +508,7 @@ def main():
 
     manifest = {
         "seed": a.seed, "docs": a.docs, "val_docs": val_count,
+        "val_vocab": a.val_vocab,
         "min_doc": a.min_doc, "max_doc": a.max_doc, "mix": mix,
         "replay_rate": a.replay_rate, "refused": refused,
         "seconds": round(time.time() - started, 1),

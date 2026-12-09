@@ -220,6 +220,28 @@ def decode_once(model, text, dev, pidx=None, max_new=200):
     return bytes(out).decode("utf-8", "replace")
 
 
+def masked_loss(logits, ids, mask):
+    """Cross-entropy where every sample counts once, however much of it is scored.
+
+    A replayed short pair is scored on every one of the thousand-odd positions in
+    its packed stream; a long document is scored on the thirty-five bytes of its
+    answer. Averaging over scored positions therefore gives the document about
+    three per cent of the gradient, and at that weight "the model cannot read" is
+    unfalsifiable — the recipe would have decided it before the model was asked.
+    Averaging the per-sample means instead gives each sample the same weight.
+
+    It also leaves the short-only recipe exactly as it was: when every sample has
+    the same number of scored positions, the mean of the per-sample means is the
+    old mean. The gate holds that.
+    """
+    got = F.cross_entropy(logits[:, :-1].reshape(-1, 260).float(),
+                          ids[:, 1:].reshape(-1), reduction="none")
+    got = got.view(ids.shape[0], -1)
+    weight = mask.float()
+    per_sample = (got * weight).sum(dim=1) / weight.sum(dim=1).clamp(min=1)
+    return per_sample.mean()
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=800)
@@ -410,10 +432,7 @@ def main():
                     batch[i] = torch.tensor(ids, device=dev, dtype=torch.long)
                     mask[i] = torch.tensor(one, device=dev, dtype=torch.long)
         logits, _ = model(batch, ids_cpu=batch.cpu(), persistent_index=pidx)
-        flat = F.cross_entropy(logits[:, :-1].reshape(-1, 260).float(),
-                               batch[:, 1:].reshape(-1), reduction="none")
-        m = mask.reshape(-1).float()
-        loss = (flat * m).sum() / m.sum().clamp(min=1)
+        loss = masked_loss(logits, batch, mask)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -450,6 +469,11 @@ def main():
             "long": a.long or None,
             "long_share": a.long_share if a.long else None,
             "long_rows": len(long_rows),
+            # Named because the first long run averaged its loss over scored
+            # positions, which gave the document path about three per cent of the
+            # gradient; a record that cannot tell the two apart cannot explain a
+            # failure or a success.
+            "loss": "per-sample" if long_rows else "positions",
             "device": dev,
             "deterministic": bool(a.deterministic),
             "seconds": round(time.time() - t0, 1),
