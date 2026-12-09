@@ -113,16 +113,26 @@ def build_streams(path, seq_len, rng):
     return streams, rows
 
 
-def long_budget(seq, question, target):
+def long_budget(seq, question, target, window=0):
     """Bytes of document that fit in one long example, exactly.
 
     The layout is [EOT] doc \\n question \\ntool> target \\n [EOT], so the budget is
     whatever is left after the parts that cannot be dropped. A budget below the
     minimum means the question and the target alone do not fit, and the caller
     drops the row rather than teaching a truncated command.
+
+    `window` is the reach, and it binds before the sequence does: the question
+    sits at the end of the example, so a document longer than the window minus
+    the question puts the answer-bearing line further back than the model can
+    attend. The first S2 attempt used the sequence as the budget, which left
+    about half its draws showing an answer it could not see - training a model to
+    answer from nothing, and then reading the result as if it were about reach.
     """
     used = 1 + 1 + len(question) + len(TOOL_PREFIX) + len(target) + 2
-    return seq - used
+    room = seq - used
+    if window:
+        room = min(room, window - len(question) - 1 - len(TOOL_PREFIX))
+    return room
 
 
 def long_slice(doc, budget, at, rng):
@@ -145,7 +155,7 @@ def long_slice(doc, budget, at, rng):
     return doc[start:start + deep]
 
 
-def long_example(row, seq, rng):
+def long_example(row, seq, rng, window=0):
     """One long-document example and its loss mask, or None if it cannot fit.
 
     The mask is one on the target bytes and on the two bytes that end them, and
@@ -156,7 +166,7 @@ def long_example(row, seq, rng):
     doc = row.get("text", "")
     question = row.get("question", "")
     target = row.get("target", "")
-    budget = long_budget(seq, question, target)
+    budget = long_budget(seq, question, target, window)
     if budget < 16:
         return None
     tail = long_slice(doc, budget, row.get("answer_at"), rng)
@@ -174,7 +184,7 @@ def long_example(row, seq, rng):
     return ids, mask
 
 
-def long_pool(path, seq, rng):
+def long_pool(path, seq, rng, window=0):
     """Every row of a long-document corpus as (ids, mask).
 
     Returns the pool, the row count and how many rows did not fit, so a run
@@ -184,7 +194,7 @@ def long_pool(path, seq, rng):
     rows = [json.loads(l) for l in open(path)]
     pool, skipped = [], 0
     for row in rows:
-        made = long_example(row, seq, rng)
+        made = long_example(row, seq, rng, window)
         if made is None:
             skipped += 1
             continue
@@ -308,9 +318,10 @@ def main():
     long_rows, va_long = [], []
     if a.long:
         long_rows, n_long, n_skip = long_pool(a.long + "/train.jsonl", a.seq,
-                                              random.Random(a.seed))
+                                              random.Random(a.seed),
+                                              window=a.window)
         va_long = long_pool(a.long + "/val.jsonl", a.seq,
-                            random.Random(a.seed + 1))[0]
+                            random.Random(a.seed + 1), window=a.window)[0]
         print("long pool: %d examples from %d rows (%d did not fit %d bytes), "
               "val %d, share %.2f"
               % (len(long_rows), n_long, n_skip, a.seq, len(va_long),

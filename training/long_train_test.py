@@ -107,6 +107,22 @@ def main():
     gate("the answer offset falls inside the slice",
          any(h <= at < h + len(part) for h in hits), hits[:3])
 
+    # 3b. the reach binds before the sequence does. The first S2 run used the
+    #     sequence as the budget, which showed about half its draws an answer
+    #     further back than the window could attend - so it trained a model to
+    #     answer from nothing and read the result as being about reach.
+    win = 512
+    reach = T.long_budget(SEQ, q, t, win)
+    gate("a reach shortens the budget below the sequence's room", reach < budget,
+         (reach, budget))
+    gate("the slice and the question fit inside the reach",
+         reach + 1 + len(q) + len(T.TOOL_PREFIX) <= win, reach)
+    part_w = T.long_slice(doc, reach, at, random.Random(0))
+    gate("with a reach the slice still carries the answer",
+         any(h <= at < h + len(part_w) for h in offsets(doc, part_w)))
+    gate("and the answer is never further back than the reach",
+         len(part_w) + 1 + len(q) + len(T.TOOL_PREFIX) <= win, len(part_w))
+
     # 4. depth is sampled, not fixed
     seen = {T.long_slice(doc, budget, at, random.Random(seed))[:40]
             for seed in range(12)}
