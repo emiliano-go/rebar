@@ -176,7 +176,7 @@ def cadence_warning(steps, save_every):
 
 def set_geometry(model, window, carry=None, tile=0,
                  detach_carry=None, sink=None, summary=None, rate=None,
-                 recon=None):
+                 recon=None, ramp=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -255,7 +255,38 @@ def set_geometry(model, window, carry=None, tile=0,
                 "summaries and this model has none: pass --summary-tiles as well, or "
                 "the term is never computed and the record would claim otherwise"
                 % float(recon))
+    if ramp:
+        # Same class of mistake as a reconstruction weight with no summaries: the flag
+        # is accepted, the run proceeds, and the schedule the record claims never
+        # happens. The cap is taken from wherever summary_tiles now stands, because a
+        # resumed checkpoint carries its own.
+        cap = int(getattr(model, "summary_tiles", 0) or 0)
+        if cap <= 0:
+            raise ValueError(
+                "--summary-ramp %d asks to open a slot budget over time and this model "
+                "carries none: pass --summary-tiles as well, or the ramp is never "
+                "applied and the record would claim otherwise" % int(ramp))
+        model.summary_tiles_cap = cap
+        model.summary_ramp = int(ramp)
     return carry
+
+def summary_schedule(step, cap, ramp=0):
+    """How many summaries a step carries.
+
+    Proteus: a static bottleneck lets early bytes sit in the state before the compressor
+    can write anything worth carrying, so the budget is held tight while it learns and
+    opened afterwards, at no extra cost. Held to the rule every switch here follows - a
+    schedule nobody asked for returns the cap unchanged, and a cap of zero stays zero
+    rather than becoming a slot the join would carry empty.
+    """
+    cap = int(cap or 0)
+    if cap <= 0:
+        return 0
+    ramp = int(ramp or 0)
+    if ramp <= 0 or step >= ramp:
+        return cap
+    grown = 1 + (cap - 1) * max(0, int(step) - 1) // max(1, ramp - 1)
+    return int(min(cap, max(1, grown)))
 
 
 def enc(row):
@@ -629,6 +660,7 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # different optimisation problem than the one that ran.
         "recon_weight": float(getattr(model, "recon_weight", 0.0) or 0.0),
         "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
+        "summary_ramp": int(getattr(model, "summary_ramp", 0) or 0),
         "chunk": a.chunk,
         "long": a.long or None,
         "long_share": a.long_share if a.long else None,
@@ -756,6 +788,12 @@ def main():
                     help="how many evicted keys pool into one summary; 1 keeps "
                          "them verbatim, 2 halves the slots. Ignored unless "
                          "--summary-tiles is set")
+    ap.add_argument("--summary-ramp", type=int, default=0, dest="summary_ramp",
+                    help="open the summarised-slot budget over this many steps, from "
+                         "one slot to --summary-tiles (item 26d, after Proteus). A "
+                         "static bottleneck lets early bytes sit in the state before "
+                         "the compressor can write anything worth carrying. 0 is off "
+                         "and leaves the geometry exactly as it was")
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the carry's graph at the tile join, so the backward "
                          "pass does not hold one window's keys once per tile. Measured "
@@ -820,7 +858,7 @@ def main():
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
-                 a.summary_tiles, a.summary_rate, a.recon_weight)
+                 a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
@@ -985,6 +1023,12 @@ def main():
                     ids, one = long_rows[pick.randrange(len(long_rows))]
                     batch[i] = torch.tensor(ids, device=dev, dtype=torch.long)
                     mask[i] = torch.tensor(one, device=dev, dtype=torch.long)
+        # The slot budget this step carries. A run that asked for no ramp leaves the
+        # number exactly where set_geometry put it, so every earlier rung keeps the
+        # arithmetic it was measured with.
+        if getattr(model, "summary_ramp", 0):
+            model.summary_tiles = summary_schedule(
+                step, getattr(model, "summary_tiles_cap", 0), model.summary_ramp)
         opt.zero_grad()
         if a.chunk:
             # The step belongs to the chunk, not the window: see chunked_loss.

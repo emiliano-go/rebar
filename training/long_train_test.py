@@ -344,6 +344,31 @@ def main():
     gate("a reconstruction weight with no summaries is refused, not ignored",
          "no-op" in refused or "never computed" in refused, refused[:70])
 
+    # Tight-early capacity: the slot budget a step carries. Proteus holds the
+    # bottleneck shut while the compressor learns what is worth writing, then opens
+    # it, and charges nothing for the schedule.
+    marched = [(n, T.summary_schedule(n, 8, 12)) for n in (1, 2, 6, 11, 12, 13, 400)]
+    gate("the budget starts at one slot and reaches the cap on the ramp step",
+         marched[0][1] == 1 and marched[4][1] == 8 and marched[6][1] == 8, marched)
+    gate("and never goes backwards on the way there",
+         all(b[1] >= a[1] for a, b in zip(marched, marched[1:])), marched)
+    gate("no ramp is the cap unchanged, so earlier rungs keep their arithmetic",
+         T.summary_schedule(1, 8) == 8 and T.summary_schedule(999, 8, 0) == 8)
+    gate("and a cap of zero stays zero rather than an empty slot",
+         T.summary_schedule(5, 0, 10) == 0)
+
+    try:
+        T.set_geometry(stub, 128, summary=0, ramp=10)
+        ramp_said = ""
+    except ValueError as why:
+        ramp_said = str(why)
+    gate("a ramp with no slots to open is refused, not ignored",
+         "ramp" in ramp_said.lower() and "carries none" in ramp_said, ramp_said[:80])
+    T.set_geometry(stub, 128, summary=6, rate=4, ramp=10)
+    gate("a ramp that has slots to open keeps the cap it will grow into",
+         stub.summary_tiles_cap == 6 and stub.summary_ramp == 10,
+         (stub.summary_tiles_cap, stub.summary_ramp))
+
     # The reach is the bank, and compression is part of the bank. Without that the
     # guard refuses every geometry in which a summary is load-bearing, which is
     # every geometry item 26d exists for.
