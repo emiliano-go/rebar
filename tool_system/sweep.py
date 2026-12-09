@@ -96,6 +96,11 @@ SUITES = [
     # handful of doorman calls and no model.
     ("oov_rows_test.py", os.path.join(HERE, "..", "training"), {},
      sys.executable),
+    # what the long-document training path scores and what it shows: the mask,
+    # the slice around the answer, and that an all-ones mask is the old loss. It
+    # needs torch, because the last two gates compare the masked and unmasked
+    # arithmetic rather than describing them.
+    ("long_train_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

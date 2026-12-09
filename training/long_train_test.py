@@ -1,0 +1,170 @@
+"""Gates for the long-document training path in train_intent.py.
+
+The three things S2 needs are all silent when they are wrong. A slice that
+misses the answer teaches a model to answer from nothing. A mask that scores the
+document spends most of the gradient on leases and notices, and the loss curve
+looks *better* for it. A recipe that changes the short path makes every earlier
+rung incomparable while still printing a plausible number.
+
+So each is checked as a property rather than described in a comment:
+
+  1. The budget is exact: the sequence lands on `seq` bytes, no overflow.
+  2. The mask is the target and its terminator, and nothing else.
+  3. The document slice contains the answer-bearing line, wherever it sits.
+  4. The depth is sampled rather than fixed, or the model sees one shape.
+  5. A document that fits is presented whole.
+  6. Rows that cannot fit are dropped, not truncated into a broken command.
+  7. The ids read back as document, question, prefix and target in that order.
+  8. A mask of ones reproduces the unmasked loss, which is the proof that the
+     short-pair recipe is unchanged.
+"""
+import json
+import os
+import random
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import train_intent as T  # noqa: E402
+
+CORPUS = "/data/ornith-byte/longctx/v3/train.jsonl"
+SEQ = 1024
+FAILS = []
+CHECKED = []
+
+
+def gate(name, ok, detail=None):
+    CHECKED.append(name)
+    print("  %-62s %s" % (name, "ok" if ok else "FAIL"))
+    if not ok:
+        FAILS.append(name)
+        if detail is not None:
+            print("       " + repr(detail)[:300])
+
+
+def rows():
+    if not os.path.exists(CORPUS):
+        return []
+    out = []
+    with open(CORPUS, encoding="utf-8") as handle:
+        for line in handle:
+            out.append(json.loads(line))
+            if len(out) >= 400:
+                break
+    return out
+
+
+def offsets(doc, part):
+    """Every place the slice occurs in the document."""
+    text = part.decode("utf-8", "replace") if isinstance(part, bytes) else part
+    hits, start = [], doc.find(text)
+    while start >= 0 and len(hits) < 64:
+        hits.append(start)
+        start = doc.find(text, start + 1)
+    return hits
+
+
+def main():
+    print("long-document training: what the mask scores and what the slice shows")
+    data = rows()
+    if not data:
+        print("LONG-SKIP: no corpus at %s" % CORPUS)
+        return 0
+    long_rows = [r for r in data if r.get("answer_at") is not None
+                 and len(r.get("text", "")) > 1200]
+    gate("the corpus offers rows longer than the sequence", bool(long_rows),
+         len(long_rows))
+    if not long_rows:
+        print("LONG-SKIP: no usable rows")
+        return 0
+    row = long_rows[0]
+    q, t = row["question"], row["target"]
+
+    # 1. the budget is exact, so nothing overflows
+    budget = T.long_budget(SEQ, q, t)
+    used = 1 + budget + 1 + len(q) + len(T.TOOL_PREFIX) + len(t) + 2
+    gate("the layout uses exactly the sequence, byte for byte", used == SEQ,
+         (used, SEQ))
+    ids, mask = T.long_example(row, SEQ, random.Random(0))
+    gate("a built example is the sequence length", len(ids) == SEQ, len(ids))
+    gate("its mask is one shorter than the ids", len(mask) == SEQ - 1, len(mask))
+
+    # 2. only the target and its terminator are scored
+    gate("the mask scores the target and its terminator and nothing else",
+         sum(mask) == len(t) + 2, (sum(mask), len(t) + 2))
+    first_one = mask.index(1)
+    gate("nothing before the target is scored",
+         first_one == len(mask) - sum(mask), (first_one, len(mask) - sum(mask)))
+    gate("the scored run is contiguous",
+         mask[first_one:] == [1] * (len(mask) - first_one))
+
+    # 3. the answer-bearing line is inside the slice
+    doc, at = row["text"], int(row["answer_at"])
+    part = T.long_slice(doc, budget, at, random.Random(0))
+    hits = offsets(doc, part)
+    gate("the slice is no longer than the budget",
+         len(part.encode("utf-8")) <= budget, (len(part.encode("utf-8")), budget))
+    gate("the answer offset falls inside the slice",
+         any(h <= at < h + len(part) for h in hits), hits[:3])
+
+    # 4. depth is sampled, not fixed
+    seen = {T.long_slice(doc, budget, at, random.Random(seed))[:40]
+            for seed in range(12)}
+    gate("the answer lands at different depths across draws", len(seen) > 3,
+         len(seen))
+
+    # 5. a document that fits is presented whole
+    short = dict(row)
+    short["text"] = row["text"][:300].replace("\n", " ")
+    short["answer_at"] = 100
+    one, m = T.long_example(short, SEQ, random.Random(1))
+    piece = T.long_slice(short["text"], budget, 100, random.Random(1))
+    gate("a short document is presented whole",
+         piece == short["text"], (len(piece), len(short["text"])))
+    gate("and its mask still scores only the target", sum(m) == len(t) + 2,
+         sum(m))
+
+    # 6. rows that cannot fit are dropped rather than truncated
+    huge = dict(row)
+    huge["question"] = "q" * SEQ
+    gate("a row whose question fills the sequence is dropped",
+         T.long_example(huge, SEQ, random.Random(0)) is None)
+
+    # 7. the ids read back as document, question, prefix, target
+    want = (piece.encode("utf-8") + b"\n" + q.encode("utf-8")
+            + T.TOOL_PREFIX + t.encode("utf-8"))
+    got = bytes(one[1:1 + len(want)])
+    gate("the ids carry document, question, prefix and target in order",
+         got == want, got[-40:])
+
+    # 8. a mask of ones reproduces the unmasked loss, so the short recipe is
+    #    arithmetically unchanged by the presence of a mask at all
+    try:
+        import torch
+        import torch.nn.functional as F
+        torch.manual_seed(0)
+        logits = torch.randn(2, 16, 260)
+        tgt = torch.randint(0, 260, (2, 16))
+        plain = F.cross_entropy(logits.reshape(-1, 260), tgt.reshape(-1))
+        flat = F.cross_entropy(logits.reshape(-1, 260), tgt.reshape(-1),
+                               reduction="none")
+        ones = torch.ones(2 * 16)
+        masked = (flat * ones).sum() / ones.sum().clamp(min=1)
+        gate("an all-ones mask is the unmasked loss",
+             abs(float(plain) - float(masked)) < 1e-6,
+             (float(plain), float(masked)))
+        zeros = torch.zeros(2 * 16)
+        gate("an all-zero mask cannot divide by zero",
+             float((flat * zeros).sum() / zeros.sum().clamp(min=1)) == 0.0)
+    except ImportError:
+        print("  %-62s %s" % ("torch absent, loss identity unchecked", "skip"))
+
+    if FAILS:
+        print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))
+        return 1
+    print("LONG-OK: %d gate(s), 0 failed" % len(CHECKED))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

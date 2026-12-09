@@ -18,6 +18,7 @@ _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 
 import argparse
 import hashlib
 import json
+import random
 import sys
 import time
 
@@ -112,6 +113,85 @@ def build_streams(path, seq_len, rng):
     return streams, rows
 
 
+def long_budget(seq, question, target):
+    """Bytes of document that fit in one long example, exactly.
+
+    The layout is [EOT] doc \\n question \\ntool> target \\n [EOT], so the budget is
+    whatever is left after the parts that cannot be dropped. A budget below the
+    minimum means the question and the target alone do not fit, and the caller
+    drops the row rather than teaching a truncated command.
+    """
+    used = 1 + 1 + len(question) + len(TOOL_PREFIX) + len(target) + 2
+    return seq - used
+
+
+def long_slice(doc, budget, at, rng):
+    """The document window one long example is built from.
+
+    Split out from long_example so the window can be checked directly: a reader
+    shown page one of a 30 KB lease never learns to reach the end of one, and a
+    reader shown only the page before the question never learns to search. With
+    `at` the window is placed so the answer sits at a uniformly drawn depth
+    inside it; without one (control and negative rows) it takes the tail, which
+    is what the eval shows the decoder for the same row.
+    """
+    if at is None:
+        return doc[-budget:] if len(doc) > budget else doc
+    at = max(0, min(int(at), max(0, len(doc) - 1)))
+    deep = min(len(doc), budget)
+    lo = max(0, at - deep + 1)
+    hi = min(at, max(0, len(doc) - deep))
+    start = rng.randint(lo, hi) if hi >= lo else lo
+    return doc[start:start + deep]
+
+
+def long_example(row, seq, rng):
+    """One long-document example and its loss mask, or None if it cannot fit.
+
+    The mask is one on the target bytes and on the two bytes that end them, and
+    zero everywhere else. The document is context to read, not text to learn to
+    write: supervising it would spend most of the gradient on leases and notices,
+    which is both most of the bytes and none of the task.
+    """
+    doc = row.get("text", "")
+    question = row.get("question", "")
+    target = row.get("target", "")
+    budget = long_budget(seq, question, target)
+    if budget < 16:
+        return None
+    tail = long_slice(doc, budget, row.get("answer_at"), rng)
+    prompt = (list(tail.encode("utf-8")) + [10]
+              + list(question.encode("utf-8")) + list(TOOL_PREFIX))
+    body = list(target.encode("utf-8"))
+    ids = [EOT] + prompt + body + [10, EOT]
+    # position j predicts ids[j+1], so the first supervised position is the last
+    # prompt byte's position and the run of ones is the target plus its terminator
+    mask = [0] * len(prompt) + [1] * (len(body) + 2)
+    if len(ids) > seq:
+        return None
+    ids = ids + [EOT] * (seq - len(ids))
+    mask = mask + [0] * (seq - 1 - len(mask))
+    return ids, mask
+
+
+def long_pool(path, seq, rng):
+    """Every row of a long-document corpus as (ids, mask).
+
+    Returns the pool, the row count and how many rows did not fit, so a run
+    record can say "1,600 of 1,605" instead of quietly training on fewer
+    documents than it claims.
+    """
+    rows = [json.loads(l) for l in open(path)]
+    pool, skipped = [], 0
+    for row in rows:
+        made = long_example(row, seq, rng)
+        if made is None:
+            skipped += 1
+            continue
+        pool.append(made)
+    return pool, len(rows), skipped
+
+
 def decode_once(model, text, dev, pidx=None, max_new=200):
     """Inference decode: EOT + text + '\\ntool> ' -> greedy until EOT/\\n."""
     prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
@@ -161,6 +241,14 @@ def main():
                     help="let cuBLAS and the kernels pick their own reductions:"
                          " faster, and two runs of the same recipe stop being "
                          "comparable, so every later stage loses its baseline")
+    ap.add_argument("--long", default="",
+                    help="directory holding long-document train.jsonl and "
+                         "val.jsonl; each example is a document window plus the "
+                         "question, and only the target bytes are scored")
+    ap.add_argument("--long-share", type=float, default=0.5,
+                    help="fraction of each batch drawn from the long-document "
+                         "pool; the rest replays short pairs, so a window is not "
+                         "bought by trading away the 82-byte skill")
     ap.add_argument("--no-val", action="store_true",
                     help="skip the validation passes; for a gate that compares "
                          "arithmetic rather than accuracy")
@@ -217,6 +305,19 @@ def main():
     va_rows = [json.loads(l) for l in open(a.data + "/val.jsonl")]
     print("train streams: %d (%d bytes), val rows: %d"
           % (len(tr_streams), len(tr_streams) * a.seq, len(va_rows)))
+    long_rows, va_long = [], []
+    if a.long:
+        long_rows, n_long, n_skip = long_pool(a.long + "/train.jsonl", a.seq,
+                                              random.Random(a.seed))
+        va_long = long_pool(a.long + "/val.jsonl", a.seq,
+                            random.Random(a.seed + 1))[0]
+        print("long pool: %d examples from %d rows (%d did not fit %d bytes), "
+              "val %d, share %.2f"
+              % (len(long_rows), n_long, n_skip, a.seq, len(va_long),
+                 a.long_share))
+        if not long_rows:
+            ap.error("--long %s produced no examples that fit %d bytes"
+                     % (a.long, a.seq))
 
     def val_pass():
         """Val CE over packed single-example rows + exact-decode on a small
@@ -245,19 +346,38 @@ def main():
                 if got.strip() == tgt.strip():
                     exact += 1
                 n_ex += 1
+            long_ce = float("nan")
+            if va_long:
+                lces = []
+                for ids, mask in va_long[:40]:
+                    t = torch.tensor([ids], device=dev, dtype=torch.long)
+                    logits, _ = model(t, ids_cpu=t.cpu(),
+                                      persistent_index=pidx)
+                    m = torch.tensor(mask, device=dev, dtype=torch.bool)
+                    lces.append(float(F.cross_entropy(
+                        logits[0, :-1][m].float(), t[0, 1:][m])))
+                long_ce = sum(lces) / len(lces)
         model.train()
-        return sum(ces) / len(ces), exact / max(1, n_ex)
+        return sum(ces) / len(ces), exact / max(1, n_ex), long_ce
+
+    def report(step, ce, ex, long_ce):
+        if long_ce == long_ce:
+            print("step %d: val CE %.3f exact %.3f, long CE %.3f"
+                  % (step, ce, ex, long_ce))
+        else:
+            print("step %d: val CE %.3f exact %.3f" % (step, ce, ex))
 
     val_on = not a.no_val
     if val_on:
-        ce0, ex0 = val_pass()
-        print("step 0: val CE %.3f exact %.3f" % (ce0, ex0))
+        ce0, ex0, long0 = val_pass()
+        report(0, ce0, ex0, long0)
     else:
-        ce0, ex0 = float("nan"), float("nan")
+        ce0, ex0, long0 = float("nan"), float("nan"), float("nan")
         print("val: skipped (--no-val)")
     t0 = time.time()
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
+    pick = random.Random(a.seed + 2)
     for step in range(1, a.steps + 1):
         if ptr + a.batch > len(order):
             order = torch.randperm(len(tr_streams)).tolist()
@@ -266,9 +386,23 @@ def main():
                               for i in range(a.batch)], device=dev,
                              dtype=torch.long)
         ptr += a.batch
+        # A short stream is a run of replayed pairs and every byte after the first
+        # is scored, as it always was. A long example is a document window scored
+        # on its target bytes alone, and the two mix by replacing samples rather
+        # than by a second loop: with no --long the mask is all ones, so the
+        # arithmetic is the recipe that produced every earlier rung.
+        mask = torch.ones((a.batch, a.seq - 1), device=dev)
+        if long_rows:
+            for i in range(a.batch):
+                if pick.random() < a.long_share:
+                    ids, one = long_rows[pick.randrange(len(long_rows))]
+                    batch[i] = torch.tensor(ids, device=dev, dtype=torch.long)
+                    mask[i] = torch.tensor(one, device=dev, dtype=torch.long)
         logits, _ = model(batch, ids_cpu=batch.cpu(), persistent_index=pidx)
-        loss = F.cross_entropy(logits[:, :-1].reshape(-1, 260).float(),
-                               batch[:, 1:].reshape(-1))
+        flat = F.cross_entropy(logits[:, :-1].reshape(-1, 260).float(),
+                               batch[:, 1:].reshape(-1), reduction="none")
+        m = mask.reshape(-1).float()
+        loss = (flat * m).sum() / m.sum().clamp(min=1)
         opt.zero_grad()
         loss.backward()
         opt.step()
@@ -276,9 +410,8 @@ def main():
             print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),
                                                   time.time() - t0))
         if val_on and (step % a.val_every == 0 or step == a.steps):
-            ce, ex = val_pass()
-            print("step %d: val CE %.3f exact %.3f"
-                  % (step, ce, ex))
+            ce, ex, long_ce = val_pass()
+            report(step, ce, ex, long_ce)
     save = {"model": model.state_dict(), "arm_kw": kw, "steps": a.steps,
             "base": a.ckpt}
     if a.use_index:
@@ -303,6 +436,9 @@ def main():
             "seed": a.seed,
             "window": a.window,
             "carry": carry,
+            "long": a.long or None,
+            "long_share": a.long_share if a.long else None,
+            "long_rows": len(long_rows),
             "device": dev,
             "deterministic": bool(a.deterministic),
             "seconds": round(time.time() - t0, 1),
