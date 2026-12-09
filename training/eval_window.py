@@ -259,6 +259,14 @@ def self_test():
          "repfill" in (decoder_for(1536, "stepper") or ""))
     gate("and re-prefilling it is accepted",
          decoder_for(1536, "repfill") is None)
+    gate("a bank with summaries covering the window reports the full reach",
+         reach_line(16384, 4096, 1536, 8) == {"reach": 16384, "legal": True},
+         reach_line(16384, 4096, 1536, 8))
+    gate("a bank without them reports the reach it actually has",
+         reach_line(16384, 4096, 0, 2) == {"reach": 4096, "legal": False},
+         reach_line(16384, 4096, 0, 2))
+    gate("and a bank at the window is legal with no summaries at all",
+         reach_line(8192, 8192, 0, 2) == {"reach": 8192, "legal": True})
     gate("a model without summaries keeps the shipped decoder",
          decoder_for(0, "stepper") is None)
     gate("a checkpoint carrying a compressor cannot be scored without it",
@@ -387,6 +395,20 @@ def uncompressed_refusal(summary_tiles, model_keys):
                 "and score a truncating model instead. Pass --summary-tiles with the "
                 "count the run recorded (--summary-rate too if it is not 2)")
     return None
+
+
+def reach_line(window, carry, summary_tiles, rate=2):
+    """The reach this report is about, and whether it is the reach it claims.
+
+    A report that says window 16,384 and bank 4,096 has said two numbers and named no
+    reach, and the reach is the third number the reader needs: 4,096 keys is 4,096 bytes
+    when nothing compresses them, and 16,384 when summaries stand in for the rest. The
+    trainer refuses a bank that falls short; a probe is allowed to measure one, which is
+    why this is a field rather than a refusal - but an unlabelled measurement of a shorter
+    reach is the number section 2.46 got wrong, so it travels with the report.
+    """
+    return {"reach": T.carry_span(carry, summary_tiles, rate),
+            "legal": T.check_reach(window, carry, summary_tiles, rate) is None}
 
 
 def main():
@@ -564,7 +586,12 @@ def main():
         print("  %-18s n=%-4d exact %5.1f%%  answered %5.1f%%"
               % (name, len(group), 100 * exact, 100 * ans))
 
-    print("window %d, carry %d, %d rows" % (a.window, carry, len(results)))
+    reach = reach_line(a.window, carry, a.summary_tiles, a.summary_rate)
+    print("window %d, bank %d, reach %d%s, %d rows"
+          % (a.window, carry, reach["reach"],
+             "" if reach["legal"] else
+             " (short of the window: this report prices a smaller reach)",
+             len(results)))
     clock = sorted(times)
     print("  p50 %.0f ms  p95 %.0f ms"
           % (1000 * clock[len(clock) // 2], 1000 * clock[int(.95 * len(clock))]))
@@ -627,6 +654,7 @@ def main():
     # differ slightly is how a gate stops being a gate.
     summary = {
         "val": a.val, "window": a.window, "carry": carry, "rows": len(results),
+        **reach_line(a.window, carry, a.summary_tiles, a.summary_rate),
         "around_answer": bool(a.around_answer),
         # How many rows the window actually cut belongs here for the same reason the
         # verdict does: a depth profile over zero slices is the most convincing way to
