@@ -26,6 +26,12 @@ def check(name, cond, note=""):
 ENV = dict(os.environ)
 ENV["REBAR_DATA_ROOT"] = os.path.join(ROOT, "data")
 ENV["REBAR_TOTEM_PROJECT"] = ROOT
+# The memory mirror is this suite's subject, so it says the mirror is on rather
+# than inheriting the caller's answer. An evidence runner keeps totem off for
+# every suite so no run writes to the owner's store; this suite inherited that
+# switch, found the thing it measures disabled, and reported four failures. Its
+# project is a scratch root, so nothing here touches real memory.
+ENV["REBAR_TOTEM"] = "1"
 
 p = subprocess.Popen([sys.executable, os.path.join(HERE, "rebar_mcp.py")],
                      stdin=subprocess.PIPE, stdout=subprocess.PIPE,
