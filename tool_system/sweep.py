@@ -82,6 +82,12 @@ SUITES = [
     # measurement, and a refused request proven to cost no model load. Pure
     # python, because the point is what happens before the model is touched.
     ("decoder_ceiling_test.py", HERE, {}, sys.executable),
+    # the comparison every accuracy figure in this program is scored with. It is
+    # one module rather than a copy per harness precisely so the training
+    # evaluator and the long-document harness cannot disagree about what "the
+    # same command" means, and this pins its rules in a second, with no model.
+    ("text_norm_test.py", os.path.join(HERE, "..", "training"), {},
+     sys.executable),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

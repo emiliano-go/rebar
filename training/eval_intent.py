@@ -1,0 +1,207 @@
+"""Score a checkpoint the way the product is scored, not the way it trains.
+
+Running S1 exposed this gap. The trainer's only accuracy figure was a
+thirty-example greedy decode whose prompt and comparison were private to the
+training loop, and `eval_intent.py`, which the trainer's docstring credited with
+the real measurement, did not exist. A rung whose accuracy is a proxy cannot
+judge a window, so a checkpoint is now scored on three counts at once:
+
+  exact   the cold greedy decode, compared with the product's own `normalise`
+          (the function `eval_long.py` imports too), so a number here and a
+          number from the long-document harness mean the same thing;
+  copy    the argmax taken through the target's own bytes, which separates a
+          model that cannot begin a command from one that cannot copy it - the
+          two failures look identical in `exact` and need different fixes;
+  repair  the corpus split into rows whose text already normalises to the target
+          and rows that must be rewritten, because an average over a corpus that
+          is mostly already-canonical flatters a model that has learned nothing.
+
+The production checkpoint and a training rung share a format, so the served skill
+and the rung the ladder is climbing are measured by the same code:
+
+    python eval_intent.py --ckpt /data/ornith-byte/rebar8_intent_v3d.pt
+
+That is the reference S2 must not regress, and `--limit 0` scores every row.
+"""
+import argparse
+import json
+import os
+import sys
+import time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+import torch  # noqa: E402
+
+import train_intent as trainer  # noqa: E402
+from text_norm import normalise  # noqa: E402
+
+EOT = trainer.EOT
+TOOL_PREFIX = trainer.TOOL_PREFIX
+
+
+def rows_of(path, limit):
+    """Read the validation rows, at most `limit` of them, zero meaning all."""
+    rows = []
+    with open(path, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            rows.append(json.loads(line))
+            if limit and len(rows) >= limit:
+                break
+    return rows
+
+
+def asks_for_repair(row):
+    """Whether the text already says what the target says."""
+    return normalise(row.get("text")) != normalise(row.get("target"))
+
+
+def decode(model, text, dev, max_new, pidx=None):
+    """The served shape: EOT, the text, the tool prefix, then greedy bytes."""
+    prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+    out = []
+    with torch.no_grad():
+        for _ in range(max_new):
+            ids = torch.tensor([prompt + out], device=dev, dtype=torch.long)
+            logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
+            nxt = int(logits[0, -1].argmax())
+            if nxt == EOT or nxt == 10 or nxt >= 256:
+                break
+            out.append(nxt)
+    return bytes(out).decode("utf-8", "replace")
+
+
+def through_target(model, text, target, dev, pidx=None):
+    """Argmax at every target position with the true prefix in front of it.
+
+    Returns (bytes right, bytes scored, whole target right). If the bytes are
+    right but the whole is not, the failure is one position; if the bytes are
+    wrong too, the model has not learned the mapping.
+    """
+    prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+    want = list(bytes(target, "utf-8"))
+    if not want:
+        return 0, 0, 0
+    ids = torch.tensor([prompt + want[:-1]], device=dev, dtype=torch.long)
+    with torch.no_grad():
+        logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
+    start = len(prompt) - 1
+    preds = logits[0, start:start + len(want)].argmax(-1).tolist()
+    hits = sum(1 for got, target_byte in zip(preds, want) if got == target_byte)
+    return hits, len(want), int(hits == len(want))
+
+
+def rate(subset, key):
+    """A percentage, or None when there is nothing to divide by."""
+    if not subset:
+        return None
+    return round(100.0 * sum(1 for row in subset if row[key]) / len(subset), 1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", default="/data/ornith-byte/rebar8_intent_v3d.pt",
+                    help="the checkpoint to score; the default is what production"
+                         " serves, which is the reference a stage must not regress")
+    ap.add_argument("--val", default="/data/ornith-byte/intent/val.jsonl")
+    ap.add_argument("--limit", type=int, default=200,
+                    help="rows to score; 0 scores every row")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--max-new", type=int, default=120)
+    ap.add_argument("--out", default="", help="write the per-row report here")
+    ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
+    ap.add_argument("--tag", default="")
+    a = ap.parse_args()
+
+    if a.device == "auto":
+        dev = "cuda" if torch.cuda.is_available() else "cpu"
+    else:
+        dev = a.device
+
+    started = time.time()
+    model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev)
+    rows = rows_of(a.val, a.limit)
+    results = []
+    for index, row in enumerate(rows):
+        want = normalise(row.get("target"))
+        got = normalise(decode(model, row.get("text", ""), dev, a.max_new, pidx))
+        byte_hits, byte_total, whole = through_target(
+            model, row.get("text", ""), row.get("target", ""), dev, pidx)
+        results.append({
+            "text": row.get("text", ""),
+            "want": want,
+            "got": got,
+            "exact": bool(want) and want == got,
+            "answered": bool(got) and got != "none",
+            "repair": asks_for_repair(row),
+            "copy_byte": None if not byte_total
+            else round(100.0 * byte_hits / byte_total, 1),
+            "copy_whole": bool(whole),
+        })
+        if (index + 1) % 25 == 0:
+            print("  %d/%d" % (index + 1, len(rows)), flush=True)
+
+    repair = [row for row in results if row["repair"]]
+    clean = [row for row in results if not row["repair"]]
+    bytes_scored = [row["copy_byte"] for row in results
+                    if row["copy_byte"] is not None]
+    digest = trainer.weights_sha256(model)
+    report = {
+        "ckpt": a.ckpt,
+        "steps": int(ck.get("steps") or 0),
+        "weights_sha256": digest,
+        "device": dev,
+        "rows": len(results),
+        "exact_pct": rate(results, "exact"),
+        "answered_pct": rate(results, "answered"),
+        "repair_n": len(repair),
+        "repair_exact_pct": rate(repair, "exact"),
+        "clean_n": len(clean),
+        "clean_exact_pct": rate(clean, "exact"),
+        "copy_byte_pct": round(sum(bytes_scored) / len(bytes_scored), 1)
+        if bytes_scored else None,
+        "copy_whole_pct": rate(results, "copy_whole"),
+        "seconds": round(time.time() - started, 1),
+        "detail": results,
+    }
+
+    print("ckpt    %s (steps %d, weights %s)"
+          % (os.path.basename(a.ckpt), report["steps"], digest[:16]))
+    print("rows    %d, device %s, %.1fs"
+          % (len(results), dev, report["seconds"]))
+    print("exact   %5.1f%%   answered %5.1f%%"
+          % (report["exact_pct"] or 0.0, report["answered_pct"] or 0.0))
+    print("repair  n=%-4d exact %5.1f%%   (text had to be rewritten)"
+          % (report["repair_n"], report["repair_exact_pct"] or 0.0))
+    print("clean   n=%-4d exact %5.1f%%   (text already said it)"
+          % (report["clean_n"], report["clean_exact_pct"] or 0.0))
+    print("copy    byte %5.1f%%   whole %5.1f%%"
+          % (report["copy_byte_pct"] or 0.0, report["copy_whole_pct"] or 0.0))
+
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as handle:
+            json.dump(report, handle)
+        print("wrote %s" % a.out)
+
+    if a.runlog:
+        record = dict(report)
+        record.pop("detail")
+        record["at"] = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        record["kind"] = "eval"
+        record["tag"] = a.tag or ("eval-" + os.path.basename(a.ckpt))
+        record["val"] = a.val
+        with open(a.runlog, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(record) + "\n")
+        print("recorded %s" % record["tag"])
+
+    print("EVAL-INTENT-OK" if results else "EVAL-INTENT-EMPTY")
+    return 0 if results else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -39,17 +39,13 @@ REBAR = os.path.dirname(HERE)
 TOOLS = os.path.join(REBAR, "tool_system")
 MCP = os.environ.get("REBAR_MCP",
                      os.path.join(os.path.dirname(REBAR), "rebar-mcp"))
-for path in (REBAR, TOOLS, MCP):
+for path in (HERE, REBAR, TOOLS, MCP):
     if path not in sys.path:
         sys.path.insert(0, path)
 
-
-def normalise(text):
-    """Compare commands as a doorman would, not as a string comparison would."""
-    if text is None:
-        return ""
-    out = " ".join(str(text).lower().split())
-    return out.strip(" .")
+# One comparison, two harnesses: `text_norm` is the definition and
+# `text_norm_test.py` is what keeps it from drifting under both of them.
+from text_norm import normalise  # noqa: E402
 
 
 def load_rows(path, limit):
