@@ -88,6 +88,10 @@ SUITES = [
     # decision compares two small counts, so the interval is held to
     # hand-computed values rather than trusted to look reasonable.
     ("eval_interval_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
+    # the verdict on a stage: two reports in, one exit code out, with the
+    # refusals - an unverified skill, an unreadable report, a bar no count can
+    # clear - gated as hard as the passes.
+    ("stage_gate_test.py", HERE, {}, sys.executable),
     # the decoder's input ceiling: 120 bytes by default, settable for
     # measurement, and a refused request proven to cost no model load. Pure
     # python, because the point is what happens before the model is touched.
