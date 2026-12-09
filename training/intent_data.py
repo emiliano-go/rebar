@@ -26,10 +26,18 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(HERE, "tool_system"))
+REBAR = os.path.dirname(HERE)
+# This generator sits in training/ but builds its sentences with the tool
+# system's own battery, and validates them through the engine: both live in the
+# repository it is inside, and `tool_ctl` is only importable as part of the
+# package beside it, not as a flat module.
+for _path in (os.path.join(REBAR, "tool_system"),
+              os.path.join(os.path.dirname(REBAR), "rebar-mcp")):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 from paraphrase_battery import SEED, ORDERS, typo, transform  # noqa: E402
-import tool_ctl  # noqa: E402
+from rebartools import tool_ctl  # noqa: E402
 
 SHOPPING_ITEMS = ["milk", "bread", "eggs", "soap", "juice", "apples", "bananas",
                   "cheese", "rice", "pasta", "butter", "cookies", "tuna",
