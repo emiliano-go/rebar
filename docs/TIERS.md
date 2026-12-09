@@ -14,9 +14,9 @@ printed by a script in this repository rather than typed from a run.
 | 1 | the engine, then the intent decoder | torch and a checkpoint |
 
 Both tiers run on the processor, and [why.md](why.md) gives the measurement
-behind that: on the machine this was built on, with a graphics card present, one
-forward at a batch of one costs 11.9 ms on the processor against 15.0 ms on the
-card, because 3.08 million parameters do not pay for the launches.
+behind that: on the machine this was built on, with a graphics card present, the
+deployment's decode loop runs 684 tokens/s on the processor and 61 on the card,
+and its resident set is 59 MB against 1,381 MB.
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and
 `REBAR_INTENT_CKPT=<path>`. `GET /healthz` and `GET /v1/rebar/cost` report the
