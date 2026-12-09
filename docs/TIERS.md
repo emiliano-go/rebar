@@ -144,6 +144,57 @@ and measures each backend in its own process. The port's wide path is selected
 at run time by asking the processor, so the same binary runs where the
 instructions are absent, four wide, in f64.
 
+## The window, and what a longer one costs
+
+The window was one number for every dump, `128`, until it became `RB_WINDOW`.
+It is the one setting a small machine pays for by the byte, so its price is
+measured rather than derived: `decoder-rs/src/bin/bench.rs` prefills past the
+window, so the mask actually fills and every row below is the real model.
+
+| window | decode per byte | tok/s | resident |
+|---|---|---|---|
+| 128 | 1.17 ms | 857 | 28.6 MB |
+| 1,024 | 1.23 ms | 811 | 35.6 MB |
+| 2,048 | 1.85 ms | 542 | 43.2 MB |
+| 4,096 | 3.11 ms | 322 | 59.5 MB |
+| 16,384 | 10.91 ms | 92 | 155.2 MB |
+
+`RB_WINDOW=16384 ./target/release/bench <dump.rs.bin> 16384 8` reproduces the last
+row here, and `rb_window()` lets a caller assert the window it got rather than
+assume agreement with what it set.
+
+Three things follow. Up to about a thousand keys the window is nearly free,
+because the carried keys still fit a cache. Past that each key costs about
+0.62 us, which is memory rather than arithmetic, and the cost stays linear all
+the way to 16,384. At 16k a 128-byte request is roughly 1.4 seconds, nine times
+the same request at 128, with a 155 MB resident set. None of it is paid unless
+the window is widened; the first row is the shipped default.
+
+## What a GPU port has to beat
+
+`decoder-rs/gpu/probe.cu` measures the two things a specification sheet cannot:
+what a launch costs, and what a pass over the weights costs when every generated
+byte needs its own, because at batch one nothing is reused.
+
+| what | measured on an RTX 3070 |
+|---|---|
+| one empty launch | 1.71 us, or 0.67 us inside a captured graph |
+| 12.37 MB read back | 43.07 us, 287 GB/s of the card's 448 |
+| nine dependent kernels over 12.37 MB | 85.0 us per byte, 78.3 when graphed |
+| launch share of that budget | 18 percent plain, 8 percent graphed |
+
+The port is therefore bandwidth-bound and not launch-bound, which decides the
+design: a captured graph per byte rather than a cooperative kernel, since the
+graph already puts launches below a tenth of the budget and cooperative launch
+buys nothing on top of it. 78 us per byte is 12,772 tokens/s and fourteen times
+the CPU port at the same window, and the 43 us floor means what remains after the
+port exists is vectorised loads rather than plumbing.
+
+The weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five
+times the room this needs and never becomes the constraint. Bandwidth is the axis
+that separates cards, not capacity.
+
+
 Identical proposals, gated rather than claimed:
 
 - `tool_system/decoder_rs_test.py` runs fourteen sentences through both backends,
