@@ -69,6 +69,10 @@ SUITES = [
     # the footprint suite because the comparison needs torch; without it the
     # suite still checks that the port answers and answers the same twice.
     ("decoder_rs_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
+    # what the two backends cost per token, separately for prefill and decode,
+    # because a figure per answer hides which of the two a machine is short of.
+    # Same interpreter as the suites above, so both backends can be measured.
+    ("throughput_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

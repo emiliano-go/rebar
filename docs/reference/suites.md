@@ -105,6 +105,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/summarize_test.py` | SUMMARIZE-TEST-DONE | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
+| `tool_system/throughput_test.py` | not recorded | Tokens per second, per backend, each measured in its own process. |
 | `tool_system/totem_containment_test.py` | FAILS: 0 | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
@@ -133,7 +134,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-118 files: 87 clean, 1 not clean, 3 skipped, 13 changed since recorded, 1 never recorded, 13 recorded by the sibling package.
+119 files: 87 clean, 1 not clean, 3 skipped, 13 changed since recorded, 2 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
