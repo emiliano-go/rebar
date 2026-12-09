@@ -87,6 +87,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
 | `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/pointer_test.py` | not recorded | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded: REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
@@ -141,7 +142,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-126 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 9 never recorded, 13 recorded by the sibling package.
+127 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

@@ -100,6 +100,10 @@ SUITES = [
     # the source, its width, its candidate count, and where it sits. Pure arithmetic,
     # no model, so the repository's own interpreter runs it.
     ("spanselect_test.py", HERE, {}, sys.executable),
+    # the reading path: a proposed template, a value copied out of the page, and the
+    # validator still to pass. It runs on stubs because the scores and the gate are both
+    # callables, so the composition is gated without a model or a controller.
+    ("pointer_test.py", HERE, {}, sys.executable),
     # the frame the copy control was missing: an unseen value inside an edit or a
     # delete. What is gated is the invariant (no value was ever taught) and the
     # instrument itself, on three decoders whose answers are known without a
