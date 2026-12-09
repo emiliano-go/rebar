@@ -178,6 +178,12 @@ def eval_cmd(ckpt, geom, limit, tag, report):
     cmd = [sys.executable, os.path.join(HERE, "eval_window.py"),
            "--ckpt", ckpt, "--val", geom["val"], "--window", str(geom["window"]),
            "--carry", str(geom["carry"]), "--decode", geom["decode"],
+           # The reach instrument places an answer and cuts the window around it, and it is
+           # the only path that reports sliced_n. Without this the curve scores whole
+           # documents, every row reads as unsliced, and a reach curve comes back with no
+           # reach in it - which is the exact defect item 26a was written to remove, one
+           # layer up from where it was removed.
+           "--around-answer",
            "--tag", tag, "--out", report]
     if tile_for(geom):
         cmd += ["--tile", str(tile_for(geom))]
@@ -219,6 +225,14 @@ def columns(report, geom):
                       % (s["carry"], geom["carry"]))
     if not any(s.get(k) is not None for k in COLUMNS):
         return None, "the report carries none of the two columns"
+    if s.get("around_answer") is not True:
+        return None, ("scored without --around-answer, so nothing was placed and nothing "
+                      "was cut: the reach instrument is the around-answer path")
+    if s.get("val") and os.path.normpath(str(s["val"])) != os.path.normpath(
+            str(geom.get("val") or "")):
+        return None, ("scored on %s rows, and this run is judged on %s"
+                      % (os.path.basename(os.path.dirname(str(s["val"]))),
+                         os.path.basename(os.path.dirname(str(geom.get("val") or "")))))
     return {k: s.get(k) for k in COLUMNS}, ""
 
 
@@ -423,7 +437,8 @@ def self_test():
          rate_for({"summary_tiles": 0}) == (None, ""))
 
     def rep(**kw):
-        base = {"summary": {"window": 16384, "carry": 4096, "val": "v",
+        base = {"summary": {"window": 16384, "carry": 4096, "val": "/x/val.jsonl",
+                            "around_answer": True,
                             "sliced_n": 3, "visible_n": 2, "visible_exact_n": 1,
                             "out_of_view_n": 1, "out_of_view_exact_n": 0}}
         base["summary"].update(kw)
@@ -431,6 +446,15 @@ def self_test():
 
     gate("a report at the run geometry is read as columns",
          columns(rep(), geom)[1] == "")
+    gate("the eval asks for the around-answer instrument, not whole documents",
+         "--around-answer" in cmd, cmd)
+    ok, why = columns(rep(around_answer=False), geom)
+    gate("a report from the whole-document path is refused, naming the flag",
+         ok is None and "around-answer" in why, why)
+    ok, why = columns(rep(val="/y/other/val.jsonl"), geom)
+    gate("a base scored on another pool is refused, naming both pools",
+         ok is None and "other" in why and "x" in why, why)
+
     ok, why = columns(rep(window=8192), geom)
     gate("a report written at another window is refused, naming both",
          ok is None and "8192" in why and "16384" in why, why)
