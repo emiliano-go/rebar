@@ -335,6 +335,135 @@ def decode(text, max_new=200, constrain=None):
         return raw
 
 
+_BY_DEVICE = {}
+
+
+def _model_on(device):
+    """The model this process decodes with on `device`, private per device.
+
+    Not the model `_load()` hands out: that one is shared with the single-row
+    path, whose loop builds cpu tensors, so moving it would turn a speedup into a
+    device mismatch somewhere else at a later call.
+    """
+    if device in ("", "cpu", None):
+        m, torch, pidx, base_state = _load()
+        return m, torch, base_state
+    hit = _BY_DEVICE.get(device)
+    if hit is not None:
+        return hit
+    import copy
+    m, torch, pidx, base_state = _load()
+    if base_state is not None:
+        raise NotImplementedError(
+            "a batched decode of an index checkpoint would share one mutable "
+            "index table across every row in the batch; use decode()")
+    copy_of = copy.deepcopy(m).to(device)
+    copy_of.eval()
+    _BY_DEVICE[device] = (copy_of, torch, base_state)
+    return _BY_DEVICE[device]
+
+
+def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
+    """texts -> proposals, several rows per forward pass.
+
+    Same contract as decode() - same parser, same stop bytes, same cache, same
+    refusal of text over the ceiling - and the same answer byte for byte. What
+    changes is the regime. decode() gives the model one row at a time, and at one
+    row this checkpoint measured 0.9x the cpu on a gpu
+    (training/device_batch_test.py), because a 3.08 M model cannot fill a card
+    from a single request under 120 bytes. Rows share the forward pass instead.
+
+    Padding is what makes that safe: a causal model's logits at position p read
+    only positions <= p, so a longer row's trailing bytes cannot reach a shorter
+    row's cursor. That is checked rather than assumed - batch_decode_test.py
+    compares the emitted tokens against decode() row by row, and padding a batch
+    is the one thing here that could be silently wrong.
+
+    device=None keeps the shared cpu model; "cuda" takes the private copy
+    _model_on describes. A batched decode does not make a slow stepper fast, it
+    makes the per-row python overhead shared, which is where this audit's cost
+    is: ~30 decode steps at batch 1 per row.
+    """
+    device = (device if device is not None
+              else os.environ.get("REBAR_DECODER_DEVICE", "") or "cpu")
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
+    texts = [t.strip() for t in texts]
+    out = [""] * len(texts)
+    work = []
+    for i, t in enumerate(texts):
+        if not accepts(t):
+            continue
+        key = (t, bool(constrain), int(max_new), _ckpt_id())
+        hit = _CACHE.get(key, _MISSING)
+        if hit is not _MISSING:
+            _STATS["hits"] += 1
+            out[i] = hit
+            continue
+        _STATS["misses"] += 1
+        work.append((i, t, key))
+    if not work:
+        return out
+    m, torch, _ = _model_on(device)
+    step = max(1, int(batch))
+    with _DECODE_LOCK:
+        for at in range(0, len(work), step):
+            chunk = work[at:at + step]
+            got = _decode_chunk(m, torch, [t for _, t, _ in chunk], max_new,
+                                constrain, device)
+            for (i, _, key), proposal in zip(chunk, got):
+                out[i] = proposal
+                if _CACHE_MAX > 0:
+                    if len(_CACHE) >= _CACHE_MAX:
+                        _CACHE.clear()
+                    _CACHE[key] = proposal
+    return out
+
+
+def _decode_chunk(m, torch, texts, max_new, constrain, device):
+    """Greedy decode of up to `batch` rows in lockstep, right padded.
+
+    A row that stops early keeps its cursor where it was and is skipped for the
+    rest of the chunk: its written bytes are never read again, which is what the
+    causal mask guarantees and what the equality gate checks.
+    """
+    prompts = [[EOT] + list(bytes(t, "utf-8")) + list(TOOL_PREFIX) for t in texts]
+    rows_n = len(prompts)
+    lens = [len(p) for p in prompts]
+    width = max(lens) + max_new
+    ids = torch.zeros(rows_n, width, dtype=torch.long, device=device)
+    for i, p in enumerate(prompts):
+        ids[i, :len(p)] = torch.tensor(p, dtype=torch.long, device=device)
+    cur = list(lens)
+    outs = [[] for _ in range(rows_n)]
+    done = [False] * rows_n
+    fsm = [_fsm(constrain) for _ in range(rows_n)]
+    ar = torch.arange(rows_n, device=device)
+    with torch.no_grad():
+        for _ in range(max_new):
+            logits, _ = m(ids, ids_cpu=ids.cpu() if device != "cpu" else ids)
+            pos = torch.tensor([c - 1 for c in cur], device=device)
+            last = logits[ar, pos]
+            live = 0
+            for i in range(rows_n):
+                if done[i]:
+                    continue
+                nxt = _pick(torch, last[i], fsm[i])
+                if nxt == EOT or nxt == 10 or nxt >= 256:
+                    done[i] = True
+                    continue
+                if fsm[i] is not None and not fsm[i].step(nxt):
+                    done[i] = True
+                    continue
+                outs[i].append(nxt)
+                ids[i, cur[i]] = nxt
+                cur[i] += 1
+                live += 1
+            if not live:
+                break
+    return [_proposal(o) for o in outs]
+
+
 def _decode(text, max_new, constrain):
     """One pass through the model. decode() holds the contract and the cache."""
     fsm = _fsm(constrain)
