@@ -82,7 +82,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ops_test.py` | 27 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | skipped: needs torch: rerun with --python <interpreter that has it> | The stage-2 knowledge-join gates. |
+| `tool_system/pair_join_test.py` | PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/phase2_test.py` | phase2: 14 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
@@ -144,7 +144,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-129 files: 109 clean, 0 not clean, 7 skipped, 0 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
+129 files: 110 clean, 0 not clean, 6 skipped, 0 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

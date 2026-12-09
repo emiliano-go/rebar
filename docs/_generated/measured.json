@@ -1,5 +1,5 @@
 {
- "interpreter": "/usr/bin/python3",
+ "interpreter": "/data/ornith-byte/venv/bin/python",
  "recorded": "09/12/26",
  "suites": {
   "access_test": {
@@ -622,11 +622,11 @@
   },
   "pair_join_test": {
    "file": "tool_system/pair_join_test.py",
-   "rc": 1,
+   "rc": 0,
    "recorded": "09/12/26",
-   "result": "needs torch: rerun with --python <interpreter that has it>",
+   "result": "PAIR-JOIN-TEST-DONE 11/11 gates pass",
    "sha256": "488646404ddcc67339b7d9a44cb69a7f5a795797c32e31069ef434edc80b200a",
-   "status": "skip"
+   "status": "pass"
   },
   "paraphrase_battery": {
    "file": "tool_system/paraphrase_battery.py",
