@@ -527,9 +527,9 @@
   "pair_join_test": {
    "file": "tool_system/pair_join_test.py",
    "rc": 0,
-   "recorded": "08/12/26",
+   "recorded": "09/12/26",
    "result": "PAIR-JOIN-TEST-DONE 11/11 gates pass",
-   "sha256": "eb7a03424d53201b965b1c0b0d5bc92cc658155f7a5f4fdd350551a770ab0386",
+   "sha256": "488646404ddcc67339b7d9a44cb69a7f5a795797c32e31069ef434edc80b200a",
    "status": "pass"
   },
   "paraphrase_battery": {
@@ -628,11 +628,11 @@
   },
   "registry_contract_test": {
    "file": "tool_system/registry_contract_test.py",
-   "rc": 0,
-   "recorded": "08/12/26",
-   "result": "0 unexpected",
+   "rc": 125,
+   "recorded": "09/12/26",
+   "result": "needs about 999999 MB of scratch, 5871 MB free in /tmp",
    "sha256": "01b86649c231c784904d08dba388b520d3f4622b13b7479502ccd0908b764621",
-   "status": "pass"
+   "status": "skip"
   },
   "registry_test": {
    "file": "tool_system/registry_test.py",

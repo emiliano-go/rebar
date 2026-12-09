@@ -184,6 +184,26 @@ def main():
     check("a suite's scratch is gone when it ends",
           inside and not os.path.exists(where), where)
 
+    # A suite named on the docs page has to be one this runner can reach. The
+    # manifest in sweep.py and the discovery here were two separate directory
+    # lists, and `training` was in the first and not the second, so eight suites
+    # were published as gates and had never been executed by the runner that
+    # publishes them. Only names that are suites by the runner's own rule are asked
+    # for, because the same manifest also lists plain scripts.
+    sys.path.insert(0, HERE)
+    import sweep                                            # noqa: E402
+    reachable = {os.path.basename(p)
+                 for p in run_suites.discover(True, None)}
+    named = [(e[0] if isinstance(e, (list, tuple)) else e)
+             for e in sweep.SUITES]
+    usable = [n for n in named
+              if n.endswith("_test.py") or n.endswith("_battery.py")]
+    missing = sorted(set(usable) - reachable)
+    check("every suite the manifest names is reachable by the runner",
+          not missing, "unreachable: %s" % (missing[:5],) if missing else "")
+    check("and the manifest names suites to begin with",
+          len(usable) > 50, "%d named" % len(usable))
+
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
     return 0 if ok else 1
