@@ -75,6 +75,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/multiarg_test.py` | changed since it was recorded: MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
+| `tool_system/oov_edit_test.py` | not recorded | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/ops_test.py` | 27 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
@@ -136,7 +137,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-121 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 4 never recorded, 13 recorded by the sibling package.
+122 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 5 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
