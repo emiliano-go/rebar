@@ -19,6 +19,7 @@ that says neither cannot.
 import argparse
 import os
 import re
+import signal
 import subprocess
 import sys
 import tempfile
@@ -114,22 +115,40 @@ def run(path, python):
         imports.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(imports)
     deadline = SLOW.get(os.path.basename(path), TIMEOUT)
+    # The deadline has to hold for a suite that spawns children. subprocess.run
+    # kills its own child and then waits for the pipe to close, and a grandchild
+    # holding stdout keeps that pipe open, so a suite that leaks a child keeps the
+    # whole run waiting long past a deadline that has already expired: bash_test
+    # held a round-91 audit for twenty minutes past its 900 s allowance. The suite
+    # gets its own process group, and the group is what gets killed, so "timeout"
+    # means the suite stopped rather than that this runner is still waiting.
+    p = subprocess.Popen(
+        [python, path], cwd=HERE, env=env,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        start_new_session=True,
+    )
+    pgid = os.getpgid(p.pid)
     try:
-        p = subprocess.run(
-            [python, path],
-            cwd=HERE, env=env, timeout=deadline,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-        )
-        lines = [ln for ln in p.stdout.strip().split("\n") if ln.strip()]
-        last = lines[-1].strip() if lines else ""
-        missing = None
-        if p.returncode != 0:
-            m = MISSING_MODULE.search(p.stdout or "")
-            if m and m.group(1) in OPTIONAL_MODULES:
-                missing = m.group(1)
-        return name, p.returncode, last, missing
+        out, _ = p.communicate(timeout=deadline)
     except subprocess.TimeoutExpired:
+        # the group id is read from the live child, so it has to be taken before
+        # any wait: a suite that exits and leaves a child behind has no pid left
+        # to look up, and its group is the only handle on the leaked child.
+        try:
+            os.killpg(pgid, signal.SIGKILL)
+        except OSError:
+            p.kill()
+        p.communicate()
         return name, 124, "timeout after %ds" % deadline, None
+    rc = p.returncode
+    lines = [ln for ln in (out or "").strip().split("\n") if ln.strip()]
+    last = lines[-1].strip() if lines else ""
+    missing = None
+    if rc != 0:
+        m = MISSING_MODULE.search(out or "")
+        if m and m.group(1) in OPTIONAL_MODULES:
+            missing = m.group(1)
+    return name, rc, last, missing
 
 
 def main():

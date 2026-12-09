@@ -22,6 +22,8 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -105,6 +107,24 @@ def main():
               and "needs torch" in out2, row)
         check("a skipped suite does not fail the run", p2.returncode == 0,
               "exit %s" % p2.returncode)
+
+    # The deadline has to hold for a suite that leaks a child. This one spawns a
+    # sleep that inherits its stdout and exits immediately: the pipe stays open,
+    # and a runner that kills only its own child waits on it anyway. That is what
+    # held a round-91 audit twenty minutes past a 900 s allowance.
+    hostile = os.path.join(tempfile.mkdtemp(prefix="suite_runner_"),
+                           "hostile_test.py")
+    with open(hostile, "w") as fh:
+        fh.write("import subprocess\n"
+                 "subprocess.Popen(['sleep', '120'])\n"
+                 "print('HOSTILE-END')\n")
+    run_suites.SLOW[os.path.basename(hostile)] = 2
+    t0 = time.time()
+    _name, rc, last, _missing = run_suites.run(hostile, sys.executable)
+    took = time.time() - t0
+    check("a suite that leaks a child is killed at its deadline",
+          rc == 124 and took < 30,
+          "rc %s after %.1fs: %s" % (rc, took, last))
 
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
