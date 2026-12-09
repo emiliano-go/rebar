@@ -207,7 +207,15 @@ def tile_for(geom):
 
 
 def eval_cmd(ckpt, geom, limit, tag, report):
-    """The eval for one checkpoint, at the geometry the run recorded."""
+    """The eval for one checkpoint, at the geometry the run recorded.
+
+    This is the only writer of that eval's ledger row now. Rows written before 09/12/26
+    may appear twice under one tag for the same checkpoint, because eval_window recorded
+    one and this module recorded another that was a strict superset of it; the earlier copy
+    is the one missing the tile, the rate and the decoder. They are left as they are: the
+    log is append-only, and deleting a measurement so that a count looks tidier is worse
+    than a duplicate a reader is told about.
+    """
     cmd = [sys.executable, os.path.join(HERE, "eval_window.py"),
            "--ckpt", ckpt, "--val", geom["val"], "--window", str(geom["window"]),
            "--carry", str(geom["carry"]), "--decode", geom["decode"],
@@ -217,7 +225,16 @@ def eval_cmd(ckpt, geom, limit, tag, report):
            # reach in it - which is the exact defect item 26a was written to remove, one
            # layer up from where it was removed.
            "--around-answer",
-           "--tag", tag, "--out", report]
+           "--tag", tag, "--out", report,
+           # One row per eval. eval_window records a row of its own when it finishes, and
+           # this module records the geometry it scored at; with both writing, every eval
+           # the curve ran landed twice under one tag, the second a strict superset of the
+           # first. A reader counting evals counted double, and a table of points by tag got
+           # two points at the same x. The curve's row is the fuller one - it carries the
+           # tile, the rate and the decoder the report was produced under, which are the
+           # three fields the plan says must never be inferred - so eval_window is asked to
+           # keep quiet and that single row says how the number was made.
+           "--runlog", ""]
     if tile_for(geom):
         cmd += ["--tile", str(tile_for(geom))]
     rate, why = rate_for(geom)
@@ -782,6 +799,21 @@ def self_test():
          == os.path.join(prof, "val.jsonl"))
     gate("and a path that is neither says so",
          judged_rows(os.path.join(room, "gone.jsonl"))[0] == "")
+
+    # A scored eval is one row. Two tools writing one produces a log that counts evals
+    # twice and a curve with two points at the same step.
+    cmd = eval_cmd("/ck/x-step500.pt",
+                   {"val": "/data/v/val.jsonl", "window": 16384, "carry": 4096,
+                    "decode": "repfill", "tile": 512, "summary_tiles": 1536,
+                    "summary_rate": 8},
+                   5, "x-step500", "/tmp/r.json")
+    gate("the curve tells its eval not to write the row the curve will write",
+         "--runlog" in cmd and cmd[cmd.index("--runlog") + 1] == "", cmd)
+    gate("and it still asks for the placement path, without which nothing is sliced",
+         "--around-answer" in cmd, cmd)
+    gate("and still carries the tile and the rate it read from the record",
+         cmd[cmd.index("--tile") + 1] == "512"
+         and cmd[cmd.index("--summary-rate") + 1] == "8", cmd)
 
     print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
