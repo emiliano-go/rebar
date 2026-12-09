@@ -17,6 +17,8 @@ that says neither cannot.
 """
 
 import argparse
+import hashlib
+import json
 import os
 import re
 import shutil
@@ -24,6 +26,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SUITE_DIRS = ["tool_system", "model", "calc"]
@@ -83,6 +86,75 @@ MISSING_MODULE = re.compile(r"No module named '([^']+)'")
 # passes in four seconds when the disk can write. The floor turns that into one
 # sentence, so a full machine is never reported as broken code.
 MIN_FREE_MB = int(os.environ.get("REBAR_SUITE_MIN_FREE_MB") or 500)
+
+# Where the runner writes what it measured. `docs/reference/suites.md` is built
+# from this file and said of itself that its numbers are copied rather than
+# recomputed, which was true and was the whole problem: nothing recomputed them,
+# so the page carried a 900 s bash_test red for a day after the suite had run in
+# four seconds, and most of the suites this project actually worked on read "not
+# recorded", because a hand written file is only as fresh as the last hand. The
+# runner that runs the table writes the table now, and every record carries the
+# digest of the suite it measured, so a green line cannot outlive the edit that
+# should have made it green-or-nothing. `--no-record` leaves the file alone.
+RECORD = os.path.join(HERE, "docs", "_generated", "measured.json")
+
+
+def digest(path):
+    """The digest a record carries, so a green line cannot outlive its edit."""
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(65536), b""):
+                h.update(block)
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def record(path, measured, interpreter):
+    """Merge what this run measured into the file the suites page is built from.
+
+    A merge rather than a rewrite, because `-k` measures some suites and the
+    numbers for the ones it did not run are still the last true thing said about
+    them; the page then marks a suite whose file moved on rather than showing its
+    old result. Returns how many records were written and how many are known.
+
+    A skipped suite is recorded with its reason, not as a failure: this runner
+    already tells "the code is wrong" from "the module is not installed here",
+    and a record that flattened the two would put the runner's own verdict back
+    through the same confusion.
+    """
+    blob = {}
+    try:
+        with open(path) as fh:
+            blob = json.load(fh) or {}
+    except Exception:
+        blob = {}
+    suites = blob.get("suites")
+    if not isinstance(suites, dict):
+        suites = {}
+    stamp = time.strftime("%d/%m/%y")
+    for rel, rc, status, last, sha in measured:
+        suites[os.path.basename(rel)[:-3]] = {
+            "file": rel,
+            "rc": rc,
+            "status": status.lower(),
+            "result": last,
+            "recorded": stamp,
+            "sha256": sha,
+        }
+    blob["suites"] = suites
+    blob["recorded"] = stamp
+    blob["interpreter"] = interpreter
+    folder = os.path.dirname(path)
+    if folder:
+        os.makedirs(folder, exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as fh:
+        json.dump(blob, fh, indent=1, sort_keys=True)
+        fh.write("\n")
+    os.replace(tmp, path)
+    return len(measured), len(suites)
 
 
 def free_mb():
@@ -211,6 +283,11 @@ def main():
     ap.add_argument("-k", dest="pattern", default="", help="filter by name")
     ap.add_argument("-p", "--python", default=sys.executable,
                     help="interpreter to run the suites with")
+    ap.add_argument("--record", default=RECORD,
+                    help="merge the results into this file; the suites page is "
+                         "built from it")
+    ap.add_argument("--no-record", action="store_true",
+                    help="measure without writing results anywhere")
     args = ap.parse_args()
 
     suites = discover(args.heavy, args.pattern)
@@ -232,6 +309,7 @@ def main():
     fails = 0
     skips = 0
     rows = []
+    measured = []
     for path in suites:
         name, rc, last, missing = run(path, args.python)
         if missing == "disk":
@@ -242,16 +320,49 @@ def main():
             skips += 1
             status = "SKIP"
             last = "needs %s: rerun with --python <interpreter that has it>" % missing
+        elif rc == 0 and last.upper().startswith("SKIP"):
+            # A suite that could not run says so in its own last line and exits
+            # 0, because a skip is not a failure. Counting it as a pass is the
+            # mirror of the mistake this runner already fixed in the other
+            # direction: the table read "100 suites, 100 passed, 0 skipped"
+            # while three corpus suites printed SKIP on that same line, and the
+            # page then counted their rows clean.
+            skips += 1
+            status = "SKIP"
         else:
             status = "PASS" if rc == 0 else "FAIL"
             if rc != 0:
                 fails += 1
         rows.append((name, status, last))
+        measured.append((name, rc, status, last, digest(path)))
         print("%-46s %s  %s" % (name, status, last[:80]))
 
     print()
     print("%d suites, %d passed, %d skipped, %d failed"
           % (len(rows), len(rows) - fails - skips, skips, fails))
+    if not args.no_record:
+        wrote, known = record(args.record, measured, args.python)
+        # The default lives in the repository, so it reads as a relative path;
+        # anything else is printed as the caller wrote it, since a relative path
+        # escaping the repository five levels up is not a path a person can use.
+        shown = args.record
+        if shown.startswith(HERE + os.sep):
+            shown = os.path.relpath(shown, HERE)
+        print("recorded %d suite(s) in %s, %d known" % (wrote, shown, known))
+        # The page is built from the file this run just wrote, so stopping here
+        # would make every audit end by making the documentation stale - which is
+        # the staleness this recorder exists to end. Regenerating is part of
+        # recording, and a failure is said rather than swallowed: a generated
+        # page that silently stopped being generated is how the old table drifted
+        # for a day.
+        proc = subprocess.run(
+            [sys.executable, os.path.join(HERE, "tool_system", "gen_docs.py")],
+            stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        if proc.returncode == 0:
+            print("regenerated the docs pages from that record")
+        else:
+            tail = (proc.stderr or "").strip().split("\n")[-1]
+            print("could not regenerate the docs pages: %s" % tail)
     return 1 if fails else 0
 
 
