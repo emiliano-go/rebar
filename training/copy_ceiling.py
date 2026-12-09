@@ -440,12 +440,18 @@ def main():
                         scored = boundary_scores(model, torch, pidx, dev, prompt,
                                                  want, at, pool, literal)
                         if a.boundary_mix:
-                            for cand in pool:
-                                scored[cand] = (scored[cand]
-                                                + own_score(log_probs, at, cand,
-                                                            a.mean_score)) / 2.0
-                        boundary_hits.append(
-                            1 if max(pool, key=lambda c: scored[c]) == gold else 0)
+                            # The shipping selector makes this decision, so the number
+                            # printed is produced by tool_system/spanselect.py rather
+                            # than by a second copy of the same arithmetic (plan 2.15).
+                            pick = spanselect.choose(
+                                doc_bytes, spanselect.declare(lo, hi),
+                                own=lambda c: own_score(log_probs, at, c,
+                                                        a.mean_score),
+                                boundary=lambda c: scored[c],
+                                spans=pool).span
+                        else:
+                            pick = max(pool, key=lambda c: scored[c])
+                        boundary_hits.append(1 if pick == gold else 0)
                     else:
                         boundary_pool.append(0)
         if row_copied:
