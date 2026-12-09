@@ -145,6 +145,25 @@ def band_text(n, d):
     return str(got)
 
 
+def away_cell(summary):
+    """The out-of-view column, with the two failures it is a union of.
+
+    The union alone weighs a row answered wrongly after the window cut its answer the same
+    as a row that correctly said none when there was no answer line, so the halves travel
+    with the number rather than one replacing the other.
+    """
+    n, d = summary.get("out_of_view_exact_n"), summary.get("out_of_view_n")
+    if n is None or d is None:
+        return "   unknown"
+    if not d:
+        return "   no rows"
+    cut = summary.get("out_of_view_truncated_n")
+    absent = summary.get("out_of_view_absent_n")
+    tail = "" if cut is None and absent is None else         "  (%s cut, %s absent)" % (cut if cut is not None else "?",
+                                   absent if absent is not None else "?")
+    return "%4d/%-4d %s%s" % (n, d, band_text(n, d), tail)
+
+
 def cell(n, d):
     """One column as a count, an interval, a real zero, or an admission.
 
@@ -165,14 +184,22 @@ def curve(geom, base_report, limit, out_dir, run):
     if base_report and os.path.exists(base_report):
         with open(base_report, encoding="utf-8") as handle:
             base = json.load(handle)
-        got, why = columns(base, {"window": (base.get("summary") or {}).get("window"),
-                                  "carry": (base.get("summary") or {}).get("carry")})
+        # The predecessor is checked against the RUN's geometry, not against its own.
+        # Asking a report whether it agrees with itself always passes, and the whole
+        # point of this column is that a successor is compared with the checkpoint it
+        # replaces at the same window and the same bank - that comparison is what
+        # isolates a mechanism from extra training. A base measured on a 16,384-key bank
+        # beside a run trained on 4,096 is two different claims in one table.
         summary = base.get("summary") or {}
+        got, why = columns(base, geom)
         missing = [k for k in ("visible_n", "out_of_view_n")
                    if summary.get(k) is None]
-        rows.append({"label": "base", "report": base_report, "summary": summary,
-                     "note": why or ("" if not missing else
-                                     "report predates " + ", ".join(missing))})
+        row = {"label": "base", "report": base_report, "summary": summary,
+               "note": ("" if why else ("report predates " + ", ".join(missing)
+                                        if missing else ""))}
+        if why:
+            row["refused"] = why
+        rows.append(row)
     for step, path in discover(geom["out"]):
         report = score(path, geom, limit, out_dir, run)
         row = {"label": str(step), "path": path}
@@ -210,7 +237,7 @@ def render(rows, geom):
             print("%-6s %7s %-24s %-24s %s"
                   % (row["label"], s.get("sliced_n"),
                      cell(s.get("visible_exact_n"), s.get("visible_n")),
-                     cell(s.get("out_of_view_exact_n"), s.get("out_of_view_n")),
+                     away_cell(s),
                      row.get("note") or ""))
 
 
@@ -272,6 +299,17 @@ def self_test():
     ok, why = columns({"summary": {"window": 16384, "carry": 4096}}, geom)
     gate("a report carrying no columns is a gap rather than zeroes",
          ok is None and "columns" in why, why)
+    # A predecessor on another bank is the comparison this column exists to make, and
+    # asking the report about itself would never have caught it.
+    ok, why = columns(rep(carry=16384), geom)
+    gate("a predecessor measured on another bank is refused, not drawn as base",
+         ok is None and "16384" in why and "4096" in why, why)
+    gate("and the union prints the two failures it is made of",
+         "1 cut" in away_cell({"out_of_view_n": 3, "out_of_view_exact_n": 1,
+                                "out_of_view_truncated_n": 1,
+                                "out_of_view_absent_n": 2}),
+         away_cell({"out_of_view_n": 3, "out_of_view_exact_n": 1,
+                    "out_of_view_truncated_n": 1, "out_of_view_absent_n": 2}))
     gate("an unrecorded column reads as unknown, not as nothing measured",
          cell(None, None).strip() == "unknown" and cell(0, 0).strip() == "no rows",
          (cell(None, None), cell(0, 0)))
