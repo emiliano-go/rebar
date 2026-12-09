@@ -326,10 +326,28 @@ def curve(geom, base_report, limit, out_dir, run):
             after = json.load(handle)
         got, why = columns(after, geom)
         row["summary"] = after.get("summary") or {}
+        if not why:
+            # The geometry columns cannot see this one: a report scored without the
+            # compressor has the window and the bank the run was trained at and is a
+            # model nobody trained. Refused rather than averaged into the row above.
+            why = compressor_mismatch(row["summary"], geom)
         if why:
             row["refused"] = why
         rows.append(row)
     return rows
+
+
+def compressor_mismatch(summary, geom):
+    """Why this report cannot be this run's own, on the compressor it was scored with."""
+    want = int(geom.get("summary_tiles") or 0)
+    if not want:
+        return ""
+    stated = summary.get("summary_tiles")
+    if stated is None or int(stated) != want:
+        return ("scored without the summarised carry this run carries (%s slots in the "
+                "report, %d in the run)"
+                % ("none" if stated is None else stated, want))
+    return ""
 
 
 def render(rows, geom):
@@ -497,6 +515,17 @@ def self_test():
                          "around_answer": True, "reach": 4096, "legal": False,
                          "sliced_n": 104, "visible_n": 104, "visible_exact_n": 0,
                          "out_of_view_n": 0, "out_of_view_exact_n": 0}}
+    gate("a report that does not state its compressor cannot be the run's own row",
+         "none" in compressor_mismatch({}, geom)
+         and "1536" in compressor_mismatch({}, geom), compressor_mismatch({}, geom))
+    gate("and a report that states the right one is read as the run's own",
+         compressor_mismatch({"summary_tiles": 1536}, geom) == "")
+    gate("a run with no summarised carry asks nothing of the report",
+         compressor_mismatch({}, {"window": 8192, "carry": 8192, "summary_tiles": 0}) == "")
+    gate("and one that states a different count is refused, naming both",
+         "64" in compressor_mismatch({"summary_tiles": 64}, geom)
+         and "1536" in compressor_mismatch({"summary_tiles": 64}, geom))
+
     absent = curve(geom, "/x/nope.json", 160, room, False)
     gate("a base report that does not exist is a row saying so, not an absent control",
          any(r["label"] == "base" and "nope.json" in (r.get("note") or "") for r in absent),
