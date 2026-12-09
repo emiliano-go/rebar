@@ -127,6 +127,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/ingest_test.py` | INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/lexical_parity_test.py` | PARITY PASS (48 comparisons, 0 fails) | Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives. |
+| `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `calc/business_test.py` | ASK-DONE 23/23 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/declared_dimension_test.py` | recorded by the sibling package's own runner | A tool declared from the contract answers the three shapes people ask. |
@@ -143,7 +144,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-128 files: 88 clean, 0 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
+129 files: 89 clean, 0 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

@@ -570,6 +570,14 @@
    "sha256": "d787804dff2b3d2a8a5b51544f50e1e1d96be69ff6fa713e169aff514e580d83",
    "status": "pass"
   },
+  "pool_dense_test": {
+   "file": "model/pool_dense_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "POOL-OK: 5 gate(s), 0 failed",
+   "sha256": "729b471bf1ef1ac67c83bffa1d948d0da9c3e037e76ed30158f180bba556e251",
+   "status": "pass"
+  },
   "procedural_memory_test": {
    "file": "tool_system/procedural_memory_test.py",
    "rc": 0,
