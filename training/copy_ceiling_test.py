@@ -68,6 +68,21 @@ def order_head(orders):
     return torch.tensor(rows)
 
 
+def logprobs(orders):
+    """The same preference orders, as the log-probabilities `rank_spans` reads.
+
+    A byte not named in an order scores far below every named one, so a candidate
+    built out of unnamed bytes cannot accidentally win on a tie.
+    """
+    rows = []
+    for order in orders:
+        row = [-30.0] * 260
+        for rank, byte in enumerate(order):
+            row[byte] = -1.0 * rank
+        rows.append(row)
+    return torch.tensor(rows)
+
+
 def main():
     want = b"add detergent to my shopping list"
 
@@ -154,6 +169,28 @@ def main():
          C.value_spans(b"pay 40 now", ["40"]) == [(4, 6, b"40")])
     gate("a value absent from the target yields no span",
          C.value_spans(b"pay 40 now", ["99"]) == [])
+
+    gate("candidate spans are the distinct substrings of one length",
+         C.candidate_spans(b"abcab", 2) == {b"ab", b"bc", b"ca"})
+    gate("a length longer than the document has no candidates",
+         C.candidate_spans(b"ab", 3) == set())
+    gate("and the whole document is a candidate at its own length",
+         C.candidate_spans(b"ab", 2) == {b"ab"})
+    # The span score is the point of the measure: a byte is shared between many
+    # words while a whole word is not, so a gold span that loses on its first
+    # byte can still win outright, and one that wins on its first byte can lose.
+    both = logprobs([[ord("a"), ord("c")], [ord("b"), ord("x")]])
+    gate("a span whose every byte leads ranks first",
+         C.rank_spans(both, 0, b"ab", {b"ab", b"cx"}) == (1, 2))
+    gate("a span needs every byte, not just the first",
+         C.rank_spans(logprobs([[ord("a"), ord("c")], [ord("x"), ord("b")]]),
+                      0, b"ab", {b"ab", b"ax"}) == (2, 2))
+    gate("a span that loses its first byte can still win on the rest",
+         C.rank_spans(logprobs([[ord("c"), ord("a")],
+                                [ord("b"), ord("x"), ord("a")]]),
+                      0, b"ab", {b"ab", b"ca"}) == (1, 2))
+    gate("the count of candidates is reported with the rank",
+         C.rank_spans(both, 0, b"ab", {b"ab", b"cx", b"qq"})[1] == 3)
 
     print("COPYCEIL-OK: %d gate(s) failed" % len(FAILS))
     return 1 if FAILS else 0
