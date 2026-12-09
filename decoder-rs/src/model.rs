@@ -9,10 +9,11 @@
 //! model with different widths loads rather than silently reading the wrong
 //! stride.
 //!
-//! Arithmetic is f32 with four independent accumulators per dot product. That
-//! is not bit-identical to BLAS, which is why the port ships with a parity gate
-//! rather than a claim: what must match is the proposed bytes, and the gate
-//! compares those.
+//! Arithmetic is f32: eight lanes with fused multiply-add where the processor
+//! has them, four accumulators in f64 where it does not, chosen at run time by
+//! asking the processor. Neither is bit-identical to BLAS, which is why the port
+//! ships with a parity gate rather than a claim: what must match is the proposed
+//! bytes, and the gate compares those.
 
 use crate::weight::Weights;
 
@@ -112,8 +113,36 @@ pub struct Decoder {
     pub st: State,
 }
 
+/// Whether this processor can do this arithmetic eight lanes at a time. Asked
+/// once per process: `is_x86_feature_detected!` keeps its own cache, and the
+/// answer cannot change under a running one.
+#[cfg(target_arch = "x86_64")]
+#[inline]
+fn lanes() -> bool {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    static HAVE: AtomicU8 = AtomicU8::new(0);
+    let seen = HAVE.load(Ordering::Relaxed);
+    if seen != 0 {
+        return seen == 1;
+    }
+    let ok = std::is_x86_feature_detected!("avx2") && std::is_x86_feature_detected!("fma");
+    HAVE.store(if ok { 1 } else { 2 }, Ordering::Relaxed);
+    ok
+}
+
 #[inline]
 fn dot(a: &[f32], b: &[f32], n: usize) -> f32 {
+    #[cfg(target_arch = "x86_64")]
+    if lanes() {
+        // SAFETY: `lanes` asked this processor, and the answer is cached.
+        return unsafe { dot_avx2(a, b, n) };
+    }
+    dot_scalar(a, b, n)
+}
+
+/// Σ a[i]·b[i] four wide in f64: the fallback for a processor without the wide
+/// instructions, and the reference the wide path is checked against.
+fn dot_scalar(a: &[f32], b: &[f32], n: usize) -> f32 {
     let mut acc = 0f64;
     let mut i = 0usize;
     while i + 4 <= n {
@@ -130,10 +159,113 @@ fn dot(a: &[f32], b: &[f32], n: usize) -> f32 {
     acc as f32
 }
 
+/// Σ a[i]·b[i] eight lanes at a time. Four accumulators because an FMA's result
+/// is not readable for four cycles while the unit can start one every half
+/// cycle, so a single chain spends most of its time waiting on itself.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+#[inline]
+unsafe fn dot_avx2(a: &[f32], b: &[f32], n: usize) -> f32 {
+    use core::arch::x86_64::*;
+    let (pa, pb) = (a.as_ptr(), b.as_ptr());
+    let (mut a0, mut a1, mut a2, mut a3) = (
+        _mm256_setzero_ps(),
+        _mm256_setzero_ps(),
+        _mm256_setzero_ps(),
+        _mm256_setzero_ps(),
+    );
+    let mut i = 0usize;
+    while i + 32 <= n {
+        a0 = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i)), _mm256_loadu_ps(pb.add(i)), a0);
+        a1 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(pa.add(i + 8)),
+            _mm256_loadu_ps(pb.add(i + 8)),
+            a1,
+        );
+        a2 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(pa.add(i + 16)),
+            _mm256_loadu_ps(pb.add(i + 16)),
+            a2,
+        );
+        a3 = _mm256_fmadd_ps(
+            _mm256_loadu_ps(pa.add(i + 24)),
+            _mm256_loadu_ps(pb.add(i + 24)),
+            a3,
+        );
+        i += 32;
+    }
+    while i + 8 <= n {
+        a0 = _mm256_fmadd_ps(_mm256_loadu_ps(pa.add(i)), _mm256_loadu_ps(pb.add(i)), a0);
+        i += 8;
+    }
+    let s = _mm256_add_ps(_mm256_add_ps(a0, a1), _mm256_add_ps(a2, a3));
+    let hi = _mm256_extractf128_ps(s, 1);
+    let lo = _mm256_castps256_ps128(s);
+    let q = _mm_add_ps(lo, hi);
+    let q = _mm_add_ps(q, _mm_movehl_ps(q, q));
+    let q = _mm_add_ss(q, _mm_shuffle_ps(q, q, 0x55));
+    let mut acc = _mm_cvtss_f32(q);
+    while i < n {
+        acc += *pa.add(i) * *pb.add(i);
+        i += 1;
+    }
+    acc
+}
+
+/// out[i] += a·b[i], eight lanes at a time where the processor has them. The
+/// accumulations this stands in for (a residual, an attention weighted sum, an
+/// expert's weighted output) were the other half of the profile.
+#[inline]
+fn axpy(a: f32, b: &[f32], out: &mut [f32]) {
+    let n = b.len().min(out.len());
+    #[cfg(target_arch = "x86_64")]
+    if lanes() {
+        // SAFETY: `lanes` asked this processor; the pointers are two distinct
+        // buffers, `out` mutable for n elements.
+        unsafe { axpy_avx2(a, b.as_ptr(), out.as_mut_ptr(), n) };
+        return;
+    }
+    for i in 0..n {
+        out[i] += a * b[i];
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn axpy_avx2(a: f32, b: *const f32, out: *mut f32, n: usize) {
+    use core::arch::x86_64::*;
+    let va = _mm256_set1_ps(a);
+    let mut i = 0usize;
+    while i + 8 <= n {
+        let bv = _mm256_loadu_ps(b.add(i));
+        let ov = _mm256_loadu_ps(out.add(i));
+        _mm256_storeu_ps(out.add(i), _mm256_fmadd_ps(va, bv, ov));
+        i += 8;
+    }
+    while i < n {
+        *out.add(i) += a * *b.add(i);
+        i += 1;
+    }
+}
+
 /// out = x @ wᵀ for w laid out (out_n, in_n).
 fn matvec(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut [f32]) {
+    #[cfg(target_arch = "x86_64")]
+    if lanes() {
+        // SAFETY: `lanes` asked this processor, and the answer is cached.
+        unsafe { matvec_avx2(x, w, out_n, in_n, out) };
+        return;
+    }
     for j in 0..out_n {
-        out[j] = dot(x, &w[j * in_n..j * in_n + in_n], in_n);
+        out[j] = dot_scalar(x, &w[j * in_n..j * in_n + in_n], in_n);
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn matvec_avx2(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut [f32]) {
+    for j in 0..out_n {
+        out[j] = dot_avx2(x, &w[j * in_n..j * in_n + in_n], in_n);
     }
 }
 
@@ -400,12 +532,10 @@ impl Decoder {
             assert!(bi < VOCAB, "byte {bi} is outside the vocabulary");
             x[i * d..i * d + d].copy_from_slice(&self.emb[bi * d..bi * d + d]);
         }
-        if self.slow.is_some() {
+        if self.skip & 8 == 0 && self.slow.is_some() {
             let g = self.g_slow;
             for i in 0..n {
-                for j in 0..d {
-                    x[i * d + j] += g * self.st.read_vec[j];
-                }
+                axpy(g, &self.st.read_vec, &mut x[i * d..i * d + d]);
             }
         }
         let dbg = self.debug;
@@ -481,25 +611,19 @@ impl Decoder {
                         let w = sc[at];
                         at += 1;
                         let base = (hh * cfg.sinks + s) * hd;
-                        for j in 0..hd {
-                            acc[j] += w * blk.sink_v[base + j];
-                        }
+                        axpy(w, &blk.sink_v[base..base + hd], &mut acc);
                     }
                     for slot in cut..self.st.n {
                         let w = sc[at];
                         at += 1;
                         let base = (hh * cfg.cap + slot) * hd;
-                        for j in 0..hd {
-                            acc[j] += w * self.st.v[li][base + j];
-                        }
+                        axpy(w, &self.st.v[li][base..base + hd], &mut acc);
                     }
                     for j in 0..=i {
                         let w = sc[at];
                         at += 1;
                         let base = (j * h + hh) * hd;
-                        for jj in 0..hd {
-                            acc[jj] += w * vv[base + jj];
-                        }
+                        axpy(w, &vv[base..base + hd], &mut acc);
                     }
                     att[qd..qd + hd].copy_from_slice(&acc);
                 }
@@ -510,15 +634,13 @@ impl Decoder {
             let mut o = vec![0f32; d];
             for i in 0..n {
                 matvec(&att[i * h * hd..i * h * hd + h * hd], &blk.out, d, h * hd, &mut o);
-                for j in 0..d {
-                    x[i * d + j] += o[j];
-                }
+                axpy(1.0, &o, &mut x[i * d..i * d + d]);
             }
 
             if dbg && li == 0 {
                 trace.push(("l0.out".to_string(), x[..d].to_vec()));
             }
-            if let Some(sq) = &blk.sq {
+            if let Some(sq) = if self.skip & 4 == 0 { blk.sq.as_ref() } else { None } {
                 let nbank = self.st.bank.len() / d;
                 if nbank > 0 {
                     for i in 0..n {
@@ -533,9 +655,11 @@ impl Decoder {
                         let gate = self.g_bank * sigmoid(sgv);
                         for s in 0..nbank {
                             let w = gate * sc[s];
-                            for j in 0..d {
-                                x[i * d + j] += w * self.st.bank[s * d + j];
-                            }
+                            axpy(
+                                w,
+                                &self.st.bank[s * d..s * d + d],
+                                &mut x[i * d..i * d + d],
+                            );
                         }
                     }
                 }
@@ -544,7 +668,9 @@ impl Decoder {
             let ff = cfg.ffn;
             let mut h1 = vec![0f32; ff];
             let mut h3 = vec![0f32; ff];
-            for i in 0..n {
+            // skipped in place rather than duplicated behind an `if`: the mask is
+            // only ever used to bisect a parity difference
+            for i in 0..if self.skip & 2 == 0 { n } else { 0 } {
                 let mut xm = vec![0f32; d];
                 rmsnorm_row(&x[i * d..i * d + d], &blk.n2, &mut xm, d, RMS_EPS);
                 matvec(&xm, &blk.w1, ff, d, &mut h1);
@@ -553,9 +679,7 @@ impl Decoder {
                     h1[j] = silu(h1[j]) * h3[j];
                 }
                 matvec(&h1, &blk.w2, d, ff, &mut o);
-                for j in 0..d {
-                    x[i * d + j] += o[j];
-                }
+                axpy(1.0, &o, &mut x[i * d..i * d + d]);
             }
 
             if dbg && li == 0 {
@@ -606,9 +730,7 @@ impl Decoder {
                         for ii in 0..d {
                             let xi = x[i * d + ii];
                             let row = &w1[ii * 2 * half..ii * 2 * half + 2 * half];
-                            for j in 0..2 * half {
-                                hh[j] += xi * row[j];
-                            }
+                            axpy(xi, row, &mut hh);
                         }
                         for j in 0..half {
                             act[j] = silu(hh[j]) * hh[half + j];
@@ -624,19 +746,13 @@ impl Decoder {
                         for ii in 0..half {
                             let a = act[ii];
                             let row = &w2[ii * d..ii * d + d];
-                            for j in 0..d {
-                                oe[j] += a * row[j];
-                            }
+                            axpy(a, row, &mut oe);
                         }
                         let w = wof[e];
-                        for j in 0..d {
-                            out_i[j] += w * oe[j];
-                        }
+                        axpy(w, &oe, &mut out_i);
                     }
                     let g = self.g_moe;
-                    for j in 0..d {
-                        x[i * d + j] += g * out_i[j];
-                    }
+                    axpy(g, &out_i, &mut x[i * d..i * d + d]);
                 }
             }
 
@@ -648,9 +764,7 @@ impl Decoder {
             }
 
             for i in 0..n {
-                for j in 0..d {
-                    self.st.tile_sums[li][j] += x[i * d + j];
-                }
+                axpy(1.0, &x[i * d..i * d + d], &mut self.st.tile_sums[li][..d]);
             }
 
             for hh in 0..h {
