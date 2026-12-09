@@ -48,6 +48,23 @@ def main():
         gate("no %s value is in the trained lists" % where, not overlap,
              sorted(overlap))
 
+    # 2b. the generated values an ablation trains on hold the same property:
+    #     none is a trained word, a day, a time or a scoring value. This is what
+    #     keeps a bigger ablation honest rather than merely bigger - a generated
+    #     value that collided with a list would be training on recall.
+    rng = __import__("random").Random(3)
+    words = {slot: oov_rows.expand(oov_rows.TRAIN, slot, 60, rng)
+             for slot in ("a", "b", "p", "m", "bk")}
+    never = {str(v).lower() for v in trained} \
+        | {str(v).lower() for v in (list(oov_rows.D.DAYS) + list(oov_rows.D.TIMES))} \
+        | {v.lower() for vals in oov_rows.EVAL.values() for v in vals}
+    bad_word = {slot: sorted({w for w in ws if w.lower() in never})
+                for slot, ws in words.items()}
+    gate("no generated value is a trained word, day, time or scoring value",
+         not any(bad_word.values()), bad_word)
+    gate("generated values are distinct within a slot",
+         all(len({w.lower() for w in ws}) == len(ws) for ws in words.values()))
+
     # 3. the same seed builds the same rows
     first, _ = oov_rows.build(12, 7, 0.5, "eval")
     second, _ = oov_rows.build(12, 7, 0.5, "eval")
