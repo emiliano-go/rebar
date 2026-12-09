@@ -272,7 +272,7 @@ def failed_tail(done, keep=2):
             % (done.returncode, " / ".join(tail) if tail else "no output"))
 
 
-def score(path, geom, limit, out_dir, run):
+def score(path, geom, limit, out_dirs, run):
     """A report for one checkpoint, or the reason there is none.
 
     A checkpoint with no report is a gap rather than a row of zeroes: the curve exists to
@@ -280,10 +280,21 @@ def score(path, geom, limit, out_dir, run):
     reason travels with the gap, and a failure is per point rather than fatal, because the
     points are independent measurements of one run and the later ones are the ones a
     widening claim is actually made about.
+
+    A point already measured for this run is reused wherever it was written: the search
+    covers every directory the caller names, and a new report goes to the first. Searching
+    one directory reintroduced between points the defect the heartbeat fixed within one -
+    a run whose earlier checkpoints had been scored by hand into a sibling directory was
+    measured again from scratch, which is three quarters of an hour spent producing a
+    report that already existed.
     """
+    if isinstance(out_dirs, str):
+        out_dirs = [out_dirs]
     name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
-    report = os.path.join(out_dir, name)
-    if not os.path.exists(report):
+    report = next((os.path.join(d, name) for d in out_dirs
+                   if os.path.exists(os.path.join(d, name))), "")
+    if not report:
+        report = os.path.join(out_dirs[0], name)
         if not run:
             return None, ""
         started = time.time()
@@ -369,7 +380,7 @@ def cell(n, d):
     return "%4d/%-4d %s" % (n, d, band_text(n, d))
 
 
-def curve(geom, base_report, limit, out_dir, run):
+def curve(geom, base_report, limit, out_dirs, run):
     """One row per checkpoint, plus the inherited measurement as the first row."""
     rows = []
     base_rows = None
@@ -402,7 +413,7 @@ def curve(geom, base_report, limit, out_dir, run):
                      "note": "no report at %s: nothing was measured at this geometry for "
                              "the run to be compared against" % base_report})
     for step, path in discover(geom["out"], geom.get("steps")):
-        report, failed = score(path, geom, limit, out_dir, run)
+        report, failed = score(path, geom, limit, out_dirs, run)
         row = {"label": str(step), "path": path}
         if report is None:
             if failed:
@@ -863,6 +874,37 @@ def self_test():
          cmd[cmd.index("--tile") + 1] == "512"
          and cmd[cmd.index("--summary-rate") + 1] == "8", cmd)
 
+    # A point measured into another directory is still this run's measurement, and a
+    # point measured nowhere is a gap rather than an eval nobody asked for.
+    here = os.path.join(room, "reports-here")
+    there = os.path.join(room, "reports-there")
+    os.makedirs(here)
+    os.makedirs(there)
+    open(os.path.join(there, "run-step600.json"), "w").close()
+    got_report, why_point = score(os.path.join(room, "run-step600.pt"), {}, 0,
+                                  [here, there], False)
+    gate("a report already written for this checkpoint elsewhere is reused, not remade",
+         got_report == os.path.join(there, "run-step600.json") and why_point == "",
+         (got_report, why_point))
+    got_report, why_point = score(os.path.join(room, "run-step1200.pt"), {}, 0,
+                                  [here, there], False)
+    gate("and a point existing nowhere is a gap, never an eval nobody asked for",
+         got_report is None and why_point == "", (got_report, why_point))
+    got_report, why_point = score(os.path.join(room, "run-step1200.pt"), {}, 0, here, False)
+    gate("a bare directory is still accepted, as every earlier caller passed one",
+         got_report is None and why_point == "", (got_report, why_point))
+
+    # The one path nothing called: a curve reaching its scorer. The rename from a single
+    # out dir to a search path went through every caller the self-test exercised and left
+    # this loop naming a variable that no longer existed, which is a NameError on the first
+    # real run and not one line of it inside a gate.
+    blank = {"out": os.path.join(room, "run.pt"), "val": [], "window": 128,
+             "carry": 128, "decode": "window", "tile": 0, "sink": 0,
+             "summary_tiles": 0, "summary_rate": None}
+    curve_rows = curve(blank, "", 0, [here], False)
+    gate("a curve over unscored checkpoints is gaps, and it reaches its scorer",
+         len(curve_rows) == 3 and all(r.get("label") for r in curve_rows), curve_rows)
+
     print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -896,7 +938,8 @@ def draw(a):
     geom["decode"], note = decode_for(geom)
     if note:
         print("decode: repfill - this run %s" % note)
-    os.makedirs(a.out_dir, exist_ok=True)
+    for one in a.out_dir:
+        os.makedirs(one, exist_ok=True)
     render(curve(geom, a.base_report, a.limit, a.out_dir, a.run), geom)
     return geom
 
@@ -924,7 +967,11 @@ def main():
     ap.add_argument("--limit", type=int, default=0,
                     help="rows to score, because re-prefilling a summarised model at "
                          "16,384 costs about half a minute a row")
-    ap.add_argument("--out-dir", default="/tmp/reach")
+    ap.add_argument("--out-dir", action="append", default=None,
+                    help="where reports are written, and where an existing report for a "
+                         "checkpoint is looked for. Repeat it to search several "
+                         "directories, which is what a run needs when its early points were "
+                         "scored into another one; new reports go to the first")
     ap.add_argument("--runlog", default=RUNLOG)
     ap.add_argument("--run", action="store_true",
                     help="score any checkpoint that has no report yet")
@@ -932,6 +979,7 @@ def main():
                     help="redraw every SEC seconds while the run is still writing "
                          "checkpoints")
     a = ap.parse_args()
+    a.out_dir = a.out_dir or ["/tmp/reach"]
     if a.self_test:
         return self_test()
     if a.follow and not a.run:
