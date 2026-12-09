@@ -1,4 +1,4 @@
-"""Multi-turn carry-over suite (07/12/26).
+"""Multi-turn carry-over suite.
 
 User directive: multi-turn questions must work - "move it to Monday" after a
 meeting was just booked is the sentence people actually type, and it used to

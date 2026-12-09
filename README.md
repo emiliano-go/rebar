@@ -301,7 +301,7 @@ Full design: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
 
 ## Measured
 
-On this machine, 08/12/26, current tree. The frozen battery is 188 cases: 170
+On this machine, current tree. The frozen battery is 188 cases: 170
 recall cases where the decoder must reach a target answer, 18 precision cases
 where it must refuse to act.
 

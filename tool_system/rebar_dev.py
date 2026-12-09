@@ -1,6 +1,6 @@
-"""rebar_dev: rebar-code round 3 - the handlers the usage data says matter.
+"""rebar_dev: the code handlers developer usage ranks highest.
 
-Built from measured developer usage (07/12/26), Stack Overflow Developer
+Built from measured developer usage, Stack Overflow Developer
 Survey 2026 AI chapter (https://survey.stackoverflow.co/2026/ai,
 n=12,547): the ranked reasons developers use agents are familiar-area
 generation 69.3%, debugging 63.8%, technical questions 59.4%, test writing
@@ -464,7 +464,7 @@ def test_handler(files, text, source=None):
 
 
 # ---------- assemble handler: volume by union of template blocks ----------
-# The threshold study (06/12/26) measured copy+rename's ceiling as the
+# The threshold study measured copy+rename's ceiling as the
 # union of template blocks: 'assemble' reaches it. One file from N
 # sources under ONE shared rename map - top-level blocks concatenated
 # byte-identically, imports merged and deduplicated, the first source's

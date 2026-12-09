@@ -1,4 +1,4 @@
-"""rebar-code round 1 suite: shape, review layer, L5, CEGIS, LOO A/B.
+"""rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B.
 
 Run (single call, self-contained - clones fastapi itself):
   REBAR_VERIFY_PYTHON=/tmp/rebarboot/bin/python <venv> rebarcode_test.py
@@ -78,7 +78,7 @@ def _temp(prefix):
 
     The fastapi clone alone is 59 MB and the suite made five scratch trees per
     invocation without removing one: fifty leftover lc_fa_* directories, about
-    3 GB, had filled /tmp by round 92, and the next run's clone died with
+    3 GB, had filled /tmp, and the next run's clone died with
     "Disk quota exceeded" in a way that read as a broken scaffold. A suite that
     fills the machine it measures on turns every later failure into a reviewable
     mystery.

@@ -1,4 +1,4 @@
-"""rebar_code: round 1 of the coding-capability plan.
+"""rebar_code: deterministic code handlers built on copy and substitute.
 
 Four additions, all deterministic, all doctrine-compliant (copy+substitute
 only; findings are engine-emitted, never model prose; every layer degrades

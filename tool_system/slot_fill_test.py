@@ -1,4 +1,4 @@
-"""Slot-fill regression tests (07/12/26).
+"""Slot-fill regression tests.
 
 Four measured traps of the args-wall fill in tool_ctl._slot_fill:
 1. Inert ckpt: REBAR_SLOT=1 with a missing REBAR_SLOT_CKPT silently

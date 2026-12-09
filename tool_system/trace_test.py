@@ -1,4 +1,4 @@
-"""Decision-trace regression tests (07/12/26).
+"""Decision-trace regression tests.
 
 The model's "thinking" is a fixed pipeline - route, abstain, repair,
 gates - and it must be inspectable:

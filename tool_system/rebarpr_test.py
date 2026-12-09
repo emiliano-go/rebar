@@ -1,4 +1,4 @@
-"""rebar_pr + outline suite (rebar-code round 2).
+"""rebar_pr + outline suite.
 
 Everything runs inside one scratch git repository built by this file:
 v1 is committed, the worktree then carries a modified file (with a
@@ -129,7 +129,7 @@ gate("P3d untouched b.py NOT reported",
      "b.py" not in by_file, sorted(by_file))
 gate("P3e deleted counted", r.get("deleted_files") == 1, r)
 
-# whole-file review still shows the pre-existing issue (round 1 intact)
+# whole-file review still shows the pre-existing issue (rebar_code intact)
 r = rebar_code.review([os.path.join(REPO, "src/a.py")], "review a.py")
 gate("P3f whole-file review still sees F401",
      r["status"] == "done" and "F401" in [f["code"]

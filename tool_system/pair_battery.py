@@ -1,4 +1,4 @@
-"""The PAIR battery (plan B2, 07/12/26): the frozen gate for the knowledge
+"""The PAIR battery: the frozen gate for the knowledge
 join's pair scorer (B3).
 
 Each item is a (document span, user record) pair labelled related /

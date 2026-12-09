@@ -1,7 +1,7 @@
 """Add and test 10 real-world tools from different fields, data-only.
 
 Grounded in a survey of what agents actually run in production
-(06/12/26): GitHub issue tracking (github-mcp-server, ~35k stars), CRM /
+GitHub issue tracking (github-mcp-server, ~35k stars), CRM /
 sales accounts (linkedin-mcp-server, ~4.4k), spreadsheets/stock ops
 (excel-mcp-server, ~4.4k), team messaging (slack-mcp-server, ~1.9k),
 finance/invoicing and health/prescription verticals (awesome-mcp-servers

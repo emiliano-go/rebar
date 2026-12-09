@@ -2806,7 +2806,7 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def _tick_loop():
-    """Standing jobs (megaplan 432): fire due jobs every 60s. Failures
+    """Standing jobs: fire due jobs every 60s. Failures
     degrade to a log line - the tick must never kill the API."""
     while True:
         time.sleep(60)

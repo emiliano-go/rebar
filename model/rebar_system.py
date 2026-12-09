@@ -13,7 +13,7 @@ External review of 05/12/26 asked for five things, and each is a hard rule here:
    string search when the question supplies an entity name. The lexicographic path is the reliable
    one for these questions; the tile index is the fallback for paraphrase.
 
-Measured facts this is built on (05/12/26):
+Measured facts this is built on:
   lexical tile keys     recall@1 84-92%, recall@5 100%   (quoted-span queries)
   model hidden keys     0-28%, closed negative - keys collapse to one direction
   copy table            1.000 exact continuation, 27.6 MB for the whole KJV
@@ -41,7 +41,7 @@ VERB_FAMILY = {
     "buy": ["bought", "buy"], "carry": ["carried", "carry"], "cast": ["cast", "cast"],
     "put": ["put", "put"], "set": ["set", "set"], "judge": ["judged", "judge"],
     "rule": ["ruled", "rule"], "save": ["saved", "save"], "baptise": ["baptized", "baptised"],
-    # BOM corpus-shift verbs (05/12/26): the question generator asks these in base form but the
+    # BOM corpus-shift verbs: the question generator asks these in base form but the
     # passages carry the surface forms; without families here the extraction misses and abstains.
     "ordain": ["ordained", "ordain", "ordaineth"],
     "write": ["wrote", "write", "written"],
@@ -72,7 +72,7 @@ STOP = {"who", "whom", "whose", "did", "does", "according", "to", "the", "passag
         "is", "was", "it", "that", "strike", "be", "of", "and", "what", "when", "where", "how", "why"}
 ALL_FORMS = {f for v in VERB_FAMILY.values() for f in v}
 # Common nouns that parse as "subjects" but are roles, places or titles, not people. The eval's
-# wrong-answer diagnostic (05/12/26) showed 8 of 12 wrong answers anchored on such a word, mostly
+# wrong-answer diagnostic showed 8 of 12 wrong answers anchored on such a word, mostly
 # "Prophet": the question-generator had lifted a nearby common noun as the entity. Anchoring
 # extraction on a common noun returns whatever name happens to follow the verb anywhere.
 ROLE_STOP = {"prophet", "priest", "king", "queen", "lord", "angel", "seer", "apostle",

@@ -1,4 +1,4 @@
-"""REBAR pair scorer - inference side (plan B3, 07/12/26).
+"""REBAR pair scorer - inference side.
 
 Loads the pair-tuned byte model (train_pair.py output) and answers one
 question: is this user record RELATED to this document span? It is the

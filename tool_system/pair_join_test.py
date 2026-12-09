@@ -1,4 +1,4 @@
-"""The stage-2 knowledge-join gates (plan B3, 07/12/26).
+"""The stage-2 knowledge-join gates.
 
 The trained pair scorer bridges the recall gap the lexical join cannot
 see: same subject, disjoint surface vocabulary. Its deployment shape is

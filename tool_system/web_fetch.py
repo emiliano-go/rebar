@@ -1,4 +1,4 @@
-"""Web lookup condenser for the model (07/12/26).
+"""Web lookup condenser for the model.
 
 Doctrine: the model never generates - a web lookup is a FETCH plus an
 extractive condensation, the same shape as the docs layer's answers:

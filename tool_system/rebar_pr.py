@@ -1,9 +1,9 @@
-"""rebar_pr: rebar-code round 2 - PR assistance and maintainer handlers.
+"""rebar_pr: PR assistance and maintainer handlers.
 
 Every git invocation here is READ-ONLY: diff, status, show, ls-files,
 rev-parse. The handler never stages, commits, checks out, reverts or pushes;
-it never writes anything into the repository. Where round 1 inspects one
-file, this round inspects the change surface:
+it never writes anything into the repository. Where rebar_code inspects one
+file, this handler inspects the change surface:
 
 1. diff summary    'what changed' / 'what changed since <ref>' / 'describe
                    the pr' - files with +/- line counts plus AST-level
@@ -107,7 +107,7 @@ def _fn_map(code):
     None = unparseable. The fingerprint is the RAW ast dump of the
     function node - no shape normalization: a changed constant or a
     renamed local is a real change for a diff summary, while the shape
-    normalizer stays reserved for clone detection (round 1)."""
+    normalizer stays reserved for clone detection."""
     try:
         tree = ast.parse(code)
     except (SyntaxError, ValueError):
