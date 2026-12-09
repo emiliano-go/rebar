@@ -121,11 +121,38 @@ def main():
     ap.add_argument("--use_index", action="store_true",
                     help="index-graft variant: live PersistentIndex during "
                          "training; its trained state ships with the ckpt")
+    ap.add_argument("--window", type=int, default=128,
+                    help="per-layer attention reach in bytes; 128 is the "
+                         "shipped number and leaves every existing run "
+                         "bit-identical, because 128 is also the default the "
+                         "model already carries")
+    ap.add_argument("--carry", type=int, default=0,
+                    help="keys carried across tile joins; defaults to "
+                         "--window, and must not be smaller than it or every "
+                         "tile join is a discontinuity (see copy_train.py)")
     a = ap.parse_args()
+    carry = a.carry or a.window
+    if carry < a.window:
+        ap.error("--carry %d is below --window %d: the carried keys are the "
+                 "only route by which a byte reaches past its own tile, so a "
+                 "smaller carry turns every tile join into a discontinuity"
+                 % (carry, a.window))
     torch.manual_seed(a.seed)
     dev = "cuda"
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
+    # The window is three names on the model: the mask reads each block's
+    # window, the tile join reads win_kv, and carry mirrors it for the older
+    # builders. Setting one and not the others widens the mask and then drops
+    # the extra reach at the join, which reads as "the window did nothing".
+    model.window = a.window
+    model.carry = carry
+    model.win_kv = carry
+    for blk in model.blocks:
+        blk.window = a.window
+    if a.window != 128 or carry != 128:
+        print("window: reach %d bytes, carry %d keys (default 128/128)"
+              % (a.window, carry))
     model.train()
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
 
