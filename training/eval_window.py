@@ -237,6 +237,21 @@ def self_test():
     gate("the whole reach draw keeps every family it measured",
          not any(guessable_family(1.0 / n, n) for n in (14, 18, 11, 10, 15)))
 
+    # the column that caught a regression the visible column could not see
+    mixed = [{"visible": None, "exact": True},
+             {"visible": False, "exact": False},
+             {"visible": True, "exact": True}]
+    got = out_of_view_columns(mixed)
+    gate("rows without the answer in view are counted apart from those with it",
+         got["out_of_view_n"] == 2, got)
+    gate("and an unplaced row is out of view rather than absent from the count",
+         got["out_of_view_exact_n"] == 1, got)
+    gate("an empty group is none rather than zero percent",
+         out_of_view_columns([])["out_of_view_exact_pct"] is None)
+    real = [{"visible": True, "exact": True}]
+    gate("a row with the answer in view is not in this column at all",
+         out_of_view_columns(real)["out_of_view_n"] == 0)
+
     print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -293,6 +308,33 @@ def reading_column(rows, best, prior=0.05):
     return [r for r in rows if r["visible"] is True
             and not guessable_family(*best.get(r["family"], (1.0, 1)),
                                      prior=prior)]
+
+
+def out_of_view_columns(results):
+    """The rows where the answer was not in front of the model, counted not guessed.
+
+    This is a verdict column, and it was being computed by hand after the fact - which is
+    the defect the summary exists to prevent. Paired on reach16k, the step-6,600
+    checkpoint at its own 8,192 answered 46 of these 56 rows exactly and at 16,384
+    answered 21: 25 rows lost against none gained, p < 0.001. Its exact count on the 104
+    rows where the answer was in view went 3 to 0, three discordant rows that no test can
+    separate from chance. So the widened window's cost was not where the reach number
+    looks, and a report printing only the visible column showed a run that appeared
+    neither to improve nor to damage anything.
+
+    The test is visible is not True, because these reports carry True when the answer was
+    placed inside the window and None when there was no answer to place at all. A check
+    for False alone counts nothing here and prints a confident zero - which this file
+    nearly shipped: the first version of this function tested is False and returned zero
+    rows on both reach16k reports. The union is what the column means, since the model
+    was not shown the answer either way, and it is the union a stage should be judged on.
+    """
+    out = [r for r in results if r["visible"] is not True]
+    n = sum(1 for r in out if r["exact"])
+    return {"out_of_view_n": len(out), "out_of_view_exact_n": n,
+            "out_of_view_exact_pct": (
+                None if not out else round(100.0 * n / len(out), 1)),
+            "out_of_view_exact_ci_pct": band_pct(n, len(out))}
 
 
 def main():
@@ -496,6 +538,13 @@ def main():
     print("read where a guess cannot answer: %s of %d%s"
           % ("none" if hard_rate is None else "%.1f%%" % (100 * hard_rate),
              len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
+    away = out_of_view_columns(results)
+    print("read where the answer was not in view: %s of %d%s"
+          % ("none" if away["out_of_view_exact_pct"] is None
+             else "%.1f%%" % away["out_of_view_exact_pct"],
+             away["out_of_view_n"],
+             "" if away["out_of_view_n"] == 0
+             else band(away["out_of_view_exact_n"], away["out_of_view_n"])))
     if guessable:
         print("  excluded as guessable (a constant target scores this): %s"
               % ", ".join("%s %.0f%% of %d" % (f, 100 * best[f][0], best[f][1])
@@ -527,6 +576,10 @@ def main():
         "unguessable_exact_pct": (
             None if hard_rate is None else round(100 * hard_rate, 1)),
         "unguessable_ci_pct": band_pct(hard_n, len(hard)),
+        # What the window did not have to cut. Beside the visible column because a
+        # widened window fails here first and fails quietly: on reach16k the reading
+        # column moved three rows and this one moved twenty-five.
+        **away,
         "guessable_families": guessable,
     }
     if a.out:
