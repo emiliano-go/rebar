@@ -77,6 +77,17 @@ def pair(before, after, field="exact"):
         raise SystemExit("%s scored %d rows and %s scored %d: a pairing needs the "
                          "same rows" % (before["tag"], len(left),
                                         after["tag"], len(right)))
+    # The same number of rows is not the same rows, and the report carries the digest
+    # that can tell them apart. Without this, two 300-row corpora pair silently and the
+    # chi-square describes the difference between the corpora rather than the runs. A
+    # side that has no digest is unknown rather than disagreeing, for the same reason
+    # the geometry check reports unknown: a report written before the field existed
+    # cannot testify either way.
+    mine, theirs = before.get("rows_sha"), after.get("rows_sha")
+    if mine and theirs and mine != theirs:
+        raise SystemExit("%s scored rows %s and %s scored rows %s: a pairing needs "
+                         "the same rows, not the same number of them"
+                         % (before["tag"], theirs, after["tag"], mine))
     only_left = only_right = both = neither = 0
     for a, b in zip(left, right):
         la, lb = bool(a.get(field)), bool(b.get(field))
@@ -137,20 +148,39 @@ def self_test():
     except SystemExit:
         gate("a shorter run is refused rather than truncated", True)
 
+    # and the same number of rows is not the same rows
+    one = {"tag": "f", "rows_sha": "aaaa", "detail": [{"exact": True}] * 2}
+    two = {"tag": "g", "rows_sha": "bbbb", "detail": [{"exact": False}] * 2}
+    try:
+        pair(one, two)
+        refused = ""
+    except SystemExit as why:
+        refused = str(why)
+    gate("a same-length run on different rows is refused",
+         "aaaa" in refused and "bbbb" in refused)
+    gate("a same-length run on the same rows is paired",
+         pair(one, dict(two, rows_sha="aaaa"))["only_before"] == 2)
+    gate("a report without a digest is unknown, not refused",
+         pair(one, {"tag": "h", "detail": [{"exact": False}] * 2})["only_before"] == 2)
+
     print("%d gates, %d failed" % (len(seen), len(fails)))
     return 0 if not fails else 1
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("before")
-    ap.add_argument("after")
+    ap.add_argument("before", nargs="?")
+    ap.add_argument("after", nargs="?")
     ap.add_argument("--runlog", default=DEFAULT_RUNLOG)
     ap.add_argument("--field", default="exact")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if a.self_test:
         return self_test()
+    if not a.before or not a.after:
+        raise SystemExit("a pairing needs two reports; see --self-test for the "
+                         "arithmetic. Both arguments are report files or tags, and a "
+                         "tag only resolves when the runlog keeps per-row detail")
     got = pair(load(a.before, a.runlog), load(a.after, a.runlog), a.field)
     print("%s: %d rows, %s before, %s after"
           % (got["field"], got["rows"], a.before, a.after))
