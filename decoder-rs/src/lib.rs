@@ -66,6 +66,17 @@ pub extern "C" fn rb_position(d: *mut Decoder) -> u64 {
     unsafe { &*d }.position() as u64
 }
 
+/// The carried window in bytes. A caller that set `RB_WINDOW` can assert it got
+/// what it asked for rather than discovering the difference as a mysteriously
+/// truncated reach.
+#[no_mangle]
+pub extern "C" fn rb_window(d: *mut Decoder) -> u64 {
+    if d.is_null() {
+        return 0;
+    }
+    unsafe { &*d }.window() as u64
+}
+
 /// Advance `n` bytes (1..=64) and write the last position's logits to `out`.
 /// Returns 0 on success, 1 if a byte is outside the vocabulary or the call
 /// would cross a tile edge, 2 if the forward panicked.
