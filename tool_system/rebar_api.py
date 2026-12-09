@@ -131,6 +131,14 @@ LAST_TRACE = _LastTrace()
 #
 # Both are reported, because a figure that called the first one "the answer was
 # written by the engine" would overstate what this product does.
+#
+# Neither path has a prompt cache: the engine is rules, and the decoder repairs
+# one short sentence at a time, so no byte is charged at a discount and a figure
+# here cannot be a cached number wearing the independent one's name. That still
+# has to be said out loud rather than left to be inferred, because the cost study
+# the review cites reported 0.42 where the honest figure was 7.97 by evaluating
+# one long session, and a reader of this report is entitled to know which of the
+# two it is instead of assuming the worse one.
 _COST_PATHS = ("harness", "engine", "decoder")
 COST = {name: {"turns": 0, "promptBytes": 0, "completionBytes": 0,
                "wallMs": 0.0, "proposedTurns": 0} for name in _COST_PATHS}
@@ -210,7 +218,9 @@ def _cost_payload():
                   "decoder repair was adopted and did shape it. Only a turn "
                   "with no model run costs no model tokens, and modelFreeShare "
                   "is that share. Harness turns are tool decisions and carry "
-                  "no wall time."),
+                  "no wall time. Nothing is cached: neither path keeps a "
+                  "prompt cache, so every byte is charged once and no figure "
+                  "here is a discounted one."),
         "reset": "kept in memory, cleared by a restart",
     }
 
