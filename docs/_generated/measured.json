@@ -251,7 +251,7 @@
    "file": "training/eval_window_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "WINDOW-OK: 16 gate(s), 0 failed",
+   "result": "WINDOW-OK: 20 gate(s), 0 failed",
    "sha256": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
    "status": "pass"
   },
