@@ -28,6 +28,7 @@ So each is checked as a property rather than described in a comment:
 import json
 import os
 import random
+import subprocess
 import sys
 import types
 
@@ -350,6 +351,20 @@ def main():
     gate("a record writes one JSON line, and a log that is off writes none",
          len(lines) == 1 and json.loads(lines[0])["kind"] == "start", lines)
     os.unlink(tmp)
+
+    # The help text is the only artifact that documents the flags, and it was
+    # unproducible for as long as one help string carried a bare percent:
+    # argparse treats help as a format string, so a reach figure written
+    # "0.3% more" raised ValueError and --help exited 1 with a traceback
+    # instead of a usage line. No run calls --help, which is exactly why this
+    # needs a gate rather than a habit - five flags were added while it was
+    # broken and none of them could be seen.
+    helped = subprocess.run(
+        [sys.executable, os.path.join(HERE, "train_intent.py"), "--help"],
+        capture_output=True, text=True, env=dict(os.environ))
+    gate("the trainer's help renders, so every flag is documented",
+         helped.returncode == 0 and "--summary-tiles" in helped.stdout,
+         (helped.returncode, helped.stderr[-160:]))
 
     # The chunk has a floor the sweep found by falling through it: a chunk that does not
     # end on a tile boundary is a state the model refuses, and it refuses it at the first

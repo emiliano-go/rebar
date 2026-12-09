@@ -73,6 +73,75 @@ def keep_keys(wk, wv, wlim, sink=0):
             torch.cat([wv[:, :, :sink], wv[:, :, -recent:]], dim=2))
 
 
+def _pool_groups(t, rate):
+    """Mean-pool the key axis in consecutive groups of `rate`.
+
+    The last group may be shorter than `rate`, and it is averaged over the
+    positions it actually has. Padding it with zeros would drag the summary
+    toward the origin, and a summary is something a later read attends over: a
+    zero vector is not a neutral stand-in for no bytes here, it is evidence that
+    every byte here was zero.
+    """
+    rate = int(rate)
+    if rate <= 1:
+        return t
+    L = t.shape[2]
+    n = (L + rate - 1) // rate
+    if n * rate == L:
+        return t.reshape(t.shape[0], t.shape[1], n, rate, t.shape[3]).mean(3)
+    cut = (n - 1) * rate
+    head = t[:, :, :cut].reshape(t.shape[0], t.shape[1], n - 1, rate,
+                                 t.shape[3]).mean(3)
+    tail = t[:, :, cut:].mean(dim=2, keepdim=True)
+    return torch.cat([head, tail], dim=2)
+
+
+def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2):
+    """The keys and values that survive a tile join, with the evicted middle kept
+    as a summary rather than deleted.
+
+    `keep_keys` keeps the sink and the recent window and deletes everything
+    between them, and that deletion is the whole of the reach problem: a byte
+    that scrolled out of the window did not become less relevant, it became
+    unreachable, and beyond one window the deleted region is most of the
+    document. Compressive Transformer's answer is to carry a summarised copy of
+    what leaves the window instead of nothing, which is what this does. The bank
+    a caller then attends over is [sink][summaries][recent], in that temporal
+    order, so a mask that treats every carried key as a real byte of the stream
+    stays correct and the attention needs no change.
+
+    `slots=0` returns `keep_keys` unchanged, bit for bit, because a model that
+    never sets it must be identical to every run before this existed - the same
+    rule `win_kv` and `sink` inherited, and the reason the default can be added
+    without touching a published number.
+
+    What this does not do is train the summaries. This is the join, which
+    decides what exists; the attention-reconstruction loss that makes a summary
+    worth reading belongs in the block, and until it is there these slots are
+    carried but not taught. `summary_tiles` is exposed for that reason only once the
+    loss exists to justify it.
+    """
+    if wk.shape[2] <= wlim:
+        return wk, wv
+    sink = max(0, min(int(sink or 0), int(wlim) - 1))
+    slots = max(0, int(slots or 0))
+    if slots <= 0:
+        return keep_keys(wk, wv, wlim, sink)
+    recent = int(wlim) - sink
+    end = wk.shape[2] - recent
+    pieces_k, pieces_v = [], []
+    if sink:
+        pieces_k.append(wk[:, :, :sink])
+        pieces_v.append(wv[:, :, :sink])
+    if end > sink:
+        pieces_k.append(_pool_groups(wk[:, :, sink:end], rate)[:, :, -slots:])
+        pieces_v.append(_pool_groups(wv[:, :, sink:end], rate)[:, :, -slots:])
+    pieces_k.append(wk[:, :, -recent:])
+    pieces_v.append(wv[:, :, -recent:])
+    return torch.cat(pieces_k, dim=2), torch.cat(pieces_v, dim=2)
+
+
+
 class PersistentIndex:
     """Cross-stream index: the table persists across training steps.
 
@@ -518,8 +587,10 @@ class Rebar6(Rebar5):
                 # `sink_tiles` keeps that many of the *first* keys verbatim
                 # beside the recent ones; 0 is the old truncation exactly.
                 wlim = int(getattr(self, "win_kv", 128))
-                wk, wv = keep_keys(wk, wv, wlim,
-                                   getattr(self, "sink_tiles", 0))
+                wk, wv = compress_carry(wk, wv, wlim,
+                                        getattr(self, "sink_tiles", 0),
+                                        getattr(self, "summary_tiles", 0),
+                                        getattr(self, "summary_rate", 2))
                 if getattr(self, "detach_carry", False):
                     # A carry that is re-concatenated on every tile is *retained* on
                     # every tile, because the join is part of each tile's graph. At
