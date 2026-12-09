@@ -64,6 +64,11 @@ SUITES = [
     # under the deployment's interpreter because the tier that matters is the
     # one with the model in it, and the sibling repository supplies rebartools.
     ("footprint_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
+    # a faster decoder that proposes different bytes is a different tier, so the
+    # port is gated against the reference. It runs under the same interpreter as
+    # the footprint suite because the comparison needs torch; without it the
+    # suite still checks that the port answers and answers the same twice.
+    ("decoder_rs_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

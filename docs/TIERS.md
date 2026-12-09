@@ -73,28 +73,27 @@ accounted for by the path that shaped it.
 
 ## Memory
 
-| tier | resident high-water | measured by |
+| what answers | resident high-water | measured by |
 |---|---|---|
-| 0 | 26.2 MB | the bench's own process |
-| 1 | 548.7 MB | the bench's own process |
-| 0 | 22 MB | `footprint_test.py`, engine only |
-| 1 | 566 MB | `footprint_test.py`, a child process |
+| tier 0, the engine alone | 22 MB | `footprint_test.py`, its own process |
+| tier 1, torch | 566 MB | `footprint_test.py`, a child process |
+| tier 1, the Rust decoder | 44 MB | one process, a load and three decodes |
+| the served organ, Rust decoder | 55 MB | the running service's `/proc/<pid>/status` |
 
-The weights are 11.8 MB of that; the rest is the runtime that executes them.
-Both figures are the process's own resident set, reported in the bench's `tier`
-block as `rss_mb`, because a cost page that counts seconds and not memory
-describes a smaller thing than the one running.
+The weights are 11.8 MB of every one of these; the factor of thirteen between the
+two tier-1 rows is the runtime that executes them. Each figure is the process's
+own resident set, reported by the bench's `tier` block as `rss_mb` and by the
+service's `GET /healthz` as `rss_mb`.
 
-`tool_system/footprint_test.py` measures the two tiers in separate processes,
-because a process that has already imported torch cannot say what the engine
-costs on its own. It gates that property rather than asserting it: after
+`tool_system/footprint_test.py` measures the engine and the model in separate
+processes, because a process that has already imported torch cannot say what the
+engine costs on its own. It gates that property rather than asserting it: after
 seventy-five questions the engine has answered, `torch` is not in `sys.modules`.
 
-What the resident set is made of, in the decoder's own process:
+What the torch tier's resident set is made of:
 
 | what | resident |
 |---|---|
-| the engine, after 75 questions | 22 MB |
 | `import torch` alone, before any weights | 517 MB |
 | torch and the checkpoint | 566 MB |
 | the checkpoint on disk | 11.8 MB |
@@ -103,21 +102,56 @@ What the resident set is made of, in the decoder's own process:
 | `libnvrtc.so.13` | 27.4 MB |
 | `libnvJitLink.so.13` | 24.7 MB |
 
-The last four are CUDA libraries, resident in a process that runs the model on
-the CPU: the deployment's wheel is `2.14.0+cu130`, and about a hundred and fifty
-megabytes of its resident set is GPU machinery that never executes. The same
-three sentences under a CPU-only wheel:
+Those libraries are the cost: the deployment's wheel is `2.14.0+cu130` and about
+a hundred and fifty megabytes of the resident set is GPU machinery that never
+executes. A CPU-only wheel of the same library:
 
 | build | torch | resident with weights | first decodes | repairs |
 |---|---|---|---|---|
 | `2.14.0+cu130` | CUDA | 566 MB | 137, 187, 252 ms | the same three |
 | `2.15.0+cpu` | CPU only | 285 MB | 108, 145, 192 ms | identical |
 
-Half the footprint and slightly faster, with byte-identical repairs. The
-comparison gates equality of proposals rather than assuming it: a runtime that
-answered differently would be a different tier, not a lighter one. The two
-differ by a minor version as well as by build, so most of the 281 MB is the CUDA
-libraries above rather than the version.
+## The Rust decoder
+
+`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight
+blocks of windowed attention with four sink slots per head, the tile-keyed bank
+on the blocks that declare `exact`, the four-level delta rule with its GDN-2
+erase and write gates, the shared four-expert pool with top-2 routing, and the
+`zp` mix of the layers' tile means. 1,081 lines of Rust with no dependencies, in
+f32, one block pass per byte over a window of 200 carried keys.
+
+It is the deployment path: the service selects it when a dump exists that was
+made from the exact checkpoint it was told to serve.
+
+| | torch | Rust |
+|---|---|---|
+| per token, 3.08M parameters | 7.4 ms | 2.3 ms |
+| three sentences, cold process | 2053 ms | 279 ms |
+| resident set, process high-water | 564 MB | 44 MB |
+| imported runtimes | torch, numpy | the C library |
+
+Identical proposals, gated rather than claimed:
+
+- `tool_system/decoder_rs_test.py` runs fourteen sentences through both backends,
+  free and grammar-constrained, and requires every proposal to match.
+- It compares prefill logits position by position - worst 4.0e-05 against a
+  budget of 2.0e-03 - and requires the same token to win at every position.
+- An interpreter without torch runs the other half, which requires the port to
+  answer, answer twice the same, and not carry one question's window into the
+  next.
+
+Building the dump after a retrain:
+
+```
+python3 tool_system/dump_decoder_weights.py /data/ornith-byte/rebar8_intent_v3d.pt
+cd decoder-rs && cargo build --release
+```
+
+The dump writes `<checkpoint>.rs.bin` beside the checkpoint plus a sidecar
+carrying its size and mtime. A checkpoint whose sidecar does not match selects
+the torch path, so a retrained model cannot be answered from the previous model's
+arithmetic. `REBAR_DECODER_BACKEND=torch` pins the torch path, and
+`REBAR_DECODER_RS_LIB` moves the library.
 
 ## A second machine
 
@@ -135,6 +169,9 @@ on a decade-old ultrabook:
 |---|---|---|
 | 0, the engine alone | 20 MB, 40 MB under the system interpreter | 1.4 / 2.4 / 3.1 / 0.3 / 0.1 ms |
 | 1, `torch 2.15.0+cpu` | 269 MB, of which `libtorch_cpu` is 48.1 MB and the weights 11.8 MB | first decodes 259, 372, 113 ms |
+
+These are the torch figures: the Rust decoder was not measured on this machine,
+and its resident set on the development machine is 44 MB against this row's 269.
 
 Both tiers fit with nothing tuned: the engine is a rounding error on 7.8 GB and
 the model is three and a half percent of it. A 1999-class machine is not measured
@@ -198,5 +235,10 @@ in `adopted`.
 - `tool_system/footprint_test.py` reports each tier's resident set and latency
   per question shape from its own process, and compares two interpreters when
   `REBAR_FOOTPRINT_ALT_PY` names a second one. It runs in `sweep.py`.
+- `tool_system/decoder_rs_test.py` gates the Rust decoder against the torch
+  reference on proposals and logits, and runs in `sweep.py`.
+- `tool_system/dump_decoder_weights.py` writes the Rust decoder's weights and the
+  sidecar that ties them to one checkpoint.
 - `GET /v1/rebar/cost` reports live turns split by the path that answered them,
-  with bytes and wall time, and the tier the process is in.
+  with bytes and wall time, the tier the process is in and the decoder's
+  backend.
