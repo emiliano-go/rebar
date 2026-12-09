@@ -42,6 +42,13 @@ SUITES = [
     ("tool_eval.py", HERE, {}, sys.executable),
     ("help_test.py", HERE, {}, sys.executable),
     ("docs_test.py", HERE, {}, sys.executable),
+    # the copy gate's two halves, which had no standing door at all until now:
+    # mcp_client_test held the module's own cases and was never registered, and
+    # copygate_refusal_test asks whether the substring tripwire can fire on a
+    # sliced field (measured: it cannot, over the battery) and whether a drop is
+    # recorded in a form a third party can check (plan sections 2.15 and 10.10).
+    ("mcp_client_test.py", HERE, {"PYTHONPATH": SIBLING}, sys.executable),
+    ("copygate_refusal_test.py", HERE, {"PYTHONPATH": SIBLING}, sys.executable),
     ("facts_test.py", HERE, {}, sys.executable),
     ("facts_compound_test.py", HERE, {}, sys.executable),
     # one sentence carrying two requests. The halves are read separately so a
