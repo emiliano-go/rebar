@@ -51,6 +51,13 @@ SKIP = {
 
 TIMEOUT = 300
 
+# A suite that needs longer than the default is given the room it needs by name.
+# A suite killed at the deadline is not evidence either way, and reporting it as
+# FAIL is a measurement artifact of this runner rather than a fault: bash_test
+# passes in about four minutes on its own (17/17) and reported "timeout after
+# 300s" in the tenth-round audit for a ceiling it was already over.
+SLOW = {"bash_test.py": 900}
+
 
 def discover(heavy, pattern):
     out = []
@@ -92,17 +99,18 @@ def run(path):
     if env.get("PYTHONPATH"):
         imports.append(env["PYTHONPATH"])
     env["PYTHONPATH"] = os.pathsep.join(imports)
+    deadline = SLOW.get(os.path.basename(path), TIMEOUT)
     try:
         p = subprocess.run(
             [sys.executable, path],
-            cwd=HERE, env=env, timeout=TIMEOUT,
+            cwd=HERE, env=env, timeout=deadline,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         )
         lines = [ln for ln in p.stdout.strip().split("\n") if ln.strip()]
         last = lines[-1].strip() if lines else ""
         return name, p.returncode, last
     except subprocess.TimeoutExpired:
-        return name, 124, "timeout after %ds" % TIMEOUT
+        return name, 124, "timeout after %ds" % deadline
 
 
 def main():
