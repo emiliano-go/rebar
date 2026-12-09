@@ -29,7 +29,13 @@ import tempfile
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SUITE_DIRS = ["tool_system", "model", "calc"]
+# `training` was missing from this list, and the cost of that omission was not a
+# quieter sweep but a louder lie: eight suites were written and registered in
+# sweep.py's manifest for the docs page, so a reader scrolling the suites page saw
+# them named as gates, and none of them had ever been executed by the runner that
+# writes that page. The training program is the part of this repository whose
+# results are quoted most often, so its gates are the ones most worth running.
+SUITE_DIRS = ["tool_system", "model", "calc", "training"]
 
 # The tool packages live beside this repository, not inside it: rebartools is in
 # ../rebar-mcp. A suite that imports it fails with ModuleNotFoundError, which a

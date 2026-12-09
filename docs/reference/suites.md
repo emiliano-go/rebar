@@ -82,7 +82,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ops_test.py` | 27 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | changed since it was recorded: PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
+| `tool_system/pair_join_test.py` | PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/phase2_test.py` | phase2: 13 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
@@ -95,7 +95,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebardev_test.py` | REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded: REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
-| `tool_system/registry_contract_test.py` | 0 unexpected | The tool registry as a contract, and the router honouring it. |
+| `tool_system/registry_contract_test.py` | skipped: needs about 999999 MB of scratch, 5871 MB free in /tmp | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_test.py` | RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -110,7 +110,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/spanselect_test.py` | not recorded | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | not recorded | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
-| `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
+| `tool_system/suite_runner_test.py` | changed since it was recorded: SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | SUMMARIZE-TEST-DONE | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
@@ -144,7 +144,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-129 files: 89 clean, 0 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
+129 files: 88 clean, 0 not clean, 4 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
