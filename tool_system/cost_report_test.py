@@ -141,6 +141,9 @@ gate("it says what the units are and where the numbers come from",
      and "decoder" in doc["basis"], doc["basis"][:60])
 gate("it says the figure is not durable",
      "restart" in doc["reset"], doc["reset"])
+gate("it says no figure here is a cached one",
+     "cached" in doc["basis"] and "every byte is charged once" in doc["basis"],
+     doc["basis"][-80:])
 
 # Before any turn, a share of nothing must not be reported as perfect.
 fresh()
