@@ -73,6 +73,10 @@ SUITES = [
     # because a figure per answer hides which of the two a machine is short of.
     # Same interpreter as the suites above, so both backends can be measured.
     ("throughput_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
+    # the decoder's input ceiling: 120 bytes by default, settable for
+    # measurement, and a refused request proven to cost no model load. Pure
+    # python, because the point is what happens before the model is touched.
+    ("decoder_ceiling_test.py", HERE, {}, sys.executable),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

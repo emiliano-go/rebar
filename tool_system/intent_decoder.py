@@ -30,7 +30,23 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
 EOT = 256
 TOOL_PREFIX = b"\ntool> "
-MAX_TEXT = 120  # longer requests are not the decoder's business
+def _max_text():
+    """The longest request the decoder will accept, in bytes.
+
+    The default stays 120 because a request longer than the model's window is
+    not what the served tier is for: refusing it costs nothing, whereas
+    inventing an answer for text the model cannot see costs an owner's trust.
+    A measurement raises the ceiling through REBAR_DECODER_MAX_TEXT, because
+    the alternative is to claim a long window without ever putting one in
+    front of the model.
+    """
+    try:
+        return max(1, int(os.environ.get("REBAR_DECODER_MAX_TEXT", "")))
+    except (TypeError, ValueError):
+        return 120
+
+
+MAX_TEXT = _max_text()  # longer requests are not the decoder's business
 
 _M = None
 _RS = None      # the loaded rust stepper, or False once it has been refused
@@ -273,6 +289,15 @@ def _pick(torch, lg, fsm):
     return int((lg + vec).argmax())
 
 
+def accepts(text):
+    """Whether a request is short enough to be the decoder's business.
+
+    One predicate rather than an inline comparison, so the ceiling can be gated
+    at its boundary without loading a model to find out where the boundary is.
+    """
+    return bool(text) and len(text) <= MAX_TEXT
+
+
 def decode(text, max_new=200, constrain=None):
     """text -> canonical command ('' when the model proposes nothing).
 
@@ -287,7 +312,7 @@ def decode(text, max_new=200, constrain=None):
     continuations. Plain-target checkpoints only - a trace-trained model
     would be blocked from emitting its trace prefix."""
     text = text.strip()
-    if not text or len(text) > MAX_TEXT:
+    if not accepts(text):
         return ""
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
