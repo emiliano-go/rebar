@@ -95,7 +95,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebardev_test.py` | REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded: REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
-| `tool_system/registry_contract_test.py` | skipped: needs about 999999 MB of scratch, 5859 MB free in /tmp/rebar_suites_run/suite_runner_test/tmp | The tool registry as a contract, and the router honouring it. |
+| `tool_system/registry_contract_test.py` | 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_test.py` | RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -144,7 +144,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-129 files: 86 clean, 0 not clean, 4 skipped, 16 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
+129 files: 87 clean, 0 not clean, 3 skipped, 16 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

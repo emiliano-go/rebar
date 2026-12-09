@@ -45,11 +45,17 @@ def main():
         print("SKIP suite_runner_test.py: no sibling at %s" % sibling)
         return 0
 
-    # Deliberately no PYTHONPATH: the runner has to supply it.
+    # Deliberately no PYTHONPATH: the runner has to supply it. Every invocation below
+    # passes --no-record, because the runner records into the shared `measured.json` by
+    # default: a fixture that exists to make the runner *report* something was writing
+    # that report into the record, so the deliberately-full-disk run further down
+    # replaced the real registry_contract verdict with a skip, and the skip carried a
+    # live free-space figure that changed the page on every run for no reason.
     env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
     try:
         p = subprocess.run(
-            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k", SUITE],
+            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k", SUITE,
+             "--no-record"],
             cwd=ROOT, env=env, timeout=300, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
@@ -89,7 +95,7 @@ def main():
     try:
         p2 = subprocess.run(
             [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k",
-             "pair_join"],
+             "pair_join", "--no-record"],
             cwd=ROOT, env=env, timeout=300, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
@@ -134,7 +140,8 @@ def main():
     env3["REBAR_SUITE_MIN_FREE_MB"] = "999999"
     try:
         p3 = subprocess.run(
-            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k", SUITE],
+            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k", SUITE,
+             "--no-record"],
             cwd=ROOT, env=env3, timeout=120, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
