@@ -95,6 +95,12 @@ SUITES = [
     # writes a memorised item in the value's place copies none while showing up
     # in its own column, because that one proposes removing the wrong thing.
     ("oov_edit_test.py", HERE, {}, sys.executable),
+    # the three shapes that are not single-needle retrieval, gated on what makes
+    # each worth generating: a named invoice among complete decoys, a total that
+    # is the sum of purchases rather than one of them, and two halves of an answer
+    # that are placed apart. It also holds the family that was written, probed and
+    # then left out of FAMILIES, so --mix named it while no corpus contained it.
+    ("long_tasks_test.py", HERE, {}, sys.executable),
     # the comparison every accuracy figure in this program is scored with. It is
     # one module rather than a copy per harness precisely so the training
     # evaluator and the long-document harness cannot disagree about what "the
