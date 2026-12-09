@@ -63,13 +63,12 @@ def load(tag, runlog=DEFAULT_RUNLOG):
     return found
 
 
-def pair(before, after, field="exact"):
-    """Counts for the four cells of a paired comparison.
+def aligned(before, after):
+    """Two reports row lists, or a refusal saying why they cannot be paired.
 
-    Returns the rows that only the first got, only the second got, both, and
-    neither, plus the chi-square on the discordant two. Rows where the two runs
-    agree cannot move the verdict, which is why a paired test can be decisive on
-    the same data that a two-proportion test calls inconclusive.
+    Kept as one function rather than repeated in each test, because the day one caller
+    forgets the digest check is the day a pairing quietly compares two corpora - which
+    is a defect this file already had and a suite of gates exists to prevent.
     """
     left = before["detail"]
     right = after["detail"]
@@ -88,6 +87,49 @@ def pair(before, after, field="exact"):
         raise SystemExit("%s scored rows %s and %s scored rows %s: a pairing needs "
                          "the same rows, not the same number of them"
                          % (before["tag"], theirs, after["tag"], mine))
+    return left, right
+
+
+def worth(before, after, field="answered", cost="exact"):
+    """Of the rows that moved on a field, how many were right on another.
+
+    The four cells of a pairing cannot tell a fall in willingness to speak from a fall
+    in correctness: a row that began refusing and a row that began answering wrongly are
+    the same discordant row. They are opposite claims about the product, though. For an
+    assistant whose first duty is not to misinform, giving up a wrong answer is the duty
+    working; giving up a right one is the cost. So this asks the question that decides
+    it - of the rows that stopped answering, how many had been getting it right - and
+    asks the mirror on the other side, counting a row that started answering as a gain
+    only if it is right now.
+
+    Measured on the S2e audit: 23 rows stopped answering at step 600 and 2 of them had
+    been right (plan section 2.39), which is the difference between a run that is losing
+    a skill and one that has learned to hold its tongue.
+    """
+    left, right = aligned(before, after)
+    out = {"field": field, "cost": cost, "lost": 0, "lost_right": 0,
+           "gained": 0, "gained_right": 0}
+    for a, b in zip(left, right):
+        if a.get(field) and not b.get(field):
+            out["lost"] += 1
+            if a.get(cost):
+                out["lost_right"] += 1
+        elif b.get(field) and not a.get(field):
+            out["gained"] += 1
+            if b.get(cost):
+                out["gained_right"] += 1
+    return out
+
+
+def pair(before, after, field="exact"):
+    """Counts for the four cells of a paired comparison.
+
+    Returns the rows that only the first got, only the second got, both, and
+    neither, plus the chi-square on the discordant two. Rows where the two runs
+    agree cannot move the verdict, which is why a paired test can be decisive on
+    the same data that a two-proportion test calls inconclusive.
+    """
+    left, right = aligned(before, after)
     only_left = only_right = both = neither = 0
     for a, b in zip(left, right):
         la, lb = bool(a.get(field)), bool(b.get(field))
@@ -163,6 +205,39 @@ def self_test():
     gate("a report without a digest is unknown, not refused",
          pair(one, {"tag": "h", "detail": [{"exact": False}] * 2})["only_before"] == 2)
 
+    # A move on one field is not a move away from correctness, and the four cells count
+    # a row that began refusing the same as one that began answering wrongly. Asked and
+    # exact is the pair that separates them, so the arithmetic gets its own case.
+    moves_from = {"tag": "i", "detail": [
+        {"answered": True, "exact": True},      # stopped, and had been right
+        {"answered": True, "exact": False},     # stopped, and had been wrong
+        {"answered": True, "exact": False},     # stopped, and had been wrong
+        {"answered": False, "exact": True},     # started, and is right now
+        {"answered": False, "exact": False},    # started, and is wrong now
+    ]}
+    moves_to = {"tag": "j", "detail": [
+        {"answered": False, "exact": False},
+        {"answered": False, "exact": False},
+        {"answered": False, "exact": False},
+        {"answered": True, "exact": True},
+        {"answered": True, "exact": False},
+    ]}
+    got = worth(moves_from, moves_to, "answered")
+    gate("the rows that stopped are counted", got["lost"] == 3)
+    gate("of those, only the ones that were right are counted",
+         got["lost_right"] == 1)
+    gate("the rows that started are judged by the second run's cost",
+         got["gained"] == 2 and got["gained_right"] == 1)
+    try:
+        worth(moves_from, {"tag": "k", "detail": []}, "answered")
+        gate("a shorter run is refused here too, not truncated", False)
+    except SystemExit:
+        gate("a shorter run is refused here too, not truncated", True)
+    got = worth(moves_from, {"tag": "l", "detail": [dict(r) for r in moves_from["detail"]]},
+                "answered")
+    gate("a run against itself moves nothing",
+         got["lost"] == 0 and got["gained"] == 0)
+
     print("%d gates, %d failed" % (len(seen), len(fails)))
     return 0 if not fails else 1
 
@@ -181,7 +256,8 @@ def main():
         raise SystemExit("a pairing needs two reports; see --self-test for the "
                          "arithmetic. Both arguments are report files or tags, and a "
                          "tag only resolves when the runlog keeps per-row detail")
-    got = pair(load(a.before, a.runlog), load(a.after, a.runlog), a.field)
+    before, after = load(a.before, a.runlog), load(a.after, a.runlog)
+    got = pair(before, after, a.field)
     print("%s: %d rows, %s before, %s after"
           % (got["field"], got["rows"], a.before, a.after))
     print("  only before  %3d" % got["only_before"])
@@ -190,6 +266,15 @@ def main():
     print("  neither      %3d" % got["neither"])
     print("  discordant   %3d, chi-square %.2f on one degree of freedom"
           % (got["only_before"] + got["only_after"], got["chi2"]))
+    # A count of rows that moved cannot say whether the move was toward silence or
+    # toward error, and those are opposite claims about the same number (section 2.39).
+    # It only applies to a field other than exact, where asking the question would be
+    # circular, so the line is conditional rather than always printed.
+    if a.field != "exact":
+        w = worth(before, after, a.field)
+        print("  of the %d rows that stopped, %d were right before; of the %d that "
+              "started, %d are right now" % (w["lost"], w["lost_right"],
+                                             w["gained"], w["gained_right"]))
     return 0
 
 
