@@ -492,6 +492,14 @@ class Rebar6(Rebar5):
                 wlim = int(getattr(self, "win_kv", 128))
                 if wk.shape[2] > wlim:
                     wk, wv = wk[:, :, -wlim:], wv[:, :, -wlim:]
+                if getattr(self, "detach_carry", False):
+                    # A carry that is re-concatenated on every tile is *retained* on
+                    # every tile, because the join is part of each tile's graph. At
+                    # win_kv 8192 with 128 tiles that is 4.3 GB holding the same
+                    # bytes 128 times over. Cutting the graph at the join bounds it
+                    # to one tile's worth; the carry is still differentiable inside
+                    # a tile, so the model still learns what to write and read there.
+                    wk, wv = wk.detach(), wv.detach()
                 wbufs[li] = (wk, wv)
             if sink is None:
                 outs.append(x)

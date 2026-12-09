@@ -35,7 +35,8 @@ from train_intent import load_model  # noqa: E402
 
 
 def one(window: int, ckpt: str, batch: int, dev: str,
-        chunk: int = 0, seq: int = 0) -> dict:
+        chunk: int = 0, seq: int = 0, win_kv: int = 0,
+        detach_carry: bool = False) -> dict:
     """Time one forward and backward with the window saturated.
 
     `chunk=0` runs the whole sequence as one graph, which is how a naive trainer
@@ -49,12 +50,18 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     model.train()
     model.window = window
     model.carry = window
-    model.win_kv = window
+    # How many carried keys survive a tile join. `--win-kv 0` keeps the long-standing
+    # `win_kv = window` this probe has always used, so every earlier row stays
+    # comparable. Setting it lower is the experiment that says which term the peak
+    # follows: if the peak is the carried key set each tile attends over, then the
+    # same sequence at the same chunk costs less when fewer keys survive the join.
+    model.win_kv = win_kv or window
     for blk in model.blocks:
         blk.window = window
     # Checkpointing is what makes an 8 GB card plausible at all; measure the
     # configuration the plan will actually run.
     model.grad_ckpt = True
+    model.detach_carry = bool(detach_carry)
 
     seq = seq or window + 256
     seq = ((seq + 63) // 64) * 64
@@ -89,6 +96,8 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     ms = (time.perf_counter() - t0) * 1000.0
     row = {
         "window": window,
+        "win_kv": int(getattr(model, "win_kv", 0)),
+        "detach_carry": bool(getattr(model, "detach_carry", False)),
         "seq": seq,
         "batch": batch,
         "chunk": chunk,
@@ -113,17 +122,24 @@ def main() -> int:
                          "detached state across the join; 0 runs one graph")
     ap.add_argument("--seq", type=int, default=0,
                     help="sequence length; 0 means window + 256")
+    ap.add_argument("--win-kv", type=int, default=0, dest="win_kv",
+                    help="carried keys surviving a tile join; 0 means the window, "
+                         "which is what every row before 09/12/26 used")
+    ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
+                    help="cut the graph at each tile join, so the carried buffer is "
+                         "held once instead of once per tile")
     ap.add_argument("--log", default="")
     a = ap.parse_args()
 
     sink = open(a.log, "a", encoding="utf-8") if a.log else None
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    print("cost_probe: ckpt %s device %s batch %d chunk %d"
-          % (a.ckpt, dev, a.batch, a.chunk), flush=True)
+    print("cost_probe: ckpt %s device %s batch %d chunk %d win_kv %s"
+          % (a.ckpt, dev, a.batch, a.chunk, a.win_kv or "=window"), flush=True)
 
     for window in a.wins:
         try:
-            row = one(window, a.ckpt, a.batch, dev, chunk=a.chunk, seq=a.seq)
+            row = one(window, a.ckpt, a.batch, dev, chunk=a.chunk, seq=a.seq,
+                      win_kv=a.win_kv, detach_carry=a.detach_carry)
         except torch.cuda.OutOfMemoryError as exc:
             row = {"window": window, "seq": window + 256, "batch": a.batch,
                    "oom": str(exc).splitlines()[0][:160]}
