@@ -102,7 +102,7 @@ def bucket_of(doc_len):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--corpus", default="/data/ornith-byte/longctx/v2/val.jsonl")
+    ap.add_argument("--corpus", default="/data/ornith-byte/longctx/v3/val.jsonl")
     ap.add_argument("--window", type=int, default=128,
                     help="bytes of document offered before the question")
     ap.add_argument("--limit", type=int, default=0)
