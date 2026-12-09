@@ -37,6 +37,14 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 # results are quoted most often, so its gates are the ones most worth running.
 SUITE_DIRS = ["tool_system", "model", "calc", "training"]
 
+# research/scripts is deliberately not a suite directory. Its files named *_test.py are
+# experiment scripts from earlier lines of work rather than gates: gen_test and
+# generalize_test fail on import of the model modules they need, rzo_test passes but
+# compares optimisers rather than measuring the product, and none of the three is
+# discovered here. Said at this line so that a reader who finds one of them concludes the
+# boundary is deliberate rather than that a suite went unrecorded - which is exactly the
+# reading that hid three real suites from the record until they were counted.
+
 # The tool packages live beside this repository, not inside it: rebartools is in
 # ../rebar-mcp. A suite that imports it fails with ModuleNotFoundError, which a
 # reader sees as dozens of broken suites rather than as one missing path, so the

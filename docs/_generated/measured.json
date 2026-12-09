@@ -31,6 +31,14 @@
    "sha256": "d780e6459ef5a6adf10857d77422ff6c82c3a83a20bd7796618b1017d83613d2",
    "status": "pass"
   },
+  "batch_decode_test": {
+   "file": "tool_system/batch_decode_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "BATCH-DECODE-OK: 5 gate(s), 0 failed",
+   "sha256": "5a373a709ac2d3ff4d928b2804037027852d653187c8d65db0ce82fef364308e",
+   "status": "pass"
+  },
   "bench_cost_test": {
    "file": "tool_system/bench_cost_test.py",
    "rc": 0,
@@ -181,6 +189,14 @@
    "recorded": "09/12/26",
    "result": "decoder-rs: OK",
    "sha256": "ff661161702f60cc17a3df351fc42586f27658589a54d8b4f31632e60f5aa7a7",
+   "status": "pass"
+  },
+  "device_batch_test": {
+   "file": "training/device_batch_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "DEVICE-BATCH-OK",
+   "sha256": "bdb4ef80ef8ff7d59b3fa31283ee332c248a5451a75eb3e2c58f9dd2605105c5",
    "status": "pass"
   },
   "diagram_test": {
@@ -429,6 +445,14 @@
    "recorded": "09/12/26",
    "result": "JOIN-TEST-DONE 12/12 gates pass",
    "sha256": "1e5e21f63dabfbed93da1740c257a605999bd47c5a5ce7e20bade9c3fbee45c1",
+   "status": "pass"
+  },
+  "kvcache_test": {
+   "file": "model/kvcache_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "KV-CACHE-OK",
+   "sha256": "365e6074c603873991101dced861c0e4752ecfc16395c434e257c695cbbea21f",
    "status": "pass"
   },
   "lang_test": {
