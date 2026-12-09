@@ -69,6 +69,32 @@ def context(row, budget):
     return tail + "\n" + question
 
 
+def around_answer(row, budget, depth):
+    """The text with the answer-bearing line placed at `depth` inside the window.
+
+    Taking the document's tail measures two things at once - whether the model can
+    read, and whether the answer happened to be near the end - and at a 512-byte
+    window only ten of 160 documents put it there, which is a coin toss wearing a
+    gate's clothes. Placing the answer inside the window measures the reading
+    alone, and the depth is varied on purpose: the far end of the window is where
+    a reader that only attends its recent bytes fails, and a stage that cannot say
+    it reads at 5/6 of its own reach has not widened anything.
+    """
+    doc = row.get("text", "")
+    question = row.get("question", "")
+    at = row.get("answer_at")
+    if at is None or budget <= 0:
+        return context(row, budget)
+    at = max(0, min(int(at), max(0, len(doc) - 1)))
+    deep = min(len(doc), budget)
+    want = int(depth * max(0, deep - 1))
+    start = max(0, min(at - want, max(0, len(doc) - deep)))
+    tail = doc[start:start + deep]
+    if start > at:
+        tail = doc[at:at + deep]
+    return tail + "\n" + question
+
+
 def visible(row, budget):
     """Whether the answer-bearing line is inside the window that was shown."""
     at = row.get("answer_at")
@@ -88,6 +114,12 @@ def main():
     ap.add_argument("--carry", type=int, default=0,
                     help="keys carried across tile joins; defaults to --window")
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument("--around-answer", dest="around_answer",
+                    action="store_true",
+                    help="place the answer-bearing line inside the window at "
+                         "1/6, 1/2 or 5/6 of the reach, so the column measures "
+                         "reading rather than whether the needle happened to sit "
+                         "near the end of the document")
     ap.add_argument("--max-new", type=int, default=64)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--out", default="")
@@ -109,20 +141,34 @@ def main():
     if a.limit:
         rows = rows[:a.limit]
     results, times = [], []
-    for row in rows:
+    for index, row in enumerate(rows):
+        if index and index % 20 == 0:
+            # a re-prefill decode costs about a second a row at this window, so a
+            # silent tool looks hung rather than slow
+            print("  %d/%d (%.0fs)" % (index, len(rows), sum(times)),
+                  flush=True)
         question = row.get("question", "")
         budget = max(0, a.window - len(question) - 1)
-        text = context(row, budget)
+        depth = None
+        if a.around_answer:
+            depth = (1.0 / 6, 0.5, 5.0 / 6)[index % 3]
+            text = around_answer(row, budget, depth)
+        else:
+            text = context(row, budget)
         prompt = [EOT] + list(text.encode("utf-8")) + list(TOOL_PREFIX)
         t0 = time.time()
         got = greedy(model, prompt, dev, a.max_new)
         times.append(time.time() - t0)
         want = row.get("target", "")
+        shown = visible(row, budget)
+        if a.around_answer and row.get("answer_at") is not None:
+            shown = True
         results.append({
             "family": row.get("family", "?"),
             "doc_bytes": len(row.get("text", "")),
             "budget": budget,
-            "visible": visible(row, budget),
+            "depth": depth,
+            "visible": shown,
             "want": want,
             "got": got,
             "exact": normalise(got) == normalise(want),
@@ -145,6 +191,13 @@ def main():
     bucket("answer in window", [r for r in results if r["visible"] is True])
     bucket("out of reach", [r for r in results if r["visible"] is False])
     bucket("no answer line", [r for r in results if r["visible"] is None])
+    if a.around_answer:
+        print("by depth")
+        for name, lo, hi in (("1/6 near", 0.0, 0.34),
+                             ("1/2 middle", 0.34, 0.67),
+                             ("5/6 far", 0.67, 1.01)):
+            bucket(name, [r for r in results if r["depth"] is not None
+                          and lo <= r["depth"] < hi])
     print("by length")
     for lo, hi, name in ((0, 2048, "<2k"), (2048, 8192, "2-8k"),
                          (8192, 1 << 30, "8k+")):
@@ -169,6 +222,7 @@ def main():
             "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "tag": a.tag, "kind": "eval", "ckpt": a.ckpt, "val": a.val,
             "window": a.window, "carry": carry, "rows": len(results),
+            "around_answer": bool(a.around_answer),
             "exact_pct": round(100 * exact, 1),
             "answered_pct": round(100 * ans, 1),
             "visible_n": len(seen),
