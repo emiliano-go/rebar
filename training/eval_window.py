@@ -291,6 +291,24 @@ def self_test():
     gate("a checkpoint without one needs no flag",
          uncompressed_refusal(0, ["blocks.0.wq.weight"]) is None)
 
+    # The report directory is made at launch, not at the write. On 09/12/26 the base
+    # control of the 16,384 stage scored all 160 rows and then died on a missing parent:
+    # twenty minutes of GPU computed and discarded, with the numbers stranded in a log.
+    deep = os.path.join("/tmp", "ev-gate-%d" % os.getpid(), "a/b/x.json")
+    gate("a report path whose directory is missing is made before any row is scored",
+         os.path.isdir(ensure_report_dir(deep)), deep)
+    blocked = os.path.join("/tmp", "ev-block-%d" % os.getpid())
+    with open(blocked, "w", encoding="utf-8") as handle:
+        handle.write("x")
+    said = ""
+    try:
+        ensure_report_dir(os.path.join(blocked, "sub/x.json"))
+    except SystemExit as why:
+        said = str(why)
+    gate("and one that cannot be made is refused by name, before the work",
+         "cannot write the report" in said and blocked in said, said[:80])
+    gate("no report path at all is not an error", ensure_report_dir("") == "")
+
     print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -439,6 +457,28 @@ def reach_line(window, carry, summary_tiles, rate=2):
             "legal": T.check_reach(window, carry, summary_tiles, rate) is None}
 
 
+def ensure_report_dir(out):
+    """Make the report's parent directory, or refuse before a single row is scored.
+
+    On 09/12/26 the base control of the 16,384 stage scored all 160 rows, printed its whole
+    summary, and then died opening the report because the directory it named did not exist.
+    Twenty minutes of GPU were computed and discarded, and the numbers were left stranded in a
+    log instead of in a report the curve could pair against its successors.
+
+    The rule is the training cadence's: a run should learn what it cannot do at launch, while
+    the person who chose the path is still looking, rather than at the end when the work is
+    already done and there is no time left to redo it.
+    """
+    if not out:
+        return ""
+    parent = os.path.dirname(os.path.abspath(out))
+    try:
+        os.makedirs(parent, exist_ok=True)
+    except OSError as why:
+        raise SystemExit("cannot write the report %s: %s" % (out, why))
+    return parent
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", dest="self_test", action="store_true",
@@ -510,6 +550,7 @@ def main():
                          "families a guess cannot answer is below this. That "
                          "column is the one that cannot be cleared by a prior")
     a = ap.parse_args()
+    ensure_report_dir(a.out)
     if a.self_test:
         return self_test()
     if not a.ckpt or not a.val:
