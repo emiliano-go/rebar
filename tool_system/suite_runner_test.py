@@ -61,6 +61,19 @@ def main():
           "ModuleNotFoundError" not in out,
           [ln for ln in out.splitlines() if "ModuleNotFoundError" in ln][:1])
 
+    # The other half of an unreadable table: a suite that needs more than the
+    # default deadline reported as failing. bash_test passes in about four
+    # minutes on its own, and the tenth-round audit called that a failure.
+    sys.path.insert(0, ROOT)
+    try:
+        import run_suites
+        check("a suite known to be slow is allowed longer than the default",
+              run_suites.SLOW.get("bash_test.py", 0) > run_suites.TIMEOUT,
+              (run_suites.TIMEOUT, run_suites.SLOW))
+    except Exception as e:
+        check("the runner's own deadline table can be read", False,
+              "%s: %s" % (type(e).__name__, e))
+
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
     return 0 if ok else 1
