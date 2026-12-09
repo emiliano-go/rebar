@@ -151,6 +151,14 @@
    "sha256": "af1f3e0b734dddab6dda6da8c954e85afa7e9f2d0c3984a7bb743431942c1a3d",
    "status": "skip"
   },
+  "cost_probe_test": {
+   "file": "training/cost_probe_test.py",
+   "rc": 0,
+   "recorded": "09/12/26",
+   "result": "COST-PROBE-OK",
+   "sha256": "7ed6120442c5f634f76a4ea5b7fd07faf0f68511c7d14f710988fc6383a1d751",
+   "status": "pass"
+  },
   "cost_report_test": {
    "file": "tool_system/cost_report_test.py",
    "rc": 0,

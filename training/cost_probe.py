@@ -34,6 +34,26 @@ sys.path.insert(0, HERE)
 from train_intent import load_model  # noqa: E402
 
 
+def reach_of(window, win_kv):
+    """The keys a byte can reach past its own tile, and whether that is a recipe.
+
+    `win_kv` is the join's truncation, not a cache size: the model keeps the last
+    `win_kv` carried keys and drops the rest (`model/v6.py`, `wk[:, :, -wlim:]`), so it
+    is the reach a tile has beyond itself. `train_intent.py` refuses `--carry` below
+    `--window` for exactly that reason and says so in one sentence - "the carried keys
+    are the only route by which a byte reaches past its own tile".
+
+    This probe still measures the illegal pair on purpose, because pricing a shape is
+    what a probe is for. What it must not do is leave the price unlabelled: 0.11 GB
+    beside 1.30 GB reads as an optimisation until the reach it bought is on the same
+    line, and that misreading is how last round's table called a truncated window a
+    cheaper one (plan section 2.46).
+    """
+    window = int(window)
+    reach = int(win_kv or window)
+    return reach, reach >= window
+
+
 def one(window: int, ckpt: str, batch: int, dev: str,
         chunk: int = 0, seq: int = 0, win_kv: int = 0,
         detach_carry: bool = False, tile: int = 0, seed: int = 0) -> dict:
@@ -102,9 +122,14 @@ def one(window: int, ckpt: str, batch: int, dev: str,
         loss.backward()
     torch.cuda.synchronize()
     ms = (time.perf_counter() - t0) * 1000.0
+    reach, legal = reach_of(window, getattr(model, "win_kv", 0))
     row = {
         "window": window,
         "win_kv": int(getattr(model, "win_kv", 0)),
+        # Beside the peak, because a peak without its reach is a number that reads as
+        # the price of the window when it is the price of a shorter one.
+        "reach": reach,
+        "legal": legal,
         "tile": int(getattr(model, "tile", 0)),
         "seed": int(seed),
         "detach_carry": bool(getattr(model, "detach_carry", False)),
@@ -134,7 +159,12 @@ def main() -> int:
                     help="sequence length; 0 means window + 256")
     ap.add_argument("--win-kv", type=int, default=0, dest="win_kv",
                     help="carried keys surviving a tile join; 0 means the window, "
-                         "which is what every row before 09/12/26 used")
+                         "which is what every row before 09/12/26 used. Below the "
+                         "window this truncates the reach, not just the "
+                         "retention - `train_intent.py` refuses that pair, since the "
+                         "carried keys are the only route a byte has past its own tile - "
+                         "so such a row prices a shorter window rather than a cheaper "
+                         "32,768-byte one, and its `legal` field says so (section 2.46)")
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the graph at each tile join, so the carried buffer is "
                          "held once instead of once per tile")
