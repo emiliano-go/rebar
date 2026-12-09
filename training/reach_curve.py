@@ -208,19 +208,43 @@ def eval_cmd(ckpt, geom, limit, tag, report):
     return cmd
 
 
+def failed_tail(done, keep=2):
+    """The last lines of a failed eval, so an empty row can say why it is empty.
+
+    A point that dies during an unattended run must leave a sentence behind. It used to
+    raise instead, and that killed every point after it as well: a two-hour judgement whose
+    third checkpoint ran out of memory lost the fourth, fifth and sixth for no reason, and
+    what the operator got was a traceback rather than a table with two rows and a reason.
+    """
+    text = (done.stderr or done.stdout or "").strip().splitlines()
+    tail = [line.strip() for line in text if line.strip()][-keep:]
+    return ("the eval failed (exit %d): %s"
+            % (done.returncode, " / ".join(tail) if tail else "no output"))
+
+
 def score(path, geom, limit, out_dir, run):
-    """A report for one checkpoint, scoring it only if it has not been scored yet.
+    """A report for one checkpoint, or the reason there is none.
 
     A checkpoint with no report is a gap rather than a row of zeroes: the curve exists to
-    show where the run has been audited, and an invented number would hide the gap.
+    show where the run has been audited, and an invented number would hide the gap. The
+    reason travels with the gap, and a failure is per point rather than fatal, because the
+    points are independent measurements of one run and the later ones are the ones a
+    widening claim is actually made about.
     """
     name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
     report = os.path.join(out_dir, name)
     if not os.path.exists(report):
         if not run:
-            return None
-        subprocess.run(eval_cmd(path, geom, limit, name[:-5], report), check=True)
-    return report
+            return None, ""
+        done = subprocess.run(eval_cmd(path, geom, limit, name[:-5], report),
+                              capture_output=True, text=True)
+        if done.returncode:
+            return None, failed_tail(done)
+        # One line per point is the heartbeat of an unattended table: the eval's own output
+        # is captured so a failure can be quoted, and without this the log goes quiet for
+        # the twenty minutes a point costs.
+        print("scored %s" % name)
+    return report, ""
 
 
 def columns(report, geom):
@@ -319,9 +343,11 @@ def curve(geom, base_report, limit, out_dir, run):
                      "note": "no report at %s: nothing was measured at this geometry for "
                              "the run to be compared against" % base_report})
     for step, path in discover(geom["out"], geom.get("steps")):
-        report = score(path, geom, limit, out_dir, run)
+        report, failed = score(path, geom, limit, out_dir, run)
         row = {"label": str(step), "path": path}
         if report is None:
+            if failed:
+                row["note"] = failed
             rows.append(row)
             continue
         with open(report, encoding="utf-8") as handle:
@@ -599,6 +625,23 @@ def self_test():
          mc_nemar(25, 0) < 0.001 and mc_nemar(3, 0) > 0.2,
          (mc_nemar(25, 0), mc_nemar(3, 0)))
 
+    class _Done:
+        def __init__(self, code, err="", out=""):
+            self.returncode, self.stderr, self.stdout = code, err, out
+
+    oom = "RuntimeError: CUDA out of memory" + chr(10) + "Tried to allocate 2.00 GiB"
+    gate("a point that fails says why it is empty, with its exit code",
+         "exit 2" in failed_tail(_Done(2, oom))
+         and "CUDA out of memory" in failed_tail(_Done(2, oom)),
+         failed_tail(_Done(2, "boom")))
+    gate("and a failure with no output still says something rather than nothing",
+         "no output" in failed_tail(_Done(9)), failed_tail(_Done(9)))
+    three = "first" + chr(10) + "second" + chr(10) + "last"
+    gate("the tail is the end of the output, not its beginning",
+         "last" in failed_tail(_Done(1, three))
+         and "first" not in failed_tail(_Done(1, three)),
+         failed_tail(_Done(1, three)))
+
     absent = curve(geom, "/x/nope.json", 160, room, False)
     gate("a base report that does not exist is a row saying so, not an absent control",
          any(r["label"] == "base" and "nope.json" in (r.get("note") or "") for r in absent),
@@ -656,7 +699,7 @@ def self_test():
          (cell(None, None), cell(0, 0)))
     gate("an unscored checkpoint is a gap, not an invented row",
          score(os.path.join(room, "run-step600.pt"), geom, 0, room,
-               run=False) is None)
+               run=False)[0] is None)
 
     print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
