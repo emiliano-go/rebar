@@ -19,6 +19,7 @@ that says neither cannot.
 import argparse
 import os
 import re
+import shutil
 import signal
 import subprocess
 import sys
@@ -113,6 +114,12 @@ def discover(heavy, pattern):
     return out
 
 
+def root_for(path):
+    """The scratch root a suite owns, and which is removed after it runs."""
+    return os.path.join(tempfile.gettempdir(), "rebar_suites_run",
+                        os.path.basename(path)[:-3])
+
+
 def run(path, python):
     name = os.path.relpath(path, HERE)
     free = free_mb()
@@ -121,11 +128,30 @@ def run(path, python):
         # tell a broken feature from a full disk in the suite's own words.
         return (name, 125, "needs about %d MB of scratch, %d MB free in %s"
                 % (MIN_FREE_MB, free, tempfile.gettempdir()), "disk")
-    root = os.path.join(tempfile.gettempdir(), "rebar_suites_run",
-                        os.path.basename(path)[:-3])
+    root = root_for(path)
+    try:
+        return _spawn(path, name, python, root)
+    finally:
+        # Everything a suite creates belongs to it, so it goes with the root.
+        # Twenty-eight suites here call mkdtemp and remove nothing, and one of
+        # them leaked a 59 MB clone per run until /tmp could not take a write and
+        # two other suites were reported as broken code. REBAR_SUITE_KEEP=1 keeps
+        # the root to read after a failure.
+        if os.environ.get("REBAR_SUITE_KEEP") != "1":
+            shutil.rmtree(root, ignore_errors=True)
+
+
+def _spawn(path, name, python, root):
+    scratch = os.path.join(root, "tmp")
+    shutil.rmtree(root, ignore_errors=True)
+    os.makedirs(scratch, exist_ok=True)
     env = dict(os.environ)
     env["REBAR_TOTEM"] = "0"
     env["REBAR_DATA_ROOT"] = root
+    # A suite's temporary files are its own, so TMPDIR points inside its root
+    # rather than at a shared /tmp: fixing the leaks one suite at a time would
+    # leave the next suite written to leak again.
+    env["TMPDIR"] = scratch
     env.pop("REBAR_AUTO_WEB", None)
     # Every suite gets the same import path, so a suite that passes on its own
     # passes here, and a real failure is never hidden behind an ImportError.

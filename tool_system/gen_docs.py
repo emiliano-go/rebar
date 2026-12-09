@@ -537,6 +537,10 @@ ENV_MEANING = {
     "REBAR_VERBOSE_LOG": "Verbose request logging.",
     "REBAR_VERIFY_PYTHON": "Interpreter that has the target's dependencies, used "
                            "to verify a proposed change.",
+    "REBAR_SUITE_MIN_FREE_MB": "Scratch space `tool_system/run_suites.py` insists "
+                               "on before running a suite; below it a suite is "
+                               "reported as skipped rather than as failing, "
+                               "because a full machine writes its own errors.",
     "REBAR_WINDOW": "Context window in bytes.",
     "REBAR_ENTRY": "`app.main:app` style entry point for the code gate's level "
                    "four run; unset means no entry is assumed.",

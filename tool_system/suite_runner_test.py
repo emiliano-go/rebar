@@ -168,6 +168,22 @@ def main():
           rc2 == 0 and "READER-DONE ''" in last2 and took2 < 30,
           "rc %s after %.1fs: %s" % (rc2, took2, last2))
 
+    # A suite's scratch belongs inside the root this runner owns for it, and that
+    # root goes when the suite ends: twenty-eight suites make temp directories and
+    # remove none, which is what filled /tmp.
+    leaker = os.path.join(tempfile.mkdtemp(prefix="suite_runner_"),
+                          "leaker_test.py")
+    with open(leaker, "w") as fh:
+        fh.write("import tempfile\n"
+                 "print(tempfile.mkdtemp(prefix='leaked_'))\n")
+    _n3, rc3, where, _m3 = run_suites.run(leaker, sys.executable)
+    inside = (rc3 == 0 and where.startswith(
+        run_suites.root_for(leaker) + os.sep))
+    check("a suite's temp files live inside its own root", inside,
+          "rc %s, %s" % (rc3, where))
+    check("a suite's scratch is gone when it ends",
+          inside and not os.path.exists(where), where)
+
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
     return 0 if ok else 1
