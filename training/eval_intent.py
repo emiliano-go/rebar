@@ -122,6 +122,14 @@ def main():
                          "prefix, so raising it is a model change rather than a "
                          "speed knob and has to be measured against the skill "
                          "it could spend (plan sections 2.22 and 10 item 20)")
+    ap.add_argument("--window", type=int, default=0,
+                    help="the reach to score at; 0 keeps the checkpoint's. A skill "
+                         "question is about the window production serves, so a "
+                         "checkpoint trained at a wider window must be scored at the "
+                         "served one or the comparison is against a different model "
+                         "rather than a different recipe (plan section 2.28)")
+    ap.add_argument("--carry", type=int, default=0,
+                    help="keys carried into the window; 0 follows --window")
     ap.add_argument("--min-exact", type=float, default=None,
                     help="exit non-zero when exact match is below this. The "
                          "short-command column is what a stage must not spend, "
@@ -138,7 +146,30 @@ def main():
     model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev)
     if a.tile:
         model.tile = a.tile
+    # A checkpoint records the geometry it was trained at, so scoring reads it back
+    # rather than accepting whatever the loader constructs. Before this, every
+    # checkpoint was silently scored at 128 bytes whatever it had trained at, and an
+    # eight-thousand-byte run would have been described as a 128-byte model by every
+    # instrument pointed at it. --window still pins the served geometry on purpose,
+    # and the line below says which of the two was used.
+    saved = ck.get("arm_kw") or {}
+    window = a.window or int(saved.get("window") or 0)
+    carry = a.carry or int(saved.get("carry") or 0) or window
+    if window:
+        # The window is four names, set exactly as the trainer sets them: the mask
+        # reads each block's window, the tile join reads win_kv, and carry mirrors it
+        # for the older builders. Setting one and not the others widens the mask and
+        # then drops the extra reach at the join, which reads as "the override did
+        # nothing" rather than as a half-set window.
+        model.window = window
+        model.carry = carry
+        model.win_kv = carry
+        for blk in model.blocks:
+            blk.window = window
     print("tile    %d" % model.tile, flush=True)
+    print("window  %d, carry %d%s"
+          % (model.window, model.win_kv,
+             "" if a.window else " (from the checkpoint)"), flush=True)
     rows = rows_of(a.val, a.limit)
     results = []
     for index, row in enumerate(rows):

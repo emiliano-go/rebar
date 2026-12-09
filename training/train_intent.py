@@ -556,7 +556,17 @@ def main():
         paying for. What is written is the weights, the arm's kwargs, the step, and
         a digest another run can be held against.
         """
-        state = {"model": model.state_dict(), "arm_kw": kw, "steps": a.steps,
+        # The live geometry, not the base's. A run that widens the window and then
+        # writes back the kwargs it loaded produces a checkpoint claiming 128, and the
+        # checkpoint is what serving loads - so the 8,192-byte run would have been
+        # audited, served and described as a 128-byte model, which is the quietest way
+        # for a whole run's point to go missing.
+        arm = dict(kw)
+        arm["window"] = model.window
+        arm["carry"] = getattr(model, "carry", model.win_kv)
+        arm["win_kv"] = model.win_kv
+        arm["tile"] = model.tile
+        state = {"model": model.state_dict(), "arm_kw": arm, "steps": a.steps,
                  "base": a.ckpt, "step": step}
         if a.use_index:
             state["index_state"] = {"table": pidx.table.detach().cpu(),
