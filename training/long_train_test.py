@@ -357,6 +357,17 @@ def main():
          T.check_reach(8192, 8192) is None
          and T.check_reach(8192, 8191) is not None)
 
+    # A run measured in hours that writes one checkpoint is a single point of failure, and
+    # its judgement is a point rather than a curve. The flag's help already said so and the
+    # 16,384 stage was launched without it anyway, so the launch says it now.
+    gate("a long run with no cadence is told what it loses",
+         "one checkpoint at the end" in T.cadence_warning(3000, 0),
+         T.cadence_warning(3000, 0))
+    gate("a run that saves along the way is not nagged",
+         T.cadence_warning(3000, 500) == "")
+    gate("and a short smoke is not nagged, because it has nothing to resume",
+         T.cadence_warning(30, 0) == "")
+
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
 
@@ -370,7 +381,7 @@ def main():
         steps=600, batch=2, seq=8448, lr=3e-5, seed=7, window=8192, chunk=1024,
         long="/data/ornith-byte/longctx/v4-trainvocab", long_share=0.2,
         value_only=False, deterministic=True, val_every=1200, no_val=False,
-        runlog="")
+        save_every=600, runlog="")
     model = types.SimpleNamespace(tile=512)
     start = T.run_record(cfg, model, 8192, "cuda", [1, 2, 3], "start",
                          base=(1.234, 0.5))
@@ -391,6 +402,9 @@ def main():
                                           "loss", "device")))
     gate("the kind says which row a reader is looking at",
          start["kind"] == "start" and end["kind"] == "end")
+    gate("the save cadence is part of the recipe, not an invisible flag",
+         start.get("save_every") == 600 and end.get("save_every") == 600,
+         (start.get("save_every"), end.get("save_every")))
     tmp = "/tmp/rec_gate.jsonl"
     if os.path.exists(tmp):
         os.unlink(tmp)
