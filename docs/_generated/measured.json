@@ -814,7 +814,7 @@
    "file": "training/skill_curve_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "15 gates, 0 failed",
+   "result": "19 gates, 0 failed",
    "sha256": "9989fa251df1ac58cb95aba68d05874e1bf8fed09f9774c278a12857a3d8918d",
    "status": "pass"
   },

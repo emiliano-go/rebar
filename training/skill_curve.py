@@ -30,6 +30,7 @@ import os
 import subprocess
 import sys
 import tempfile
+import time
 
 import skill_pairs
 
@@ -107,10 +108,26 @@ def score_cmd(path, limit, tile, window, report):
             "--window", str(window), "--out", report]
 
 
+def report_of(path, out_dir):
+    """Where a checkpoint's report lives: one JSON per checkpoint, named for its file."""
+    name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
+    return os.path.join(out_dir, name)
+
+
+def settled(out, out_dir):
+    """Whether the run has finished and its last checkpoint has been scored.
+
+    The run's own output path is the file it writes when it is done, so the arrival of
+    that file is the one stop condition a follower needs. The alternative - being told
+    how many checkpoints to expect - means being told the recipe's step count, which is
+    the number the curve is supposed to discover rather than assume.
+    """
+    return os.path.exists(out) and os.path.exists(report_of(out, out_dir))
+
+
 def score(path, limit, tile, window, out_dir, run):
     """A report for one checkpoint, scoring it only if it has not been scored yet."""
-    name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
-    report = os.path.join(out_dir, name)
+    report = report_of(path, out_dir)
     if not os.path.exists(report):
         if not run:
             return None
@@ -232,6 +249,14 @@ def self_test():
              [s for s, _ in found] == [600, 1200, 4800, None])
         gate("an unscored checkpoint is a gap, not an invented row",
              score(found[0][1], 300, 64, 128, room, run=False) is None)
+        gate("a report is named for the checkpoint it scores",
+             report_of("/x/s2e-w8192-step600.pt", "/r") == "/r/s2e-w8192-step600.json")
+        gate("a run with no final file is not settled",
+             settled(os.path.join(room, "absent.pt"), room) is False)
+        gate("a final file with no report is not settled",
+             settled(target, room) is False)
+        open(report_of(target, room), "w").close()
+        gate("a final file with a report is settled", settled(target, room) is True)
 
     same = {"tag": "a", "detail": [{"exact": True, "answered": True},
                                    {"exact": False, "answered": False}]}
@@ -272,6 +297,25 @@ def self_test():
     return 1 if fails else 0
 
 
+def follow(out, baseline, limit, tile, window, out_dir, run, every):
+    """Audit what the run has produced, wait, and audit again until the run is finished.
+
+    Sixteen manual invocations is how an audit stops happening, which is the whole reason
+    this tool exists, and a curve redrawn only when someone remembers is a curve of the
+    operator rather than of the run. Each pass is cheap when nothing is new, because a
+    checkpoint that already has a report is not scored again, so the cost of keeping up is
+    the cost of the checkpoints that actually appeared.
+    """
+    while True:
+        rows = curve(out, baseline, limit, tile, window, out_dir, run)
+        render(rows)
+        if settled(out, out_dir):
+            print("the run has written its final checkpoint and it is scored", flush=True)
+            return rows
+        print("  waiting %d s for the run to write more" % every, flush=True)
+        time.sleep(every)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--tag", default="",
@@ -295,12 +339,19 @@ def main():
                     help="where the per-checkpoint reports live")
     ap.add_argument("--run", action="store_true",
                     help="score any checkpoint that has no report yet")
+    ap.add_argument("--follow", type=int, default=0, metavar="SEC",
+                    help="keep the audit up with a live run: score whatever has appeared, "
+                         "sleep SEC, and repeat until the run has written its final "
+                         "checkpoint and that checkpoint is scored")
     ap.add_argument("--self-test", action="store_true")
     a = ap.parse_args()
     if a.self_test:
         return self_test()
     if not a.baseline:
         raise SystemExit("--baseline is required: a curve needs the skill to compare")
+    if a.follow and not a.run:
+        raise SystemExit("--follow needs --run: following a run that nothing scores "
+                         "would watch the same gap until someone noticed")
     out = a.out or ledger_out(a.tag)
     os.makedirs(a.out_dir, exist_ok=True)
     baseline = skill_pairs.load(a.baseline)
@@ -313,7 +364,10 @@ def main():
     print("run %s" % out)
     print("geometry window %d, tile %d, %d rows"
           % (a.window, a.tile, a.limit))
-    render(curve(out, baseline, a.limit, a.tile, a.window, a.out_dir, a.run))
+    if a.follow:
+        follow(out, baseline, a.limit, a.tile, a.window, a.out_dir, a.run, a.follow)
+    else:
+        render(curve(out, baseline, a.limit, a.tile, a.window, a.out_dir, a.run))
     return 0
 
 
