@@ -619,6 +619,12 @@ def main():
     else:
         ce0, ex0, long0 = float("nan"), float("nan"), float("nan")
         print("val: skipped (--no-val)")
+    # The memory figure the record carries has to be the training loop's own, so
+    # the counter is reset after the model and the first validation pass have
+    # allocated. Without this the run reports nothing, and "fits in 8 GB" is
+    # inferred from the run not dying rather than measured (item 21).
+    if dev == "cuda":
+        torch.cuda.reset_peak_memory_stats()
     t0 = time.time()
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
@@ -697,6 +703,11 @@ def main():
             # failure or a success.
             "loss": "per-sample" if long_rows else "positions",
             "device": dev,
+            # The peak belongs beside the tile and the chunk, not instead of them:
+            # a recipe that fits an 8 GB card is a claim about the machine, and a
+            # record without it leaves the next reader guessing which term bound.
+            "peak_gb": (round(torch.cuda.max_memory_allocated() / 1e9, 2)
+                        if dev == "cuda" else None),
             "deterministic": bool(a.deterministic),
             "seconds": round(time.time() - t0, 1),
             "last_loss": round(float(loss.detach()), 6),
