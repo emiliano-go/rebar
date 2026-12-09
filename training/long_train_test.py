@@ -368,6 +368,21 @@ def main():
     gate("and a short smoke is not nagged, because it has nothing to resume",
          T.cadence_warning(30, 0) == "")
 
+    # The direction nobody printed. A missing parameter starts cold, and a run whose
+    # compressor began at initialisation cannot be read off its reconstruction column
+    # unless that is stated.
+    gate("a checkpoint that did not supply a built module says so, and in which direction",
+         any("starting cold" in line and "2" in line
+             for line in T.load_report(["summary_conv.conv.weight",
+                                        "summary_conv.conv.bias"], [])),
+         T.load_report(["a", "b"], []))
+    gate("nothing is said when the checkpoint supplied everything",
+         T.load_report([], []) == [])
+    gate("unexpected keys are named rather than announced as ok",
+         any("dropped" in line for line in T.load_report([], ["bank.weird"]))
+         and not any("ok" in line for line in T.load_report([], ["bank.weird"])),
+         T.load_report([], ["bank.weird"]))
+
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
 
@@ -405,6 +420,9 @@ def main():
     gate("the save cadence is part of the recipe, not an invisible flag",
          start.get("save_every") == 600 and end.get("save_every") == 600,
          (start.get("save_every"), end.get("save_every")))
+    gate("and which parameters started cold rather than from the checkpoint",
+         start.get("cold_params") == [] and end.get("cold_params") == [],
+         (start.get("cold_params"), end.get("cold_params")))
     tmp = "/tmp/rec_gate.jsonl"
     if os.path.exists(tmp):
         os.unlink(tmp)

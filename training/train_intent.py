@@ -35,6 +35,31 @@ TOOL_PREFIX = b"\ntool> "
 DATA = "/data/ornith-byte/intent"
 
 
+def load_report(missing, unexpected):
+    """What a checkpoint did not supply, and what it carried that was dropped.
+
+    Both directions, because they mean different things and only one of them was ever
+    printed. A missing parameter is a parameter that starts from initialisation, which is
+    legitimate for a successor whose checkpoint predates the mechanism - the 16,384 stage's
+    compressor began cold against an 8,192 checkpoint that has none - but it is a fact about
+    the run, and the reconstruction column cannot be read without it: a reader who does not
+    know the compressor started at init cannot tell a mechanism that plateaued from one that
+    was handed warm weights.
+
+    Unexpected keys were printed as "ok, index grafts" for years because index grafts were
+    the only source of them. That was an assumption wearing a label, and the label made it
+    invisible: a renamed or retired tensor announced itself as fine. Named here instead.
+    """
+    lines = []
+    if missing:
+        lines.append("missing from the checkpoint, starting cold: %d %s"
+                     % (len(missing), sorted(missing)[:4]))
+    if unexpected:
+        lines.append("unexpected in the checkpoint, dropped: %d %s"
+                     % (len(unexpected), sorted(unexpected)[:4]))
+    return lines
+
+
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
@@ -53,8 +78,12 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2):
         m.summary_rate = int(rate or 2)
         m.summary_conv = SummaryConv(int(m.d) // heads, int(rate or 2)).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
-    if unexpected:
-        print("unexpected keys (ok, index grafts):", len(unexpected))
+    # Kept on the model as well as printed, because a caller that records the recipe can
+    # then state which parameters started cold instead of leaving it in a log line.
+    m.cold_params = sorted(missing)
+    m.dropped_params = sorted(unexpected)
+    for line in load_report(missing, unexpected):
+        print(line)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
             if n in m.gates.names:
@@ -608,6 +637,12 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # nothing at all. It was invisible here until the 16,384 stage turned out to be
         # that case, and a reader of the record had no way to see it coming.
         "save_every": int(getattr(a, "save_every", 0) or 0),
+        # Which parameters this run started from initialisation rather than from its base
+        # checkpoint. A successor's new mechanism is exactly that case - the 16,384 stage's
+        # compressor began cold against an 8,192 checkpoint that has none - and a reader who
+        # cannot see it will read a plateau in the reconstruction column as a mechanism that
+        # failed rather than as one that started from nothing.
+        "cold_params": list(getattr(model, "cold_params", []) or []),
         "base_val_ce": None if a.no_val else round(float(base[0]), 4),
         "base_val_exact": None if a.no_val else round(float(base[1]), 4),
         # The peak belongs beside the tile and the chunk, not instead of them: a recipe
