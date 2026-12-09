@@ -116,6 +116,12 @@ def main():
     ap.add_argument("--out", default="", help="write the per-row report here")
     ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--tile", type=int, default=0,
+                    help="the forward's own unit; 0 keeps the checkpoint's. A "
+                         "supertile is the same arithmetic over a wider visible "
+                         "prefix, so raising it is a model change rather than a "
+                         "speed knob and has to be measured against the skill "
+                         "it could spend (plan sections 2.22 and 10 item 20)")
     ap.add_argument("--min-exact", type=float, default=None,
                     help="exit non-zero when exact match is below this. The "
                          "short-command column is what a stage must not spend, "
@@ -130,6 +136,9 @@ def main():
 
     started = time.time()
     model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev)
+    if a.tile:
+        model.tile = a.tile
+    print("tile    %d" % model.tile, flush=True)
     rows = rows_of(a.val, a.limit)
     results = []
     for index, row in enumerate(rows):
@@ -161,6 +170,7 @@ def main():
         "steps": int(ck.get("steps") or 0),
         "weights_sha256": digest,
         "device": dev,
+        "tile": int(model.tile),
         "rows": len(results),
         "exact_pct": rate(results, "exact"),
         "answered_pct": rate(results, "answered"),
