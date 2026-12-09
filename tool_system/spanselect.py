@@ -54,31 +54,45 @@ from collections import namedtuple
 # grammar can afford to say and that a search over lengths was measured to need. `kind`
 # defaults to any run of bytes, so a caller that has said nothing more than a width
 # keeps exactly the behaviour it had before this field existed.
-Slot = namedtuple("Slot", "lo hi kind")
-Slot.__new__.__defaults__ = ("any",)
+Slot = namedtuple("Slot", "lo hi kind role")
+Slot.__new__.__defaults__ = ("any", "thing")
 
 KINDS = ("any", "word", "digits")
+
+# A role is what the value *denotes*, which is a different declaration from the bytes
+# that fill it, and it is the one thing that decides where in the page the value has to
+# be read from. A person is stated in a record's header - `From: Vera` above the sentence
+# that says when she is free - while an item is stated in that sentence itself - `Here is
+# what I need: butter`. The two are otherwise indistinguishable: both are word slots and
+# both pages carry field lines, so neither the kind nor the document's shape can tell
+# them apart, which is why applying the record reader by kind lost `shopping` outright.
+# `thing` is the sentence and the default, so a caller that has said nothing more than a
+# width keeps exactly the behaviour it had.
+ROLES = ("thing", "person")
 
 # What a choice was made from, so a caller can say how much stood behind it: the span,
 # its score, how many candidates were weighed, and how many signals agreed.
 Choice = namedtuple("Choice", "span score considered signals")
 
 
-def declare(lo, hi, kind="any"):
-    """A width and a kind for one slot, refusing a declaration that could not choose.
+def declare(lo, hi, kind="any", role="thing"):
+    """A width, a kind and a role for one slot, refusing a declaration that could not choose.
 
     lo of zero would admit the empty span, which is not a value; hi below lo would
-    admit nothing at all. A kind this module does not know is refused for the same
-    reason: a caller that believed it had declared `amount` and silently got `any` back
-    would be reading a number that is not one. All three are programming errors and are
-    refused here rather than turning into an argument that quietly never arrives.
+    admit nothing at all. A kind or a role this module does not know is refused for the
+    same reason: a caller that believed it had declared `amount` or `person` and silently
+    got `any` or `thing` back would be reading a number that is not one, or from the
+    wrong half of the page. All of them are programming errors and are refused here
+    rather than turning into an argument that quietly never arrives.
     """
     if lo < 1 or hi < lo:
         raise ValueError(
             "a slot width must satisfy 1 <= lo <= hi, not (%r, %r)" % (lo, hi))
     if kind not in KINDS:
         raise ValueError("a slot kind is one of %r, not %r" % (KINDS, kind))
-    return Slot(lo, hi, kind)
+    if role not in ROLES:
+        raise ValueError("a slot role is one of %r, not %r" % (ROLES, role))
+    return Slot(lo, hi, kind, role)
 
 
 def _alnum(unit):

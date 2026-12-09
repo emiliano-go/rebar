@@ -154,6 +154,25 @@ def main():
     gate("a kind this module does not know is refused",
          raises(lambda: S.declare(1, 4, "amount")))
 
+    gate("a role this module does not know is refused",
+         raises(lambda: S.declare(1, 4, "any", "amount")))
+
+    gate("a declaration with no role is a thing, as it was before roles existed",
+         S.declare(1, 4).role == "thing" and S.Slot(1, 2).role == "thing")
+
+    gate("a role is carried beside the kind, not in place of it",
+         S.declare(1, 6, "digits", "person").kind == "digits"
+         and S.declare(1, 6, "digits", "person").role == "person")
+
+    # The invariant that keeps a role from quietly becoming a filter. A role decides
+    # where in the page a value has to be read from, never which bytes near the slot
+    # count as values: a module that dropped candidates because of a role would be
+    # asking the same declaration to do two jobs, and the second one would be invisible.
+    page = b"From: Vera\n\nI am free saturday at 6pm"
+    gate("a role changes nothing about which spans are candidates",
+         S.candidates(page, S.declare(1, 6, "word", "person"))
+         == S.candidates(page, S.declare(1, 6, "word", "thing")))
+
     old = {b"abc"[at:at + n] for n in range(1, 3)
            for at in range(len(b"abc") - n + 1)}
     gate("a two-field declaration still means any run of bytes",
