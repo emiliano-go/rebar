@@ -36,6 +36,7 @@ if HERE not in sys.path:
 import torch  # noqa: E402
 
 import train_intent as trainer  # noqa: E402
+import ledger  # noqa: E402
 from text_norm import normalise  # noqa: E402
 
 EOT = trainer.EOT
@@ -297,8 +298,7 @@ def main():
         record["kind"] = "eval"
         record["tag"] = a.tag or ("eval-" + os.path.basename(a.ckpt))
         record["val"] = a.val
-        with open(a.runlog, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
+        ledger.append(record, a.runlog)
         print("recorded %s" % record["tag"])
 
     verdict = 0 if results else 1

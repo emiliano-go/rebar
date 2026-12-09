@@ -35,6 +35,7 @@ import torch
 
 import eval_window as W
 import train_intent as T
+import ledger
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                 os.pardir, "tool_system"))
@@ -612,22 +613,20 @@ def main():
     with open(out, "w", encoding="utf-8") as handle:
         json.dump(report, handle, indent=1)
     print("wrote %s" % out)
-    if a.runlog:
-        with open(a.runlog, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps({
-                "at": __import__("datetime").datetime.now().astimezone()
-                      .isoformat(timespec="seconds"),
-                "tag": a.tag or "copy-ceiling", "kind": "copy-ceiling",
-                "ckpt": a.ckpt, "val": a.val, "window": a.window,
-                "depth": a.depth, "rows": rows_scored,
-                "value_top1_pct": round(value["top1_pct"], 1),
-                "value_top20_pct": round(value["top20_pct"], 1),
-                "value_median_rank": value["median"],
-                "template_top1_pct": round(template["top1_pct"], 1),
-                "grounded_row_pct": report["grounded_row_pct"],
-                "plain_row_pct": report["plain_row_pct"],
-                "computed_spans": spans_computed,
-            }) + "\n")
+    ledger.append({
+        "at": __import__("datetime").datetime.now().astimezone()
+              .isoformat(timespec="seconds"),
+        "tag": a.tag or "copy-ceiling", "kind": "copy-ceiling",
+        "ckpt": a.ckpt, "val": a.val, "window": a.window,
+        "depth": a.depth, "rows": rows_scored,
+        "value_top1_pct": round(value["top1_pct"], 1),
+        "value_top20_pct": round(value["top20_pct"], 1),
+        "value_median_rank": value["median"],
+        "template_top1_pct": round(template["top1_pct"], 1),
+        "grounded_row_pct": report["grounded_row_pct"],
+        "plain_row_pct": report["plain_row_pct"],
+        "computed_spans": spans_computed,
+    }, a.runlog)
     return 0
 
 

@@ -19,6 +19,7 @@ import sys
 import time
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
+import ledger  # noqa: E402
 from gate_stats import band, interval, smallest_k_clearing  # noqa: E402
 
 RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
@@ -106,8 +107,7 @@ def write_record(path, record):
     if not path:
         return False
     try:
-        with open(path, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record) + "\n")
+        ledger.append(record, path)
         return True
     except OSError as error:
         sys.stderr.write("stage gate: could not write the ruling (%s)\n" % error)

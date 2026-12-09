@@ -38,6 +38,7 @@ import argparse
 import json
 import os
 import sys
+import ledger
 import time
 from collections import Counter
 
@@ -629,11 +630,8 @@ def main():
         with open(a.out, "w", encoding="utf-8") as handle:
             json.dump(dict(summary, results=results), handle, indent=1)
         print("wrote %s" % a.out)
-    if a.runlog:
-        with open(a.runlog, "a", encoding="utf-8") as handle:
-            handle.write(json.dumps(dict(summary, path="pointer", kind="eval",
-                                         at=time.strftime("%Y-%m-%dT%H:%M:%S%z")))
-                         + "\n")
+    ledger.append(dict(summary, path="pointer", kind="eval",
+                       at=time.strftime("%Y-%m-%dT%H:%M:%S%z")), a.runlog)
     return 0
 
 
