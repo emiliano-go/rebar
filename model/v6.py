@@ -96,7 +96,8 @@ def _pool_groups(t, rate):
     return torch.cat([head, tail], dim=2)
 
 
-def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2):
+def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2,
+                    conv=None):
     """The keys and values that survive a tile join, with the evicted middle kept
     as a summary rather than deleted.
 
@@ -134,11 +135,96 @@ def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2):
         pieces_k.append(wk[:, :, :sink])
         pieces_v.append(wv[:, :, :sink])
     if end > sink:
-        pieces_k.append(_pool_groups(wk[:, :, sink:end], rate)[:, :, -slots:])
-        pieces_v.append(_pool_groups(wv[:, :, sink:end], rate)[:, :, -slots:])
+        body_k = wk[:, :, sink:end]
+        body_v = wv[:, :, sink:end]
+        if conv is not None:
+            # A learned summary replaces the fixed one. The conv is given the
+            # evicted region and nothing else, so what a summary can know is
+            # bounded by what was evicted - never by the question.
+            pieces_k.append(conv(body_k)[:, :, -slots:])
+            pieces_v.append(conv(body_v)[:, :, -slots:])
+        else:
+            pieces_k.append(_pool_groups(body_k, rate)[:, :, -slots:])
+            pieces_v.append(_pool_groups(body_v, rate)[:, :, -slots:])
     pieces_k.append(wk[:, :, -recent:])
     pieces_v.append(wv[:, :, -recent:])
     return torch.cat(pieces_k, dim=2), torch.cat(pieces_v, dim=2)
+
+
+class SummaryConv(nn.Module):
+    """The learned compressor: a group of evicted keys becomes one summary.
+
+    Mean pooling is a fixed summary, which is why it is the control and not the
+    mechanism. There is no parameter for a loss to move, so a reconstruction loss
+    over pooled summaries trains nothing - and it would read as a null result for
+    the idea rather than for the implementation. Compressive Transformer's answer
+    is a 1D convolution whose kernel and stride both equal the rate, and that is
+    the cheapest parameterised form mapping a group of positions to one. It is
+    also the only form whose summary can be wrong in a way a loss can fix.
+
+    The tail is dropped rather than padded. A group shorter than the kernel has no
+    conv output, and inventing one by repeating the last key would be a claim about
+    the document that the document did not make. The mean path keeps its short tail
+    because a mean over what is there is still an honest summary of it; a conv over
+    what is not there is not.
+    """
+
+    def __init__(self, d, rate):
+        super().__init__()
+        self.rate = max(1, int(rate))
+        self.conv = nn.Conv1d(int(d), int(d), kernel_size=self.rate,
+                              stride=self.rate)
+
+    def forward(self, t):
+        """(B, H, T, D) -> (B, H, T // rate, D), with the tail dropped."""
+        B, H, T, D = t.shape
+        n = T // self.rate
+        if n == 0:
+            return t[:, :, :0]
+        head = t[:, :, : n * self.rate]
+        y = self.conv(head.reshape(B * H, D, n * self.rate))
+        return y.reshape(B, H, n, D)
+
+
+def recon_loss(ev_k, ev_v, s_k, s_v, probes=64, sample=256):
+    """What attention over the evicted keys would have produced, from the summaries.
+
+    A summary is useless if reading it does not recover what reading the evicted
+    region would have given. So this asks that directly: take positions from the
+    evicted region, let each attend over the evicted region, and compare that output
+    with what the same position gets by attending over the summaries instead. The
+    target is what the model would have seen; the prediction is what it can see now.
+
+    Both sides are computed from what was evicted, so no query from the live text
+    enters and a summary cannot be tuned to a question it has not been asked yet.
+
+    The evicted tensors are detached inside this function because Compressive
+    Transformer found that letting the compression loss gradient into the main
+    network prevents learning. The caller must additionally pass summaries computed
+    from a detached copy, since a summary is normally differentiable back through
+    its own input; the two halves are gated separately, and the second is the one
+    that leaks silently.
+
+    Sampled rather than exhaustive: the evicted region is the document minus a
+    window, and a dense attention over it would cost more than the run it is meant
+    to improve. Sampling makes this a noisy estimate of the same quantity, which is
+    what a stochastic training step wants anyway.
+    """
+    if ev_k.shape[2] == 0 or s_k.shape[2] == 0:
+        return ev_k.sum() * 0.0
+    ev_k, ev_v = ev_k.detach(), ev_v.detach()
+    L = ev_k.shape[2]
+    if L > int(sample):
+        idx = torch.randperm(L, device=ev_k.device)[: int(sample)]
+        ev_k, ev_v = ev_k[:, :, idx], ev_v[:, :, idx]
+    q = ev_k
+    if q.shape[2] > int(probes):
+        pidx = torch.randperm(q.shape[2], device=q.device)[: int(probes)]
+        q = q[:, :, pidx]
+    scale = 1.0 / math.sqrt(ev_k.shape[-1])
+    want = torch.softmax(q @ ev_k.transpose(-1, -2) * scale, -1) @ ev_v
+    got = torch.softmax(q @ s_k.transpose(-1, -2) * scale, -1) @ s_v
+    return (want - got).pow(2).mean()
 
 
 
