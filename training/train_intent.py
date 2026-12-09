@@ -62,6 +62,32 @@ def load_model(ckpt, dev, use_index=False):
     return m, ck, kw, pidx
 
 
+def set_geometry(model, window, carry=None, tile=0):
+    """Put a reach on the model, in every name that carries it.
+
+    The window is four names: the model's own `window`, each block's `window` (the mask
+    reads that one), `win_kv` (the tile join reads that one) and `carry` (kept for the
+    older builders). Setting some and not the others widens the mask and then drops the
+    extra reach at the join, which reads as "the window did nothing" rather than as a
+    half-set window.
+
+    It lives in one place because the trainer and the scorer both need it, and two
+    copies of this are how they drift - the scorer had its own copy of the four lines
+    before this, which is how a checkpoint's geometry became askable at all (plan
+    section 2.28). Returns the carry used, which is the window when none is given.
+    """
+    window = int(window)
+    carry = int(carry or window)
+    model.window = window
+    model.carry = carry
+    model.win_kv = carry
+    for block in model.blocks:
+        block.window = window
+    if tile:
+        model.tile = int(tile)
+    return carry
+
+
 def enc(row):
     b = bytes(row["text"], "utf-8") + TOOL_PREFIX + bytes(row["target"], "utf-8")
     return list(b) + [10, EOT]
@@ -451,17 +477,7 @@ def main():
           % (dev, a.deterministic, a.seed))
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
-    # The window is three names on the model: the mask reads each block's
-    # window, the tile join reads win_kv, and carry mirrors it for the older
-    # builders. Setting one and not the others widens the mask and then drops
-    # the extra reach at the join, which reads as "the window did nothing".
-    model.window = a.window
-    model.carry = carry
-    model.win_kv = carry
-    if a.tile:
-        model.tile = a.tile
-    for blk in model.blocks:
-        blk.window = a.window
+    set_geometry(model, a.window, carry, a.tile)
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))
