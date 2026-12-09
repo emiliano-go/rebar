@@ -152,6 +152,16 @@ def set_geometry(model, window, carry=None, tile=0,
             except StopIteration:
                 pass
         model.summary_conv = conv
+    if recon:
+        # A weight with nothing to reconstruct is a silent no-op: the flag is accepted,
+        # the run proceeds, and the term the recipe claims is never computed. Better to
+        # refuse than to produce a record that says the mechanism was on.
+        if not int(getattr(model, "summary_tiles", 0) or 0):
+            raise ValueError(
+                "--recon-weight %.4f asks for a reconstruction loss over carried "
+                "summaries and this model has none: pass --summary-tiles as well, or "
+                "the term is never computed and the record would claim otherwise"
+                % float(recon))
     return carry
 
 
