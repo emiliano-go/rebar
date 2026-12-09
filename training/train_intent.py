@@ -81,7 +81,7 @@ def rows_digest(rows):
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
 
 
-def set_geometry(model, window, carry=None, tile=0):
+def set_geometry(model, window, carry=None, tile=0, detach_carry=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -89,6 +89,17 @@ def set_geometry(model, window, carry=None, tile=0):
     older builders). Setting some and not the others widens the mask and then drops the
     extra reach at the join, which reads as "the window did nothing" rather than as a
     half-set window.
+
+    The fifth name is the carry's *graph*, which costs memory rather than reach. At the
+    backward pass the join re-concatenates the carry into every tile, so a wide window
+    retains one window's worth of keys once per tile - at `win_kv` 8,192 with 128 tiles
+    that is 4.3 GB holding the same bytes over and over (model/v6.py, `detach_carry`).
+    Cutting it is a recipe change with a learning consequence: the carry stays
+    differentiable inside a tile and stops being differentiable across tiles, which is
+    truncated backprop across the join rather than a different model. It travels here
+    rather than in the trainer because it is geometry in the same sense the other four
+    are, and `None` means "leave the model's own value", so a caller that does not ask is
+    bit-identical to every run before this parameter existed.
 
     It lives in one place because the trainer and the scorer both need it, and two
     copies of this are how they drift - the scorer had its own copy of the four lines
@@ -104,6 +115,8 @@ def set_geometry(model, window, carry=None, tile=0):
         block.window = window
     if tile:
         model.tile = int(tile)
+    if detach_carry is not None:
+        model.detach_carry = bool(detach_carry)
     return carry
 
 
@@ -513,6 +526,16 @@ def main():
                          "semantics the model can see beyond that reach, which is "
                          "why it is adopted with the number recorded rather than "
                          "asserted")
+    ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
+                    help="cut the carry's graph at the tile join, so the backward "
+                         "pass does not hold one window's keys once per tile. Measured "
+                         "09/12/26: a 32,768-byte training step at tile 512, chunk "
+                         "1,024 and batch 1 peaked near 4.25 GB against 1.58 GB for a "
+                         "forward pass at the same window, and that gap is retention "
+                         "rather than attention (plan section 2.42). It is a recipe "
+                         "change - the carry stays differentiable inside a tile and "
+                         "not across tiles - so the skill is re-gated after any run "
+                         "that uses it")
     ap.add_argument("--long", default="",
                     help="directory holding long-document train.jsonl and "
                          "val.jsonl; each example is a document window plus the "
@@ -568,7 +591,7 @@ def main():
           % (dev, a.deterministic, a.seed))
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
-    set_geometry(model, a.window, carry, a.tile)
+    set_geometry(model, a.window, carry, a.tile, a.detach_carry)
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))
@@ -673,6 +696,7 @@ def main():
         arm["carry"] = getattr(model, "carry", model.win_kv)
         arm["win_kv"] = model.win_kv
         arm["tile"] = model.tile
+        arm["detach_carry"] = bool(getattr(model, "detach_carry", False))
         state = {"model": model.state_dict(), "arm_kw": arm, "steps": a.steps,
                  "base": a.ckpt, "step": step}
         if a.use_index:

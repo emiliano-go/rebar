@@ -22,6 +22,8 @@ So each is checked as a property rather than described in a comment:
  10. A run enters the log before its first step and again when it ends, with one
      shape for both, so a tool can see a live run and cannot mistake it for a
      finished one.
+ 11. The carry's graph is set by that same function and left alone when nobody asks,
+     because a default that cut it would change what every existing run means.
 """
 import json
 import os
@@ -273,6 +275,18 @@ def main():
     gate("a missing carry follows the window rather than the old value",
          (used, fresh.carry, fresh.win_kv) == (512, 512, 512),
          (used, fresh.carry, fresh.win_kv))
+
+    # The carry's graph is the fifth geometry name, and it is the only one whose
+    # default has to be "unchanged": every run before this parameter existed carries no
+    # `detach_carry` at all, so a default that set one would silently change what those
+    # runs mean - the same drift the four names above already cost a round.
+    gate("a caller that does not ask leaves the carry graph alone",
+         not hasattr(fresh, "detach_carry"),
+         getattr(fresh, "detach_carry", "<absent>"))
+    T.set_geometry(arm, 512, 384, 64, True)
+    gate("the carry graph travels with the reach when it is asked for",
+         getattr(arm, "detach_carry", None) is True,
+         getattr(arm, "detach_carry", "<absent>"))
 
     # The row set travels with the number. Two reports can agree on a percentage and
     # disagree about the rows behind it, which is how a round was lost to comparing a
