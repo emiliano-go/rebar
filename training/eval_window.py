@@ -125,6 +125,17 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--min-exact", type=float, default=None,
+                    help="exit non-zero when exact match is below this. A stage "
+                         "gate that lives in a plan is a sentence; this makes it "
+                         "a command that a supervisor can fail on")
+    ap.add_argument("--min-visible-exact", dest="min_visible_exact",
+                    type=float, default=None,
+                    help="exit non-zero when exact match on the rows whose "
+                         "answer was inside the window is below this. This is "
+                         "the reading gate: a stage reaches a score above zero "
+                         "by answering `none` on every negative row and reading "
+                         "nothing, so the overall column cannot be the gate")
     a = ap.parse_args()
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
@@ -209,8 +220,12 @@ def main():
     exact = sum(1 for r in results if r["exact"]) / max(1, len(results))
     ans = sum(1 for r in results if r["answered"]) / max(1, len(results))
     seen = [r for r in results if r["visible"] is True]
-    print("exact %.1f%%  answered %.1f%%  visible %d/%d"
-          % (100 * exact, 100 * ans, len(seen), len(results)))
+    visible_exact = (sum(1 for r in seen if r["exact"]) / len(seen)
+                     if seen else None)
+    print("exact %.1f%%  answered %.1f%%  visible %d/%d%s"
+          % (100 * exact, 100 * ans, len(seen), len(results),
+             "" if visible_exact is None
+             else "  visible exact %.1f%%" % (100 * visible_exact)))
 
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
@@ -227,14 +242,29 @@ def main():
             "answered_pct": round(100 * ans, 1),
             "visible_n": len(seen),
             "visible_exact_pct": (
-                round(100 * sum(1 for r in seen if r["exact"]) / len(seen), 1)
-                if seen else None),
+                None if visible_exact is None else round(100 * visible_exact, 1)),
             "p50_ms": round(1000 * clock[len(clock) // 2], 1),
             "seconds": round(sum(times), 1),
         }
         with open(a.runlog, "a", encoding="utf-8") as handle:
             handle.write(json.dumps(record) + "\n")
-    return 0
+
+    # A threshold that is not met is a failure, and a threshold set on an empty
+    # bucket is an unknown rather than a pass: otherwise a stage clears its
+    # reading gate by producing no readable rows at all.
+    failed = []
+    if a.min_exact is not None and 100 * exact < a.min_exact:
+        failed.append("exact %.1f%% is below %.1f%%"
+                      % (100 * exact, a.min_exact))
+    if a.min_visible_exact is not None:
+        if visible_exact is None:
+            failed.append("no row had its answer in the window to read")
+        elif 100 * visible_exact < a.min_visible_exact:
+            failed.append("visible exact %.1f%% is below %.1f%%"
+                          % (100 * visible_exact, a.min_visible_exact))
+    for why in failed:
+        print("GATE-FAILED " + why)
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
