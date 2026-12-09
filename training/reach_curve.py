@@ -94,6 +94,31 @@ def decode_for(record):
     return "stepper", ""
 
 
+def val_for(record, override):
+    """The rows this run may be judged on, which are never the rows it trained on.
+
+    The record's long pool is a *training* pool: long_share replays it into every batch, so
+    defaulting the eval to it scores the model on its own documents, and on the one column
+    that decides whether a rung holds. Reach profiles are generated in pairs - the pool and
+    its held-out sibling - so the sibling is derived from the name and said out loud; where
+    there is no sibling this refuses rather than falling back to the training rows, because
+    a number nobody can trust is worse than no number.
+    """
+    if override:
+        return override, ""
+    long_pool = (record or {}).get("long") or ""
+    if not long_pool:
+        return "", "the record states no long pool, so there is nothing to judge on"
+    head, tail = os.path.split(os.path.normpath(long_pool))
+    if tail.endswith("-train"):
+        held = os.path.join(head, tail[:-len("-train")])
+        if os.path.isdir(held):
+            return held, ""
+        return "", ("this run trained on %s and its held-out sibling %s does not exist"
+                    % (tail, os.path.basename(held)))
+    return long_pool, ""
+
+
 def rate_for(geom):
     """The compressor's rate, or why this geometry cannot be scored without one.
 
@@ -262,6 +287,7 @@ def render(rows, geom):
              if int(geom.get("summary_tiles") or 0) else "",
              ", forwarded in %d-byte supertiles" % tile_for(geom)
              if tile_for(geom) else ""))
+    print("judging on %s\n" % geom["val"])
     print("%-6s %7s %-24s %-24s %s"
           % ("step", "sliced", "in view (exact/n)", "not in view (exact/n)", "note"))
     for row in rows:
@@ -297,6 +323,26 @@ def self_test():
     found = discover(os.path.join(room, "run.pt"))
     gate("checkpoints are ordered by the number they carry, not as text",
          [s for s, _ in found] == [600, 1200, 4800], found)
+
+    pair = os.path.join(room, "prof")
+    os.makedirs(os.path.join(pair, "reach-train"))
+    os.makedirs(os.path.join(pair, "reach"))
+    got, why_pool = val_for({"long": os.path.join(pair, "reach-train")}, "")
+    gate("a run is judged on the held-out sibling of the pool it trained on",
+         got.rstrip("/") == os.path.join(pair, "reach") and why_pool == "",
+         (got, why_pool))
+    gate("and the training pool itself is never what it returns",
+         got.rstrip("/") != os.path.join(pair, "reach-train"), got)
+    loose = os.path.join(room, "loose")
+    os.makedirs(loose)
+    gate("a pool that is not a training pair is used as it stands",
+         val_for({"long": loose}, "") == (loose, ""))
+    os.makedirs(os.path.join(room, "solo-train"))
+    got3, why3 = val_for({"long": os.path.join(room, "solo-train")}, "")
+    gate("a training pool with no sibling is refused, naming the one it trained on",
+         got3 == "" and "sibling" in why3 and "solo-train" in why3, (got3, why3))
+    gate("an explicit --val is never second-guessed",
+         val_for({"long": "/x/reach-train"}, "/y/mine")[0] == "/y/mine")
 
     decode, why = decode_for({"summary_tiles": 1536})
     gate("a summarised carry is scored by re-prefilling, not by the ring",
@@ -376,7 +422,10 @@ def draw(a):
     if not out:
         raise SystemExit("no run to audit: pass --out, or a --tag that the log has a "
                          "record for")
-    geom = {"out": out, "val": a.val or record.get("long") or "",
+    rows, why_rows = val_for(record, a.val)
+    if why_rows:
+        raise SystemExit("no rows to judge on: " + why_rows + "; pass --val")
+    geom = {"out": out, "val": rows,
             "window": a.window or record.get("window") or 0,
             "carry": a.carry or record.get("carry") or 0,
             "tile": a.tile or record.get("tile") or 0,
