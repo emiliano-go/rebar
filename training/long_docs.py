@@ -234,8 +234,19 @@ def pad_to(rng, paras, target_bytes, people, vendors, min_paras=3):
     return paras
 
 
+NEEDLE = None
+
+
 def insert_at_depth(rng, paras, needle, depth):
-    """Place the needle at a fraction of the document, not at random."""
+    """Place the needle at a fraction of the document, not at random.
+
+    The placed sentence is remembered module-wide so the caller can record where
+    in the finished document it landed: a reader that cannot say whether the
+    answer was inside the window cannot tell a model that cannot read from a
+    model that was never shown, and that distinction is the whole measurement.
+    """
+    global NEEDLE
+    NEEDLE = needle
     at = int(round(depth * max(0, len(paras) - 1)))
     return paras[:at] + [needle] + paras[at:]
 
@@ -352,6 +363,7 @@ def log_uniform(rng, lo, hi):
 
 
 def make_rows(count, seed, min_doc, max_doc, val, mix, slots):
+    global NEEDLE
     rng = random.Random(seed)
     people = slots["people_val"] if val else slots["people_train"]
     vendors = VAL_VENDORS if val else TRAIN_VENDORS
@@ -364,6 +376,7 @@ def make_rows(count, seed, min_doc, max_doc, val, mix, slots):
     for _ in range(count):
         family = rng.choice(families)
         target_bytes = log_uniform(rng, min_doc, max_doc)
+        NEEDLE = None
         if family == "meds":
             doc, question, target, fam = doc_meds(rng, slots, people, vendors,
                                                   target_bytes, labs)
@@ -376,6 +389,7 @@ def make_rows(count, seed, min_doc, max_doc, val, mix, slots):
             "target": target,
             "family": fam,
             "doc_bytes": len(doc),
+            "answer_at": doc.find(NEEDLE) if NEEDLE else None,
             "val": bool(val),
         })
     return rows
