@@ -33,6 +33,7 @@ TOOL_PREFIX = b"\ntool> "
 MAX_TEXT = 120  # longer requests are not the decoder's business
 
 _M = None
+_RS = None      # the loaded rust stepper, or False once it has been refused
 _MISSING = object()
 # A proposal depends on the text and the weights, nothing else: the decoder
 # never sees the user's records, so the same sentence against the same
@@ -95,6 +96,100 @@ def _ckpt_id():
         return (p, st.st_mtime_ns, st.st_size)
     except OSError:
         return (p, 0, 0)
+
+
+def backend():
+    """Which arithmetic serves the model: 'rust' or 'torch'.
+
+    The Rust path is chosen when a dump exists that was made from exactly this
+    checkpoint, because that is the only case where the two are known to answer
+    the same thing. REBAR_DECODER_BACKEND=torch pins the old path, and either
+    name can force the choice for a comparison.
+    """
+    want = os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower()
+    if want in ("rust", "torch"):
+        return want
+    if _RS is False:
+        return "torch"
+    try:
+        import decoder_rs
+    except Exception:
+        return "torch"
+    try:
+        return "rust" if decoder_rs.fresh(_ckpt()) else "torch"
+    except Exception:
+        return "torch"
+
+
+def _rust():
+    """The loaded Rust stepper, or None. Loaded once, like the torch model."""
+    global _RS
+    if _RS is not None:
+        return _RS or None
+    try:
+        import decoder_rs
+        _RS = decoder_rs.load(_ckpt()) or False
+    except Exception as e:
+        sys.stderr.write("rebar decoder: no rust path (%s)\n" % e)
+        _RS = False
+    return _RS or None
+
+
+def _pick_np(lg, fsm):
+    """_pick over a plain sequence: same masking, no torch and no numpy.
+
+    The row is 260 numbers and the loop is a few microseconds, which is cheaper
+    than the import that would make it a vector op.
+    """
+    if fsm is None:
+        best = 0
+        for i in range(1, len(lg)):
+            if lg[i] > lg[best]:
+                best = i
+        return best
+    allow, term = fsm.allowed()
+    if not allow and not term:
+        return EOT
+    keep = bytearray(len(lg))
+    for c in allow:
+        if c < len(lg):
+            keep[c] = 1
+    if term:
+        keep[10] = 1
+        keep[EOT] = 1
+    best, bestv = 0, None
+    for i in range(len(lg)):
+        v = lg[i] if keep[i] else lg[i] - 1e9
+        if bestv is None or v > bestv:
+            best, bestv = i, v
+    return best
+
+
+def _fsm(constrain):
+    """The grammar a constrained decode steps, or None for a free decode."""
+    if not constrain:
+        return None
+    from grammar import Grammar, battery_templates
+    tp = os.environ.get("REBAR_GRAMMAR_TEMPLATES", "")
+    loaded = None
+    if tp and os.path.exists(tp):
+        try:
+            with open(tp) as fh:
+                loaded = json.load(fh)
+        except ValueError:
+            loaded = None
+    if isinstance(loaded, dict) and "bench" in loaded:
+        from grammar import BenchGrammar
+        return BenchGrammar(loaded["bench"])
+    return Grammar(loaded if loaded else battery_templates())
+
+
+def _proposal(out):
+    """The bytes the model emitted, reduced to the canonical tail."""
+    raw = bytes(out).decode("utf-8", "replace").strip()
+    if " >> " in raw:
+        raw = raw.rsplit(" >> ", 1)[1].strip()
+    return raw
 
 
 def _load():
@@ -217,25 +312,30 @@ def decode(text, max_new=200, constrain=None):
 
 def _decode(text, max_new, constrain):
     """One pass through the model. decode() holds the contract and the cache."""
+    fsm = _fsm(constrain)
+    prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+    if backend() == "rust":
+        st = _rust()
+        if st is not None:
+            try:
+                nxt = _pick_np(st.chunk(prompt), fsm)
+                out = []
+                for _ in range(max_new):
+                    if nxt == EOT or nxt == 10 or nxt >= 256:
+                        break
+                    out.append(nxt)
+                    if fsm is not None and not fsm.step(nxt):
+                        break
+                    nxt = _pick_np(st.byte(nxt), fsm)
+                return _proposal(out)
+            except Exception as e:
+                sys.stderr.write(
+                    "rebar decoder: the rust path failed, falling back (%s)\n"
+                    % e)
     m, torch, pidx, base_state = _load()
-    fsm = None
-    if constrain:
-        from grammar import Grammar, battery_templates
-        tp = os.environ.get("REBAR_GRAMMAR_TEMPLATES", "")
-        loaded = None
-        if tp and os.path.exists(tp):
-            import json
-            with open(tp) as fh:
-                loaded = json.load(fh)
-        if isinstance(loaded, dict) and "bench" in loaded:
-            from grammar import BenchGrammar
-            fsm = BenchGrammar(loaded["bench"])
-        else:
-            fsm = Grammar(loaded if loaded else battery_templates())
     if base_state is not None:
         pidx.table.copy_(base_state[0])
         pidx.seen.copy_(base_state[1])
-    prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
     out = []
     with torch.no_grad():
         if base_state is None:
@@ -268,10 +368,7 @@ def _decode(text, max_new, constrain):
                 out.append(nxt)
                 if fsm is not None and not fsm.step(nxt):
                     break
-    raw = bytes(out).decode("utf-8", "replace").strip()
-    if " >> " in raw:
-        raw = raw.rsplit(" >> ", 1)[1].strip()
-    return raw
+    return _proposal(out)
 
 
 def available():
@@ -279,15 +376,17 @@ def available():
 
 
 def runnable():
-    """Whether this interpreter can actually run the model.
+    """Whether this process can actually run the model.
 
     available() answers "the weights are on disk". This answers "and this
-    process can use them", which a machine holding the file without torch
-    cannot, and a caller that reports a tier should ask this rather than infer
-    the answer from a path.
+    process can use them": the Rust path needs its library and a dump made from
+    this checkpoint, the torch path needs torch. A caller that reports a tier
+    should ask this rather than infer the answer from a path.
     """
     if not available():
         return False
+    if backend() == "rust":
+        return _rust() is not None
     try:
         import torch  # noqa: F401  (the same lazy import _load_now makes)
     except Exception:
@@ -298,16 +397,19 @@ def runnable():
 def warm():
     """Load the weights and decode one sentence before anyone asks.
 
-    A cold service pays for the torch import, the checkpoint load and the
-    first kernel selection inside the first user's question, which is longer
-    than a client's patience. Returns milliseconds taken, or None when the
-    decoder is disabled.
+    A cold service otherwise pays for the load inside the first user's
+    question, which is longer than a client's patience. Which load that is
+    depends on the backend: the Rust path maps its library and its dump, the
+    torch path imports torch and builds the model. Warming the wrong one is how
+    a 44 MB deployment becomes a 564 MB one, so the torch load happens only
+    when the torch path is the one that will answer.
     """
     if os.environ.get("REBAR_DECODER") != "1":
         return None
     t0 = time.time()
     try:
-        _load()
+        if backend() != "rust" or _rust() is None:
+            _load()
         decode("add milk to my shopping list")
     except Exception as e:
         sys.stderr.write("rebar decoder warm failed: %s\n" % e)
@@ -317,6 +419,7 @@ def warm():
 
 def stats():
     """Cache and load counters, for /metrics and for the doctor."""
-    return {"loaded": _M is not None, "size": len(_CACHE),
+    return {"loaded": _M is not None or bool(_RS), "size": len(_CACHE),
             "max": _CACHE_MAX, "hits": _STATS["hits"],
-            "misses": _STATS["misses"], "ckpt": _ckpt()}
+            "misses": _STATS["misses"], "ckpt": _ckpt(),
+            "backend": backend()}

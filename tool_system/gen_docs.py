@@ -545,6 +545,11 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
+                             "model. Unset selects `rust` when a dump matches "
+                             "the checkpoint, `torch` otherwise.",
+    "REBAR_DECODER_RS_LIB": "Path to the Rust decoder library, when it is not "
+                            "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
                                "uses.",
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "

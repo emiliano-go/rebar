@@ -30,6 +30,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/corpus_click_test.py` | skipped: corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | skipped: corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/cost_report_test.py` | COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
+| `tool_system/decoder_rs_test.py` | not recorded | The Rust port is a port only if it proposes what the torch path proposes. |
 | `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/docs_save_test.py` | DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
@@ -132,7 +133,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-117 files: 87 clean, 1 not clean, 3 skipped, 13 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
+118 files: 87 clean, 1 not clean, 3 skipped, 13 changed since recorded, 1 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

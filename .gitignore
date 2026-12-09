@@ -10,3 +10,5 @@ tool_system/paraphrase_results.json
 .venv/
 models/
 .DS_Store
+decoder-rs/target/
+*.rs.bin
