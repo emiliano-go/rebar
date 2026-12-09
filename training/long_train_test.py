@@ -27,7 +27,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import train_intent as T  # noqa: E402
 
-CORPUS = "/data/ornith-byte/longctx/v3/train.jsonl"
+# v4 is v3 with one field added: the bytes each document had to be read for,
+# checked byte-identical on text, question and target across all 9,760 rows, so a
+# stage trained on it differs from the v3 stages in the loss and nothing else.
+CORPUS = "/data/ornith-byte/longctx/v4/train.jsonl"
 SEQ = 1024
 FAILS = []
 CHECKED = []
@@ -97,6 +100,47 @@ def main():
          first_one == len(mask) - sum(mask), (first_one, len(mask) - sum(mask)))
     gate("the scored run is contiguous",
          mask[first_one:] == [1] * (len(mask) - first_one))
+
+    # 2b. the value-only objective asks for the bytes that were read and not the
+    #     sentence around them. The template is most of the target and the stage
+    #     already knows it, so a loss over all of it is mostly a loss on what the
+    #     stage can already write - the dilution item 10 measured at short range.
+    read_rows = [r for r in long_rows if r.get("values")]
+    gate("the corpus records what each document had to be read for",
+         bool(read_rows), (len(read_rows), len(long_rows)))
+    if read_rows:
+        vr = read_rows[0]
+        vq, vt = vr["question"], vr["target"]
+        vb = T.long_budget(SEQ, vq, vt)
+        plen = vb + 1 + len(vq) + len(T.TOOL_PREFIX)
+        _, whole = T.long_example(vr, SEQ, random.Random(0))
+        _, asked = T.long_example(vr, SEQ, random.Random(0), value_only=True)
+        vbody = vt.encode("utf-8")
+        want = set()
+        for value in vr["values"]:
+            needle = str(value).encode("utf-8")
+            at = vbody.find(needle)
+            while at >= 0:
+                want.update(range(at, at + len(needle)))
+                at = vbody.find(needle, at + 1)
+        got = {i for i, one in enumerate(asked[plen:plen + len(vt)]) if one}
+        gate("the value-only mask scores exactly the bytes that were read",
+             got == want, (sorted(got)[:6], sorted(want)[:6]))
+        gate("and fewer bytes than the whole target",
+             len(got) < len(vt), (len(got), len(vt)))
+        gate("and never a byte the whole-target mask would drop",
+             all(a <= b for a, b in zip(asked, whole)))
+        gate("and keeps the terminator scored so a command still stops",
+             asked[-2:] == [1, 1], asked[-2:])
+        # a control or a negative has nothing to read: asking it for a value
+        # would leave it no gradient at all, so it keeps the whole target
+        plain = dict(vr)
+        plain["values"] = []
+        _, fallback = T.long_example(plain, SEQ, random.Random(0),
+                                     value_only=True)
+        _, normal = T.long_example(plain, SEQ, random.Random(0))
+        gate("a row with nothing to read keeps the whole target when asked "
+             "for values", fallback == normal, (sum(fallback), sum(normal)))
 
     # 3. the answer-bearing line is inside the slice
     doc, at = row["text"], int(row["answer_at"])
