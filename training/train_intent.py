@@ -542,6 +542,7 @@ def chunked_loss(model, batch, mask, chunk, pidx):
     reach = mask.float().sum(dim=1).clamp(min=1)
     state = {}
     total = torch.zeros((), device=batch.device)
+    parts, sizes = [], []
     for at in range(0, T - 1, chunk):
         to = min(at + chunk, T - 1)
         if to <= at:
@@ -562,8 +563,19 @@ def chunked_loss(model, batch, mask, chunk, pidx):
         # weight is zero, so nothing here fires unless a caller asked for it.
         term = recon_term(getattr(model, "recon_weight", 0.0),
                           getattr(model, "recon_parts", None))
+        # The reconstruction column is a step's number, not a chunk's. The forward
+        # resets its accumulator on every call, so keeping only what the last chunk
+        # left would report one chunk's joins as the whole step's evidence - and the
+        # last chunk of a window is the one holding the fewest evicted positions. The
+        # term still joins each chunk's own backward above; this only collects the
+        # values the column is read from.
+        parts.extend(p.detach() for p in
+                     (getattr(model, "recon_parts", None) or []))
+        sizes.extend(getattr(model, "recon_sizes", None) or [])
         (share + term if term is not None else share).backward()
         total = total + share.detach()
+    model.recon_parts = parts
+    model.recon_sizes = sizes
     return total
 
 
@@ -992,8 +1004,10 @@ def main():
             # the loss column's name. The printed loss stays cross-entropy so runs
             # remain comparable; this is the second number beside it.
             parts = getattr(model, "recon_parts", None)
+            sizes = getattr(model, "recon_sizes", None) or []
             extra = ("" if not parts
-                     else ", recon %.4f" % float(torch.stack(parts).detach().mean()))
+                     else ", recon %.4f (n=%d)" % (
+                         float(torch.stack(parts).detach().mean()), sum(sizes)))
             print("step %d: loss %.4f%s (%.1fs)" % (step, float(loss.detach()),
                                                   extra, time.time() - t0))
         if a.save_every and step % a.save_every == 0:

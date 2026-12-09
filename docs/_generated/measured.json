@@ -524,6 +524,12 @@
   },
   "long_train_test": {
    "file": "training/long_train_test.py",
+   "imports": {
+    "model/v6.py": "d080217f8bcf2ebb8915ee11d52aeacb6c5082492466d623118049bb849c27db",
+    "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/long_train_test.py": "6b6ab7b9ae6835a194f4baf8c989887012f4b39cbd13f537bc830b125b86949a",
+    "training/train_intent.py": "d112415372173169c7cf042016f9a374f2b87696ebb8fbc314a191906323ffb6"
+   },
    "rc": 0,
    "recorded": "09/12/26",
    "result": "LONG-OK: 68 gate(s), 0 failed",
@@ -949,6 +955,13 @@
   },
   "stepper_window_test": {
    "file": "training/stepper_window_test.py",
+   "imports": {
+    "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
+    "model/v6.py": "d080217f8bcf2ebb8915ee11d52aeacb6c5082492466d623118049bb849c27db",
+    "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/stepper_window_test.py": "c9fa2a0edc391918752260697874950c8741777de84e503fb785bd6fe84842d5",
+    "training/train_intent.py": "d112415372173169c7cf042016f9a374f2b87696ebb8fbc314a191906323ffb6"
+   },
    "rc": 0,
    "recorded": "09/12/26",
    "result": "STEPPER-OK",
