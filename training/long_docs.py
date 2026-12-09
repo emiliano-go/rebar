@@ -160,6 +160,13 @@ PARAPHRASE_HOP = [
     "the {item} {name} handled, what did it cost",
     "how much was the {item} that {name} signed off",
 ]
+# Two halves closer together than this can sit inside one small window, which
+# turns a cross-document carry into a single needle wearing the name. A window of
+# W bytes cannot hold two points W or more apart, so the floor is the smallest
+# window a stage is allowed to claim from this shape: at 75 bytes of separation -
+# what paragraph-depth placement actually produced - a 128-byte model could see
+# both halves and the shape measured neighbourhood rather than reach.
+HOP_SEPARATION = 512
 CONTROL_CANDIDATES = [
     ("how much did i spend in total", "how much did i spend"),
     ("what is on my shopping list", "what is on my shopping list"),
@@ -423,23 +430,36 @@ def doc_agg(rng, slots, people, vendors, target_bytes):
     """
     global NEEDLE
     item = rng.choice(slots["expense"])
-    amounts = [rng.randrange(3, 60) for _ in range(rng.randrange(3, 6))]
-    paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
-                   people, vendors)
-    texts = []
-    for amount in amounts:
-        text = ("Receipt %04d\n\n  %-18s %6d\n  Paid by card on %s"
-                % (rng.randrange(1000, 9999), item, amount, rng.choice(DAYS)))
-        texts.append(text)
-        paras = insert_at_depth(rng, paras, text, rng.random())
-    doc = "\n\n".join(paras)
+    # The sum is only the answer if the document does not happen to state it, and
+    # filler paragraphs carry their own dollar amounts and reference numbers. The
+    # rows are therefore resampled until the total appears nowhere at all, rather
+    # than assumed clean: three of twenty-three were not, and a row that leaks its
+    # own answer is a single needle wearing the shape's name - it scores without
+    # measuring the operation it was built for.
+    for _ in range(40):
+        amounts = [rng.randrange(3, 60) for _ in range(rng.randrange(3, 6))]
+        paras = pad_to(rng, [filler_paragraph(rng, people, vendors)],
+                       target_bytes, people, vendors)
+        texts = []
+        for amount in amounts:
+            text = ("Receipt %04d\n\n  %-18s %6d\n  Paid by card on %s"
+                    % (rng.randrange(1000, 9999), item, amount,
+                       rng.choice(DAYS)))
+            texts.append(text)
+            paras = insert_at_depth(rng, paras, text, rng.random())
+        doc = "\n\n".join(paras)
+        total = sum(amounts)
+        if str(total) not in doc:
+            break
+    else:
+        raise ValueError("the aggregation total %d kept appearing in the text"
+                         % total)
     # The earliest purchase is what a truncated window loses first, so that is
     # where the evidence is said to start: the answer needs the whole span, and
     # the span is only inside the window if its far end is.
     placed = sorted((doc.find(text), text) for text in texts if doc.find(text) >= 0)
     NEEDLE = placed[0][1] if placed else None
     question = rng.choice(PARAPHRASE_AGG).format(item=item)
-    total = sum(amounts)
     return (doc, question, "i spent %d dollars on %s" % (total, item),
             "agg", [str(total)])
 
@@ -463,6 +483,20 @@ def doc_hop(rng, slots, people, vendors, target_bytes):
                    people, vendors)
     paras = insert_at_depth(rng, paras, first, rng.random() * 0.45)
     paras = insert_at_depth(rng, paras, second, 0.55 + rng.random() * 0.45)
+    # Paragraph depth is a poor proxy for bytes - a small document has few
+    # paragraphs, so 45% and 55% of them can be 75 bytes apart - so the gap is
+    # measured and widened with filler until it clears HOP_SEPARATION. The
+    # document may end up longer than its target; a carry shape is allowed to
+    # cost bytes, and a shape that quietly stops being a carry is not.
+    for _ in range(80):
+        doc = "\n\n".join(paras)
+        first_at, second_at = doc.find(first), doc.find(second)
+        if first_at < 0 or second_at < 0:
+            break
+        if abs(second_at - first_at) >= HOP_SEPARATION:
+            break
+        at = paras.index(first) + 1
+        paras[at:at] = [filler_paragraph(rng, people, vendors)]
     doc = "\n\n".join(paras)
     first_at, second_at = doc.find(first), doc.find(second)
     if second_at >= 0 and (first_at < 0 or second_at < first_at):

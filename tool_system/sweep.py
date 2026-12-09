@@ -128,6 +128,11 @@ SUITES = [
     # needs torch, because the last two gates compare the masked and unmasked
     # arithmetic rather than describing them.
     ("long_train_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
+    # the document shapes that exist to stop a stage flattering itself: an
+    # aggregation whose total is in the text, a multi-hop whose halves drifted
+    # together, a question that carries its own answer. Hermetic - slots come from
+    # the module's own lists, so no live organ is needed to check a corpus.
+    ("long_docs_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
     # the carried-key stepper at a wider window, because it is what makes a stage
     # gate affordable and it is a second implementation of the same mask. It also
     # pins the served 128-byte window to the arithmetic that shipped, and needs
