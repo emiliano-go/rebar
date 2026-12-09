@@ -94,15 +94,52 @@ def decode_for(record):
     return "stepper", ""
 
 
+def rate_for(geom):
+    """The compressor's rate, or why this geometry cannot be scored without one.
+
+    The rate is the kernel and the stride of the compressor, so it is not a knob a scorer
+    may guess. A rate-2 conv scoring a rate-8 checkpoint fails inside the convolution if
+    the shapes disagree - which is at least loud - but the whole point of a record is that
+    it does not have to be inferred at all. This function was defaulting to 2, which meant
+    a record that lost its rate field would be scored by a scanner that silently chose a
+    kernel, spent an hour and a half on 160 rows, and reported a model nobody trained.
+    """
+    if not int(geom.get("summary_tiles") or 0):
+        return None, ""
+    rate = geom.get("summary_rate")
+    if not rate:
+        return None, ("carries %d summarised slots and its record states no rate: the "
+                      "compressor's kernel is the rate" % int(geom["summary_tiles"]))
+    return int(rate), ""
+
+
+def tile_for(geom):
+    """The forward unit the run recorded, or 0 for the model's own.
+
+    The tile is where the join truncates the carry, so it decides which bytes the model
+    can still see: a run trained in 512-byte supertiles and scored at whatever the model
+    class defaults to is a different attention pattern over the same document, produced
+    without a word. 0 is right only for a run that recorded no tile at all, which is what
+    every run before the supertile flag looks like.
+    """
+    return int(geom.get("tile") or 0)
+
+
 def eval_cmd(ckpt, geom, limit, tag, report):
     """The eval for one checkpoint, at the geometry the run recorded."""
     cmd = [sys.executable, os.path.join(HERE, "eval_window.py"),
            "--ckpt", ckpt, "--val", geom["val"], "--window", str(geom["window"]),
            "--carry", str(geom["carry"]), "--decode", geom["decode"],
            "--tag", tag, "--out", report]
+    if tile_for(geom):
+        cmd += ["--tile", str(tile_for(geom))]
+    rate, why = rate_for(geom)
+    if why:
+        raise SystemExit("cannot score this run: it " + why
+                         + "; pass --summary-rate, or fix its record")
     if int(geom.get("summary_tiles") or 0):
         cmd += ["--summary-tiles", str(int(geom["summary_tiles"])),
-                "--summary-rate", str(int(geom.get("summary_rate") or 2))]
+                "--summary-rate", str(rate)]
     if limit:
         cmd += ["--limit", str(limit)]
     return cmd
@@ -218,11 +255,13 @@ def curve(geom, base_report, limit, out_dir, run):
 
 def render(rows, geom):
     """The curve, with refusals and gaps named in place rather than left to the reader."""
-    print("\nreach curve at window %d on a %d-key bank%s\n"
+    print("\nreach curve at window %d on a %d-key bank%s%s\n"
           % (int(geom["window"]), int(geom["carry"]),
              ", %d summarised slots at rate %d" % (int(geom["summary_tiles"]),
-                                                   int(geom.get("summary_rate") or 2))
-             if int(geom.get("summary_tiles") or 0) else ""))
+                                                   int(geom["summary_rate"]))
+             if int(geom.get("summary_tiles") or 0) else "",
+             ", forwarded in %d-byte supertiles" % tile_for(geom)
+             if tile_for(geom) else ""))
     print("%-6s %7s %-24s %-24s %s"
           % ("step", "sliced", "in view (exact/n)", "not in view (exact/n)", "note"))
     for row in rows:
@@ -269,7 +308,7 @@ def self_test():
 
     geom = {"val": "/x/val.jsonl", "window": 16384, "carry": 4096,
             "summary_tiles": 1536, "summary_rate": 8, "decode": "repfill",
-            "out": "/x/run.pt"}
+            "tile": 512, "out": "/x/run.pt"}
     cmd = eval_cmd("/x/c.pt", geom, 160, "t", "/x/r.json")
     gate("the eval asks for the window the run claims",
          cmd[cmd.index("--window") + 1] == "16384", cmd)
@@ -280,6 +319,16 @@ def self_test():
     gate("and the summarised carry, or the compressor would be dropped",
          cmd[cmd.index("--summary-tiles") + 1] == "1536"
          and cmd[cmd.index("--summary-rate") + 1] == "8")
+    gate("and the forward unit it was trained in, or the join moves",
+         cmd[cmd.index("--tile") + 1] == "512", cmd)
+    gate("a run that recorded no tile asks for none rather than for zero",
+         "--tile" not in eval_cmd("/x/c.pt", dict(geom, tile=0), 160, "t",
+                                 "/x/r.json"))
+    gate("a summarised run with no rate is refused, not given a kernel",
+         "kernel is the rate" in (rate_for(dict(geom, summary_rate=None))[1] or ""),
+         rate_for(dict(geom, summary_rate=None)))
+    gate("and a run without summaries needs no rate at all",
+         rate_for({"summary_tiles": 0}) == (None, ""))
 
     def rep(**kw):
         base = {"summary": {"window": 16384, "carry": 4096, "val": "v",
@@ -330,13 +379,18 @@ def draw(a):
     geom = {"out": out, "val": a.val or record.get("long") or "",
             "window": a.window or record.get("window") or 0,
             "carry": a.carry or record.get("carry") or 0,
+            "tile": a.tile or record.get("tile") or 0,
             "summary_tiles": a.summary_tiles if a.summary_tiles is not None
             else record.get("summary_tiles") or 0,
             "summary_rate": a.summary_rate if a.summary_rate is not None
-            else record.get("summary_rate") or 2}
+            else record.get("summary_rate")}
     if not geom["window"] or not geom["carry"]:
         raise SystemExit("no geometry: pass --window and --carry, or a --tag whose "
                          "record states them")
+    rate, why = rate_for(geom)
+    if why:
+        raise SystemExit("no geometry: this run " + why
+                         + "; pass --summary-rate, or fix the record")
     geom["decode"], note = decode_for(geom)
     if note:
         print("decode: repfill - this run %s" % note)
@@ -359,6 +413,9 @@ def main():
                          "the first row")
     ap.add_argument("--window", type=int, default=0)
     ap.add_argument("--carry", type=int, default=0)
+    ap.add_argument("--tile", type=int, default=0,
+                    help="the forward unit, when the record has none; 0 keeps the "
+                         "model own")
     ap.add_argument("--summary-tiles", type=int, dest="summary_tiles", default=None,
                     help="override the record; None means read it")
     ap.add_argument("--summary-rate", type=int, dest="summary_rate", default=None)
