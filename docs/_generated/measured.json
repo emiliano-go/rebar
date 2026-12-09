@@ -636,11 +636,11 @@
   },
   "registry_contract_test": {
    "file": "tool_system/registry_contract_test.py",
-   "rc": 125,
+   "rc": 0,
    "recorded": "09/12/26",
-   "result": "needs about 999999 MB of scratch, 5859 MB free in /tmp/rebar_suites_run/suite_runner_test/tmp",
+   "result": "0 unexpected",
    "sha256": "01b86649c231c784904d08dba388b520d3f4622b13b7479502ccd0908b764621",
-   "status": "skip"
+   "status": "pass"
   },
   "registry_test": {
    "file": "tool_system/registry_test.py",
