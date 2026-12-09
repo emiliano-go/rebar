@@ -131,6 +131,26 @@ def main():
     outside = P.record_spans(page, len(page) + 5, word)
     gate("an anchor outside the page reads nothing", outside == (set(), 0), outside)
 
+    gate("a template that says a meeting is with someone declares a person",
+         P.role_for(b"schedule a meeting with ") == "person")
+
+    # The bug this gate exists for: the table's entries end in a space and a prefix
+    # arrives with one, so stripping both sides is the difference between a declaration
+    # and a no-op. Every family came back `thing` and it looked like a rule with nothing
+    # to say rather than like a defect.
+    gate("the same template without its trailing space is still a person",
+         P.role_for(b"schedule a meeting with") == "person")
+
+    gate("the role is read without regard to case",
+         P.role_for(b"Schedule A Meeting With ") == "person")
+
+    gate("a template that puts an item on a list declares a thing",
+         P.role_for(b"add ") == "thing"
+         and P.role_for(b"i spent ") == "thing")
+
+    gate("a template with nothing to say declares the default",
+         P.role_for(b"") == "thing")
+
     print()
     if FAILS:
         print("POINTER-FAILED: %d gate(s)" % len(FAILS))

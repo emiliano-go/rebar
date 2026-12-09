@@ -31,6 +31,37 @@ import spanselect
 # with digits in it: `From: Vera` is a field, `Total 404` is a sentence.
 FIELD = re.compile(rb"^\s*([A-Za-z][A-Za-z ]{0,14}):[ \t]*(\S.*)$")
 
+# The literals that say a slot holds a *person* rather than a thing, which is a
+# declaration of what the value denotes and not of what bytes fill it. It is read off the
+# template's own words, which is something a grammar has and the answer is not: `schedule
+# a meeting with X` names whom the meeting is with, so X is a person, and a record states
+# its people in a header field. The table is short on purpose - the reading corpus has one
+# scheduling template - and it is the same declaration a tool schema gives as a field name.
+PEOPLE = (b"meeting with", b"call with", b"lunch with", b"dinner with",
+          b"appointment with")
+
+
+def role_for(prefix):
+    """The role a template declares for a slot: `person` or `thing`.
+
+    A role is not a kind. The kind says what bytes fill the slot; the role says what the
+    value denotes, and that is what decides which half of the page the answer comes from.
+    A person is stated in a record's header while an item is stated in the sentence that
+    names it, and the two families are otherwise identical - both are word slots, both
+    pages carry field lines, and both questions avoid the answer's own name - so reading
+    the role off the kind lost `shopping` outright (70 of 70 to 12 of 70, plan section
+    2.20), and reading it off the document's shape cannot work either.
+
+    Only the prefix is read, because the relation that makes a value a person is stated
+    before it: `a meeting with X` says what X is, where the tail says only what happens
+    next. Trailing space is stripped from both sides, because a prefix arrives as
+    `schedule a meeting with ` and a table entry written with its space is the same
+    literal - getting that wrong made every family `thing`, which looked exactly like a
+    declaration with nothing to say.
+    """
+    tail = prefix.lower().rstrip()
+    return "person" if any(tail.endswith(word.strip()) for word in PEOPLE) else "thing"
+
 # What a reading was made of. `command` is None when the reading was refused, and the
 # value and its evidence are kept even then, because a refusal that cannot say what it
 # would have written is hard to tell from a crash.
@@ -58,7 +89,7 @@ def read(document, prefix, suffix, slot, own=None, boundary=None, gate=None,
     which is right for a gate asking "is this on the page".
     """
     if not isinstance(slot, spanselect.Slot):
-        slot = spanselect.declare(slot[0], slot[1])
+        slot = spanselect.declare(*slot)
     choice = spanselect.choose(document, slot, own=own, boundary=boundary,
                                spans=spans, pool=pool)
     if choice.span is None:
@@ -97,7 +128,7 @@ def record_spans(document, anchor, slot, max_blocks=4):
     to choose, and choosing it correctly needs the slot's role declared rather than guessed.
     """
     if not isinstance(slot, spanselect.Slot):
-        slot = spanselect.declare(slot[0], slot[1])
+        slot = spanselect.declare(*slot)
     blocks, start = [], 0
     for match in re.finditer(rb"\n[ \t]*\n", document):
         blocks.append((start, match.start()))

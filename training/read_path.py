@@ -89,19 +89,22 @@ def band(n, total):
 MEASURES = (b" dollars", b" cents", b" days", b" weeks", b" months", b" years",
             b" minutes", b" hours", b" times", b" percent")
 
+def declare_for(prefix, suffix, room):
+    """The slot a grammar would declare for a value between `prefix` and `suffix`.
 
-def declare_for(suffix, room):
-    """The slot a grammar would declare for a value followed by `suffix`.
-
-    A measure gets digits and a short width, anything else gets whole tokens and a
-    roomy one. Returns None when the tail cannot hold even one byte, so the caller can
-    say the value is unanswerable rather than silently choosing a shorter one.
+    A measure gets digits and a short width, anything else gets whole tokens and a roomy
+    one, and the role comes from the template's own words rather than from the kind -
+    `pointer.role_for`, because which half of the page an answer lives in is the product's
+    decision and not this harness's.
+    Returns None when the tail cannot hold even one byte, so the caller can say the value
+    is unanswerable rather than silently choosing a shorter one.
     """
     if room < 1:
         return None
+    role = P.role_for(prefix)
     if suffix and suffix.startswith(MEASURES):
-        return S.declare(1, min(6, room), "digits")
-    return S.declare(1, min(24, room), "word")
+        return S.declare(1, min(6, room), "digits", role)
+    return S.declare(1, min(24, room), "word", role)
 
 
 def served():
@@ -408,7 +411,7 @@ def main():
         prefix, suffix = want[:at], want[at + len(value):]
         room = len(want) - at
         if a.declare:
-            slot = declare_for(suffix, room)
+            slot = declare_for(prefix, suffix, room)
             if slot is None:
                 entry.update(exact=False,
                              refused="the value is longer than the tail")
@@ -424,6 +427,7 @@ def main():
             slot = S.declare(a.lo, hi)
         entry["expressible"] = slot.hi >= max(slot.lo, len(value))
         entry["kind"] = slot.kind
+        entry["role"] = slot.role
 
         # The page the model is shown and the page the selector searches are different
         # things on purpose. The model attends one window, so bytes beyond it cannot
@@ -452,12 +456,16 @@ def main():
             return float(own_score(_lp, _at, span, True))
 
         pool, bfun, pick = None, None, own
-        if a.record and slot.kind != "digits":
-            # Item 19 (e): a name slot whose answer is a field of the record the question
-            # points into. The day and the time are in a body line, the person is in the
-            # header above it, and the read is the step between the two rather than a
-            # search of the page. Three letters is the floor on the words here because a
-            # time is written `6pm` and that is the anchor this family turns on.
+        if a.record and slot.role == "person":
+            # Item 19 (e) and (f): a slot whose template declares a person. The day and
+            # the time are in a body line, the person is in the header above it, and the
+            # read is the step between the two rather than a search of the page. The gate
+            # is the declared role and not the kind: a `word` slot is a person in
+            # `schedule a meeting with X` and an item in `add X to my shopping list`, so
+            # keying this off the kind applied it to `shopping` and lost that family
+            # (70 of 70 to 12 of 70, plan section 2.20). Three letters is the floor on
+            # the words here because a time is written `6pm` and that is the anchor this
+            # family turns on.
             words = index_words(doc, content_words(question.encode("utf-8"),
                                                    prefix, suffix, min_len=3))
             hits = index_lines(doc, words)
