@@ -194,6 +194,15 @@ def eval_cmd(ckpt, geom, limit, tag, report):
     if int(geom.get("summary_tiles") or 0):
         cmd += ["--summary-tiles", str(int(geom["summary_tiles"])),
                 "--summary-rate", str(rate)]
+    if int(geom.get("sink") or 0):
+        # eval_window has no sink parameter at all, so a run trained with sink tiles
+        # would be scored without them: same window, same bank, different question. No
+        # run carries one today, and the refusal is what keeps that from being
+        # discovered by a table that looked plausible.
+        raise SystemExit(
+            "this run carries %d sink tile(s) and the eval cannot model them, so "
+            "scoring it would answer a different question than the run was trained on"
+            % int(geom["sink"]))
     if limit:
         cmd += ["--limit", str(limit)]
     return cmd
@@ -455,6 +464,14 @@ def self_test():
     gate("a base scored on another pool is refused, naming both pools",
          ok is None and "other" in why and "x" in why, why)
 
+    try:
+        eval_cmd("/x/c.pt", dict(geom, sink=1), 160, "t", "/x/r.json")
+        refused_sink = ""
+    except SystemExit as why_sink:
+        refused_sink = str(why_sink)
+    gate("a run carrying sink tiles is refused, naming how many",
+         "sink tile" in refused_sink and "1" in refused_sink, refused_sink[:80])
+
     ok, why = columns(rep(window=8192), geom)
     gate("a report written at another window is refused, naming both",
          ok is None and "8192" in why and "16384" in why, why)
@@ -500,6 +517,7 @@ def draw(a):
             "carry": a.carry or record.get("carry") or 0,
             "tile": a.tile or record.get("tile") or 0,
             "steps": record.get("steps"),
+            "sink": record.get("sink_tiles") or 0,
             "summary_tiles": a.summary_tiles if a.summary_tiles is not None
             else record.get("summary_tiles") or 0,
             "summary_rate": a.summary_rate if a.summary_rate is not None
