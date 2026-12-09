@@ -160,6 +160,12 @@ SUITES = [
     # an error would read as a fact about the model instead of a fact about a bug.
     ("copy_ceiling_test.py", os.path.join(HERE, "..", "training"), {},
      VENV),
+    # the conditional-capacity pool, which is the model's only branch on tensor
+    # values. A host read there cost 96 synchronisations per forward on a card
+    # shared with a trainer, 142 ms of a 204 ms call (plan section 2.31), and that
+    # is invisible on a cpu - so the gate that runs here is the sync count, which
+    # fails on the bug rather than describing it.
+    ("pool_dense_test.py", os.path.join(HERE, "..", "model"), {}, VENV),
     # the carried-key stepper at a wider window, because it is what makes a stage
     # gate affordable and it is a second implementation of the same mask. It also
     # pins the served 128-byte window to the arithmetic that shipped, and needs
