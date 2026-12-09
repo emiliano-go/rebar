@@ -17,6 +17,7 @@ by accident.
 
 import argparse
 import ast
+import hashlib
 import json
 import os
 import re
@@ -71,10 +72,19 @@ REASON_MEANING = {
     "secret_refused": "The request looked like it wanted a secret printed, so it was refused.",
 }
 
+# Which directories hold test files, and which runner records them. The third
+# element is the owner: `run_suites.py` measures tool_system, model and calc, and
+# nothing in this repository measures the sibling package's own tests, so a page
+# that listed those as "not recorded" was calling them neglected when they are
+# simply someone else's. The page and the runner disagreed about what the table
+# covers in both directions on 08/12/26: five suites ran and never appeared, and
+# thirteen appeared and could not be recorded here.
 TEST_ROOTS = [
-    (HERE, "tool_system"),
+    (HERE, "tool_system", "this runner"),
+    (os.path.join(REPO, "model"), "model", "this runner"),
+    (os.path.join(REPO, "calc"), "calc", "this runner"),
     (os.path.join(os.path.dirname(REPO), "rebar-mcp", "tests"),
-     "rebartools/tests"),
+     "rebartools/tests", "the sibling package's own runner"),
 ]
 
 
@@ -387,18 +397,75 @@ def _docstring_head(path):
     return ""
 
 
+def _digest(path):
+    """The digest of a suite file, as the runner recorded it."""
+    h = hashlib.sha256()
+    try:
+        with open(path, "rb") as fh:
+            for block in iter(lambda: fh.read(65536), b""):
+                h.update(block)
+    except OSError:
+        return ""
+    return h.hexdigest()
+
+
+def _reading(path, got, owner="this runner"):
+    """What this page says about one suite, and which kind of answer that is.
+
+    Six answers, because a record can be true and out of date at once, and the
+    page's job is not to hide which. A suite whose file has not moved since its
+    record reports what the run said; one whose file changed reports the change
+    rather than the old result; a skipped suite says why it was skipped; a suite
+    that failed says its exit; one with no record says so; and one that belongs
+    to the sibling package says whose runner records it, rather than reading as
+    neglected. This page used to have two answers and gave the stale one a green
+    line - it carried a 900 s bash_test red for a day after the suite ran in four
+    seconds, and "not recorded" for every suite a round had actually fixed.
+    """
+    if owner != "this runner":
+        # Another repository's runner records these, and this page cannot verify
+        # its numbers. The sibling's own suite read "2 tool(s) failed" here for
+        # hours while passing when run by hand, because the record was from a run
+        # under another environment; saying whose record it is beats echoing a
+        # number nobody on this page can back.
+        return "recorded by %s" % owner, "elsewhere"
+    if not isinstance(got, dict):
+        if got:
+            return ("recorded before this page read digests: %s"
+                    % str(got), "never")
+        return "not recorded", "never"
+    res = str(got.get("result") or "")
+    sha = got.get("sha256") or ""
+    status = str(got.get("status") or "").lower()
+    rc = got.get("rc")
+    if sha and sha != _digest(path):
+        return ("changed since it was recorded (%s): %s"
+                % (got.get("recorded") or "an earlier run", res), "changed")
+    if status == "skip":
+        said = res[4:].strip() if res.upper().startswith("SKIP") else res
+        return "skipped: %s" % said, "skipped"
+    if rc not in (0, None):
+        return "%s (exit %s)" % (res, rc), "dirty"
+    if not sha:
+        return "%s (recorded before digests were kept)" % res, "clean"
+    return res, "clean"
+
+
 def page_suites(measured_path):
     measured = {}
     note = ""
+    interpreter = ""
     try:
         with open(measured_path) as fh:
             blob = json.load(fh)
         measured = blob.get("suites") or {}
         note = blob.get("recorded") or ""
+        interpreter = os.path.basename(str(blob.get("interpreter") or ""))
     except Exception:
         note = ""
+        interpreter = ""
     rows = []
-    for root, label in TEST_ROOTS:
+    for root, label, owner in TEST_ROOTS:
         if not os.path.isdir(root):
             continue
         for name in sorted(os.listdir(root)):
@@ -409,48 +476,49 @@ def page_suites(measured_path):
                 continue
             path = os.path.join(root, name)
             rows.append((name[:-3], os.path.join(label, name),
-                         _docstring_head(path)))
+                         _docstring_head(path), path, owner))
     out = [BANNER, "# Test files\n\n",
-           "Every test file in the two packages, discovered from disk rather "
-           "than listed by hand, because a hand written list claims "
-           "completeness and cannot keep it. The description is the first line "
-           "of each file's own docstring.\n\n",
+           "Every test file this repository runs, and the sibling package's "
+           "own tests beside them, discovered from disk rather than listed by "
+           "hand, because a hand written list claims completeness and cannot "
+           "keep it. The description is the first line of each file's own "
+           "docstring.\n\n",
            "Run one with the virtual environment python, since the system "
            "python has no torch:\n\n",
            "```\n/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python "
            "tool_system/access_test.py\n```\n\n"]
     if note:
-        out.append("Last recorded run: %s. Results are copied from "
-                   "`docs/_generated/measured.json`, not recomputed. A file "
-                   "marked not recorded has not been re-run since the last "
-                   "change, so its absence is not evidence that it passes.\n\n"
-                   % note)
+        out.append("Last recorded run: %s%s. These numbers are written by the "
+                   "runner that measured them (`python3 run_suites.py "
+                   "--python <interpreter>`), not typed, and each record "
+                   "carries the digest of the suite it measured: a file that "
+                   "changed after its record is marked changed rather than "
+                   "green, and `not recorded` means no run has ever written "
+                   "one.\n\n"
+                   % (note, (" under `%s`" % interpreter) if interpreter else ""))
     out.append("| File | Result | What it claims |\n")
     out.append("|---|---|---|\n")
-    for stem, rel, head in rows:
-        got = measured.get(stem)
-        if isinstance(got, dict):
-            res = str(got.get("result") or "")
-            rc = got.get("rc")
-            if rc not in (0, None):
-                res = "%s (exit %s)" % (res, rc)
-        elif got:
-            res = str(got)
-        else:
-            res = "not recorded"
+    tally = {"clean": 0, "dirty": 0, "skipped": 0, "changed": 0, "never": 0,
+             "elsewhere": 0}
+    for stem, rel, head, path, owner in rows:
+        res, kind = _reading(path, measured.get(stem), owner)
+        tally[kind] += 1
         out.append("| %s | %s | %s |\n" % (
             _code(rel), _cell(res), _cell(head)))
-    clean = sum(1 for s, _r, _h in rows
-                if isinstance(measured.get(s), dict)
-                and measured[s].get("rc") == 0)
-    dirty = sum(1 for s, _r, _h in rows
-                if isinstance(measured.get(s), dict)
-                and measured[s].get("rc") != 0)
-    out.append("\n%d files: %d clean, %d not clean, %d never recorded.\n"
-               % (len(rows), clean, dirty, len(rows) - clean - dirty))
+    out.append("\n%d files: %d clean, %d not clean, %d skipped, "
+               "%d changed since recorded, %d never recorded, %d recorded by "
+               "the sibling package.\n"
+               % (len(rows), tally["clean"], tally["dirty"], tally["skipped"],
+                  tally["changed"], tally["never"], tally["elsewhere"]))
     out.append(
         "\nReading the result column:\n\n"
-        "- a number pair is the suite's own count, copied from its last line;\n"
+        "- a number pair is the suite's own count, taken from its last line by "
+        "the run that measured it;\n"
+        "- `changed since it was recorded` means the suite's own file moved "
+        "after that run, so the old result describes code that no longer exists "
+        "and is kept only to show what it used to say;\n"
+        "- `skipped` means the run could not execute it - a module this "
+        "interpreter lacks, or a full scratch disk - which is not a verdict;\\n"
         "- `exit 124` means the sweep killed it at its timeout, which is a fact "
         "about the timeout and not yet a fact about the suite;\n"
         "- `FileNotFoundError` naming a path under `/tmp` means the suite wants "

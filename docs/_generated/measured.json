@@ -1,10 +1,14 @@
 {
+ "interpreter": "../accroresolv/.venv/bin/python",
  "recorded": "08/12/26",
  "suites": {
   "access_test": {
    "file": "tool_system/access_test.py",
    "rc": 0,
-   "result": "ACCESS-TEST 31/31"
+   "recorded": "08/12/26",
+   "result": "ACCESS-TEST-DONE",
+   "sha256": "77280e2cec328a4a3b67ed788519080045d46e7159f98c6b80678d4c0fcc972b",
+   "status": "pass"
   },
   "args_battery": {
    "file": "tool_system/args_battery.py",
@@ -14,186 +18,498 @@
   "bash_composite_test": {
    "file": "tool_system/bash_composite_test.py",
    "rc": 0,
-   "result": "BASH-COMPOSITE-DONE 33/33"
+   "recorded": "08/12/26",
+   "result": "BASH-COMPOSITE-DONE 33/33",
+   "sha256": "877042106dc3928e6da5f6e4b0e3b1e84bddaafe2bdfc4e904a8b78b1e825c52",
+   "status": "pass"
   },
   "bash_test": {
    "file": "tool_system/bash_test.py",
-   "rc": 124,
-   "result": "given 900s on 08/12/26 and still running when stopped; no output captured (piped through tail), so its red is unresolved rather than merely slow"
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "BASH-TEST-DONE 17/17",
+   "sha256": "d780e6459ef5a6adf10857d77422ff6c82c3a83a20bd7796618b1017d83613d2",
+   "status": "pass"
+  },
+  "bench_cost_test": {
+   "file": "tool_system/bench_cost_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "5bb43e07c439aa45a7183b0f799e6a0d9869972300363b0794315e8729729946",
+   "status": "pass"
+  },
+  "bench_discard_test": {
+   "file": "tool_system/bench_discard_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "3d1b9a56427d8f47181f447d6636b51c0626355982e2927afa4d4af3ff09c660",
+   "status": "pass"
   },
   "bigrepo_test": {
    "file": "tool_system/bigrepo_test.py",
    "rc": 0,
-   "result": "BIGREPO-TEST-DONE"
+   "recorded": "08/12/26",
+   "result": "BIGREPO-TEST-DONE",
+   "sha256": "aaf4b05f48d9f2199595ccc8585c6524750532e218d3cfe670604db39514cc96",
+   "status": "pass"
+  },
+  "business_test": {
+   "file": "calc/business_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "ASK-DONE 23/23",
+   "sha256": "2d6038afbb6e79c909ca8bdabd19c7c606b4b382d6110930fd84215177b5e4bd",
+   "status": "pass"
   },
   "capture_test": {
    "file": "tool_system/capture_test.py",
    "rc": 0,
-   "result": "capture test: 0 fail"
+   "recorded": "08/12/26",
+   "result": "capture test: 0 fail",
+   "sha256": "bd16d3c37c0096f876f80cf62827352392fd9a2ff566e41d2017bf8829221974",
+   "status": "pass"
   },
   "check_test": {
    "file": "tool_system/check_test.py",
    "rc": 0,
-   "result": "0 FAIL"
+   "recorded": "08/12/26",
+   "result": "0 FAIL",
+   "sha256": "7af61dbcc89ed66e862ce11c8f1e518479301fff4ecde0c2c38c0a8358dbafce",
+   "status": "pass"
   },
   "codebase_test": {
    "file": "tool_system/codebase_test.py",
    "rc": 0,
-   "result": "dsig         B INGEST FAILED"
+   "recorded": "08/12/26",
+   "result": "CODEBASE-TEST-DONE",
+   "sha256": "4a2be4c70d2b51eb49b35a4cea6339348b54a8bc83299e6aaa25143c3f7cd4bc",
+   "status": "pass"
   },
   "codecorpus_test": {
    "file": "tool_system/codecorpus_test.py",
    "rc": 0,
-   "result": "CODECORPUS-TEST-DONE"
+   "recorded": "08/12/26",
+   "result": "CODECORPUS-TEST-DONE",
+   "sha256": "1f81bfa438cbf94be2319a2d1697570307e7ca3178d95bcf52d0cc88ba8682a1",
+   "status": "pass"
   },
   "codegate_test": {
    "file": "tool_system/codegate_test.py",
    "rc": 0,
-   "result": "FAILS: 8"
+   "recorded": "08/12/26",
+   "result": "CODEGATE-TEST-DONE",
+   "sha256": "d0b7cc9df5db7dbf912589d6395e84ccdcd312c989fb86b1e4178b473a6b2bc0",
+   "status": "pass"
   },
   "contacts_test": {
    "file": "tool_system/contacts_test.py",
    "rc": 0,
-   "result": "contacts scenario: 14 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "contacts scenario: 14 pass, 0 fail",
+   "sha256": "e51e6989777f1b76deba4fea23b3563bb087a5ca9961570ba259db21b022c2c9",
+   "status": "pass"
   },
   "corpus_click_test": {
    "file": "tool_system/corpus_click_test.py",
    "rc": 0,
-   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
+   "recorded": "08/12/26",
+   "result": "SKIP corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON)",
+   "sha256": "ad1d705817ef57d3903d3cc474435fa6624f974548ed261d029db8409890f1b6",
+   "status": "skip"
   },
   "corpus_flask_test": {
    "file": "tool_system/corpus_flask_test.py",
    "rc": 0,
-   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
+   "recorded": "08/12/26",
+   "result": "SKIP corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON)",
+   "sha256": "af1f3e0b734dddab6dda6da8c954e85afa7e9f2d0c3984a7bb743431942c1a3d",
+   "status": "skip"
+  },
+  "cost_report_test": {
+   "file": "tool_system/cost_report_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "COST-REPORT-OK",
+   "sha256": "99ffe0204f26af6ae01e2ab4c3a9d71121e0e4547288b419b18397b349147c60",
+   "status": "pass"
   },
   "diagram_test": {
    "file": "tool_system/diagram_test.py",
    "rc": 0,
-   "result": "DIAGRAM-TEST 11/11"
+   "recorded": "08/12/26",
+   "result": "DIAGRAM-TEST 11/11",
+   "sha256": "74a2add9ce517e323c0dd6f21ff92062a653f0ead4a09ab6ea749dba2605c127",
+   "status": "pass"
   },
   "distill_test": {
    "file": "tool_system/distill_test.py",
    "rc": 0,
-   "result": "distill: all pass"
+   "recorded": "08/12/26",
+   "result": "distill: all pass",
+   "sha256": "a2d32e05b81a4f90b67f2e70d9843a96767fe5236e154172825ec7a5f2220b57",
+   "status": "pass"
   },
   "docs_save_test": {
    "file": "tool_system/docs_save_test.py",
    "rc": 0,
-   "result": "DOCS-SAVE-DONE: 0"
+   "recorded": "08/12/26",
+   "result": "DOCS-SAVE-DONE: 0",
+   "sha256": "8b24078469838ad724cafd01c8cd74ab7296bb03616ac8cbcb8ae74aaa839bd0",
+   "status": "pass"
   },
   "docs_test": {
    "file": "tool_system/docs_test.py",
    "rc": 0,
-   "result": "DOCS-TEST-DONE (88/88)"
+   "recorded": "08/12/26",
+   "result": "DOCS-TEST-DONE",
+   "sha256": "144acc7aae69a57fb2b6bea9216a4c6bcb190baf087b3de4614d1a9ea01049c2",
+   "status": "pass"
+  },
+  "documentary_memory_test": {
+   "file": "tool_system/documentary_memory_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "PASS",
+   "sha256": "50fe7a4959036f4be26856cbbb1a08f72e5ca3d6380d6e5a28bb488b7b5d3a90",
+   "status": "pass"
+  },
+  "episodic_memory_test": {
+   "file": "tool_system/episodic_memory_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "EPISODIC-DONE",
+   "sha256": "e3ae230d34ebd721a100c952c6f0aa8e9d52377a3b2f281183c846627d19fb50",
+   "status": "pass"
+  },
+  "fact_dated_test": {
+   "file": "tool_system/fact_dated_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "DONE",
+   "sha256": "0ffc64aeb713b556c3c670fb347407801a37169adb1a82d4eacacdb8c88eebfa",
+   "status": "pass"
+  },
+  "fact_history_test": {
+   "file": "tool_system/fact_history_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FACT-HISTORY-OK",
+   "sha256": "51cc8869dc017e5cdb8ff703ace514d86e8ad8b3c691192a096b59ebc6421be5",
+   "status": "pass"
   },
   "facts_compound_test": {
    "file": "tool_system/facts_compound_test.py",
    "rc": 0,
-   "result": "compound: 10/10"
+   "recorded": "08/12/26",
+   "result": "FACTS-COMPOUND-DONE",
+   "sha256": "9bec9ab75f354f1562f22c1a18009c7e979284e22adc91faea51e29b2c06c915",
+   "status": "pass"
   },
   "facts_prio_test": {
    "file": "tool_system/facts_prio_test.py",
    "rc": 0,
-   "result": "FACTS-PRIO-DONE (11/11)"
+   "recorded": "08/12/26",
+   "result": "FACTS-PRIO-DONE",
+   "sha256": "bca9c234d8897dab1f39689121a79053a567f45d098e45faa712631b43784d73",
+   "status": "pass"
+  },
+  "facts_recall_test": {
+   "file": "tool_system/facts_recall_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "0 unexpected",
+   "sha256": "437245da1efe37efa96e9aae470ae60cc05d23293c4f0764b8b0fafb9cac5cfa",
+   "status": "pass"
+  },
+  "facts_subject_test": {
+   "file": "tool_system/facts_subject_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FACTS-SUBJECT-OK",
+   "sha256": "9ef28df7aca53b9629dc8afb732f64f58845ffd1714ee33d6427c0470fa67ba4",
+   "status": "pass"
   },
   "facts_test": {
    "file": "tool_system/facts_test.py",
    "rc": 0,
-   "result": "FACTS-DONE"
+   "recorded": "08/12/26",
+   "result": "FACTS-DONE",
+   "sha256": "0f96950037dba6607b1b6a990add226979fde7c97a24f6e26004781903823e93",
+   "status": "pass"
+  },
+  "footprint_test": {
+   "file": "tool_system/footprint_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FOOTPRINT-OK (0 failed)",
+   "sha256": "a34d15c260b0a791fd853cfe81dfd12f9d968ae83ec87192d79306e42e66b475",
+   "status": "pass"
   },
   "gen_docs_test": {
    "file": "tool_system/gen_docs_test.py",
-   "rc": 0,
-   "result": "17 doc(s) checked, 0 fail(s)"
+   "rc": 1,
+   "recorded": "08/12/26",
+   "result": "19 doc(s) checked, 1 fail(s)",
+   "sha256": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f",
+   "status": "fail"
   },
   "grammar_utf8_test": {
    "file": "tool_system/grammar_utf8_test.py",
    "rc": 0,
-   "result": "GRAMMAR-UTF8-DONE fail=0"
+   "recorded": "08/12/26",
+   "result": "GRAMMAR-UTF8-DONE fail=0",
+   "sha256": "fe4e1dd4c7f96a7e5a113ed6ade741f1e840c49b7afec77740327207ea6f84bc",
+   "status": "pass"
+  },
+  "hallucination_measure_test": {
+   "file": "tool_system/hallucination_measure_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "243ea3ef229a48d8d7cc4576157b94bebda57ca0ae767feea46ea9e6ae7b4029",
+   "status": "pass"
+  },
+  "hallucination_test": {
+   "file": "tool_system/hallucination_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "fdeaa5b67cdc8ceb23cad59fa10cc4679e03e5a25fb5583fc37d077a88f87698",
+   "status": "pass"
   },
   "hardening_test": {
    "file": "tool_system/hardening_test.py",
    "rc": 0,
-   "result": "hardening: 53 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "HARDENING-DONE",
+   "sha256": "514d9a1ca589569cf47ee4846f999e96f47ba1b7d9b2ce5963289ffd742921e1",
+   "status": "pass"
   },
   "help_test": {
    "file": "tool_system/help_test.py",
    "rc": 0,
-   "result": "HELP-TEST-DONE 32 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "HELP-TEST-DONE 32 pass, 0 fail",
+   "sha256": "a396bd1567d7cc4417d6c8db6f48abd37b094be57e948785754dd52a3a0ac38b",
+   "status": "pass"
   },
   "holes_test": {
    "file": "tool_system/holes_test.py",
    "rc": 0,
-   "result": "P17  bare confirm, nothing pending      SAFE"
+   "recorded": "08/12/26",
+   "result": "HOLES: 17 probes, 0 unexpected",
+   "sha256": "e329115abd416a5e0e93ce0c5a31af4627f100649b532ecba194e433a0fb0887",
+   "status": "pass"
   },
   "hunt_test": {
    "file": "tool_system/hunt_test.py",
    "rc": 0,
-   "result": "PASS 19 FAIL 0"
+   "recorded": "08/12/26",
+   "result": "HUNT-TEST-DONE",
+   "sha256": "f9b8294ae72bd065a54838f06110870978cef25705b49525764ea0baa1bbe134",
+   "status": "pass"
   },
   "if_test": {
    "file": "tool_system/if_test.py",
    "rc": 0,
-   "result": "IF-TEST-DONE"
+   "recorded": "08/12/26",
+   "result": "IF-TEST-DONE",
+   "sha256": "55f7176ed032b7a25315fec9256116ce4b4738193901e95b903bc1c6878f3a47",
+   "status": "pass"
+  },
+  "ingest_test": {
+   "file": "model/ingest_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "INGEST-TEST PASS (18/18)",
+   "sha256": "4dee045408db70cf04670dd2eeeb927066b96bd6e0536dc28dad7d3279a4fc4f",
+   "status": "pass"
   },
   "injection_test": {
    "file": "tool_system/injection_test.py",
    "rc": 0,
-   "result": "injection suite: ALL SAFE (0 exploit(s))"
+   "recorded": "08/12/26",
+   "result": "INJECTION-DONE",
+   "sha256": "caff7fa690171c72c4907939241a027b618ceb80eeee3ecec674e8dd2a71f000",
+   "status": "pass"
   },
   "issues_test": {
    "file": "tool_system/issues_test.py",
    "rc": 0,
-   "result": "SKIP: no verify interpreter at /tmp/rebarboot (set REBAR_VERIFY_PYTHON)"
+   "recorded": "08/12/26",
+   "result": "SKIP issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON)",
+   "sha256": "26b2edc421bb790a591ac62cdda4a4a12e00ff2594b761ec1288f196c9c1f0eb",
+   "status": "skip"
   },
   "jobs_test": {
    "file": "tool_system/jobs_test.py",
    "rc": 0,
-   "result": "JOBS-TEST-DONE fails=0"
+   "recorded": "08/12/26",
+   "result": "JOBS-TEST-DONE fails=0",
+   "sha256": "9ea1f0f1dbc84e33b62e4266955e503b2a3a39c626ebbbe05bf4f3c2f90b9ba6",
+   "status": "pass"
   },
   "join_test": {
    "file": "tool_system/join_test.py",
    "rc": 0,
-   "result": "JOIN-TEST-DONE 12/12 gates pass"
+   "recorded": "08/12/26",
+   "result": "JOIN-TEST-DONE 12/12 gates pass",
+   "sha256": "db6d6e9e58e0b229f60fb61bed41eb91288c145b899793b1eeb75c1ae2bc1936",
+   "status": "pass"
+  },
+  "lang_test": {
+   "file": "model/lang_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "LANG-TEST PASS",
+   "sha256": "5db6bc33bceb506c63cc3875af71933f150c436a5b18417b8750093a9c1d088d",
+   "status": "pass"
   },
   "learn_test": {
    "file": "tool_system/learn_test.py",
    "rc": 0,
-   "result": "LEARN-TEST-DONE fails=0"
+   "recorded": "08/12/26",
+   "result": "LEARN-TEST-DONE fails=0",
+   "sha256": "9cfe885f4265a6a71016f267bf5ee9659bf651c6096dd05b0a4d0514e3365598",
+   "status": "pass"
+  },
+  "learning_curve_test": {
+   "file": "tool_system/learning_curve_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "LEARNING-CURVE-OK",
+   "sha256": "5b1349e182653c2910f8faee558ad9354ef9cdcbec8c59c324d41c6d92ea5bf8",
+   "status": "pass"
+  },
+  "lexical_parity_test": {
+   "file": "model/lexical_parity_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "PARITY PASS (48 comparisons, 0 fails)",
+   "sha256": "dd2935ff826065e2a0db3c31e1bcd0ff24d396c8bf59342af5c897a05c98bae2",
+   "status": "pass"
+  },
+  "loop_measure_test": {
+   "file": "tool_system/loop_measure_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "LOOP-MEASURE-OK (0 failed)",
+   "sha256": "a5c33a6d15d5b8d64156ee9405f649c5680c61904a9dc7c4dc3e3a2315ab5762",
+   "status": "pass"
   },
   "mathbooks_test": {
-   "rc": 1,
-   "result": "13/16 gates pass, 5 deferred (es pack unshipped); 3 English attribution gates red"
+   "file": "tool_system/mathbooks_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MATHBOOKS-TEST-DONE",
+   "sha256": "09887b09d05cd3e5c4d4e2d978fd0da092e8add871cdefc549dba69e151812b8",
+   "status": "pass"
   },
   "mcp_client_test": {
    "file": "tool_system/mcp_client_test.py",
    "rc": 0,
-   "result": "0 case(s) failed"
+   "recorded": "08/12/26",
+   "result": "tool result turn                           -> content='laptop' calls=None",
+   "sha256": "ab925a56b9b9f013b2f417dc5e564a7b93f1cc3bfd7800055810f65e4f92e647",
+   "status": "pass"
+  },
+  "measured_record_test": {
+   "file": "tool_system/measured_record_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEASURED-RECORD-DONE fails=0",
+   "sha256": "c291ccda26bd6d5a3706db36a01b001b6d2c633ce359bb0e30a3b2710d98dcb5",
+   "status": "pass"
+  },
+  "memory_asof_test": {
+   "file": "tool_system/memory_asof_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEMORY-ASOF-OK",
+   "sha256": "c5c4b4b68971c7cf5f1ab044229322e1431662c33c375a59f02b7de9b0edf0c7",
+   "status": "pass"
+  },
+  "memory_contract_test": {
+   "file": "tool_system/memory_contract_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "0 unexpected",
+   "sha256": "1be1d7dc8f711ab94d2e8c8ec2d7ddc92d951dc66a89babc08bf02bf6915277f",
+   "status": "pass"
+  },
+  "memory_import_test": {
+   "file": "tool_system/memory_import_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEMORY-IMPORT-OK",
+   "sha256": "35e166a2fca25737a7543719706bcde884eb6462c8b66d3cb6d38fc9995e98ce",
+   "status": "pass"
+  },
+  "memory_paraphrase_test": {
+   "file": "tool_system/memory_paraphrase_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEMORY-PARAPHRASE-OK",
+   "sha256": "f57a74efbdb82bebaf2a8ed7a6b6b1f830b460881f75318cc8db1435d1bf20c5",
+   "status": "pass"
+  },
+  "memory_recall_test": {
+   "file": "tool_system/memory_recall_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEMORY-RECALL-OK",
+   "sha256": "476d3c3306f8ad63dc360c3ecf81581ae00fbc146e19794b1002a72998f5a5d3",
+   "status": "pass"
+  },
+  "memory_systems_test": {
+   "file": "tool_system/memory_systems_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "MEMORY-SYSTEMS-OK",
+   "sha256": "10bc44445bed2e56b5aa2389732e262581f84933cab31c0b400ffdc9c4c1b453",
+   "status": "pass"
   },
   "multiarg_test": {
    "file": "tool_system/multiarg_test.py",
    "rc": 0,
-   "result": "MULTIARG-DONE"
+   "recorded": "08/12/26",
+   "result": "MULTIARG-DONE",
+   "sha256": "d5406c9196332d38c591bd74dc67afa1acac698dc264db74fbb842fc2449b5d9",
+   "status": "pass"
   },
   "multiturn_test": {
    "file": "tool_system/multiturn_test.py",
    "rc": 0,
-   "result": "MULTITURN-TEST-DONE fails=0"
+   "recorded": "08/12/26",
+   "result": "MULTITURN-TEST-DONE fails=0",
+   "sha256": "7e69e3740866a018cfb38b67941a8c18db20c90050790e8aa1d509d19a61e616",
+   "status": "pass"
   },
   "multiuser_test": {
    "file": "tool_system/multiuser_test.py",
    "rc": 0,
-   "result": "MULTIUSER-DONE (16/16 safe)"
+   "recorded": "08/12/26",
+   "result": "MULTIUSER-DONE (16/16 safe)",
+   "sha256": "7b61fa195e20b13cb66920cdaa8e00da8b53572ad8648a9e1463e93acc16af9f",
+   "status": "pass"
   },
   "ops_test": {
    "file": "tool_system/ops_test.py",
    "rc": 0,
-   "result": "25 passed, 0 failed"
+   "recorded": "08/12/26",
+   "result": "27 passed, 0 failed",
+   "sha256": "fad54a7bd2520b0754d11382eda6fdbba54fe821f292edf50a02c296431cdc6b",
+   "status": "pass"
   },
   "org_test": {
    "file": "tool_system/org_test.py",
    "rc": 0,
-   "result": "ORG-TEST-DONE fails=0"
+   "recorded": "08/12/26",
+   "result": "ORG-TEST-DONE fails=0",
+   "sha256": "940aa6f05ef27b35c50ec3d8a852bea9452e4b063220fa8c0de1ad4c39ac16bc",
+   "status": "pass"
   },
   "pair_battery": {
    "file": "tool_system/pair_battery.py",
@@ -203,7 +519,10 @@
   "pair_join_test": {
    "file": "tool_system/pair_join_test.py",
    "rc": 0,
-   "result": "PAIR-JOIN-TEST-DONE 11/11 gates pass"
+   "recorded": "08/12/26",
+   "result": "PAIR-JOIN-TEST-DONE 11/11 gates pass",
+   "sha256": "eb7a03424d53201b965b1c0b0d5bc92cc658155f7a5f4fdd350551a770ab0386",
+   "status": "pass"
   },
   "paraphrase_battery": {
    "file": "tool_system/paraphrase_battery.py",
@@ -214,102 +533,218 @@
   "phase2_test": {
    "file": "tool_system/phase2_test.py",
    "rc": 0,
-   "result": "phase2: 13 passed, 0 failed"
+   "recorded": "08/12/26",
+   "result": "phase2: 13 passed, 0 failed",
+   "sha256": "59a20daf23ed766dd8b026ec56dde78ff5b6799b254e0d0d51dbbc970b7490ca",
+   "status": "pass"
   },
   "plan_and_test": {
    "file": "tool_system/plan_and_test.py",
    "rc": 0,
-   "result": "PLAN-AND-DONE fails=0"
+   "recorded": "08/12/26",
+   "result": "PLAN-AND-DONE fails=0",
+   "sha256": "467501b9306f3431c1fe8efb80bf565ff23e549f58d8595bc089b9bc5d515c48",
+   "status": "pass"
   },
   "plan_hard_test": {
    "file": "tool_system/plan_hard_test.py",
    "rc": 0,
-   "result": "HARD-RESULT 27/27"
+   "recorded": "08/12/26",
+   "result": "HARD-RESULT 27/27",
+   "sha256": "fb1b329b3954507e245ab5207050e35eda9c4c0f5a575fd4ef2b318682758940",
+   "status": "pass"
   },
   "plan_test": {
    "file": "tool_system/plan_test.py",
    "rc": 0,
-   "result": "PLAN-TEST-DONE 33 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "PLAN-TEST-DONE 33 pass, 0 fail",
+   "sha256": "d787804dff2b3d2a8a5b51544f50e1e1d96be69ff6fa713e169aff514e580d83",
+   "status": "pass"
+  },
+  "procedural_memory_test": {
+   "file": "tool_system/procedural_memory_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "3714ae105ef5e883037a9b42c90dac3f077001f08583614c150ec91aa328fe19",
+   "status": "pass"
   },
   "rebar_mcp_test": {
    "file": "tool_system/rebar_mcp_test.py",
-   "rc": 1,
-   "result": "REBARMCP-FAIL"
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "REBARMCP-DONE",
+   "sha256": "d85e200f08e68dcaffea34381708fac443312a2e79f637367d5a90acf0f80c8f",
+   "status": "pass"
   },
   "rebarcode_test": {
    "file": "tool_system/rebarcode_test.py",
    "rc": 0,
-   "result": "REBARCODE-DONE 33 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "REBARCODE-DONE 33 pass, 0 fail",
+   "sha256": "0c8197fc84b21ac293ed142345fec24ae0d9debf454fcc482f5d2c47022857bf",
+   "status": "pass"
   },
   "rebardev_test": {
    "file": "tool_system/rebardev_test.py",
    "rc": 0,
-   "result": "rebardev: 52 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "REBARDEV-DONE",
+   "sha256": "55441382c2291b20a80cde2b03929a48cc82f6eb36287211957da7f85dfec863",
+   "status": "pass"
   },
   "rebarpr_test": {
    "file": "tool_system/rebarpr_test.py",
    "rc": 0,
-   "result": "PASS 42 FAIL 0"
+   "recorded": "08/12/26",
+   "result": "REBARPR-TEST-DONE",
+   "sha256": "dc235e6c5144ffee8fbb2d6c236114cc776891f3c27315ddd877e9fda75c14ff",
+   "status": "pass"
   },
   "registry_api_test": {
    "file": "tool_system/registry_api_test.py",
    "rc": 0,
-   "result": "REGISTRY-API-DONE fail=0"
+   "recorded": "08/12/26",
+   "result": "REGISTRY-API-DONE fail=0",
+   "sha256": "6512dcaa25bca63c002c48a9eb40cad173004530f24dab550ed85f9d4e78b97f",
+   "status": "pass"
+  },
+  "registry_contract_test": {
+   "file": "tool_system/registry_contract_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "0 unexpected",
+   "sha256": "01b86649c231c784904d08dba388b520d3f4622b13b7479502ccd0908b764621",
+   "status": "pass"
   },
   "registry_test": {
    "file": "tool_system/registry_test.py",
    "rc": 0,
-   "result": "REGISTRY-DONE 9 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "REGISTRY-DONE 9 pass, 0 fail",
+   "sha256": "1ff886eecb174336f03794433eef211432e939db731c1be520522e5dcd1b322a",
+   "status": "pass"
   },
   "render_test": {
    "file": "tool_system/render_test.py",
    "rc": 0,
-   "result": "13/13 gates pass"
+   "recorded": "08/12/26",
+   "result": "RENDER-TEST-DONE",
+   "sha256": "d3bc03601ddc5ec2d4a47c11fc574b041d2623d28b5af84c8dd92c6ec3fe29a0",
+   "status": "pass"
   },
   "renderer_test": {
    "file": "tool_system/renderer_test.py",
    "rc": 0,
-   "result": "RENDERER-TEST-DONE 93/93"
+   "recorded": "08/12/26",
+   "result": "RENDERER-TEST-DONE 93/93",
+   "sha256": "a20b2c9125720f0fcd05a05baceaa05b526e4e5ceda5a9268d35e6c3f9bbc260",
+   "status": "pass"
   },
   "report_test": {
    "file": "tool_system/report_test.py",
    "rc": 0,
-   "result": "REPORT-TEST-DONE 15/15"
+   "recorded": "08/12/26",
+   "result": "REPORT-TEST-DONE 15/15",
+   "sha256": "04f7c93cf62219b74a902c279adbe2f4785963cdbd92044921354d524c55547f",
+   "status": "pass"
   },
   "research_loop_test": {
    "file": "tool_system/research_loop_test.py",
    "rc": 0,
-   "result": "RESEARCH-LOOP-TEST-DONE 19/19"
+   "recorded": "08/12/26",
+   "result": "RESEARCH-LOOP-TEST-DONE 19/19",
+   "sha256": "b4a4af7d377bca2263999d8d84e3a7e77e4e78513ed1192f8cd7a72a4e83766b",
+   "status": "pass"
+  },
+  "retrieval_battery": {
+   "file": "tool_system/retrieval_battery.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "278462280e28449c87353d50ed4a7ea18f7d6471e753ed9a4ec7e79e9361684e",
+   "status": "pass"
   },
   "routines_test": {
    "file": "tool_system/routines_test.py",
    "rc": 0,
-   "result": "routines: all pass"
+   "recorded": "08/12/26",
+   "result": "routines: all pass",
+   "sha256": "9423c723013ab79916ec8432cf0a9b4d9e0c5234b0e98cfd6deb87de46cefb95",
+   "status": "pass"
   },
   "scaffold_test": {
    "file": "tool_system/scaffold_test.py",
    "rc": 0,
-   "result": "scaffold_test: 38 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "scaffold_test: 38 pass, 0 fail",
+   "sha256": "ba99440ff10cb73944cd3d238c9f27b55a3f11ae8459a7f9bbc4d82d388bde4b",
+   "status": "pass"
   },
   "skeleton_test": {
    "file": "tool_system/skeleton_test.py",
    "rc": 0,
-   "result": "33/33 gates pass"
+   "recorded": "08/12/26",
+   "result": "SKEL-TEST-DONE",
+   "sha256": "b754f427b3ab4f54652c79c6b689a05dc1e2317e83143e74b738c7ecc10a7e46",
+   "status": "pass"
   },
   "slot_fill_test": {
    "file": "tool_system/slot_fill_test.py",
    "rc": 0,
-   "result": "SLOT-FILL-DONE fail=0"
+   "recorded": "08/12/26",
+   "result": "SLOT-FILL-DONE fail=0",
+   "sha256": "7eec091e6fa5931f920bf94dafbcae8c2932b3d36e325ce840baf93624dce881",
+   "status": "pass"
+  },
+  "songe_loop_test": {
+   "file": "tool_system/songe_loop_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "SONGE-LOOP-OK (0 failed)",
+   "sha256": "38acb58c69434d172b58b98f332850ceabaf773845f97bf19930f1a66d8d6a3d",
+   "status": "pass"
+  },
+  "sources_test": {
+   "file": "calc/sources_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "SOURCES-DONE 18/18",
+   "sha256": "57ac61b687548ea7655389bf2e3a95dd0a95bb39e36035fb0d0c0d4d5d853f4b",
+   "status": "pass"
   },
   "stdlib_test": {
    "file": "tool_system/stdlib_test.py",
    "rc": 0,
-   "result": "STDLIB-TEST-DONE 10 pass, 0 fail"
+   "recorded": "08/12/26",
+   "result": "STDLIB-TEST-DONE 10 pass, 0 fail",
+   "sha256": "6f4f6e0a43f368ceba47ef161aefbb7f8ec1062cf7ab7e211caab410a9e6bdc9",
+   "status": "pass"
+  },
+  "suite_runner_test": {
+   "file": "tool_system/suite_runner_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "SUITE-RUNNER-OK",
+   "sha256": "f754370610335546f3fe4acf05cc8b2130c80710528b37922e5612b747828692",
+   "status": "pass"
   },
   "summarize_test": {
    "file": "tool_system/summarize_test.py",
    "rc": 0,
-   "result": "18/18 gates pass"
+   "recorded": "08/12/26",
+   "result": "SUMMARIZE-TEST-DONE",
+   "sha256": "3746e0faf2a8050509fe9c0bbb705a52fdbbef71c23028cc871d1cb46e5be99d",
+   "status": "pass"
+  },
+  "surface_contract_test": {
+   "file": "tool_system/surface_contract_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "0 unexpected",
+   "sha256": "7ab7a84280dedfab2661c4bc176c51a311a430ae6326d6f32b7f79696cb583e9",
+   "status": "pass"
   },
   "test_all_tools": {
    "file": "rebartools/tests/test_all_tools.py",
@@ -321,25 +756,77 @@
    "rc": 0,
    "result": "contract validation: 16 cases, 0 failed"
   },
+  "totem_containment_test": {
+   "file": "tool_system/totem_containment_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "f1f65733dd90d8eb0a91313fdc0debe6bdf3f170779a211400f87686c72cd9a3",
+   "status": "pass"
+  },
+  "totem_docs_forget_test": {
+   "file": "tool_system/totem_docs_forget_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "FAILS: 0",
+   "sha256": "f000b4b699169f5ce5eb1b2bb3d7635f64d585a41620ffc9da3b864bc3876a39",
+   "status": "pass"
+  },
+  "totem_procedure_test": {
+   "file": "tool_system/totem_procedure_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "PROCEDURE-TEST-DONE",
+   "sha256": "d6d6c39d0bf1a89ea2d52b28176670326be23f132605fa4fe36e39e02ee306af",
+   "status": "pass"
+  },
+  "totem_store_test": {
+   "file": "tool_system/totem_store_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "store checks: ok",
+   "sha256": "c56a99fc32e844acd3c43656eca2eb53c4a5a100b84498e518ae083d1ea68ea6",
+   "status": "pass"
+  },
   "totem_test": {
    "file": "tool_system/totem_test.py",
    "rc": 0,
-   "result": "TOTEMTEST-DONE"
+   "recorded": "08/12/26",
+   "result": "TOTEMTEST-DONE",
+   "sha256": "9983edf765ff1c6ad4a298e37aa26fec39260f269d4d47c30106124d60bfd049",
+   "status": "pass"
   },
   "totem_wiring_test": {
    "file": "tool_system/totem_wiring_test.py",
    "rc": 0,
-   "result": "TOTEMWIRE-DONE"
+   "recorded": "08/12/26",
+   "result": "TOTEMWIRE-DONE",
+   "sha256": "b9795b112489f5491e3a92afbc4cfe2de397c1a10d3ee75282430a67add3506a",
+   "status": "pass"
   },
   "trace_test": {
    "file": "tool_system/trace_test.py",
    "rc": 0,
-   "result": "TRACE-TEST PASS (24 gates)"
+   "recorded": "08/12/26",
+   "result": "TRACE-TEST PASS",
+   "sha256": "358a8fbdea4ac77036ddcffd4d0d7e298870df0404f78b22859c374b6ee8bd11",
+   "status": "pass"
+  },
+  "verify_test": {
+   "file": "tool_system/verify_test.py",
+   "rc": 0,
+   "recorded": "08/12/26",
+   "result": "VERIFY-OK",
+   "sha256": "cbc34c5363b2e153c0f433e68cc5721194b5d37645a355b8f9c4ac8a9d7004f7",
+   "status": "pass"
   },
   "websearch_test": {
    "file": "tool_system/websearch_test.py",
    "rc": 0,
-   "result": "WEBSEARCH-TEST-DONE fail=0"
+   "recorded": "08/12/26",
+   "result": "WEBSEARCH-TEST-DONE fail=0",
+   "sha256": "17fc8b1bc9cb97ed89c899e774e451ed04524be1948b128dea62627b6a0b8073",
+   "status": "pass"
   }
  }
 }
