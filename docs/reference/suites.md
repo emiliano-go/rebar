@@ -18,7 +18,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
 | `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
 | `tool_system/bash_test.py` | BASH-TEST-DONE 17/17 | Strategy comparison on the real bash corpus (examples + manual): |
-| `tool_system/batch_decode_test.py` | not recorded | Does a batched decode answer what a single-row decode answers? |
+| `tool_system/batch_decode_test.py` | BATCH-DECODE-OK: 5 gate(s), 0 failed | Does a batched decode answer what a single-row decode answers? |
 | `tool_system/bench_cost_test.py` | FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_discard_test.py` | FAILS: 0 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bigrepo_test.py` | BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
@@ -126,7 +126,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/verify_test.py` | VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/websearch_test.py` | WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
 | `model/ingest_test.py` | INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
-| `model/kvcache_test.py` | not recorded | The steppers must be exact where they are used and must refuse where they are not. |
+| `model/kvcache_test.py` | KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/lexical_parity_test.py` | skipped: parity: scikit-learn is not installed | Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives. |
 | `model/pool_dense_test.py` | skipped: needs torch: rerun with --python <interpreter that has it> | The conditional-capacity pool must not read the card to decide what to skip. |
@@ -146,7 +146,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-131 files: 110 clean, 0 not clean, 6 skipped, 0 changed since recorded, 2 never recorded, 13 recorded by the sibling package.
+131 files: 112 clean, 0 not clean, 6 skipped, 0 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
