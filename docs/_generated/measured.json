@@ -903,7 +903,7 @@
    "rc": 0,
    "recorded": "09/12/26",
    "result": "STEPPER-OK",
-   "sha256": "973e5ff4d926fb25733b374ea391d04700b969d96b122a597ea6f6b9d5391945",
+   "sha256": "eeedb6d1e48a588e2344ca39e22ae79fab8ceb8b78d43d844d1095ee7ba24ee1",
    "status": "pass"
   },
   "suite_runner_test": {
