@@ -270,6 +270,25 @@ def main():
          (used, fresh.carry, fresh.win_kv) == (512, 512, 512),
          (used, fresh.carry, fresh.win_kv))
 
+    # The row set travels with the number. Two reports can agree on a percentage and
+    # disagree about the rows behind it, which is how a round was lost to comparing a
+    # mostly-canonical corpus with a rewritten one (plan section 2.18). A digest makes
+    # that checkable by a later reader instead of remembered by the person who ran it.
+    same = [{"text": "a", "target": "b"}, {"text": "c", "target": "d"}]
+    gate("the same rows always give the same digest",
+         T.rows_digest(same) == T.rows_digest(list(same)), T.rows_digest(same))
+    gate("and it is short enough to sit on a report line",
+         len(T.rows_digest(same)) == 16, T.rows_digest(same))
+    gate("one changed row changes the digest",
+         T.rows_digest(same) != T.rows_digest([same[0], {"text": "c", "target": "D"}]))
+    gate("key order in the source file cannot change the digest",
+         T.rows_digest([{"text": "a", "target": "b"}])
+         == T.rows_digest([{"target": "b", "text": "a"}]))
+    gate("the digest identifies rows, not a row count",
+         T.rows_digest(same) != T.rows_digest([same[0]]))
+    gate("no rows still has a digest rather than an accident",
+         T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
+
     if FAILS:
         print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))
         return 1

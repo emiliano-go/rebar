@@ -162,6 +162,9 @@ def main():
           % (model.window, model.win_kv,
              "" if a.window else " (from the checkpoint)"), flush=True)
     rows = rows_of(a.val, a.limit)
+    # The row set travels with the number, because a percentage whose rows are only
+    # described by a command line is a percentage nobody can re-check later.
+    rows_sha = trainer.rows_digest(rows)
     results = []
     for index, row in enumerate(rows):
         want = normalise(row.get("target"))
@@ -194,6 +197,7 @@ def main():
         "device": dev,
         "tile": int(model.tile),
         "rows": len(results),
+        "rows_sha": rows_sha,
         "exact_pct": rate(results, "exact"),
         "answered_pct": rate(results, "answered"),
         "repair_n": len(repair),
@@ -209,8 +213,8 @@ def main():
 
     print("ckpt    %s (steps %d, weights %s)"
           % (os.path.basename(a.ckpt), report["steps"], digest[:16]))
-    print("rows    %d, device %s, %.1fs"
-          % (len(results), dev, report["seconds"]))
+    print("rows    %d, digest %s, device %s, %.1fs"
+          % (len(results), rows_sha, dev, report["seconds"]))
     print("exact   %5.1f%%   answered %5.1f%%"
           % (report["exact_pct"] or 0.0, report["answered_pct"] or 0.0))
     print("repair  n=%-4d exact %5.1f%%   (text had to be rewritten)"

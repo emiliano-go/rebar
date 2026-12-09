@@ -62,6 +62,24 @@ def load_model(ckpt, dev, use_index=False):
     return m, ck, kw, pidx
 
 
+def rows_digest(rows):
+    """A short fingerprint of the exact rows a number was measured on.
+
+    Two runs can agree on a percentage while disagreeing about the corpus behind it,
+    and this program has already been fooled by that once: a score measured over rows
+    whose text already normalised is not comparable with one measured over rows that
+    had to be rewritten (plan section 2.18). The val file and a limit do pin the row
+    set, but the pinning then lives only in the command line a person happened to type.
+    The digest travels with the number instead, so a later reader checks the row set
+    rather than trusting it.
+
+    Rows are hashed as sorted JSON, so key order in the source file cannot change the
+    fingerprint, and the digest is short enough to print on the same line as the count.
+    """
+    joined = "\n".join(json.dumps(row, sort_keys=True) for row in rows)
+    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
+
+
 def set_geometry(model, window, carry=None, tile=0):
     """Put a reach on the model, in every name that carries it.
 
