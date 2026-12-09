@@ -42,11 +42,46 @@ def normalise(text):
     return out.strip("\"'` ")
 
 
-def greedy(model, prompt, dev, max_new):
-    """Bytes until the command ends, re-prefilling the whole prompt each step."""
-    ids = torch.tensor([prompt], device=dev, dtype=torch.long)
+_STEPPER_REFUSED = False
+
+
+def greedy(model, prompt, dev, max_new, use_stepper=True):
+    """Bytes until the command ends.
+
+    `use_stepper` carries the keys the mask lets a byte see and feeds one byte at
+    a time, so a step costs one block pass instead of a forward over the whole
+    prompt. The two are the same arithmetic, checked at two windows by
+    `stepper_equivalence`, so the choice is cost alone - and cost is what decides
+    whether a stage's gate is reachable: 160 rows at 512 bytes took fourteen
+    minutes re-prefilling and an 8 KB gate would have taken four hours. A
+    checkpoint the stepper refuses (index, mem, engram, n_passes > 1) falls back
+    to re-prefilling, loudly, rather than failing an evaluation for a reason that
+    has nothing to do with the stage.
+    """
+    global _STEPPER_REFUSED
     out = []
     with torch.no_grad():
+        if use_stepper and not _STEPPER_REFUSED:
+            try:
+                from kvcache import SlowStepper
+                st = SlowStepper(model, window=int(model.window))
+                logits = st.chunk(torch.tensor([prompt], device=dev,
+                                               dtype=torch.long))
+                nxt = int(logits[0, -1].argmax())
+                for _ in range(max_new):
+                    if nxt == EOT or nxt == 10 or nxt >= 256:
+                        break
+                    out.append(nxt)
+                    logits = st.byte(torch.tensor([[nxt]], device=dev,
+                                                  dtype=torch.long))
+                    nxt = int(logits[0, -1].argmax())
+                return bytes(out).decode("utf-8", "replace")
+            except (NotImplementedError, ValueError) as why:
+                _STEPPER_REFUSED = True
+                sys.stderr.write("eval_window: the stepper refused this "
+                                 "checkpoint (%s); re-prefilling for the rest "
+                                 "of this run\n" % why)
+        ids = torch.tensor([prompt], device=dev, dtype=torch.long)
         logits, _ = model(ids, ids_cpu=ids.cpu())
         nxt = int(logits[0, -1].argmax())
         for _ in range(max_new):
@@ -120,6 +155,14 @@ def main():
                          "1/6, 1/2 or 5/6 of the reach, so the column measures "
                          "reading rather than whether the needle happened to sit "
                          "near the end of the document")
+    ap.add_argument("--decode", choices=("stepper", "repfill"),
+                    default="stepper",
+                    help="how each byte is produced. `stepper` carries the keys "
+                         "a byte may see and costs one block pass a byte; "
+                         "`repfill` re-runs the whole prompt, which is what made "
+                         "a 512-byte gate fourteen minutes and an 8 KB gate four "
+                         "hours. Same bytes either way - keep `repfill` for "
+                         "checking that, or for a checkpoint the stepper refuses")
     ap.add_argument("--max-new", type=int, default=64)
     ap.add_argument("--device", default="auto")
     ap.add_argument("--out", default="")
@@ -168,7 +211,7 @@ def main():
             text = context(row, budget)
         prompt = [EOT] + list(text.encode("utf-8")) + list(TOOL_PREFIX)
         t0 = time.time()
-        got = greedy(model, prompt, dev, a.max_new)
+        got = greedy(model, prompt, dev, a.max_new, a.decode == "stepper")
         times.append(time.time() - t0)
         want = row.get("target", "")
         shown = visible(row, budget)
