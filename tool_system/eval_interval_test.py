@@ -107,6 +107,16 @@ def main():
          '"--min-unguessable-exact"' in src
          and "unguessable_exact_pct" in src)
 
+    # The same rule, and one implementation of it. read_path reports the two columns
+    # the window harness reports, and it had its own normal approximation, which at
+    # zero successes returns a [0.0-0.0] interval - the precise shape this module
+    # exists to prevent, on the column whose whole point is that a stage which reads
+    # nothing still has to say how empty that is.
+    rp = open(os.path.join(TRAIN, "read_path.py"), encoding="utf-8").read()
+    gate("the pointer's intervals come from the window's rule, not its own",
+         "W.band_pct(" in rp and "1.96 * (p * (1.0 - p)" not in rp
+         and "def band(n, total):" not in rp)
+
     # What counts as evidence: a constant must not be able to clear the gate.
     # Family sizes here are realistic on purpose - a family of four rows has a
     # prior of a quarter whatever its variety, so only a family with more rows
@@ -119,16 +129,23 @@ def main():
     varied = [row("varied", "target %d" % i) for i in range(10)]
     best = E.prior_best(flat + varied)
     gate("a family a constant answers whole scores a prior of one",
-         close(best["flat"], 1.0), best)
+         close(best["flat"][0], 1.0), best)
     gate("a family of ten distinct targets scores a tenth",
-         close(best["varied"], 0.1), best)
+         close(best["varied"][0], 0.1), best)
+    # The rate alone cannot tell a prior from a coincidence, which is why the row
+    # count comes back beside it. That pair is what these assertions index, and it
+    # went ungated: when the return shape changed from a rate to a rate and a
+    # count, this suite died on a TypeError instead of on a named gate, and the
+    # sweep went on recording it as passing. A suite that cannot run gates nothing.
+    gate("and the row count comes back with the rate",
+         best["flat"][1] == 10 and best["varied"][1] == 10, best)
 
     guessy = [row("guessy", "milk") for _ in range(10)]
     printed = [row("printed", "amount %d" % i) for i in range(25)]
     both = guessy + printed
     best2 = E.prior_best(both)
     gate("twenty-five distinct targets is below the guessable line",
-         close(best2["printed"], 0.04), best2)
+         close(best2["printed"][0], 0.04), best2)
     picked = E.reading_column(both, best2, 0.05)
     gate("so the reading column keeps exactly the family a guess cannot answer",
          len(picked) == 25 and all(r["family"] == "printed" for r in picked),
@@ -138,6 +155,15 @@ def main():
     buried = fine[:1] + [row("fine", "hidden", visible=False)] + fine[1:]
     gate("a row whose answer was out of the window is never counted",
          len(E.reading_column(buried, E.prior_best(buried), 0.05)) == 40)
+
+    # The floor guards against a collision being read as a prior, and it must not
+    # become a licence for a constant that answers a family outright.
+    one_dup = [row("big", "same" if i == 0 else "v%d" % i) for i in range(12)]
+    gate("one duplicated target in a large family is a collision, not a prior",
+         len(E.reading_column(one_dup, E.prior_best(one_dup), 0.05)) == 12)
+    half = [row("half", "same" if i % 2 else "u%d" % i) for i in range(6)]
+    gate("but a constant answering half a family is a prior, however small",
+         E.reading_column(half, E.prior_best(half), 0.05) == [])
 
     all_guessy = [row("a", "x"), row("a", "x"), row("b", "y"), row("b", "y")]
     gate("a corpus where every family is guessable leaves no reading column",

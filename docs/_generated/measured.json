@@ -257,11 +257,11 @@
   },
   "eval_interval_test": {
    "file": "tool_system/eval_interval_test.py",
-   "rc": 1,
+   "rc": 0,
    "recorded": "09/12/26",
-   "result": "needs torch: rerun with --python <interpreter that has it>",
-   "sha256": "290ebf2bfde4bf486d1bc982de54e9fc60f3a8b6e682122722abf1efff7b5591",
-   "status": "skip"
+   "result": "INTERVAL-OK: 0 gate(s) failed",
+   "sha256": "ffa1b319ff393121fb84bd9e5230aab499f0c5e7345597fa68c65aa00f689a5d",
+   "status": "pass"
   },
   "eval_window_test": {
    "file": "training/eval_window_test.py",
