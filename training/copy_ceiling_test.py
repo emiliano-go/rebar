@@ -233,6 +233,45 @@ def main():
          and not C.width_admits(b"a", 2, 4)
          and not C.width_admits(b"abcde", 2, 4))
 
+    # The boundary signal: a candidate is judged by what the template puts after
+    # it, which is the only thing that separates a value from a prefix of itself.
+    flat = torch.full((3, 260), -20.0)
+    flat[0, ord("a")] = 0.0
+    flat[1, ord("b")] = 0.0
+    flat[2, ord("c")] = 0.0
+    gate("own_score adds the bytes when asked for a sum",
+         C.own_score(flat, 0, b"ab", mean=False) == 0.0)
+    gate("and divides by the length when asked for a mean",
+         abs(C.own_score(flat, 0, b"ab", mean=True)) < 1e-6)
+
+    def stub(wants, good):
+        """A stand-in model: `wants` is likely after a prefix ending in `good`.
+
+        The boundary test only needs to know that the model was asked about the
+        literal, so a stub that answers from the last input byte is enough to gate
+        the plumbing, and it discriminates where a constant answer would not.
+        """
+        def model(ids, ids_cpu=None, persistent_index=None):
+            rows, width = ids.shape
+            logits = torch.full((rows, width, 260), -20.0)
+            for r in range(rows):
+                for p in range(width):
+                    nxt = int(ids[r, p]) == good
+                    logits[r, p, wants if nxt else (wants + 1) % 256] = 0.0
+            return logits, None
+        return model
+
+    prompt = [256, ord("x")]
+    want = b"q a0 z"
+    scores = C.boundary_scores(stub(ord(" "), ord("0")), torch, None, "cpu",
+                               prompt, want, 2, [b"a0", b"a1"], [ord(" ")])
+    gate("every candidate gets a score and none is invented",
+         set(scores) == {b"a0", b"a1"})
+    gate("the candidate the literal follows beats the one it does not",
+         scores[b"a0"] > scores[b"a1"] + 1.0, scores)
+    gate("so the boundary test picks the value a wrong suffix cannot",
+         max([b"a0", b"a1"], key=lambda c: scores[c]) == b"a0")
+
     print("COPYCEIL-OK: %d gate(s) failed" % len(FAILS))
     return 1 if FAILS else 0
 

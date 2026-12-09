@@ -189,6 +189,49 @@ def rank_spans(log_probs, at, gold, candidates, room=None, mean=False):
     return above + 1, len(candidates)
 
 
+def own_score(log_probs, at, span, mean=True):
+    """A span scored by its own bytes, the way rank_spans scores one."""
+    total = sum(float(log_probs[at + i][byte]) for i, byte in enumerate(span))
+    return total / len(span) if mean else total
+
+
+def boundary_scores(model, torch, pidx, dev, prompt, want, at, cands, literal,
+                    batch=48):
+    """What the literal after the slot costs, for each candidate in turn.
+
+    A candidate has to be fed to the model to be judged by what follows it, because
+    that is the only thing that separates a value from a prefix of itself: "6" and
+    "60" are both plausible as bytes, and only the byte after them says which one the
+    template was waiting for. `literal` is the template's own next text, which a
+    grammar knows without knowing how long a value is, so nothing here needs the
+    answer's length to find the literal - only to measure with it afterwards.
+
+    Each sequence is the same prompt and target prefix with one candidate spliced in,
+    so the batches share everything except the bytes under test.
+    """
+    scores = {}
+    order = sorted(cands)
+    for start in range(0, len(order), batch):
+        chunk = order[start:start + batch]
+        seqs = [prompt + list(want[:at]) + list(cand) + list(literal)
+                for cand in chunk]
+        widest = max(len(seq) for seq in seqs)
+        ids = torch.tensor([seq + [EOT] * (widest - len(seq)) for seq in seqs],
+                           device=dev, dtype=torch.long)
+        with torch.no_grad():
+            logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
+        logp = torch.log_softmax(logits.float(), dim=-1)
+        for row, cand in enumerate(chunk):
+            # logits at p predict the byte at p + 1, so the first literal byte, which
+            # sits at len(prompt) + at + len(cand), is read one position earlier
+            base = len(prompt) + at + len(cand) - 1
+            total = 0.0
+            for j, byte in enumerate(literal):
+                total += float(logp[row, base + j, byte])
+            scores[cand] = total / float(len(literal) or 1)
+    return scores
+
+
 def width_admits(gold, lo, hi):
     """Whether a declared width could ever choose this value.
 
@@ -250,6 +293,20 @@ def main():
                     help="also ask tool_system/spanselect.py what it would choose, so "
                          "the shipping module and this measurement are compared on the "
                          "same rows rather than assumed to agree")
+    ap.add_argument("--boundary", action="store_true",
+                    help="also rank the best candidates by what the literal after "
+                         "the slot costs, which means feeding each one to the model: "
+                         "the only signal that tells a value from a prefix of it")
+    ap.add_argument("--boundary-tail", type=int, default=3, metavar="K",
+                    help="how many literal bytes after the slot to score")
+    ap.add_argument("--boundary-mix", action="store_true",
+                    help="average the boundary score with the candidate's own bytes "
+                         "instead of replacing one with the other: the two answer "
+                         "different questions - how likely these bytes are here, and "
+                         "whether the template's continuation follows them")
+    ap.add_argument("--boundary-top", type=int, default=64, metavar="M",
+                    help="rescore only the M best candidates by their own bytes, "
+                         "0 for all of them")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--tag", default="")
     ap.add_argument("--out", default="")
@@ -279,6 +336,7 @@ def main():
     rows_copied_for_grounding = rows_grounded_ok = rows_plain_ok = 0
     span_ranks, span_candidates = [], []
     selector_hits, selector_considered = [], []
+    boundary_hits, boundary_pool = [], []
     spans_outside_width = 0
     per_family = {}
     for index, row in enumerate(rows):
@@ -361,6 +419,35 @@ def main():
                         log_probs, at, doc_bytes, lo, hi, a.mean_score)
                     selector_hits.append(1 if chosen == gold else 0)
                     selector_considered.append(weighed)
+                if a.boundary:
+                    # The literal the template puts after the slot is known without
+                    # knowing the value's length, so a boundary test does not read
+                    # the answer to ask its question. A slot that ends the command has
+                    # no text after it, and that is not a blind spot: the terminator
+                    # is the anchor, because the model still has to say the command
+                    # stopped there.
+                    literal = list(want[at + len(gold):
+                                        at + len(gold) + a.boundary_tail])
+                    if not literal:
+                        literal = [10]
+                    pool = sorted(cands,
+                                  key=lambda c: -own_score(log_probs, at, c,
+                                                           a.mean_score))
+                    if a.boundary_top:
+                        pool = pool[:a.boundary_top]
+                    if literal and gold in pool:
+                        boundary_pool.append(1)
+                        scored = boundary_scores(model, torch, pidx, dev, prompt,
+                                                 want, at, pool, literal)
+                        if a.boundary_mix:
+                            for cand in pool:
+                                scored[cand] = (scored[cand]
+                                                + own_score(log_probs, at, cand,
+                                                            a.mean_score)) / 2.0
+                        boundary_hits.append(
+                            1 if max(pool, key=lambda c: scored[c]) == gold else 0)
+                    else:
+                        boundary_pool.append(0)
         if row_copied:
             rows_copied_for_grounding += 1
             if grounded_ok == row_copied:
@@ -459,6 +546,13 @@ def main():
                   % (100.0 * sum(selector_hits) / len(selector_hits),
                      len(selector_hits),
                      sum(selector_considered) // len(selector_considered)))
+        if boundary_pool:
+            print("        the boundary test chose the gold span %5.1f%% of the %d "
+                  "spans it was timed on, out of %d spans inside the width "
+                  "(the gold was in its pool %5.1f%% of the time)"
+                  % (100.0 * sum(boundary_hits) / max(1, len(boundary_hits)),
+                     len(boundary_hits), len(boundary_pool),
+                     100.0 * sum(boundary_pool) / len(boundary_pool)))
         if spans_outside_width:
             print("      outside the declared width (n=%d spans): a selector could "
                   "not choose them at all" % spans_outside_width)
@@ -496,6 +590,12 @@ def main():
         "selector_exact_pct": (round(100.0 * sum(selector_hits)
                                      / len(selector_hits), 1)
                                if selector_hits else None),
+        "boundary_first_pct": (round(100.0 * sum(boundary_hits)
+                                     / len(boundary_hits), 1)
+                               if boundary_hits else None),
+        "boundary_pool_pct": (round(100.0 * sum(boundary_pool)
+                                    / len(boundary_pool), 1)
+                              if boundary_pool else None),
         "spans_outside_width": spans_outside_width,
         "length_search": a.length_search,
         "computed_spans": spans_computed,
