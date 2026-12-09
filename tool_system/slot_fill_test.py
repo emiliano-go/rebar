@@ -24,21 +24,25 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_SLOT"] = "1"
 os.environ["REBAR_SLOT_CKPT"] = "/nonexistent/slot.pt"
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
-import slot_extractor  # noqa: E402
 
 ROOT = "/tmp/rebar_suites/slot_fill_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "users", "default"), exist_ok=True)
 
-# Registry isolation: register_tool persists into REBAR_REGISTRY_FILE.
-# Without this the SHIPPED tools_registry.json absorbs test specs - it
-# happened once and a gate run routed irrelevance probes to the leaked
-# test tool. ToolCtl reads this env at init, so set it before building.
+# Registry isolation: register_tool persists into the registry the PACKAGE read
+# at import time, not the one ToolCtl is built with. Setting this after the
+# import absorbed a test spec into the SHIPPED tools_registry.json twice: once
+# when a gate run routed irrelevance probes to the leaked tool, and again on
+# 08/12/26, when a tool with no capability declaration sat in the shipped file
+# and broke test_capabilities and test_all_tools in rebar-mcp. The path is
+# therefore set before rebartools is imported.
 REG = os.path.join(ROOT, "registry.json")
 with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
 os.environ["REBAR_REGISTRY_FILE"] = REG
+
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import slot_extractor  # noqa: E402
 
 SPEC = {
     "name": "triangle_probe",
