@@ -158,6 +158,12 @@ SUITES = [
     # pins the served 128-byte window to the arithmetic that shipped, and needs
     # the base checkpoint rather than a stage one.
     ("stepper_window_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
+    # the auditor of a long run, because its gates are about the shape of a claim
+    # rather than a number. A curve that sorts checkpoints as text draws itself
+    # backwards, and one that compares a checkpoint scored on fewer rows than its
+    # baseline reports a difference that is really a shorter corpus - both would
+    # be read as findings about a model instead of bugs in an auditor.
+    ("skill_curve_test.py", os.path.join(HERE, "..", "training"), {}, VENV),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 
