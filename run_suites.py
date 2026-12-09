@@ -143,9 +143,16 @@ def run(path, python):
     # held a round-91 audit for twenty minutes past its 900 s allowance. The suite
     # gets its own process group, and the group is what gets killed, so "timeout"
     # means the suite stopped rather than that this runner is still waiting.
+    # Never a terminal. bash_test runs a toolkit script that reads its standard
+    # input when it is given no file, and with the controlling terminal inherited
+    # that read waits for a person who is not there: the suite sat at zero CPU on
+    # /dev/pts/0 while the same suite finished in four seconds with input closed.
+    # A runner hands suites EOF, so a suite that reads input is exercising a
+    # fixture rather than asking the machine's owner a question.
     p = subprocess.Popen(
         [python, path], cwd=HERE, env=env,
         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+        stdin=subprocess.DEVNULL,
         start_new_session=True,
     )
     pgid = os.getpgid(p.pid)

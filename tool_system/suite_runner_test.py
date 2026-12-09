@@ -149,6 +149,25 @@ def main():
         check("a disk skip does not fail the run", p3.returncode == 0,
               "exit %s" % p3.returncode)
 
+    # A suite that reads standard input must get EOF rather than a terminal. The
+    # fixture below blocks on readline when one is open, and a runner that passes
+    # its own terminal to a suite waits for a person who is not there: that is
+    # what held bash_test at zero CPU on /dev/pts/0 for a minute while the same
+    # suite finished in four seconds with its input closed.
+    reader = os.path.join(tempfile.mkdtemp(prefix="suite_runner_"),
+                          "reader_test.py")
+    with open(reader, "w") as fh:
+        fh.write("import sys\n"
+                 "line = sys.stdin.readline()\n"
+                 "print('READER-DONE', repr(line))\n")
+    run_suites.SLOW[os.path.basename(reader)] = 5
+    t0 = time.time()
+    _n, rc2, last2, _m = run_suites.run(reader, sys.executable)
+    took2 = time.time() - t0
+    check("a suite that reads input gets EOF, not a terminal",
+          rc2 == 0 and "READER-DONE ''" in last2 and took2 < 30,
+          "rc %s after %.1fs: %s" % (rc2, took2, last2))
+
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
     return 0 if ok else 1
