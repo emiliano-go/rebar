@@ -14,7 +14,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 
 | File | Result | What it claims |
 |---|---|---|
-| `tool_system/access_test.py` | changed since it was recorded (08/12/26): ACCESS-TEST-DONE | Access-control abstraction gates. |
+| `tool_system/access_test.py` | changed since it was recorded: ACCESS-TEST-DONE | Access-control abstraction gates. |
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
 | `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
 | `tool_system/bash_test.py` | BASH-TEST-DONE 17/17 | Strategy comparison on the real bash corpus (examples + manual): |
@@ -45,18 +45,18 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/facts_test.py` | FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/footprint_test.py` | FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/gen_docs_test.py` | 19 doc(s) checked, 1 fail(s) (exit 1) | The docs are a claim about the code, so they are tested like one. |
-| `tool_system/grammar_utf8_test.py` | changed since it was recorded (08/12/26): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
+| `tool_system/grammar_utf8_test.py` | changed since it was recorded: GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/hallucination_measure_test.py` | FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
 | `tool_system/help_test.py` | HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
-| `tool_system/holes_test.py` | changed since it was recorded (08/12/26): HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
+| `tool_system/holes_test.py` | changed since it was recorded: HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hunt_test.py` | HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/if_test.py` | IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
-| `tool_system/injection_test.py` | changed since it was recorded (08/12/26): INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
+| `tool_system/injection_test.py` | changed since it was recorded: INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/issues_test.py` | skipped: issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
-| `tool_system/jobs_test.py` | changed since it was recorded (08/12/26): JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
-| `tool_system/join_test.py` | changed since it was recorded (08/12/26): JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
+| `tool_system/jobs_test.py` | changed since it was recorded: JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
+| `tool_system/join_test.py` | changed since it was recorded: JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/loop_measure_test.py` | LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
@@ -70,12 +70,12 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_recall_test.py` | MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
-| `tool_system/multiturn_test.py` | changed since it was recorded (08/12/26): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
+| `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/ops_test.py` | 27 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | changed since it was recorded (08/12/26): PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
+| `tool_system/pair_join_test.py` | changed since it was recorded: PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/phase2_test.py` | phase2: 13 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
@@ -83,9 +83,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebarcode_test.py` | changed since it was recorded (08/12/26): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
+| `tool_system/rebarcode_test.py` | changed since it was recorded: REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
-| `tool_system/rebarpr_test.py` | changed since it was recorded (08/12/26): REBARPR-TEST-DONE | rebar_pr + outline suite. |
+| `tool_system/rebarpr_test.py` | changed since it was recorded: REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
@@ -97,7 +97,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/routines_test.py` | routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
-| `tool_system/slot_fill_test.py` | changed since it was recorded (08/12/26): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
+| `tool_system/slot_fill_test.py` | changed since it was recorded: SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
@@ -110,9 +110,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/totem_store_test.py` | store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
-| `tool_system/trace_test.py` | changed since it was recorded (08/12/26): TRACE-TEST PASS | Decision-trace regression tests. |
+| `tool_system/trace_test.py` | changed since it was recorded: TRACE-TEST PASS | Decision-trace regression tests. |
 | `tool_system/verify_test.py` | VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
-| `tool_system/websearch_test.py` | changed since it was recorded (08/12/26): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
+| `tool_system/websearch_test.py` | changed since it was recorded: WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
 | `model/ingest_test.py` | INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/lexical_parity_test.py` | PARITY PASS (48 comparisons, 0 fails) | Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives. |

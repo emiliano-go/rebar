@@ -439,8 +439,7 @@ def _reading(path, got, owner="this runner"):
     status = str(got.get("status") or "").lower()
     rc = got.get("rc")
     if sha and sha != _digest(path):
-        return ("changed since it was recorded (%s): %s"
-                % (got.get("recorded") or "an earlier run", res), "changed")
+        return "changed since it was recorded: %s" % res, "changed"
     if status == "skip":
         said = res[4:].strip() if res.upper().startswith("SKIP") else res
         return "skipped: %s" % said, "skipped"
