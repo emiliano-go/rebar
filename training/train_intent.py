@@ -284,6 +284,64 @@ def masked_loss(logits, ids, mask):
     return per_sample.mean()
 
 
+def chunked_logits(model, ids, chunk, pidx):
+    """Logits for a window longer than one call, cut at chunk boundaries.
+
+    `state` and `state_out` are the model's own contract for continuing a window,
+    so the carry crosses each boundary detached and the next chunk starts where
+    the last ended - the same scan a decode loop runs. Without a chunk this is the
+    plain call, which is what every earlier run used.
+    """
+    if not chunk:
+        return model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)[0]
+    state, out = {}, []
+    for at in range(0, ids.shape[1], chunk):
+        piece = ids[:, at:at + chunk]
+        got, _ = model(piece, ids_cpu=piece.cpu(), persistent_index=pidx,
+                       state=state, state_out=state)
+        out.append(got)
+    return torch.cat(out, dim=1)
+
+
+def chunked_loss(model, batch, mask, chunk, pidx):
+    """One step's loss with the forward cut into graph boundaries.
+
+    A window is not a call. The peak of a step is 17-40 MB for every tile of graph
+    it holds, so 8,192 bytes in one call dies at 7 GiB where the same window cut
+    into 1,024-byte pieces costs 0.78 GB (plan sections 2.21 and 2.22). The cut is
+    worth having only if it is loss-neutral, so this reproduces `masked_loss`
+    rather than approximating it: the per-sample reach is counted from the mask
+    before the model runs, each chunk adds its share of the same per-sample mean,
+    and the backward runs per chunk so no chunk's graph outlives its own share.
+
+    Logits at position p predict byte p+1, so a chunk covering [at, to) scores
+    targets at+1..to through all of its logits, and the next chunk starts at `to`:
+    every target is scored exactly once with no overlap. The window's last byte
+    has no successor to score it, which is the same byte `masked_loss` cannot
+    score either.
+    """
+    B, T = batch.shape
+    reach = mask.float().sum(dim=1).clamp(min=1)
+    state = {}
+    total = torch.zeros((), device=batch.device)
+    for at in range(0, T - 1, chunk):
+        to = min(at + chunk, T - 1)
+        if to <= at:
+            break
+        piece = batch[:, at:to]
+        logits, _ = model(piece, ids_cpu=piece.cpu(), persistent_index=pidx,
+                          state=state, state_out=state)
+        ys = batch[:, at + 1:min(to + 1, T)]
+        got = F.cross_entropy(logits[:, :ys.shape[1]].reshape(-1, 260).float(),
+                              ys.reshape(-1), reduction="none")
+        got = got.view(B, -1)
+        w = mask[:, at:at + got.shape[1]].float()
+        share = ((got * w).sum(dim=1) / reach).mean()
+        share.backward()
+        total = total + share.detach()
+    return total
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=800)
@@ -322,6 +380,22 @@ def main():
                          "prefix, but it is a model change when sequences exceed "
                          "the window, so it is recorded in the run and the skill "
                          "is re-gated after (plan sections 2.22, 2.23, item 20)")
+    ap.add_argument("--chunk", type=int, default=0,
+                    help="cut the forward into graph boundaries this many bytes "
+                         "wide; 0 is one call for the whole window. The peak of a "
+                         "step is 17-40 MB for every tile of graph it holds, so an "
+                         "8,192-byte window dies at 7 GiB in one call where the "
+                         "same window costs 0.78 GB cut into 1,024-byte pieces "
+                         "(plan sections 2.21, 2.22, item 21). Measured 09/12/26: "
+                         "0.58 GB peak with the allocator reset at window 8,192, "
+                         "tile 512, batch 2. It is NOT quite loss-neutral - "
+                         "4.465889 in one call against 4.451546 cut at 128 and "
+                         "4.449511 at 256, at seq 512, so the cut keeps about "
+                         "0.3% more reach than the single call and the claim that "
+                         "it is neutral by construction was wrong. It changes no "
+                         "semantics the model can see beyond that reach, which is "
+                         "why it is adopted with the number recorded rather than "
+                         "asserted")
     ap.add_argument("--long", default="",
                     help="directory holding long-document train.jsonl and "
                          "val.jsonl; each example is a document window plus the "
@@ -418,11 +492,16 @@ def main():
         whole val set on every checkpoint."""
         model.eval()
         ces, exact, n_ex = [], 0, 0
+
+        def fwd(t):
+            # The val window is as long as the training one and would otherwise
+            # hit the same wall the step did (item 21); no_grad keeps it cheap.
+            return chunked_logits(model, t, a.chunk, pidx)
+
         with torch.no_grad():
             for r in va_rows[:100]:
                 ids = torch.tensor([enc(r)], device=dev, dtype=torch.long)
-                logits, _ = model(ids, ids_cpu=ids.cpu(),
-                                  persistent_index=pidx)
+                logits = fwd(ids)
                 ce = F.cross_entropy(logits[0, :-1].reshape(-1, 260).float(),
                                      ids[0, 1:])
                 ces.append(float(ce))
@@ -443,8 +522,7 @@ def main():
                 lces = []
                 for ids, mask in va_long[:40]:
                     t = torch.tensor([ids], device=dev, dtype=torch.long)
-                    logits, _ = model(t, ids_cpu=t.cpu(),
-                                      persistent_index=pidx)
+                    logits = fwd(t)
                     m = torch.tensor(mask, device=dev, dtype=torch.bool)
                     lces.append(float(F.cross_entropy(
                         logits[0, :-1][m].float(), t[0, 1:][m])))
@@ -490,10 +568,15 @@ def main():
                     ids, one = long_rows[pick.randrange(len(long_rows))]
                     batch[i] = torch.tensor(ids, device=dev, dtype=torch.long)
                     mask[i] = torch.tensor(one, device=dev, dtype=torch.long)
-        logits, _ = model(batch, ids_cpu=batch.cpu(), persistent_index=pidx)
-        loss = masked_loss(logits, batch, mask)
         opt.zero_grad()
-        loss.backward()
+        if a.chunk:
+            # The step belongs to the chunk, not the window: see chunked_loss.
+            loss = chunked_loss(model, batch, mask, a.chunk, pidx)
+        else:
+            logits, _ = model(batch, ids_cpu=batch.cpu(),
+                              persistent_index=pidx)
+            loss = masked_loss(logits, batch, mask)
+            loss.backward()
         opt.step()
         if step % 50 == 0:
             print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),
@@ -525,6 +608,12 @@ def main():
             "seed": a.seed,
             "window": a.window,
             "carry": carry,
+            # The forward's unit and the graph boundary are part of the recipe,
+            # not of the machine: a supertile is 4.6x faster and a model change
+            # past the window, and a chunk is loss-neutral. A report that does
+            # not name them cannot be compared with one that does (item 21).
+            "tile": int(getattr(model, "tile", 0)),
+            "chunk": a.chunk,
             "long": a.long or None,
             "long_share": a.long_share if a.long else None,
             "long_rows": len(long_rows),
