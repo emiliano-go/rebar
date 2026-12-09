@@ -52,6 +52,22 @@ def fake_head(picks):
     return torch.tensor(rows)
 
 
+def order_head(orders):
+    """A row per position, whose outputs descend in the order given.
+
+    The gate for a grounded walk is not "which byte ranks first" but "which byte
+    ranks first *among those the document carries*", so the fixture has to state
+    a preference order rather than a single winner.
+    """
+    rows = []
+    for order in orders:
+        row = [-1.0] * 260
+        for rank, byte in enumerate(order):
+            row[byte] = float(len(order) - rank)
+        rows.append(row)
+    return torch.tensor(rows)
+
+
 def main():
     want = b"add detergent to my shopping list"
 
@@ -104,6 +120,40 @@ def main():
          buckets)
     gate("no ranks is None rather than a percentage of nothing",
          C.rank_buckets([]) is None)
+
+    # An evidence-carrying value is assembled from the document's own bytes, so
+    # the walk is what decides whether "grounding" is a rule or a slogan. The
+    # gates below are the two ways it could be wrong in a way that flatters the
+    # model: preferring a byte the document does not carry, and padding a value
+    # it could not finish.
+    doc = b"detergent"
+    head = order_head([[ord("x"), ord("d")], [ord("q"), ord("e")],
+                       [ord("t"), ord("e")], [ord("x"), ord("r")],
+                       [ord("x"), ord("g")], [ord("x"), ord("e")],
+                       [ord("x"), ord("n")], [ord("x"), ord("t")],
+                       [ord("x"), ord("t")]])
+    gate("a grounded walk prefers the likeliest byte the document carries",
+         C.walk(order_head([[ord("x"), ord("z")]]), 0, 1, b"zebra") == b"z")
+    unlisted = C.walk(order_head([[ord("q"), ord("z")]]), 0, 1, b"abc")
+    gate("and never emits a byte the document does not carry",
+         b"q" not in unlisted and b"z" not in unlisted, unlisted)
+    gate("a whole value is assembled from the evidence", C.walk(head, 0, 9, doc)
+         == b"detergent", C.walk(head, 0, 9, doc))
+    gate("and what it assembles is always a string the document holds",
+         doc.find(C.walk(head, 0, 9, doc)) >= 0)
+    gate("a walk stops short rather than inventing the rest",
+         C.walk(order_head([[ord("a"), ord("b")], [ord("a"), ord("b")],
+                            [ord("a"), ord("b")]]), 0, 3, b"ab") == b"ab")
+    gate("a non-byte output is never a candidate",
+         C.walk(order_head([[256, ord("d")]]), 0, 1, b"dog") == b"d")
+    gate("the plain walk ignores the evidence entirely",
+         C.plain_walk(order_head([[ord("z")], [ord("z")]]), 0, 2) == b"zz")
+    gate("and drops a non-byte output",
+         C.plain_walk(order_head([[256], [ord("a")]]), 0, 2) == b"a")
+    gate("a value's own span is reported with its bytes",
+         C.value_spans(b"pay 40 now", ["40"]) == [(4, 6, b"40")])
+    gate("a value absent from the target yields no span",
+         C.value_spans(b"pay 40 now", ["99"]) == [])
 
     print("COPYCEIL-OK: %d gate(s) failed" % len(FAILS))
     return 1 if FAILS else 0

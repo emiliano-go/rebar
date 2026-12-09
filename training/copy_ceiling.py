@@ -93,6 +93,48 @@ def rank_buckets(ranks):
     }
 
 
+def value_spans(want, values):
+    """Each value's own span in the target, so a walk can be compared to it."""
+    out = []
+    for value in values:
+        for start, end in spans_of(want, value):
+            out.append((start, end, bytes(str(value), "utf-8")))
+    return out
+
+
+def walk(head, start, length, evidence):
+    """The likeliest bytes that keep the value a string the document holds.
+
+    Each candidate is tested by its *prefix*, not by the byte alone: a value
+    assembled this way is a substring of the document by construction, which is
+    the point. A byte the evidence does not carry cannot be emitted, and the walk
+    stops rather than inventing the rest, so a value that cannot be grounded comes
+    back short and reads as a refusal rather than as a plausible number.
+    """
+    out, prefix = b"", b""
+    for i in range(length):
+        order = torch.argsort(head[start + i], descending=True).tolist()
+        chosen = None
+        for byte in order:
+            if byte > 255:
+                continue
+            trial = prefix + bytes([byte])
+            if evidence.find(trial) >= 0:
+                chosen = byte
+                break
+        if chosen is None:
+            break
+        out += bytes([chosen])
+        prefix = out
+    return out
+
+
+def plain_walk(head, start, length):
+    """The same bytes with no evidence rule: whatever the model likes best."""
+    picked = [b for b in head[start:start + length].argmax(-1).tolist() if b <= 255]
+    return bytes(picked)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
@@ -132,6 +174,9 @@ def main():
     value_ranks, template_ranks, first_ranks = [], [], []
     rows_scored, rows_no_value, rows_no_span = 0, 0, 0
     tf_exact = div_value = div_template = greedy_exact = 0
+    spans_copied = spans_copied_ok_g = spans_copied_ok_p = 0
+    spans_computed = 0
+    rows_copied_for_grounding = rows_grounded_ok = rows_plain_ok = 0
     per_family = {}
     for index, row in enumerate(rows):
         if index and index % 40 == 0:
@@ -165,6 +210,35 @@ def main():
         fam = row.get("family", "?")
         per_family.setdefault(fam, []).extend(ranks)
         rows_scored += 1
+
+        # Evidence-carrying values. A copyable value can be assembled only from
+        # bytes the document shows, so a walk grounded in the document is the
+        # ceiling of a decoder that refuses to emit a value it did not read. A
+        # value the document does not contain at all - an aggregation's total -
+        # cannot be grounded by any walk, so it is counted apart rather than
+        # scored as a failure; that distinction is the difference between a rule
+        # that enforces reading and a rule that makes a whole task impossible.
+        doc_bytes = bytes(text, "utf-8")
+        spans = value_spans(want, values)
+        grounded_ok = plain_ok = row_copied = 0
+        for at, end, gold in spans:
+            if doc_bytes.find(gold) < 0:
+                spans_computed += 1
+                continue
+            spans_copied += 1
+            row_copied += 1
+            if walk(head, at, len(gold), doc_bytes) == gold:
+                spans_copied_ok_g += 1
+                grounded_ok += 1
+            if plain_walk(head, at, len(gold)) == gold:
+                spans_copied_ok_p += 1
+                plain_ok += 1
+        if row_copied:
+            rows_copied_for_grounding += 1
+            if grounded_ok == row_copied:
+                rows_grounded_ok += 1
+            if plain_ok == row_copied:
+                rows_plain_ok += 1
 
         # Per-byte skill is not whole-target skill, and the gap between them is
         # the whole question: a model can prefer every value byte given the true
@@ -227,6 +301,21 @@ def main():
         print("    emitted from the document alone:    %5.1f%% exact"
               % (100.0 * greedy_exact / max(1, rows_scored)))
 
+    if spans_copied:
+        print("  if a value could only be built from the document's own bytes")
+        print("    copied values (n=%d spans in %d rows)"
+              % (spans_copied, rows_copied_for_grounding))
+        print("      grounded in the evidence:      %5.1f%% of spans   "
+              "%5.1f%% of rows"
+              % (100.0 * spans_copied_ok_g / spans_copied,
+                 100.0 * rows_grounded_ok / rows_copied_for_grounding))
+        print("      as the model emits it today:   %5.1f%% of spans   "
+              "%5.1f%% of rows"
+              % (100.0 * spans_copied_ok_p / spans_copied,
+                 100.0 * rows_plain_ok / rows_copied_for_grounding))
+        print("    computed values (n=%d spans): no span carries them, so an "
+              "evidence rule cannot reach them" % spans_computed)
+
     report = {
         "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
         "depth": a.depth, "rows": rows_scored,
@@ -240,6 +329,18 @@ def main():
                                  / max(1, len(first_ranks))),
         "first_value_top20_pct": (100.0 * sum(1 for r in first_ranks if r <= 20)
                                   / max(1, len(first_ranks))),
+        "grounded_spans": spans_copied,
+        "grounded_span_pct": (round(100.0 * spans_copied_ok_g / spans_copied, 1)
+                              if spans_copied else None),
+        "plain_span_pct": (round(100.0 * spans_copied_ok_p / spans_copied, 1)
+                           if spans_copied else None),
+        "grounded_row_pct": (round(100.0 * rows_grounded_ok
+                                   / max(1, rows_copied_for_grounding), 1)
+                             if spans_copied else None),
+        "plain_row_pct": (round(100.0 * rows_plain_ok
+                                / max(1, rows_copied_for_grounding), 1)
+                          if spans_copied else None),
+        "computed_spans": spans_computed,
         "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
     }
     out = a.out or "/data/ornith-byte/xctx/copyceil-%s.json" % (
@@ -259,6 +360,9 @@ def main():
                 "value_top20_pct": round(value["top20_pct"], 1),
                 "value_median_rank": value["median"],
                 "template_top1_pct": round(template["top1_pct"], 1),
+                "grounded_row_pct": report["grounded_row_pct"],
+                "plain_row_pct": report["plain_row_pct"],
+                "computed_spans": spans_computed,
             }) + "\n")
     return 0
 
