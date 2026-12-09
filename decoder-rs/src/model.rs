@@ -412,8 +412,23 @@ impl Decoder {
         };
 
         let tile = 64usize;
-        let window = 128usize;
         let band = 64usize;
+        // The reach a checkpoint was trained for belongs to the checkpoint, but
+        // the port served one number for every dump. It is worth being able to
+        // widen it, because long reach is the one thing a small machine pays
+        // for by the byte, and an override lets that price be measured instead
+        // of argued about. Until a dump carries its own window, this is where
+        // the setting lives.
+        let window = match std::env::var("RB_WINDOW") {
+            Ok(text) => match text.trim().parse::<usize>() {
+                Ok(n) if n >= band => n,
+                _ => {
+                    eprintln!("RB_WINDOW {text:?} is not a window of at least {band}; using 128");
+                    128
+                }
+            },
+            Err(_) => 128,
+        };
         let cfg = Cfg {
             d,
             layers,
@@ -501,6 +516,12 @@ impl Decoder {
 
     pub fn position(&self) -> usize {
         self.st.t
+    }
+
+    /// The window this process is actually running, so a caller can compare it
+    /// with what it believes it configured instead of assuming agreement.
+    pub fn window(&self) -> usize {
+        self.cfg.window
     }
 
     /// One call of at most `band` bytes. Returns the logits for the last one.
