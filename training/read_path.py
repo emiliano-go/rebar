@@ -124,7 +124,7 @@ how i if in into is it its me my not of on or our so than that the their them th
 these this those to was we were what when where which who why will with you your""".split())
 
 
-def content_words(*texts):
+def content_words(*texts, min_len=4):
     """The words in a question and a template that could index a page.
 
     A question names what it is about - `the ticket`, `the notice period` - and a page
@@ -132,12 +132,16 @@ def content_words(*texts):
     decision: a candidate near one of them is worth a passage forward and one near none of
     them is not, which is the difference between reranking eight spans that exclude the
     answer and reranking the ones the question actually points at.
+
+    The length floor is four because three letters is mostly grammar, with one exception
+    that matters: a time is written `6pm` or `9am` and that is the whole anchor for a
+    meeting. Callers that index a record pass three rather than widening this for everyone.
     """
     words = set()
     for text in texts:
         for word in text.lower().split():
             word = word.strip(b".,;:!?\"'()[]-")
-            if len(word) >= 4 and word not in STOP:
+            if len(word) >= min_len and word not in STOP:
                 words.add(word)
     return words
 
@@ -209,6 +213,21 @@ def index_candidates(doc, slot, words, max_lines):
     for line in lines[:max_lines]:
         spans.update(S.candidates(line, slot))
     return lines, spans
+
+
+def index_lines(doc, words):
+    """The lines the question's names point at, each with the offset it starts at.
+
+    The offset is what makes a record readable: a line says `I am free saturday at 6pm`
+    and the person who wrote it is the field above, so the answer needs the position of the
+    match and not only its text.
+    """
+    found, pos = [], 0
+    for line in doc.split(b"\n"):
+        if any(word in line.lower() for word in words):
+            found.append((pos, line))
+        pos += len(line) + 1
+    return found
 
 
 def prompt_for(shown, question):
@@ -301,6 +320,14 @@ def main():
                     help="shortlist only candidates with a content word from the "
                          "question or the template near them, since the question names "
                          "what the page is about and the page repeats that name")
+    ap.add_argument("--record", action="store_true",
+                    help="read the value as a field of the message whose body the "
+                         "question points at, for a record that states its fields above "
+                         "the sentence that names the time. Measured on the 56 meeting "
+                         "rows: the value is on a field line in all 56 and the day and "
+                         "time are in a different block in all 56")
+    ap.add_argument("--record-blocks", type=int, default=4, dest="record_blocks",
+                    help="how many blocks above the matched line to read fields from")
     ap.add_argument("--index", action="store_true",
                     help="take candidates from the lines the question's own names point "
                          "at, rather than from every span in the page")
@@ -425,7 +452,29 @@ def main():
             return float(own_score(_lp, _at, span, True))
 
         pool, bfun, pick = None, None, own
-        if a.index:
+        if a.record and slot.kind != "digits":
+            # Item 19 (e): a name slot whose answer is a field of the record the question
+            # points into. The day and the time are in a body line, the person is in the
+            # header above it, and the read is the step between the two rather than a
+            # search of the page. Three letters is the floor on the words here because a
+            # time is written `6pm` and that is the anchor this family turns on.
+            words = index_words(doc, content_words(question.encode("utf-8"),
+                                                   prefix, suffix, min_len=3))
+            hits = index_lines(doc, words)
+            entry["record_words"] = len(words)
+            entry["record_hits"] = len(hits)
+            if hits:
+                # The line carrying the most of the question's own names is the sentence
+                # the record is about; the person is a field above it.
+                anchor_line = max(hits, key=lambda pair: sum(
+                    1 for word in words if word in pair[1].lower()))
+                spans, fields = P.record_spans(doc, anchor_line[0], slot,
+                                               a.record_blocks)
+                entry["record_fields"] = fields
+                entry["gold_in_record"] = value in spans
+                if spans:
+                    pool = sorted(spans, key=lambda c: -own(c))[:a.boundary_top]
+        if pool is None and a.index:
             # Item 19 (d): the page is indexed by the question's own names, so the
             # shortlist is the lines the question points at rather than the spans the
             # model happens to like. The two previous rounds measured that ranking by a
@@ -545,6 +594,17 @@ def main():
                  len(indexed),
                  100.0 * sum(1 for r in singles if r["exact"]) / max(1, len(singles))))
     print()
+    if a.record:
+        # The two stages of (e) counted apart, for the same reason the index stages are:
+        # a record read that finds the wrong message and a record read that finds the
+        # right one and ranks its fields badly are different faults with different fixes.
+        recs = [r for r in results if r.get("record_hits")]
+        heldr = [r for r in recs if r.get("gold_in_record")]
+        print("  record found a message  %5.1f%%  (%d of %d)"
+              % (100.0 * len(recs) / max(1, n), len(recs), n))
+        if recs:
+            print("  its fields held the value %5.1f%%  (%d of %d)"
+                  % (100.0 * len(heldr) / len(recs), len(heldr), len(recs)))
     for family in sorted({r["family"] for r in results}):
         bucket(family, [r for r in results if r["family"] == family])
 
@@ -559,6 +619,9 @@ def main():
         "refused_n": refused,
         "declare": bool(a.declare), "route": bool(a.route),
         "index": bool(a.index), "index_lines": a.index_lines,
+        "record": bool(a.record), "record_blocks": a.record_blocks,
+        "record_found_n": sum(1 for r in results if r.get("record_hits")),
+        "gold_in_record_n": sum(1 for r in results if r.get("gold_in_record")),
         "local": bool(a.local), "local_pool": a.local_pool,
         "gold_in_pool_n": sum(1 for r in with_value if r.get("gold_in_pool")),
         "pointer_n": value_n, "pointer_exact_n": value_hits,

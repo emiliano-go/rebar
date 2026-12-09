@@ -97,6 +97,40 @@ def main():
     gate("a computed value is refused as computed, not as a neighbour",
          total.command is None and "computed" in total.refused, total)
 
+    # The record read: a value that is a field of the message above the sentence a question
+    # points at. Each gate is a way it could silently read the wrong block - no fields
+    # above, a field above but a non-field block in between, the label counted as a value,
+    # an anchor outside the page, and the walk unbounded.
+    word = S.declare(1, 24, "word")
+    page = (b"From: Vera\nSubject: next week\n\n"
+            b"Would thursday work? I am free saturday at 6pm, and the room is booked.")
+    anchor = page.index(b"Would")
+    spans, fields = P.record_spans(page, anchor, word)
+    gate("a field above the sentence is offered, and it is the value",
+         b"Vera" in spans and fields == 2, sorted(spans)[:8])
+    gate("the label is not offered as a value",
+         b"Subject" not in spans and b"From" not in spans, sorted(spans)[:8])
+    gate("nothing from the body is offered",
+         b"thursday" not in spans and b"saturday" not in spans, sorted(spans)[:8])
+
+    plain = b"alpha beta\n\nwe are nearly out of detergent and it is missing"
+    flat, flat_fields = P.record_spans(plain, plain.index(b"we are"), word)
+    gate("no fields above means no record read",
+         flat == set(), (sorted(flat), flat_fields))
+
+    stopped = b"Alpha line\n\nFrom: Bo\n\nbody line here"
+    held, held_fields = P.record_spans(stopped, stopped.index(b"body line"), word)
+    gate("the walk stops at the first block that is not fields",
+         held == {b"Bo"} and held_fields == 1, (sorted(held), held_fields))
+
+    deep = b"From: A\n\nSeen: B\n\nName: C\n\nbody text here"
+    near, near_fields = P.record_spans(deep, deep.index(b"body text"), word, max_blocks=1)
+    gate("max_blocks bounds the walk", near == {b"C"} and near_fields == 1,
+         (sorted(near), near_fields))
+
+    outside = P.record_spans(page, len(page) + 5, word)
+    gate("an anchor outside the page reads nothing", outside == (set(), 0), outside)
+
     print()
     if FAILS:
         print("POINTER-FAILED: %d gate(s)" % len(FAILS))

@@ -23,8 +23,13 @@ and it has to be named as its own problem instead of being counted as a copy fai
 """
 
 from collections import namedtuple
+import re
 
 import spanselect
+
+# A field is a label, a colon and a value, and the label is a word rather than anything
+# with digits in it: `From: Vera` is a field, `Total 404` is a sentence.
+FIELD = re.compile(rb"^\s*([A-Za-z][A-Za-z ]{0,14}):[ \t]*(\S.*)$")
 
 # What a reading was made of. `command` is None when the reading was refused, and the
 # value and its evidence are kept even then, because a refusal that cannot say what it
@@ -69,6 +74,59 @@ def read(document, prefix, suffix, slot, own=None, boundary=None, gate=None,
         return Reading(None, value, evidence, choice.signals,
                        "the command carries something the person did not write")
     return Reading(command, value, evidence, choice.signals, None)
+
+
+def record_spans(document, anchor, slot, max_blocks=4):
+    """The field values of the record whose body a question points at, and how many.
+
+    A meeting note is a header and a body: the question names the body - who is free
+    saturday at 6pm - and the answer is a header field, `From: Vera`. Blocks are separated
+    by blank lines, and there the blank line separates the headers from the body rather
+    than one record from the next, so the headers are the run of blocks directly above the
+    matched line. That makes the read one step up the page instead of a search of it, and
+    no model is asked: a field is a label and the bytes after its colon.
+
+    Measured before this was written, on the 56 `meeting` rows: the value sits on a
+    field-styled line in all 56, and the day and time sit in a *different* blank-line block
+    in all 56. So the structure is the mechanism rather than an inference.
+
+    What it cannot do is tell whether the answer is a field or the line itself. `shopping`
+    values sit in the sentence - `we are nearly out of detergent` - so a caller that applies
+    this by slot kind alone takes `From: Ivo` from the message above and loses that family
+    outright (100% to 17.1%, plan section 2.20). It is therefore a capability a caller has
+    to choose, and choosing it correctly needs the slot's role declared rather than guessed.
+    """
+    if not isinstance(slot, spanselect.Slot):
+        slot = spanselect.declare(slot[0], slot[1])
+    blocks, start = [], 0
+    for match in re.finditer(rb"\n[ \t]*\n", document):
+        blocks.append((start, match.start()))
+        start = match.end()
+    blocks.append((start, len(document)))
+    at = None
+    for i, (lo, hi) in enumerate(blocks):
+        if lo <= anchor < hi:
+            at = i
+            break
+    if at is None:
+        return set(), 0
+    values, fields = [], 0
+    step = at - 1
+    while step >= 0 and at - step <= max_blocks:
+        found = []
+        for line in document[blocks[step][0]:blocks[step][1]].split(b"\n"):
+            match = FIELD.match(line)
+            if match:
+                found.append(match.group(2))
+        if not found:
+            break
+        values.extend(found)
+        fields += len(found)
+        step -= 1
+    spans = set()
+    for value in values:
+        spans.update(spanselect.candidates(value, slot))
+    return spans, fields
 
 
 def computed(reason=None):
