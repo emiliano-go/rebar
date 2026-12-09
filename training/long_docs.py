@@ -138,6 +138,28 @@ PARAPHRASE_FACTS = [
     "store the notice period this document states",
     "note the notice period for later",
 ]
+# The three shapes below ask for something other than "find the one line that
+# answers this". Single-needle retrieval saturates (RULER, §3): past a point every
+# model finds the line and the column stops separating anything, so the failures
+# that matter are the ones where the question and the answer are not neighbours.
+PARAPHRASE_MULTI = [
+    "what was the total on the {vendor} invoice",
+    "how much did the {vendor} invoice come to",
+    "the {vendor} invoice, what did it total",
+    "what did the {vendor} bill amount to",
+]
+PARAPHRASE_AGG = [
+    "what did i spend on {item} across all of these",
+    "add up the {item} charges in these receipts",
+    "how much have i spent on {item} in total here",
+    "total up what these receipts say for {item}",
+]
+PARAPHRASE_HOP = [
+    "how much did {name} spend on the {item}",
+    "what did {name} pay for the {item}",
+    "the {item} {name} handled, what did it cost",
+    "how much was the {item} that {name} signed off",
+]
 CONTROL_CANDIDATES = [
     ("how much did i spend in total", "how much did i spend"),
     ("what is on my shopping list", "what is on my shopping list"),
@@ -354,13 +376,120 @@ def doc_negative(rng, slots, people, vendors, target_bytes):
     return "\n\n".join(paras), rng.choice(slots["negatives"]), "none", "none", []
 
 
+def doc_multi(rng, slots, people, vendors, target_bytes):
+    """Several complete invoices, one of them named by the question.
+
+    Single-needle documents can be answered by attention that never leaves the
+    neighbourhood of the question, which is why needle-in-a-haystack saturates
+    (§3, RULER). The decoys here are not stray numbers: each is a whole invoice
+    with its own vendor, item, date and total, so the only way to the right total
+    is to read which invoice the question names.
+    """
+    global NEEDLE
+    item = rng.choice(slots["expense"])
+    price = rng.randrange(6, 480)
+    named = rng.choice(vendors)
+    others = [v for v in vendors if v != named]
+    decoys = rng.sample([i for i in slots["expense"] if i != item],
+                        min(len(others), len(slots["expense"]) - 1))
+    blocks = [(named, item, price)]
+    for index, body_item in enumerate(decoys):
+        amount = price
+        while amount == price:      # a decoy equal to the answer is not a decoy
+            amount = rng.randrange(6, 480)
+        blocks.append((others[index], body_item, amount))
+    rng.shuffle(blocks)
+    paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
+                   people, vendors)
+    placed = []
+    for vendor, body_item, amount in blocks:
+        text = ("Invoice from %s\n\n  %-18s %6d\n  Issued %s\n  Total %d"
+                % (vendor, body_item, amount, rng.choice(DAYS), amount))
+        placed.append((vendor, text))
+        paras = insert_at_depth(rng, paras, text, rng.random())
+    NEEDLE = [text for vendor, text in placed if vendor == named][0]
+    question = rng.choice(PARAPHRASE_MULTI).format(vendor=named)
+    return ("\n\n".join(paras), question,
+            "i spent %d dollars on %s" % (price, item), "multi", [str(price)])
+
+
+def doc_agg(rng, slots, people, vendors, target_bytes):
+    """One item bought several times, and a total that is nowhere in the text.
+
+    Nothing states the sum, so it cannot be copied out of the window even by a
+    perfect copier: it has to be computed from every purchase the document
+    mentions. A window that reaches only the nearest purchase still finds a
+    number, which is the failure this shape exists to tell apart from reading.
+    """
+    global NEEDLE
+    item = rng.choice(slots["expense"])
+    amounts = [rng.randrange(3, 60) for _ in range(rng.randrange(3, 6))]
+    paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
+                   people, vendors)
+    texts = []
+    for amount in amounts:
+        text = ("Receipt %04d\n\n  %-18s %6d\n  Paid by card on %s"
+                % (rng.randrange(1000, 9999), item, amount, rng.choice(DAYS)))
+        texts.append(text)
+        paras = insert_at_depth(rng, paras, text, rng.random())
+    doc = "\n\n".join(paras)
+    # The earliest purchase is what a truncated window loses first, so that is
+    # where the evidence is said to start: the answer needs the whole span, and
+    # the span is only inside the window if its far end is.
+    placed = sorted((doc.find(text), text) for text in texts if doc.find(text) >= 0)
+    NEEDLE = placed[0][1] if placed else None
+    question = rng.choice(PARAPHRASE_AGG).format(item=item)
+    total = sum(amounts)
+    return (doc, question, "i spent %d dollars on %s" % (total, item),
+            "agg", [str(total)])
+
+
+def doc_hop(rng, slots, people, vendors, target_bytes):
+    """Two paragraphs that each hold half the answer, and neither the other half.
+
+    The first names who handled the item, the second gives what it cost, and the
+    name is not in the second nor the price in the first, so no single line
+    answers the question: the name has to be carried across the document. The two
+    are placed apart on purpose and the suite asserts the separation, because a
+    hop whose halves drift together is a single needle wearing the name.
+    """
+    global NEEDLE
+    item = rng.choice(slots["expense"])
+    who = rng.choice(people)
+    price = rng.randrange(6, 480)
+    first = "Signed off by %s: the %s charge for the site visit." % (who, item)
+    second = "The %s charge came to %d dollars on its own." % (item, price)
+    paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
+                   people, vendors)
+    paras = insert_at_depth(rng, paras, first, rng.random() * 0.45)
+    paras = insert_at_depth(rng, paras, second, 0.55 + rng.random() * 0.45)
+    doc = "\n\n".join(paras)
+    first_at, second_at = doc.find(first), doc.find(second)
+    if second_at >= 0 and (first_at < 0 or second_at < first_at):
+        NEEDLE = second
+    else:
+        NEEDLE = first
+    question = rng.choice(PARAPHRASE_HOP).format(name=who, item=item)
+    return (doc, question, "i spent %d dollars on %s" % (price, item),
+            "hop", [str(price)])
+
+
 FAMILIES = {
     "expense": doc_expense,
     "shopping": doc_shopping,
     "meeting": doc_meeting,
+    # meds was built and probed and then left out of this table, so
+    # `[f for f in FAMILIES if f in mix]` never selected it and no corpus ever
+    # contained a dosing document, while --mix named it and the plan counted it
+    # as a family. Its target is dispatched by hand below because it needs the lab
+    # vocabulary as well.
+    "meds": doc_meds,
     "facts": doc_facts,
     "control": doc_control,
     "none": doc_negative,
+    "multi": doc_multi,
+    "agg": doc_agg,
+    "hop": doc_hop,
 }
 
 
@@ -400,6 +529,10 @@ def make_rows(count, seed, min_doc, max_doc, val, mix, slots):
             # trainer can ask for those alone: the sentence around them is
             # already known and spends most of the gradient (§2.4, item 10)
             "values": values,
+            # whether the answer's bytes are literally in the document. For an
+            # aggregation they are not, and a row that says so cannot be mistaken
+            # for one where the right answer is sitting there to be copied.
+            "values_in_doc": (all(v in doc for v in values) if values else None),
             "doc_bytes": len(doc),
             "answer_at": doc.find(NEEDLE) if NEEDLE else None,
             "val": bool(val),

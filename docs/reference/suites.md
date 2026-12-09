@@ -62,6 +62,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/join_test.py` | changed since it was recorded: JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
+| `tool_system/long_tasks_test.py` | not recorded | The three shapes that are not single-needle retrieval, and one family that was lost. |
 | `tool_system/loop_measure_test.py` | LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | MATHBOOKS-TEST-DONE | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | tool result turn                           -> content='laptop' calls=None | - |
@@ -137,7 +138,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-122 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 5 never recorded, 13 recorded by the sibling package.
+123 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 6 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
