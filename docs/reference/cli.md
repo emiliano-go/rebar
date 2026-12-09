@@ -33,7 +33,7 @@ load the running API
 | `--turns` | `int` | 200 | - |
 | `--concurrency` | `int` | 8 | - |
 | `--p95` | `float` | 0.0 | - |
-| `--key` | `str` | "" | - |
+| `--key` | `str` | (from the environment) | - |
 | `--url` | `str` | "" | - |
 
 `--help` displays command help.

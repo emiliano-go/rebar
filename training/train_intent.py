@@ -16,6 +16,7 @@ examples (the metric that matters; CE is only a proxy).
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import argparse
+import hashlib
 import json
 import sys
 import time
@@ -63,6 +64,27 @@ def load_model(ckpt, dev, use_index=False):
 def enc(row):
     b = bytes(row["text"], "utf-8") + TOOL_PREFIX + bytes(row["target"], "utf-8")
     return list(b) + [10, EOT]
+
+
+def weights_sha256(model):
+    """A digest of the weights, so two runs can be compared with one kept.
+
+    The tensors are hashed rather than the checkpoint file, because torch.save
+    writes a zip archive with timestamps: two byte-identical models produce two
+    different files, and a gate that compared files would never pass.
+
+    Accepts a model or a plain state dict, so a run record can be checked
+    against the checkpoint on disk rather than trusted as written.
+    """
+    digest = hashlib.sha256()
+    state = model.state_dict() if hasattr(model, "state_dict") else model
+    for name in sorted(state):
+        shape = tuple(state[name].shape)
+        flat = state[name].detach().to("cpu").contiguous().reshape(-1)
+        digest.update(name.encode("utf-8"))
+        digest.update(str(shape).encode("utf-8"))
+        digest.update(flat.view(torch.uint8).numpy().tobytes())
+    return digest.hexdigest()
 
 
 def build_streams(path, seq_len, rng):
@@ -130,6 +152,27 @@ def main():
                     help="keys carried across tile joins; defaults to "
                          "--window, and must not be smaller than it or every "
                          "tile join is a discontinuity (see copy_train.py)")
+    ap.add_argument("--device", default="auto",
+                    help="`auto` uses CUDA when it is present and the CPU "
+                         "otherwise; a determinism gate pins `cpu`, because the "
+                         "delivered tier is a CPU tier")
+    ap.add_argument("--no-deterministic", dest="deterministic",
+                    action="store_false",
+                    help="let cuBLAS and the kernels pick their own reductions:"
+                         " faster, and two runs of the same recipe stop being "
+                         "comparable, so every later stage loses its baseline")
+    ap.add_argument("--no-val", action="store_true",
+                    help="skip the validation passes; for a gate that compares "
+                         "arithmetic rather than accuracy")
+    ap.add_argument("--val-every", type=int, default=400,
+                    help="steps between validation passes (the stage table in "
+                         "the plan asks for 100)")
+    ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl",
+                    help="append one JSON record per run, so the plan's status "
+                         "can be read from what the runs said rather than from "
+                         "what a report remembered")
+    ap.add_argument("--tag", default="",
+                    help="free-text label for the run record, e.g. s1-gate")
     a = ap.parse_args()
     carry = a.carry or a.window
     if carry < a.window:
@@ -138,7 +181,21 @@ def main():
                  "smaller carry turns every tile join into a discontinuity"
                  % (carry, a.window))
     torch.manual_seed(a.seed)
-    dev = "cuda"
+    dev = (("cuda" if torch.cuda.is_available() else "cpu")
+           if a.device == "auto" else a.device)
+    if a.deterministic:
+        # Two runs of one recipe have to land on the same bytes, or a stage
+        # comparison measures the machine instead of the window. The workspace
+        # variable must be set before the first CUDA kernel, because cuBLAS
+        # otherwise picks a split-k reduction that varies run to run.
+        _os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
+        torch.use_deterministic_algorithms(True)
+        torch.backends.cudnn.benchmark = False
+        torch.backends.cudnn.deterministic = True
+    else:
+        print("determinism: off (--no-deterministic); runs are not comparable")
+    print("device: %s, deterministic: %s, seed: %d"
+          % (dev, a.deterministic, a.seed))
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     # The window is three names on the model: the mask reads each block's
@@ -191,8 +248,13 @@ def main():
         model.train()
         return sum(ces) / len(ces), exact / max(1, n_ex)
 
-    ce0, ex0 = val_pass()
-    print("step 0: val CE %.3f exact %.3f" % (ce0, ex0))
+    val_on = not a.no_val
+    if val_on:
+        ce0, ex0 = val_pass()
+        print("step 0: val CE %.3f exact %.3f" % (ce0, ex0))
+    else:
+        ce0, ex0 = float("nan"), float("nan")
+        print("val: skipped (--no-val)")
     t0 = time.time()
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
@@ -213,7 +275,7 @@ def main():
         if step % 50 == 0:
             print("step %d: loss %.4f (%.1fs)" % (step, float(loss),
                                                   time.time() - t0))
-        if step % 400 == 0 or step == a.steps:
+        if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex = val_pass()
             print("step %d: val CE %.3f exact %.3f"
                   % (step, ce, ex))
@@ -222,8 +284,38 @@ def main():
     if a.use_index:
         save["index_state"] = {"table": pidx.table.detach().cpu(),
                                "seen": pidx.seen.detach().cpu()}
+    digest = weights_sha256(model)
     torch.save(save, a.out)
-    print("saved %s" % a.out)
+    print("saved %s (weights %s)" % (a.out, digest[:16]))
+    if a.runlog:
+        # The record is the run's own account of itself: what it was asked for,
+        # what machine it got, and a digest another run can be held against.
+        record = {
+            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+            "tag": a.tag,
+            "out": a.out,
+            "base": a.ckpt,
+            "data": a.data,
+            "steps": a.steps,
+            "batch": a.batch,
+            "seq": a.seq,
+            "lr": a.lr,
+            "seed": a.seed,
+            "window": a.window,
+            "carry": carry,
+            "device": dev,
+            "deterministic": bool(a.deterministic),
+            "seconds": round(time.time() - t0, 1),
+            "last_loss": round(float(loss), 6),
+            "val_every": a.val_every,
+            "base_val_ce": None if a.no_val else round(float(ce0), 4),
+            "base_val_exact": None if a.no_val else round(float(ex0), 4),
+            "val_ce": None if a.no_val else round(float(ce), 4),
+            "val_exact": None if a.no_val else round(float(ex), 4),
+            "weights_sha256": digest,
+        }
+        with open(a.runlog, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(record) + "\n")
 
 
 if __name__ == "__main__":
