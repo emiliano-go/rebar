@@ -10,6 +10,12 @@ that make it an interval rather than a decoration.
 The gates that matter are the ones about the empty column, because that is the
 column a stage that cannot read reports, and how sharp a statement it supports is
 the whole reason to spend four hundred rows instead of a hundred and ten.
+
+The other half of a number that can carry a decision is what counts as evidence.
+A family whose answer a trained prior can produce - the commonest `facts` target
+covers a third of its 49 rows - would let a stage clear a reading gate without
+reading a word, so the reading column is restricted to families where a constant
+cannot answer, and which those are is computed from the rows in hand.
 """
 import os
 import sys
@@ -94,6 +100,50 @@ def main():
     gate("and the run record carries it, so a decision can be audited",
          '"visible_exact_ci_pct": band_pct(seen_n, len(seen))' in src
          and '"exact_ci_pct": band_pct(exact_n, len(results))' in src)
+    gate("the reading column is printed rather than only computed",
+         "read where a guess cannot answer" in src
+         and "reading_column(results, best, a.guessable_prior)" in src)
+    gate("and a stage can be failed on it, not just shown it",
+         '"--min-unguessable-exact"' in src
+         and "unguessable_exact_pct" in src)
+
+    # What counts as evidence: a constant must not be able to clear the gate.
+    # Family sizes here are realistic on purpose - a family of four rows has a
+    # prior of a quarter whatever its variety, so only a family with more rows
+    # than 1/prior can count as unguessable at all.
+    def row(family, want, visible=True, exact=False):
+        return {"family": family, "want": want, "visible": visible,
+                "exact": exact}
+
+    flat = [row("flat", "same") for _ in range(10)]
+    varied = [row("varied", "target %d" % i) for i in range(10)]
+    best = E.prior_best(flat + varied)
+    gate("a family a constant answers whole scores a prior of one",
+         close(best["flat"], 1.0), best)
+    gate("a family of ten distinct targets scores a tenth",
+         close(best["varied"], 0.1), best)
+
+    guessy = [row("guessy", "milk") for _ in range(10)]
+    printed = [row("printed", "amount %d" % i) for i in range(25)]
+    both = guessy + printed
+    best2 = E.prior_best(both)
+    gate("twenty-five distinct targets is below the guessable line",
+         close(best2["printed"], 0.04), best2)
+    picked = E.reading_column(both, best2, 0.05)
+    gate("so the reading column keeps exactly the family a guess cannot answer",
+         len(picked) == 25 and all(r["family"] == "printed" for r in picked),
+         len(picked))
+
+    fine = [row("fine", "v%d" % i) for i in range(40)]
+    buried = fine[:1] + [row("fine", "hidden", visible=False)] + fine[1:]
+    gate("a row whose answer was out of the window is never counted",
+         len(E.reading_column(buried, E.prior_best(buried), 0.05)) == 40)
+
+    all_guessy = [row("a", "x"), row("a", "x"), row("b", "y"), row("b", "y")]
+    gate("a corpus where every family is guessable leaves no reading column",
+         E.reading_column(all_guessy, E.prior_best(all_guessy), 0.05) == [])
+    gate("and an empty corpus claims nothing rather than dividing by zero",
+         E.prior_best([]) == {} and E.reading_column([], {}, 0.05) == [])
 
     print("INTERVAL-%s: %d gate(s) failed"
           % ("OK" if not FAILS else "FAILED", len(FAILS)))
