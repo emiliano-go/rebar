@@ -612,7 +612,8 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "Two offered tools scored the same (%s); abstained "
                          "rather than pick one." % ", ".join(r[2] for r in best)}
     f = top[3]
-    args, missing = extract(ctl, text, f)
+    refused = []
+    args, missing = extract(ctl, text, f, refused=refused)
     if missing:
         return {"content": "", "tool_calls": None,
                 "trace": "%s was the best match but %s could not be found in "
@@ -625,7 +626,19 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
             "type": "function",
             "function": {"name": f["name"],
                          "arguments": json.dumps(args, ensure_ascii=False)}}
+    # the trace is the only account the person is given, so it may not claim more than
+    # the gate enforced. A dropped value used to be covered by "every argument came from
+    # your words", which was true of the arguments and false of the turn: a required
+    # field that never landed is in `missing` and refuses the call, but an optional one
+    # silently narrowed it (plan section 2.29)
+    trace = ("Offered %d harness tools; %s won the shortlist and every argument "
+             "came from your words." % (len(offered), f["name"]))
+    if refused:
+        trace = ("Offered %d harness tools; %s won the shortlist, but %s could not "
+                 "be passed on, so the call goes out narrower than what you said."
+                 % (len(offered), f["name"],
+                    ", ".join("%s (%r: %s)" % (r["argument"], r["value"], r["why"])
+                              for r in refused)))
     return {"content": "",
             "tool_calls": [call],
-            "trace": "Offered %d harness tools; %s won the shortlist and every "
-                     "argument came from your words." % (len(offered), f["name"])}
+            "trace": trace}
