@@ -81,6 +81,38 @@ def rows_digest(rows):
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
 
 
+def carry_span(carry, slots=0, rate=2):
+    """How many positions the carried bank can stand for.
+
+    The bank is [sink][summaries][recent], and a summary slot is one key standing
+    for `rate` evicted positions, so the reach is the real keys plus what the
+    summaries represent. This is the number the refusal has to compare with the
+    window. Without it compression could never buy reach, which is the only thing
+    item 26d exists for, and the guard would refuse precisely the geometries in
+    which a summary is load-bearing.
+    """
+    return (int(carry)
+            + max(0, int(slots or 0)) * max(1, int(rate or 2)))
+
+
+def check_reach(window, carry, slots=0, rate=2):
+    """The sentence explaining a reach refusal, or None when the pair is legal.
+
+    Returns a string rather than calling argparse so a gate can ask both
+    directions without an argument parser in the way, which is the difference
+    between a rule that is tested and a rule that is merely written down.
+    """
+    span = carry_span(carry, slots, rate)
+    if span < int(window):
+        return ("--carry %d plus %d summary slots at rate %d covers %d positions, "
+                "below --window %d: the carried keys are the only route by which "
+                "a byte reaches past its own tile, so a smaller bank turns every "
+                "tile join into a discontinuity"
+                % (int(carry), int(slots or 0), max(1, int(rate or 2)), span,
+                   int(window)))
+    return None
+
+
 def set_geometry(model, window, carry=None, tile=0,
                  detach_carry=None, sink=None, summary=None, rate=None,
                  recon=None):
@@ -682,11 +714,9 @@ def main():
                     help="free-text label for the run record, e.g. s1-gate")
     a = ap.parse_args()
     carry = a.carry or a.window
-    if carry < a.window:
-        ap.error("--carry %d is below --window %d: the carried keys are the "
-                 "only route by which a byte reaches past its own tile, so a "
-                 "smaller carry turns every tile join into a discontinuity"
-                 % (carry, a.window))
+    why = check_reach(a.window, carry, a.summary_tiles, a.summary_rate)
+    if why:
+        ap.error(why)
     torch.manual_seed(a.seed)
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
@@ -881,8 +911,16 @@ def main():
             (loss + term if term is not None else loss).backward()
         opt.step()
         if step % 50 == 0:
-            print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),
-                                                  time.time() - t0))
+            # The reconstruction term's own magnitude, because a weight cannot be
+            # tuned against a number nobody printed: 0.1 times a term of 1e-4 is a
+            # comment and 0.1 times a term of 10 is a different objective wearing
+            # the loss column's name. The printed loss stays cross-entropy so runs
+            # remain comparable; this is the second number beside it.
+            parts = getattr(model, "recon_parts", None)
+            extra = ("" if not parts
+                     else ", recon %.4f" % float(torch.stack(parts).mean()))
+            print("step %d: loss %.4f%s (%.1fs)" % (step, float(loss.detach()),
+                                                  extra, time.time() - t0))
         if a.save_every and step % a.save_every == 0:
             checkpoint(step, step_path(a.out, step))
         if val_on and (step % a.val_every == 0 or step == a.steps):

@@ -358,7 +358,12 @@ def doc_meds(rng, slots, people, vendors, target_bytes, labs):
 
 
 def doc_facts(rng, slots, people, vendors, target_bytes):
-    days = rng.choice([30, 45, 60, 90])
+    # Wide on purpose. The target is the document's own number, so a family whose
+    # number comes from four options is answered by a constant: 21 rows over 4 values
+    # leaves almost every target shared, which is what the reach split measured as 48%
+    # of facts rows colliding with another row's answer. Two-sided: the range has to
+    # stay plausible for a lease, and 7 to 364 days is what leases actually say.
+    days = rng.randrange(7, 365)
     needle = ("Clause 12. Notice.\nThe notice period is %d days and must be given in "
               "writing to the address at the head of this agreement." % days)
     paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,

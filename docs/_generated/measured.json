@@ -476,7 +476,7 @@
    "rc": 0,
    "recorded": "09/12/26",
    "result": "LONGDOCS-OK: 0 gate(s) failed",
-   "sha256": "77c0446a5ba6dd9229cc2c707ac62b058ee4da3e0290e56364f32f804a994eb8",
+   "sha256": "6170b547664a20987237d2f1f3444142d11456b98ce3f03204697473e9d10cd3",
    "status": "pass"
   },
   "long_tasks_test": {
@@ -491,8 +491,8 @@
    "file": "training/long_train_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "LONG-OK: 56 gate(s), 0 failed",
-   "sha256": "b9bcaf11800be149c386fa506506c5f4fdbc206cf863dcd24ef26f455a738442",
+   "result": "LONG-OK: 60 gate(s), 0 failed",
+   "sha256": "4ddc4f1f6f7d59555ded464d6580465c13ca36b836a60261f971632d0593b799",
    "status": "pass"
   },
   "loop_measure_test": {

@@ -34,7 +34,7 @@ sys.path.insert(0, HERE)
 from train_intent import load_model  # noqa: E402
 
 
-def reach_of(window, win_kv):
+def reach_of(window, win_kv, slots=0, rate=2):
     """The keys a byte can reach past its own tile, and whether that is a recipe.
 
     `win_kv` is the join's truncation, not a cache size: the model keeps the last
@@ -50,13 +50,22 @@ def reach_of(window, win_kv):
     cheaper one (plan section 2.46).
     """
     window = int(window)
-    reach = int(win_kv or window)
-    return reach, reach >= window
+    kept = int(win_kv or window)
+    # Compression is part of the bank. A summary slot is one key standing for `rate`
+    # evicted positions, so a summarised carry reaches slots-times-rate positions
+    # beyond what it keeps verbatim - which is the only thing item 26d is for. The
+    # sum is imported rather than repeated, because two copies of a reach rule is how
+    # a probe certifies a geometry the trainer refuses, or refuses one it accepts,
+    # and the second is what this row did before the trainer learned to count slots.
+    from train_intent import carry_span, check_reach
+    reach = carry_span(kept, slots, rate)
+    return reach, check_reach(window, kept, slots, rate) is None
 
 
 def one(window: int, ckpt: str, batch: int, dev: str,
         chunk: int = 0, seq: int = 0, win_kv: int = 0,
-        detach_carry: bool = False, tile: int = 0, seed: int = 0) -> dict:
+        detach_carry: bool = False, tile: int = 0, seed: int = 0,
+        summary_tiles: int = 0, summary_rate: int = 2) -> dict:
     """Time one forward and backward with the window saturated.
 
     `chunk=0` runs the whole sequence as one graph, which is how a naive trainer
@@ -76,6 +85,18 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     # follows: if the peak is the carried key set each tile attends over, then the
     # same sequence at the same chunk costs less when fewer keys survive the join.
     model.win_kv = win_kv or window
+    # Summaries are built here for the same reason the trainer builds them in
+    # set_geometry: they are part of the recipe, so a peak measured without them
+    # prices a run nobody is going to launch. The per-head width is the carry's last
+    # axis, not the model width.
+    if int(summary_tiles or 0) > 0:
+        from v6 import SummaryConv
+        model.summary_tiles = int(summary_tiles)
+        model.summary_rate = int(summary_rate or 2)
+        heads = max(1, int(getattr(model.blocks[0], "h", 1) or 1))
+        model.summary_conv = SummaryConv(
+            int(model.d) // heads, int(summary_rate or 2)).to(
+                next(model.parameters()).device)
     for blk in model.blocks:
         blk.window = window
     # Checkpointing is what makes an 8 GB card plausible at all; measure the
@@ -122,10 +143,14 @@ def one(window: int, ckpt: str, batch: int, dev: str,
         loss.backward()
     torch.cuda.synchronize()
     ms = (time.perf_counter() - t0) * 1000.0
-    reach, legal = reach_of(window, getattr(model, "win_kv", 0))
+    slots = int(getattr(model, "summary_tiles", 0) or 0)
+    rate = int(getattr(model, "summary_rate", 2) or 2)
+    reach, legal = reach_of(window, getattr(model, "win_kv", 0), slots, rate)
     row = {
         "window": window,
         "win_kv": int(getattr(model, "win_kv", 0)),
+        "summary_tiles": slots,
+        "summary_rate": rate,
         # Beside the peak, because a peak without its reach is a number that reads as
         # the price of the window when it is the price of a shorter one.
         "reach": reach,
@@ -174,6 +199,12 @@ def main() -> int:
     ap.add_argument("--seed", type=int, default=0,
                     help="seed the probe's bytes, so two tile sizes are compared on "
                          "the same data and their losses mean something")
+    ap.add_argument("--summary-tiles", type=int, default=0, dest="summary_tiles",
+                    help="carried summary slots at the join (item 26d); each one "
+                         "stands for --summary-rate evicted keys, so they count "
+                         "toward the reach the same way verbatim keys do")
+    ap.add_argument("--summary-rate", type=int, default=8, dest="summary_rate",
+                    help="evicted keys per summary slot")
     ap.add_argument("--log", default="")
     a = ap.parse_args()
 
@@ -187,7 +218,8 @@ def main() -> int:
         try:
             row = one(window, a.ckpt, a.batch, dev, chunk=a.chunk, seq=a.seq,
                       win_kv=a.win_kv, detach_carry=a.detach_carry,
-                      tile=a.tile, seed=a.seed)
+                      tile=a.tile, seed=a.seed,
+                      summary_tiles=a.summary_tiles, summary_rate=a.summary_rate)
         except torch.cuda.OutOfMemoryError as exc:
             row = {"window": window, "seq": window + 256, "batch": a.batch,
                    "oom": str(exc).splitlines()[0][:160]}
