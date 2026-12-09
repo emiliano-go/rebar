@@ -133,6 +133,26 @@ def main():
          and torch.equal(wide_k[:, :, :2], k[:, :, :2])
          and torch.equal(wide_k[:, :, -2:], k[:, :, -2:]),
          wide_k.shape)
+    # What the join threw away, handed back instead of re-derived at the loss.
+    box = []
+    with_box, _ = M.compress_carry(k, g, 8, 2, 4, 2, None, evicted=box)
+    plain, _ = M.compress_carry(k, g, 8, 2, 4, 2)
+    gate("asking for the evicted region does not change the carry",
+         torch.equal(with_box, plain))
+    gate("and it is exactly the bytes the join dropped",
+         len(box) == 1 and box[0][0].shape[2] == k.shape[2] - 8
+         and torch.equal(box[0][0][:, :, 0], k[:, :, 2]),
+         box[0][0].shape if box else "empty")
+
+    # The term a step adds. None rather than zero is what keeps a run that never
+    # asked for one identical to every run before it.
+    gate("no weight means no term at all, not a term of zero",
+         M.recon_term(0.0, [torch.ones(())]) is None
+         and M.recon_term(1.0, []) is None)
+    gate("the term is the mean of the parts, times the weight",
+         abs(float(M.recon_term(2.0, [torch.ones(()), torch.full((), 3.0)]))
+             - 4.0) < 1e-6)
+
     gate("a buffer inside the window is not compressed at all",
          torch.equal(
              M.compress_carry(odd[:, :, :3], odd[:, :, :3], 4, 0, 2, 4)[0],
