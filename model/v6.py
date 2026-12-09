@@ -492,6 +492,11 @@ class Rebar6(Rebar5):
         # instead would leave a stale term to be added on the step after the feature
         # was switched off.
         self.recon_parts = []
+        # How many positions each of those means covered. A mean over four slots and
+        # a mean over four thousand are the same number and not the same evidence,
+        # and the column exists to judge whether the compressor moved: without the
+        # count, a spike cannot be told from a join that held almost nothing.
+        self.recon_sizes = []
         # Padding-aware batch. pos_off[b] is how many pad columns precede row
         # b's real content, and valid[b, j] is whether column j holds a real
         # byte. Both default to None, which leaves every existing run
@@ -729,6 +734,8 @@ class Rebar6(Rebar5):
                     self.recon_parts.append(recon_loss(
                         body_k, body_v, conv(body_k.detach()),
                         conv(body_v.detach())))
+                    self.recon_sizes.append(
+                        int(body_k.shape[0] * body_k.shape[2]))
                 if getattr(self, "detach_carry", False):
                     # A carry that is re-concatenated on every tile is *retained* on
                     # every tile, because the join is part of each tile's graph. At

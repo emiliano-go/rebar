@@ -41,7 +41,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/docs_test.py` | DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/facts_compound_test.py` | FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
@@ -132,7 +132,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `model/pool_dense_test.py` | skipped: needs torch: rerun with --python <interpreter that has it> | The conditional-capacity pool must not read the card to decide what to skip. |
 | `calc/business_test.py` | ASK-DONE 23/23 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
+| `rebartools/tests/correction_phrasing_test.py` | recorded by the sibling package's own runner | A correction phrased the way a person corrects is still a correction. |
 | `rebartools/tests/declared_dimension_test.py` | recorded by the sibling package's own runner | A tool declared from the contract answers the three shapes people ask. |
+| `rebartools/tests/fact_window_test.py` | recorded by the sibling package's own runner | A correction replaces a value without leaving both values true. |
 | `rebartools/tests/forget_target_test.py` | recorded by the sibling package's own runner | A destructive sentence must name the record it means, not the nearest one. |
 | `rebartools/tests/intent_correction_test.py` | recorded by the sibling package's own runner | A correction of intent is a lesson, and it is not a correction of data. |
 | `rebartools/tests/list_question_test.py` | recorded by the sibling package's own runner | Asking for the list you keep is not asking about a subject nobody has. |
@@ -146,9 +148,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-131 files: 113 clean, 0 not clean, 5 skipped, 0 changed since recorded, 0 never recorded, 13 recorded by the sibling package.
+133 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 15 recorded by the sibling package.
 
-110 of the 113 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+110 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
