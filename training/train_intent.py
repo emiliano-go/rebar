@@ -273,7 +273,7 @@ def main():
         loss.backward()
         opt.step()
         if step % 50 == 0:
-            print("step %d: loss %.4f (%.1fs)" % (step, float(loss),
+            print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),
                                                   time.time() - t0))
         if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex = val_pass()
@@ -306,7 +306,7 @@ def main():
             "device": dev,
             "deterministic": bool(a.deterministic),
             "seconds": round(time.time() - t0, 1),
-            "last_loss": round(float(loss), 6),
+            "last_loss": round(float(loss.detach()), 6),
             "val_every": a.val_every,
             "base_val_ce": None if a.no_val else round(float(ce0), 4),
             "base_val_exact": None if a.no_val else round(float(ex0), 4),
