@@ -142,14 +142,19 @@ import subprocess
 
 # ---- H10..H14 the answer has to survive a second, independent pass -------
 HERE = os.path.dirname(os.path.abspath(__file__))
-ctl.handle("remember that my locker code is delta four")
-res = ctl.handle("what is my locker code")
+# "locker code" is a credential and the engine refuses to store one by design,
+# so teaching it here tested the refusal while the gates below waited for an
+# answer: every clean-answer check was passing on an abstention. A title that is
+# not a secret is what these gates are about, and the refusal keeps its own gate
+# in H8.
+ctl.handle("remember that my desk drawer is delta four")
+res = ctl.handle("what is my desk drawer")
 verdict("H10 a clean answer passes its own check",
         res.get("status") == "done" and bool(res.get("evidence")), res)
 
 rows = json.load(open(os.path.join(DATA, "facts.json")))
 for row in rows:
-    if row.get("title") == "locker code":
+    if row.get("title") == "desk drawer":
         row["value"] = "echo five"
 with open(os.path.join(DATA, "facts.json"), "w") as fh:
     json.dump(rows, fh)
@@ -177,14 +182,15 @@ verdict("H12 the answer is refused when the record is gone",
         and gone.get("reason") == "verify_failed", gone)
 
 answer_path = os.path.join(ROOT, "answer.json")
-fresh = ctl.handle("what is my locker code")
+fresh = ctl.handle("what is my desk drawer")
 with open(answer_path, "w") as fh:
     json.dump(fresh, fh, indent=1)
 checker = [sys.executable, os.path.join(HERE, "verify_answer.py"),
            answer_path, "--data", DATA]
 run = subprocess.run(checker, capture_output=True, text=True)
-verdict("H13 an independent checker reproduces the answer", run.returncode == 0,
-        run.stdout + run.stderr)
+verdict("H13 an independent checker reproduces the answer",
+        run.returncode == 0 and fresh.get("status") == "done"
+        and bool(fresh.get("evidence")), run.stdout + run.stderr)
 
 tampered = json.loads(json.dumps(fresh))
 tampered["evidence"][0]["id"] = "f999"
