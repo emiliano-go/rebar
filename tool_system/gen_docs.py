@@ -548,6 +548,12 @@ ENV_MEANING = {
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
                              "model. Unset selects `rust` when a dump matches "
                              "the checkpoint, `torch` otherwise.",
+    "REBAR_DECODER_MAX_TEXT": "Bytes of request the decoder will accept. Unset "
+                              "is 120, which is what the served tier offers: a "
+                              "request longer than the model's window is not "
+                              "its business. A measurement raises it, because a "
+                              "window that can never be presented cannot be "
+                              "scored.",
     "REBAR_DECODER_RS_LIB": "Path to the Rust decoder library, when it is not "
                             "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
