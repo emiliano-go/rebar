@@ -17,6 +17,8 @@ So each is checked as a property rather than described in a comment:
   7. The ids read back as document, question, prefix and target in that order.
   8. A mask of ones reproduces the unmasked loss, which is the proof that the
      short-pair recipe is unchanged.
+  9. The reach is one number written to all four names, by one function the
+     trainer and the scorer share, so the two cannot disagree about geometry.
 """
 import json
 import os
@@ -236,6 +238,37 @@ def main():
              abs(got - weighted) > 1e-3, (got, weighted))
     except ImportError:
         print("  %-62s %s" % ("torch absent, loss identity unchecked", "skip"))
+
+    # The geometry lives in one place, called by the trainer and by the scorer, because
+    # two copies of it are how they drift apart (plan section 2.28). No torch needed
+    # here: a model is anything that carries the four names and a list of blocks.
+    class _Arm(object):
+        window = 128
+        carry = 128
+        win_kv = 128
+        tile = 512
+
+        class _Block(object):
+            window = 128
+
+        def __init__(self):
+            self.blocks = [self._Block(), self._Block()]
+
+    arm = _Arm()
+    T.set_geometry(arm, 512, 384, 64)
+    gate("the reach is set in all four names at once",
+         (arm.window, arm.carry, arm.win_kv) == (512, 384, 384),
+         (arm.window, arm.carry, arm.win_kv))
+    gate("and in every block, which is the one the mask reads",
+         all(block.window == 512 for block in arm.blocks),
+         [block.window for block in arm.blocks])
+    gate("the tile travels with the reach instead of being left behind",
+         arm.tile == 64, arm.tile)
+    fresh = _Arm()
+    used = T.set_geometry(fresh, 512)
+    gate("a missing carry follows the window rather than the old value",
+         (used, fresh.carry, fresh.win_kv) == (512, 512, 512),
+         (used, fresh.carry, fresh.win_kv))
 
     if FAILS:
         print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))

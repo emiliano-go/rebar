@@ -154,18 +154,9 @@ def main():
     # and the line below says which of the two was used.
     saved = ck.get("arm_kw") or {}
     window = a.window or int(saved.get("window") or 0)
-    carry = a.carry or int(saved.get("carry") or 0) or window
     if window:
-        # The window is four names, set exactly as the trainer sets them: the mask
-        # reads each block's window, the tile join reads win_kv, and carry mirrors it
-        # for the older builders. Setting one and not the others widens the mask and
-        # then drops the extra reach at the join, which reads as "the override did
-        # nothing" rather than as a half-set window.
-        model.window = window
-        model.carry = carry
-        model.win_kv = carry
-        for blk in model.blocks:
-            blk.window = window
+        trainer.set_geometry(model, window,
+                             a.carry or int(saved.get("carry") or 0) or window)
     print("tile    %d" % model.tile, flush=True)
     print("window  %d, carry %d%s"
           % (model.window, model.win_kv,
