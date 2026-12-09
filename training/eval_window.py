@@ -309,6 +309,20 @@ def self_test():
          "cannot write the report" in said and blocked in said, said[:80])
     gate("no report path at all is not an error", ensure_report_dir("") == "")
 
+    # The bar is stated as exact among answered, so the instrument has to state it.
+    gate("a model answering everything wrongly is not one that refuses everything",
+         among_answered([{"answered": True, "exact": False},
+                         {"answered": False, "exact": False},
+                         {"answered": False, "exact": False}]) == (1, 0))
+    gate("and only answered rows enter its denominator",
+         among_answered([{"answered": True, "exact": True},
+                         {"answered": True, "exact": False},
+                         {"answered": False, "exact": True}]) == (2, 1))
+    gate("a row matched by an empty answer enters neither count",
+         among_answered([{"answered": False, "exact": True}]) == (0, 0))
+    gate("nothing answered is a ratio of none rather than one of zero",
+         among_answered([]) == (0, 0))
+
     print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -479,6 +493,25 @@ def ensure_report_dir(out):
     return parent
 
 
+def among_answered(results):
+    """How many rows were answered, and how many of those were right.
+
+    The bar a rung is judged on is stated as exact-among-answered, and that was not a
+    column: exact and answered were printed side by side, so the bar had to be obtained
+    by dividing one percentage by another, which throws away both counts and therefore
+    the interval. The two are not the same measurement - a model that answers every row
+    wrongly and one that refuses every row share an exact rate and are not the same
+    model - and the second is the failure a widened window produces, so the ratio has to
+    be a number the instrument states rather than one a reader reconstructs.
+
+    Counted from the answered rows rather than as exact over answered, because an empty
+    expectation can be matched by an empty answer: that row is exact and not answered,
+    and taking the ratio of two totals would then exceed 100 percent.
+    """
+    answered = [r for r in results if r["answered"]]
+    return len(answered), sum(1 for r in answered if r["exact"])
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", dest="self_test", action="store_true",
@@ -539,6 +572,12 @@ def main():
                          "the reading gate: a stage reaches a score above zero "
                          "by answering `none` on every negative row and reading "
                          "nothing, so the overall column cannot be the gate")
+    ap.add_argument("--min-among-answered", dest="min_among_answered",
+                    type=float, default=None,
+                    help="exit non-zero when exact match over the rows the model "
+                         "chose to answer is below this. This is the gate the rung's "
+                         "own bar is stated in: exact and answered apart can be "
+                         "cleared by refusing, and their ratio cannot")
     ap.add_argument("--guessable-prior", dest="guessable_prior", type=float,
                     default=0.05,
                     help="a family whose commonest target scores at least this "
@@ -694,6 +733,8 @@ def main():
     exact_n = sum(1 for r in results if r["exact"])
     exact = exact_n / max(1, len(results))
     ans = sum(1 for r in results if r["answered"]) / max(1, len(results))
+    answered_n, answered_right_n = among_answered(results)
+    among = (answered_right_n / answered_n) if answered_n else None
     seen = [r for r in results if r["visible"] is True]
     seen_n = sum(1 for r in seen if r["exact"])
     visible_exact = (seen_n / len(seen)) if seen else None
@@ -702,6 +743,11 @@ def main():
              len(seen), len(results),
              "none in window" if visible_exact is None
              else "%.1f%%%s" % (100 * visible_exact, band(seen_n, len(seen)))))
+    print("of the %d rows it answered: %s%s"
+          % (answered_n,
+             "none" if among is None else "%.1f%%" % (100 * among),
+             "" if among is None
+             else band(answered_right_n, answered_n)))
     print("read where a guess cannot answer: %s of %d%s"
           % ("none" if hard_rate is None else "%.1f%%" % (100 * hard_rate),
              len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
@@ -736,6 +782,12 @@ def main():
         "exact_pct": round(100 * exact, 1),
         "exact_ci_pct": band_pct(exact_n, len(results)),
         "answered_pct": round(100 * ans, 1),
+        # The bar's own column, with its counts, so a later reader can check the ratio
+        # and its interval instead of dividing two rounded percentages.
+        "answered_n": answered_n,
+        "among_answered_n": answered_right_n,
+        "among_answered_pct": None if among is None else round(100 * among, 1),
+        "among_answered_ci_pct": band_pct(answered_right_n, answered_n),
         "visible_n": len(seen),
         "visible_exact_n": seen_n,
         "visible_exact_pct": (
@@ -788,6 +840,12 @@ def main():
         elif 100 * visible_exact < a.min_visible_exact:
             failed.append("visible exact %.1f%% is below %.1f%%"
                           % (100 * visible_exact, a.min_visible_exact))
+    if a.min_among_answered is not None:
+        if among is None:
+            failed.append("no row was answered at all, so there is no ratio to gate")
+        elif 100 * among < a.min_among_answered:
+            failed.append("exact among answered %.1f%% is below %.1f%%"
+                          % (100 * among, a.min_among_answered))
     if a.min_unguessable_exact is not None:
         if hard_rate is None:
             failed.append("every family was guessable, so the reading column "

@@ -267,7 +267,7 @@
    "file": "training/eval_window_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "WINDOW-OK: 35 gate(s), 0 failed",
+   "result": "WINDOW-OK: 39 gate(s), 0 failed",
    "sha256": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
    "status": "pass"
   },
@@ -734,7 +734,7 @@
    "file": "training/reach_curve_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "REACH-OK: 56 gate(s), 0 failed",
+   "result": "REACH-OK: 62 gate(s), 0 failed",
    "sha256": "838f05e114749f0203af51e444a7b89f0c0d40bb288559b3eded3ca3b6775a0d",
    "status": "pass"
   },

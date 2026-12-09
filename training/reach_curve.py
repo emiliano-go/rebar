@@ -126,6 +126,26 @@ def decode_for(record):
     return "stepper", ""
 
 
+def judged_rows(path):
+    """The row file a profile names, whether it arrives as a file or as a profile.
+
+    A reach profile is a directory - manifest.json, train.jsonl and val.jsonl beside each
+    other - so the held-out sibling of a pool is a directory, not a file. val_for returned
+    that directory as --val, and eval_window died with IsADirectoryError only after loading
+    and placing the model: no rows, no report, and on an overnight judgement that failure
+    would have arrived at the far end of two hours rather than five rows in. Found by
+    rehearsing the curve before committing to it.
+    """
+    if os.path.isdir(path):
+        rows = os.path.join(path, "val.jsonl")
+        if os.path.isfile(rows):
+            return rows, ""
+        return "", "%s holds no val.jsonl" % os.path.basename(path)
+    if os.path.isfile(path):
+        return path, ""
+    return "", "%s does not exist" % os.path.basename(path)
+
+
 def val_for(record, override):
     """The rows this run may be judged on, which are never the rows it trained on.
 
@@ -144,11 +164,15 @@ def val_for(record, override):
     head, tail = os.path.split(os.path.normpath(long_pool))
     if tail.endswith("-train"):
         held = os.path.join(head, tail[:-len("-train")])
-        if os.path.isdir(held):
-            return held, ""
-        return "", ("this run trained on %s and its held-out sibling %s does not exist"
-                    % (tail, os.path.basename(held)))
-    return long_pool, ""
+        rows, why = judged_rows(held)
+        if not rows:
+            return "", ("this run trained on %s and its held-out sibling cannot be "
+                        "judged: %s" % (tail, why))
+        return rows, ""
+    rows, why = judged_rows(long_pool)
+    if not rows:
+        return "", "the record's long pool names no held-out rows: %s" % why
+    return rows, ""
 
 
 def rate_for(geom):
@@ -497,16 +521,27 @@ def self_test():
     pair = os.path.join(room, "prof")
     os.makedirs(os.path.join(pair, "reach-train"))
     os.makedirs(os.path.join(pair, "reach"))
+    open(os.path.join(pair, "reach", "val.jsonl"), "w").close()
     got, why_pool = val_for({"long": os.path.join(pair, "reach-train")}, "")
     gate("a run is judged on the held-out sibling of the pool it trained on",
-         got.rstrip("/") == os.path.join(pair, "reach") and why_pool == "",
+         got == os.path.join(pair, "reach", "val.jsonl") and why_pool == "",
          (got, why_pool))
-    gate("and the training pool itself is never what it returns",
-         got.rstrip("/") != os.path.join(pair, "reach-train"), got)
-    loose = os.path.join(room, "loose")
-    os.makedirs(loose)
-    gate("a pool that is not a training pair is used as it stands",
+    gate("and that is a row file inside the sibling, never the profile directory",
+         got != os.path.join(pair, "reach") and "reach-train" not in got, got)
+    # These two gates used to assert that the sibling directory itself was returned, which
+    # is the defect: eval_window took it as --val and died on it. The intent underneath
+    # them was right and is what is still gated - the rows are the sibling's, and never
+    # the pool's - so the assertion moved to the row file and the directory case got a
+    # gate of its own, because that is the shape the corpus actually has.
+    loose = os.path.join(room, "loose.jsonl")
+    open(loose, "w").close()
+    gate("a pool given as a row file is used as it stands",
          val_for({"long": loose}, "") == (loose, ""))
+    loose_dir = os.path.join(room, "loosedir")
+    os.makedirs(loose_dir)
+    refused, why_dir = val_for({"long": loose_dir}, "")
+    gate("and one given as a directory with no rows refuses rather than passing it on",
+         refused == "" and "no val.jsonl" in why_dir, (refused, why_dir))
     os.makedirs(os.path.join(room, "solo-train"))
     got3, why3 = val_for({"long": os.path.join(room, "solo-train")}, "")
     gate("a training pool with no sibling is refused, naming the one it trained on",
@@ -726,6 +761,27 @@ def self_test():
     both = discover(two, 900)
     gate("a real curve keeps every step and still ends on the record step",
          [s for s, _ in both] == [600, 900], both)
+
+    # A profile is a directory, and the directory is not a row file.
+    prof = os.path.join(room, "prof")
+    os.makedirs(prof, exist_ok=True)
+    open(os.path.join(prof, "val.jsonl"), "w").close()
+    open(os.path.join(prof, "train.jsonl"), "w").close()
+    gate("a profile directory resolves to the rows inside it",
+         judged_rows(prof)[0] == os.path.join(prof, "val.jsonl"), judged_rows(prof))
+    gate("a sibling pool resolves through its profile to the held-out rows",
+         val_for({"long": prof + "-train"}, "")[0] == os.path.join(prof, "val.jsonl"),
+         val_for({"long": prof + "-train"}, ""))
+    empty = os.path.join(room, "emptyprof")
+    os.makedirs(empty, exist_ok=True)
+    gate("a profile with no rows refuses and names it rather than passing a directory",
+         judged_rows(empty)[0] == "" and "no val.jsonl" in judged_rows(empty)[1],
+         judged_rows(empty))
+    gate("a row file is passed through untouched",
+         judged_rows(os.path.join(prof, "val.jsonl"))[0]
+         == os.path.join(prof, "val.jsonl"))
+    gate("and a path that is neither says so",
+         judged_rows(os.path.join(room, "gone.jsonl"))[0] == "")
 
     print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
