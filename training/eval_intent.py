@@ -196,6 +196,13 @@ def main():
         "weights_sha256": digest,
         "device": dev,
         "tile": int(model.tile),
+        # The geometry a number was produced under is part of the number. A
+        # checkpoint written before the geometry fix records the window it was
+        # loaded with rather than the one it was trained at, so an audit that cannot
+        # say which window it ran under cannot be checked against the run it is
+        # auditing - the argument rows_sha makes about rows, applied to the recipe.
+        "window": int(getattr(model, "window", 0) or 0),
+        "carry": int(getattr(model, "win_kv", 0) or 0),
         "rows": len(results),
         "rows_sha": rows_sha,
         "exact_pct": rate(results, "exact"),
