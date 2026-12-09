@@ -1,0 +1,267 @@
+"""Does the model fail to read, or fail to prefer what it read?
+
+Every stage of the ladder scores 0 where a guess cannot answer, and a 0 does not
+say whether the answer was absent from the model's distribution or present and
+outranked by a prior over the vocabulary it was trained to emit. Those two call
+for opposite work. An absent span needs a mechanism - a pointer, retrieval, an
+organ that carries the span rather than regenerating it. A span that is merely
+outranked needs the objective or the decoding to stop rewarding the prior, which
+is what S2d's value-only loss is for.
+
+So this does not decode. It runs each target through the model with the true
+prefix in front of it - one forward per row, the arithmetic `through_target`
+already uses for short pairs - and records where the gold byte ranked among the
+260 outputs at each position, restricted to the bytes the row says had to be
+read (`values`). The template bytes around them are scored the same way, because
+the contrast is the measurement: a checkpoint that puts "i spent " first and the
+amount at rank 400 is not reading, and one that puts the amount first is reading
+and losing the tie.
+
+Reading the output:
+
+  * gold first for most value bytes means the served decode loses by tie-breaking
+    or by the channel, and the ladder's zero is a decoding artefact.
+  * gold inside the top 20 but rarely first means the information is there and
+    the prior wins, so the prior is what has to move.
+  * gold absent from the top 100 means the span is not represented at all, and no
+    reweighting of the same loss will find it.
+"""
+import argparse
+import json
+import os
+import sys
+
+import torch
+
+import eval_window as W
+import train_intent as T
+
+
+EOT = 256
+TOOL_PREFIX = T.TOOL_PREFIX
+RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
+
+
+def spans_of(want, value):
+    """Every (start, end) where the value's bytes sit inside the target."""
+    needle = bytes(str(value), "utf-8")
+    if not needle:
+        return []
+    out, at = [], want.find(needle)
+    while at >= 0:
+        out.append((at, at + len(needle)))
+        at = want.find(needle, at + 1)
+    return out
+
+
+def scored_positions(want, values):
+    """The target positions whose byte had to be read out of the document."""
+    keep = set()
+    for value in values:
+        for start, end in spans_of(want, value):
+            keep.update(range(start, end))
+    return sorted(keep)
+
+
+def ranks_at(logits, want, positions):
+    """Rank of the gold byte at each position, 1 being the model's own first."""
+    if not positions:
+        return []
+    idx = torch.tensor(positions, device=logits.device, dtype=torch.long)
+    gold = torch.tensor([want[i] for i in positions], device=logits.device,
+                        dtype=torch.long)
+    rows = logits.index_select(0, idx)
+    picked = rows.gather(1, gold.view(-1, 1))
+    # strictly greater counts, plus one for the tie the gold byte itself holds:
+    # a byte the model likes best scores 1 whatever else shares its value
+    return (rows > picked).sum(1).add(1).tolist()
+
+
+def rank_buckets(ranks):
+    """How many of these bytes the model had in reach at each cut."""
+    if not ranks:
+        return None
+    n = float(len(ranks))
+    return {
+        "n": len(ranks),
+        "top1_pct": 100.0 * sum(1 for r in ranks if r <= 1) / n,
+        "top5_pct": 100.0 * sum(1 for r in ranks if r <= 5) / n,
+        "top20_pct": 100.0 * sum(1 for r in ranks if r <= 20) / n,
+        "top100_pct": 100.0 * sum(1 for r in ranks if r <= 100) / n,
+        "median": sorted(ranks)[len(ranks) // 2],
+        "worst": max(ranks),
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--ckpt", required=True)
+    ap.add_argument("--val", default="/data/ornith-byte/longctx/v3-read400/val.jsonl")
+    ap.add_argument("--window", type=int, default=512,
+                    help="the window the checkpoint is scored at; the answer is "
+                         "placed inside it, so a miss is not a placement problem")
+    ap.add_argument("--carry", type=int, default=0)
+    ap.add_argument("--depth", type=float, default=0.5,
+                    help="where inside the window the answer-bearing line sits")
+    ap.add_argument("--limit", type=int, default=160)
+    ap.add_argument("--greedy", action="store_true",
+                    help="also decode each row from nothing but the document, so "
+                         "the per-byte ceiling and the served decode are measured "
+                         "on the same rows in one run")
+    ap.add_argument("--device", default="auto")
+    ap.add_argument("--tag", default="")
+    ap.add_argument("--out", default="")
+    ap.add_argument("--runlog", default=RUNLOG)
+    a = ap.parse_args()
+
+    dev = (("cuda" if torch.cuda.is_available() else "cpu")
+           if a.device == "auto" else a.device)
+    carry = a.carry or a.window
+    model, _ck, _kw, pidx = T.load_model(a.ckpt, dev)
+    model.window = a.window
+    model.carry = carry
+    model.win_kv = carry
+    for blk in model.blocks:
+        blk.window = a.window
+    model.eval()
+
+    rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
+    if a.limit:
+        rows = rows[:a.limit]
+
+    value_ranks, template_ranks, first_ranks = [], [], []
+    rows_scored, rows_no_value, rows_no_span = 0, 0, 0
+    tf_exact = div_value = div_template = greedy_exact = 0
+    per_family = {}
+    for index, row in enumerate(rows):
+        if index and index % 40 == 0:
+            print("  %d/%d" % (index, len(rows)), flush=True)
+        values = row.get("values") or []
+        if not values:
+            rows_no_value += 1
+            continue
+        question = row.get("question", "")
+        budget = max(0, a.window - len(question) - 1)
+        text = W.around_answer(row, budget, a.depth)
+        want = bytes(row.get("target", ""), "utf-8")
+        if not want:
+            continue
+        keep = scored_positions(want, values)
+        if not keep:
+            rows_no_span += 1
+            continue
+        prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+        ids = torch.tensor([prompt + list(want[:-1])], device=dev,
+                           dtype=torch.long)
+        with torch.no_grad():
+            logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
+        start = len(prompt) - 1
+        head = logits[0, start:start + len(want)]
+        ranks = ranks_at(head, want, keep)
+        value_ranks.extend(ranks)
+        first_ranks.append(ranks[0])
+        other = [i for i in range(len(want)) if i not in set(keep)]
+        template_ranks.extend(ranks_at(head, want, other))
+        fam = row.get("family", "?")
+        per_family.setdefault(fam, []).extend(ranks)
+        rows_scored += 1
+
+        # Per-byte skill is not whole-target skill, and the gap between them is
+        # the whole question: a model can prefer every value byte given the true
+        # prefix and still never emit the target, because its own earlier bytes
+        # send it somewhere else. So the row is scored three ways at once - the
+        # bytes, the whole target under the true prefix, and the target it emits
+        # from nothing but the document - and the first divergence says whether
+        # the break is at the value or somewhere in the template.
+        got = head.argmax(-1).tolist()
+        first_bad = next((i for i, (g, w) in enumerate(zip(got, want)) if g != w),
+                         None)
+        if first_bad is None:
+            tf_exact += 1
+        elif first_bad in set(keep):
+            div_value += 1
+        else:
+            div_template += 1
+        if a.greedy:
+            emitted = W.greedy(model, prompt, dev, len(want) + 24)
+            if W.normalise(emitted) == W.normalise(row.get("target", "")):
+                greedy_exact += 1
+
+    value = rank_buckets(value_ranks)
+    template = rank_buckets(template_ranks)
+    if value is None:
+        print("no row carried a value to rank: %d rows, %d without values, "
+              "%d whose value was not in the target"
+              % (len(rows), rows_no_value, rows_no_span))
+        return 2
+
+    print("copy ceiling: %s at window %d, depth %.2f, %d rows scored"
+          % (os.path.basename(a.ckpt), a.window, a.depth, rows_scored))
+    print("  the bytes that had to be read (n=%d)" % value["n"])
+    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
+          "top100 %5.1f%%   median rank %d"
+          % (value["top1_pct"], value["top5_pct"], value["top20_pct"],
+             value["top100_pct"], value["median"]))
+    print("  the template around them (n=%d)" % template["n"])
+    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
+          "top100 %5.1f%%   median rank %d"
+          % (template["top1_pct"], template["top5_pct"], template["top20_pct"],
+             template["top100_pct"], template["median"]))
+    print("  first value byte in reach: first %4.1f%%   top20 %4.1f%%"
+          % (100.0 * sum(1 for r in first_ranks if r <= 1) / max(1, len(first_ranks)),
+             100.0 * sum(1 for r in first_ranks if r <= 20) / max(1, len(first_ranks))))
+    for fam in sorted(per_family):
+        bucket = rank_buckets(per_family[fam])
+        print("    %-10s n=%4d  first %5.1f%%  top20 %5.1f%%  median %d"
+              % (fam, bucket["n"], bucket["top1_pct"], bucket["top20_pct"],
+                 bucket["median"]))
+
+    print("  the target as a whole (n=%d rows)" % rows_scored)
+    print("    exact under the true prefix:        %5.1f%%"
+          % (100.0 * tf_exact / max(1, rows_scored)))
+    print("    first divergence inside a value:    %5.1f%%"
+          % (100.0 * div_value / max(1, rows_scored)))
+    print("    first divergence in the template:   %5.1f%%"
+          % (100.0 * div_template / max(1, rows_scored)))
+    if a.greedy:
+        print("    emitted from the document alone:    %5.1f%% exact"
+              % (100.0 * greedy_exact / max(1, rows_scored)))
+
+    report = {
+        "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
+        "depth": a.depth, "rows": rows_scored,
+        "tf_exact_pct": round(100.0 * tf_exact / max(1, rows_scored), 1),
+        "div_value_pct": round(100.0 * div_value / max(1, rows_scored), 1),
+        "div_template_pct": round(100.0 * div_template / max(1, rows_scored), 1),
+        "greedy_exact_pct": (round(100.0 * greedy_exact / max(1, rows_scored), 1)
+                             if a.greedy else None),
+        "value": value, "template": template,
+        "first_value_top1_pct": (100.0 * sum(1 for r in first_ranks if r <= 1)
+                                 / max(1, len(first_ranks))),
+        "first_value_top20_pct": (100.0 * sum(1 for r in first_ranks if r <= 20)
+                                  / max(1, len(first_ranks))),
+        "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
+    }
+    out = a.out or "/data/ornith-byte/xctx/copyceil-%s.json" % (
+        a.tag or os.path.basename(a.ckpt).replace(".pt", ""))
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=1)
+    print("wrote %s" % out)
+    if a.runlog:
+        with open(a.runlog, "a", encoding="utf-8") as handle:
+            handle.write(json.dumps({
+                "at": __import__("datetime").datetime.now().astimezone()
+                      .isoformat(timespec="seconds"),
+                "tag": a.tag or "copy-ceiling", "kind": "copy-ceiling",
+                "ckpt": a.ckpt, "val": a.val, "window": a.window,
+                "depth": a.depth, "rows": rows_scored,
+                "value_top1_pct": round(value["top1_pct"], 1),
+                "value_top20_pct": round(value["top20_pct"], 1),
+                "value_median_rank": value["median"],
+                "template_top1_pct": round(template["top1_pct"], 1),
+            }) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
