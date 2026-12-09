@@ -4,16 +4,21 @@
     python3 run_suites.py            # fast suites, no network, no checkpoints
     python3 run_suites.py --heavy    # also the batteries that need a checkpoint
     python3 run_suites.py -k facts   # only suites whose name contains "facts"
+    python3 run_suites.py --python ../accroresolv/.venv/bin/python
+                                     # the interpreter that has torch
 
 Each suite gets a fresh REBAR_DATA_ROOT so no run can touch a real user's
 archives, and REBAR_TOTEM=0 so nothing is written to a memory store.
 
-Exit code 0 means every suite exited 0. The last line a suite prints is the
-line reported, because each of them ends with its own verdict.
+Exit code 0 means nothing failed. A suite that needs a module this interpreter
+does not have is reported SKIP with the module named, not FAIL: the caller can
+tell "the code is wrong" from "the model is not installed here", which a table
+that says neither cannot.
 """
 
 import argparse
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -58,6 +63,15 @@ TIMEOUT = 300
 # 300s" in the tenth-round audit for a ceiling it was already over.
 SLOW = {"bash_test.py": 900}
 
+# Modules a suite may need that are not in the interpreter this runs under. The
+# runner asks which interpreter it used and reads the module a failing suite says
+# it is missing, so "torch is not installed here" is reported as SKIP instead of
+# as a broken suite: the tenth-round audit counted pair_join_test and
+# loop_measure_test as failures for exactly that, and both pass under the
+# interpreter the service runs.
+OPTIONAL_MODULES = {"torch"}
+MISSING_MODULE = re.compile(r"No module named '([^']+)'")
+
 
 def discover(heavy, pattern):
     out = []
@@ -83,7 +97,7 @@ def discover(heavy, pattern):
     return out
 
 
-def run(path):
+def run(path, python):
     name = os.path.relpath(path, HERE)
     root = os.path.join(tempfile.gettempdir(), "rebar_suites_run",
                         os.path.basename(path)[:-3])
@@ -102,21 +116,28 @@ def run(path):
     deadline = SLOW.get(os.path.basename(path), TIMEOUT)
     try:
         p = subprocess.run(
-            [sys.executable, path],
+            [python, path],
             cwd=HERE, env=env, timeout=deadline,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
         )
         lines = [ln for ln in p.stdout.strip().split("\n") if ln.strip()]
         last = lines[-1].strip() if lines else ""
-        return name, p.returncode, last
+        missing = None
+        if p.returncode != 0:
+            m = MISSING_MODULE.search(p.stdout or "")
+            if m and m.group(1) in OPTIONAL_MODULES:
+                missing = m.group(1)
+        return name, p.returncode, last, missing
     except subprocess.TimeoutExpired:
-        return name, 124, "timeout after %ds" % deadline
+        return name, 124, "timeout after %ds" % deadline, None
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--heavy", action="store_true", help="include checkpoint suites")
     ap.add_argument("-k", dest="pattern", default="", help="filter by name")
+    ap.add_argument("-p", "--python", default=sys.executable,
+                    help="interpreter to run the suites with")
     args = ap.parse_args()
 
     suites = discover(args.heavy, args.pattern)
@@ -130,17 +151,28 @@ def main():
         print("warning: %s is missing, so every suite importing rebartools "
               "will fail with ModuleNotFoundError" % SIBLING_TOOLS)
 
+    # Which interpreter ran the table is part of the evidence: the same suites
+    # answer differently under one without torch.
+    print("interpreter: %s" % args.python)
     fails = 0
+    skips = 0
     rows = []
     for path in suites:
-        name, rc, last = run(path)
-        rows.append((name, rc, last))
-        if rc != 0:
-            fails += 1
-        print("%-46s %s  %s" % (name, "PASS" if rc == 0 else "FAIL", last[:80]))
+        name, rc, last, missing = run(path, args.python)
+        if missing:
+            skips += 1
+            status = "SKIP"
+            last = "needs %s: rerun with --python <interpreter that has it>" % missing
+        else:
+            status = "PASS" if rc == 0 else "FAIL"
+            if rc != 0:
+                fails += 1
+        rows.append((name, status, last))
+        print("%-46s %s  %s" % (name, status, last[:80]))
 
     print()
-    print("%d suites, %d passed, %d failed" % (len(rows), len(rows) - fails, fails))
+    print("%d suites, %d passed, %d skipped, %d failed"
+          % (len(rows), len(rows) - fails - skips, skips, fails))
     return 1 if fails else 0
 
 

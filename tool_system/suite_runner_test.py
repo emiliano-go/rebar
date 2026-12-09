@@ -10,6 +10,13 @@ afford.
 This holds the runner to putting the sibling on the path itself, with the caller's
 environment deliberately stripped of PYTHONPATH, and it reads the runner's own
 summary line rather than a suite's.
+
+The same table reported pair_join_test and loop_measure_test as failures for a
+second reason that was not the code's: the runner used whichever interpreter
+invoked it, and the system one has no torch, so a suite that needs the model could
+only fail. The runner now names the interpreter it used and reports such a suite
+as SKIP with the module missing, which is what the second half of this suite
+checks.
 """
 import os
 import re
@@ -73,6 +80,31 @@ def main():
     except Exception as e:
         check("the runner's own deadline table can be read", False,
               "%s: %s" % (type(e).__name__, e))
+
+    # The third way the table read wrong: a suite that needs torch counted as a
+    # broken suite when the interpreter had none. Under an interpreter without
+    # it the runner must say SKIP and name the module, and still exit 0.
+    try:
+        p2 = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k",
+             "pair_join"],
+            cwd=ROOT, env=env, timeout=300, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except subprocess.TimeoutExpired:
+        check("a suite needing a missing module is reported", False,
+              "timed out after 300s")
+        return 1
+    out2 = p2.stdout or ""
+    row = [ln for ln in out2.splitlines() if "pair_join_test.py" in ln][:1]
+    if re.search(r"pair_join_test\.py\s+PASS", out2):
+        # an interpreter that has torch runs it for real, and then it must pass
+        check("under an interpreter with torch the suite passes", True, row)
+    else:
+        check("a suite needing a missing module is reported SKIP, not FAIL",
+              re.search(r"pair_join_test\.py\s+SKIP", out2) is not None
+              and "needs torch" in out2, row)
+        check("a skipped suite does not fail the run", p2.returncode == 0,
+              "exit %s" % p2.returncode)
 
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")

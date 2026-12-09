@@ -133,10 +133,12 @@ r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
                " dollars for lunch")
 plan = r.get("plan") or []
 check("mid-chain: condition is its own step",
-      any("] if the meeting with Nina is today" in s for s in plan), str(plan))
+      any("if the meeting with Nina is today" in s
+          and s.endswith("not met") for s in plan), str(plan))
 check("mid-chain: false condition skips its consequence",
       r.get("status") == "done"
-      and any("[skipped] log 3 dollars for lunch" in s for s in plan)
+      and any("log 3 dollars for lunch" in s and s.endswith("skipped")
+              for s in plan)
       and not any(rec.get("amount") == 3 for rec in ctl._load("expenses")),
       str(plan))
 
@@ -145,8 +147,9 @@ r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
 plan = r.get("plan") or []
 check("mid-chain: met condition runs its consequence",
       r.get("status") == "done"
-      and any(rec.get("amount") == 4 for rec in ctl._load("expenses")),
-      str(plan))
+      and any(rec.get("amount") == 4 for rec in ctl._load("expenses"))
+      and any("if milk is added" in s and s.endswith("met")
+              for s in plan), str(plan))
 
 r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
                " list, and if my sister is happy then log 5 dollars for lunch")
@@ -154,7 +157,8 @@ plan = r.get("plan") or []
 check("mid-chain: unknown condition stops, consequence pending",
       r.get("status") == "plan_repair"
       and r.get("reason") == "condition_unknown"
-      and any("[pending] log 5 dollars for lunch" in s for s in plan)
+      and any("log 5 dollars for lunch" in s and s.endswith("waiting")
+              for s in plan)
       and not any(rec.get("amount") == 5 for rec in ctl._load("expenses")),
       str(plan))
 
