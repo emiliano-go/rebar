@@ -251,6 +251,20 @@ def self_test():
     real = [{"visible": True, "exact": True}]
     gate("a row with the answer in view is not in this column at all",
          out_of_view_columns(real)["out_of_view_n"] == 0)
+    gate("the union is decomposed into the two ways a row can lack its answer",
+         got["out_of_view_truncated_n"] + got["out_of_view_absent_n"]
+         == got["out_of_view_n"], got)
+    gate("and the two halves are counted apart rather than pooled",
+         got["out_of_view_truncated_n"] == 1 and got["out_of_view_absent_n"] == 1, got)
+    # The whole reason the split exists: a stage can be perfect on one half and empty on
+    # the other, and the union then reports a number that describes neither.
+    split = ([{"visible": False, "exact": False}] * 3
+             + [{"visible": None, "exact": True}] * 3)
+    halves = out_of_view_columns(split)
+    gate("a stage that stopped reading is not hidden by one that abstained",
+         halves["out_of_view_exact_pct"] == 50.0
+         and halves["out_of_view_truncated_exact_n"] == 0
+         and halves["out_of_view_absent_exact_n"] == 3, halves)
 
     # The geometry the scorer can express. Both of these were silent failures of one
     # shape - the model being scored was not the model that was trained - and both
@@ -355,11 +369,25 @@ def out_of_view_columns(results):
     was not shown the answer either way, and it is the union a stage should be judged on.
     """
     out = [r for r in results if r["visible"] is not True]
+    cut = [r for r in out if r["visible"] is False]
+    absent = [r for r in out if r["visible"] is None]
     n = sum(1 for r in out if r["exact"])
+    # The union is counted as two halves as well as one number, because the halves fail
+    # differently and the union hides which one moved. A row whose answer the window
+    # truncated is a reading failure; a row that carried no answer line is a refusal
+    # failure. On a three-row probe of the reach profile two of the three were refusals
+    # scoring exact for saying none, so a judge reading only the union would call three
+    # rows of out-of-view behaviour 66.7% correct, and could not tell a stage that
+    # stopped reading from one that started guessing. The printed line beside this
+    # column counts the truncated half only, which is why the two disagreed in a log.
     return {"out_of_view_n": len(out), "out_of_view_exact_n": n,
             "out_of_view_exact_pct": (
                 None if not out else round(100.0 * n / len(out), 1)),
-            "out_of_view_exact_ci_pct": band_pct(n, len(out))}
+            "out_of_view_exact_ci_pct": band_pct(n, len(out)),
+            "out_of_view_truncated_n": len(cut),
+            "out_of_view_truncated_exact_n": sum(1 for r in cut if r["exact"]),
+            "out_of_view_absent_n": len(absent),
+            "out_of_view_absent_exact_n": sum(1 for r in absent if r["exact"])}
 
 
 def decoder_for(summary_tiles, decode):
@@ -637,12 +665,14 @@ def main():
           % ("none" if hard_rate is None else "%.1f%%" % (100 * hard_rate),
              len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
     away = out_of_view_columns(results)
-    print("read where the answer was not in view: %s of %d%s"
+    print("read where the answer was not in view: %s of %d%s "
+          "(%d cut out by the window, %d with no answer line)"
           % ("none" if away["out_of_view_exact_pct"] is None
              else "%.1f%%" % away["out_of_view_exact_pct"],
              away["out_of_view_n"],
              "" if away["out_of_view_n"] == 0
-             else band(away["out_of_view_exact_n"], away["out_of_view_n"])))
+             else band(away["out_of_view_exact_n"], away["out_of_view_n"]),
+             away["out_of_view_truncated_n"], away["out_of_view_absent_n"]))
     if guessable:
         print("  excluded as guessable (a constant target scores this): %s"
               % ", ".join("%s %.0f%% of %d" % (f, 100 * best[f][0], best[f][1])

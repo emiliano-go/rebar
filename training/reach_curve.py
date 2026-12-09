@@ -37,8 +37,13 @@ from gate_stats import band_pct
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
+# The out-of-view column is a union of two failures and ships decomposed, so the curve
+# keeps both halves: a checkpoint that stopped reading must not be hidden by one that
+# abstained, and the union alone cannot tell those apart.
 COLUMNS = ("sliced_n", "visible_n", "visible_exact_n", "out_of_view_n",
-           "out_of_view_exact_n")
+           "out_of_view_exact_n", "out_of_view_truncated_n",
+           "out_of_view_truncated_exact_n", "out_of_view_absent_n",
+           "out_of_view_absent_exact_n")
 
 
 def discover(out):
