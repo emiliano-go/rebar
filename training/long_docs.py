@@ -277,7 +277,8 @@ def doc_expense(rng, slots, people, vendors, target_bytes):
                    people, vendors)
     paras = insert_at_depth(rng, paras, "\n".join(lines), rng.random())
     question = rng.choice(PARAPHRASE_EXPENSE).format(item=item)
-    return "\n\n".join(paras), question, "i spent %d dollars on %s" % (price, item), "expense"
+    return ("\n\n".join(paras), question,
+            "i spent %d dollars on %s" % (price, item), "expense", [str(price)])
 
 
 def doc_shopping(rng, slots, people, vendors, target_bytes):
@@ -292,7 +293,8 @@ def doc_shopping(rng, slots, people, vendors, target_bytes):
                    people, vendors)
     paras = insert_at_depth(rng, paras, needle, rng.random())
     question = rng.choice(PARAPHRASE_SHOPPING)
-    return "\n\n".join(paras), question, "add %s to my shopping list" % item, "shopping"
+    return ("\n\n".join(paras), question,
+            "add %s to my shopping list" % item, "shopping", [item])
 
 
 def doc_meeting(rng, slots, people, vendors, target_bytes):
@@ -307,7 +309,8 @@ def doc_meeting(rng, slots, people, vendors, target_bytes):
     paras = insert_at_depth(rng, paras, needle, rng.random())
     question = rng.choice(PARAPHRASE_MEETING)
     return ("\n\n".join(paras), question,
-            "schedule a meeting with %s on %s at %s" % (who, day, when), "meeting")
+            "schedule a meeting with %s on %s at %s" % (who, day, when), "meeting",
+            [who, day, when])
 
 
 def doc_meds(rng, slots, people, vendors, target_bytes, labs):
@@ -322,7 +325,7 @@ def doc_meds(rng, slots, people, vendors, target_bytes, labs):
     paras = insert_at_depth(rng, paras, needle, rng.random())
     question = rng.choice(PARAPHRASE_MEDS)
     return ("\n\n".join(paras), question,
-            "log my %s dose at %s" % (med, evening), "meds")
+            "log my %s dose at %s" % (med, evening), "meds", [med, evening])
 
 
 def doc_facts(rng, slots, people, vendors, target_bytes):
@@ -334,20 +337,21 @@ def doc_facts(rng, slots, people, vendors, target_bytes):
     paras = insert_at_depth(rng, paras, needle, rng.random())
     question = rng.choice(PARAPHRASE_FACTS)
     return ("\n\n".join(paras), question,
-            "remember that the notice period is %d days" % days, "facts")
+            "remember that the notice period is %d days" % days, "facts",
+            [str(days)])
 
 
 def doc_control(rng, slots, people, vendors, target_bytes):
     question, target = rng.choice(slots["controls"])
     paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
                    people, vendors)
-    return "\n\n".join(paras), question, target, "control"
+    return "\n\n".join(paras), question, target, "control", []
 
 
 def doc_negative(rng, slots, people, vendors, target_bytes):
     paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
                    people, vendors)
-    return "\n\n".join(paras), rng.choice(slots["negatives"]), "none", "none"
+    return "\n\n".join(paras), rng.choice(slots["negatives"]), "none", "none", []
 
 
 FAMILIES = {
@@ -382,16 +386,20 @@ def make_rows(count, seed, min_doc, max_doc, val, mix, slots):
         target_bytes = log_uniform(rng, min_doc, max_doc)
         NEEDLE = None
         if family == "meds":
-            doc, question, target, fam = doc_meds(rng, slots, people, vendors,
-                                                  target_bytes, labs)
+            doc, question, target, fam, values = doc_meds(
+                rng, slots, people, vendors, target_bytes, labs)
         else:
-            doc, question, target, fam = FAMILIES[family](rng, slots, people,
-                                                         vendors, target_bytes)
+            doc, question, target, fam, values = FAMILIES[family](
+                rng, slots, people, vendors, target_bytes)
         rows.append({
             "text": doc,
             "question": typo(rng, question, rate=0.03),
             "target": target,
             "family": fam,
+            # the bytes of the target that were read out of the document, so a
+            # trainer can ask for those alone: the sentence around them is
+            # already known and spends most of the gradient (§2.4, item 10)
+            "values": values,
             "doc_bytes": len(doc),
             "answer_at": doc.find(NEEDLE) if NEEDLE else None,
             "val": bool(val),

@@ -155,13 +155,51 @@ def long_slice(doc, budget, at, rng):
     return doc[start:start + deep]
 
 
-def long_example(row, seq, rng, window=0):
+def value_mask(body, prompt_len, values):
+    """One on the target bytes that had to be read out of the document.
+
+    The template around the answer is 27 of the target's 35 bytes and the stage
+    already knows it, so a loss over the whole target spends most of its gradient
+    there - the same dilution item 10 measured at short range, where the model
+    learned the shape of a command and never the value inside it. This asks for
+    the value alone: the price, the item, the person with the day, whichever
+    bytes the generator says were read out of the page. The two bytes that end
+    the target stay supervised so the stage still learns where a command stops.
+
+    None when the row has nothing to read - a control or a negative - because the
+    caller then keeps the whole target: those rows exist to hold the echo and the
+    abstain behaviour, and asking them for a value they do not contain would
+    leave them with no gradient at all.
+    """
+    spans = []
+    blob = bytes(body)   # the body arrives as byte values, one per position
+    for value in values or ():
+        needle = str(value).encode("utf-8")
+        if not needle:
+            continue
+        at = blob.find(needle)
+        while at >= 0:
+            spans.append((at, at + len(needle)))
+            at = blob.find(needle, at + 1)
+    if not spans:
+        return None
+    mask = [0] * (prompt_len + len(body) + 2)
+    for start, end in spans:
+        for i in range(start, end):
+            mask[prompt_len + i] = 1
+    mask[-2] = mask[-1] = 1
+    return mask
+
+
+def long_example(row, seq, rng, window=0, value_only=False):
     """One long-document example and its loss mask, or None if it cannot fit.
 
     The mask is one on the target bytes and on the two bytes that end them, and
     zero everywhere else. The document is context to read, not text to learn to
     write: supervising it would spend most of the gradient on leases and notices,
-    which is both most of the bytes and none of the task.
+    which is both most of the bytes and none of the task. `value_only` narrows
+    the same mask again, to the bytes that were read, where the corpus recorded
+    them.
     """
     doc = row.get("text", "")
     question = row.get("question", "")
@@ -177,6 +215,10 @@ def long_example(row, seq, rng, window=0):
     # position j predicts ids[j+1], so the first supervised position is the last
     # prompt byte's position and the run of ones is the target plus its terminator
     mask = [0] * len(prompt) + [1] * (len(body) + 2)
+    if value_only:
+        asked = value_mask(body, len(prompt), row.get("values"))
+        if asked is not None:
+            mask = asked
     if len(ids) > seq:
         return None
     ids = ids + [EOT] * (seq - len(ids))
@@ -184,7 +226,7 @@ def long_example(row, seq, rng, window=0):
     return ids, mask
 
 
-def long_pool(path, seq, rng, window=0):
+def long_pool(path, seq, rng, window=0, value_only=False):
     """Every row of a long-document corpus as (ids, mask).
 
     Returns the pool, the row count and how many rows did not fit, so a run
@@ -194,7 +236,7 @@ def long_pool(path, seq, rng, window=0):
     rows = [json.loads(l) for l in open(path)]
     pool, skipped = [], 0
     for row in rows:
-        made = long_example(row, seq, rng, window)
+        made = long_example(row, seq, rng, window, value_only)
         if made is None:
             skipped += 1
             continue
@@ -281,6 +323,12 @@ def main():
                     help="fraction of each batch drawn from the long-document "
                          "pool; the rest replays short pairs, so a window is not "
                          "bought by trading away the 82-byte skill")
+    ap.add_argument("--value-only", action="store_true",
+                    help="supervise only the target bytes that were read out of "
+                         "the document, not the sentence around them, where the "
+                         "corpus records them. The template is most of the "
+                         "target and is already known, so a loss over all of it "
+                         "is mostly a loss on what the stage can already write")
     ap.add_argument("--no-val", action="store_true",
                     help="skip the validation passes; for a gate that compares "
                          "arithmetic rather than accuracy")
@@ -341,13 +389,15 @@ def main():
     if a.long:
         long_rows, n_long, n_skip = long_pool(a.long + "/train.jsonl", a.seq,
                                               random.Random(a.seed),
-                                              window=a.window)
+                                              window=a.window,
+                                              value_only=a.value_only)
         va_long = long_pool(a.long + "/val.jsonl", a.seq,
-                            random.Random(a.seed + 1), window=a.window)[0]
+                            random.Random(a.seed + 1), window=a.window,
+                            value_only=a.value_only)[0]
         print("long pool: %d examples from %d rows (%d did not fit %d bytes), "
-              "val %d, share %.2f"
+              "val %d, share %.2f, loss %s"
               % (len(long_rows), n_long, n_skip, a.seq, len(va_long),
-                 a.long_share))
+                 a.long_share, "value only" if a.value_only else "whole target"))
         if not long_rows:
             ap.error("--long %s produced no examples that fit %d bytes"
                      % (a.long, a.seq))
@@ -469,6 +519,10 @@ def main():
             "long": a.long or None,
             "long_share": a.long_share if a.long else None,
             "long_rows": len(long_rows),
+            # Named for the same reason the loss is named below: a stage judged on
+            # reading has to say whether it was asked for the value or for the
+            # whole command, or two runs cannot be compared at all.
+            "long_values_only": bool(a.value_only) if a.long else None,
             # Named because the first long run averaged its loss over scored
             # positions, which gave the document path about three per cent of the
             # gradient; a record that cannot tell the two apart cannot explain a
