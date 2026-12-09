@@ -386,6 +386,78 @@ def chunked_loss(model, batch, mask, chunk, pidx):
     return total
 
 
+def run_record(a, model, carry, dev, long_rows, event, base=(None, None),
+               measured=None):
+    """One row about a run, at the moment it starts or the moment it ends.
+
+    A run that records itself only when it finishes is invisible to every tool that
+    would audit it while it runs, and the S-stage job is five hours long: it had no row
+    in the log at all until its last step, so `skill_curve` - which reads a run's target
+    from this log rather than guessing it - could not draw a curve for the run it was
+    written to watch, and the standing instruction to read the tail of the log could not
+    see the job that mattered. So there are two events and one shape: `event` says which
+    one this is, and every key the end row fills in is present and None on the start row,
+    so a reader cannot crash on a live run and cannot mistake an unfinished one for a
+    finished one. The end record stays the authority on how the run went; the start
+    record says what it was asked for, while that is still all there is to say.
+    """
+    done = measured or {}
+    return {
+        "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "event": event,
+        "tag": a.tag,
+        "out": a.out,
+        "base": a.ckpt,
+        "data": a.data,
+        "steps": a.steps,
+        "batch": a.batch,
+        "seq": a.seq,
+        "lr": a.lr,
+        "seed": a.seed,
+        "window": a.window,
+        "carry": carry,
+        # The forward's unit and the graph boundary are part of the recipe, not of the
+        # machine: a supertile is 4.6x faster and a model change past the window, and a
+        # chunk is loss-neutral. A report that does not name them cannot be compared
+        # with one that does (item 21).
+        "tile": int(getattr(model, "tile", 0)),
+        "chunk": a.chunk,
+        "long": a.long or None,
+        "long_share": a.long_share if a.long else None,
+        "long_rows": len(long_rows),
+        # Named for the same reason the loss is named below: a stage judged on reading
+        # has to say whether it was asked for the value or for the whole command, or two
+        # runs cannot be compared at all.
+        "long_values_only": bool(a.value_only) if a.long else None,
+        # Named because the first long run averaged its loss over scored positions,
+        # which gave the document path about three per cent of the gradient; a record
+        # that cannot tell the two apart cannot explain a failure or a success.
+        "loss": "per-sample" if long_rows else "positions",
+        "device": dev,
+        "deterministic": bool(a.deterministic),
+        "val_every": a.val_every,
+        "base_val_ce": None if a.no_val else round(float(base[0]), 4),
+        "base_val_exact": None if a.no_val else round(float(base[1]), 4),
+        # The peak belongs beside the tile and the chunk, not instead of them: a recipe
+        # that fits an 8 GB card is a claim about the machine, and a record without it
+        # leaves the next reader guessing which term bound.
+        "peak_gb": done.get("peak_gb"),
+        "seconds": done.get("seconds"),
+        "last_loss": done.get("last_loss"),
+        "val_ce": done.get("val_ce"),
+        "val_exact": done.get("val_exact"),
+        "weights_sha256": done.get("weights_sha256"),
+    }
+
+
+def record_run(a, record):
+    """Append one record to the log, or nothing at all when the log is switched off."""
+    if not a.runlog:
+        return
+    with open(a.runlog, "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=800)
@@ -625,6 +697,12 @@ def main():
     # inferred from the run not dying rather than measured (item 21).
     if dev == "cuda":
         torch.cuda.reset_peak_memory_stats()
+    # The run enters the log before its first step, not after its last. An audit tool
+    # that reads a run's target from this log cannot see a job that only records itself
+    # on completion, and the five-hour S-stage run it exists for had no row at all until
+    # the very end, so the curve could not be drawn for the run it was written to watch.
+    record_run(a, run_record(a, model, carry, dev, long_rows, "start",
+                             base=(ce0, ex0)))
     t0 = time.time()
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
@@ -668,58 +746,20 @@ def main():
             ce, ex, long_ce = val_pass()
             report(step, ce, ex, long_ce)
     digest = checkpoint(a.steps, a.out)
-    if a.runlog:
-        # The record is the run's own account of itself: what it was asked for,
-        # what machine it got, and a digest another run can be held against.
-        record = {
-            "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-            "tag": a.tag,
-            "out": a.out,
-            "base": a.ckpt,
-            "data": a.data,
-            "steps": a.steps,
-            "batch": a.batch,
-            "seq": a.seq,
-            "lr": a.lr,
-            "seed": a.seed,
-            "window": a.window,
-            "carry": carry,
-            # The forward's unit and the graph boundary are part of the recipe,
-            # not of the machine: a supertile is 4.6x faster and a model change
-            # past the window, and a chunk is loss-neutral. A report that does
-            # not name them cannot be compared with one that does (item 21).
-            "tile": int(getattr(model, "tile", 0)),
-            "chunk": a.chunk,
-            "long": a.long or None,
-            "long_share": a.long_share if a.long else None,
-            "long_rows": len(long_rows),
-            # Named for the same reason the loss is named below: a stage judged on
-            # reading has to say whether it was asked for the value or for the
-            # whole command, or two runs cannot be compared at all.
-            "long_values_only": bool(a.value_only) if a.long else None,
-            # Named because the first long run averaged its loss over scored
-            # positions, which gave the document path about three per cent of the
-            # gradient; a record that cannot tell the two apart cannot explain a
-            # failure or a success.
-            "loss": "per-sample" if long_rows else "positions",
-            "device": dev,
-            # The peak belongs beside the tile and the chunk, not instead of them:
-            # a recipe that fits an 8 GB card is a claim about the machine, and a
-            # record without it leaves the next reader guessing which term bound.
-            "peak_gb": (round(torch.cuda.max_memory_allocated() / 1e9, 2)
-                        if dev == "cuda" else None),
-            "deterministic": bool(a.deterministic),
-            "seconds": round(time.time() - t0, 1),
-            "last_loss": round(float(loss.detach()), 6),
-            "val_every": a.val_every,
-            "base_val_ce": None if a.no_val else round(float(ce0), 4),
-            "base_val_exact": None if a.no_val else round(float(ex0), 4),
-            "val_ce": None if a.no_val else round(float(ce), 4),
-            "val_exact": None if a.no_val else round(float(ex), 4),
-            "weights_sha256": digest,
-        }
-        with open(a.runlog, "a", encoding="utf-8") as fh:
-            fh.write(json.dumps(record) + "\n")
+    record_run(a, run_record(a, model, carry, dev, long_rows, "end",
+                             base=(ce0, ex0),
+                             measured={
+                                 "peak_gb": (round(torch.cuda.max_memory_allocated()
+                                                   / 1e9, 2)
+                                             if dev == "cuda" else None),
+                                 "seconds": round(time.time() - t0, 1),
+                                 "last_loss": round(float(loss.detach()), 6),
+                                 "val_ce": (None if a.no_val
+                                            else round(float(ce), 4)),
+                                 "val_exact": (None if a.no_val
+                                               else round(float(ex), 4)),
+                                 "weights_sha256": digest,
+                             }))
 
 
 if __name__ == "__main__":

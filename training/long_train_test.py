@@ -19,11 +19,15 @@ So each is checked as a property rather than described in a comment:
      short-pair recipe is unchanged.
   9. The reach is one number written to all four names, by one function the
      trainer and the scorer share, so the two cannot disagree about geometry.
+ 10. A run enters the log before its first step and again when it ends, with one
+     shape for both, so a tool can see a live run and cannot mistake it for a
+     finished one.
 """
 import json
 import os
 import random
 import sys
+import types
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -288,6 +292,50 @@ def main():
          T.rows_digest(same) != T.rows_digest([same[0]]))
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
+
+    # The record is what an audit tool can see, and the S-stage run had no row at all
+    # until its last step, so the curve could not be drawn for the run it exists to
+    # watch. These gates hold the repair where it can be checked without training: one
+    # shape for both events, the end row alone carrying what only the end can know.
+    cfg = types.SimpleNamespace(
+        tag="recfx", out="/tmp/rec.pt",
+        ckpt="/data/ornith-byte/xctx/s4-win/w512-share50-s2400.pt", data="v4",
+        steps=600, batch=2, seq=8448, lr=3e-5, seed=7, window=8192, chunk=1024,
+        long="/data/ornith-byte/longctx/v4-trainvocab", long_share=0.2,
+        value_only=False, deterministic=True, val_every=1200, no_val=False,
+        runlog="")
+    model = types.SimpleNamespace(tile=512)
+    start = T.run_record(cfg, model, 8192, "cuda", [1, 2, 3], "start",
+                         base=(1.234, 0.5))
+    end = T.run_record(cfg, model, 8192, "cuda", [1, 2, 3], "end",
+                       base=(1.234, 0.5),
+                       measured={"peak_gb": 7.5, "seconds": 12.0,
+                                 "last_loss": 0.4, "val_ce": 0.9,
+                                 "val_exact": 0.1, "weights_sha256": "abc"})
+    gate("a start row and an end row carry the same keys",
+         sorted(start) == sorted(end), sorted(set(start) ^ set(end)))
+    gate("the start row leaves what only the end can know empty",
+         start["weights_sha256"] is None and start["peak_gb"] is None
+         and start["seconds"] is None and end["weights_sha256"] == "abc"
+         and end["peak_gb"] == 7.5)
+    gate("both rows name the same recipe, so a live row is auditable",
+         all(start[k] == end[k] for k in ("tag", "out", "base", "steps", "window",
+                                          "carry", "tile", "chunk", "lr", "seed",
+                                          "loss", "device")))
+    gate("the event says which row a reader is looking at",
+         start["event"] == "start" and end["event"] == "end")
+    tmp = "/tmp/rec_gate.jsonl"
+    if os.path.exists(tmp):
+        os.unlink(tmp)
+    cfg.runlog = tmp
+    T.record_run(cfg, start)
+    cfg.runlog = ""
+    T.record_run(cfg, end)
+    with open(tmp, encoding="utf-8") as fh:
+        lines = [line for line in fh.read().splitlines() if line.strip()]
+    gate("a record writes one JSON line, and a log that is off writes none",
+         len(lines) == 1 and json.loads(lines[0])["event"] == "start", lines)
+    os.unlink(tmp)
 
     if FAILS:
         print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))
