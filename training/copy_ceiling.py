@@ -140,7 +140,22 @@ def candidate_spans(doc, length):
     return {doc[at:at + length] for at in range(len(doc) - length + 1)}
 
 
-def rank_spans(log_probs, at, gold, candidates):
+def candidate_spans_search(doc, lo, hi, room):
+    """Every distinct substring whose length is in the range and fits the room.
+
+    A selector does not know how long a value is - the template only says where the
+    slot begins - so it has to offer lengths and let the score decide. A candidate
+    that runs past the slot therefore has to predict the literal that follows it,
+    which is a real penalty and not an unfair one: a value chosen too long is a
+    wrong command. `room` is how many positions the answer still has.
+    """
+    out = set()
+    for length in range(lo, min(hi, room) + 1):
+        out |= candidate_spans(doc, length)
+    return out
+
+
+def rank_spans(log_probs, at, gold, candidates, room=None, mean=False):
     """Where a value sits among the document's own substrings, scored as spans.
 
     A span is scored by every one of its bytes at once, which is the difference
@@ -148,10 +163,22 @@ def rank_spans(log_probs, at, gold, candidates):
     a whole word is not. A pointer decoder that picks the best span needs the value
     to come first; this says how often it does, and how much a later candidate
     (top 3) would buy. Returns the rank (1 is best) and how many were considered.
+
+    `room` bounds how many positions the answer has left, so a candidate longer than
+    the slot cannot borrow the literal's bytes and score itself against them. `mean`
+    divides by the candidate's length, which a search over lengths needs: a raw sum
+    of log-probabilities is always smaller for a longer candidate, so summing would
+    answer "one byte" to every question.
     """
+    if room is None:
+        room = len(log_probs) - at
+
     def score(candidate):
-        return sum(float(log_probs[at + i][byte])
-                   for i, byte in enumerate(candidate))
+        if len(candidate) > room:
+            return float("-inf")
+        total = sum(float(log_probs[at + i][byte])
+                    for i, byte in enumerate(candidate))
+        return total / len(candidate) if mean else total
 
     best = score(gold)
     above = sum(1 for cand in candidates if score(cand) > best)
@@ -173,6 +200,14 @@ def main():
                     help="also decode each row from nothing but the document, so "
                          "the per-byte ceiling and the served decode are measured "
                          "on the same rows in one run")
+    ap.add_argument("--length-search", type=int, default=0, metavar="K",
+                    help="offer candidate spans of every length up to K instead of "
+                         "only the value's own length, which is what a selector "
+                         "without the answer actually faces")
+    ap.add_argument("--mean-score", action="store_true",
+                    help="score a candidate by its mean log-probability per byte "
+                         "rather than its total, without which a search over "
+                         "lengths always prefers the shortest candidate")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--tag", default="")
     ap.add_argument("--out", default="")
@@ -258,8 +293,14 @@ def main():
             if plain_walk(head, at, len(gold)) == gold:
                 spans_copied_ok_p += 1
                 plain_ok += 1
-            rank, considered = rank_spans(log_probs, at, gold,
-                                          candidate_spans(doc_bytes, len(gold)))
+            room = len(want) - at
+            if a.length_search:
+                cands = candidate_spans_search(doc_bytes, 1, a.length_search,
+                                               room=room)
+            else:
+                cands = candidate_spans(doc_bytes, len(gold))
+            rank, considered = rank_spans(log_probs, at, gold, cands, room=room,
+                                          mean=a.mean_score)
             span_ranks.append(rank)
             span_candidates.append(considered)
         if row_copied:
@@ -385,6 +426,7 @@ def main():
                                 / len(span_ranks), 1) if span_ranks else None),
         "span_candidates_per_span": (sum(span_candidates) // len(span_candidates)
                                      if span_candidates else None),
+        "length_search": a.length_search,
         "computed_spans": spans_computed,
         "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
     }
