@@ -47,6 +47,32 @@ def _tmean(t, v):
     return (t * w).sum(dim=1) / w.sum(dim=1).clamp(min=1.0)
 
 
+def keep_keys(wk, wv, wlim, sink=0):
+    """The keys and values that survive a tile join.
+
+    Truncating to the most recent `wlim` keys is window attention without its
+    sink, which is the configuration StreamingLLM shows collapsing once the text
+    passes the cache size: the model has to put its attention somewhere, so it
+    dumps it on the first tokens it ever saw, and deleting those leaves the softmax
+    denominator short and the distribution wrong. Keeping the first `sink` keys
+    beside the recent ones restores that anchor.
+
+    `sink=0` is the old arithmetic exactly, bit for bit, because a model that never
+    sets it must be identical to every run before this existed - the same rule
+    `win_kv` inherited. The sink is clamped to `wlim - 1` so a sink larger than the
+    window still leaves one recent key, rather than silently showing the model a
+    past that ends before the text it is reading.
+    """
+    if wk.shape[2] <= wlim:
+        return wk, wv
+    sink = max(0, min(int(sink or 0), int(wlim) - 1))
+    if sink <= 0:
+        return wk[:, :, -wlim:], wv[:, :, -wlim:]
+    recent = int(wlim) - sink
+    return (torch.cat([wk[:, :, :sink], wk[:, :, -recent:]], dim=2),
+            torch.cat([wv[:, :, :sink], wv[:, :, -recent:]], dim=2))
+
+
 class PersistentIndex:
     """Cross-stream index: the table persists across training steps.
 
@@ -489,9 +515,11 @@ class Rebar6(Rebar5):
                 # long-standing value and stays the default, so a model that
                 # never sets it is bit-identical to every run before xctx
                 # grew --win_kv (audit of the 1,280-byte wall, report §65).
+                # `sink_tiles` keeps that many of the *first* keys verbatim
+                # beside the recent ones; 0 is the old truncation exactly.
                 wlim = int(getattr(self, "win_kv", 128))
-                if wk.shape[2] > wlim:
-                    wk, wv = wk[:, :, -wlim:], wv[:, :, -wlim:]
+                wk, wv = keep_keys(wk, wv, wlim,
+                                   getattr(self, "sink_tiles", 0))
                 if getattr(self, "detach_carry", False):
                     # A carry that is re-concatenated on every tile is *retained* on
                     # every tile, because the join is part of each tile's graph. At

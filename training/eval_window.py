@@ -221,6 +221,22 @@ def self_test():
     gate("a fraction of budget can be formed only when budget is positive",
          (far[2] / 1000.0) > 0.67 and (near[2] / 1000.0) < 0.34)
 
+    # A family is dropped only when a constant is a real prior, not a collision.
+    # The reach draw is the case: 90 rows across seven families, most of them
+    # with one repeated target, and every one of them was excluded.
+    gate("one repeated target in ten rows is a collision, not a prior",
+         guessable_family(0.1, 10) is False)
+    gate("one repeated target in fourteen rows is a collision too",
+         guessable_family(1.0 / 14, 14) is False)
+    gate("five of ten sharing a target is a prior worth excluding",
+         guessable_family(0.5, 10) is True)
+    gate("an all-constant family is excluded at any size",
+         guessable_family(1.0, 4) is True)
+    gate("and a family with no rows is not evidence either way",
+         guessable_family(0.0, 0) is True)
+    gate("the whole reach draw keeps every family it measured",
+         not any(guessable_family(1.0 / n, n) for n in (14, 18, 11, 10, 15)))
+
     print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -233,25 +249,50 @@ def visible(row, budget):
     return int(at) >= len(row.get("text", "")) - budget
 
 
+def guessable_family(score, n, prior=0.05, floor_rows=3):
+    """Whether a constant answer would really pass this family.
+
+    The rate alone is not enough, and taking it alone emptied the reading column.
+    A 5% prior is tripped by a *single* repeated target as soon as the family has
+    fewer than twenty rows, so on a ninety-row reach draw every family was
+    excluded - including expense at 7%, meeting at 7% and meds at 10%, which are
+    one coincidence each - and the summary printed "read where a guess cannot
+    answer: none of 0". An empty column reads as "no evidence" when the evidence
+    was in hand.
+
+    So a constant has to be worth `floor_rows` rows before it counts as a prior
+    worth excluding rather than a collision. Three is the smallest number that
+    cannot be produced by a single duplicated target, which is what the false
+    exclusions were.
+    """
+    n = max(0, int(n))
+    if not n:
+        return True
+    return bool(score >= prior and score * n >= floor_rows)
+
+
 def prior_best(rows):
     """Per family, what always answering its commonest target would score.
 
     A family where a constant answers a tenth of the time cannot show that a
     stage read anything, and computing this from the rows in hand means the
     judgement follows the corpus instead of a list that would go stale without
-    saying so.
+    saying so. The row count comes back with the rate because the rate alone
+    cannot tell a prior from a coincidence (see `guessable_family`).
     """
     best = {}
     for family in {r["family"] for r in rows}:
         wants = [normalise(r["want"]) for r in rows if r["family"] == family]
-        best[family] = max(Counter(wants).values()) / max(1, len(wants))
+        n = max(1, len(wants))
+        best[family] = (max(Counter(wants).values()) / n, n)
     return best
 
 
 def reading_column(rows, best, prior=0.05):
     """The rows whose answer was in the window in a family a guess cannot answer."""
     return [r for r in rows if r["visible"] is True
-            and best.get(r["family"], 0.0) < prior]
+            and not guessable_family(*best.get(r["family"], (1.0, 1)),
+                                     prior=prior)]
 
 
 def main():
@@ -396,7 +437,8 @@ def main():
     # those are is measured from the rows in hand rather than declared, because
     # the corpus is not fixed and a hardcoded list goes stale silently.
     best = prior_best(results)
-    guessable = sorted(f for f in best if best[f] >= a.guessable_prior)
+    guessable = sorted(f for f in best
+                       if guessable_family(*best[f], prior=a.guessable_prior))
     hard = reading_column(results, best, a.guessable_prior)
     hard_n = sum(1 for r in hard if r["exact"])
     hard_rate = (hard_n / len(hard)) if hard else None
@@ -456,7 +498,8 @@ def main():
              len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
     if guessable:
         print("  excluded as guessable (a constant target scores this): %s"
-              % ", ".join("%s %.0f%%" % (f, 100 * best[f]) for f in guessable))
+              % ", ".join("%s %.0f%% of %d" % (f, 100 * best[f][0], best[f][1])
+                          for f in guessable))
 
     # The columns a stage is judged on belong in the artifact that records the
     # run, not only in the rolling log. A report that keeps the rows and not the

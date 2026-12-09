@@ -81,7 +81,8 @@ def rows_digest(rows):
     return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
 
 
-def set_geometry(model, window, carry=None, tile=0, detach_carry=None):
+def set_geometry(model, window, carry=None, tile=0,
+                 detach_carry=None, sink=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -117,6 +118,11 @@ def set_geometry(model, window, carry=None, tile=0, detach_carry=None):
         model.tile = int(tile)
     if detach_carry is not None:
         model.detach_carry = bool(detach_carry)
+    if sink is not None:
+        # Keep this many of the *first* keys at the tile join, beside the most
+        # recent ones (item 26c). 0 is the old truncation exactly, and leaving it
+        # unset leaves whatever the checkpoint carried, so no existing run moves.
+        model.sink_tiles = int(sink)
     return carry
 
 
@@ -460,6 +466,9 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # chunk is loss-neutral. A report that does not name them cannot be compared
         # with one that does (item 21).
         "tile": int(getattr(model, "tile", 0)),
+        # A sink is part of the recipe the same way the tile is: two runs that
+        # differ on it are not comparable, and the join is where reach lives.
+        "sink_tiles": int(getattr(model, "sink_tiles", 0) or 0),
         "chunk": a.chunk,
         "long": a.long or None,
         "long_share": a.long_share if a.long else None,
@@ -551,6 +560,12 @@ def main():
                          "state a chunk hands across its join is tile-keyed and the "
                          "model refuses a chunk that does not end on a tile boundary "
                          "- refused here, before the run loads its data (section 2.46)")
+    ap.add_argument("--sink", type=int, default=None,
+                    help="keys kept from the *start* of the carry at each tile "
+                         "join, beside the most recent win_kv - the attention "
+                         "sink StreamingLLM shows window attention collapsing "
+                         "without. 0 is the old truncation exactly and is the "
+                         "default for every run that does not set it (item 26c)")
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the carry's graph at the tile join, so the backward "
                          "pass does not hold one window's keys once per tile. Measured "
@@ -616,7 +631,7 @@ def main():
           % (dev, a.deterministic, a.seed))
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
-    set_geometry(model, a.window, carry, a.tile, a.detach_carry)
+    set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"

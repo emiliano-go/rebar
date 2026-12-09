@@ -82,6 +82,29 @@ def main():
          SlowStepper(model, window=512).keep == keep_for(512, 64),
          SlowStepper(model, window=512).keep)
 
+    # The join keeps a sink prefix, and keeps nothing else differently. The
+    # cheap half of summarised carry: half of the reach problem is that the
+    # oldest keys are deleted outright, and four initial tokens are enough to
+    # restore the stability that deletion costs.
+    import v6 as M
+    k = torch.arange(1.0, 41.0).reshape(1, 1, 40, 1).expand(1, 2, 40, 3)
+    g = torch.zeros(1, 2, 40, 3)
+    old_k, old_v = M.keep_keys(k, g, 8, 0)
+    gate("sink 0 reproduces the old truncation exactly",
+         torch.equal(old_k, k[:, :, -8:]) and old_k.shape[2] == 8)
+    sink_k, _ = M.keep_keys(k, g, 8, 3)
+    gate("a sink keeps the first keys and the count stays at the window",
+         sink_k.shape[2] == 8 and torch.equal(sink_k[:, :, :3], k[:, :, :3]),
+         sink_k.shape)
+    gate("and the rest are still the most recent, in order",
+         torch.equal(sink_k[:, :, 3:], k[:, :, -5:]))
+    tight_k, _ = M.keep_keys(k, g, 4, 99)
+    gate("a sink wider than the window leaves one recent key",
+         tight_k.shape[2] == 4 and torch.equal(tight_k[:, :, -1], k[:, :, -1]))
+    short_k, _ = M.keep_keys(k[:, :, :5], g[:, :, :5], 8, 2)
+    gate("a buffer already inside the window is untouched",
+         short_k.shape[2] == 5)
+
     for window in (128, 512):
         model.window = window
         model.carry = window
