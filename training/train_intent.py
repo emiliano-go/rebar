@@ -413,6 +413,10 @@ def main():
     ap.add_argument("--no-val", action="store_true",
                     help="skip the validation passes; for a gate that compares "
                          "arithmetic rather than accuracy")
+    ap.add_argument("--save-every", type=int, default=0, metavar="N",
+                    help="also save a step-numbered checkpoint every N steps; 0 "
+                         "saves only at the end, which is right for a smoke and "
+                         "wrong for a run measured in hours")
     ap.add_argument("--val-every", type=int, default=400,
                     help="steps between validation passes (the stage table in "
                          "the plan asks for 100)")
@@ -537,6 +541,33 @@ def main():
         else:
             print("step %d: val CE %.3f exact %.3f" % (step, ce, ex))
 
+    def step_path(out, step):
+        """`run.pt` -> `run-step400.pt`, so a long run's steps do not collide."""
+        stem, dot, tail = out.rpartition(".")
+        return ("%s-step%d.%s" % (stem, step, tail) if dot
+                else "%s-step%d" % (out, step))
+
+    def checkpoint(step, path):
+        """Write what a resume needs, and say where it went.
+
+        A smoke can afford one save at the end; an eight-hour run cannot, because
+        one failure then costs the whole night and afterwards the recipe looks like
+        it simply did not work - which is the failure mode this repository keeps
+        paying for. What is written is the weights, the arm's kwargs, the step, and
+        a digest another run can be held against.
+        """
+        state = {"model": model.state_dict(), "arm_kw": kw, "steps": a.steps,
+                 "base": a.ckpt, "step": step}
+        if a.use_index:
+            state["index_state"] = {"table": pidx.table.detach().cpu(),
+                                    "seen": pidx.seen.detach().cpu()}
+        digest = weights_sha256(model)
+        state["weights_sha256"] = digest
+        torch.save(state, path)
+        print("saved %s at step %d (weights %s)"
+              % (path, step, digest[:16]), flush=True)
+        return digest
+
     val_on = not a.no_val
     if val_on:
         ce0, ex0, long0 = val_pass()
@@ -581,17 +612,12 @@ def main():
         if step % 50 == 0:
             print("step %d: loss %.4f (%.1fs)" % (step, float(loss.detach()),
                                                   time.time() - t0))
+        if a.save_every and step % a.save_every == 0:
+            checkpoint(step, step_path(a.out, step))
         if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex, long_ce = val_pass()
             report(step, ce, ex, long_ce)
-    save = {"model": model.state_dict(), "arm_kw": kw, "steps": a.steps,
-            "base": a.ckpt}
-    if a.use_index:
-        save["index_state"] = {"table": pidx.table.detach().cpu(),
-                               "seen": pidx.seen.detach().cpu()}
-    digest = weights_sha256(model)
-    torch.save(save, a.out)
-    print("saved %s (weights %s)" % (a.out, digest[:16]))
+    digest = checkpoint(a.steps, a.out)
     if a.runlog:
         # The record is the run's own account of itself: what it was asked for,
         # what machine it got, and a digest another run can be held against.
