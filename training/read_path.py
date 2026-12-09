@@ -173,6 +173,44 @@ def follows(doc, span, head):
     return after.lstrip()[:len(head)].lower() == head.lower()
 
 
+def index_words(doc, words, max_count=8):
+    """The names in a question, as this page uses them: the rare words that appear.
+
+    A question and a command share a handful of words with the page - `ticket`, `notice
+    period`, `omeprazole` - and the rest of what they say (`spent`, `dollars`, `amount`)
+    is vocabulary the page uses everywhere. Frequency in this page is the whole test, so
+    `ticket` beats `dollars` because the page says `dollars` forty times and `ticket` once.
+    A word the page uses more than `max_count` times is not a name at all: using it as an
+    index selects the page rather than a line, which is what the first version of this did
+    and why it never narrowed to fewer than forty lines.
+    """
+    seen = []
+    for word in words:
+        count = doc.lower().count(word)
+        if 0 < count <= max_count:
+            seen.append((count, word))
+    seen.sort()
+    return [word for _, word in seen[:3]]
+
+
+def index_candidates(doc, slot, words, max_lines):
+    """Candidates taken only from the lines the question's names point at.
+
+    A receipt answers its own question on one line - `ticket    404` - and a medication
+    card answers its own on one line - `omeprazole  20mg at 11am`. The line is an index
+    rather than a passage to be read: it either holds the name or it does not, which is a
+    byte test, and the value is then the span of the declared kind on that line. Nothing
+    here asks a model which number is meant, because the previous two rounds measured that
+    no model in this repository can answer that question at any reach yet trained.
+    """
+    lines = [line for line in doc.split(b"\n")
+             if any(word in line.lower() for word in words)]
+    spans = set()
+    for line in lines[:max_lines]:
+        spans.update(S.candidates(line, slot))
+    return lines, spans
+
+
 def prompt_for(shown, question):
     """The trainer's layout, built in one place so it can be checked against it.
 
@@ -263,6 +301,16 @@ def main():
                     help="shortlist only candidates with a content word from the "
                          "question or the template near them, since the question names "
                          "what the page is about and the page repeats that name")
+    ap.add_argument("--index", action="store_true",
+                    help="take candidates from the lines the question's own names point "
+                         "at, rather than from every span in the page")
+    ap.add_argument("--index-lines", type=int, default=40, dest="index_lines")
+    ap.add_argument("--index-all", action="store_true",
+                    help="restrict every row to its indexed lines, which is the honest "
+                         "reading of the mechanism and measurably the wrong product")
+    ap.add_argument("--family", default="",
+                    help="score only this family, so a bar can be measured without "
+                         "paying for the rest of the rows")
     ap.add_argument("--no-boundary", dest="boundary", action="store_false",
                     help="score candidates by their own bytes only")
     ap.add_argument("--boundary-tail", type=int, default=3, dest="boundary_tail")
@@ -299,6 +347,8 @@ def main():
     everything = [json.loads(line) for line in open(a.val, encoding="utf-8")]
     best = prior_over(everything)
     rows = everything[:a.limit] if a.limit else everything
+    if a.family:
+        rows = [row for row in rows if row.get("family") == a.family]
     D = served() if a.route else None
 
     results, times = [], []
@@ -375,8 +425,40 @@ def main():
             return float(own_score(_lp, _at, span, True))
 
         pool, bfun, pick = None, None, own
-        if a.boundary or a.local:
-            literal = list(suffix[:a.boundary_tail]) or [10]
+        if a.index:
+            # Item 19 (d): the page is indexed by the question's own names, so the
+            # shortlist is the lines the question points at rather than the spans the
+            # model happens to like. The two previous rounds measured that ranking by a
+            # model's likelihood loses the answer before any rerank can find it, and a
+            # line that holds the name is a byte test rather than a judgement.
+            words = index_words(doc, content_words(question.encode("utf-8"),
+                                                   prefix, suffix))
+            lines, spans = index_candidates(doc, slot, words, a.index_lines)
+            entry["index_words"] = len(words)
+            entry["index_lines"] = len(lines)
+            entry["index_cands"] = len(spans)
+            entry["gold_in_index"] = value in spans
+            if spans:
+                pool = sorted(spans, key=lambda c: -own(c))[:a.boundary_top]
+                entry["index_singleton"] = len(pool) == 1
+                # The index is a determiner, not a restrictor. When the lines it found
+                # hold exactly one span of the declared kind the answer needs no
+                # judgement, and the run that restricted every row to its indexed lines
+                # lost the name slots outright (meds 63 of 63 became 0) because a line of
+                # prose holds hundreds of whole tokens where a receipt line holds one
+                # number. So it answers only where it is unambiguous and leaves the rest
+                # to the path that was already reading them.
+                # The index is a determiner where a line is fragile and a restrictor where
+                # it is not, and which of those it is follows from the declaration rather
+                # than from a preference. A receipt answers its question on one line that
+                # holds one number there, so restricting to it is safe and profitable
+                # (expense 41.4% to 67.2%). A line of prose holds hundreds of whole tokens
+                # for a word slot, so restricting to it throws the answer away (meds 100%
+                # to 0), and the same measurement says the unique case is still exact.
+                if a.index_all or (slot.kind != "digits" and len(pool) != 1):
+                    pool = None
+                    entry.pop("index_singleton", None)
+        if pool is None and (a.boundary or a.local):
             # One shortlist, sized by whichever stage will spend a forward on it: the
             # whole-page own score is cheap enough to rank thousands, a passage forward
             # per candidate is not, so a local rerank keeps eight.
@@ -394,10 +476,11 @@ def main():
             else:
                 cands = S.candidates(doc, slot)
             pool = sorted(cands, key=lambda c: -own(c))[:top]
-            if a.boundary:
-                scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
-                                        pool, literal)
-                bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
+        if a.boundary and pool:
+            literal = list(suffix[:a.boundary_tail]) or [10]
+            scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
+                                     pool, literal)
+            bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
         if a.local and pool:
             # Item 19 (c): the same candidate, scored inside the bytes that surround its
             # own occurrence instead of at the slot with the page's tail behind it.
@@ -447,6 +530,20 @@ def main():
     refused = sum(1 for r in results if r["refused"])
     print("  refused by the path     %5.1f%%  (%d)"
           % (100.0 * refused / max(1, n), refused))
+    indexed = [r for r in results if r.get("index_cands")]
+    if a.index:
+        # The two stages of (d), counted apart: how often the names narrow the page to a
+        # shortlist that holds the value, and how often the shortlist is a single span
+        # that therefore needs no decision at all. A figure that mixed them would hide
+        # exactly the failure the anchored run paid for.
+        held = [r for r in indexed if r.get("gold_in_index")]
+        print("  index held the value    %5.1f%%  (%d of %d)"
+              % (100.0 * len(held) / max(1, len(indexed)), len(held), len(indexed)))
+        singles = [r for r in indexed if r.get("index_singleton")]
+        print("  index narrowed to one   %5.1f%%  (%d of %d), of those right %5.1f%%"
+              % (100.0 * len(singles) / max(1, len(indexed)), len(singles),
+                 len(indexed),
+                 100.0 * sum(1 for r in singles if r["exact"]) / max(1, len(singles))))
     print()
     for family in sorted({r["family"] for r in results}):
         bucket(family, [r for r in results if r["family"] == family])
@@ -461,6 +558,7 @@ def main():
         "unguessable_ci_pct": band(hard_hits, hard_n),
         "refused_n": refused,
         "declare": bool(a.declare), "route": bool(a.route),
+        "index": bool(a.index), "index_lines": a.index_lines,
         "local": bool(a.local), "local_pool": a.local_pool,
         "gold_in_pool_n": sum(1 for r in with_value if r.get("gold_in_pool")),
         "pointer_n": value_n, "pointer_exact_n": value_hits,

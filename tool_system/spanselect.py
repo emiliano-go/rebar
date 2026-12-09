@@ -109,16 +109,33 @@ def _aligned(source, at, end):
     return True
 
 
+def _whole_run(source, at, end):
+    """Whether a span is the whole number the source writes there, not a piece of it.
+
+    `_aligned` treats letters and digits alike, which is right for a word and wrong for a
+    number: in `ticket 404` the span `404` is aligned at both ends, and so is `40` when
+    the next byte is a space only if the page breaks the run, which it does not. The
+    test that says `404` is the number is that no digit touches either end.
+    """
+    if at > 0 and _digit(source[at - 1]):
+        return False
+    if end < len(source) and _digit(source[end]):
+        return False
+    return True
+
+
 def candidates(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 
     Distinct rather than positional: the same word twice is one candidate, and the
     score cannot tell the two apart anyway.
 
-    `word` admits only whole tokens and `digits` only runs of digits. Both are
+    `word` admits only whole tokens and `digits` only whole numbers. Both are
     declarations rather than filters applied after the choice, because a grammar knows
     what its slot holds and the alternative is to hope the score never prefers the
-    inside of a word or the first three digits of a longer number.
+    inside of a word or the first three digits of a longer number. A number is the run
+    of digits that the page writes, not every prefix of it: `404` is one candidate and
+    `4` and `40` are not, because a receipt that says 404 never says 4.
     """
     spans = set()
     for n in range(slot.lo, slot.hi + 1):
@@ -127,8 +144,11 @@ def candidates(source, slot):
             if slot.kind == "word" and not _aligned(source, at, end):
                 continue
             piece = source[at:end]
-            if slot.kind == "digits" and not all(_digit(unit) for unit in piece):
-                continue
+            if slot.kind == "digits":
+                if not all(_digit(unit) for unit in piece):
+                    continue
+                if not _whole_run(source, at, end):
+                    continue
             spans.add(piece)
     return spans
 
