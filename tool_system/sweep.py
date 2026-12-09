@@ -88,6 +88,13 @@ SUITES = [
     # measurement, and a refused request proven to cost no model load. Pure
     # python, because the point is what happens before the model is touched.
     ("decoder_ceiling_test.py", HERE, {}, sys.executable),
+    # the frame the copy control was missing: an unseen value inside an edit or a
+    # delete. What is gated is the invariant (no value was ever taught) and the
+    # instrument itself, on three decoders whose answers are known without a
+    # model - echo copies everything, nothing copies none, and a decoder that
+    # writes a memorised item in the value's place copies none while showing up
+    # in its own column, because that one proposes removing the wrong thing.
+    ("oov_edit_test.py", HERE, {}, sys.executable),
     # the comparison every accuracy figure in this program is scored with. It is
     # one module rather than a copy per harness precisely so the training
     # evaluator and the long-document harness cannot disagree about what "the
