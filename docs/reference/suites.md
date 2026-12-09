@@ -36,6 +36,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `tool_system/docs_test.py` | DOCS-TEST-DONE (88/88) | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_memory_test.py` | not recorded | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | not recorded | Episodic memory: every mutation leaves one recallable event. |
+| `tool_system/fact_dated_test.py` | not recorded | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | not recorded | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/facts_compound_test.py` | compound: 10/10 | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | FACTS-PRIO-DONE (11/11) | facts-vs-archive precedence gates: a taught personal fact outranks the |
@@ -123,7 +124,7 @@ Last recorded run: 08/12/26. Results are copied from `docs/_generated/measured.j
 | `rebartools/tests/test_memory_surface.py` | not recorded | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | not recorded | A tool you name is the tool that answers, and its own name always reaches it. |
 
-108 files: 64 clean, 4 not clean, 40 never recorded.
+109 files: 64 clean, 4 not clean, 41 never recorded.
 
 Reading the result column:
 

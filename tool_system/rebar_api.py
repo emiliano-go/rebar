@@ -449,6 +449,32 @@ def ctl():
     return _CTL
 
 
+_STATED_MONTHS = ("January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December")
+
+
+def _since(rec):
+    """How long a stated fact has been true, when the sentence said so.
+
+    A fact taught as "my home town is montevideo since 2019" began before this
+    conversation, and the window the record carries says so. Answering "your home
+    town is montevideo" takes the person's words for the date and then drops
+    them, which reads as an engine that did not listen.
+    """
+    raw = str((rec or {}).get("stated_since") or "")
+    if len(raw) < 10:
+        return ""
+    year, month = raw[:4], raw[5:7]
+    if raw[5:10] == "01-01":
+        # they said a year, so a month nobody mentioned is not invented back
+        return " since %s" % year
+    try:
+        name = _STATED_MONTHS[int(month) - 1]
+    except (ValueError, IndexError):
+        return " since %s" % year
+    return " since %s %s" % (name, year)
+
+
 def _kv_md(rec):
     """One record as a markdown attribute line: **field:** `value`.
 
@@ -1241,7 +1267,8 @@ def render(r):
             seen = {}
             for rec in recs:
                 if "value" in rec:  # facts: topic bold, value in code
-                    line = "- **%s**: `%s`" % (rec.get("title", "?"), rec["value"])
+                    line = "- **%s**: `%s`%s" % (rec.get("title", "?"),
+                                                 rec["value"], _since(rec))
                 else:
                     line = "- %s" % _kv_md(rec)
                 seen[line] = seen.get(line, 0) + 1
@@ -1306,10 +1333,10 @@ def render(r):
                     # the record is about someone other than its owner, so the
                     # possessive would say "your ana" about a person the owner
                     # taught about rather than about themselves
-                    return "Got it - I'll remember: **%s** is `%s`." % (
-                        rec.get("title", "?"), rec["value"])
-                return "Got it - I'll remember: your **%s** is `%s`." % (
-                    rec.get("title", "?"), rec["value"])
+                    return "Got it - I'll remember: **%s** is `%s`%s." % (
+                        rec.get("title", "?"), rec["value"], _since(rec))
+                return "Got it - I'll remember: your **%s** is `%s`%s." % (
+                    rec.get("title", "?"), rec["value"], _since(rec))
             return "Done - recorded.\n\n- %s" % _kv_md(rec)
         if act in ("edit", "delete", "mark"):
             rec = r.get("record", {})
