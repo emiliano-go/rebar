@@ -918,7 +918,7 @@ def main():
             # remain comparable; this is the second number beside it.
             parts = getattr(model, "recon_parts", None)
             extra = ("" if not parts
-                     else ", recon %.4f" % float(torch.stack(parts).mean()))
+                     else ", recon %.4f" % float(torch.stack(parts).detach().mean()))
             print("step %d: loss %.4f%s (%.1fs)" % (step, float(loss.detach()),
                                                   extra, time.time() - t0))
         if a.save_every and step % a.save_every == 0:
