@@ -133,6 +133,18 @@ def main():
          b"404" in numbers and b"7" in numbers
          and all(n.isdigit() for n in numbers), numbers)
 
+    run = S.candidates(b"  ticket               404", S.declare(1, 6, "digits"))
+    gate("a digits slot offers the number the page writes, not its prefixes",
+         run == {b"404"}, run)
+
+    long_run = S.candidates(b"please quote 6754321-C", S.declare(1, 6, "digits"))
+    gate("a digit run longer than the slot is refused rather than shortened",
+         long_run == set(), long_run)
+
+    cents = S.candidates(b"fee of 12.50 total", S.declare(1, 6, "digits"))
+    gate("a decimal point splits the run, so cents are a known limit not a silent one",
+         cents == {b"12", b"50"}, cents)
+
     straddling = S.candidates(b"i spent 404 dollars on ticket",
                               S.declare(1, 12, "any"))
     gate("an undeclared slot still offers the span that crosses the boundary",
