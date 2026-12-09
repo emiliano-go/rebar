@@ -13,11 +13,15 @@ checkpoint is paired against a baseline report with `skill_pairs.pair` - the sam
 cells and the same chi-square the end-of-run number gets, so a mid-run point and a final
 point are the same claim and not two different ones.
 
-Two things it refuses to do. It will not sort checkpoints as text, because "step4800"
+Three things it refuses to do. It will not sort checkpoints as text, because "step4800"
 sorts before "step600" and the curve would then be drawn backwards; the step is parsed
-as a number. And it will not compare a checkpoint scored on a different number of rows
-than the baseline, because `pair` reading a prefix against a prefix is not a comparison
-and would report a difference that is really a shorter corpus.
+as a number. It will not compare a checkpoint scored on a different number of rows than
+the baseline, because `pair` reading a prefix against a prefix is not a comparison and
+would report a difference that is really a shorter corpus. And it will not pair across a
+different geometry, because a checkpoint left at its own 8,192 answers a different
+question from the baseline at the 128 bytes production serves - so it pins the geometry
+on the eval it launches, and where a report predates the window field it says the
+geometry is unrecorded instead of assuming a match.
 """
 import argparse
 import glob
@@ -88,30 +92,70 @@ def discover(out):
     return found
 
 
-def score(path, limit, tile, out_dir, run):
+def score_cmd(path, limit, tile, window, report):
+    """The eval command for one checkpoint, at the geometry the curve is drawn at.
+
+    `--window` and `--tile` are named here because leaving them out was a defect and not
+    a default: a checkpoint trained at 8,192 left to itself answers at 8,192, while the
+    baseline it is paired against was measured at the 128 bytes production serves, so the
+    curve would compare the skill at two different reaches and print the difference as
+    the skill moving. The window is also the one thing the S-stage run exists to isolate,
+    which makes an instrument that silently varies it an instrument that measures nothing.
+    """
+    return [sys.executable, os.path.join(HERE, "eval_intent.py"),
+            "--ckpt", path, "--limit", str(limit), "--tile", str(tile),
+            "--window", str(window), "--out", report]
+
+
+def score(path, limit, tile, window, out_dir, run):
     """A report for one checkpoint, scoring it only if it has not been scored yet."""
     name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
     report = os.path.join(out_dir, name)
     if not os.path.exists(report):
         if not run:
             return None
-        subprocess.run([sys.executable, os.path.join(HERE, "eval_intent.py"),
-                        "--ckpt", path, "--limit", str(limit),
-                        "--tile", str(tile), "--out", report], check=True)
+        subprocess.run(score_cmd(path, limit, tile, window, report), check=True)
     return report
 
 
-def curve(out, baseline, limit, tile, out_dir, run):
+def comparable(base, ckpt):
+    """Whether two reports answer the same question, and if not, why not.
+
+    Only what both records state can be compared, and a key either one omits is
+    reported as unknown rather than treated as agreement. That is not pedantry: two of
+    the six audits that existed when this was added predate the window field, so a check
+    that assumed equality would have blessed the exact pairing this exists to refuse.
+    A refusal stops the pairing, because a chi-square across two geometries is a number
+    about the difference between the geometries. An unknown does not stop it, because
+    the rows are still the same rows - but the row says so, so the caveat travels with
+    the figure instead of being remembered by whoever drew it.
+    """
+    why, unknown = [], []
+    for key in ("window", "carry", "tile"):
+        mine, theirs = base.get(key), ckpt.get(key)
+        if mine is None or theirs is None:
+            unknown.append(key)
+        elif mine != theirs:
+            why.append("%s %s against %s" % (key, theirs, mine))
+    if why:
+        return False, "measured at a different " + ", ".join(why)
+    if unknown:
+        return True, "geometry unrecorded: " + ", ".join(unknown)
+    return True, ""
+
+
+def curve(out, baseline, limit, tile, window, out_dir, run):
     """One row per checkpoint, each paired against the same baseline.
 
     A checkpoint with no report is listed as missing rather than dropped: the point of
     the curve is to show where the run has been audited, and a gap is information. A
-    checkpoint scored on the wrong row count is listed as refused for the same reason.
+    checkpoint scored on the wrong row count is listed as refused for the same reason,
+    and so is one scored under a different geometry - see `comparable`.
     """
     rows = []
     for step, path in discover(out):
         row = {"step": step, "path": path}
-        report = score(path, limit, tile, out_dir, run)
+        report = score(path, limit, tile, window, out_dir, run)
         if report is None:
             rows.append(row)
             continue
@@ -120,6 +164,12 @@ def curve(out, baseline, limit, tile, out_dir, run):
         row["exact"] = 100.0 * sum(1 for r in detail if r.get("exact")) / len(detail)
         row["answered"] = 100.0 * sum(1 for r in detail
                                       if r.get("answered")) / len(detail)
+        ok, note = comparable(baseline, after)
+        row["note"] = note
+        if not ok:
+            row["refused"] = note
+            rows.append(row)
+            continue
         try:
             row["exact_pair"] = skill_pairs.pair(baseline, after, "exact")
             row["answered_pair"] = skill_pairs.pair(baseline, after, "answered")
@@ -130,21 +180,22 @@ def curve(out, baseline, limit, tile, out_dir, run):
 
 
 def render(rows):
-    """The curve as a table, with the refusals and gaps named in place."""
+    """The curve as a table, with the refusals, gaps and caveats named in place."""
     print("%-10s %8s %9s %8s %8s  %s"
           % ("step", "exact", "answered", "chi2_ex", "chi2_ans", "note"))
     for row in rows:
         label = "final" if row["step"] is None else str(row["step"])
         if row.get("refused"):
             print("%-10s %8s %9s %8s %8s  refused: %s"
-                  % (label, "-", "-", "-", "-", row["refused"][:60]))
+                  % (label, "-", "-", "-", "-", row["refused"][:70]))
         elif "exact" not in row:
             print("%-10s %8s %9s %8s %8s  no report"
                   % (label, "-", "-", "-", "-"))
         else:
-            print("%-10s %8.1f %9.1f %8.2f %8.2f"
+            print("%-10s %8.1f %9.1f %8.2f %8.2f  %s"
                   % (label, row["exact"], row["answered"],
-                     row["exact_pair"]["chi2"], row["answered_pair"]["chi2"]))
+                     row["exact_pair"]["chi2"], row["answered_pair"]["chi2"],
+                     row.get("note") or ""))
 
 
 def self_test():
@@ -180,7 +231,7 @@ def self_test():
         gate("the final file sorts last once it exists",
              [s for s, _ in found] == [600, 1200, 4800, None])
         gate("an unscored checkpoint is a gap, not an invented row",
-             score(found[0][1], 300, 512, room, run=False) is None)
+             score(found[0][1], 300, 64, 128, room, run=False) is None)
 
     same = {"tag": "a", "detail": [{"exact": True, "answered": True},
                                    {"exact": False, "answered": False}]}
@@ -199,6 +250,24 @@ def self_test():
     gate("answered is counted apart from exact",
          skill_pairs.pair(same, mixed, "answered")["only_after"] == 1)
 
+    measured = {"tag": "d", "window": 128, "carry": 128, "tile": 64, "rows": 300}
+    gate("a checkpoint at the baseline's geometry is comparable",
+         comparable(measured, dict(measured)) == (True, ""))
+    ok, why = comparable(measured, dict(measured, window=8192, carry=8192))
+    gate("a checkpoint measured at a wider window is refused",
+         not ok and "window 8192 against 128" in why)
+    ok, why = comparable(measured, dict(measured, tile=512))
+    gate("a checkpoint measured on another tile is refused",
+         not ok and "tile 512 against 64" in why)
+    ok, why = comparable(measured, {"tag": "e", "tile": 64, "rows": 300})
+    gate("an unrecorded window is reported, not assumed",
+         ok and "unrecorded" in why and "window" in why)
+    cmd = score_cmd("/x/ckpt.pt", 300, 64, 128, "/tmp/r.json")
+    gate("the eval it launches is pinned to the curve's geometry",
+         cmd[cmd.index("--window") + 1] == "128"
+         and cmd[cmd.index("--tile") + 1] == "64"
+         and cmd[cmd.index("--limit") + 1] == "300")
+
     print("\n%d gates, %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -212,7 +281,16 @@ def main():
     ap.add_argument("--baseline", required=False, default="",
                     help="a report file to pair every checkpoint against")
     ap.add_argument("--limit", type=int, default=300)
-    ap.add_argument("--tile", type=int, default=512)
+    ap.add_argument("--window", type=int, default=128,
+                    help="the reach every checkpoint is scored at. The default is the "
+                         "128 bytes production serves, because a skill curve compares "
+                         "reaches; 0 means each checkpoint's own, which is only right "
+                         "if the baseline was scored that way too")
+    ap.add_argument("--tile", type=int, default=64,
+                    help="the tile the baseline was measured at. The trainer's own "
+                         "default is 512, and section 2.23 measured that the two tiles "
+                         "do not share a loss, so this follows the audit rather than "
+                         "the trainer")
     ap.add_argument("--out-dir", default="/tmp/curve",
                     help="where the per-checkpoint reports live")
     ap.add_argument("--run", action="store_true",
@@ -233,7 +311,9 @@ def main():
              100.0 * sum(1 for r in baseline["detail"] if r.get("answered"))
              / len(baseline["detail"])))
     print("run %s" % out)
-    render(curve(out, baseline, a.limit, a.tile, a.out_dir, a.run))
+    print("geometry window %d, tile %d, %d rows"
+          % (a.window, a.tile, a.limit))
+    render(curve(out, baseline, a.limit, a.tile, a.window, a.out_dir, a.run))
     return 0
 
 
