@@ -344,6 +344,19 @@ def main():
     gate("a reconstruction weight with no summaries is refused, not ignored",
          "no-op" in refused or "never computed" in refused, refused[:70])
 
+    # The reach is the bank, and compression is part of the bank. Without that the
+    # guard refuses every geometry in which a summary is load-bearing, which is
+    # every geometry item 26d exists for.
+    gate("a carry below the window is legal when the summaries cover it",
+         T.check_reach(16384, 4096, 1536, 8) is None)
+    gate("and it is still refused when they do not",
+         "below --window 16384" in (T.check_reach(16384, 4096, 8, 8) or ""))
+    gate("the refusal names the span it computed, not just the two numbers",
+         "covers 4160 positions" in (T.check_reach(16384, 4096, 8, 8) or ""))
+    gate("no summaries leaves the old rule exactly as it was",
+         T.check_reach(8192, 8192) is None
+         and T.check_reach(8192, 8191) is not None)
+
     gate("no rows still has a digest rather than an accident",
          T.rows_digest([]) == T.rows_digest([]), T.rows_digest([]))
 

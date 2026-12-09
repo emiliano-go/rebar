@@ -157,6 +157,20 @@ def main():
              if r["doc_bytes"] < MIN_DOC]
     gate("every document reaches the requested length", not short, short[:5])
 
+    # A family whose answer comes from a handful of options is answered by a
+    # constant, and the reach split measured exactly that: facts drew its notice
+    # period from four values, so 7 of 21 val rows shared one target and the
+    # family was excluded as guessable while the corpus still generated and the
+    # column still printed a percentage. The check is the modal share, which is the
+    # question the exclusion asks, not whether any two rows collide - collisions
+    # are arithmetic, and control has three canonical commands on purpose.
+    modal = {f: collections.Counter(r["target"] for r in rs).most_common(1)[0][1]
+             / float(len(rs)) for f, rs in by_family.items()}
+    gate("no answerable family is answerable by a constant",
+         all(share < 0.15 for f, share in modal.items()
+             if f not in ("control", "none")),
+         {f: round(v, 3) for f, v in modal.items()})
+
     # An ablation's premise is that only the variable under test moved. The value
     # corpus exists so a stage can be trained on the bytes that were read instead
     # of on the sentence around them, and the contrast against the previous stage
