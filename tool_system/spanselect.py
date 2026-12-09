@@ -38,41 +38,99 @@ follows them, and a wrong value can pass one and fail the other. Own bytes alone
 ceiling from being told the length. So `choose` averages whichever signals the caller
 supplies and reports how many it used: a selector with one opinion is not an error, it
 is a weaker answer that has to be labelled as one.
+
+It does not guess the value's kind either, and that is a declaration rather than a
+filter. A slot followed by ` days` or ` dollars` holds digits and a slot followed by
+` to my shopping list` holds a token, which a grammar can read off the template without
+knowing the answer. Both kinds exist because the pointer's misses on the reading corpus
+were dominated by exactly those two: spans that ran across the template boundary
+(`i spent 553 dollars  dollars`) and spans that began inside a word (`tice`, `uar`,
+`is`). Neither is a scoring failure, so neither is fixed by a better score.
 """
 
 from collections import namedtuple
 
-# A slot's declared width, in bytes: the one integer per slot that a grammar can
-# afford and that a search over lengths was measured to need.
-Slot = namedtuple("Slot", "lo hi")
+# A slot's declared width, in bytes, and what kind of thing fills it: the two things a
+# grammar can afford to say and that a search over lengths was measured to need. `kind`
+# defaults to any run of bytes, so a caller that has said nothing more than a width
+# keeps exactly the behaviour it had before this field existed.
+Slot = namedtuple("Slot", "lo hi kind")
+Slot.__new__.__defaults__ = ("any",)
+
+KINDS = ("any", "word", "digits")
 
 # What a choice was made from, so a caller can say how much stood behind it: the span,
 # its score, how many candidates were weighed, and how many signals agreed.
 Choice = namedtuple("Choice", "span score considered signals")
 
 
-def declare(lo, hi):
-    """A width for one slot, refusing a declaration that could not choose anything.
+def declare(lo, hi, kind="any"):
+    """A width and a kind for one slot, refusing a declaration that could not choose.
 
     lo of zero would admit the empty span, which is not a value; hi below lo would
-    admit nothing at all. Both are programming errors and are refused here rather
-    than turning into an argument that silently never arrives.
+    admit nothing at all. A kind this module does not know is refused for the same
+    reason: a caller that believed it had declared `amount` and silently got `any` back
+    would be reading a number that is not one. All three are programming errors and are
+    refused here rather than turning into an argument that quietly never arrives.
     """
     if lo < 1 or hi < lo:
         raise ValueError(
             "a slot width must satisfy 1 <= lo <= hi, not (%r, %r)" % (lo, hi))
-    return Slot(lo, hi)
+    if kind not in KINDS:
+        raise ValueError("a slot kind is one of %r, not %r" % (KINDS, kind))
+    return Slot(lo, hi, kind)
+
+
+def _alnum(unit):
+    """Whether one unit of the source is a letter or a digit, for bytes or for str."""
+    if isinstance(unit, int):
+        return (48 <= unit <= 57) or (65 <= unit <= 90) or (97 <= unit <= 122)
+    return unit.isalnum()
+
+
+def _digit(unit):
+    """Whether one unit is a decimal digit, for bytes or for str."""
+    if isinstance(unit, int):
+        return 48 <= unit <= 57
+    return unit in "0123456789"
+
+
+def _aligned(source, at, end):
+    """Whether a span begins and ends on a word boundary, so it is a whole token.
+
+    A fragment is never a value however well it scores: the reading corpus's misses
+    included `tice` for `notice` and `uar` for `Guaire`, both of which are slices of
+    the page and both of which are useless as an argument.
+    """
+    if at > 0 and _alnum(source[at - 1]):
+        return False
+    if end < len(source) and _alnum(source[end]):
+        return False
+    return True
 
 
 def candidates(source, slot):
-    """Every distinct span of `source` inside the declared width.
+    """Every distinct span of `source` inside the declared width and kind.
 
     Distinct rather than positional: the same word twice is one candidate, and the
     score cannot tell the two apart anyway.
+
+    `word` admits only whole tokens and `digits` only runs of digits. Both are
+    declarations rather than filters applied after the choice, because a grammar knows
+    what its slot holds and the alternative is to hope the score never prefers the
+    inside of a word or the first three digits of a longer number.
     """
-    return {source[at:at + n]
-            for n in range(slot.lo, slot.hi + 1)
-            for at in range(len(source) - n + 1)}
+    spans = set()
+    for n in range(slot.lo, slot.hi + 1):
+        for at in range(len(source) - n + 1):
+            end = at + n
+            if slot.kind == "word" and not _aligned(source, at, end):
+                continue
+            piece = source[at:end]
+            if slot.kind == "digits" and not all(_digit(unit) for unit in piece):
+                continue
+            spans.add(piece)
+    return spans
 
 
 def rank(source, slot, score):

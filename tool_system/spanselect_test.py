@@ -114,6 +114,46 @@ def main():
          all(c.span is None or c.span in s
              for c, s in zip(picks, (b"hello", b"x", b""))), picks)
 
+    # A declared kind is what stops a fragment ever being a candidate, so these gates
+    # ask the candidate set rather than a choice: a filter that only ran after scoring
+    # would let a fragment win on a score and be refused later, which is a different
+    # module's behaviour and not this one's promise.
+    words = S.candidates(b"the notice period", S.declare(2, 8, "word"))
+    gate("a word slot never offers the inside of a word", b"tice" not in words, words)
+    gate("and still offers the whole token", b"notice" in words)
+    gate("a word slot's spans begin and end on a word boundary",
+         all(b"the notice period"[at:at + len(w)] == w
+             and (at == 0 or not b"the notice period"[at - 1:at].isalnum())
+             and (at + len(w) == len(b"the notice period")
+                  or not b"the notice period"[at + len(w):at + len(w) + 1].isalnum())
+             for w in words for at in [b"the notice period".find(w)]))
+
+    numbers = S.candidates(b"spent 404 dollars on 7", S.declare(1, 6, "digits"))
+    gate("a digits slot offers only runs of digits",
+         b"404" in numbers and b"7" in numbers
+         and all(n.isdigit() for n in numbers), numbers)
+
+    straddling = S.candidates(b"i spent 404 dollars on ticket",
+                              S.declare(1, 12, "any"))
+    gate("an undeclared slot still offers the span that crosses the boundary",
+         b"404 dollars " in straddling,
+         "this is the failure the declared kinds exist for, so it is measured")
+
+    gate("a kind this module does not know is refused",
+         raises(lambda: S.declare(1, 4, "amount")))
+
+    old = {b"abc"[at:at + n] for n in range(1, 3)
+           for at in range(len(b"abc") - n + 1)}
+    gate("a two-field declaration still means any run of bytes",
+         S.Slot(1, 2).kind == "any"
+         and S.candidates(b"abc", S.Slot(1, 2)) == old)
+
+    short = S.choose(b"the notice period is 60 days", S.declare(2, 8, "word"),
+                     own=lambda span: 9.0 if span == b"tice" else 0.0)
+    gate("a score that prefers a fragment cannot be given one",
+         short.span != b"tice" and short.span in b"the notice period is 60 days",
+         short)
+
     print("%s: %d gate(s) failed"
           % ("SPANSELECT-FAILED" if FAILS else "SPANSELECT-OK", len(FAILS)))
     return 1 if FAILS else 0
