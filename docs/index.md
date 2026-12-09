@@ -89,6 +89,9 @@ as dd/mm/yy.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
 - [Tiers of inference, and what each one costs](TIERS.md): the ladder, the
   switch, and the measured figures on this machine.
+- [Why the parts are shaped as they are](why.md): the processor before the
+  graphics card, the 128-byte window, the corpus on disk, why an answer cannot
+  be invented, and why the memory figures are small.
 - [What a turn is](concepts/the-turn.md): four real turns, and the four shapes
   an answer can take.
 - [Task guides](workflows/index.md): recording, changing, asking, and what an
