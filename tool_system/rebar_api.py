@@ -1258,6 +1258,12 @@ def render(r):
             agg = r.get("aggregate")
             n = r.get("count", len(recs))
             groups = r.get("groups") or []
+            # A note is what the answer knows about its own figure that the
+            # figure cannot say: which word narrowed it, and - when a word was
+            # read to another - which word was read. Dropping it here left the
+            # count to carry that alone, so a total over rows the person did not
+            # spell looked like a total over the rows they did.
+            tail_note = ("\n*%s*" % r["note"]) if r.get("note") else ""
             if agg == "group" and groups:
                 show = r.get("show") or "sum"
                 body = []
@@ -1271,7 +1277,7 @@ def render(r):
                                     % (g.get("key"), g.get("sum") or 0,
                                        g.get("count"), many))
                 return ("**By %s:**\n" % r.get("groupBy", "value")
-                        + "\n".join(body))
+                        + "\n".join(body) + tail_note)
             extreme = r.get("extreme") or {}
             if extreme.get("kind"):
                 label = ("Cheapest" if extreme["kind"] == "min"
@@ -1282,9 +1288,9 @@ def render(r):
                                                rec["value"])
                 else:
                     line = "- %s" % _kv_md(rec)
-                return ("**%s: %g** among %d matching record%s:\n%s"
+                return ("**%s: %g** among %d matching record%s:\n%s%s"
                         % (label, extreme.get("value") or 0, n,
-                           "" if n == 1 else "s", line))
+                           "" if n == 1 else "s", line, tail_note))
             if agg == "count":
                 head = "**%d matching record%s:**" % (n, "" if n == 1 else "s")
             elif agg == "sum" and r.get("sum") is not None:
@@ -1292,7 +1298,7 @@ def render(r):
                         % (r["sum"], n, "" if n == 1 else "s"))
             else:
                 head = "**On record:**"
-            return head + "\n" + "\n".join(out)
+            return head + tail_note + "\n" + "\n".join(out)
         if act == "create":
             rec = r.get("record", {})
             if "value" in rec:  # facts

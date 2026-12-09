@@ -150,6 +150,13 @@ gate("the cheapest row is named, not left to be found",
 gate("the dearest row is named",
      q_max.get("aggregate") == "max"
      and render(q_max).startswith("**Most expensive: 25** among 2"), render(q_max))
+# a figure computed over rows read from a misspelled word says which word it
+# read, where the person can see it. The count alone cannot carry that: 2 rows
+# instead of some larger number looks like a filter the person asked for.
+q_read = ctl.handle("how much did i spend on lunhc")
+gate("a word read to another says so on screen",
+     q_read.get("status") == "done" and (q_read.get("sum") or 0) == 37.0
+     and "lunhc is a misspelling" in render(q_read), render(q_read)[:140])
 gate("grouping by a field the tool does not hold is refused, with the exit",
      q_nofield.get("status") == "abstain"
      and q_nofield.get("reason") == "no_field"
