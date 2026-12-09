@@ -68,7 +68,16 @@ def discover(out, total=None):
             found.append((int(tail), path))
     if os.path.exists(out) and all(path != out for _, path in found):
         found.append((int(total or 0), out))
-    return sorted(found)
+    # One row per step. A cadenced run that stops on a cadence boundary writes both the step
+    # file and the run's own final file at the same step - the loop saves at step 3,000 and
+    # the trainer then saves a.steps to a.out - so scoring everything found would measure the
+    # same weights twice, spend a seventh of an overnight judgement on the duplicate and print
+    # two rows under one label, which reads as a seven-point curve that does not exist.
+    by_step = {}
+    for step, path in found:
+        if step not in by_step or path == out:
+            by_step[step] = path
+    return sorted(by_step.items())
 
 
 def empty_curve_note(geom):
@@ -700,6 +709,23 @@ def self_test():
     gate("an unscored checkpoint is a gap, not an invented row",
          score(os.path.join(room, "run-step600.pt"), geom, 0, room,
                run=False)[0] is None)
+
+    # A cadenced run stopping on a boundary writes the step file and the final file at the
+    # same step. Two rows under one label is not a two-point curve.
+    dup = os.path.join(room, "dup.pt")
+    open(dup, "w").close()
+    open(os.path.join(room, "dup-step600.pt"), "w").close()
+    one = discover(dup, 600)
+    gate("a run that stops on a cadence boundary is one point, not two",
+         len(one) == 1 and one[0][0] == 600, one)
+    gate("and the row scored is the file the record names, not its step sibling",
+         one and os.path.basename(one[0][1]) == "dup.pt", one)
+    two = os.path.join(room, "two.pt")
+    open(two, "w").close()
+    open(os.path.join(room, "two-step600.pt"), "w").close()
+    both = discover(two, 900)
+    gate("a real curve keeps every step and still ends on the record step",
+         [s for s, _ in both] == [600, 900], both)
 
     print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
