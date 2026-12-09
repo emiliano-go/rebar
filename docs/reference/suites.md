@@ -71,7 +71,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_paraphrase_test.py` | MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
 | `tool_system/memory_recall_test.py` | MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
-| `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multiarg_test.py` | changed since it was recorded: MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/ops_test.py` | 27 passed, 0 failed | Ops suite: the server survives being bashed. |
@@ -135,7 +135,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-120 files: 87 clean, 1 not clean, 3 skipped, 13 changed since recorded, 3 never recorded, 13 recorded by the sibling package.
+120 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 3 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 

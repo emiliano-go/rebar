@@ -47,12 +47,12 @@ import intent_data as D  # noqa: E402
 # The scoring pool: values a person really would type, none of which the training
 # corpus contains.
 EVAL = {
-    "a": ["miel", "harina", "tofu", "paneer", "azafrán", "jalapeños",
+    "a": ["miel", "harina", "tofu", "paneer", "azafrán", "membrillo",
           "chickpeas", "quinoa", "tempeh", "olive oil"],
-    "b": ["parking", "vet", "train ticket", "medicine", "the dentist"],
+    "b": ["gym fees", "vet", "train ticket", "medicine", "the dentist"],
     "p": ["isla", "Kwame", "ingrid", "yusuf", "aoife", "tomás", "zoë", "priya",
-          "Hugo", "esme", "léa", "søren", "amara", "Kenji"],
-    "m": ["sertraline", "atorvastatin", "levothyroxine", "omeprazole"],
+          "Rafa", "esme", "léa", "søren", "amara", "Kenji"],
+    "m": ["fluoxetine", "atorvastatin", "levothyroxine", "amlodipine"],
     "bk": ["piranesi", "kindred", "the overstory", "the dispossessed"],
 }
 
@@ -66,8 +66,8 @@ TRAIN = {
     "p": ["rivka", "Olusegun", "frieda", "hiroshi", "nuala", "mirela",
           "Tobias", "sunita", "abbas", "greta", "kwabena", "lucia", "fergal",
           "mei", "anouk", "Dmitri", "zainab", "ottilie"],
-    "m": ["gabapentin", "melatonin", "ramipril", "cetirizine"],
-    "bk": ["beloved", "ulysses", "middlemarch", "solaris"],
+    "m": ["gabapentin", "furosemide", "ramipril", "cetirizine"],
+    "bk": ["beloved", "gilead", "tinkers", "solaris"],
 }
 
 # Facts vary as a pair, so they get their own pool shape.

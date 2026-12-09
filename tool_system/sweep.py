@@ -88,6 +88,14 @@ SUITES = [
     # same command" means, and this pins its rules in a second, with no model.
     ("text_norm_test.py", os.path.join(HERE, "..", "training"), {},
      sys.executable),
+    # the control that measures whether a value the corpus never taught can be
+    # copied. Its validity rests on the scoring and training value pools sharing
+    # nothing with each other or with the corpus's lists, and the first version
+    # of it had five scoring values that were in the lists - so this gate is the
+    # only thing standing between the column and a quiet memory test. It costs a
+    # handful of doorman calls and no model.
+    ("oov_rows_test.py", os.path.join(HERE, "..", "training"), {},
+     sys.executable),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 
