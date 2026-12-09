@@ -491,8 +491,8 @@
    "file": "training/long_train_test.py",
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "LONG-OK: 49 gate(s), 0 failed",
-   "sha256": "3dd251e47457cb67ab420730a9467e5c00c7cb8f9230bf9c730db584a556b3d6",
+   "result": "LONG-OK: 50 gate(s), 0 failed",
+   "sha256": "371c52c594cdfa9f5b09bcc42dec664b11901171d2c59c52e5032287aa12878d",
    "status": "pass"
   },
   "loop_measure_test": {
@@ -903,7 +903,7 @@
    "rc": 0,
    "recorded": "09/12/26",
    "result": "STEPPER-OK",
-   "sha256": "7419e8bf0d1b4080f3089286988448fd6e597abf2ba4846f53de91f78437a80a",
+   "sha256": "973e5ff4d926fb25733b374ea391d04700b969d96b122a597ea6f6b9d5391945",
    "status": "pass"
   },
   "suite_runner_test": {
