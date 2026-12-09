@@ -171,6 +171,51 @@ r = c8.handle("list my jobs")
 check("other user has no jobs", r.get("status") == "done"
       and "no standing jobs" in r.get("reply", ""))
 
+# 11. a job-APPLICATION record beside standing jobs (08/12/26). `jobs.json`
+# holds both shapes, and the tick read `job["schedule"]` off an application
+# record: six of them on the owner's machine stopped every standing job, once a
+# minute, as a log line that named neither the cause nor the consequence.
+ROOT3 = tempfile.mkdtemp(prefix="rebar_jobs3_")
+ARCH = os.path.join(ROOT3, "users", "default")
+os.makedirs(ARCH, exist_ok=True)
+json.dump([{"id": "j1", "title": "backend"},
+           {"id": "j2", "title": "backend"},
+           {"id": "j3", "kind": "morning", "enabled": True,
+            "schedule": {"kind": "interval", "minutes": 60}}],
+          open(os.path.join(ARCH, "jobs.json"), "w"))
+c9 = tool_ctl.ToolCtl(user="default", data=ROOT3)
+runs = c9.run_due_jobs(now=datetime(2026, 12, 9, 12, 0))
+check("an application record does not stop the tick",
+      runs.get("status") == "done", json.dumps(runs)[:120])
+ran = [x for x in runs["runs"] if x["job"] == "j3"]
+check("the standing job beside it still runs",
+      len(ran) == 1 and ran[0]["status"] == "done", json.dumps(ran)[:150])
+r = c9.handle("list my jobs")
+check("the list and the tick agree on what a standing job is",
+      "j3" in r.get("reply", "") and "j1" not in r.get("reply", ""),
+      r.get("reply", "")[:120])
+r = c9.handle("cancel job j1")
+check("cancelling an application id refuses instead of reading its schedule",
+      r.get("status") == "abstain" and "no job j1" in r.get("detail", ""),
+      json.dumps(r)[:120])
+
+# 12. a scheduled record whose schedule cannot be read is one failed job
+json.dump([{"id": "j1", "kind": "morning", "enabled": True,
+            "schedule": {"kind": "interval"}},
+           {"id": "j2", "kind": "morning", "enabled": True,
+            "schedule": {"kind": "interval", "minutes": 60}}],
+          open(os.path.join(ARCH, "jobs.json"), "w"))
+c10 = tool_ctl.ToolCtl(user="default", data=ROOT3)
+runs = c10.run_due_jobs(now=datetime(2026, 12, 9, 12, 0))
+bad = [x for x in runs["runs"] if x["job"] == "j1"]
+check("an unusable schedule is one failed job",
+      len(bad) == 1 and bad[0]["status"] == "failed"
+      and "minutes" in bad[0].get("error", ""), json.dumps(bad)[:150])
+good = [x for x in runs["runs"] if x["job"] == "j2"]
+check("and it does not take the others with it",
+      len(good) == 1 and good[0]["status"] == "done", json.dumps(good)[:150])
+shutil.rmtree(ROOT3, ignore_errors=True)
+
 print("JOBS-TEST-DONE fails=%d" % len(FAILS))
 shutil.rmtree(ROOT, ignore_errors=True)
 shutil.rmtree(ROOT2, ignore_errors=True)
