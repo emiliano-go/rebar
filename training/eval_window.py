@@ -205,7 +205,14 @@ def main():
         budget = max(0, a.window - len(question) - 1)
         depth = None
         if a.around_answer:
-            depth = (1.0 / 6, 0.5, 5.0 / 6)[index % 3]
+            # A row with no answer line has no depth. The bucket is read as "how
+            # far back was the thing to read", and a control row - which answers
+            # from the question alone - would otherwise sit in the same bucket and
+            # score 100%, so a stage that has never read anything would appear to
+            # read at 1/6 of its reach. Depth is an attribute of rows that have
+            # something in them to find.
+            if row.get("answer_at") is not None:
+                depth = (1.0 / 6, 0.5, 5.0 / 6)[index % 3]
             text = around_answer(row, budget, depth)
         else:
             text = context(row, budget)
