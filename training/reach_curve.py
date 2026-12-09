@@ -494,7 +494,14 @@ def render(rows, geom):
             if reach is not None and (row.get("label") == "base"
                                       or s.get("legal") is False):
                 head = "reaches %s" % reach
-                if s.get("legal") is False:
+                if s.get("legal") is False and row.get("label") != "base":
+                    # A base is a shorter-reach probe by construction: it carries
+                    # fewer keys than the window, which is what a truncation control
+                    # is, so calling it an illegal geometry tells the reader the
+                    # control is broken when it is the control. The span it does
+                    # reach is the fact the reader needs, and the run's own span is
+                    # derivable from the header above. A row of the run's own that is
+                    # illegal still says so, because that is a real defect.
                     head += ", not a legal geometry"
                 note = head + (("; " + note) if note else "")
             twin = row.get("twin")
@@ -712,8 +719,14 @@ def self_test():
 
     text = shown([short])
     gate("a base that reaches less than the run says so in its own row",
-         "reaches 4096" in text and "not a legal geometry" in text,
-         text.strip().splitlines()[-1][:80])
+         "reaches 4096" in text, text.strip().splitlines()[-1][:80])
+    gate("and a shorter-reach control is not called an illegal geometry",
+         "not a legal geometry" not in text, text.strip().splitlines()[-1][:80])
+    illegal = {"label": "3000", "report": "r",
+               "summary": dict(short["summary"], reach=16384, legal=False)}
+    gate("while a row of the run's own that is illegal does say so",
+         "not a legal geometry" in shown([illegal]),
+         shown([illegal]).strip().splitlines()[-1][:80])
     whole = {"label": "3000", "report": "r",
              "summary": dict(short["summary"], reach=16384, legal=True)}
     gate("and a row that reaches the whole window adds nothing to its note",
