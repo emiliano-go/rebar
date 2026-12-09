@@ -97,11 +97,11 @@ check("injection in condition stays inert",
 ctl.handle("cancel the plan")
 
 # 6. condition on an exact date (dd/mm/yy is first-class now)
-r = ctl.handle("if the meeting with Nina is on 09/12/26, add butter to my"
+r = ctl.handle("if the meeting with Nina is on " + TOMORROW + ", add butter to my"
                " shopping list")
 check("date equality condition met",
       r.get("condition", "").startswith("met:")
-      and "2026-12-09" in r.get("condition", ""), r.get("condition", ""))
+      and TOMORROW_ISO in r.get("condition", ""), r.get("condition", ""))
 json.dump([], open(os.path.join(ROOT, "users", "default",
                                 "shopping.json"), "w"))
 ctl.handle("cancel the plan")

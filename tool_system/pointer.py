@@ -62,6 +62,38 @@ def role_for(prefix):
     tail = prefix.lower().rstrip()
     return "person" if any(tail.endswith(word.strip()) for word in PEOPLE) else "thing"
 
+
+# The literals that tell a grammar its slot holds a number rather than a token. Read off
+# the template and never off the answer, the same way `PEOPLE` is: a slot followed by
+# ` days` or ` dollars` is a measure, and a slot followed by ` to my shopping list` is a
+# thing. Declaring a kind is also the only way to stop the two failures the pointer
+# actually had - a span that ran across the template boundary, and a span that began
+# inside a word - because neither is a scoring failure and no better score removes it.
+MEASURES = (b" dollars", b" cents", b" days", b" weeks", b" months", b" years",
+            b" minutes", b" hours", b" times", b" percent")
+
+
+def declare_for(prefix, suffix, room):
+    """The slot a grammar would declare for a value between `prefix` and `suffix`.
+
+    Width, kind and role are one decision taken together, which is why all three are
+    declared here rather than split between the product and whatever is measuring it: a
+    measure gets digits and a short width, anything else whole tokens and a roomy one, and
+    the role comes off the template's own words through `role_for`. The width stays bounded
+    by `room`, the bytes actually left in the page, so a slot near the end cannot claim a
+    value it has no space for.
+
+    Returns None when the tail cannot hold even one byte, so a caller can say the value is
+    unanswerable rather than silently choosing a shorter one.
+    """
+    if room < 1:
+        return None
+    role = role_for(prefix)
+    if suffix and suffix.startswith(MEASURES):
+        return spanselect.declare(1, min(6, room), "digits", role)
+    return spanselect.declare(1, min(24, room), "word", role)
+
+
 # What a reading was made of. `command` is None when the reading was refused, and the
 # value and its evidence are kept even then, because a refusal that cannot say what it
 # would have written is hard to tell from a crash.
