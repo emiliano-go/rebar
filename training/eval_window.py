@@ -354,6 +354,15 @@ def guessable_family(score, n, prior=0.05, floor_rows=3):
     n = max(0, int(n))
     if not n:
         return True
+    # A family a constant answers wholesale is guessable however few rows it has.
+    # The floor is there because one repeated target in a large family is a
+    # collision rather than a prior, and that argument does not reach a family the
+    # constant covers half of. Without the second clause a two-row family whose two
+    # rows share a target entered the reading column - the column the 8,192 verdict
+    # rests on - which is the failure this function exists to prevent, in the one
+    # shape the floor could not see.
+    if score >= 0.5:
+        return True
     return bool(score >= prior and score * n >= floor_rows)
 
 

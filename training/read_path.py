@@ -73,14 +73,6 @@ def prior_over(rows):
     return best
 
 
-def band(n, total):
-    if not total:
-        return [0.0, 0.0]
-    p = n / float(total)
-    half = 1.96 * (p * (1.0 - p) / total) ** 0.5
-    return [round(100 * max(0.0, p - half), 1), round(100 * min(1.0, p + half), 1)]
-
-
 # The declaration itself lives in the product - `pointer.declare_for` - because a slot's
 # width, kind and role are one decision and that decision is the product's; this harness
 # only asks for it. It lived here until 09/12/26, split from `role_for`, which is exactly
@@ -599,11 +591,11 @@ def main():
     summary = {
         "ckpt": a.ckpt, "window": a.window, "rows": n,
         "exact_pct": round(100.0 * hits / max(1, n), 1),
-        "exact_ci_pct": band(hits, n),
+        "exact_ci_pct": W.band_pct(hits, n),
         "unguessable_n": hard_n,
         "unguessable_exact_n": hard_hits,
         "unguessable_exact_pct": round(100.0 * hard_hits / max(1, hard_n), 1),
-        "unguessable_ci_pct": band(hard_hits, hard_n),
+        "unguessable_ci_pct": W.band_pct(hard_hits, hard_n),
         "refused_n": refused,
         "declare": bool(a.declare), "route": bool(a.route),
         "index": bool(a.index), "index_lines": a.index_lines,
