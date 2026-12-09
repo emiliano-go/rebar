@@ -455,11 +455,20 @@ def _money(text):
     return None
 
 
-def extract(ctl, text, f):
+def extract(ctl, text, f, refused=None):
     """Schema-typed arguments, every one a substring of what the user said.
 
     Returns (args, missing). When a required argument cannot be found, the
     caller must refuse: a call with a guessed subject is worse than no call.
+
+    `refused` is an optional list that receives one record per value the copy
+    gate dropped: the argument's name, the value, and why. Leaving it out
+    changes nothing, which is what makes it safe to leave off. Passing it lets
+    a caller tell "the person did not say it" apart from "the person said
+    something else and the gate would not pass it on" - today both are the same
+    silence - and a third party can check each record without trusting the
+    caller, because the claim in every one is simply that the text does not
+    contain the value (plan sections 2.14 and 10.10).
     """
     params = f.get("parameters") or {}
     props = params.get("properties") or {}
@@ -533,6 +542,9 @@ def extract(ctl, text, f):
             # a canonical date or time is exempt because it is the model's own
             # reading of a span the user did say - the copy gate's exemption
             if val.lower() not in text.lower():
+                if refused is not None:
+                    refused.append({"argument": name, "value": val,
+                                    "why": "not a span of what the user said"})
                 continue
         args[name] = val
     missing = [r for r in required if r not in args]
