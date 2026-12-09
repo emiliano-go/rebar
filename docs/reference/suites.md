@@ -48,7 +48,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/facts_subject_test.py` | FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
 | `tool_system/facts_test.py` | FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/footprint_test.py` | FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
-| `tool_system/gen_docs_test.py` | 19 doc(s) checked, 1 fail(s) (exit 1) | The docs are a claim about the code, so they are tested like one. |
+| `tool_system/gen_docs_test.py` | 19 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded: GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/hallucination_measure_test.py` | FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
@@ -142,7 +142,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-127 files: 86 clean, 1 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
+127 files: 87 clean, 0 not clean, 3 skipped, 14 changed since recorded, 10 never recorded, 13 recorded by the sibling package.
 
 Reading the result column:
 
