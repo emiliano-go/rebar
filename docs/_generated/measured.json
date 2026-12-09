@@ -1,5 +1,5 @@
 {
- "interpreter": "/usr/bin/python3",
+ "interpreter": "/data/ornith-byte/venv/bin/python",
  "recorded": "09/12/26",
  "suites": {
   "access_test": {
@@ -473,11 +473,11 @@
   },
   "long_train_test": {
    "file": "training/long_train_test.py",
-   "rc": 1,
+   "rc": 0,
    "recorded": "09/12/26",
-   "result": "needs torch: rerun with --python <interpreter that has it>",
-   "sha256": "24b0a1c6830724b2855710eea8c900d5d3c011e29ca5778455bb643a1b4f5703",
-   "status": "skip"
+   "result": "LONG-OK: 49 gate(s), 0 failed",
+   "sha256": "3dd251e47457cb67ab420730a9467e5c00c7cb8f9230bf9c730db584a556b3d6",
+   "status": "pass"
   },
   "loop_measure_test": {
    "file": "tool_system/loop_measure_test.py",

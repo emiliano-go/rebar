@@ -361,6 +361,28 @@ def chunked_logits(model, ids, chunk, pidx):
     return torch.cat(out, dim=1)
 
 
+def aligned_chunk(chunk, tile):
+    """`chunk` when the grafts can carry it across the join, else a launch-time refusal.
+
+    The state a chunk hands to the next one is tile-keyed, so a chunk that does not end
+    on a tile boundary is not a smaller graph - it is a state the model refuses. That was
+    measured rather than assumed: `cost_probe --chunk 256 --tile 512` at window 32,768
+    raised "state of a tile-keyed graft must be tile-aligned: t=256 tile=512" from
+    `model/v6.py` while sweeping chunk shapes (plan section 2.46). The refusal is correct
+    and it arrives too late - a run has already loaded its data and built its streams by
+    the time the first step asks - so the same rule is asked here, before the model sees
+    a byte. `chunk` 0 is one call for the whole window and has no join, so it is legal at
+    any tile.
+    """
+    chunk, tile = int(chunk or 0), int(tile or 0)
+    if chunk and tile and chunk % tile:
+        raise SystemExit(
+            "--chunk %d is not a multiple of the tile %d: the state a chunk hands "
+            "across its join is tile-keyed, so the model refuses a chunk that does not "
+            "end on a tile boundary instead of stepping it" % (chunk, tile))
+    return chunk
+
+
 def chunked_loss(model, batch, mask, chunk, pidx):
     """One step's loss with the forward cut into graph boundaries.
 
@@ -525,7 +547,10 @@ def main():
                          "it is neutral by construction was wrong. It changes no "
                          "semantics the model can see beyond that reach, which is "
                          "why it is adopted with the number recorded rather than "
-                         "asserted")
+                         "asserted. It must be a multiple of the tile, because the "
+                         "state a chunk hands across its join is tile-keyed and the "
+                         "model refuses a chunk that does not end on a tile boundary "
+                         "- refused here, before the run loads its data (section 2.46)")
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the carry's graph at the tile join, so the backward "
                          "pass does not hold one window's keys once per tile. Measured "
@@ -592,6 +617,7 @@ def main():
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry)
+    aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))

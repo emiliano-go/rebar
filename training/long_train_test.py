@@ -351,6 +351,26 @@ def main():
          len(lines) == 1 and json.loads(lines[0])["kind"] == "start", lines)
     os.unlink(tmp)
 
+    # The chunk has a floor the sweep found by falling through it: a chunk that does not
+    # end on a tile boundary is a state the model refuses, and it refuses it at the first
+    # step of a run that has already loaded its data (plan section 2.46).
+    gate("a chunk that is a multiple of the tile is returned unchanged",
+         T.aligned_chunk(1024, 512) == 1024 and T.aligned_chunk(512, 512) == 512)
+    def refused(chunk, tile):
+        try:
+            T.aligned_chunk(chunk, tile)
+            return ""
+        except SystemExit as why:
+            return str(why)
+
+    low = refused(256, 512)
+    gate("a chunk below the tile is refused, naming both numbers",
+         "256" in low and "512" in low and "multiple of the tile" in low, low)
+    gate("a chunk that misses a tile boundary is refused above the tile too",
+         bool(refused(1000, 512)))
+    gate("one call for the whole window has no join to align",
+         T.aligned_chunk(0, 512) == 0)
+
     if FAILS:
         print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))
         return 1
