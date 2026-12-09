@@ -1,0 +1,104 @@
+"""The reading gate's resolution: what a column of 110 rows can and cannot say.
+
+S2b's reading was three rows of 110. As a point estimate that is 2.7%, and the
+plan's next decision turned on whether a later stage's number is "above the
+three-row noise" - a phrase that is only usable if the noise is a number rather
+than an adjective. So `eval_window` now prints a Wilson interval beside the point
+estimate, and this suite holds it to hand-computed values and to the invariants
+that make it an interval rather than a decoration.
+
+The gates that matter are the ones about the empty column, because that is the
+column a stage that cannot read reports, and how sharp a statement it supports is
+the whole reason to spend four hundred rows instead of a hundred and ten.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TRAIN = os.path.abspath(os.path.join(HERE, "..", "training"))
+sys.path.insert(0, TRAIN)
+
+import eval_window as E  # noqa: E402
+
+FAILS = []
+
+
+def gate(name, ok, detail=None):
+    print("  %-64s %s" % (name, "ok" if ok else "FAIL"))
+    if not ok:
+        FAILS.append(name)
+        if detail is not None:
+            print("       " + repr(detail)[:300])
+
+
+def close(a, b, tol=0.0005):
+    """Within half a tenth of a percentage point, which is the printed resolution."""
+    return a is not None and abs(a - b) <= tol
+
+
+def main():
+    print("eval interval: what 110 rows can say about a rate, and what 400 says")
+
+    got = E.interval(3, 110)
+    gate("3 of 110 lands on the hand-computed interval",
+         close(got[0], 0.009317) and close(got[1], 0.077133), got)
+    gate("and it prints at the resolution the plan quotes",
+         E.band(3, 110) == " [0.9-7.7]", E.band(3, 110))
+
+    empty = E.interval(0, 110)
+    gate("an empty column starts at zero", empty[0] == 0.0, empty)
+    gate("and its ceiling is the useful statement about such a stage",
+         close(empty[1], 0.033746), empty)
+    gate("so 'reads nothing' means below 3.4% of 110 rows, not below 0%",
+         E.band(0, 110) == " [0.0-3.4]", E.band(0, 110))
+
+    wide = E.interval(0, 400)
+    gate("four hundred rows put the same emptiness below one percent",
+         close(wide[1], 0.009513) and E.band(0, 400) == " [0.0-1.0]",
+         E.band(0, 400))
+    gate("which is less than a third of what 110 rows could claim",
+         wide[1] < empty[1] / 3.0, (wide[1], empty[1]))
+
+    for k in (0, 1, 7, 55, 109, 110):
+        left = E.interval(k, 110)
+        right = E.interval(110 - k, 110)
+        gate("interval is symmetric under success and failure at k=%d" % k,
+             close(left[0], 1.0 - right[1], 1e-9)
+             and close(left[1], 1.0 - right[0], 1e-9),
+             (left, right))
+
+    gate("every row correct reaches a ceiling of exactly one",
+         E.interval(110, 110)[1] == 1.0)
+    gate("no rows at all is unknown rather than zero",
+         E.interval(0, 0) is None and E.band(0, 0) == ""
+         and E.band_pct(0, 0) is None)
+    gate("the lower bound rises with each success",
+         all(E.interval(k, 110)[0] < E.interval(k + 1, 110)[0]
+             for k in range(0, 12)))
+    gate("and stays inside the unit interval throughout",
+         all(0.0 <= lo <= k / 110.0 <= hi <= 1.0
+             for k in (0, 3, 55, 108, 110)
+             for lo, hi in (E.interval(k, 110),)))
+
+    bands = [E.band_pct(k, 110) for k in range(6)]
+    gate("the percent form agrees with the text form",
+         bands[3] == [0.9, 7.7] and E.band(3, 110) == " [0.9-7.7]", bands[3])
+
+    # A helper nobody calls measures nothing: the suite also holds the report to
+    # carrying the interval, since the printed line and the run record are what a
+    # later round reads instead of re-deriving it.
+    src = open(os.path.join(TRAIN, "eval_window.py"), encoding="utf-8").read()
+    gate("the printed line carries the interval on both columns",
+         "band(exact_n, len(results))" in src
+         and "band(seen_n, len(seen))" in src)
+    gate("and the run record carries it, so a decision can be audited",
+         '"visible_exact_ci_pct": band_pct(seen_n, len(seen))' in src
+         and '"exact_ci_pct": band_pct(exact_n, len(results))' in src)
+
+    print("INTERVAL-%s: %d gate(s) failed"
+          % ("OK" if not FAILS else "FAILED", len(FAILS)))
+    return 1 if FAILS else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
