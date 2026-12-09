@@ -126,6 +126,29 @@ def main():
           rc == 124 and took < 30,
           "rc %s after %.1fs: %s" % (rc, took, last))
 
+    # A full machine must say so. The floor is asked before a suite runs, because
+    # afterwards there is no way to tell a broken feature from a full disk: on
+    # 08/12/26 the same EDQUOT read as four broken cegis gates and as bash_test
+    # hanging fifteen minutes past a deadline it passes in four seconds.
+    env3 = dict(env)
+    env3["REBAR_SUITE_MIN_FREE_MB"] = "999999"
+    try:
+        p3 = subprocess.run(
+            [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k", SUITE],
+            cwd=ROOT, env=env3, timeout=120, text=True,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    except subprocess.TimeoutExpired:
+        check("a full disk is reported instead of run against", False,
+              "timed out")
+    else:
+        out3 = p3.stdout or ""
+        row3 = [ln for ln in out3.splitlines() if SUITE in ln][:1]
+        check("a full disk is reported as a skip",
+              re.search(r"%s\S*\s+SKIP" % SUITE, out3) is not None
+              and "MB free" in out3, row3)
+        check("a disk skip does not fail the run", p3.returncode == 0,
+              "exit %s" % p3.returncode)
+
     print()
     print("SUITE-RUNNER-OK" if ok else "SUITE-RUNNER-FAIL")
     return 0 if ok else 1

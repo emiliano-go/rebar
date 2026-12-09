@@ -59,9 +59,11 @@ TIMEOUT = 300
 
 # A suite that needs longer than the default is given the room it needs by name.
 # A suite killed at the deadline is not evidence either way, and reporting it as
-# FAIL is a measurement artifact of this runner rather than a fault: bash_test
-# passes in about four minutes on its own (17/17) and reported "timeout after
-# 300s" in the tenth-round audit for a ceiling it was already over.
+# FAIL is a measurement artifact of this runner rather than a fault. bash_test
+# writes the most scratch of any suite here: the tenth-round audit recorded it
+# taking four minutes and then timing out, and on 08/12/26 it turned out to run
+# in four seconds once /tmp could write again, so the allowance is headroom for a
+# slow machine and the disk floor below is what catches the case that made it slow.
 SLOW = {"bash_test.py": 900}
 
 # Modules a suite may need that are not in the interpreter this runs under. The
@@ -72,6 +74,19 @@ SLOW = {"bash_test.py": 900}
 # interpreter the service runs.
 OPTIONAL_MODULES = {"torch"}
 MISSING_MODULE = re.compile(r"No module named '([^']+)'")
+
+# A suite that cannot write its fixtures fails in its own vocabulary: a manifest
+# that will not save, a scaffold with no files, a clone that dies. On 08/12/26 a
+# leaked fixture tree had filled /tmp, and the same EDQUOT read as four broken
+# cegis gates and as bash_test hanging for fifteen minutes past a deadline it
+# passes in four seconds when the disk can write. The floor turns that into one
+# sentence, so a full machine is never reported as broken code.
+MIN_FREE_MB = int(os.environ.get("REBAR_SUITE_MIN_FREE_MB") or 500)
+
+
+def free_mb():
+    st = os.statvfs(tempfile.gettempdir())
+    return (st.f_bavail * st.f_frsize) // (1024 * 1024)
 
 
 def discover(heavy, pattern):
@@ -100,6 +115,12 @@ def discover(heavy, pattern):
 
 def run(path, python):
     name = os.path.relpath(path, HERE)
+    free = free_mb()
+    if free < MIN_FREE_MB:
+        # Asked before the suite runs, because after it runs there is no way to
+        # tell a broken feature from a full disk in the suite's own words.
+        return (name, 125, "needs about %d MB of scratch, %d MB free in %s"
+                % (MIN_FREE_MB, free, tempfile.gettempdir()), "disk")
     root = os.path.join(tempfile.gettempdir(), "rebar_suites_run",
                         os.path.basename(path)[:-3])
     env = dict(os.environ)
@@ -173,12 +194,18 @@ def main():
     # Which interpreter ran the table is part of the evidence: the same suites
     # answer differently under one without torch.
     print("interpreter: %s" % args.python)
+    print("scratch: %d MB free in %s (floor %d MB)"
+          % (free_mb(), tempfile.gettempdir(), MIN_FREE_MB))
     fails = 0
     skips = 0
     rows = []
     for path in suites:
         name, rc, last, missing = run(path, args.python)
-        if missing:
+        if missing == "disk":
+            # last already says how much is free and what the suite needs
+            skips += 1
+            status = "SKIP"
+        elif missing:
             skips += 1
             status = "SKIP"
             last = "needs %s: rerun with --python <interpreter that has it>" % missing
