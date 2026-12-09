@@ -35,11 +35,23 @@ TOOL_PREFIX = b"\ntool> "
 DATA = "/data/ornith-byte/intent"
 
 
-def load_model(ckpt, dev, use_index=False):
+def load_model(ckpt, dev, use_index=False, summary=0, rate=2):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
               moe=True, zp=True)
     m = Rebar6(d=128, layers=8, **kw).to(dev)
+    # A summarised carry has to exist before the state dict is loaded, not after.
+    # strict=False turns a compressor built later into an "unexpected keys (ok,
+    # index grafts)" line in a log, so a summarised checkpoint scored without this
+    # reads as a model that truncates its carry rather than one that compresses it:
+    # the weights are dropped, win_kv cuts at the bank width, and the number printed
+    # is about a different model than the run. The two kwargs default to off, so
+    # every existing caller stays bit-identical.
+    if int(summary or 0) > 0:
+        heads = max(1, int(getattr(m.blocks[0], "h", 1) or 1))
+        m.summary_tiles = int(summary)
+        m.summary_rate = int(rate or 2)
+        m.summary_conv = SummaryConv(int(m.d) // heads, int(rate or 2)).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
     if unexpected:
         print("unexpected keys (ok, index grafts):", len(unexpected))
