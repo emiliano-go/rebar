@@ -139,6 +139,12 @@ SUITES = [
     # those produces a verdict with no error printed.
     ("stage_verdict_test.py", os.path.join(HERE, "..", "training"), {},
      sys.executable),
+    # the rank arithmetic behind the copy ceiling: whether the byte that had to be
+    # read is inside the model's reach or absent from it. The gates run on
+    # hand-built tensors because the model is expensive and the arithmetic is where
+    # an error would read as a fact about the model instead of a fact about a bug.
+    ("copy_ceiling_test.py", os.path.join(HERE, "..", "training"), {},
+     VENV),
     # the carried-key stepper at a wider window, because it is what makes a stage
     # gate affordable and it is a second implementation of the same mask. It also
     # pins the served 128-byte window to the arithmetic that shipped, and needs
