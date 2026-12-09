@@ -179,6 +179,11 @@ def main():
              (len(before), len(after)))
         gate("and every value row says what had to be read for it",
              all("values" in row for row in after))
+    else:
+        # A gate that quietly disappears on a machine without corpora is a gate
+        # nobody can tell is missing, so the absence is printed like a skip.
+        print("  %-64s %s" % ("the value corpus matches the base corpus", "skip"))
+        print("       no corpora at %s" % CORPORA)
 
     print()
     if FAILS:
