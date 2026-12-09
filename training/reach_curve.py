@@ -308,6 +308,14 @@ def curve(geom, base_report, limit, out_dir, run):
         if why:
             row["refused"] = why
         rows.append(row)
+    elif base_report:
+        # The control is the row the entire table is judged against, so its absence deserves
+        # more noise than a checkpoint's. A missing checkpoint already says it is waiting;
+        # this used to leave no row at all, and a table without its control reads as a table
+        # that never needed one.
+        rows.append({"label": "base", "report": None,
+                     "note": "no report at %s: nothing was measured at this geometry for "
+                             "the run to be compared against" % base_report})
     for step, path in discover(geom["out"], geom.get("steps")):
         report = score(path, geom, limit, out_dir, run)
         row = {"label": str(step), "path": path}
@@ -342,8 +350,8 @@ def render(rows, geom):
             print("%-6s %7s %-24s %-24s refused: %s"
                   % (row["label"], "-", "-", "-", row["refused"][:56]))
         elif row.get("report") is None and "summary" not in row:
-            print("%-6s %7s %-24s %-24s no report"
-                  % (row["label"], "-", "-", "-"))
+            print("%-6s %7s %-24s %-24s %s"
+                  % (row["label"], "-", "-", "-", row.get("note") or "no report"))
         else:
             # A row can be judged at the run's own window and bank and still reach less of it,
             # which is precisely what the truncation control is. Sliced and in-view counts
@@ -489,6 +497,13 @@ def self_test():
                          "around_answer": True, "reach": 4096, "legal": False,
                          "sliced_n": 104, "visible_n": 104, "visible_exact_n": 0,
                          "out_of_view_n": 0, "out_of_view_exact_n": 0}}
+    absent = curve(geom, "/x/nope.json", 160, room, False)
+    gate("a base report that does not exist is a row saying so, not an absent control",
+         any(r["label"] == "base" and "nope.json" in (r.get("note") or "") for r in absent),
+         [r["label"] for r in absent])
+    gate("and the table prints that sentence rather than a bare no report",
+         "nope.json" in shown(absent))
+
     text = shown([short])
     gate("a base that reaches less than the run says so in its own row",
          "reaches 4096" in text and "not a legal geometry" in text,
