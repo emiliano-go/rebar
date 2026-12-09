@@ -21,6 +21,8 @@ BOOT = os.environ.get("REBAR_VERIFY_PYTHON", "/tmp/rebarboot/bin/python")
 VENV = os.environ.get(
     "REBAR_VENV",
     "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python")
+# the tool layer lives in the sibling repository rather than in this one
+SIBLING = os.environ.get("REBAR_MCP", "/home/eclipse/Documents/GitHub/rebar-mcp")
 
 SUITES = [
     # (suite, cwd, env, python)
@@ -58,6 +60,10 @@ SUITES = [
     # refuses, and the deferred Spanish pack measured over a Spanish battery
     # rather than described. It lives beside the pack, not the engine.
     ("lang_test.py", os.path.join(HERE, "..", "model"), {}, sys.executable),
+    # what each inference tier costs, measured in one process per tier. It runs
+    # under the deployment's interpreter because the tier that matters is the
+    # one with the model in it, and the sibling repository supplies rebartools.
+    ("footprint_test.py", HERE, {"PYTHONPATH": SIBLING}, VENV),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

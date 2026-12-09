@@ -488,6 +488,9 @@ ENV_MEANING = {
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
                                "uses.",
+    "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
+                              "decoder probe under, so a lighter build is "
+                              "compared rather than described.",
     "REBAR_INTENT_CKPT": "Checkpoint the intent decoder loads.",
     "REBAR_JOURNAL_MAX": "Journal cap in bytes; 0 disables rotation.",
     "REBAR_LEARN": "Learned noun store; 0 disables learning, which the tests do.",
@@ -495,6 +498,8 @@ ENV_MEANING = {
     "REBAR_MAX_BODY": "Largest request body accepted, in bytes.",
     "REBAR_MAX_INFLIGHT": "Requests allowed to run at once before the next is "
                           "refused.",
+    "REBAR_MCP": "Where the sibling tool repository lives, which `sweep.py` puts "
+                 "on the path for the suite that measures the tiers.",
     "REBAR_MCP_ALLOW": "Comma separated harness tools that may be called at all.",
     "REBAR_MCP_DATA": "Data root the harness tool client acts on.",
     "REBAR_MCP_HARMLESS": "Harness tools that need no confirmation because they "
