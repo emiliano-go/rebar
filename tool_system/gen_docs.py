@@ -548,6 +548,12 @@ ENV_MEANING = {
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
                              "model. Unset selects `rust` when a dump matches "
                              "the checkpoint, `torch` otherwise.",
+    "REBAR_DECODER_DEVICE": "Device `decode_many` batches on: `cpu` (the default) "
+                            "or `cuda`. Only the batched path moves the model, and "
+                            "it takes a private copy, because the model `_load()` "
+                            "hands out is shared with the single-row loop whose "
+                            "tensors are cpu tensors - moving it would turn a "
+                            "speedup into a device mismatch.",
     "REBAR_DECODER_MAX_TEXT": "Bytes of request the decoder will accept. Unset "
                               "is 120, which is what the served tier offers: a "
                               "request longer than the model's window is not "

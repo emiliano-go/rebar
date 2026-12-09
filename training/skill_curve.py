@@ -196,21 +196,38 @@ def curve(out, baseline, limit, tile, window, out_dir, run):
     return rows
 
 
+def conditional(row):
+    """Exact among answered, the figure that separates accuracy from coverage.
+
+    `exact` and `answered` move independently, and reading only the first makes a
+    checkpoint that withholds more answers look like one that answers worse. The live
+    run is the case that earned this column: step 4,800 at 18.3% exact against a 20.0%
+    baseline reads as a loss, while 18.3 of the 83.3 it answered is 22.0% against the
+    baseline's 22.6% - not a loss at all, but four points of coverage given up. A
+    reader should not have to do that division in their head to tell the two apart.
+    """
+    if not row.get("answered"):
+        return None
+    return 100.0 * row["exact"] / row["answered"]
+
+
 def render(rows):
     """The curve as a table, with the refusals, gaps and caveats named in place."""
-    print("%-10s %8s %9s %8s %8s  %s"
-          % ("step", "exact", "answered", "chi2_ex", "chi2_ans", "note"))
+    print("%-10s %8s %9s %8s %8s %8s  %s"
+          % ("step", "exact", "answered", "of ans", "chi2_ex", "chi2_ans", "note"))
     for row in rows:
         label = "final" if row["step"] is None else str(row["step"])
         if row.get("refused"):
-            print("%-10s %8s %9s %8s %8s  refused: %s"
-                  % (label, "-", "-", "-", "-", row["refused"][:70]))
+            print("%-10s %8s %9s %8s %8s %8s  refused: %s"
+                  % (label, "-", "-", "-", "-", "-", row["refused"][:70]))
         elif "exact" not in row:
-            print("%-10s %8s %9s %8s %8s  no report"
-                  % (label, "-", "-", "-", "-"))
+            print("%-10s %8s %9s %8s %8s %8s  no report"
+                  % (label, "-", "-", "-", "-", "-"))
         else:
-            print("%-10s %8.1f %9.1f %8.2f %8.2f  %s"
+            of = conditional(row)
+            print("%-10s %8.1f %9.1f %8s %8.2f %8.2f  %s"
                   % (label, row["exact"], row["answered"],
+                     "-" if of is None else "%.1f" % of,
                      row["exact_pair"]["chi2"], row["answered_pair"]["chi2"],
                      row.get("note") or ""))
 
@@ -292,6 +309,11 @@ def self_test():
          cmd[cmd.index("--window") + 1] == "128"
          and cmd[cmd.index("--tile") + 1] == "64"
          and cmd[cmd.index("--limit") + 1] == "300")
+
+    gate("exact among answered is that row's own division",
+         abs(conditional({"exact": 18.3, "answered": 83.3}) - 21.97) < 0.01)
+    gate("a row that answered nothing has no figure there",
+         conditional({"exact": 0.0, "answered": 0.0}) is None)
 
     print("\n%d gates, %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
