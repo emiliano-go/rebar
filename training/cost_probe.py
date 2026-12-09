@@ -36,7 +36,7 @@ from train_intent import load_model  # noqa: E402
 
 def one(window: int, ckpt: str, batch: int, dev: str,
         chunk: int = 0, seq: int = 0, win_kv: int = 0,
-        detach_carry: bool = False) -> dict:
+        detach_carry: bool = False, tile: int = 0, seed: int = 0) -> dict:
     """Time one forward and backward with the window saturated.
 
     `chunk=0` runs the whole sequence as one graph, which is how a naive trainer
@@ -62,9 +62,17 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     # configuration the plan will actually run.
     model.grad_ckpt = True
     model.detach_carry = bool(detach_carry)
+    # The forward's own unit: `tiles = T / tile` block calls per layer per chunk.
+    # The mask builder already means a supertile - at T > 64 rows keep their
+    # 64-byte anchoring and see the same window either way - so a larger tile is
+    # the same arithmetic in fewer, larger calls rather than a different model.
+    # Seeding the bytes is what makes two tile sizes comparable: without it the
+    # two runs see different data and their losses cannot be compared.
+    model.tile = tile or int(getattr(model, "tile", 64))
 
     seq = seq or window + 256
     seq = ((seq + 63) // 64) * 64
+    torch.manual_seed(seed)
     x = torch.randint(0, 256, (batch, seq), device=dev)
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
@@ -97,6 +105,8 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     row = {
         "window": window,
         "win_kv": int(getattr(model, "win_kv", 0)),
+        "tile": int(getattr(model, "tile", 0)),
+        "seed": int(seed),
         "detach_carry": bool(getattr(model, "detach_carry", False)),
         "seq": seq,
         "batch": batch,
@@ -128,18 +138,26 @@ def main() -> int:
     ap.add_argument("--detach-carry", action="store_true", dest="detach_carry",
                     help="cut the graph at each tile join, so the carried buffer is "
                          "held once instead of once per tile")
+    ap.add_argument("--tile", type=int, default=0,
+                    help="the forward's own unit in bytes; 0 keeps the model's. A "
+                         "larger tile is a supertile: same visibility, fewer calls")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="seed the probe's bytes, so two tile sizes are compared on "
+                         "the same data and their losses mean something")
     ap.add_argument("--log", default="")
     a = ap.parse_args()
 
     sink = open(a.log, "a", encoding="utf-8") if a.log else None
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    print("cost_probe: ckpt %s device %s batch %d chunk %d win_kv %s"
-          % (a.ckpt, dev, a.batch, a.chunk, a.win_kv or "=window"), flush=True)
+    print("cost_probe: ckpt %s device %s batch %d chunk %d win_kv %s tile %s seed %d"
+          % (a.ckpt, dev, a.batch, a.chunk, a.win_kv or "=window",
+             a.tile or "=model", a.seed), flush=True)
 
     for window in a.wins:
         try:
             row = one(window, a.ckpt, a.batch, dev, chunk=a.chunk, seq=a.seq,
-                      win_kv=a.win_kv, detach_carry=a.detach_carry)
+                      win_kv=a.win_kv, detach_carry=a.detach_carry,
+                      tile=a.tile, seed=a.seed)
         except torch.cuda.OutOfMemoryError as exc:
             row = {"window": window, "seq": window + 256, "batch": a.batch,
                    "oom": str(exc).splitlines()[0][:160]}
