@@ -96,6 +96,37 @@ r = ctl.handle("mark milk as bought")
 check("edit resolution unaffected",
       r.get("status") in ("abstain", "pending_confirm"))
 
+# 8. a name typed in lower case names that person
+
+# A capital was the only thing telling a name from the words around it, so
+# `with isla` matched nothing and the meeting was written for nobody - in
+# silence, which is worse than refusing, because nobody is told. The anchor is
+# the signal that a token is a person; case only refines it.
+r = ctl.handle("schedule a meeting with isla on thursday at 11:00")
+meet = json.load(open(mp))
+check("lower-case name is stored, not dropped",
+      r.get("status") == "done"
+      and any(m.get("who") == "isla" for m in meet),
+      str([m.get("who") for m in meet[-3:]]))
+
+ctl.handle("schedule a coffee with my sister on friday at 3pm")
+meet = json.load(open(mp))
+check("a pronoun after 'with' is not a person",
+      not any("sister" in str(m.get("who", "")).lower() for m in meet),
+      str([m.get("who") for m in meet[-2:]]))
+
+r = ctl.handle("when is my meeting with isla")
+check("lower-case name filters a question",
+      r.get("status") == "done" and bool(r.get("records"))
+      and all(x.get("who") == "isla" for x in r["records"]),
+      str(r.get("records")))
+
+ctl.handle("schedule a meeting with Priya on wednesday at 10:00")
+meet = json.load(open(mp))
+check("capitalised names still bind",
+      any(m.get("who") == "Priya" for m in meet),
+      str([m.get("who") for m in meet[-3:]]))
+
 print()
 if FAILS:
     print("MULTIARG-FAIL (%s)" % "; ".join(FAILS))
