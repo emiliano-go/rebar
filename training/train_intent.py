@@ -315,6 +315,13 @@ def main():
                     help="let cuBLAS and the kernels pick their own reductions:"
                          " faster, and two runs of the same recipe stop being "
                          "comparable, so every later stage loses its baseline")
+    ap.add_argument("--tile", type=int, default=0,
+                    help="the forward's own unit; 0 keeps the model's 64. A "
+                         "supertile is 4.6x faster and 5.8x smaller at the same "
+                         "window and is the same arithmetic over a wider visible "
+                         "prefix, but it is a model change when sequences exceed "
+                         "the window, so it is recorded in the run and the skill "
+                         "is re-gated after (plan sections 2.22, 2.23, item 20)")
     ap.add_argument("--long", default="",
                     help="directory holding long-document train.jsonl and "
                          "val.jsonl; each example is a document window plus the "
@@ -373,6 +380,8 @@ def main():
     model.window = a.window
     model.carry = carry
     model.win_kv = carry
+    if a.tile:
+        model.tile = a.tile
     for blk in model.blocks:
         blk.window = a.window
     if a.window != 128 or carry != 128:
