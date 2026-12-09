@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 import torch  # noqa: E402
 import train_intent as T  # noqa: E402
 import ledger  # noqa: E402
-from gate_stats import band, band_pct, interval  # noqa: E402
+from gate_stats import band, band_pct, interval, out_of_view  # noqa: E402
 
 EOT = T.EOT
 TOOL_PREFIX = T.TOOL_PREFIX
@@ -368,7 +368,7 @@ def out_of_view_columns(results):
     rows on both reach16k reports. The union is what the column means, since the model
     was not shown the answer either way, and it is the union a stage should be judged on.
     """
-    out = [r for r in results if r["visible"] is not True]
+    out = [r for r in results if out_of_view(r)]
     cut = [r for r in out if r["visible"] is False]
     absent = [r for r in out if r["visible"] is None]
     n = sum(1 for r in out if r["exact"])

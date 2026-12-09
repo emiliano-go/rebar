@@ -33,7 +33,7 @@ import sys
 import tempfile
 import time
 
-from gate_stats import band_pct
+from gate_stats import band_pct, mc_nemar, out_of_view
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
@@ -289,6 +289,7 @@ def cell(n, d):
 def curve(geom, base_report, limit, out_dir, run):
     """One row per checkpoint, plus the inherited measurement as the first row."""
     rows = []
+    base_rows = None
     if base_report and os.path.exists(base_report):
         with open(base_report, encoding="utf-8") as handle:
             base = json.load(handle)
@@ -299,6 +300,7 @@ def curve(geom, base_report, limit, out_dir, run):
         # isolates a mechanism from extra training. A base measured on a 16,384-key bank
         # beside a run trained on 4,096 is two different claims in one table.
         summary = base.get("summary") or {}
+        base_rows = base.get("rows") or []
         got, why = columns(base, geom)
         missing = [k for k in ("visible_n", "out_of_view_n")
                    if summary.get(k) is None]
@@ -333,6 +335,13 @@ def curve(geom, base_report, limit, out_dir, run):
             why = compressor_mismatch(row["summary"], geom)
         if why:
             row["refused"] = why
+        if base_rows is None:
+            row["twin_why"] = "no base report was read, so there is nothing to pair with"
+        else:
+            twin, twin_why = paired_twin(base_rows, after.get("rows") or [])
+            row["twin"] = twin
+            if twin_why:
+                row["twin_why"] = twin_why
         rows.append(row)
     return rows
 
@@ -348,6 +357,35 @@ def compressor_mismatch(summary, geom):
                 "report, %d in the run)"
                 % ("none" if stated is None else stated, want))
     return ""
+
+
+def paired_twin(base_rows, rows):
+    """Two reports over one draw, paired on the rows whose answer was out of view.
+
+    The judgement's second column is "an out-of-view column no worse than the successor it
+    replaces", and it was compared by eye between two printed percentages. That is item
+    26a's mistake one layer up: a difference of totals cannot separate a stage that lost
+    five rows from one that lost five and gained five, and both read the same in the table.
+    Only the discordant rows carry information, so this counts them and hands the pair to
+    the same exact test the hand computation used.
+
+    Refused rather than approximated when the two are not over one draw. The question text
+    is compared row by row because the reports carry no row id: position is the only key
+    they share, and position is only a key while both drew the same rows in the same order.
+    """
+    if len(base_rows) != len(rows):
+        return None, ("the reports cover %d and %d rows, so they are not over one draw"
+                      % (len(base_rows), len(rows)))
+    for i, (was, now) in enumerate(zip(base_rows, rows)):
+        if was.get("want") != now.get("want"):
+            return None, ("row %d asks a different question in each report, so the two "
+                          "were not scored over the same draw" % (i + 1))
+    pool = [(was, now) for was, now in zip(base_rows, rows)
+            if out_of_view(was) and out_of_view(now)]
+    gained = sum(1 for was, now in pool if now.get("exact") and not was.get("exact"))
+    lost = sum(1 for was, now in pool if was.get("exact") and not now.get("exact"))
+    return {"n": len(pool), "gained": gained, "lost": lost,
+            "p": mc_nemar(gained, lost)}, ""
 
 
 def render(rows, geom):
@@ -383,6 +421,17 @@ def render(rows, geom):
                 if s.get("legal") is False:
                     head += ", not a legal geometry"
                 note = head + (("; " + note) if note else "")
+            twin = row.get("twin")
+            if twin:
+                # Spelled out rather than signed: "%+d/%+d" prints a lost row as +25,
+                # which reads as a gain at a glance and is the kind of ambiguity a
+                # verdict column cannot afford.
+                head = ("out of view %d gained / %d lost of %d, p=%.2f"
+                        % (twin["gained"], twin["lost"], twin["n"], twin["p"]))
+                note = head + (("; " + note) if note else "")
+            elif row.get("twin_why"):
+                note = (("not paired: " + row["twin_why"])
+                        + (("; " + note) if note else ""))
             print("%-6s %7s %-24s %-24s %s"
                   % (row["label"], s.get("sliced_n"),
                      cell(s.get("visible_exact_n"), s.get("visible_n")),
@@ -526,6 +575,30 @@ def self_test():
          "64" in compressor_mismatch({"summary_tiles": 64}, geom)
          and "1536" in compressor_mismatch({"summary_tiles": 64}, geom))
 
+    def rr(want, visible, exact):
+        return {"want": want, "visible": visible, "exact": exact}
+
+    pair_a = [rr("a", None, True), rr("b", None, False),
+              rr("c", True, True), rr("d", False, True)]
+    pair_b = [rr("a", None, False), rr("b", None, True),
+              rr("c", True, False), rr("d", False, True)]
+    twin, twin_why = paired_twin(pair_a, pair_b)
+    gate("the twin pairs only the rows that were out of view in both reports",
+         twin is not None and twin["n"] == 3 and not twin_why, twin)
+    gate("and counts one gain and one loss rather than a net of zero",
+         twin["gained"] == 1 and twin["lost"] == 1 and twin["p"] == 1.0, twin)
+    gate("a report over a different number of rows is refused, not differenced",
+         "4 and 5" in paired_twin(pair_a, pair_b + [rr("e", None, True)])[1],
+         paired_twin(pair_a, pair_b + [rr("e", None, True)])[1])
+    swapped = [rr("zzz" if not i else w, v, e)
+               for i, (w, v, e) in enumerate(pair_b)]
+    gate("and one that asks a different question at row 1 is refused by row",
+         "row 1 asks" in paired_twin(pair_a, swapped)[1],
+         paired_twin(pair_a, swapped)[1])
+    gate("twenty-five lost to none gained reproduces the p the plan recorded by hand",
+         mc_nemar(25, 0) < 0.001 and mc_nemar(3, 0) > 0.2,
+         (mc_nemar(25, 0), mc_nemar(3, 0)))
+
     absent = curve(geom, "/x/nope.json", 160, room, False)
     gate("a base report that does not exist is a row saying so, not an absent control",
          any(r["label"] == "base" and "nope.json" in (r.get("note") or "") for r in absent),
@@ -541,6 +614,14 @@ def self_test():
              "summary": dict(short["summary"], reach=16384, legal=True)}
     gate("and a row that reaches the whole window adds nothing to its note",
          "reaches" not in shown([whole]))
+
+    twinned = dict(whole, twin={"n": 56, "gained": 0, "lost": 25, "p": 0.0001})
+    text = shown([twinned])
+    gate("a paired row prints its discordant counts and its p, not a percentage",
+         "out of view 0 gained / 25 lost of 56" in text and "p=0.00" in text,
+         text.strip().splitlines()[-1][:90])
+    gate("and an unpaired row says why rather than showing nothing",
+         "not paired: no base report" in shown([dict(whole, twin_why="no base report")]))
 
     try:
         eval_cmd("/x/c.pt", dict(geom, sink=1), 160, "t", "/x/r.json")

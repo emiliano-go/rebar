@@ -11,6 +11,8 @@ several of them are zero: a stage that reads nothing must still be able to say w
 """
 
 
+import math
+
 def interval(k, n, z=1.96):
     """Wilson score interval for k successes of n, as fractions, or None.
 
@@ -42,6 +44,36 @@ def band_pct(k, n):
     if got is None:
         return None
     return [round(100 * got[0], 1), round(100 * got[1], 1)]
+
+
+def out_of_view(row):
+    """Whether the model was not shown this row's answer.
+
+    visible is True when the answer was placed inside the window, and None when there was
+    no answer line to place at all. The test is "is not True" and not "is False": a report
+    that counted only False returned zero rows on both reach16k reports, which is a
+    confident zero for the column a stage is judged on.
+
+    This lives here rather than inside the eval because two files now ask the question -
+    the eval to count the column, the curve to pair two reports row by row - and two
+    copies of the rule is how one of them quietly starts counting something else.
+    """
+    return row.get("visible") is not True
+
+
+def mc_nemar(gained, lost):
+    """Two-sided exact McNemar: how unlikely a split this lopsided is under no change.
+
+    Only the rows that moved carry information, which is why this takes the two discordant
+    counts and not the two totals. Dominated by a trap in the other direction: a stage that
+    gains fifty rows and loses fifty looks identical to one that gained none, and the
+    totals it would have been compared by are quiet about the difference.
+    """
+    k = gained + lost
+    if not k:
+        return 1.0
+    odd = min(gained, lost)
+    return min(1.0, 2.0 * sum(math.comb(k, i) for i in range(odd + 1)) / (2 ** k))
 
 
 def smallest_k_clearing(reference_hi, n, z=1.96):
