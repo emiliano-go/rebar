@@ -54,6 +54,10 @@ SUITES = [
     ("registry_test.py", HERE, {}, sys.executable),
     ("smalltalk_smoke.py", HERE, {}, sys.executable),
     ("test_registry_contract.py", HERE, {}, sys.executable),
+    # the language pack's own gates: English unchanged, an unshipped code
+    # refuses, and the deferred Spanish pack measured over a Spanish battery
+    # rather than described. It lives beside the pack, not the engine.
+    ("lang_test.py", os.path.join(HERE, "..", "model"), {}, sys.executable),
     ("rebarcode_test.py", HERE, {"REBAR_VERIFY_PYTHON": BOOT}, VENV),
 ]
 

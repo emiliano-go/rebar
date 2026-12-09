@@ -180,10 +180,13 @@ gate("en theorem whatis: MVT answered from the calculus book",
      "Stewart" in (r5.get("source") or ""), str(val(r5))[:80])
 
 # --- 3. Spanish battery: deferred, not claimed --------------------------------
-# rebar_lang ships one language per install and keeps `es` present but unshipped,
-# because nothing has measured it against a Spanish corpus and naming it in
-# SHIPPED is the claim. An English install therefore refuses these as an unknown
-# question type, which is the language design talking and not a broken engine.
+# rebar_lang ships one language per install and keeps `es` present but unshipped.
+# The reason changed on 08/12/26: the pack's classification is measured now
+# (lang_test.py reads a sixteen-question battery 16/16 where an English install
+# reads 0/16), so what is missing is the other half, the answer prose and the
+# record tools' vocabulary. An English install therefore refuses these as an
+# unknown question type, which is the language design talking and not a broken
+# engine.
 defer("es whatis routes", "'que es una derivada' (es pack unshipped)")
 defer("es whatis routes with the accented form too",
       "'qué es una derivada', ASCII fold (es pack unshipped)")
