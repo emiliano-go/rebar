@@ -156,5 +156,3 @@ said otherwise within one turn.
   any undeclared failure.
 - `GET /v1/rebar/cost` reports live turns split by the path that answered them,
   with bytes and wall time, and the tier the process is in.
-- [Where the review's work stands](ARCHITECTURE-REVIEW-PLAN.md) tracks this
-  against the outside review.
