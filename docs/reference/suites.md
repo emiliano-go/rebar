@@ -134,6 +134,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/correction_phrasing_test.py` | recorded by the sibling package's own runner | A correction phrased the way a person corrects is still a correction. |
 | `rebartools/tests/declared_dimension_test.py` | recorded by the sibling package's own runner | A tool declared from the contract answers the three shapes people ask. |
+| `rebartools/tests/documentary_answer_test.py` | recorded by the sibling package's own runner | A document this install read can answer a question about itself. |
 | `rebartools/tests/fact_window_test.py` | recorded by the sibling package's own runner | A correction replaces a value without leaving both values true. |
 | `rebartools/tests/forget_target_test.py` | recorded by the sibling package's own runner | A destructive sentence must name the record it means, not the nearest one. |
 | `rebartools/tests/intent_correction_test.py` | recorded by the sibling package's own runner | A correction of intent is a lesson, and it is not a correction of data. |
@@ -148,7 +149,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-133 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 15 recorded by the sibling package.
+134 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 16 recorded by the sibling package.
 
 110 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

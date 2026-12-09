@@ -527,13 +527,13 @@
    "imports": {
     "model/v6.py": "d080217f8bcf2ebb8915ee11d52aeacb6c5082492466d623118049bb849c27db",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/long_train_test.py": "6b6ab7b9ae6835a194f4baf8c989887012f4b39cbd13f537bc830b125b86949a",
-    "training/train_intent.py": "d112415372173169c7cf042016f9a374f2b87696ebb8fbc314a191906323ffb6"
+    "training/long_train_test.py": "099fa2ac0f652ab59f10d1ded1fd1a3bb77aabbcae0e22c3073d8fdfcbb4c033",
+    "training/train_intent.py": "880e1c3823aacd2ee59c0915b2e1305d96c001e2d8b4e2c50e4c9f38433f200c"
    },
    "rc": 0,
    "recorded": "09/12/26",
-   "result": "LONG-OK: 68 gate(s), 0 failed",
-   "sha256": "6b6ab7b9ae6835a194f4baf8c989887012f4b39cbd13f537bc830b125b86949a",
+   "result": "LONG-OK: 74 gate(s), 0 failed",
+   "sha256": "099fa2ac0f652ab59f10d1ded1fd1a3bb77aabbcae0e22c3073d8fdfcbb4c033",
    "status": "pass"
   },
   "loop_measure_test": {
