@@ -2817,7 +2817,12 @@ def _tick_loop():
                                  % (r.get("job"), r.get("kind"),
                                     r.get("status")))
         except Exception as e:
-            sys.stderr.write("job tick failed: %s\n" % e)
+            # The type and the consequence, because the line this replaced
+            # read `job tick failed: 'schedule'` for a day: it named neither
+            # what broke nor that nothing had run, and six job-application
+            # records had stopped every standing job in silence.
+            sys.stderr.write("job tick failed: %s: %s - no job ran this "
+                             "minute\n" % (type(e).__name__, e))
 
 
 class Server(ThreadingHTTPServer):
