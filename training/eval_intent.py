@@ -116,6 +116,11 @@ def main():
     ap.add_argument("--out", default="", help="write the per-row report here")
     ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--min-exact", type=float, default=None,
+                    help="exit non-zero when exact match is below this. The "
+                         "short-command column is what a stage must not spend, "
+                         "so it needs to be a command that can fail rather than "
+                         "a sentence in a plan")
     a = ap.parse_args()
 
     if a.device == "auto":
@@ -199,8 +204,13 @@ def main():
             handle.write(json.dumps(record) + "\n")
         print("recorded %s" % record["tag"])
 
+    verdict = 0 if results else 1
+    if a.min_exact is not None and (report.get("exact_pct") or 0.0) < a.min_exact:
+        print("GATE-FAILED exact %.1f%% is below the %.1f%% this stage must hold"
+              % (report.get("exact_pct") or 0.0, a.min_exact))
+        verdict = 1
     print("EVAL-INTENT-OK" if results else "EVAL-INTENT-EMPTY")
-    return 0 if results else 1
+    return verdict
 
 
 if __name__ == "__main__":
