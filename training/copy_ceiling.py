@@ -204,6 +204,10 @@ def main():
                     help="offer candidate spans of every length up to K instead of "
                          "only the value's own length, which is what a selector "
                          "without the answer actually faces")
+    ap.add_argument("--len-min", type=int, default=1, metavar="L",
+                    help="with --length-search, the shortest candidate length to "
+                         "offer: a grammar can declare a slot's plausible width, "
+                         "and this measures what that declaration is worth")
     ap.add_argument("--mean-score", action="store_true",
                     help="score a candidate by its mean log-probability per byte "
                          "rather than its total, without which a search over "
@@ -295,8 +299,8 @@ def main():
                 plain_ok += 1
             room = len(want) - at
             if a.length_search:
-                cands = candidate_spans_search(doc_bytes, 1, a.length_search,
-                                               room=room)
+                cands = candidate_spans_search(doc_bytes, a.len_min,
+                                               a.length_search, room=room)
             else:
                 cands = candidate_spans(doc_bytes, len(gold))
             rank, considered = rank_spans(log_probs, at, gold, cands, room=room,
