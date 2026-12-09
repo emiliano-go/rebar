@@ -252,6 +252,23 @@ def self_test():
     gate("a row with the answer in view is not in this column at all",
          out_of_view_columns(real)["out_of_view_n"] == 0)
 
+    # The geometry the scorer can express. Both of these were silent failures of one
+    # shape - the model being scored was not the model that was trained - and both
+    # read as a number rather than as an error until they were refused.
+    gate("a summarised carry cannot be scored by the ring decoder",
+         "repfill" in (decoder_for(1536, "stepper") or ""))
+    gate("and re-prefilling it is accepted",
+         decoder_for(1536, "repfill") is None)
+    gate("a model without summaries keeps the shipped decoder",
+         decoder_for(0, "stepper") is None)
+    gate("a checkpoint carrying a compressor cannot be scored without it",
+         "summary-tiles" in (uncompressed_refusal(
+             0, ["blocks.0.wq.weight", "summary_conv.conv.weight"]) or ""))
+    gate("and passing the count clears it",
+         uncompressed_refusal(1536, ["summary_conv.conv.weight"]) is None)
+    gate("a checkpoint without one needs no flag",
+         uncompressed_refusal(0, ["blocks.0.wq.weight"]) is None)
+
     print("\nWINDOW-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
     return 1 if fails else 0
 
@@ -337,6 +354,41 @@ def out_of_view_columns(results):
             "out_of_view_exact_ci_pct": band_pct(n, len(out))}
 
 
+def decoder_for(summary_tiles, decode):
+    """Why this decoder cannot score this geometry, or None when it can.
+
+    The stepper carry is a ring of the last keep keys, which is the same past as the
+    tile join only while the join deletes everything it does not keep. A model carrying
+    summaries keeps bytes the ring has dropped, so the ring would answer from a
+    different past - silently, and in the direction that looks better. Refused rather
+    than approximated: re-prefilling has no carry to get wrong, so repfill scores it
+    correctly. A string rather than a SystemExit so a gate can ask both directions.
+    """
+    if int(summary_tiles or 0) > 0 and decode == "stepper":
+        return ("--decode stepper cannot score a model carrying %d summarised slots: "
+                "its carry is a ring of the last keys and the join keeps bytes the "
+                "ring has dropped, so it would answer from a different past. Use "
+                "--decode repfill" % int(summary_tiles))
+    return None
+
+
+def uncompressed_refusal(summary_tiles, model_keys):
+    """Why this checkpoint cannot be scored without its compressor, or None.
+
+    load_model is strict=False, so a checkpoint whose weights include a summary
+    compressor loads cleanly into a model that has none - the weights drop, the join
+    truncates, and the score describes a model that was never trained. Silence is the
+    one answer this must not give, so the keys are checked rather than trusted.
+    """
+    if int(summary_tiles or 0) == 0 and any(
+            str(k).startswith("summary_conv") for k in (model_keys or ())):
+        return ("this checkpoint was trained with a summarised carry and "
+                "--summary-tiles was not given: loading it would drop the compressor "
+                "and score a truncating model instead. Pass --summary-tiles with the "
+                "count the run recorded (--summary-rate too if it is not 2)")
+    return None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", dest="self_test", action="store_true",
@@ -363,6 +415,16 @@ def main():
                          "1/6, 1/2 or 5/6 of the reach, so the column measures "
                          "reading rather than whether the needle happened to sit "
                          "near the end of the document")
+    ap.add_argument("--summary-tiles", type=int, default=0, dest="summary_tiles",
+                    help="the summarised carry the checkpoint was trained with (item "
+                         "26d). Required to score one that has it, because the "
+                         "compressor is part of the model and dropping it silently "
+                         "scores a truncating model instead")
+    ap.add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
+                    help="evicted keys per summary slot, as the run recorded it")
+    ap.add_argument("--tile", type=int, default=0,
+                    help="the forward unit, if the run used a supertile; 0 keeps "
+                         "the model own")
     ap.add_argument("--decode", choices=("stepper", "repfill"),
                     default="stepper",
                     help="how each byte is produced. `stepper` carries the keys "
@@ -406,12 +468,21 @@ def main():
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
     carry = a.carry or a.window
-    model, ck, kw, _pidx = T.load_model(a.ckpt, dev)
-    model.window = a.window
-    model.carry = carry
-    model.win_kv = carry
-    for blk in model.blocks:
-        blk.window = a.window
+    # The geometry goes through the trainer own function rather than a copy of its
+    # lines. The copy was here first and it drifted: it set window, carry and win_kv
+    # and could not set a summarised carry at all, so the one geometry item 26d added
+    # was the one the scorer could not express - and it failed quietly, which is how
+    # the copy survived. One place is how it stops (section 2.28).
+    why = decoder_for(a.summary_tiles, a.decode)
+    if why:
+        raise SystemExit(why)
+    model, ck, kw, _pidx = T.load_model(a.ckpt, dev, summary=a.summary_tiles,
+                                       rate=a.summary_rate)
+    why = uncompressed_refusal(a.summary_tiles, ck.get("model"))
+    if why:
+        raise SystemExit(why)
+    T.set_geometry(model, a.window, carry, tile=a.tile or 0,
+                   summary=a.summary_tiles, rate=a.summary_rate)
     model.eval()
 
     rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]

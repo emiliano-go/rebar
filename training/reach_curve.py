@@ -1,0 +1,351 @@
+"""The reach curve: every checkpoint of a widening run, on the two columns that judge it.
+
+Item 26e's rule is that a rung is judged on two columns rather than one - the first exact
+answer on a row the window cut, and an out-of-view column no worse than the checkpoint it
+inherits. Both columns ship in eval_window's summary, which makes the rule checkable; it
+does not make it a command, and six checkpoints judged by hand is how that column went
+missing the first time.
+
+What this refuses to get wrong, because each is the same mistake in different clothes -
+measuring something other than the claim:
+
+  * It scores at the geometry the run's own record states, not at a default. A reach claim
+    measured on a narrower bank than the run trained is a different claim.
+  * It scores a checkpoint that carries summaries with --decode repfill, taken from the
+    record rather than assumed. The stepper's carry is a ring of the last keys, which is
+    the same past as the join only while the join deletes everything it does not keep, so
+    it would answer from a different past - silently, and in the direction that flatters.
+  * It reports a checkpoint whose report was written at another window or bank instead of
+    drawing it in a column beside the others.
+
+    python training/reach_curve.py --tag s2e16-w16384 --base-report xctx/eval/reach16k-s6600.json \
+      --val longctx/reach16k-train/val.jsonl --out-dir xctx/eval/reach16k-train --run
+
+The judgement is printed rather than stored: a curve is a reading of reports, and the
+reports are what a later reader should be able to re-read.
+"""
+import argparse
+import glob
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import time
+
+from gate_stats import band_pct
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
+COLUMNS = ("sliced_n", "visible_n", "visible_exact_n", "out_of_view_n",
+           "out_of_view_exact_n")
+
+
+def discover(out):
+    """The step files a run wrote, ordered by the step number they carry.
+
+    Text order is wrong for the same reason it is wrong in the skill curve - step4800
+    sorts before step600 - so a curve drawn in glob order would run backwards and call
+    the second checkpoint the last one.
+    """
+    stem = os.path.splitext(out)[0]
+    found = []
+    for path in glob.glob(stem + "-step*.pt"):
+        tail = os.path.basename(path)[:-3].rsplit("-step", 1)[-1]
+        if tail.isdigit():
+            found.append((int(tail), path))
+    return sorted(found)
+
+
+def record_for(tag, runlog=RUNLOG):
+    """The run's own geometry, from its newest record, or an empty dict.
+
+    Read rather than passed, so a curve cannot be drawn under a geometry the run never
+    ran - and so the decode choice below follows the run rather than the operator.
+    """
+    best = {}
+    if not tag or not os.path.exists(runlog):
+        return best
+    with open(runlog, encoding="utf-8") as handle:
+        for line in handle:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                row = json.loads(line)
+            except ValueError:
+                continue
+            if row.get("tag") == tag:
+                best = row
+    return best
+
+
+def decode_for(record):
+    """The decoder that can read this geometry, and why the other cannot."""
+    slots = int((record or {}).get("summary_tiles") or 0)
+    if slots:
+        return "repfill", ("carries %d summarised slots at the join, which the ring "
+                           "decoder does not keep" % slots)
+    return "stepper", ""
+
+
+def eval_cmd(ckpt, geom, limit, tag, report):
+    """The eval for one checkpoint, at the geometry the run recorded."""
+    cmd = [sys.executable, os.path.join(HERE, "eval_window.py"),
+           "--ckpt", ckpt, "--val", geom["val"], "--window", str(geom["window"]),
+           "--carry", str(geom["carry"]), "--decode", geom["decode"],
+           "--tag", tag, "--out", report]
+    if int(geom.get("summary_tiles") or 0):
+        cmd += ["--summary-tiles", str(int(geom["summary_tiles"])),
+                "--summary-rate", str(int(geom.get("summary_rate") or 2))]
+    if limit:
+        cmd += ["--limit", str(limit)]
+    return cmd
+
+
+def score(path, geom, limit, out_dir, run):
+    """A report for one checkpoint, scoring it only if it has not been scored yet.
+
+    A checkpoint with no report is a gap rather than a row of zeroes: the curve exists to
+    show where the run has been audited, and an invented number would hide the gap.
+    """
+    name = os.path.basename(path).rsplit(".", 1)[0] + ".json"
+    report = os.path.join(out_dir, name)
+    if not os.path.exists(report):
+        if not run:
+            return None
+        subprocess.run(eval_cmd(path, geom, limit, name[:-5], report), check=True)
+    return report
+
+
+def columns(report, geom):
+    """The two columns, or the sentence saying this report is another geometry."""
+    s = report.get("summary") or {}
+    if s.get("window") is not None and int(s["window"]) != int(geom["window"]):
+        return None, ("scored at window %s, and this run claims %d"
+                      % (s["window"], geom["window"]))
+    if s.get("carry") is not None and int(s["carry"]) != int(geom["carry"]):
+        return None, ("scored on a %s-key bank, and this run was trained on %d"
+                      % (s["carry"], geom["carry"]))
+    if not any(s.get(k) is not None for k in COLUMNS):
+        return None, "the report carries none of the two columns"
+    return {k: s.get(k) for k in COLUMNS}, ""
+
+
+def band_text(n, d):
+    """A count with its interval, in the one shape both band helpers return."""
+    got = band_pct(n or 0, d)
+    if isinstance(got, (list, tuple)) and len(got) == 2:
+        return "%s-%s" % (got[0], got[1])
+    return str(got)
+
+
+def cell(n, d):
+    """One column as a count, an interval, a real zero, or an admission.
+
+    Unknown and zero are different answers, and a table that prints both as "no rows" is
+    the defect this file exists to avoid, one column over: a report written before a
+    column existed cannot testify that the column was empty.
+    """
+    if n is None or d is None:
+        return "   unknown"
+    if not d:
+        return "   no rows"
+    return "%4d/%-4d %s" % (n, d, band_text(n, d))
+
+
+def curve(geom, base_report, limit, out_dir, run):
+    """One row per checkpoint, plus the inherited measurement as the first row."""
+    rows = []
+    if base_report and os.path.exists(base_report):
+        with open(base_report, encoding="utf-8") as handle:
+            base = json.load(handle)
+        got, why = columns(base, {"window": (base.get("summary") or {}).get("window"),
+                                  "carry": (base.get("summary") or {}).get("carry")})
+        summary = base.get("summary") or {}
+        missing = [k for k in ("visible_n", "out_of_view_n")
+                   if summary.get(k) is None]
+        rows.append({"label": "base", "report": base_report, "summary": summary,
+                     "note": why or ("" if not missing else
+                                     "report predates " + ", ".join(missing))})
+    for step, path in discover(geom["out"]):
+        report = score(path, geom, limit, out_dir, run)
+        row = {"label": str(step), "path": path}
+        if report is None:
+            rows.append(row)
+            continue
+        with open(report, encoding="utf-8") as handle:
+            after = json.load(handle)
+        got, why = columns(after, geom)
+        row["summary"] = after.get("summary") or {}
+        if why:
+            row["refused"] = why
+        rows.append(row)
+    return rows
+
+
+def render(rows, geom):
+    """The curve, with refusals and gaps named in place rather than left to the reader."""
+    print("\nreach curve at window %d on a %d-key bank%s\n"
+          % (int(geom["window"]), int(geom["carry"]),
+             ", %d summarised slots at rate %d" % (int(geom["summary_tiles"]),
+                                                   int(geom.get("summary_rate") or 2))
+             if int(geom.get("summary_tiles") or 0) else ""))
+    print("%-6s %7s %-24s %-24s %s"
+          % ("step", "sliced", "in view (exact/n)", "not in view (exact/n)", "note"))
+    for row in rows:
+        s = row.get("summary") or {}
+        if row.get("refused"):
+            print("%-6s %7s %-24s %-24s refused: %s"
+                  % (row["label"], "-", "-", "-", row["refused"][:56]))
+        elif row.get("report") is None and "summary" not in row:
+            print("%-6s %7s %-24s %-24s no report"
+                  % (row["label"], "-", "-", "-"))
+        else:
+            print("%-6s %7s %-24s %-24s %s"
+                  % (row["label"], s.get("sliced_n"),
+                     cell(s.get("visible_exact_n"), s.get("visible_n")),
+                     cell(s.get("out_of_view_exact_n"), s.get("out_of_view_n")),
+                     row.get("note") or ""))
+
+
+def self_test():
+    fails, seen = [], []
+
+    def gate(name, ok, detail=None):
+        seen.append(name)
+        print("  %-64s %s" % (name, "ok" if ok else "FAIL"))
+        if not ok:
+            fails.append(name)
+            if detail is not None:
+                print("       " + repr(detail)[:300])
+
+    room = tempfile.mkdtemp()
+    for n in (600, 1200, 4800):
+        open(os.path.join(room, "run-step%d.pt" % n), "w").close()
+    found = discover(os.path.join(room, "run.pt"))
+    gate("checkpoints are ordered by the number they carry, not as text",
+         [s for s, _ in found] == [600, 1200, 4800], found)
+
+    decode, why = decode_for({"summary_tiles": 1536})
+    gate("a summarised carry is scored by re-prefilling, not by the ring",
+         decode == "repfill" and "1536" in why, (decode, why))
+    gate("and a run without summaries keeps the shipped decoder",
+         decode_for({"summary_tiles": 0})[0] == "stepper")
+    gate("a run with no record is not assumed to carry summaries",
+         decode_for({})[0] == "stepper")
+
+    geom = {"val": "/x/val.jsonl", "window": 16384, "carry": 4096,
+            "summary_tiles": 1536, "summary_rate": 8, "decode": "repfill",
+            "out": "/x/run.pt"}
+    cmd = eval_cmd("/x/c.pt", geom, 160, "t", "/x/r.json")
+    gate("the eval asks for the window the run claims",
+         cmd[cmd.index("--window") + 1] == "16384", cmd)
+    gate("and the bank it was trained on",
+         cmd[cmd.index("--carry") + 1] == "4096")
+    gate("and the decoder the record says can read it",
+         cmd[cmd.index("--decode") + 1] == "repfill")
+    gate("and the summarised carry, or the compressor would be dropped",
+         cmd[cmd.index("--summary-tiles") + 1] == "1536"
+         and cmd[cmd.index("--summary-rate") + 1] == "8")
+
+    def rep(**kw):
+        base = {"summary": {"window": 16384, "carry": 4096, "val": "v",
+                            "sliced_n": 3, "visible_n": 2, "visible_exact_n": 1,
+                            "out_of_view_n": 1, "out_of_view_exact_n": 0}}
+        base["summary"].update(kw)
+        return base
+
+    gate("a report at the run geometry is read as columns",
+         columns(rep(), geom)[1] == "")
+    ok, why = columns(rep(window=8192), geom)
+    gate("a report written at another window is refused, naming both",
+         ok is None and "8192" in why and "16384" in why, why)
+    ok, why = columns(rep(carry=16384), geom)
+    gate("a report written on another bank is refused",
+         ok is None and "16384" in why, why)
+    ok, why = columns({"summary": {"window": 16384, "carry": 4096}}, geom)
+    gate("a report carrying no columns is a gap rather than zeroes",
+         ok is None and "columns" in why, why)
+    gate("an unrecorded column reads as unknown, not as nothing measured",
+         cell(None, None).strip() == "unknown" and cell(0, 0).strip() == "no rows",
+         (cell(None, None), cell(0, 0)))
+    gate("an unscored checkpoint is a gap, not an invented row",
+         score(os.path.join(room, "run-step600.pt"), geom, 0, room,
+               run=False) is None)
+
+    print("\nREACH-OK: %d gate(s), %d failed" % (len(seen), len(fails)))
+    return 1 if fails else 0
+
+
+def draw(a):
+    record = record_for(a.tag, a.runlog)
+    out = a.out or record.get("out") or ""
+    if not out:
+        raise SystemExit("no run to audit: pass --out, or a --tag that the log has a "
+                         "record for")
+    geom = {"out": out, "val": a.val or record.get("long") or "",
+            "window": a.window or record.get("window") or 0,
+            "carry": a.carry or record.get("carry") or 0,
+            "summary_tiles": a.summary_tiles if a.summary_tiles is not None
+            else record.get("summary_tiles") or 0,
+            "summary_rate": a.summary_rate if a.summary_rate is not None
+            else record.get("summary_rate") or 2}
+    if not geom["window"] or not geom["carry"]:
+        raise SystemExit("no geometry: pass --window and --carry, or a --tag whose "
+                         "record states them")
+    geom["decode"], note = decode_for(geom)
+    if note:
+        print("decode: repfill - this run %s" % note)
+    os.makedirs(a.out_dir, exist_ok=True)
+    render(curve(geom, a.base_report, a.limit, a.out_dir, a.run), geom)
+    return geom
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--self-test", dest="self_test", action="store_true")
+    ap.add_argument("--tag", default="",
+                    help="the run's ledger tag, where its geometry is read from")
+    ap.add_argument("--out", default="",
+                    help="the run's out path, when the log has no record for it")
+    ap.add_argument("--val", default="",
+                    help="the rung's own profile; defaults to the record's long pool")
+    ap.add_argument("--base-report", default="",
+                    help="the report of the checkpoint this run inherited, printed as "
+                         "the first row")
+    ap.add_argument("--window", type=int, default=0)
+    ap.add_argument("--carry", type=int, default=0)
+    ap.add_argument("--summary-tiles", type=int, dest="summary_tiles", default=None,
+                    help="override the record; None means read it")
+    ap.add_argument("--summary-rate", type=int, dest="summary_rate", default=None)
+    ap.add_argument("--limit", type=int, default=0,
+                    help="rows to score, because re-prefilling a summarised model at "
+                         "16,384 costs about half a minute a row")
+    ap.add_argument("--out-dir", default="/tmp/reach")
+    ap.add_argument("--runlog", default=RUNLOG)
+    ap.add_argument("--run", action="store_true",
+                    help="score any checkpoint that has no report yet")
+    ap.add_argument("--follow", type=int, default=0, metavar="SEC",
+                    help="redraw every SEC seconds while the run is still writing "
+                         "checkpoints")
+    a = ap.parse_args()
+    if a.self_test:
+        return self_test()
+    if a.follow and not a.run:
+        raise SystemExit("--follow needs --run: following a curve nothing scores "
+                         "redraws the same gaps")
+    if a.follow:
+        while True:
+            geom = draw(a)
+            if os.path.exists(geom["out"]):
+                print("\nthe run's final checkpoint is written; the curve is complete")
+                return 0
+            time.sleep(a.follow)
+    draw(a)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
