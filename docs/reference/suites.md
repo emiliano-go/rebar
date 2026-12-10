@@ -20,9 +20,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
 | `tool_system/bash_composite_test.py` | BASH-COMPOSITE-DONE 33/33 | Composed problems on the bash corpus - chains, function libraries, |
 | `tool_system/bash_test.py` | BASH-TEST-DONE 17/17 | Strategy comparison on the real bash corpus (examples + manual): |
-| `tool_system/batch_decode_test.py` | BATCH-DECODE-OK: 5 gate(s), 0 failed | Does a batched decode answer what a single-row decode answers? |
+| `tool_system/batch_decode_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BATCH-DECODE-OK: 5 gate(s), 0 failed | Does a batched decode answer what a single-row decode answers? |
 | `tool_system/bench_cost_test.py` | FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
-| `tool_system/bench_discard_test.py` | changed since it was recorded (tool_system/rebar_api.py): FAILS: 0 | A model call that answered nothing is a category, not a blank. |
+| `tool_system/bench_discard_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/rebartools/tool_ctl.py): FAILS: 0 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded: BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | capture test: 0 fail | Capture journal test - the songe loop's recording half. |
@@ -35,16 +35,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/copygate_refusal_test.py` | changed since it was recorded: COPYGATE-OK: 14 gate(s), 0 failed | The copy gate as a tripwire, and whether a drop can be audited. |
 | `tool_system/corpus_click_test.py` | skipped: corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | skipped: corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
-| `tool_system/correction_phrasing_test.py` | CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
+| `tool_system/correction_phrasing_test.py` | AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? (exit 1) | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
-| `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
+| `tool_system/declaration_test.py` | AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? (exit 1) | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
 | `tool_system/decoder_rs_test.py` | decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
 | `tool_system/diagram_test.py` | DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebartools/tool_ctl.py): distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/docs_save_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebar_api.py): DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
-| `tool_system/docs_test.py` | changed since it was recorded (tool_system/rebar_api.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
+| `tool_system/docs_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/rebartools/tool_ctl.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
@@ -64,16 +64,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hallucination_measure_test.py` | FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
-| `tool_system/help_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebar_api.py): HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
+| `tool_system/help_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hunt_test.py` | HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/if_test.py` | IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/injection_test.py` | INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
-| `tool_system/intent_correction_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
+| `tool_system/intent_correction_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | skipped: issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
-| `tool_system/learn_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
+| `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/list_question_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): LIST-QUESTION-OK | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
@@ -90,8 +90,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/rebar_api.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
-| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
-| `tool_system/multiturn_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
+| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multiturn_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebartools/tool_ctl.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-OK: 0 gate(s) failed | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/ops_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): 27 passed, 0 failed | Ops suite: the server survives being bashed. |
@@ -101,9 +101,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/personal_statement_test.py` | STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): phase2: 14 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
-| `tool_system/plan_and_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
-| `tool_system/plan_hard_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebar_api.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/plan_and_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Acceptance battery for the 'A and B' multi-intent composition |
+| `tool_system/plan_hard_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Plan model hardening battery: the edges compose/sustain/repair/replan |
+| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
@@ -111,17 +111,17 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebarcode_test.py` | REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | REBARPR-TEST-DONE | rebar_pr + outline suite. |
-| `tool_system/registry_api_test.py` | REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
+| `tool_system/registry_api_test.py` | changed since it was recorded (tool_system/api_views.py, tool_system/rebartools/tool_ctl.py): REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_test.py` | REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_test.py` | RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
-| `tool_system/research_db_test.py` | changed since it was recorded (tool_system/rebar_api.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
+| `tool_system/research_db_test.py` | RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
-| `tool_system/routing_names_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebartools/tool_ctl.py): ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
+| `tool_system/routing_names_test.py` | ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded: SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
@@ -129,7 +129,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/spanselect_test.py` | SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
-| `tool_system/stock_question_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/slot_extractor.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
+| `tool_system/stock_question_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | What the owner has is not what they need to buy and not what they spent. |
 | `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | SUMMARIZE-TEST-DONE | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
@@ -153,7 +153,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-138 files: 84 clean, 1 not clean, 5 skipped, 47 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+138 files: 84 clean, 3 not clean, 5 skipped, 45 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
 
 68 of the 84 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
