@@ -76,173 +76,174 @@ def offsets(doc, part):
     return hits
 
 
-def main():
+def _part1(S):
     print("long-document training: what the mask scores and what the slice shows")
-    data = rows()
-    if not data:
+    S["data"] = rows()
+    if not S["data"]:
         print("LONG-SKIP: no corpus at %s" % CORPUS)
         return 0
-    long_rows = [r for r in data if r.get("answer_at") is not None
-                 and len(r.get("text", "")) > 1200]
-    gate("the corpus offers rows longer than the sequence", bool(long_rows),
-         len(long_rows))
-    if not long_rows:
+    S["long_rows"] = [S["r"] for S["r"] in S["data"] if S["r"].get("answer_at") is not None
+                 and len(S["r"].get("text", "")) > 1200]
+    gate("the corpus offers rows longer than the sequence", bool(S["long_rows"]),
+         len(S["long_rows"]))
+    if not S["long_rows"]:
         print("LONG-SKIP: no usable rows")
         return 0
-    row = long_rows[0]
-    q, t = row["question"], row["target"]
+    S["row"] = S["long_rows"][0]
+    S["q"], S["t"] = S["row"]["question"], S["row"]["target"]
 
     # 1. the budget is exact, so nothing overflows
-    budget = T.long_budget(SEQ, q, t)
-    used = 1 + budget + 1 + len(q) + len(T.TOOL_PREFIX) + len(t) + 2
-    gate("the layout uses exactly the sequence, byte for byte", used == SEQ,
-         (used, SEQ))
-    ids, mask = T.long_example(row, SEQ, random.Random(0))
-    gate("a built example is the sequence length", len(ids) == SEQ, len(ids))
-    gate("its mask is one shorter than the ids", len(mask) == SEQ - 1, len(mask))
+    S["budget"] = T.long_budget(SEQ, S["q"], S["t"])
+    S["used"] = 1 + S["budget"] + 1 + len(S["q"]) + len(T.TOOL_PREFIX) + len(S["t"]) + 2
+    gate("the layout uses exactly the sequence, byte for byte", S["used"] == SEQ,
+         (S["used"], SEQ))
+    S["ids"], S["mask"] = T.long_example(S["row"], SEQ, random.Random(0))
+    gate("a built example is the sequence length", len(S["ids"]) == SEQ, len(S["ids"]))
+    gate("its mask is one shorter than the ids", len(S["mask"]) == SEQ - 1, len(S["mask"]))
 
     # 2. only the target and its terminator are scored
     gate("the mask scores the target and its terminator and nothing else",
-         sum(mask) == len(t) + 2, (sum(mask), len(t) + 2))
-    first_one = mask.index(1)
+         sum(S["mask"]) == len(S["t"]) + 2, (sum(S["mask"]), len(S["t"]) + 2))
+    S["first_one"] = S["mask"].index(1)
     gate("nothing before the target is scored",
-         first_one == len(mask) - sum(mask), (first_one, len(mask) - sum(mask)))
+         S["first_one"] == len(S["mask"]) - sum(S["mask"]), (S["first_one"], len(S["mask"]) - sum(S["mask"])))
     gate("the scored run is contiguous",
-         mask[first_one:] == [1] * (len(mask) - first_one))
+         S["mask"][S["first_one"]:] == [1] * (len(S["mask"]) - S["first_one"]))
 
     # 2b. the value-only objective asks for the bytes that were read and not the
     #     sentence around them. The template is most of the target and the stage
     #     already knows it, so a loss over all of it is mostly a loss on what the
     #     stage can already write - the dilution item 10 measured at short range.
-    read_rows = [r for r in long_rows if r.get("values")]
+    S["read_rows"] = [S["r"] for S["r"] in S["long_rows"] if S["r"].get("values")]
     gate("the corpus records what each document had to be read for",
-         bool(read_rows), (len(read_rows), len(long_rows)))
-    if read_rows:
-        vr = read_rows[0]
-        vq, vt = vr["question"], vr["target"]
-        vb = T.long_budget(SEQ, vq, vt)
-        plen = vb + 1 + len(vq) + len(T.TOOL_PREFIX)
-        _, whole = T.long_example(vr, SEQ, random.Random(0))
-        _, asked = T.long_example(vr, SEQ, random.Random(0), value_only=True)
-        vbody = vt.encode("utf-8")
-        want = set()
-        for value in vr["values"]:
-            needle = str(value).encode("utf-8")
-            at = vbody.find(needle)
-            while at >= 0:
-                want.update(range(at, at + len(needle)))
-                at = vbody.find(needle, at + 1)
-        got = {i for i, one in enumerate(asked[plen:plen + len(vt)]) if one}
+         bool(S["read_rows"]), (len(S["read_rows"]), len(S["long_rows"])))
+    if S["read_rows"]:
+        S["vr"] = S["read_rows"][0]
+        S["vq"], S["vt"] = S["vr"]["question"], S["vr"]["target"]
+        S["vb"] = T.long_budget(SEQ, S["vq"], S["vt"])
+        S["plen"] = S["vb"] + 1 + len(S["vq"]) + len(T.TOOL_PREFIX)
+        S["_"], S["whole"] = T.long_example(S["vr"], SEQ, random.Random(0))
+        S["_"], S["asked"] = T.long_example(S["vr"], SEQ, random.Random(0), value_only=True)
+        S["vbody"] = S["vt"].encode("utf-8")
+        S["want"] = set()
+        for S["value"] in S["vr"]["values"]:
+            S["needle"] = str(S["value"]).encode("utf-8")
+            S["at"] = S["vbody"].find(S["needle"])
+            while S["at"] >= 0:
+                S["want"].update(range(S["at"], S["at"] + len(S["needle"])))
+                S["at"] = S["vbody"].find(S["needle"], S["at"] + 1)
+        S["got"] = {S["i"] for S["i"], S["one"] in enumerate(S["asked"][S["plen"]:S["plen"] + len(S["vt"])]) if S["one"]}
         gate("the value-only mask scores exactly the bytes that were read",
-             got == want, (sorted(got)[:6], sorted(want)[:6]))
+             S["got"] == S["want"], (sorted(S["got"])[:6], sorted(S["want"])[:6]))
         gate("and fewer bytes than the whole target",
-             len(got) < len(vt), (len(got), len(vt)))
+             len(S["got"]) < len(S["vt"]), (len(S["got"]), len(S["vt"])))
         gate("and never a byte the whole-target mask would drop",
-             all(a <= b for a, b in zip(asked, whole)))
+             all(S["a"] <= S["b"] for S["a"], S["b"] in zip(S["asked"], S["whole"])))
         gate("and keeps the terminator scored so a command still stops",
-             asked[-2:] == [1, 1], asked[-2:])
+             S["asked"][-2:] == [1, 1], S["asked"][-2:])
         # a control or a negative has nothing to read: asking it for a value
         # would leave it no gradient at all, so it keeps the whole target
-        plain = dict(vr)
-        plain["values"] = []
-        _, fallback = T.long_example(plain, SEQ, random.Random(0),
+        S["plain"] = dict(S["vr"])
+        S["plain"]["values"] = []
+        S["_"], S["fallback"] = T.long_example(S["plain"], SEQ, random.Random(0),
                                      value_only=True)
-        _, normal = T.long_example(plain, SEQ, random.Random(0))
+        S["_"], S["normal"] = T.long_example(S["plain"], SEQ, random.Random(0))
         gate("a row with nothing to read keeps the whole target when asked "
-             "for values", fallback == normal, (sum(fallback), sum(normal)))
+             "for values", S["fallback"] == S["normal"], (sum(S["fallback"]), sum(S["normal"])))
 
     # 3. the answer-bearing line is inside the slice
-    doc, at = row["text"], int(row["answer_at"])
-    part = T.long_slice(doc, budget, at, random.Random(0))
-    hits = offsets(doc, part)
+    S["doc"], S["at"] = S["row"]["text"], int(S["row"]["answer_at"])
+    S["part"] = T.long_slice(S["doc"], S["budget"], S["at"], random.Random(0))
+    S["hits"] = offsets(S["doc"], S["part"])
     gate("the slice is no longer than the budget",
-         len(part.encode("utf-8")) <= budget, (len(part.encode("utf-8")), budget))
+         len(S["part"].encode("utf-8")) <= S["budget"], (len(S["part"].encode("utf-8")), S["budget"]))
     gate("the answer offset falls inside the slice",
-         any(h <= at < h + len(part) for h in hits), hits[:3])
+         any(S["h"] <= S["at"] < S["h"] + len(S["part"]) for S["h"] in S["hits"]), S["hits"][:3])
 
     # 3b. the reach binds before the sequence does. The first S2 run used the
     #     sequence as the budget, which showed about half its draws an answer
     #     further back than the window could attend - so it trained a model to
     #     answer from nothing and read the result as being about reach.
-    win = 512
-    reach = T.long_budget(SEQ, q, t, win)
-    gate("a reach shortens the budget below the sequence's room", reach < budget,
-         (reach, budget))
+    S["win"] = 512
+    S["reach"] = T.long_budget(SEQ, S["q"], S["t"], S["win"])
+    gate("a reach shortens the budget below the sequence's room", S["reach"] < S["budget"],
+         (S["reach"], S["budget"]))
     gate("the slice and the question fit inside the reach",
-         reach + 1 + len(q) + len(T.TOOL_PREFIX) <= win, reach)
-    part_w = T.long_slice(doc, reach, at, random.Random(0))
+         S["reach"] + 1 + len(S["q"]) + len(T.TOOL_PREFIX) <= S["win"], S["reach"])
+    S["part_w"] = T.long_slice(S["doc"], S["reach"], S["at"], random.Random(0))
     gate("with a reach the slice still carries the answer",
-         any(h <= at < h + len(part_w) for h in offsets(doc, part_w)))
+         any(S["h"] <= S["at"] < S["h"] + len(S["part_w"]) for S["h"] in offsets(S["doc"], S["part_w"])))
     gate("and the answer is never further back than the reach",
-         len(part_w) + 1 + len(q) + len(T.TOOL_PREFIX) <= win, len(part_w))
+         len(S["part_w"]) + 1 + len(S["q"]) + len(T.TOOL_PREFIX) <= S["win"], len(S["part_w"]))
 
     # 4. depth is sampled, not fixed
-    seen = {T.long_slice(doc, budget, at, random.Random(seed))[:40]
-            for seed in range(12)}
-    gate("the answer lands at different depths across draws", len(seen) > 3,
-         len(seen))
+    S["seen"] = {T.long_slice(S["doc"], S["budget"], S["at"], random.Random(S["seed"]))[:40]
+            for S["seed"] in range(12)}
+    gate("the answer lands at different depths across draws", len(S["seen"]) > 3,
+         len(S["seen"]))
 
     # 5. a document that fits is presented whole
-    short = dict(row)
-    short["text"] = row["text"][:300].replace("\n", " ")
-    short["answer_at"] = 100
-    one, m = T.long_example(short, SEQ, random.Random(1))
-    piece = T.long_slice(short["text"], budget, 100, random.Random(1))
+    S["short"] = dict(S["row"])
+    S["short"]["text"] = S["row"]["text"][:300].replace("\n", " ")
+    S["short"]["answer_at"] = 100
+    S["one"], S["m"] = T.long_example(S["short"], SEQ, random.Random(1))
+    S["piece"] = T.long_slice(S["short"]["text"], S["budget"], 100, random.Random(1))
     gate("a short document is presented whole",
-         piece == short["text"], (len(piece), len(short["text"])))
-    gate("and its mask still scores only the target", sum(m) == len(t) + 2,
-         sum(m))
+         S["piece"] == S["short"]["text"], (len(S["piece"]), len(S["short"]["text"])))
+    gate("and its mask still scores only the target", sum(S["m"]) == len(S["t"]) + 2,
+         sum(S["m"]))
 
     # 6. rows that cannot fit are dropped rather than truncated
-    huge = dict(row)
-    huge["question"] = "q" * SEQ
+    S["huge"] = dict(S["row"])
+    S["huge"]["question"] = "q" * SEQ
     gate("a row whose question fills the sequence is dropped",
-         T.long_example(huge, SEQ, random.Random(0)) is None)
+         T.long_example(S["huge"], SEQ, random.Random(0)) is None)
 
     # 7. the ids read back as document, question, prefix, target
-    want = (piece.encode("utf-8") + b"\n" + q.encode("utf-8")
-            + T.TOOL_PREFIX + t.encode("utf-8"))
-    got = bytes(one[1:1 + len(want)])
+    S["want"] = (S["piece"].encode("utf-8") + b"\n" + S["q"].encode("utf-8")
+            + T.TOOL_PREFIX + S["t"].encode("utf-8"))
+    S["got"] = bytes(S["one"][1:1 + len(S["want"])])
     gate("the ids carry document, question, prefix and target in order",
-         got == want, got[-40:])
+         S["got"] == S["want"], S["got"][-40:])
+    return None
 
-    # 8. a mask of ones reproduces the unmasked loss, so the short recipe is
-    #    arithmetically unchanged by the presence of a mask at all
+
+def _part2(S):
     try:
         import torch
         import torch.nn.functional as F
         torch.manual_seed(0)
-        ids = torch.randint(0, 260, (2, 17))
-        logits = torch.randn(2, 17, 260)
-        plain = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
-                                ids[:, 1:].reshape(-1))
-        ones = torch.ones(2, 16)
+        S["ids"] = torch.randint(0, 260, (2, 17))
+        S["logits"] = torch.randn(2, 17, 260)
+        S["plain"] = F.cross_entropy(S["logits"][:, :-1].reshape(-1, 260),
+                                S["ids"][:, 1:].reshape(-1))
+        S["ones"] = torch.ones(2, 16)
         gate("an all-ones mask is the unmasked loss",
-             abs(float(plain) - float(T.masked_loss(logits, ids, ones))) < 1e-6,
-             float(T.masked_loss(logits, ids, ones)))
-        zeros = torch.zeros(2, 16)
+             abs(float(S["plain"]) - float(T.masked_loss(S["logits"], S["ids"], S["ones"]))) < 1e-6,
+             float(T.masked_loss(S["logits"], S["ids"], S["ones"])))
+        S["zeros"] = torch.zeros(2, 16)
         gate("an all-zero mask cannot divide by zero",
-             float(T.masked_loss(logits, ids, zeros)) == 0.0)
+             float(T.masked_loss(S["logits"], S["ids"], S["zeros"])) == 0.0)
         # A long example is scored on a few dozen bytes and a packed short stream
         # on a thousand, so averaging over scored positions would hand the
         # document about three per cent of the gradient. That would make "the
         # model cannot read" a property of the arithmetic rather than of the
         # model, so both the value and the fact that it is not the weighted mean
         # are gated.
-        sparse = torch.zeros(2, 16)
-        sparse[0, :3] = 1
-        sparse[1, :] = 1
-        flat = F.cross_entropy(logits[:, :-1].reshape(-1, 260),
-                               ids[:, 1:].reshape(-1),
+        S["sparse"] = torch.zeros(2, 16)
+        S["sparse"][0, :3] = 1
+        S["sparse"][1, :] = 1
+        S["flat"] = F.cross_entropy(S["logits"][:, :-1].reshape(-1, 260),
+                               S["ids"][:, 1:].reshape(-1),
                                reduction="none").view(2, -1)
-        per = [(flat[i] * sparse[i]).sum() / sparse[i].sum() for i in range(2)]
-        want = (per[0] + per[1]) / 2
-        got = float(T.masked_loss(logits, ids, sparse))
+        S["per"] = [(S["flat"][S["i"]] * S["sparse"][S["i"]]).sum() / S["sparse"][S["i"]].sum() for S["i"] in range(2)]
+        S["want"] = (S["per"][0] + S["per"][1]) / 2
+        S["got"] = float(T.masked_loss(S["logits"], S["ids"], S["sparse"]))
         gate("each sample counts once, however few of its bytes are scored",
-             abs(got - float(want)) < 1e-6, (got, float(want)))
-        weighted = float((flat * sparse).sum() / sparse.sum())
+             abs(S["got"] - float(S["want"])) < 1e-6, (S["got"], float(S["want"])))
+        S["weighted"] = float((S["flat"] * S["sparse"]).sum() / S["sparse"].sum())
         gate("and that is not the position-weighted mean",
-             abs(got - weighted) > 1e-3, (got, weighted))
+             abs(S["got"] - S["weighted"]) > 1e-3, (S["got"], S["weighted"]))
     except ImportError:
         print("  %-62s %s" % ("torch absent, loss identity unchecked", "skip"))
 
@@ -250,61 +251,61 @@ def main():
     # two copies of it are how they drift apart (plan section 2.28). No torch needed
     # here: a model is anything that carries the four names and a list of blocks.
     class _Arm(object):
-        window = 128
-        carry = 128
-        win_kv = 128
+        S["window"] = 128
+        S["carry"] = 128
+        S["win_kv"] = 128
         tile = 512
 
         class _Block(object):
-            window = 128
+            S["window"] = 128
 
         def __init__(self):
             self.blocks = [self._Block(), self._Block()]
 
-    arm = _Arm()
-    T.set_geometry(arm, 512, 384, 64)
+    S["arm"] = _Arm()
+    T.set_geometry(S["arm"], 512, 384, 64)
     gate("the reach is set in all four names at once",
-         (arm.window, arm.carry, arm.win_kv) == (512, 384, 384),
-         (arm.window, arm.carry, arm.win_kv))
+         (S["arm"].window, S["arm"].carry, S["arm"].win_kv) == (512, 384, 384),
+         (S["arm"].window, S["arm"].carry, S["arm"].win_kv))
     gate("and in every block, which is the one the mask reads",
-         all(block.window == 512 for block in arm.blocks),
-         [block.window for block in arm.blocks])
+         all(S["block"].window == 512 for S["block"] in S["arm"].blocks),
+         [S["block"].window for S["block"] in S["arm"].blocks])
     gate("the tile travels with the reach instead of being left behind",
-         arm.tile == 64, arm.tile)
-    fresh = _Arm()
-    used = T.set_geometry(fresh, 512)
+         S["arm"].tile == 64, S["arm"].tile)
+    S["fresh"] = _Arm()
+    S["used"] = T.set_geometry(S["fresh"], 512)
     gate("a missing carry follows the window rather than the old value",
-         (used, fresh.carry, fresh.win_kv) == (512, 512, 512),
-         (used, fresh.carry, fresh.win_kv))
+         (S["used"], S["fresh"].carry, S["fresh"].win_kv) == (512, 512, 512),
+         (S["used"], S["fresh"].carry, S["fresh"].win_kv))
 
     # The carry's graph is the fifth geometry name, and it is the only one whose
     # default has to be "unchanged": every run before this parameter existed carries no
     # `detach_carry` at all, so a default that set one would silently change what those
     # runs mean - the same drift the four names above already cost a round.
     gate("a caller that does not ask leaves the carry graph alone",
-         not hasattr(fresh, "detach_carry"),
-         getattr(fresh, "detach_carry", "<absent>"))
-    T.set_geometry(arm, 512, 384, 64, True)
+         not hasattr(S["fresh"], "detach_carry"),
+         getattr(S["fresh"], "detach_carry", "<absent>"))
+    T.set_geometry(S["arm"], 512, 384, 64, True)
     gate("the carry graph travels with the reach when it is asked for",
-         getattr(arm, "detach_carry", None) is True,
-         getattr(arm, "detach_carry", "<absent>"))
+         getattr(S["arm"], "detach_carry", None) is True,
+         getattr(S["arm"], "detach_carry", "<absent>"))
 
     # The row set travels with the number. Two reports can agree on a percentage and
     # disagree about the rows behind it, which is how a round was lost to comparing a
     # mostly-canonical corpus with a rewritten one (plan section 2.18). A digest makes
     # that checkable by a later reader instead of remembered by the person who ran it.
-    same = [{"text": "a", "target": "b"}, {"text": "c", "target": "d"}]
+    S["same"] = [{"text": "a", "target": "b"}, {"text": "c", "target": "d"}]
     gate("the same rows always give the same digest",
-         T.rows_digest(same) == T.rows_digest(list(same)), T.rows_digest(same))
+         T.rows_digest(S["same"]) == T.rows_digest(list(S["same"])), T.rows_digest(S["same"]))
     gate("and it is short enough to sit on a report line",
-         len(T.rows_digest(same)) == 16, T.rows_digest(same))
+         len(T.rows_digest(S["same"])) == 16, T.rows_digest(S["same"]))
     gate("one changed row changes the digest",
-         T.rows_digest(same) != T.rows_digest([same[0], {"text": "c", "target": "D"}]))
+         T.rows_digest(S["same"]) != T.rows_digest([S["same"][0], {"text": "c", "target": "D"}]))
     gate("key order in the source file cannot change the digest",
          T.rows_digest([{"text": "a", "target": "b"}])
          == T.rows_digest([{"target": "b", "text": "a"}]))
     gate("the digest identifies rows, not a row count",
-         T.rows_digest(same) != T.rows_digest([same[0]]))
+         T.rows_digest(S["same"]) != T.rows_digest([S["same"][0]]))
     # The compressor has to be a registered module on the model, built from the
     # per-head width, before the optimizer is constructed. A lazily created one sits
     # outside model.parameters(), is trained by nothing, and the run reports the
@@ -318,107 +319,111 @@ def main():
             self.blocks = [T.torch.nn.Module()]
             self.blocks[0].h = 2
 
-    stub = _Stub()
-    T.set_geometry(stub, 128, summary=4, rate=4, recon=0.5)
+    S["stub"] = _Stub()
+    T.set_geometry(S["stub"], 128, summary=4, rate=4, recon=0.5)
     gate("the compressor is built for the per-head width, not the model width",
-         stub.summary_conv is not None
-         and stub.summary_conv.conv.in_channels == 4,
-         stub.summary_conv.conv.in_channels if stub.summary_conv else None)
+         S["stub"].summary_conv is not None
+         and S["stub"].summary_conv.conv.in_channels == 4,
+         S["stub"].summary_conv.conv.in_channels if S["stub"].summary_conv else None)
     gate("and it is a registered parameter, so the optimizer can see it",
-         any(p is stub.summary_conv.conv.weight for p in stub.parameters()))
+         any(S["p"] is S["stub"].summary_conv.conv.weight for S["p"] in S["stub"].parameters()))
     gate("and it lives on the model's device, not the one it was built on",
-         stub.summary_conv.conv.weight.device == stub.blank.device,
-         stub.summary_conv.conv.weight.device)
+         S["stub"].summary_conv.conv.weight.device == S["stub"].blank.device,
+         S["stub"].summary_conv.conv.weight.device)
     gate("the reconstruction weight travels with the recipe",
-         abs(stub.recon_weight - 0.5) < 1e-9)
+         abs(S["stub"].recon_weight - 0.5) < 1e-9)
 
     # The hardwired induction bias: candidates must be exactly the byte after
     # the last previous occurrence of the n-gram, checked against a brute-force
     # scan, and the strength must be a registered parameter set_geometry built.
     from model.v6 import copy_candidates
-    _rng = T.random.Random(3)
-    _ids = T.torch.tensor([[256] + [_rng.randrange(97, 123) for _ in range(40)]
-                           + [_rng.randrange(97, 123) for _ in range(10)]])
-    _ids[0, 20:24] = _ids[0, 1:5]
-    _cand = copy_candidates(_ids, 2)[0].tolist()
-    _brute = []
-    for i in range(_ids.shape[1]):
-        got = -1
-        if i >= 1:
-            for j in range(i - 1, 0, -1):
-                if _ids[0, j - 1].item() == _ids[0, i - 1].item() \
-                        and _ids[0, j].item() == _ids[0, i].item():
-                    got = _ids[0, j + 1].item() if j + 1 < _ids.shape[1] else -1
+    S["_rng"] = T.random.Random(3)
+    S["_ids"] = T.torch.tensor([[256] + [S["_rng"].randrange(97, 123) for S["_"] in range(40)]
+                           + [S["_rng"].randrange(97, 123) for S["_"] in range(10)]])
+    S["_ids"][0, 20:24] = S["_ids"][0, 1:5]
+    S["_cand"] = copy_candidates(S["_ids"], 2)[0].tolist()
+    S["_brute"] = []
+    for S["i"] in range(S["_ids"].shape[1]):
+        S["got"] = -1
+        if S["i"] >= 1:
+            for S["j"] in range(S["i"] - 1, 0, -1):
+                if S["_ids"][0, S["j"] - 1].item() == S["_ids"][0, S["i"] - 1].item() \
+                        and S["_ids"][0, S["j"]].item() == S["_ids"][0, S["i"]].item():
+                    S["got"] = S["_ids"][0, S["j"] + 1].item() if S["j"] + 1 < S["_ids"].shape[1] else -1
                     break
-        _brute.append(got)
+        S["_brute"].append(S["got"])
     gate("copy candidates are the byte after the last previous n-gram",
-         _cand == _brute, (_cand[:8], _brute[:8]))
-    T.set_geometry(stub, 128, summary=6, rate=4, copy=4)
+         S["_cand"] == S["_brute"], (S["_cand"][:8], S["_brute"][:8]))
+    return None
+
+
+def _part3(S):
+    T.set_geometry(S["stub"], 128, summary=6, rate=4, copy=4)
     gate("the copy strength is a registered parameter before the optimizer",
-         stub.copy_ngram == 4
-         and any(p is stub.copy_beta for p in stub.parameters()),
-         stub.copy_ngram)
+         S["stub"].copy_ngram == 4
+         and any(S["p"] is S["stub"].copy_beta for S["p"] in S["stub"].parameters()),
+         S["stub"].copy_ngram)
     try:
-        T.set_geometry(stub, 128, copy=9)
-        copy_said = ""
+        T.set_geometry(S["stub"], 128, copy=9)
+        S["copy_said"] = ""
     except ValueError as why:
-        copy_said = str(why)
+        S["copy_said"] = str(why)
     gate("an n-gram wider than the folding holds is refused, not aliased",
-         "1..8" in copy_said, copy_said[:80])
-    T.set_geometry(stub, 128, summary=6, rate=4, pointer=1)
+         "1..8" in S["copy_said"], S["copy_said"][:80])
+    T.set_geometry(S["stub"], 128, summary=6, rate=4, pointer=1)
     gate("the learned pointer's matchers are registered before the optimizer",
-         stub.pointer_head == 1
-         and any(p is stub.ptr_q.weight for p in stub.parameters())
-         and any(p is stub.ptr_k.weight for p in stub.parameters())
-         and any(p is stub.ptr_gate.weight for p in stub.parameters()),
-         stub.pointer_head)
+         S["stub"].pointer_head == 1
+         and any(S["p"] is S["stub"].ptr_q.weight for S["p"] in S["stub"].parameters())
+         and any(S["p"] is S["stub"].ptr_k.weight for S["p"] in S["stub"].parameters())
+         and any(S["p"] is S["stub"].ptr_gate.weight for S["p"] in S["stub"].parameters()),
+         S["stub"].pointer_head)
 
     # Randomised ratio (Activation Beacon): one conv per rate, built before the
     # optimizer like the single-rate one, with the construction rate also
     # registered under the old `conv` name so a single-rate checkpoint's
     # compressor migrates instead of dropping.
-    T.set_geometry(stub, 128, summary=6, rate=4, recon=0.5, rates=[2, 4, 8])
-    multi = stub.summary_conv
+    T.set_geometry(S["stub"], 128, summary=6, rate=4, recon=0.5, rates=[2, 4, 8])
+    S["multi"] = S["stub"].summary_conv
     gate("a multi-rate compressor builds one conv per rate",
-         sorted(multi.convs) == ["2", "4", "8"]
-         and multi.convs["2"].kernel_size == (2,)
-         and multi.convs["8"].stride == (8,),
-         sorted(multi.convs))
+         sorted(S["multi"].convs) == ["2", "4", "8"]
+         and S["multi"].convs["2"].kernel_size == (2,)
+         and S["multi"].convs["8"].stride == (8,),
+         sorted(S["multi"].convs))
     gate("and the construction rate is the same module under the old name",
-         multi.conv is multi.convs["4"])
+         S["multi"].conv is S["multi"].convs["4"])
     gate("and every rate's conv is a registered parameter",
-         all(any(p is c.weight for p in stub.parameters())
-             for c in multi.convs.values()))
-    shaped = T.torch.zeros(1, 1, 16, 4)
-    multi.rate = 2
+         all(any(S["p"] is S["c"].weight for S["p"] in S["stub"].parameters())
+             for S["c"] in S["multi"].convs.values()))
+    S["shaped"] = T.torch.zeros(1, 1, 16, 4)
+    S["multi"].rate = 2
     gate("the deployed rate selects the grouping, not the construction rate",
-         multi(shaped).shape == (1, 1, 8, 4), multi(shaped).shape)
-    multi.rate = 8
+         S["multi"](S["shaped"]).shape == (1, 1, 8, 4), S["multi"](S["shaped"]).shape)
+    S["multi"].rate = 8
     gate("at the coarsest rate the same input yields an eighth as many slots",
-         multi(shaped).shape == (1, 1, 2, 4), multi(shaped).shape)
-    kept, migrated = T.migrate_conv_keys(
+         S["multi"](S["shaped"]).shape == (1, 1, 2, 4), S["multi"](S["shaped"]).shape)
+    S["kept"], S["migrated"] = T.migrate_conv_keys(
         ["summary_conv.convs.4.weight", "summary_conv.convs.2.weight",
          "summary_conv.convs.8.bias"],
         {"summary_conv.conv.weight", "summary_conv.conv.bias"}, rate=4)
     gate("a single-rate checkpoint's compressor migrates onto its own rate",
-         migrated == ["summary_conv.convs.4.weight"]
-         and "summary_conv.convs.2.weight" in kept
-         and "summary_conv.convs.8.bias" in kept,
-         (kept, migrated))
+         S["migrated"] == ["summary_conv.convs.4.weight"]
+         and "summary_conv.convs.2.weight" in S["kept"]
+         and "summary_conv.convs.8.bias" in S["kept"],
+         (S["kept"], S["migrated"]))
     try:
-        T.set_geometry(stub, 128, summary=0, rates=[2, 4])
-        rates_said = ""
+        T.set_geometry(S["stub"], 128, summary=0, rates=[2, 4])
+        S["rates_said"] = ""
     except ValueError as why:
-        rates_said = str(why)
+        S["rates_said"] = str(why)
     gate("rates with no summaries to deploy are refused, not ignored",
-         "summary-rates" in rates_said, rates_said[:80])
-    T.set_geometry(stub, 128, summary=0, rate=4, recon=0.0)
+         "summary-rates" in S["rates_said"], S["rates_said"][:80])
+    T.set_geometry(S["stub"], 128, summary=0, rate=4, recon=0.0)
     gate("summary 0 leaves no compressor and no term to train",
-         stub.summary_conv is None and stub.recon_weight == 0.0)
+         S["stub"].summary_conv is None and S["stub"].recon_weight == 0.0)
 
     # A weight with nothing to reconstruct must refuse rather than run silently.
     try:
-        T.set_geometry(stub, 128, summary=0, rate=4, recon=0.5)
+        T.set_geometry(S["stub"], 128, summary=0, rate=4, recon=0.5)
         refused = ""
     except ValueError as why:
         refused = str(why)
@@ -428,27 +433,27 @@ def main():
     # Tight-early capacity: the slot budget a step carries. Proteus holds the
     # bottleneck shut while the compressor learns what is worth writing, then opens
     # it, and charges nothing for the schedule.
-    marched = [(n, T.summary_schedule(n, 8, 12)) for n in (1, 2, 6, 11, 12, 13, 400)]
+    S["marched"] = [(S["n"], T.summary_schedule(S["n"], 8, 12)) for S["n"] in (1, 2, 6, 11, 12, 13, 400)]
     gate("the budget starts at one slot and reaches the cap on the ramp step",
-         marched[0][1] == 1 and marched[4][1] == 8 and marched[6][1] == 8, marched)
+         S["marched"][0][1] == 1 and S["marched"][4][1] == 8 and S["marched"][6][1] == 8, S["marched"])
     gate("and never goes backwards on the way there",
-         all(b[1] >= a[1] for a, b in zip(marched, marched[1:])), marched)
+         all(S["b"][1] >= S["a"][1] for S["a"], S["b"] in zip(S["marched"], S["marched"][1:])), S["marched"])
     gate("no ramp is the cap unchanged, so earlier rungs keep their arithmetic",
          T.summary_schedule(1, 8) == 8 and T.summary_schedule(999, 8, 0) == 8)
     gate("and a cap of zero stays zero rather than an empty slot",
          T.summary_schedule(5, 0, 10) == 0)
 
     try:
-        T.set_geometry(stub, 128, summary=0, ramp=10)
-        ramp_said = ""
+        T.set_geometry(S["stub"], 128, summary=0, ramp=10)
+        S["ramp_said"] = ""
     except ValueError as why:
-        ramp_said = str(why)
+        S["ramp_said"] = str(why)
     gate("a ramp with no slots to open is refused, not ignored",
-         "ramp" in ramp_said.lower() and "carries none" in ramp_said, ramp_said[:80])
-    T.set_geometry(stub, 128, summary=6, rate=4, ramp=10)
+         "ramp" in S["ramp_said"].lower() and "carries none" in S["ramp_said"], S["ramp_said"][:80])
+    T.set_geometry(S["stub"], 128, summary=6, rate=4, ramp=10)
     gate("a ramp that has slots to open keeps the cap it will grow into",
-         stub.summary_tiles_cap == 6 and stub.summary_ramp == 10,
-         (stub.summary_tiles_cap, stub.summary_ramp))
+         S["stub"].summary_tiles_cap == 6 and S["stub"].summary_ramp == 10,
+         (S["stub"].summary_tiles_cap, S["stub"].summary_ramp))
 
     # The reach is the bank, and compression is part of the bank. Without that the
     # guard refuses every geometry in which a summary is load-bearing, which is
@@ -478,15 +483,15 @@ def main():
     # compressor began at initialisation cannot be read off its reconstruction column
     # unless that is stated.
     gate("a checkpoint that did not supply a built module says so, and in which direction",
-         any("starting cold" in line and "2" in line
-             for line in T.load_report(["summary_conv.conv.weight",
+         any("starting cold" in S["line"] and "2" in S["line"]
+             for S["line"] in T.load_report(["summary_conv.conv.weight",
                                         "summary_conv.conv.bias"], [])),
          T.load_report(["a", "b"], []))
     gate("nothing is said when the checkpoint supplied everything",
          T.load_report([], []) == [])
     gate("unexpected keys are named rather than announced as ok",
-         any("dropped" in line for line in T.load_report([], ["bank.weird"]))
-         and not any("ok" in line for line in T.load_report([], ["bank.weird"])),
+         any("dropped" in S["line"] for S["line"] in T.load_report([], ["bank.weird"]))
+         and not any("ok" in S["line"] for S["line"] in T.load_report([], ["bank.weird"])),
          T.load_report([], ["bank.weird"]))
 
     gate("no rows still has a digest rather than an accident",
@@ -496,51 +501,55 @@ def main():
     # until its last step, so the curve could not be drawn for the run it exists to
     # watch. These gates hold the repair where it can be checked without training: one
     # shape for both events, the end row alone carrying what only the end can know.
-    cfg = types.SimpleNamespace(
+    S["cfg"] = types.SimpleNamespace(
         tag="recfx", out="/tmp/rec.pt",
         ckpt="/data/ornith-byte/xctx/s4-win/w512-share50-s2400.pt", data="v4",
         steps=600, batch=2, seq=8448, lr=3e-5, seed=7, window=8192, chunk=1024,
         long="/data/ornith-byte/longctx/v4-trainvocab", long_share=0.2,
         value_only=False, deterministic=True, val_every=1200, no_val=False,
         save_every=600, runlog="")
-    model = types.SimpleNamespace(tile=512)
-    start = T.run_record(cfg, model, 8192, "cuda", [1, 2, 3], "start",
+    return None
+
+
+def _part4(S):
+    S["model"] = types.SimpleNamespace(tile=512)
+    S["start"] = T.run_record(S["cfg"], S["model"], 8192, "cuda", [1, 2, 3], "start",
                          base=(1.234, 0.5))
-    end = T.run_record(cfg, model, 8192, "cuda", [1, 2, 3], "end",
+    S["end"] = T.run_record(S["cfg"], S["model"], 8192, "cuda", [1, 2, 3], "end",
                        base=(1.234, 0.5),
                        measured={"peak_gb": 7.5, "seconds": 12.0,
                                  "last_loss": 0.4, "val_ce": 0.9,
                                  "val_exact": 0.1, "weights_sha256": "abc"})
     gate("a start row and an end row carry the same keys",
-         sorted(start) == sorted(end), sorted(set(start) ^ set(end)))
+         sorted(S["start"]) == sorted(S["end"]), sorted(set(S["start"]) ^ set(S["end"])))
     gate("the start row leaves what only the end can know empty",
-         start["weights_sha256"] is None and start["peak_gb"] is None
-         and start["seconds"] is None and end["weights_sha256"] == "abc"
-         and end["peak_gb"] == 7.5)
+         S["start"]["weights_sha256"] is None and S["start"]["peak_gb"] is None
+         and S["start"]["seconds"] is None and S["end"]["weights_sha256"] == "abc"
+         and S["end"]["peak_gb"] == 7.5)
     gate("both rows name the same recipe, so a live row is auditable",
-         all(start[k] == end[k] for k in ("tag", "out", "base", "steps", "window",
+         all(S["start"][S["k"]] == S["end"][S["k"]] for S["k"] in ("tag", "out", "base", "steps", "window",
                                           "carry", "tile", "chunk", "lr", "seed",
                                           "loss", "device")))
     gate("the kind says which row a reader is looking at",
-         start["kind"] == "start" and end["kind"] == "end")
+         S["start"]["kind"] == "start" and S["end"]["kind"] == "end")
     gate("the save cadence is part of the recipe, not an invisible flag",
-         start.get("save_every") == 600 and end.get("save_every") == 600,
-         (start.get("save_every"), end.get("save_every")))
+         S["start"].get("save_every") == 600 and S["end"].get("save_every") == 600,
+         (S["start"].get("save_every"), S["end"].get("save_every")))
     gate("and which parameters started cold rather than from the checkpoint",
-         start.get("cold_params") == [] and end.get("cold_params") == [],
-         (start.get("cold_params"), end.get("cold_params")))
-    tmp = "/tmp/rec_gate.jsonl"
-    if os.path.exists(tmp):
-        os.unlink(tmp)
-    cfg.runlog = tmp
-    T.record_run(cfg, start)
-    cfg.runlog = ""
-    T.record_run(cfg, end)
-    with open(tmp, encoding="utf-8") as fh:
-        lines = [line for line in fh.read().splitlines() if line.strip()]
+         S["start"].get("cold_params") == [] and S["end"].get("cold_params") == [],
+         (S["start"].get("cold_params"), S["end"].get("cold_params")))
+    S["tmp"] = "/tmp/rec_gate.jsonl"
+    if os.path.exists(S["tmp"]):
+        os.unlink(S["tmp"])
+    S["cfg"].runlog = S["tmp"]
+    T.record_run(S["cfg"], S["start"])
+    S["cfg"].runlog = ""
+    T.record_run(S["cfg"], S["end"])
+    with open(S["tmp"], encoding="utf-8") as S["fh"]:
+        S["lines"] = [S["line"] for S["line"] in S["fh"].read().splitlines() if S["line"].strip()]
     gate("a record writes one JSON line, and a log that is off writes none",
-         len(lines) == 1 and json.loads(lines[0])["kind"] == "start", lines)
-    os.unlink(tmp)
+         len(S["lines"]) == 1 and json.loads(S["lines"][0])["kind"] == "start", S["lines"])
+    os.unlink(S["tmp"])
 
     # The help text is the only artifact that documents the flags, and it was
     # unproducible for as long as one help string carried a bare percent:
@@ -549,12 +558,12 @@ def main():
     # instead of a usage line. No run calls --help, which is exactly why this
     # needs a gate rather than a habit - five flags were added while it was
     # broken and none of them could be seen.
-    helped = subprocess.run(
+    S["helped"] = subprocess.run(
         [sys.executable, os.path.join(HERE, "train_intent.py"), "--help"],
         capture_output=True, text=True, env=dict(os.environ))
     gate("the trainer's help renders, so every flag is documented",
-         helped.returncode == 0 and "--summary-tiles" in helped.stdout,
-         (helped.returncode, helped.stderr[-160:]))
+         S["helped"].returncode == 0 and "--summary-tiles" in S["helped"].stdout,
+         (S["helped"].returncode, S["helped"].stderr[-160:]))
 
     # The chunk has a floor the sweep found by falling through it: a chunk that does not
     # end on a tile boundary is a state the model refuses, and it refuses it at the first
@@ -568,9 +577,9 @@ def main():
         except SystemExit as why:
             return str(why)
 
-    low = refused(256, 512)
+    S["low"] = refused(256, 512)
     gate("a chunk below the tile is refused, naming both numbers",
-         "256" in low and "512" in low and "multiple of the tile" in low, low)
+         "256" in S["low"] and "512" in S["low"] and "multiple of the tile" in S["low"], S["low"])
     gate("a chunk that misses a tile boundary is refused above the tile too",
          bool(refused(1000, 512)))
     gate("one call for the whole window has no join to align",
@@ -580,6 +589,25 @@ def main():
         print("LONG-FAILED: %d of %d gate(s)" % (len(FAILS), len(CHECKED)))
         return 1
     print("LONG-OK: %d gate(s), 0 failed" % len(CHECKED))
+    return 0
+    return None
+
+
+
+def main():
+    S = {}
+    r = _part1(S)
+    if r is not None:
+        return r
+    r = _part2(S)
+    if r is not None:
+        return r
+    r = _part3(S)
+    if r is not None:
+        return r
+    r = _part4(S)
+    if r is not None:
+        return r
     return 0
 
 
