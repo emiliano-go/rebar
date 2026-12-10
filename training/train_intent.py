@@ -60,7 +60,28 @@ def load_report(missing, unexpected):
     return lines
 
 
-def load_model(ckpt, dev, use_index=False, summary=0, rate=2):
+def migrate_conv_keys(missing, loaded, rate=None):
+    """Missing keys a single-rate checkpoint supplied under the alias name.
+
+    A multi-rate SummaryConv registers its construction-rate conv twice, as
+    `conv` (the name every pre-multi-rate checkpoint carries) and as
+    `convs.<rate>`. Loading such a file leaves the `convs.<rate>` spellings
+    "missing" although the alias key loaded the very same parameter. Naming
+    them cold would bury the one fact that matters - the compressor arrived -
+    under a list of other rates' genuinely cold convs, so the migrated ones
+    are separated here and reported as what they are.
+    """
+    fixed = []
+    for k in missing:
+        p = k.split(".")
+        if len(p) >= 4 and p[:2] == ["summary_conv", "convs"] \
+                and (rate is None or p[2] == str(int(rate))) \
+                and ("summary_conv.conv." + ".".join(p[3:])) in loaded:
+            fixed.append(k)
+    return [k for k in missing if k not in fixed], fixed
+
+
+def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
               moe=True, zp=True)
@@ -76,8 +97,16 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2):
         heads = max(1, int(getattr(m.blocks[0], "h", 1) or 1))
         m.summary_tiles = int(summary)
         m.summary_rate = int(rate or 2)
-        m.summary_conv = SummaryConv(int(m.d) // heads, int(rate or 2)).to(dev)
+        m.summary_conv = SummaryConv(int(m.d) // heads, int(rate or 2),
+                                     rates=rates).to(dev)
     missing, unexpected = m.load_state_dict(ck["model"], strict=False)
+    if int(summary or 0) > 0:
+        missing, migrated = migrate_conv_keys(missing, set(ck["model"]),
+                                              rate=int(rate or 2))
+        if migrated:
+            print("compressor weights migrated from the single-rate keys: %d"
+                  % len(migrated))
+        m.migrated_params = migrated
     # Kept on the model as well as printed, because a caller that records the recipe can
     # then state which parameters started cold instead of leaving it in a log line.
     m.cold_params = sorted(missing)
@@ -176,7 +205,7 @@ def cadence_warning(steps, save_every):
 
 def set_geometry(model, window, carry=None, tile=0,
                  detach_carry=None, sink=None, summary=None, rate=None,
-                 recon=None, ramp=None):
+                 recon=None, ramp=None, rates=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -234,7 +263,10 @@ def set_geometry(model, window, carry=None, tile=0,
         # heads times too large and fails inside the convolution.
         heads = max(1, int(getattr(model.blocks[0], "h", 1) or 1))
         hd = int(getattr(model, "d", 0)) // heads
-        conv = SummaryConv(hd, int(rate or 2)) if int(summary) > 0 and hd > 0 else None
+        conv = SummaryConv(hd, int(rate or 2), rates=rates) \
+            if int(summary) > 0 and hd > 0 else None
+        model.summary_rates = sorted({int(r) for r in (rates or [])}) \
+            if conv is not None else []
         if conv is not None:
             # A module built here is a module built on the CPU: the model was loaded
             # straight onto the card, so the first forward would meet cuda activations
@@ -255,6 +287,14 @@ def set_geometry(model, window, carry=None, tile=0,
                 "summaries and this model has none: pass --summary-tiles as well, or "
                 "the term is never computed and the record would claim otherwise"
                 % float(recon))
+    if rates:
+        # Rates with no slots to summarise are the same silent no-op: the record
+        # would claim a randomised ratio over a carry that does not exist.
+        if not int(getattr(model, "summary_tiles", 0) or 0):
+            raise ValueError(
+                "--summary-rates %s asks to randomise the compression ratio and "
+                "this model carries no summaries: pass --summary-tiles as well, "
+                "or the ratios are never deployed" % (list(rates),))
     if ramp:
         # Same class of mistake as a reconstruction weight with no summaries: the flag
         # is accepted, the run proceeds, and the schedule the record claims never
@@ -660,6 +700,7 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         # different optimisation problem than the one that ran.
         "recon_weight": float(getattr(model, "recon_weight", 0.0) or 0.0),
         "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
+        "summary_rates": [int(r) for r in (getattr(model, "summary_rates", []) or [])],
         "summary_ramp": int(getattr(model, "summary_ramp", 0) or 0),
         "chunk": a.chunk,
         "long": a.long or None,
@@ -788,6 +829,12 @@ def main():
                     help="how many evicted keys pool into one summary; 1 keeps "
                          "them verbatim, 2 halves the slots. Ignored unless "
                          "--summary-tiles is set")
+    ap.add_argument("--summary-rates", type=str, default=None, dest="summary_rates",
+                    help="comma-separated compression ratios sampled per step "
+                         "(item 26d, after Activation Beacon), e.g. 2,4,8. One conv "
+                         "per rate is built before the optimizer, and a single-rate "
+                         "checkpoint's compressor migrates onto its own rate. Unset "
+                         "is the fixed --summary-rate, exactly as before")
     ap.add_argument("--summary-ramp", type=int, default=0, dest="summary_ramp",
                     help="open the summarised-slot budget over this many steps, from "
                          "one slot to --summary-tiles (item 26d, after Proteus). A "
@@ -836,7 +883,13 @@ def main():
                     help="free-text label for the run record, e.g. s1-gate")
     a = ap.parse_args()
     carry = a.carry or a.window
-    why = check_reach(a.window, carry, a.summary_tiles, a.summary_rate)
+    a.summary_rates = [int(r) for r in str(a.summary_rates).split(",") if r.strip()] \
+        if a.summary_rates else None
+    # With a randomised ratio the reach guarantee has to hold at the smallest
+    # rate deployed, since that is the step where a slot stands for the fewest
+    # evicted positions.
+    why = check_reach(a.window, carry, a.summary_tiles,
+                      min(a.summary_rates) if a.summary_rates else a.summary_rate)
     if why:
         ap.error(why)
     torch.manual_seed(a.seed)
@@ -858,7 +911,8 @@ def main():
 
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
-                 a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp)
+                 a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp,
+                 rates=a.summary_rates)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
@@ -1029,6 +1083,12 @@ def main():
         if getattr(model, "summary_ramp", 0):
             model.summary_tiles = summary_schedule(
                 step, getattr(model, "summary_tiles_cap", 0), model.summary_ramp)
+        # The deployed ratio for this step, sampled (Activation Beacon) so one
+        # checkpoint serves every length it trained at. `pick` is seeded in
+        # main, so the sequence of ratios is part of the recipe a record can
+        # reproduce. A run that asked for no rates leaves summary_rate alone.
+        if getattr(model, "summary_rates", None):
+            model.summary_rate = int(pick.choice(model.summary_rates))
         opt.zero_grad()
         if a.chunk:
             # The step belongs to the chunk, not the window: see chunked_loss.
