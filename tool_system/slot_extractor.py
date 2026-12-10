@@ -19,7 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
 MAXLEN = 192
-EOT = 256
+from constants import EOT  # noqa: E402  (model/constants.py, path set above)
 
 _M = None
 

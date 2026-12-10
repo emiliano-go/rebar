@@ -66,75 +66,16 @@ from . import db_tool
 from . import jsonl
 from . import rebar_access
 from . import rebar_window
+from .db_cmd import DbMixin
+from .docs_layer import DOCS_NO, DOCS_YES, DocsMixin
+from .plan_layer import PLAN_CMD, PlanMixin
+from .research_cmd import ResearchMixin
+from .shared import (BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
+                     QUERY_VERBS, QUESTION_SHAPE, RE_ISO, RE_TIME, _MODEL_DIR,
+                     _ABSENT, _cond_writes, _verb_hit, _verb_tokens)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-class _Absent(object):
-    """Stand-in for a model this build does not carry.
 
-    Every attribute exists so no code path raises an AttributeError, every call
-    answers with itself, and the object is falsy so an `if` on it simply does
-    not run. That is what makes the record engine usable without the pipeline
-    that used to be wired into it - the pipeline's branches go quiet instead of
-    taking the whole engine down with an ImportError.
-    """
-
-    def __getattr__(self, name):
-        return self
-
-    def __call__(self, *a, **k):
-        return self
-
-    def __bool__(self):
-        return False
-
-    def __iter__(self):
-        return iter(())
-
-    def __getitem__(self, k):
-        return self
-
-    def search(self, *a, **k):
-        return None
-
-    def match(self, *a, **k):
-        return None
-
-    def group(self, *a, **k):
-        return None
-
-    def __str__(self):
-        return ""
-
-
-_ABSENT = _Absent()
-
-def _model_path():
-    """Where the model's own modules live, when one is installed beside us.
-
-    This engine is standalone: records, routing, typed extraction, archives.
-    The plan compiler, the document parts, the web fetcher and the intent
-    decoder belong to the model that routes to the tools, not to the tools. When
-    that model is present its directory joins the path, so those lazy imports
-    resolve exactly as they did before the move; when it is not, the branches
-    that need them go quiet instead of taking the engine down.
-    """
-    env = os.environ.get("REBAR_MODEL_DIR")
-    if env and os.path.isdir(env):
-        return env
-    td = os.environ.get("REBAR_TOOL_DATA")
-    if td:
-        cand = os.path.dirname(os.path.abspath(td))
-        if os.path.isdir(cand):
-            return cand
-    # a model that is running us will have its own API module on the path
-    # already - that directory is the model, whatever our own location is
-    for entry in sys.path:
-        if entry and os.path.isfile(os.path.join(entry, "rebar_api.py")):
-            return entry
-    return None
-
-
-_MODEL_DIR = _model_path()
 if _MODEL_DIR and _MODEL_DIR not in sys.path:
     sys.path.insert(0, _MODEL_DIR)
 
@@ -178,10 +119,6 @@ DAY_PARTS = {"morning": ("06:00", "11:59"), "afternoon": ("12:00", "17:59"),
 
 # spend/spent/paid: only the expenses registry routes on them (checked), so
 # they classify as creates for expenses and never fire for another tool
-CREATE_VERBS = ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took")
-EDIT_VERBS = ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag")
-DELETE_VERBS = ("cancel", "delete", "remove", "drop", "scratch", "forget")
-QUERY_VERBS = ("what", "which", "show", "list", "when", "how much", "how many", "who")
 
 # A counting question, a spending question, a grouping question and an extreme
 # question are answered by different arithmetic over the same rows, and all of
@@ -782,8 +719,6 @@ def group_rows(rows, field, money_f):
     return out[:12]
 # a question is never a write, even when a typo breaks the query word
 # ("how mch did i spend" must not create an expense from the leftover verb)
-QUESTION_SHAPE = re.compile(r"^\s*(what|who|when|where|why|how|which|whose)\b|.\?\s*$",
-                            re.IGNORECASE)
 # phrasal guard: "put off" postpones, it never creates
 PUT_OFF_RE = re.compile(r"^\s*put\s+off\b", re.IGNORECASE)
 # "take milk off (of) my shopping list" is a delete in plain English
@@ -797,40 +732,6 @@ PURE_CONFIRM = {"confirm", "yes", "yep", "do it", "go ahead", "ok", "okay"}
 # compound request splits into steps, and EACH step runs through the full
 # machinery (secret scan, routing, extraction, confirm gates). The plan
 # layer only sequences steps and carries bindings from one step's result
-# to the next step's text (pronoun substitution + date-offset arithmetic)
-# - it never acts on its own, and an unresolvable reference becomes a
-# specific question, never a guess.
-PLAN_NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
-            "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
-PLAN_SPLIT_RE = re.compile(
-    r"\s*(\.\s+|\?\s+|!\s+|,\s*then\s+|\bthen\b|\bafter that\b)\s*",
-    re.I)
-# conditional plan: 'if <condition>, (then) <action>' - resolved at parse,
-# never deferred: the user confirms the RESOLVED plan, not a hidden branch
-IF_RE = re.compile(r"^\s*if\s+(.+?),\s*(?:then\s+)?(.+)$", re.IGNORECASE)
-# a conditional that FOLLOWS other clauses ('add milk, then add eggs, and if
-# milk is added then log lunch'). Tested before the splitter, because a
-# conditional that reaches the splitter becomes part of its neighbour's
-# wording and its consequence runs unconditionally.
-PLAN_IF_RES = (
-    re.compile(r"^if\s+(.+?)\s+then\s+(.+)$", re.IGNORECASE | re.DOTALL),
-    re.compile(r"^if\s+(.+?),\s*(?:then\s+)?(.+)$", re.IGNORECASE | re.DOTALL),
-)
-COND_TAIL_RE = re.compile(r"\b(?:is|are|was|were)\s+(.+)$", re.IGNORECASE)
-COND_STOP = {"the", "my", "a", "an", "on", "at", "in", "to", "of", "not"}
-# ';' is deliberately NOT a split marker: it is the classic injection
-# delimiter and rare as a real sequencing word in chat, so a payload
-# carrying one stays a single hostile request and abstains inertly
-# (holes P13) instead of shape-shifting into plan steps.
-PLAN_OFFSET_RE = re.compile(
-    r"\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
-    r"(days?|weeks?)\s+(before|after)\s+(.+)$", re.I)
-PLAN_PRONOUN_RE = re.compile(r"\b(?:that date|that day|that time|it|that)\b",
-                             re.I)
-PLAN_CMD = {"plan status", "whats the plan", "what is the plan",
-            "status of the plan", "cancel the plan", "drop the plan",
-            "skip this step", "skip the step", "skip it",
-            "continue the plan", "continue", "go on with the plan"}
 
 # ---------- tool-creation grammar (the user-facing registry API) ----------
 # A user can grow the model from chat with ONE deterministic sentence shape;
@@ -858,25 +759,6 @@ WHAT_IS_RE = re.compile(r"\bwhat(?:'s| is| are| was| were)\b", re.I)
 # the model's own repository root: ingest, the docs layers and the code
 # parts live there, not here
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
-DOCS_MAX_FILES = 8000
-DOCS_MAX_BYTES = 200 * 1024 * 1024
-DOCS_DOC_EXT = {".md", ".txt", ".rst", ".csv", ".json"}
-# generated artifacts that carry no prose but poison retrieval (a mkdocs
-# search index matched "what is my office" with keyword tables); the llms.txt
-# convention files are compiled duplicates of the whole corpus - measured in
-# dbwarden: llms-full.txt outranked every real file on "which file talks
-# about X" because it literally contains all of them
-DOCS_JUNK_BASENAMES = {"search.json", "search_index.json", "sitemap.json",
-                       "llms.txt", "llms-full.txt", "llms-condensed.txt"}
-# build and dependency trees: node_modules/target/dist hold vendored or
-# generated copies of the same source (a Python dist/ is a built duplicate
-# of src/, a Rust target/ is tens of thousands of artifacts). They blow the
-# 2000-file cap on real repos and their duplicated text turns single answers
-# into conflicts, so the walker never enters them.
-DOCS_SKIP_DIRS = {"node_modules", "target", "dist", "build", "__pycache__",
-                  "release"}
-# ---------- jobs model: standing orders (megaplan 432, the time gap) ----------
-# A job is a standing order confirmed ONCE: {kind, schedule, budget,
 # delivery}. Creation and cancellation pend behind the confirm gate like
 # every other mutation. The tick (run_due_jobs) executes due jobs
 # deterministically, journals every run and enforces the per-job budget.
@@ -1130,45 +1012,6 @@ STATED_SINCE_RE = re.compile(
 STATED_MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
                  "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
 
-DOCS_RE = re.compile(
-    r"\b(?:read|load|ingest|index|open)\s+(?:the\s+|my\s+)?(?:whole\s+|entire\s+)?"
-    r"(?:docs?|documents?|files?|notes?|archive|folder|directory|markdown|"
-    r"repos?|repositories|everything)\s+"
-    r"(?:in|from|at|under)\s+(.+?)\s*$", re.I)
-# whole-repo mode: "read the whole repo at <path>" means code AND documents
-# as one corpus - the docs-only heuristic (100+ documents => documents only)
-# is skipped so .py sources are ingested alongside the .md corpus.
-DOCS_ALL_RE = re.compile(
-    r"\b(?:everything|whole|entire|repo|repository|all files|"
-    r"source tree|code and docs)\b", re.I)
-DOCS_BARE_RE = re.compile(
-    r"\b(?:read|load|ingest|index|open)\s+([^\s*<>|]*/[^\s*<>|]+?)\s*$", re.I)
-DOCS_ANSWER_RE = re.compile(
-    r"\banswer(?:\s+questions)?\s+(?:from|about|based on|using)\s+(.+?)\s*$", re.I)
-# file save: "save this file/report with the Xs" - a received upload
-# moves into the named kind folder of the documents tree ("with the
-# reports" -> documents/reports/); "with the others" infers the kind
-# from the file's own name or type
-DOCS_SAVE_RE = re.compile(
-    r"\b(?:save|file|keep|put|store)\s+(?:this|that|the|it)\b"
-    r"[^.?!]*?\b(?:with|among|next\s+to)\s+(?:the\s+|my\s+|our\s+)?"
-    r"(.+?)\s*[.?!]*$", re.I)
-DOCS_FORGET_RE = re.compile(
-    r"\b(?:forget|clear|drop|unload)\b[^.?!]*\b(?:docs?|documents?|archive|"
-    r"files?|notes?)\b", re.I)
-# One named document. The target has to carry an extension, because "forget my
-# notes" is as likely to mean the whole archive as one file, and guessing wrong
-# here deletes the wrong thing.
-DOCS_FORGET_ONE_RE = re.compile(
-    r"\b(?:forget|drop|unload)\b\s+(?:the\s+|my\s+|our\s+)?"
-    r"([\w][\w .\-]{0,80}?\.(?:md|markdown|txt|rst|pdf|docx?|html?|csv|json))\b",
-    re.I)
-# a trailing "make me a summary" rides on a real question ("What is X?
-# Make me a summary"): answer the question, refuse the summary honestly
-DOCS_SUMMARY_RE = re.compile(
-    r"\b(?:make|give|write|create|do)\s+(?:me\s+)?(?:a\s+|an\s+)?"
-    r"(?:short\s+|brief\s+|quick\s+)?(?:summary|overview|tl;?dr)\b"
-    r"[^.?!]*[.?!]?\s*$", re.I)
 # web lookup: EXPLICIT phrasing only - a plain question must never
 # silently leave the machine (privacy is routing policy, not a
 # promise). Only these shapes reach the network model.
@@ -1201,14 +1044,6 @@ HELP_RE = re.compile(
 STATUS_RE = re.compile(
     r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
     re.I)
-
-
-JOIN_STOP = set("what which where when why how who whose does did doing is "
-                "are was were be been the this that these those a an of for "
-                "and or but to in on at by with from about into over under "
-                "my your our their his her its i you he she it we they me "
-                "him her them us please tell explain describe show list "
-                "mean means work works working".split())
 
 
 # Routing is the hot path: a turn spent 1.4ms in route(), 38% of it inside
@@ -1366,11 +1201,6 @@ def corrected_statement(text):
 # gracefully (a usable title, a short ack) instead of "I won't answer that".
 DSH_TITLE_RE = re.compile(r"generate the session title from this json array", re.I)
 DSH_TIME_RE = re.compile(r"^time sampled while preparing turn\b", re.I)
-DOCS_YES = {"yes", "yeah", "yep", "yes please", "sure", "ok", "okay",
-            "go ahead", "go on", "go for it", "do it", "please do",
-            "tell me", "show me", "sounds good", "interested", "why not"}
-DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass"}
-
 
 def session_title(text):
     """Title from the harness's JSON array of human messages: paths collapse
@@ -1390,8 +1220,6 @@ UNSUPPORTED = ("what did i say", "summarize", "find the document", "rewrite",
                "translate", "write me", "draft")
 
 # extraction order matters: strip what is already claimed before later scans
-RE_ISO = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
-RE_TIME = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|\bnoon\b)")
 RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
 # a spend cue turns a bare figure into an amount: "i spent 25 on lunch" and
 # "an expense of 25" are money, while "bought 2 batteries" is a quantity.
@@ -1607,38 +1435,8 @@ def _has_word(low, words):
     return any(re.search(r"\b%s\b" % re.escape(w), low) for w in words)
 
 
-def _verb_tokens(low):
-    """Token set with inflection variants: added->add, cancelled->cancel,
-    booked->book, scheduling->schedule, moves->move. A natural request must
-    not misroute just because its verb is inflected."""
-    toks = set()
-    for w in low.split():
-        toks.add(w)
-        if w.endswith("s") and len(w) > 3:
-            toks.add(w[:-1])
-        if w.endswith("ed") and len(w) > 4:
-            stem = w[:-2]
-            toks.add(stem)
-            if len(stem) > 2 and stem[-1] == stem[-2]:
-                toks.add(stem[:-1])
-            toks.add(w[:-1])
-        if w.endswith("ied") and len(w) > 4:
-            toks.add(w[:-3] + "y")
-        if w.endswith("d") and not w.endswith("ed") and len(w) > 3:
-            toks.add(w[:-1])
-        if w.endswith("ing") and len(w) > 5:
-            toks.add(w[:-3])
-            toks.add(w[:-3] + "e")
-    return toks
 
 
-def _verb_hit(low, verbs):
-    padded = " " + low + " "
-    toks = _verb_tokens(low)
-    for v in verbs:
-        if (" %s " % v) in padded or low.startswith(v + " ") or v in toks:
-            return True
-    return False
 
 
 def _derived_id(rec):
@@ -1656,19 +1454,6 @@ def _derived_id(rec):
     return "x" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
 
 
-def _cond_writes(cond):
-    """Does the condition itself instruct a write?
-
-    'add milk to my list' would write, so it cannot serve as a condition.
-    'milk is added' instructs nothing: the write verb is a participle, and
-    the clause is a lookup of what is already on record. Refusing the second
-    owes the reader a wrong answer, so the participle test comes first."""
-    low = cond.lower()
-    if re.search(r"\b(?:is|are|was|were|be|been|being|gets?|got|has|have|had)"
-                 r"\s+(?:\w+(?:ed|en)|added|bought|logged|recorded|done|set)\b",
-                 low):
-        return False
-    return _verb_hit(low, CREATE_VERBS + EDIT_VERBS + DELETE_VERBS)
 
 
 def _verb_positions(low, verbs):
@@ -1728,23 +1513,6 @@ def _depth_followup(text):
                for w in re.findall(r"[a-z]+", low))
 
 
-# "how does X work" is the explain question in working clothes; a family
-# plural ("how do the G series work") is left alone - the roster branch
-# owns it
-HOW_WORKS_RE = re.compile(
-    r"^\s*how\s+(?:do|does|did|can)\s+(?:the\s+|a\s+|an\s+|my\s+)?"
-    r"(.+?)\s+(?:work|works|working|operate|operates|operating|"
-    r"function|functions|functioning)\s*\??\s*$", re.I)
-
-
-DIAGRAM_CMD = re.compile(
-    r"\b(?:make|create|draw|show|generate|give|diagram|flowchart)\b"
-    r"[^.?!]{0,40}\b(?:diagram|flowchart)\b\s*"
-    r"(?:of|for|about|on|explaining|to explain)?\s*(.*)$", re.I)
-DIAGRAM_ANAPHORA = {"", "it", "that", "this", "them", "those", "these",
-                    "explaining it", "of it", "about it", "that one",
-                    "the same thing", "it please", "please"}
-
 
 class _LiveTrace(list):
     """A trace list that also notifies an observer per appended event, so
@@ -1785,37 +1553,9 @@ WINDOW_RE = re.compile(
 # fell back to the record-store default of read and local_write and refused the
 # one thing the archive does destructively, which is forget. The refusal was
 # correct for what the policy was told; what it was told was wrong. Now the
-# archive and the one network call declare what they do, in the registry's own
-# vocabulary, so a policy can hold them to it and a person can read it.
-BUILTIN_SPECS = {
-    "docs": {
-        "version": "1.0",
-        "description": "The owner's documents: index them, answer from them, "
-                       "file a received copy, forget the archive.",
-        "actions": ["ingest", "query", "save", "forget"],
-        "capability": {"level": "local",
-                       "privileges": ["read", "local_write", "destructive"]},
-    },
-    "web": {
-        "version": "1.0",
-        "description": "One page fetched from the network, only when the "
-                       "rules refuse.",
-        "actions": ["query"],
-        "capability": {"level": "network",
-                       "privileges": ["read", "external_read"]},
-    },
-    "databases": {
-        "version": "1.0",
-        "description": "The owner's connected databases: connect a file, "
-                       "ask questions of it in plain words. Read-only.",
-        "actions": ["connect", "query"],
-        "capability": {"level": "local",
-                       "privileges": ["read", "local_write"]},
-    },
-}
 
 
-class ToolCtl:
+class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
     def __init__(self, user="default", data=None, registry=None,
                  policy=None):
         # registry: benches inject a generated registry (enterprise scale
@@ -5260,27 +5000,8 @@ class ToolCtl:
     # ---------- docs layer: folder -> archive -> consumer QA ----------
 
     # ---------- plan model ----------
-    def _plan_path(self):
-        return os.path.join(self.data, "plan.json")
 
-    def _plan_load(self):
-        try:
-            if os.path.exists(self._plan_path()):
-                self.plan = json.load(open(self._plan_path()))
-            else:
-                self.plan = None
-        except Exception:
-            self.plan = None
 
-    def _plan_save(self):
-        try:
-            if self.plan is None:
-                if os.path.exists(self._plan_path()):
-                    os.remove(self._plan_path())
-            else:
-                json.dump(self.plan, open(self._plan_path(), "w"))
-        except Exception as e:
-            sys.stderr.write("rebar plan save failed: %s\n" % e)
 
     # how a stored step status reads in prose
     _PLAN_WORD = {"pending": "waiting",
@@ -5290,255 +5011,13 @@ class ToolCtl:
                   "skipped": "skipped",
                   "paused": "paused"}
 
-    def _plan_word(self, s):
-        """The word a step's status reads as.
 
-        A condition that did not hold used to render as "done", which said the
-        opposite of what happened: the step it guarded was visibly skipped
-        while the condition carrying it claimed success. The verdict is stored
-        on the step, so the reader is told which way the condition went
-        instead of having to infer it from the step below.
-        """
-        res = s.get("result") or {}
-        if s.get("status") == "done" and res.get("action") == "condition":
-            return "met" if res.get("met") else "not met"
-        return self._PLAN_WORD.get(s["status"], s["status"])
 
-    def _plan_summary(self):
-        """The plan as a person reads it.
 
-        The status used to be printed as its raw token, so an answer came out
-        as "1. [repair] how much did i spend on lunch" - the engine's own
-        vocabulary in the reader's face. The token is still what the plan
-        stores, so only the rendering changes; a status with no plain word
-        keeps its token rather than inventing one.
-        """
-        return ["%d. %s - %s" % (i + 1, s["text"], self._plan_word(s))
-                for i, s in enumerate(self.plan["steps"])]
 
-    def _plan_turn(self, text, low):
-        """Plan-layer entry point inside _handle. Returns a response dict
-        when the plan model owns this turn, None to fall through."""
-        p = self.plan
-        if p is not None:
-            # a step left in 'confirm' with no pending gate means the
-            # confirm was declined or consumed: the plan pauses and the
-            # step returns to pending (replay is explicit - "continue")
-            if self.pending is None and any(
-                    s["status"] == "confirm" for s in p["steps"]):
-                for s in p["steps"]:
-                    if s["status"] == "confirm":
-                        s["status"] = "pending"
-                self._plan_save()
-            nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
-            if nrm in PLAN_CMD:
-                if "cancel" in nrm or "drop the plan" in nrm:
-                    self.plan = None
-                    self._plan_save()
-                    return {"status": "done", "tool": "plan",
-                            "action": "cancel"}
-                if nrm.startswith("skip"):
-                    k = None
-                    for i, s in enumerate(p["steps"]):
-                        if s["status"] in ("pending", "repair"):
-                            k = i
-                            break
-                    if k is None:
-                        return {"status": "abstain", "reason": "no_tool",
-                                "detail": "no step is waiting to be skipped"}
-                    p["steps"][k]["status"] = "skipped"
-                    self._plan_save()
-                    return self._plan_run()
-                if "continue" in nrm or "go on" in nrm:
-                    return self._plan_run()
-                return {"status": "done", "tool": "plan", "action": "status",
-                        "plan": self._plan_summary()}
-            # conditionals never silently join an active plan: an 'if ...'
-            # while steps are unfinished asks instead of executing the
-            # branch clause as a plain step (the blind-create trap)
-            if IF_RE.match(text.strip()) and any(
-                    s["status"] in ("pending", "repair", "confirm")
-                    for s in p["steps"]):
-                return {"status": "plan_repair", "tool": "plan",
-                        "reason": "plan_active",
-                        "question": "A plan is still in progress. Finish it "
-                                    "(or say 'cancel the plan'), then ask "
-                                    "the conditional again.",
-                        "plan": self._plan_summary()}
-            # a repair waits for a plain restatement of the broken step;
-            # anything without an action verb is answered as a normal turn
-            j = next((i for i, s in enumerate(p["steps"])
-                      if s["status"] == "repair"), None)
-            if j is not None and _verb_hit(
-                    low, CREATE_VERBS + EDIT_VERBS + DELETE_VERBS
-                    + QUERY_VERBS):
-                p["steps"][j]["text"] = text
-                p["steps"][j]["status"] = "pending"
-                self._plan_save()
-                return self._plan_run()
-        # conditional: 'if <condition>, (then) <action>' resolves at parse
-        # time; a finished plan never blocks one (only unfinished steps do)
-        active = p is not None and any(
-            s["status"] in ("pending", "repair", "confirm")
-            for s in p["steps"])
-        if not active and re.match(r"^\s*if\b", low):
-            out = self._plan_conditional(text)
-            if out is not None:
-                return out
-        # a conditional after other clauses compiles to a step of its own,
-        # so its consequence cannot ride along inside a neighbour's wording
-        if not active:
-            csteps = self._plan_conditional_steps(text)
-            if isinstance(csteps, dict):
-                return csteps
-            if csteps:
-                self.plan = {"steps": csteps, "bindings": {}}
-                self._plan_save()
-                return self._plan_run()
-        # compose: explicit sequencing, every clause carrying an action verb
-        clauses = self._plan_split(text)
-        if clauses:
-            self.plan = {"steps": [{"text": c, "status": "pending",
-                                    "result": None} for c in clauses],
-                         "bindings": {}}
-            self._plan_save()
-            return self._plan_run()
-        # implicit two-step: a date offset over a queryable event phrase
-        # ("schedule X three days before my dentist appointment") first
-        # looks the event up, then rewrites the step against the found date
-        steps2 = self._plan_implicit(text)
-        if steps2:
-            self.plan = {"steps": [{"text": c, "status": "pending",
-                                    "result": None} for c in steps2],
-                         "bindings": {}}
-            self._plan_save()
-            return self._plan_run()
-        return None
 
-    def _plan_if_parts(self, text):
-        """Find a conditional, wherever it sits in the request.
 
-        Returns (head, cond, action), where head is empty for a leading 'if'.
-        A comma-shaped leading conditional is resolved earlier by
-        _plan_conditional; this catches the 'if X then Y' shape it declines,
-        which otherwise falls through to the splitter and answers with
-        'nothing on record' instead of asking about the condition."""
-        for m in re.finditer(r"\bif\b", text, re.IGNORECASE):
-            pos = m.start()
-            tail = text[pos:]
-            for rx in PLAN_IF_RES:
-                cm = rx.match(tail)
-                if not cm:
-                    continue
-                action = cm.group(2).strip()
-                if _verb_hit(action.lower(), CREATE_VERBS + EDIT_VERBS
-                             + DELETE_VERBS + QUERY_VERBS):
-                    # the head ends at the connector, not after it: a
-                    # dangling 'and' becomes a step's own wording
-                    head = re.sub(r"[,\s]*\b(?:and|then|also)\s*$", "",
-                                  text[:pos].strip(" ,;:."))
-                    return (head, cm.group(1).strip(), action)
-        return None
 
-    def _plan_conditional_steps(self, text):
-        """Steps for a request carrying a conditional after other work.
-
-        The condition becomes a step of its own with a kind, never wording
-        glued onto a neighbour: gluing is exactly how 'add eggs, and if milk
-        is added' used to run its consequence unconditionally. Returns a
-        response dict when the conditional must be refused, a list of steps
-        when it compiles, None when there is no such conditional."""
-        parts = self._plan_if_parts(text)
-        if parts is None:
-            return None
-        head, cond, action = parts
-        lowc = cond.lower()
-        if (not QUESTION_SHAPE.search(lowc)
-                and not lowc.startswith(QUERY_VERBS)
-                and _cond_writes(cond)):
-            return {"status": "abstain", "reason": "unsupported",
-                    "tool": "plan",
-                    "detail": "conditions are lookups only - '%s' would "
-                              "write something. Drop the 'if' to run it, "
-                              "or restate the condition as a question."
-                              % cond}
-        steps = []
-        if head:
-            steps.extend({"text": h, "status": "pending", "result": None}
-                         for h in (self._plan_split(head) or [head]))
-        steps.append({"text": "if " + cond, "status": "pending",
-                      "result": None, "kind": "condition", "cond": cond})
-        for a in (self._plan_split(action) or [action]):
-            steps.append({"text": a, "status": "pending", "result": None})
-        return steps
-
-    def _plan_split(self, text):
-        # captured separators sit at odd indices: raw[2i-1] is the boundary
-        # that PRECEDES clause raw[2i]
-        raw = [q.strip() for q in PLAN_SPLIT_RE.split(text)]
-        verbs = CREATE_VERBS + EDIT_VERBS + DELETE_VERBS + QUERY_VERBS
-        # a verbless fragment after a PUNCTUATION boundary is an
-        # abbreviation piece ("Dra. Ruiz"), not a step: merge it back
-        merged = []
-        for i in range(0, len(raw), 2):
-            clause = raw[i]
-            if not clause:
-                continue
-            sep_before = raw[i - 1] if i > 0 else None
-            if (merged and sep_before in (".", "?", "!")
-                    and not _verb_hit(clause.lower(), verbs)):
-                merged[-1] = merged[-1] + sep_before + " " + clause
-            else:
-                merged.append(clause)
-        if len(merged) < 2:
-            # no explicit sequencing here - try the natural multi-intent
-            # fallback ('A and B' with genuinely different intents)
-            return self._plan_split_and(text)
-        if len(merged) > 6:
-            return None
-        for c in merged:
-            if not _verb_hit(c.lower(), verbs):
-                return None
-        return merged
-
-    def _plan_split_and(self, text):
-        """Natural multi-intent composition: 'A and B' composes only when
-        the clauses are genuinely different intents - each carries an
-        action verb AND routes, and at least two distinct tools claim
-        them. 'milk and bread' (same tool) stays a single create; a
-        verbless tail ('... and my expenses') is not a step; a same-tool
-        chain stays single (explicit 'then' remains how same-tool steps
-        sequence). Injection tails have no action verb, so a payload
-        riding an 'and' never becomes a step."""
-        cand = [c.strip(" .,!?") for c in
-                re.split(r"\s+and\s+", text, flags=re.I)]
-        cand = [c for c in cand if c]
-        if not 2 <= len(cand) <= 4:
-            return None
-        verbs = CREATE_VERBS + EDIT_VERBS + DELETE_VERBS + QUERY_VERBS
-        if not all(_verb_hit(c.lower(), verbs) for c in cand):
-            return None
-        tools = []
-        for c in cand:
-            t = self.route(c)
-            if not isinstance(t, str):
-                return None
-            tools.append(t)
-        if len(set(tools)) < 2:
-            return None
-        return cand
-
-    def _plan_implicit(self, text):
-        m = PLAN_OFFSET_RE.search(text)
-        if not m:
-            return None
-        rest = m.group(4).strip()
-        if RE_ISO.search(rest) or re.search(r"\b\d{1,2}/\d{1,2}/\d{2}\b", rest):
-            return None
-        # the event must be something the model can look up on its own
-        if self.route("when is " + rest) is None:
-            return None
-        return ["when is " + rest, text]
 
     def _rec_date(self, rec):
         """The record's date as ISO yyyy-mm-dd, or None."""
@@ -5671,585 +5150,21 @@ class ToolCtl:
             self.plan, self.pending = saved_plan, saved_pending
         return (r["records"] if r else None), (r is None and wrote)
 
-    def _plan_conditional(self, text):
-        """'if <condition>, (then) <action>' - resolved at parse time.
 
-        The condition is evaluated READ-ONLY through the model; a
-        write-shaped condition is refused before it ever runs. The user
-        sees the RESOLVED plan (with evidence), a false condition is an
-        honest no-op with the evidence, and an unanswerable condition
-        asks - it never guesses."""
-        m = IF_RE.match(text)
-        if not m:
-            return None
-        cond, action = m.group(1).strip(), m.group(2).strip()
-        if not _verb_hit(action.lower(), CREATE_VERBS + EDIT_VERBS
-                         + DELETE_VERBS + QUERY_VERBS):
-            return None     # not a conditional ACTION; normal flow answers
-        # politeness wrappers are not factual conditions: "if you can,
-        # add milk" is a request with a hat on - run the action directly
-        if re.match(r"^\s*if\s+(you\b|it'?s\b|that'?s\b|possible\b|"
-                    r"convenient\b|i\b)", cond, re.IGNORECASE):
-            out = self._handle(action)
-            if isinstance(out, dict):
-                out["condition"] = "polite wrapper, not a condition"
-            return out
-        lowc = cond.lower()
-        if (not QUESTION_SHAPE.search(lowc)
-                and not lowc.startswith(QUERY_VERBS)
-                and _cond_writes(cond)):
-            return {"status": "abstain", "reason": "unsupported",
-                    "tool": "plan",
-                    "detail": "conditions are lookups only - '%s' would "
-                              "write something. Drop the 'if' to run it, "
-                              "or restate the condition as a question."
-                              % cond}
-        records, blocked = self._cond_lookup(cond)
-        if blocked:
-            return {"status": "abstain", "reason": "unsupported",
-                    "tool": "plan",
-                    "detail": "conditions are lookups only - '%s' "
-                              "would write. Drop the 'if' to run it."
-                              % cond}
-        if records is None:
-            return {"status": "abstain", "reason": "condition_unknown",
-                    "tool": "plan",
-                    "question": "I can't tell whether '%s' - nothing on "
-                                "record answers it. Say '%s' to run it "
-                                "anyway, or restate the condition."
-                                % (cond, action)}
-        verdict, why = self._cond_verdict(cond, records[0])
-        if verdict is None:
-            return {"status": "abstain", "reason": "condition_unknown",
-                    "tool": "plan",
-                    "question": "I can't tell whether '%s' (%s). Say '%s' "
-                                "to run it anyway, or restate the condition."
-                                % (cond, why, action)}
-        if not verdict:
-            return {"status": "done", "tool": "plan",
-                    "action": "condition_false",
-                    "note": "not running it: %s. Say '%s' without the "
-                            "'if' to run it anyway." % (why, action)}
-        self.plan = {"steps": [{"text": action, "status": "pending",
-                                "result": None}], "bindings": {}}
-        self._plan_save()
-        out = self._plan_run()
-        if isinstance(out, dict):
-            out["condition"] = "met: %s" % why
-        return out
 
-    def _plan_prepare(self, text, p, idx):
-        """Bindings to step text: pronoun substitution, then date-offset
-        arithmetic. Returns None when a reference cannot be resolved."""
-        b = p.get("bindings", {})
-        # a pronoun can only refer to a PREVIOUS step's result; step one has
-        # nothing behind it, so "remember that ..." is a conjunction, not a
-        # referent, and is never rewritten
-        if idx > 0 and (PLAN_PRONOUN_RE.search(text)
-                        or re.search(r"\b(?:her|him|them)\b", text, re.I)):
-            if b.get("date"):
-                rep = b["date"] + ((" at " + b["time"]) if b.get("time")
-                                   else "")
-                text = PLAN_PRONOUN_RE.sub(rep, text)
-                # her/him/them bind to a VALUE (a person), never to a date
-                if re.search(r"\b(?:her|him|them)\b", text, re.I):
-                    if b.get("value"):
-                        text = re.sub(r"\b(?:her|him|them)\b", b["value"],
-                                      text, flags=re.I)
-                    else:
-                        return None
-            elif b.get("value"):
-                text = re.sub(r"\b(?:it|that|her|him|them)\b", b["value"],
-                              text, flags=re.I)
-            else:
-                return None
-        m = PLAN_OFFSET_RE.search(text)
-        if m:
-            rest = m.group(4).strip()
-            if not RE_ISO.search(rest) and not re.search(
-                    r"\b\d{1,2}/\d{1,2}/\d{2}\b", rest) and not b.get("date"):
-                # the offset refers to nothing resolvable - a question,
-                # never a guessed or undated record
-                return None
-        return self._plan_resolve_offsets(text, b)
 
-    def _plan_resolve_offsets(self, text, b):
-        m = PLAN_OFFSET_RE.search(text)
-        if not m:
-            return text
-        rest = m.group(4).strip()
-        iso = RE_ISO.search(rest)
-        ddm = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b", rest)
-        dref = None
-        if iso:
-            dref = iso.group(1)
-        elif ddm:
-            dd, mm, yy = int(ddm.group(1)), int(ddm.group(2)), int(ddm.group(3))
-            yy += 2000 if yy < 100 else 0
-            dref = "%04d-%02d-%02d" % (yy, mm, dd)
-        elif b.get("date"):
-            dm = re.match(r"\s*(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})",
-                         str(b["date"]))
-            if dm:
-                dd, mm, yy = int(dm.group(1)), int(dm.group(2)), int(dm.group(3))
-                yy += 2000 if yy < 100 else 0
-                dref = "%04d-%02d-%02d" % (yy, mm, dd)
-            else:
-                dref = str(b["date"])
-        if dref is None:
-            return text
-        try:
-            from datetime import datetime, timedelta
-            tok = m.group(1).lower()
-            n = int(tok) if tok.isdigit() else PLAN_NUM[tok]
-            mult = 7 if m.group(2).lower().startswith("week") else 1
-            dt = datetime.strptime(dref, "%Y-%m-%d")
-            dt = dt - timedelta(days=n * mult) if m.group(3).lower() == "before" \
-                else dt + timedelta(days=n * mult)
-            target = dt.strftime("%Y-%m-%d")
-        except Exception:
-            return text
-        if iso or ddm:
-            after = rest[(iso or ddm).end():].strip()
-            return text[:m.start()] + target + ((" " + after) if after else "")
-        # implicit case: the event phrase is replaced wholesale by the
-        # computed date; a bound time is carried over with it
-        tail = (" at " + b["time"]) if (b.get("time")
-                                        and not RE_TIME.search(rest)) else ""
-        return text[:m.start()] + target + tail
 
-    def _plan_bind(self, r):
-        if not isinstance(r, dict) or self.plan is None:
-            return
-        b = self.plan.setdefault("bindings", {})
-        recs = r.get("records")
-        if not recs and isinstance(r.get("record"), dict):
-            recs = [r["record"]]
-        for rec in (recs or []):
-            if not isinstance(rec, dict):
-                continue
-            for f in ("date", "due", "renewal", "applied", "birthday"):
-                v = rec.get(f)
-                if isinstance(v, str) and RE_ISO.search(v):
-                    b.setdefault("date", RE_ISO.search(v).group(1))
-                    break
-            if isinstance(rec.get("time"), str) and rec["time"]:
-                b.setdefault("time", rec["time"])
-            v = rec.get("value")
-            if isinstance(v, str) and v and "value" not in b:
-                b["value"] = v
-        if isinstance(r.get("value"), str) and r["value"]:
-            b.setdefault("value", r["value"])
 
-    def _plan_repair_question(self, text, r):
-        reason = r.get("reason")
-        if reason == "tool_ambiguous":
-            return ("Step '%s' could go to more than one tool (%s). Say the "
-                    "step again with the one you meant, or say "
-                    "'skip this step'."
-                    % (text, ", ".join(r.get("candidates", []))))
-        if reason == "no_action":
-            return ("I did not catch the action in '%s'. Say the step again "
-                    "(add, show, change, cancel), or say 'skip this step'."
-                    % text)
-        if reason == "no_subject":
-            return ("I did not catch the subject in '%s'. Say the step again "
-                    "with its subject, or say 'skip this step'." % text)
-        if reason == "nonexistent":
-            return ("I could not find anything for '%s' - nothing like it "
-                    "is recorded. Tell me the step again with the actual "
-                    "date or subject, or say 'skip this step'." % text)
-        if reason == "no_value" and r.get("note"):
-            # the validator says which field was missing ('a meetings
-            # needs date and time') - surface it instead of the generic
-            # no-match wording so the user knows what to restate.
-            return ("%s. Say the step again with it, or say "
-                    "'skip this step'." % r["note"])
-        return ("The step '%s' did not match any tool. Say it again plainly, "
-                "or say 'skip this step'." % text)
 
-    def _plan_run(self):
-        """Execute steps from the first pending one. Stops at the first
-        step that needs the user: a confirm gate or a repair question."""
-        p = self.plan
-        while True:
-            idx = next((i for i, s in enumerate(p["steps"])
-                        if s["status"] == "pending"), None)
-            if idx is None:
-                steps = self._plan_summary()
-                results = [s.get("result") for s in p["steps"]
-                           if s.get("status") == "done" and s.get("result")]
-                self.plan = None
-                self._plan_save()
-                return {"status": "done", "tool": "plan",
-                        "action": "complete", "plan": steps,
-                        "results": results}
-            s = p["steps"][idx]
-            if s.get("kind") == "condition":
-                cond = s.get("cond") or s["text"]
-                records, blocked = self._cond_lookup(cond)
-                if blocked:
-                    s["status"] = "repair"
-                    self._plan_save()
-                    return {"status": "plan_repair", "tool": "plan",
-                            "reason": "unsupported",
-                            "question": ("The condition '%s' would have to "
-                                         "write something, and a condition "
-                                         "may only look things up. Restate it "
-                                         "as a question, or say 'skip this "
-                                         "step'." % cond),
-                            "plan": self._plan_summary()}
-                verdict, why = None, "nothing on record answers it"
-                if records is not None:
-                    verdict, why = self._cond_verdict(cond, records[0])
-                if verdict is None:
-                    s["status"] = "repair"
-                    self._plan_save()
-                    return {"status": "plan_repair", "tool": "plan",
-                            "reason": "condition_unknown",
-                            "question": ("I can't tell whether '%s' (%s), "
-                                         "so the step after it stays pending. "
-                                         "Restate the condition, or say 'skip "
-                                         "this step'." % (cond, why)),
-                            "plan": self._plan_summary()}
-                s["status"] = "done"
-                s["result"] = {"status": "done", "tool": "plan",
-                               "action": "condition", "note": why,
-                               "met": bool(verdict)}
-                if not verdict:
-                    # a false condition means its consequence does not run:
-                    # skip it visibly rather than executing it anyway
-                    j = idx + 1
-                    if j < len(p["steps"]):
-                        p["steps"][j]["status"] = "skipped"
-                        p["steps"][j]["note"] = why
-                self._plan_save()
-                continue
-            text = self._plan_prepare(s["text"], p, idx)
-            if text is None:
-                s["status"] = "repair"
-                self._plan_save()
-                return {"status": "plan_repair", "tool": "plan",
-                        "question": ("The step '%s' refers to something "
-                                     "earlier, but no step has produced a "
-                                     "date or value to use. Say the step "
-                                     "again plainly, or say 'skip this "
-                                     "step'." % s["text"]),
-                        "plan": self._plan_summary()}
-            self._in_plan = True
-            try:
-                r = self._handle(text)
-            finally:
-                self._in_plan = False
-            if r.get("status") == "pending_confirm":
-                s["status"] = "confirm"
-                if self.pending:
-                    self.pending["plan_step"] = idx
-                self._plan_save()
-                r["plan"] = self._plan_summary()
-                r["plan_step"] = idx + 1
-                return r
-            if r.get("status") in ("abstain", "declined"):
-                s["status"] = "repair" if r.get("status") == "abstain" \
-                    else "pending"
-                q = self._plan_repair_question(s["text"], r)
-                self._plan_save()
-                return {"status": "plan_repair", "tool": "plan",
-                        "question": q, "reason": r.get("reason"),
-                        "plan": self._plan_summary()}
-            s["status"] = "done"
-            s["result"] = r
-            self._plan_bind(r)
-            self._plan_save()
 
-    def _plan_after_write(self, r, p):
-        """The confirm gate executed a write that belonged to a plan step:
-        mark the step done and continue the plan."""
-        i = p.get("plan_step")
-        if i is None or self.plan is None or i >= len(self.plan["steps"]):
-            return r
-        s = self.plan["steps"][i]
-        s["status"] = "done"
-        s["result"] = r
-        self._plan_bind(r)
-        self._plan_save()
-        return self._plan_run()
 
-    def _docs_manifest_path(self):
-        return os.path.join(self.data, "docs_manifest.json")
 
-    def _docs_modules(self):
-        # lazy import: numpy/sklearn only load once an archive is actually used,
-        # so the stdlib-only suites and a bare ToolCtl stay import-hermetic
-        # the network and its ingestion live in model/ in the engine repo,
-        # and at the repo root in older checkouts: search both
-        roots = [PARENT, os.path.join(PARENT, "model")]
-        try:
-            for _root in roots:
-                if _root not in sys.path:
-                    sys.path.insert(0, _root)
-            try:
-                import ingest
-            except ImportError:
-                ingest = _ABSENT
-            try:
-                import consumer_extract
-            except ImportError:
-                consumer_extract = _ABSENT
-            if ingest is _ABSENT:
-                # say what is actually wrong: a bare tool server has no docs
-                # model, and "no readable files" would blame the user's folder
-                raise RuntimeError(
-                    "the docs layer is not importable from %s - this build "
-                    "carries records only" % " or ".join(roots))
-            return ingest, consumer_extract
-        except Exception as e:
-            raise RuntimeError(
-                "docs layer unavailable (%s); the server needs the venv python "
-                "with numpy+sklearn" % e) from e
 
-    def _docs_source(self, tx, hdr):
-        """The file an answer came from, and the part of it that said so.
 
-        A citation naming the whole book is true and useless: the person still
-        has to find the passage themselves. Ingest records which section each
-        span belongs to (a heading chain, or a PDF page), so this looks the
-        passage back up in the archive and says where it was read. A document
-        that declared no sections returns the filename alone, because naming a
-        section nobody wrote dresses a guess up as a citation.
-        """
-        ctx = (getattr(self, "docs", None) or {}).get("ctx") or {}
-        doc, secs = ctx.get("doc") or b"", ctx.get("sections") or []
-        if not secs or not tx:
-            return hdr
-        try:
-            at = doc.find(tx.encode("latin-1"))
-        except (UnicodeEncodeError, AttributeError):
-            return hdr
-        if at < 0:
-            return hdr
-        for s in secs:
-            if s.get("start", 0) <= at < s.get("end", 0):
-                part = (s.get("section") or "").strip()
-                return "%s > %s" % (hdr, part) if part else hdr
-        return hdr
 
-    def _docs_collect(self, path, everything=False):
-        path = os.path.expanduser(path.strip().strip("'\"").rstrip(".,;:!?"))
-        if os.path.isdir(path):
-            out = []
-            for root, dirs, files in os.walk(path):
-                dirs[:] = sorted(d for d in dirs
-                                  if not d.startswith(".")
-                                  and d not in DOCS_SKIP_DIRS)
-                for f in sorted(files):
-                    if not f.startswith("."):
-                        out.append(os.path.join(root, f))
-            # whole-repo mode: every file in the tree, docs-only heuristic off
-            if everything:
-                return path, out, False, ""
-            # a repo root is 40k files of code and fixtures with the
-            # architecture prose living in its ~1k documents; when a folder
-            # holds 100+ document files, "Read <repo>" means the documentation
-            # corpus. A code folder (no documents) reads everything.
-            docs = [f for f in out
-                    if os.path.splitext(f)[1].lower() in DOCS_DOC_EXT
-                    and os.path.basename(f).lower()
-                    not in DOCS_JUNK_BASENAMES]
-            junk = len([f for f in out
-                        if os.path.basename(f).lower() in DOCS_JUNK_BASENAMES])
-            if len(docs) >= 100:
-                note = ""
-                if junk:
-                    note = ("skipped %d generated files (search indexes)"
-                            % junk)
-                if len(docs) > DOCS_MAX_FILES:
-                    # a generated-site corpus (9k+ documents, node_modules
-                    # included) still means its REAL docs: keep the
-                    # shallowest files - the hand-written tree beats the
-                    # vendored depth - and say exactly what was left out
-                    docs.sort(key=lambda p: (p[len(path):].count("/"), p))
-                    kept = docs[:DOCS_MAX_FILES]
-                    note = ("took the %d shallowest documents of %d - "
-                            "deeper files were left out"
-                            % (len(kept), len(docs))) + ("; " + note
-                                                        if note else "")
-                    return path, kept, True, note
-                return path, docs, True, note
-            return path, out, False, ""
-        if os.path.isfile(path):
-            return path, [path], False, ""
-        return path, None, False, ""
 
-    def _docs_ingest(self, path, everything=False):
-        # docs gate: ingestion reads files from the host - the policy
-        # sees the path and may scope a principal to allowed roots
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "docs", "tool": "docs", "action": "ingest",
-            "mutation": True, "path": path,
-            "spec": BUILTIN_SPECS["docs"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "docs", "action": "ingest", "note": note}
-        src, files, docsonly, note = self._docs_collect(path, everything)
-        if files is None:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "docs path not found: %s" % src}
-        excluded = self._docs_excluded()
-        if excluded:
-            if os.path.isfile(src):
-                # reading that very file again is asking for it back
-                self._docs_include(os.path.basename(src))
-            else:
-                # a forgotten file stays forgotten when its folder is read
-                files = [f for f in files
-                         if os.path.basename(f).lower() not in excluded]
-        if len(files) > DOCS_MAX_FILES:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "docs folder exceeds %d files" % DOCS_MAX_FILES}
-        ingest, _ce = self._docs_modules()
-        kept, skipped, total = [], [], 0
-        for f in files:
-            try:
-                blob, _kind = ingest.read_file(f)
-            except Exception as e:
-                skipped.append({"file": os.path.basename(f), "error": str(e)[:120]})
-                continue
-            total += len(blob)
-            if total > DOCS_MAX_BYTES:
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "docs archive exceeds %d MB"
-                                  % (DOCS_MAX_BYTES // 1024 // 1024)}
-            kept.append(f)
-        if not kept:
-            detail = "no readable files in %s" % src
-            if not files:
-                # told apart from unreadable, because the answer to "read it
-                # again" is different when the file was forgotten on purpose
-                detail = "every file in %s is forgotten" % src
-            return {"status": "abstain", "reason": "no_tool", "detail": detail}
-        doc, L, ctx = ingest.ingest_files(kept)
-        self.docs = {"doc": doc, "L": L, "ctx": ctx, "files": kept,
-                     "skipped": skipped, "source": src}
-        # manifest: a fresh instance lazily re-ingests the same folder, so the
-        # archive survives restarts (files are re-read, so edits are picked up)
-        json.dump({"paths": [src], "everything": bool(everything)},
-                  open(self._docs_manifest_path(), "w"))
-        try:
-            remembered = self._documentary_memory(doc, ctx.get("sections"),
-                                                 kept)
-        except Exception as e:
-            sys.stderr.write("rebar documentary mirror failed: %s\n" % e)
-            remembered = {"written": 0, "reason": "failed"}
-        r = {"status": "done", "tool": "docs", "action": "ingest",
-             "files": len(kept), "bytes": len(doc), "source": src,
-             "documents_only": docsonly, "skipped": skipped,
-             "memory": remembered}
-        if note:
-            r["note"] = note
-        return r
 
-    def _docs_reload(self):
-        if self.docs is not None or not os.path.exists(self._docs_manifest_path()):
-            return
-        try:
-            man = json.load(open(self._docs_manifest_path()))
-            ev = bool(man.get("everything"))
-            for p in man.get("paths", []):
-                self._docs_ingest(p, ev)
-        except Exception as e:
-            sys.stderr.write("rebar docs reload failed: %s\n" % e)
 
-    def _docs_excluded(self):
-        """The file names this archive is not holding any more.
-
-        The manifest lists folders, so a restart re-ingests everything in them.
-        A document forgotten on its own would come back on the next start unless
-        the forget is written down, and a forget that lasts until the next start
-        is not a forget.
-        """
-        try:
-            man = json.load(open(self._docs_manifest_path()))
-        except Exception:
-            return set()
-        if not isinstance(man, dict):
-            return set()
-        return {str(n).strip().lower() for n in (man.get("forgotten") or [])
-                if str(n).strip()}
-
-    def _docs_include(self, name):
-        """A forgotten file that is ingested again rejoins the archive.
-
-        The exclusion is what keeps a forgotten file out when its folder is read
-        again, so it has to be withdrawn when the owner asks for that file by
-        name, or the request would be silently ignored by its own record.
-        """
-        try:
-            man = json.load(open(self._docs_manifest_path()))
-        except Exception:
-            return
-        if not isinstance(man, dict):
-            return
-        held = [n for n in (man.get("forgotten") or []) if isinstance(n, str)]
-        kept = [n for n in held if n.lower() != name.lower()]
-        if len(kept) == len(held):
-            return
-        man["forgotten"] = kept
-        try:
-            json.dump(man, open(self._docs_manifest_path(), "w"))
-        except Exception as e:
-            sys.stderr.write("rebar docs exclusion write failed: %s\n" % e)
-
-    def _docs_forget(self, name=None):
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "docs", "tool": "docs", "action": "forget",
-            "mutation": True, "spec": BUILTIN_SPECS["docs"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "docs", "action": "forget", "note": note}
-        name = os.path.basename(str(name or "").strip()) or None
-        if name:
-            # One document. The index holds the whole archive as one body, so it
-            # is dropped and rebuilt on the next use without this file, and the
-            # name goes into the manifest because the manifest records folders:
-            # without the exclusion the file reads straight back on the restart.
-            self.docs = None
-            try:
-                man = json.load(open(self._docs_manifest_path()))
-            except Exception:
-                man = {}
-            if not isinstance(man, dict):
-                man = {}
-            held = [n for n in (man.get("forgotten") or []) if isinstance(n, str)]
-            if name.lower() not in [n.lower() for n in held]:
-                held.append(name)
-            man["forgotten"] = held
-            man.setdefault("paths", [])
-            try:
-                json.dump(man, open(self._docs_manifest_path(), "w"))
-            except Exception as e:
-                sys.stderr.write("rebar docs exclusion write failed: %s\n" % e)
-            try:
-                forgotten = self._totem_forget_documentary([name])
-            except Exception as e:
-                sys.stderr.write("rebar totem docs forget failed: %s\n" % e)
-                forgotten = {"forgotten": 0, "reason": "failed"}
-            return {"status": "done", "tool": "docs", "action": "forget",
-                    "document": name, "memory": forgotten}
-        self.docs = None
-        if os.path.exists(self._docs_manifest_path()):
-            os.remove(self._docs_manifest_path())
-        # The index is not the memory. Every section written at ingest lives in
-        # the store under its own id, and clearing the manifest left all of it
-        # answering questions about documents that had just been forgotten, so
-        # the forget reaches the memory as well and says how much it removed.
-        try:
-            forgotten = self._totem_forget_documentary()
-        except Exception as e:
-            sys.stderr.write("rebar totem docs forget failed: %s\n" % e)
-            forgotten = {"forgotten": 0, "reason": "failed"}
-        return {"status": "done", "tool": "docs", "action": "forget",
-                "memory": forgotten}
 
     # ---------- received files (harness uploads) ----------
     # The harness stages an upload on local disk (a verbatim read-only
@@ -6257,237 +5172,13 @@ class ToolCtl:
     # tree makes it searchable by the archive model; "save this with
     # the Xs" then moves it where its siblings live.
 
-    def _docs_tree(self):
-        return os.path.join(self.data, "documents")
 
-    def _docs_inbox_files(self):
-        """Inbox contents oldest-first, so the newest received file is
-        the natural target of a follow-up 'save it with the others'."""
-        d = os.path.join(self._docs_tree(), "inbox")
-        if not os.path.isdir(d):
-            return []
-        out = []
-        for n in os.listdir(d):
-            p = os.path.join(d, n)
-            if os.path.isfile(p):
-                out.append((n, p))
-        out.sort(key=lambda np: os.path.getmtime(np[1]))
-        return out
 
-    def _docs_receive(self, files):
-        """Copy received (name, path) uploads into documents/inbox and
-        make the documents tree part of the searchable archive."""
-        import shutil
-        inbox = os.path.join(self._docs_tree(), "inbox")
-        os.makedirs(inbox, exist_ok=True)
-        kept = []
-        for name, src in files or []:
-            try:
-                if not os.path.isfile(src):
-                    continue
-                leaf = os.path.basename(name or "file")
-                dst = os.path.join(inbox, leaf)
-                stem, ext = os.path.splitext(leaf)
-                i = 2
-                while os.path.exists(dst):
-                    dst = os.path.join(inbox, "%s-%d%s" % (stem, i, ext))
-                    i += 1
-                shutil.copy2(src, dst)
-                kept.append(leaf)
-            except Exception:
-                continue
-        if kept:
-            self._docs_cover_tree()
-        return kept
 
-    def _docs_cover_tree(self):
-        """The documents tree (uploads and kind folders) joins the
-        archive manifest, so searches cover every filed file."""
-        tree = self._docs_tree()
-        mp = self._docs_manifest_path()
-        try:
-            man = json.load(open(mp))
-        except Exception:
-            man = {}
-        if not isinstance(man, dict):
-            man = {}
-        paths = [p for p in man.get("paths", []) if p != tree]
-        man["paths"] = paths + [tree]
-        json.dump(man, open(mp, "w"))
-        # a loaded archive must see the new tree on its next search
-        if self.docs is not None:
-            self.docs = None
 
-    def _docs_kind_folder(self, target, name):
-        """The folder a save names: 'the reports' -> reports; 'the
-        others' infers the kind from the file's own name or type."""
-        words = re.sub(r"\b(?:the|my|our|other|others|same|files?|"
-                       r"docs?|documents?)\b", " ", (target or "").lower())
-        words = re.sub(r"[^a-z0-9 -]", " ", words).split()
-        if words:
-            return " ".join(words)[:40]
-        low = os.path.basename(name or "").lower()
-        for hint, folder in (("report", "reports"),
-                             ("invoice", "invoices"),
-                             ("receipt", "receipts"),
-                             ("ticket", "tickets"),
-                             ("photo", "photos"),
-                             ("note", "notes")):
-            if hint in low:
-                return folder
-        ext = os.path.splitext(low)[1].lstrip(".")
-        return {"txt": "notes", "md": "notes"}.get(ext, "documents")
 
-    def _docs_save(self, target):
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "docs", "tool": "docs", "action": "save",
-            "mutation": True, "spec": BUILTIN_SPECS["docs"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "docs", "action": "save", "note": note}
-        inbox = self._docs_inbox_files()
-        if not inbox:
-            return {"status": "abstain", "reason": "no_subject",
-                    "tool": "docs", "action": "save",
-                    "detail": "no received file to save - attach one "
-                              "first"}
-        import shutil
-        pend = set(self._pending_files or [])
-        pick = [np for np in inbox if np[0] in pend] or [inbox[-1]]
-        folder = self._docs_kind_folder(target, pick[0][0])
-        dst_dir = os.path.join(self._docs_tree(), folder)
-        os.makedirs(dst_dir, exist_ok=True)
-        moved = []
-        for n, p in pick:
-            dst = os.path.join(dst_dir, n)
-            stem, ext = os.path.splitext(n)
-            i = 2
-            while os.path.exists(dst):
-                dst = os.path.join(dst_dir, "%s-%d%s" % (stem, i, ext))
-                i += 1
-            shutil.move(p, dst)
-            moved.append(dst)
-        self._docs_cover_tree()
-        self._pending_files = []
-        return {"status": "done", "tool": "docs", "action": "save",
-                "folder": folder, "files": [os.path.basename(p)
-                                            for p in moved],
-                "path": moved[0] if len(moved) == 1 else dst_dir}
 
     # ---------- databases layer: connect a file, ask it questions ----------
-    def _database_command(self, text, low):
-        """Connect/list a sqlite database, or answer a question over one.
-
-        Questions are answered only when they map onto declared roles in a
-        connected database's manifest (db_tool); anything else falls through
-        to normal routing untouched, so an expenses question that happens to
-        contain the word "sales" is never hijacked by a database that cannot
-        answer it.
-        """
-        layer = self.databases
-        if re.match(r"connect\s+(?:the\s+)?database\b", low):
-            path = None
-            for tok in text.split():
-                t = tok.strip("\"'`,;:")
-                if "/" in t or "~" in t or t.lower().endswith(
-                        (".db", ".sqlite", ".sqlite3", ".db3")):
-                    path = t
-                    break
-            if not path:
-                return {"status": "abstain", "reason": "no_database",
-                        "detail": "connect which file? Say: connect "
-                                  "database <path-to-sqlite-file>"}
-            if not os.path.exists(os.path.expanduser(path)):
-                for cand in (os.path.join(self.data, path),
-                             os.path.join(self.data, "docs",
-                                          os.path.basename(path))):
-                    if os.path.exists(cand):
-                        path = cand
-                        break
-            mname = re.search(r"\bas\s+([a-z0-9_-]+)\s*$", low)
-            ok, note = self.policy.allowed(self.user, {
-                "kind": "databases", "tool": "databases",
-                "action": "connect", "mutation": True,
-                "spec": BUILTIN_SPECS["databases"]})
-            if not ok:
-                return {"status": "abstain", "reason": "access_denied",
-                        "tool": "databases", "action": "connect",
-                        "note": note}
-            name, err = layer.connect(path, mname.group(1) if mname else None)
-            if err:
-                return {"status": "abstain", "reason": "no_database",
-                        "detail": err}
-            return {"status": "done", "tool": "databases",
-                    "action": "connect", "database": name,
-                    "answer": "Connected %s:\n%s" % (name, layer.describe(name)),
-                    "evidence": [{"tool": "databases", "database": name,
-                                  "path": layer.dbs[name]["path"],
-                                  "tables": sorted(layer.dbs[name]["tables"])}]}
-        if re.match(r"(list|show)\s+databases?\b", low):
-            if not layer.names():
-                return {"status": "abstain", "reason": "no_database",
-                        "detail": "no database is connected. Say: connect "
-                                  "database <path-to-sqlite-file>"}
-            return {"status": "done", "tool": "databases",
-                    "action": "query",
-                    "answer": "\n".join(layer.describe(n)
-                                        for n in layer.names()),
-                    "evidence": [{"tool": "databases",
-                                  "databases": layer.names()}]}
-        dlm = re.match(r"(?:download|export|send(?: me)?|give me)?\s*"
-                       r"(?:the\s+)?(?:last\s+(?:list|result|answer)\s+)?"
-                       r"(?:as\s+)?(csv|xlsx)\b", low) \
-            or re.match(r"^(csv|xlsx)\s*$", low)
-        yes = low.strip().strip(".!") in ("yes", "yeah", "yep", "sure",
-                                          "ok", "okay", "please", "go ahead")
-        if dlm or yes:
-            if not getattr(self, "_last_export", None):
-                if dlm:
-                    return {"status": "abstain", "reason": "no_record",
-                            "detail": "nothing to export yet: ask for a "
-                                      "list first, then ask for the file"}
-                return None
-            fmts = [dlm.group(1)] if dlm else ["csv", "xlsx"]
-            files = [self._write_export(f) for f in fmts]
-            return {"status": "done", "tool": "databases",
-                    "answer": "Here is the file: %s"
-                              % ", ".join(f["path"] for f in files),
-                    "downloads": files,
-                    "evidence": [{"tool": "databases", "kind": "export",
-                                  "downloads": files}]}
-        if not layer.names():
-            return None
-        dbish = bool(re.search(r"\bdatabase\b|\btable\b", low)) \
-            or low.strip().startswith(("select ", "with ")) \
-            or any(re.search(r"\b%s\b" % re.escape(t.lower()), low)
-                   for db in layer.dbs.values() for t in db["tables"])
-        if db_tool.WRITE_RE.search(low) and not dbish:
-            return None
-        if not (dbish or self._database_intent(low)):
-            return None
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "databases", "tool": "databases", "action": "query",
-            "mutation": False, "spec": BUILTIN_SPECS["databases"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "databases", "action": "query", "note": note}
-        got = layer.ask(text)
-        intent = got.pop("db_intent", False)
-        if got.get("status") == "done" or intent \
-                or got.get("reason") in ("read_only", "no_rows", "no_record"):
-            got.setdefault("tool", "databases")
-            exp = got.pop("export", None)
-            if exp:
-                self._last_export = exp
-                fmt_req = re.search(r"\b(csv|xlsx)\b", low)
-                if fmt_req:
-                    got["downloads"] = [self._write_export(fmt_req.group(1))]
-                else:
-                    got["export_offer"] = True
-                    if "Want a CSV or XLSX?" not in got["answer"]:
-                        got["answer"] += "\nWant a CSV or XLSX?"
-            return got
-        return None
 
     def _write_export(self, fmt):
         """Materialise the last list answer as a downloadable file."""
@@ -6511,299 +5202,12 @@ class ToolCtl:
         return {"format": fmt, "path": path,
                 "label": "Download %s" % fmt.upper()}
 
-    def _database_intent(self, low):
-        """Looks like a question over connected data, before parsing it."""
-        if re.match(r"compare\b", low):
-            return True
-        if re.match(r"(which|what|how much|how many|top|bottom|give me|show me|list)\b", low) and \
-                (db_tool.QUARTER_RE.search(low)
-                 or re.search(r"\b(sales|revenue|amount|quarter|money|month)\b", low)
-                 or "last quarter" in low or "this quarter" in low):
-            return True
-        return False
 
     # ---------- research reports: docs first, then research ----------
-    def _research_module(self):
-        try:
-            import research_loop
-            return research_loop
-        except Exception:
-            pass
-        here = os.path.dirname(os.path.abspath(__file__))
-        cand = os.path.normpath(os.path.join(
-            here, "..", "..", "rebar", "tool_system", "research_loop.py"))
-        if os.path.exists(cand):
-            import importlib.util
-            spec = importlib.util.spec_from_file_location(
-                "research_loop", cand)
-            mod = importlib.util.module_from_spec(spec)
-            spec.loader.exec_module(mod)
-            return mod
-        return None
 
-    def _local_material(self, topic, rl):
-        """Sentences about `topic` already on this install: the owner's
-        documents folder first, then documentary memory. Each carries the
-        file it came from, so a report cites the folder it read."""
-        if rl is not None:
-            want = set(rl.terms(topic))
-            sents = rl.sentences
-        else:
-            want = {w for w in re.findall(r"[a-z][a-z'-]{3,}", topic.lower())}
-            sents = lambda t: [s.strip() for s in
-                               re.split(r"(?<=[.!?])\s+", t or "")
-                               if len(s.split()) >= 8]
-        picked = []
-        docs_dir = os.path.join(self.data, "docs")
-        if os.path.isdir(docs_dir):
-            for root, _dirs, files in os.walk(docs_dir):
-                for fn in sorted(files):
-                    if not fn.lower().endswith((".md", ".txt")):
-                        continue
-                    try:
-                        body = open(os.path.join(root, fn),
-                                    encoding="utf-8", errors="replace").read()
-                    except OSError:
-                        continue
-                    for s in sents(body):
-                        hit = len(want & {w.lower() for w in
-                                          re.findall(r"[a-z][a-z'-]+", s.lower())})
-                        if hit:
-                            picked.append({"text": s, "url": fn,
-                                           "title": fn, "score": hit,
-                                           "local": True})
-        try:
-            client = self._totem()
-        except Exception:
-            client = None
-        if client is not None:
-            try:
-                for item in client.memory_search(
-                        topic, tags=["rebar", "memory:documentary"],
-                        limit=10) or []:
-                    body = item.get("statement") or ""
-                    for s in sents(body):
-                        hit = len(want & {w.lower() for w in
-                                          re.findall(r"[a-z][a-z'-]+", s.lower())})
-                        if hit:
-                            picked.append({"text": s,
-                                           "url": item.get("id") or "memory",
-                                           "title": "documentary memory",
-                                           "score": hit, "local": True})
-            except Exception:
-                pass
-        seen, uniq = set(), []
-        for c in picked:
-            if c["text"] in seen:
-                continue
-            seen.add(c["text"])
-            uniq.append(c)
-        uniq.sort(key=lambda c: -c["score"])
-        return uniq
 
-    def _do_research(self, topic, target_words):
-        """The web half, injected in tests. Default: research_loop over the
-        local search proxy; every failure degrades to an empty, named gap
-        rather than prose of our own."""
-        if self._research_run is not None:
-            return self._research_run(topic, target_words)
-        rl = self._research_module()
-        if rl is None:
-            return {"claims": [], "sources": [], "words": 0,
-                    "blocked": "research loop unavailable in this build"}
-        try:
-            got = rl.run(topic, rl.searx_search, rl.page_text,
-                         target_words=int(target_words))
-            return {"claims": got.get("claims") or [],
-                    "sources": got.get("sources") or [],
-                    "words": got.get("words") or 0,
-                    "blocked": got.get("blocked")}
-        except Exception as exc:
-            return {"claims": [], "sources": [], "words": 0,
-                    "blocked": "%s: %s" % (exc.__class__.__name__, exc)}
 
-    def _research_command(self, text, low):
-        if not (re.search(r"\breport\b", low) or low.startswith("research")):
-            return None
-        rl = self._research_module()
-        pages = int(getattr(rl, "WORDS_PER_PAGE", 500) or 500)
-        target = 2 * pages
-        m = re.search(r"(\d+)\s*(pages?|words?)\b", low)
-        numword = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3,
-                   "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
-                   "nine": 9, "ten": 10}
-        mw = re.search(r"\b(a|an|one|two|three|four|five|six|seven|eight|"
-                       r"nine|ten)\s+(pages?|words?)\b", low)
-        if m:
-            target = int(m.group(1)) * (pages if m.group(2).startswith("page") else 1)
-        elif mw:
-            n = numword[mw.group(1)]
-            target = n * (pages if mw.group(2).startswith("page") else 1)
-        # topic extraction: cut the imperative tail first, then the lead verb
-        s = text.strip()
-        tail = re.search(r"\s+(?:and\s+)?(?:give me|write|produce|compose)\b.*$",
-                         s, re.I)
-        if tail and tail.start() > 0:
-            s = s[:tail.start()].strip()
-        s2 = re.sub(r"^research\s+(?:about\s+|on\s+)?", "", s, flags=re.I)
-        if s2 != s:
-            s = s2
-        else:
-            m2 = re.search(r"\b(?:about|on)\s+(.+)$", s, re.I)
-            if m2:
-                s = m2.group(1)
-        s = re.sub(r"\s*(?:\d+|a|an|one|two|three|four|five|six|seven|eight|"
-                   r"nine|ten)?\s*(?:pages?|words?|report|summary)\s*$",
-                   "", s.strip(), flags=re.I)
-        s = re.sub(r"^(?:give me|write|produce|compose|prepare)\b[^,]*?\b(?:about|on)\s+",
-                   "", s, flags=re.I)
-        topics = [t.strip().strip(".,;:!?")
-                  for t in re.split(r"\s+and\s+", s) if t.strip()]
-        topics = [t for t in topics
-                  if t.lower() not in ("report", "summary")]
-        if not topics:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "research what? Name the subject, e.g.: "
-                              "research about tide clocks, 500 words"}
-        ok, _note = self.policy.allowed(self.user, {
-            "kind": "docs", "tool": "docs", "action": "query",
-            "mutation": False, "spec": BUILTIN_SPECS["docs"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "docs", "action": "query"}
-        web_ok, _wnote = self.policy.allowed(self.user, {
-            "kind": "web", "tool": "web", "action": "query",
-            "mutation": False, "spec": BUILTIN_SPECS["web"]})
-        per_topic = max(50, target // max(1, len(topics)))
-        sections, gaps = [], []
-        words_total = local_total = web_total = 0
-        for topic in topics:
-            local = self._local_material(topic, rl)
-            picked, used = [], 0
-            for c in local:
-                w = len(c["text"].split())
-                if used and used + w > per_topic:
-                    continue
-                picked.append(dict(c, cited=c["url"]))
-                used += w
-            blocked = None
-            if used * 2 < per_topic:
-                if web_ok:
-                    got = self._do_research(topic, per_topic - used)
-                    blocked = got.get("blocked")
-                    for c in got.get("claims") or []:
-                        w = len(c["text"].split())
-                        if used and used + w > per_topic:
-                            continue
-                        picked.append({"text": c["text"], "url": c["url"],
-                                       "title": c.get("title") or c["url"],
-                                       "cited": c["url"], "local": False})
-                        used += w
-                else:
-                    blocked = "web research denied by the access policy"
-            if not picked:
-                gaps.append("%s: no local material%s" % (
-                    topic, (" and research unavailable (%s)" % blocked)
-                    if blocked else " and research found nothing usable"))
-            sections.append((topic, picked, blocked))
-            words_total += used
-            local_total += sum(len(c["text"].split()) for c in picked
-                               if c.get("local"))
-            web_total += sum(len(c["text"].split()) for c in picked
-                             if not c.get("local"))
-        slug = re.sub(r"[^a-z0-9]+", "-",
-                      "-".join(topics).lower()).strip("-")[:60] or "report"
-        rdir = os.path.join(self.data, "reports")
-        os.makedirs(rdir, exist_ok=True)
-        path = os.path.join(rdir, "%s-%d.md" % (slug, target))
-        lines = ["# Research report: %s" % " and ".join(topics), "",
-                 "*%d of %d words sought (%d pages at 500 words/page). "
-                 "%d words from your documents, %d from research.*"
-                 % (words_total, target, round(target / 500.0, 1),
-                    local_total, web_total), ""]
-        for topic, picked, blocked in sections:
-            lines.append("## %s" % topic.capitalize())
-            lines.append("")
-            if picked:
-                lines.append(" ".join("%s [%s]" % (c["text"], c["cited"])
-                                      for c in picked))
-            else:
-                lines.append("Nothing usable was found locally"
-                             + ((" and research was unavailable (%s)."
-                                 % blocked) if blocked
-                                else "."))
-            lines.append("")
-        if gaps:
-            lines.append("## Gaps")
-            lines.append("")
-            lines.append("\n".join("- %s" % g for g in gaps))
-            lines.append("")
-        body = "\n".join(lines)
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write(body)
-        answer = ("Report written to %s: %d of %d words about %s. "
-                  "%d words from your documents, %d researched."
-                  % (path, words_total, target, " and ".join(topics),
-                     local_total, web_total))
-        if gaps:
-            answer += " Gaps: %s" % "; ".join(gaps)
-        return {"status": "done", "tool": "documents", "action": "query",
-                "answer": answer,
-                "evidence": [{"tool": "documents", "kind": "research-report",
-                              "file": path, "words": words_total,
-                              "target_words": target, "topics": topics,
-                              "local_words": local_total,
-                              "researched_words": web_total,
-                              "gaps": gaps}]}
 
-    def _docs_command(self, text, low):
-        m = DOCS_SAVE_RE.search(text)
-        if m:
-            return self._docs_save(m.group(1).strip().strip(".,;:!?"))
-        one = DOCS_FORGET_ONE_RE.search(text)
-        if one:
-            # a named file, not the archive: the review asks that one document be
-            # forgettable, and the whole-archive forget is the blunt version
-            return self._docs_forget(one.group(1).strip())
-        if DOCS_FORGET_RE.search(text):
-            # A forget with no archive loaded is a finished forget, not a
-            # sentence this engine cannot read. Abstaining here answered "forget
-            # my documents" with no_tool, which handed a destructive instruction
-            # to the web fallback and left whatever an earlier ingest had written
-            # into memory exactly where it was.
-            return self._docs_forget()
-        m = (DOCS_BARE_RE.search(text) or DOCS_RE.search(text)
-             or DOCS_ANSWER_RE.search(text))
-        if not m:
-            # a GUI may paste the folder's CONTENT after the read command; the
-            # command itself is then only the first line
-            first = text.split("\n", 1)[0]
-            m = (DOCS_BARE_RE.search(first) or DOCS_RE.search(first)
-                 or DOCS_ANSWER_RE.search(first))
-        if not m:
-            # last resort: GUI wrappers, filler words ("read the file in
-            # ..."), trailing punctuation - a read-ish message naming an
-            # EXISTING folder must ingest it, never fall through to a bare
-            # "no tool matched" abstain
-            if re.search(r"\b(?:read|load|ingest|index|open|use|point)\b", low):
-                for cand in re.finditer(r"[~/][^\s'`\"()\[\]{},;]+", text):
-                    p2 = os.path.expanduser(cand.group(0).rstrip(".,;:!?"))
-                    if os.path.isdir(p2) or os.path.isfile(p2):
-                        return self._docs_ingest(
-                            p2, bool(DOCS_ALL_RE.search(text)))
-            return None
-        path = m.group(1)
-        # a captured non-path ("answer questions about philosophy") must fall
-        # through to normal routing, not abort; a path-LIKE capture that does
-        # not exist is a missing folder (a garbled paste) and gets said so
-        # instead of rendering as a bare "I won't answer that"
-        p = os.path.expanduser(path.strip().strip("'\"").rstrip(".,;:!?"))
-        if not os.path.exists(p):
-            if "/" in p or p.startswith("~"):
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "path not found: %s" % p}
-            return None
-        return self._docs_ingest(path, bool(DOCS_ALL_RE.search(text)))
 
     def _surface(self, name):
         """The declared surface, or {} when the registry does not describe it.
@@ -6962,199 +5366,7 @@ class ToolCtl:
             out["resort"] = True
         return out
 
-    def _docs_answer(self, text, depth=False):
-        """Consumer QA over the loaded archive. Answer/conflict -> response dict;
-        abstain -> None with the reason stashed for the final no_tool note."""
-        # read gate: a principal may be barred from the archive entirely
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "docs", "tool": "docs", "action": "query",
-            "mutation": False, "spec": BUILTIN_SPECS["docs"]})
-        if not ok:
-            self._docs_note = "the access policy denies the document " \
-                              "archive for this workspace"
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "docs", "action": "query", "note": note}
-        if self.docs is None:
-            self._docs_reload()
-            if self.docs is None:
-                return None
-        _ingest, ce = self._docs_modules()
-        # a trailing summary request rides on a real question: answer the
-        # question, refuse the summary explicitly - silently ignoring half
-        # of what was asked is not honest
-        want_note = False
-        q = text
-        ms = DOCS_SUMMARY_RE.search(text)
-        if ms:
-            q = text[:ms.start()].strip(" ,;:.?!")
-            if not q:
-                return None      # a pure summary request: the pipeline abstains
-            want_note = True
-        # "how does X work" is the explain question in working clothes:
-        # rewrite into the measured explain path. A family plural ("how
-        # do the G series work") stays as written - the roster branch owns
-        # it; a bare pronoun resolves to the last docs topic.
-        mh = HOW_WORKS_RE.match(q)
-        if mh:
-            subj = mh.group(1).strip()
-            if not re.match(r"^[a-z][\s-]*(?:series|rules|family|class|"
-                            r"group)s?\s*$", subj.lower()):
-                if subj.lower() in ("it", "that", "this", "they", "you"):
-                    subj = (self._docs_topic or "").strip()
-                    if not subj:
-                        return {"status": "abstain", "reason": "no_tool",
-                                "detail": "work out of what? the thread of "
-                                "the last question is not on record - name "
-                                "the subject"}
-                self._docs_topic = subj
-                q = "explain %s" % subj
-                depth = True
-        # a possessive anaphor binds to the last what-is subject: after
-        # "what is H064", "explain its architecture" is about H064, not
-        # whatever the archive ranks first for "architecture" alone
-        if (self._docs_topic and re.search(r"\b(?:its|it)\b", q)
-                and re.search(r"\b(?:explain|describe|architecture|"
-                              r"diagram|flow|pipeline|scope)\b", q)):
-            tail = re.sub(r"\b(?:can|could|you|please|explain|"
-                          r"describe|tell|me|about|its|it|the|of|is|"
-                          r"what|how)\b", " ", q.lower())
-            tail = " ".join(tail.split()).strip(" ?!.,")
-            if tail:
-                q = "%s %s" % (self._docs_topic, tail)
-            else:
-                q = "what is %s" % self._docs_topic
-        try:
-            status, value, span = ce.answer(q, self.docs["L"], self.docs["ctx"],
-                                            depth=depth)
-        except Exception as e:
-            sys.stderr.write("rebar docs answer failed: %s\n" % e)
-            self._docs_note = "docs layer error: %s" % e
-            return None
-        if status == "abstain":
-            self._docs_note = value
-            # a list request ("list all Z series rules") is unambiguous - the
-            # docs layer owns it; falling through to a "list" keyword of the
-            # shopping tool would answer the wrong question
-            try:
-                if ce.q_list(q):
-                    return {"status": "abstain", "reason": "no_tool",
-                            "detail": "documents say: %s" % value}
-            except Exception:
-                pass
-            return None
-        if isinstance(span, tuple):
-            src = self._docs_source(span[0], span[1])
-        elif isinstance(span, list):
-            src = [self._docs_source(s[0], s[1]) if isinstance(s, tuple)
-                   else s for s in span]
-        else:
-            src = None
-        self._docs_note = None
-        self._docs_last = q      # a bare depth follow-up re-asks this
-        # the topic is STICKY: "explain X" or a diagram answer keeps the
-        # last what-is subject alive for "how does it work" / "diagram it"
-        mt = re.match(r"what (?:is|are|was|were) (.+?)(?:\s*\?|$)", q, re.I)
-        if mt:
-            self._docs_topic = mt.group(1).strip()
-        self.docs_cta = None
-        # record every ident this question touched as shown: a later ask-back
-        # proposing one of them is a loop, and gets stripped from the answer.
-        # the SAME repair the model applies to the question ("R 104" -> R104)
-        # must apply here, or a spaced ident records nothing and the loop
-        # breaker goes blind
-        nq = " ".join(q.split())
-        nq = re.sub(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b", r"\1\2", nq)
-        for idt in re.findall(r"\b[A-Za-z]+\d+[A-Za-z0-9]*\b", nq):
-            low = idt.lower()
-            if low not in self.docs_shown:
-                self.docs_shown.append(low)
-        if len(self.docs_shown) > 24:
-            self.docs_shown = self.docs_shown[-24:]
-        mc = re.search(r"Want to know about \*{0,2}([A-Za-z][A-Za-z0-9]*)\*{0,2}\?\s*$",
-                       value or "")
-        if mc:
-            cta = mc.group(1)
-            if cta.lower() in self.docs_shown:
-                # the ask-back must not loop back to a term this session
-                # already showed (R104 -> R099 -> R104)
-                value = value[:mc.start()].rstrip(" \n")
-            else:
-                # a follow-up ("yes") resolves to this question
-                self.docs_cta = cta
-        if want_note:
-            value += ("\n\n*(I don't write summaries - this is the grounded "
-                      "extract from the archive.)*")
-        # the knowledge join: what the user personally put on record rides
-        # along with the document answer, cited - never mixed into it
-        try:
-            join = self._docs_join(q, value)
-            if join:
-                value += "\n\n" + join
-        except Exception as e:
-            sys.stderr.write("rebar docs join failed: %s\n" % e)
-        return {"status": "done" if status == "answer" else "conflict",
-                "tool": "docs", "action": "query", "value": value, "source": src}
 
-    def _docs_join(self, q, value):
-        """The knowledge join (plan B1, 07/12/26): relate the archive's
-        answer to the user's own records - taught facts first, other
-        archives and the Totem mirror to follow. Purely lexical, stage 1:
-        a shared content word between the QUESTION and a record's topic
-        names the relation; every attachment carries its citation; no
-        match is silence, and the join NEVER edits or qualifies the
-        document answer - it only appends what the user personally put
-        on record. Conflict claims need semantic judgment (the pair
-        scorer, B3) - a missing value in the doc text is evidence of a
-        different subject far more often than of a contradiction."""
-        if "facts" not in self.tools:
-            return None
-        qw = set(w for w in re.findall(r"[a-z0-9]{4,}", q.lower())
-                 if w not in JOIN_STOP)
-        lines, attached = [], set()
-        if qw:
-            for r in self._read("facts"):
-                title = str(r.get("title", ""))
-                tw = set(re.findall(r"[a-z0-9]{4,}", title.lower()))
-                if not (qw & tw):
-                    continue
-                attached.add(title)
-                lines.append("%s = %s" % (title, r.get("value")))
-                if len(lines) >= 3:
-                    break
-        # stage 2 (plan B3): the trained pair scorer bridges same-subject
-        # records whose surface vocabulary is disjoint from the question -
-        # the lexical stage cannot see those. Gated by REBAR_PAIRS=1; the
-        # scorer's own battery gate (pair_battery.json) demands zero wrong
-        # joins on traps, and its failures fail-safe to "not related".
-        if (os.environ.get("REBAR_PAIRS") == "1" and len(lines) < 3
-                and value):
-            try:
-                try:
-                    import pair_scorer
-                except ImportError:
-                    pair_scorer = _ABSENT
-                if pair_scorer.available():
-                    # the scorer's doc side is the answer's definitional
-                    # first sentence - the battery's span shape - not the
-                    # whole rendered answer
-                    span = re.split(r"(?<=[.!?])\s", value.strip())[0]
-                    for r in self._read("facts"):
-                        title = str(r.get("title", ""))
-                        if not title or title in attached:
-                            continue
-                        if pair_scorer.related(span, title,
-                                               r.get("value")):
-                            attached.add(title)
-                            lines.append("%s = %s"
-                                          % (title, r.get("value")))
-                            if len(lines) >= 3:
-                                break
-            except Exception as e:  # never let the join break an answer
-                sys.stderr.write("pair scorer join failed: %s\n" % e)
-        if not lines:
-            return None
-        return "Related from your notes: " + "; ".join(lines) \
-            + " (facts, your own record)"
 
     def _facts_first(self, text):
         """Possessive what-is questions about a topic the user has TAUGHT
@@ -7232,65 +5444,6 @@ class ToolCtl:
             return None
         return " ".join(words)
 
-    def _docs_diagram(self, text):
-        """A diagram request over the archive: the grounded extract for the
-        subject becomes a mermaid outline (topic -> its sentences). An
-        anaphor tail ("make a diagram explaining it") diagrams the last
-        answered topic; no topic, no match, or a thin extract is an honest
-        abstain - the model never invents diagram content."""
-        m = DIAGRAM_CMD.search(text)
-        if not m:
-            return None
-        if self.docs is None:
-            self._docs_reload()
-            if self.docs is None:
-                return None   # no archive: fall through to the normal pipeline
-        tail = re.sub(r"[^\w\s-]", " ", m.group(1) or "").strip().lower()
-        if tail in DIAGRAM_ANAPHORA:
-            subject = self._docs_topic
-            if subject is None:
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "nothing to diagram yet - ask about "
-                                  "something first, then say diagram it"}
-        else:
-            subject = tail
-        _ing, ce = self._docs_modules()
-        try:
-            status, value, span = ce.answer("what is %s" % subject,
-                                            self.docs["L"], self.docs["ctx"])
-        except Exception as e:
-            sys.stderr.write("rebar docs diagram failed: %s\n" % e)
-            return None
-        if status != "answer" or not span:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "documents say: no grounded extract for %s"
-                              % subject}
-        # the raw span text, not the model's formatted whatis answer
-        # (that one carries a title line, meta and bullets - sentences of
-        # THAT would be markdown fragments, not archive sentences)
-        raw = span[0] if isinstance(span, tuple) else (
-            span[0][0] if isinstance(span, list) and span else "")
-        raw = re.sub(r"^###.*?\n", "", raw or "", flags=re.S)
-        src = span[1] if isinstance(span, tuple) else (
-            span[0][1] if isinstance(span, list) and span else None)
-        sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+", raw)
-                 if len(s.strip()) > 20][:6]
-        if len(sents) < 2:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "the extract for %s is a single point - the "
-                              "text answer stands; a diagram would add "
-                              "nothing" % subject}
-        def _lbl(s):
-            s = (s.replace('"', "'").replace("[", "(")
-                 .replace("]", ")").replace("{", "(").replace("}", ")")
-                 .replace("\n", " "))
-            return (s[:58] + "...") if len(s) > 60 else s
-        lines = ["flowchart TD", '  R["%s"]' % _lbl(subject)]
-        for i, s in enumerate(sents, 1):
-            lines.append('  R --> N%d["%s"]' % (i, _lbl(s)))
-        self._docs_note = None
-        return {"status": "done", "tool": "docs", "action": "diagram",
-                "subject": subject, "value": "\n".join(lines), "source": src}
 
     # ---------- help/status model (onboarding) ----------
 
@@ -9186,27 +7339,14 @@ class ToolCtl:
         r["fallback_trace"] = trace
         return r
 
-    def _handle(self, text):
-        # a correction announces itself first, and the announcement is stripped
-        # before anything reads the sentence: every detector that decides what the
-        # sentence IS anchors on where it starts
-        text = corrected_statement(text)
-        low = text.lower().strip()
-
-        # 0. harness machine requests: session-title generation and the
-        #    per-turn time notice are not user turns - answer them directly
-        #    so they never fall into routing ("I won't answer that" used to
-        #    be the visible reply under a GUI-handled Read)
+    def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
             return {"status": "smalltalk", "reply": session_title(text)}
         if DSH_TIME_RE.match(low):
             return {"status": "smalltalk", "reply": "Ready."}
+        return None
 
-        # 0b. what the owner HAS is not what they need to buy and not what they
-        #     spent. Nothing here tracks stock, so an on-hand question is
-        #     refused by name rather than answered from the nearest list or
-        #     ledger, which would be a different question answered confidently.
-        #     A tool that declares stock takes the question instead.
+    def _handle_stock(self, text, low):
         statement = stock_statement(text)
         if statement is not None:
             kept = self._remember_stock(*statement)
@@ -9218,10 +7358,9 @@ class ToolCtl:
                 return held
             return {"status": "abstain", "reason": "no_stock",
                     "advice": NO_STOCK_ADVICE}
+        return None
 
-        # 1. pending confirmation gate: only a BARE confirm executes.
-        #    A conditional sentence ("confirm but also change the milk to 3")
-        #    must never act as a blind confirmation - it declines, fail-closed.
+    def _pending_gate(self, text, low):
         if self.pending:
             # display exceptions: help/status are read-only, so answering
             # them must not destroy a write the user is still deciding on.
@@ -9346,10 +7485,9 @@ class ToolCtl:
                         "note": "not applied: only a bare confirmation "
                                 "executes a pending change"}
                 return out
+        return None
 
-        # 1.5 docs ask-back: "Want to know about H059?" followed by "yes"
-        #     resolves to the proposed question; "no" drops it; any other
-        #     message expires it (a stale ask-back must never fire later)
+    def _askback_gate(self, text, low):
         if self.docs_cta:
             nrm = " ".join(re.sub(r"[.!?,;:'\"]+", " ", low).split())
             if nrm in DOCS_YES:
@@ -9383,6 +7521,46 @@ class ToolCtl:
         # sentences that merely contain confirm words route normally
         if pure_confirm(text):
             return {"status": "abstain", "reason": "nothing_pending"}
+        return None
+
+
+    def _handle(self, text):
+        # a correction announces itself first, and the announcement is stripped
+        # before anything reads the sentence: every detector that decides what the
+        # sentence IS anchors on where it starts
+        text = corrected_statement(text)
+        low = text.lower().strip()
+
+        # 0. harness machine requests: session-title generation and the
+        #    per-turn time notice are not user turns - answer them directly
+        #    so they never fall into routing ("I won't answer that" used to
+        #    be the visible reply under a GUI-handled Read)
+        r = self._handle_machine(text, low)
+        if r is not None:
+            return r
+
+        # 0b. what the owner HAS is not what they need to buy and not what they
+        #     spent. Nothing here tracks stock, so an on-hand question is
+        #     refused by name rather than answered from the nearest list or
+        #     ledger, which would be a different question answered confidently.
+        #     A tool that declares stock takes the question instead.
+        r = self._handle_stock(text, low)
+        if r is not None:
+            return r
+
+        # 1. pending confirmation gate: only a BARE confirm executes.
+        #    A conditional sentence ("confirm but also change the milk to 3")
+        #    must never act as a blind confirmation - it declines, fail-closed.
+        r = self._pending_gate(text, low)
+        if r is not None:
+            return r
+
+        # 1.5 docs ask-back: "Want to know about H059?" followed by "yes"
+        #     resolves to the proposed question; "no" drops it; any other
+        #     message expires it (a stale ask-back must never fire later)
+        r = self._askback_gate(text, low)
+        if r is not None:
+            return r
 
         # 1.7 learn-model resolution: taught aliases rewrite the text
         #     before parsing ("with the tech team" -> "with the
