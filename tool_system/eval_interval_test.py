@@ -95,14 +95,14 @@ def main():
     # later round reads instead of re-deriving it.
     src = open(os.path.join(TRAIN, "eval_window.py"), encoding="utf-8").read()
     gate("the printed line carries the interval on both columns",
-         "band(exact_n, len(results))" in src
-         and "band(seen_n, len(seen))" in src)
+         "band(S[\"answered_right_n\"], S[\"answered_n\"])" in src
+         and "band(S[\"hard_n\"], len(S[\"hard\"]))" in src)
     gate("and the run record carries it, so a decision can be audited",
-         '"visible_exact_ci_pct": band_pct(seen_n, len(seen))' in src
-         and '"exact_ci_pct": band_pct(exact_n, len(results))' in src)
+         '"visible_exact_ci_pct": band_pct(S["seen_n"], len(S["seen"]))' in src
+         and '"exact_ci_pct": band_pct(S["exact_n"], len(S["results"]))' in src)
     gate("the reading column is printed rather than only computed",
          "read where a guess cannot answer" in src
-         and "reading_column(results, best, a.guessable_prior)" in src)
+         and "reading_column(S[\"results\"], S[\"best\"], S[\"a\"].guessable_prior)" in src)
     gate("and a stage can be failed on it, not just shown it",
          '"--min-unguessable-exact"' in src
          and "unguessable_exact_pct" in src)

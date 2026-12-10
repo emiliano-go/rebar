@@ -53,7 +53,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)),
 import pointer as P                        # noqa: E402  (wants the path above)
 import spanselect as S                     # noqa: E402
 
-EOT = 256
+EOT = T.EOT
 TOOL_PREFIX = T.TOOL_PREFIX
 RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
 

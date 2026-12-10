@@ -1,7 +1,8 @@
 import sys, random
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar/training")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar/model")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+import os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import torch
 from train_intent import load_model, set_geometry
 

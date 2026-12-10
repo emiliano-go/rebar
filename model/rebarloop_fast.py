@@ -20,14 +20,17 @@ Three changes over rebarloop.py, all shape-static so the step can be captured:
 """
 import argparse
 import json
+import os
 import sys
 import time
 
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from byte_agent.shards import TargetDataset  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402
 from rebarloop import RebarLoop  # noqa: E402

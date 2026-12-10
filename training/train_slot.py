@@ -24,7 +24,8 @@ import torch.nn.functional as F
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tool_system"))
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
+if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
 from v6 import Rebar6  # noqa: E402
 
 BASE = "/data/ornith-byte/rebar8_v6_clean.pt"

@@ -79,12 +79,12 @@ CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402  (after env + path setup)
 
-from api_views import (COST, _COST_LOCK, _DEC_SEEN, _cost_payload,
+from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload, _recall_words,
                        _note_turn, ctl,
                        _decoder_counts,
                        _learning_payload, _memory_export,
                        _memory_payload, _receipt, _records_payload,
-                       _recall, _tier_payload)  # noqa: E402,F401
+                       _recall, _recall_expand, _memory_is_past, _tier_payload)  # noqa: E402,F401
 
 
 

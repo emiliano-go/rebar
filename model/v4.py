@@ -10,12 +10,15 @@ Causality is preserved: writes happen at tile close (after all positions in
 the tile are processed), reads happen at tile start, a position p can only
 see snapshots from strictly earlier tiles.
 """
+import os
 import sys
 
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from v2 import Rebar2, segment_tiles  # noqa: E402
 
 

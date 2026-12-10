@@ -128,7 +128,8 @@ fails += check("O6 no org is absent, not empty",
                     os.path.isdir(os.path.join(ROOT2, "orgs"))])[:160])
 
 # O7: every verdict the engine journals is a verdict the journal accepts
-src = open(tool_ctl.__file__).read()
+src = "".join(open(os.path.join(os.path.dirname(tool_ctl.__file__), f)).read()
+                for f in os.listdir(os.path.dirname(tool_ctl.__file__)) if f.endswith('.py'))
 used = set(re.findall(
     r'_capture_event\(text,\s*r\.get\("reason"\),\s*"([a-z_]+)"', src))
 fails += check("O7 every captured verdict is known",

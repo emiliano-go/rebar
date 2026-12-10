@@ -10,8 +10,9 @@ accuracy on fresh draws.
 Usage: python mqar_probe.py PAIRS STEPS D BATCH LR
 """
 import sys, random, math
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar/model")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model"))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import torch, torch.nn.functional as F
 from model.v6 import Rebar6
 

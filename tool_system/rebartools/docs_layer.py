@@ -10,6 +10,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
 
 DOCS_MAX_FILES = 8000
+
+def _docs_cap():
+    # tool_ctl.DOCS_MAX_FILES is the historical patch point (suites set the
+    # cap there); read through it so the override reaches this mixin
+    tc = sys.modules.get("rebartools.tool_ctl")
+    return getattr(tc, "DOCS_MAX_FILES", DOCS_MAX_FILES) if tc else DOCS_MAX_FILES
+
 DOCS_MAX_BYTES = 200 * 1024 * 1024
 DOCS_DOC_EXT = {".md", ".txt", ".rst", ".csv", ".json"}
 # generated artifacts that carry no prose but poison retrieval (a mkdocs
@@ -192,13 +199,13 @@ class DocsMixin:
                 if junk:
                     note = ("skipped %d generated files (search indexes)"
                             % junk)
-                if len(docs) > DOCS_MAX_FILES:
+                if len(docs) > _docs_cap():
                     # a generated-site corpus (9k+ documents, node_modules
                     # included) still means its REAL docs: keep the
                     # shallowest files - the hand-written tree beats the
                     # vendored depth - and say exactly what was left out
                     docs.sort(key=lambda p: (p[len(path):].count("/"), p))
-                    kept = docs[:DOCS_MAX_FILES]
+                    kept = docs[:_docs_cap()]
                     note = ("took the %d shallowest documents of %d - "
                             "deeper files were left out"
                             % (len(kept), len(docs))) + ("; " + note
@@ -233,9 +240,9 @@ class DocsMixin:
                 # a forgotten file stays forgotten when its folder is read
                 files = [f for f in files
                          if os.path.basename(f).lower() not in excluded]
-        if len(files) > DOCS_MAX_FILES:
+        if len(files) > _docs_cap():
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": "docs folder exceeds %d files" % DOCS_MAX_FILES}
+                    "detail": "docs folder exceeds %d files" % _docs_cap()}
         ingest, _ce = self._docs_modules()
         kept, skipped, total = [], [], 0
         for f in files:
