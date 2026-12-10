@@ -779,8 +779,10 @@ def page_env():
 def page_settings():
     src = ""
     try:
-        with open(os.path.join(_rebartools(), "tool_ctl.py")) as fh:
-            src = fh.read()
+        for _f in sorted(os.listdir(_rebartools())):
+            if _f.endswith(".py"):
+                with open(os.path.join(_rebartools(), _f)) as fh:
+                    src += fh.read()
     except OSError:
         src = ""
     bad = [row[0] for row in SETTINGS_ROWS if '"%s"' % row[0] not in src]

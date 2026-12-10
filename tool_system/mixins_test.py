@@ -33,8 +33,13 @@ from rebartools.plan_layer import PlanMixin  # noqa: E402
 from rebartools.research_cmd import ResearchMixin  # noqa: E402
 
 bases = [b.__name__ for b in tool_ctl.ToolCtl.__bases__]
-gate("ToolCtl is composed of the four surface mixins",
-     bases == ["DocsMixin", "PlanMixin", "DbMixin", "ResearchMixin"], bases)
+gate("ToolCtl is composed of the surface mixins",
+     bases == ["DocsMixin", "PlanMixin", "DbMixin", "ResearchMixin",
+               "CrudMixin", "ExtractionMixin", "RoutingMixin",
+               "LearningMixin", "RoutinesMixin", "JobsMixin",
+               "LearnCmdMixin", "HandleCoreMixin", "RegistryApiMixin",
+               "FallbackMixin", "HandleGatesMixin", "HandleExecMixin",
+               "WordbanksMixin"], bases)
 for mixin, meth in ((DocsMixin, "_docs_answer"), (PlanMixin, "_plan_turn"),
                     (DbMixin, "_database_command"),
                     (ResearchMixin, "_research_command")):

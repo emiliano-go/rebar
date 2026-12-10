@@ -13,14 +13,17 @@ math, same order) to <1e-3. Then: generate, then the flat-cost benchmark
 """
 import argparse
 import json
+import os
 import sys
 import time
 
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from byte_agent.shards import TargetDataset  # noqa: E402
 from v7 import Rebar7  # noqa: E402
 from copyfix2 import ByteIndex  # noqa: E402

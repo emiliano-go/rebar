@@ -55,8 +55,8 @@ def verdict(label, desc, cond, detail=""):
 
 seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
-reg = json.load(open(os.path.join(os.path.dirname(tool_ctl.__file__),
-                                 "tools_registry.json")))
+from rebartools import paths as _paths
+reg = json.load(open(_paths.BUNDLED))
 
 
 def cap(name):

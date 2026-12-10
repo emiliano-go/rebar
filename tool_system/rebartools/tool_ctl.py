@@ -69,6 +69,7 @@ from . import rebar_window
 from .crud import CrudMixin
 from .db_cmd import DbMixin
 from .routines import JOBS_MAX_PER_USER, RoutinesMixin  # noqa: F401
+from .docs_layer import DOCS_MAX_FILES  # noqa: F401
 from .handle_core import HandleCoreMixin
 from .handle_exec import HandleExecMixin
 from .handle_gates import HandleGatesMixin
@@ -83,7 +84,7 @@ from .extraction import ExtractionMixin
 from .docs_layer import DOCS_NO, DOCS_YES, DocsMixin
 from .plan_layer import COND_STOP, COND_TAIL_RE, PLAN_CMD, PlanMixin
 from .research_cmd import ResearchMixin
-from .shared_words import _kw_rx, _name_forms, asks_on_hand, declares_stock
+from .shared_words import _kw_rx, _name_forms, asks_on_hand, corrected_statement, declares_stock  # noqa: F401
 from .shared import (WEB_RE, _lesson_subject_phrase,
                      BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, QUESTION_SHAPE, RE_ISO, RE_TIME, _MODEL_DIR,

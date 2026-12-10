@@ -16,6 +16,8 @@ os.environ["REBAR_TOTEM"] = "0"
 
 import rebartools.tool_ctl as tool_ctl
 
+HERE = os.path.dirname(os.path.abspath(__file__))
+
 D = os.path.join(os.path.dirname(os.path.dirname(HERE)), "dbwarden-org", "dbwarden", "dbwarden", "cli")
 T = os.path.join(os.path.dirname(os.path.dirname(HERE)), "trustsight", "trustsight", "src", "trustsight")
 

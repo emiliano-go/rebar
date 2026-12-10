@@ -27,7 +27,8 @@ OUT_DIR = "/data/ornith-byte/xctx"
 VAL400 = "/data/ornith-byte/longctx/v3-read400/val.jsonl"
 INTENT_VAL = "/data/ornith-byte/intent/val.jsonl"
 RUNLOG = "/data/ornith-byte/xctx/runs.jsonl"
-VENV = "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python"
+_VENV_CAND = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "accroresolv", ".venv", "bin", "python")
+VENV = os.environ.get("REBAR_VENV") or (_VENV_CAND if os.path.exists(_VENV_CAND) else sys.executable)
 
 
 def interpreter(given=None):

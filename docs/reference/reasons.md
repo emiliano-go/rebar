@@ -8,7 +8,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 |---|---|---|---|
 | `access_denied` | `rebartools/db_cmd.py:45` | 11 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `rebartools/handle_exec.py:178` | 1 | The tool exists but does not declare that action. |
-| `ambiguous` | `rebartools/handle_exec.py:758` | 1 | More than one record matches and none wins. |
+| `ambiguous` | `rebartools/handle_exec.py:761` | 1 | More than one record matches and none wins. |
 | `comparison` | `rebartools/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `rebartools/plan_layer.py:361` | 3 | A condition attached to the request could not be evaluated. |
 | `failed` | `rebartools/crud.py:712` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
@@ -16,14 +16,14 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_database` | `rebartools/db_cmd.py:29` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `rebartools/db_tool.py:510` | 1 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `rebartools/shared_words.py:165` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
-| `no_history` | `rebartools/handle_exec.py:694` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
+| `no_history` | `rebartools/handle_exec.py:697` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_record` | `rebartools/db_cmd.py:78` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `rebartools/db_tool.py:383` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `rebartools/handle_gates.py:34` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
-| `no_subject` | `rebartools/docs_layer.py:473` | 3 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `rebartools/docs_layer.py:225` | 29 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_subject` | `rebartools/docs_layer.py:480` | 3 | A verb said what to do, but the thing to do it to was not stated. |
+| `no_tool` | `rebartools/docs_layer.py:232` | 29 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `rebartools/handle_exec.py:215` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `rebartools/handle_exec.py:675` | 3 | The record the action points at is not in the archive. |
+| `nonexistent` | `rebartools/handle_exec.py:678` | 3 | The record the action points at is not in the archive. |
 | `nothing_pending` | `rebartools/handle_gates.py:196` | 1 | Confirm arrived with no question outstanding. |
 | `off` | `rebartools/crud.py:705` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `rebartools/plan_layer.py:140` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |

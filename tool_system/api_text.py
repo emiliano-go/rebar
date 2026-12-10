@@ -3,6 +3,7 @@
 Split out of rebar_api.py; imported back there so existing paths
 (`rebar_api.extract_user_text`, `rebar_api.COMPACTION_MARK`, ...) hold.
 """
+import json
 import os
 import re
 import sys

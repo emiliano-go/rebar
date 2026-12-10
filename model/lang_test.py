@@ -136,12 +136,15 @@ ES_CASES = [
 
 
 def classified(pack):
-    had = ce._L
-    ce._L = pack
+    # qtype's pack global lives in its defining module (consumer_text after
+    # the consumer_extract split); set it there, not on the re-exporter
+    mod = sys.modules[ce.qtype.__module__]
+    had = mod._L
+    mod._L = pack
     try:
         return [ce.qtype(ce._fold(q)) for q, _ in ES_CASES]
     finally:
-        ce._L = had
+        mod._L = had
 
 
 got_es = classified(es)

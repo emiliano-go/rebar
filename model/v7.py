@@ -25,7 +25,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+import os as _os
+sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 from v6 import Rebar6  # noqa: E402
 from copyfix2 import CopyGate, stream_hits, mixed_lp_full  # noqa: E402
 

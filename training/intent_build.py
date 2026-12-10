@@ -10,7 +10,7 @@ import os
 import random
 
 TOOL_PREFIX = b"\ntool> "
-EOT = 256
+from constants import EOT  # noqa: F401  (single definition in model/constants.py)
 
 
 def enc(row):

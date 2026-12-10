@@ -637,6 +637,9 @@ class HandleExecMixin:
                 cands = narrowed
                 mode = "act"
                 fields["_narrowed_to"] = word
+                # tail2 re-reads _query_state, so the narrowing must land there
+                # too or the figure is summed over the whole archive
+                self._query_state = (mode, cands, near)
         return self._handle_query_tail2(text, low, tool, t, action, fields, ident_text, target_text, since)
     def _handle_query_tail2(self, text, low, tool, t, action, fields,
                             ident_text, target_text, since):
