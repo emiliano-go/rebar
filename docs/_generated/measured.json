@@ -866,16 +866,15 @@
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
+    "tool_system/rebartools/tool_ctl.py": "c8e1a534c4eb07733f02f44ccc23398f41755e814b07d45c3d6e4a50384541c6",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
-    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
-    "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
+    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "NameError: name '_RX_CACHE' is not defined",
+   "result": "LEARN-TEST-DONE fails=0",
    "sha256": "9cfe885f4265a6a71016f267bf5ee9659bf651c6096dd05b0a4d0514e3365598",
-   "status": "fail"
+   "status": "pass"
   },
   "learning_curve_test": {
    "file": "tool_system/learning_curve_test.py",
@@ -1429,18 +1428,18 @@
     "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
-    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
+    "tool_system/rebartools/tool_ctl.py": "c8e1a534c4eb07733f02f44ccc23398f41755e814b07d45c3d6e4a50384541c6",
     "tool_system/render_helpers.py": "df2722e53f2f68acedf582d4daeba15464a6bb078b540de884cd45504a44bdab",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/trace_render.py": "b565d447f7d209a2682f6b051e84d1801bdcbee126dcc6e7c2d2a096dac893bd",
     "tool_system/ui_page.py": "44ac66587ee10e5b47c49cf39e3d09d38ff7e31d27e68b014347c7814ea68f17",
     "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "NameError: name '_RX_CACHE' is not defined",
+   "result": "PLAN-TEST-DONE 33 pass, 0 fail",
    "sha256": "d787804dff2b3d2a8a5b51544f50e1e1d96be69ff6fa713e169aff514e580d83",
-   "status": "fail"
+   "status": "pass"
   },
   "pointer_test": {
    "file": "tool_system/pointer_test.py",
@@ -1643,22 +1642,16 @@
   "routines_test": {
    "file": "tool_system/routines_test.py",
    "imports": {
-    "model/consumer_extract.py": "0c40524fcfedf1b5a9e530f7f49d7ae52f9a6b704b72bef6a68a1b8ab9cd6784",
-    "model/ingest.py": "06f568635b3c593b629c247f4820c5452f6d812b79afe958258f5fb824f9454a",
-    "tool_system/intent_decoder.py": "2700c2e23c2a352e0203a43aa116c9f3ea8060686ab7e8e256c86a0cd16aaa90",
-    "tool_system/pair_scorer.py": "59421477aa2083e6ccd9f7c71bf5f4e47315d840c26514475d8bc35422588026",
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
     "tool_system/rebar_code.py": "b8bd694c2f6c5047f4ec98c6aaabd8ea14c35a75ec62b592bbaf8d147fe32b0d",
     "tool_system/rebar_dev.py": "07eae4a9e99cd5c7756d524f5e817fb336fb252a4ca93c81b1834a9ff7c6c9dd",
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "a15d426ef18c4cacee4dbaa6a303c1f778cbd8a9fedf932f7b0957914c93c79b",
-    "tool_system/research_loop.py": "f7e04b077c1c84a17a80adc4b0a3cb08831c7f34eb032cc72c4f3a03b5cd99cc",
+    "tool_system/rebartools/tool_ctl.py": "c8e1a534c4eb07733f02f44ccc23398f41755e814b07d45c3d6e4a50384541c6",
     "tool_system/routines_test.py": "cb0b27149eca0d130c33fa956da0adcd00f2f9295b71663d4c41194eeea83c83",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
-    "tool_system/slot_extractor.py": "b28e4b1fd843a64d0aa98c71cf987adc4a651a61e128bbccbd3508313be1010c",
-    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
-    "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
+    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c"
    },
    "rc": 0,
    "recorded": "10/12/26",
@@ -1675,17 +1668,17 @@
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
+    "tool_system/rebartools/tool_ctl.py": "9284ac5455eca4d0587279a2042b98fc60636616c2fb93249b5e09679cc1f7fe",
     "tool_system/routing_names_test.py": "671058bae46afdd6a2432911057d707133044bc344dd633055df84959fce8b4b",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
     "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "NameError: name '_RX_CACHE' is not defined",
+   "result": "ROUTING-NAMES-OK",
    "sha256": "671058bae46afdd6a2432911057d707133044bc344dd633055df84959fce8b4b",
-   "status": "fail"
+   "status": "pass"
   },
   "scaffold_test": {
    "file": "tool_system/scaffold_test.py",

@@ -73,7 +73,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/issues_test.py` | skipped: issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
-| `tool_system/learn_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
+| `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/list_question_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): LIST-QUESTION-OK | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
@@ -103,7 +103,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/phase2_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): phase2: 14 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
@@ -117,11 +117,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/render_test.py` | RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
-| `tool_system/research_db_test.py` | RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
+| `tool_system/research_db_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
-| `tool_system/routines_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
-| `tool_system/routing_names_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | A tool you name is the tool that answers, and its own name always reaches it. |
+| `tool_system/routines_test.py` | routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
+| `tool_system/routing_names_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded: SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
@@ -153,9 +153,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-138 files: 82 clean, 2 not clean, 5 skipped, 48 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+138 files: 84 clean, 2 not clean, 5 skipped, 46 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
 
-68 of the 82 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+68 of the 84 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

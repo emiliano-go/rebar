@@ -68,11 +68,16 @@ from . import rebar_access
 from . import rebar_window
 from .crud import CrudMixin
 from .db_cmd import DbMixin
+from .routines import RoutinesMixin
+from .learning import LearningMixin
+from .routing import RoutingMixin
+from .routines import RoutinesMixin
 from .extraction import ExtractionMixin
 from .docs_layer import DOCS_NO, DOCS_YES, DocsMixin
 from .plan_layer import COND_STOP, COND_TAIL_RE, PLAN_CMD, PlanMixin
 from .research_cmd import ResearchMixin
-from .shared import (BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
+from .shared import (WEB_RE, _lesson_subject_phrase,
+                     BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, QUESTION_SHAPE, RE_ISO, RE_TIME, _MODEL_DIR,
                      _ABSENT, _cond_writes, _verb_hit, _verb_tokens,
                      ASK_STOP, DAY_PARTS, LEARN_STOP, NONAME_GEN, NUM_WORDS,
@@ -80,7 +85,8 @@ from .shared import (BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON,
                      _RX_CACHE, _noun_rx, _one_slip, possessive_tail,
-                     BASE_DATE, WEEK, _one_edit)
+                     BASE_DATE, WEEK, _one_edit,
+                     _now_iso)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -446,16 +452,6 @@ def slips_apart(a, b):
     return a[i:] == b[i + 1:]
 
 
-def _plain(text):
-    """The same letters without their accents, for matching either spelling.
-
-    A Spanish keyboard types "cuanto gasté"; a hurried one types "cuanto gaste".
-    A guard that recognises one spelling and not the other fails for exactly the
-    people it exists to protect.
-    """
-    import unicodedata
-    return "".join(c for c in unicodedata.normalize("NFKD", text or "")
-                   if not unicodedata.combining(c))
 
 
 # A Spanish question carries its "I" in the verb or in a possessive: "cuanto
@@ -464,18 +460,10 @@ def _plain(text):
 # "mi lista de compras" - which is how a person asks for a record when they are
 # not phrasing it as a question. Both name the asker's own world, which is the
 # one shape the web fallback must never answer.
-_ES_ASK = re.compile(r"\b(?:cuanto|cuanta|cuantos|cuantas|cuando|donde|que|"
-                     r"cual|cuales|quien|quienes|como)\b")
-_ES_MINE = re.compile(r"\b(?:mi|mis|mio|mia|mios|mias|nuestro|nuestra|"
-                      r"nuestros|nuestras|yo|conmigo)\b")
-_ES_DID = re.compile(r"\b(?:gaste|compre|pague|anote|guarde|tome|pedi|pido|"
-                     r"debo|tengo|tuve|recibi|envie)\b")
 # A how-to question mentions the asker's things without being about their
 # records: "como arreglo la cadena de mi bicicleta" names a bike, and the answer
 # to it is on the open web. English draws the same line - "how do I fix my bike
 # chain" is not personal there either - so the pronoun is not the test on its own.
-_ES_HOWTO = re.compile(r"^(?:como|que\s+(?:puedo|debo|hago|necesito)|"
-                       r"donde\s+puedo|para\s+que)\b")
 
 
 def could_be_a_slip(word, tool, spec, cands=()):
@@ -689,7 +677,6 @@ REMOVE_TOOL_RE = re.compile(
     r"^(?:remove|delete|unregister)\s+the\s+(?P<name>[a-z][a-z0-9 _-]*?)\s+"
     r"tool\s*\??\s*$", re.I)
 
-WHAT_IS_RE = re.compile(r"\bwhat(?:'s| is| are| was| were)\b", re.I)
 
 # ---------- docs layer (durable context: answer from a folder of files) ----------
 # "read the documents in <path>" ingests a folder into an archive; from then on
@@ -709,33 +696,11 @@ PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
 # listings, byte for byte. Anchored grammars - they run before routing and
 # never steal requests that contain no digest/reminder intent.
 
-JOBS_SCHED_RE = re.compile(
-    r"\b(daily|every day|weekday|weekdays|hourly|every (\d+) minutes?)\b",
-    re.I)
-JOBS_TIME_RE = re.compile(r"\bat (\d{1,2})(?::(\d{2}))?\s*([ap])?m?\b", re.I)
-JOBS_DIGEST_RE = re.compile(r"\bdigests?\b", re.I)
-JOBS_TARGET_RE = re.compile(
-    r"\b(?:of|from|in)\s+((?:/|\./|~/)[\w./-]+)\b", re.I)
-JOBS_LIST_RE = re.compile(
-    r"^(?:what|which|list|show)\b.*\b(?:jobs|digests|standing orders)\b"
-    r"|^my (?:jobs|digests)\b", re.I)
-JOBS_CANCEL_RE = re.compile(
-    r"^(?:cancel|stop|pause|remove|delete)\b.*\b(?:job|digest|reminder)\b"
-    r"(?:\s+(j\d+\b))?[.?!]?$", re.I)
-JOBS_REMIND_RE = re.compile(
-    r"^remind me to (.+?)\s+(?:(daily|every day|weekdays?)\s+)?"
-    r"at (\d{1,2})(?::(\d{2}))?\s*([ap])?m?[.?!]?$", re.I)
 # date-word reminders: 'remind me to X tomorrow' (with an optional
 # 'at <time>') - the natural phrasing; without a stated time the
 # default (09:00, evenings 20:00) is shown IN the confirm note, never
 # assumed silently. This regex is checked BEFORE JOBS_REMIND_RE so the
 # day word stays out of the note.
-JOBS_REMIND_DATE_RE = re.compile(
-    r"^remind me to (.+?)\s+(?:on\s+|next\s+)?"
-    r"(today|tonight|tomorrow|monday|tuesday|wednesday|thursday|"
-    r"friday|saturday|sunday)"
-    r"(?:\s+at\s+(\d{1,2})(?::(\d{2}))?\s*([ap])?m?)?[.?!]?$", re.I)
-JOBS_MAX_PER_USER = 25  # standing orders are cheap, not unbounded
 
 # ---------- learn model: the system asks when it does not know ----------
 # Unknown entity in a create ("with the tech team", "olive oil") -> the
@@ -777,22 +742,6 @@ REQ_FIELDS = {"expenses": ["amount"], "meetings": ["date", "time"],
 
 
 
-def _lesson_subject_phrase(text):
-    """What stands in front of " is " in a lesson, teaching words taken off.
-
-    "remember that Ana is ...", "Ana is ..." and "my sister is ..." all name a
-    subject in the same place. A question puts its interrogative there instead,
-    which is why the caller rejects that shape rather than teaching it.
-    """
-    low = str(text or "").lower().strip()
-    for lead in ("remember that ", "remember ", "note that ", "note down ",
-                 "note "):
-        if low.startswith(lead):
-            low = low[len(lead):].lstrip()
-            break
-    if " is " not in low:
-        return ""
-    return low.split(" is ", 1)[0].strip()
 
 
 def _owned_lesson(text):
@@ -813,9 +762,6 @@ def _owned_lesson(text):
 
 
 
-def _now_iso():
-    import datetime
-    return datetime.datetime.now().isoformat(timespec="seconds")
 
 
 
@@ -865,15 +811,6 @@ def _without_date(value):
 # web lookup: EXPLICIT phrasing only - a plain question must never
 # silently leave the machine (privacy is routing policy, not a
 # promise). Only these shapes reach the network model.
-WEB_RE = re.compile(
-    r"\b(?:search|check|find)\s+(?:the\s+|on\s+the\s+|in\s+the\s+)?"
-    r"(?:web|internet|net|online)\s+(?:for\s+|about\s+|on\s+)?(.+?)\s*"
-    r"[.?!]*$"
-    r"|\b(?:search|check|find|look\s*up)\s+(.+?)\s+"
-    r"(?:on\s+the\s+|on\s+|in\s+the\s+)?(?:web|internet|online|net)\b"
-    r"[.?!]*\s*$"
-    r"|\b(?:web|internet)\s*search\s*(?:for\s+)?(.+?)\s*[.?!]*$"
-    r"|\bgoogle\s+(.+?)\s*[.?!]*$", re.I)
 
 # ---------- help/status model (onboarding: teach by canonical example) ----------
 # Anchored phrases only: "help me move the piano" and "what do you know
@@ -1343,7 +1280,8 @@ WINDOW_RE = re.compile(
 
 
 class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
-              CrudMixin, ExtractionMixin):
+              CrudMixin, ExtractionMixin, RoutingMixin, LearningMixin,
+              RoutinesMixin):
     def __init__(self, user="default", data=None, registry=None,
                  policy=None):
         # registry: benches inject a generated registry (enterprise scale
@@ -1856,17 +1794,6 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
                 "nouns": {"specific": nouns, "generic": [name]}}
 
     # ---------- routing ----------
-    def _distinctive_kws(self):
-        """Keywords owned by exactly one tool registry-wide - a hit on one
-        is stronger evidence than a hit on a shared token. Cached until the
-        registry changes."""
-        if self._dkw is None:
-            seen = {}
-            for t in self.tools.values():
-                for k in t.get("keywords", []) + t.get("strong_keywords", []):
-                    seen[k] = seen.get(k, 0) + 1
-            self._dkw = {k for k, n in seen.items() if n == 1}
-        return self._dkw
 
     NOVEL_FILLER = set("""that this these those it its you your me i we us
     can could would should will just really very oh hey please thanks ok
@@ -1896,48 +1823,6 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
                      "dose", "list",
                      "and", "is", "are", "was", "were", "as", "please"}
 
-    def _novel_noun(self, text, tool, t):
-        """A create whose subject matched no registry noun: return the
-        novel noun word if it is genuinely new, else None.
-
-        Rules: the candidate must sit in noun position (immediately
-        before a preposition/copula/end - 'add avocado to...', 'my qqz
-        is...'), must not be owned by ANY other tool (a known noun routed
-        wrong is a refusal, not a novel create), and must be edit
-        distance > 2 from this tool's nouns (near-misses are typos - the
-        refusal stands so the intent decoder can repair them)."""
-        skip = self.NOVEL_FILLER | set(WEEK) | set(t["keywords"]) \
-            | set(t.get("strong_keywords", [])) \
-            | set(CREATE_VERBS) | set(EDIT_VERBS) \
-            | set(DELETE_VERBS) | set(QUERY_VERBS)
-        nouns_all = []
-        for ns in ((t.get("nouns") or {}).get("specific", []),
-                   (t.get("nouns") or {}).get("generic", [])):
-            skip |= set(ns)
-            nouns_all.extend(ns)
-        other = set()
-        for tn, tt in self.tools.items():
-            if tn == tool:
-                continue
-            other |= set(tt["keywords"]) | set(tt.get("strong_keywords", []))
-            for ns in ((tt.get("nouns") or {}).get("specific", []),
-                       (tt.get("nouns") or {}).get("generic", [])):
-                other |= set(ns)
-        low = text.lower()
-        # unicode letters count: a novel item may be accented (cafe' with
-        # an e-acute is still a noun candidate)
-        for m in re.finditer(r"[^\W\d_]{3,}", low):
-            w = m.group(0)
-            if w in skip or w in other:
-                continue
-            rest = low[m.end():].lstrip()
-            if rest and rest[0] not in ",.!?" \
-                    and rest.split()[0] not in self.NOVEL_ANCHORS:
-                continue
-            if all(not self._edit_le(w, n, 2) for n in nouns_all):
-                return w
-            return None
-        return None
 
     QUANT_WORDS = set("""dozen half kilo kilos pack packs bag bags bottle
     bottles box boxes can cans jar jars loaf loaves bunch bunches carton
@@ -1970,86 +1855,8 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
     chicken beef pork lamb turkey duck fish tuna salmon prawn goat sheep
     buffalo sparkling still diet decaf espresso instant""".split())
 
-    def _label_phrase(self, text, noun):
-        """The label a create names: a matched noun plus the words directly
-        in front of it, when those words modify it rather than form grammar.
 
-        "olive oil" is not "oil" and "peanut butter" is not "butter" - the
-        modifier is part of what was asked for. Grammar, verbs, numbers and
-        quantities in front of the noun ("add 3 apples", "a dozen eggs") are
-        not, and neither is a measure word: a word a number or a determiner
-        introduces is counting the noun, not describing it, so "two cloves
-        garlic" and "a punnet of berries" name garlic and berries. There is no
-        cap on the modifiers - "organic free range eggs" keeps all three.
-        """
-        low = text.lower()
-        m = _noun_rx(noun).search(low)
-        if not m:
-            return noun
-        words = [w.strip(",.!?;:'\"()") for w in low[:m.start()].split()]
-        mods = []
-        for i in range(len(words) - 1, -1, -1):
-            w = words[i]
-            if not w or w.isdigit() or w in self.NUMBER_WORDS \
-                    or w in self.LABEL_STOP or w in self.QUANT_WORDS \
-                    or w in CREATE_VERBS or w in EDIT_VERBS \
-                    or w in DELETE_VERBS or w in QUERY_VERBS or w in WEEK:
-                break
-            prev = words[i - 1] if i else ""
-            if prev.isdigit() or prev in self.NUMBER_WORDS \
-                    or prev in self.DETERMINERS:
-                # "two cloves", "a punnet": the word counts the noun
-                break
-            mods.append(w)
-        return " ".join(list(reversed(mods)) + [m.group(0)])
 
-    def _on_list(self, tool, name_f, word):
-        """True when a record of this tool already carries exactly that name.
-
-        The only reason a label earns a question: the bare noun is already
-        there, so the longer name could be that same thing or a second one,
-        and only the person knows which.
-        """
-        try:
-            recs = self._load(tool)
-        except Exception:
-            return False
-        want = (word or "").strip().lower()
-        if not want:
-            return False
-        return any((str(r.get(name_f) or "").strip().lower() == want)
-                   for r in recs)
-
-    def _near_label(self, tool, name_f, label):
-        """The record this label is one slip away from, or None.
-
-        A modifier can be wrong rather than new: "olive oill" is not a second
-        product, it is "olive oil" mistyped. Two comparisons, because string
-        distance alone misses half of it: the whole label one or two edits
-        away, and any single word one slip from a word already in use
-        ("olive soil" is far from "olive oil" as a string and one letter from
-        it as a word). Asking costs a line; a duplicate costs a list that
-        quietly disagrees with itself.
-        """
-        want = (label or "").strip().lower()
-        if not want:
-            return None
-        wwords = [w for w in re.split(r"[^a-z0-9']+", want) if len(w) > 3]
-        try:
-            recs = self._load(tool)
-        except Exception:
-            return None
-        for r in recs:
-            got = str(r.get(name_f) or "").strip().lower()
-            if not got or got == want:
-                continue
-            if self._edit_le(want, got, 2 if len(got) > 6 else 1):
-                return got
-            for g in [w for w in re.split(r"[^a-z0-9']+", got) if len(w) > 3]:
-                for w in wwords:
-                    if w != g and self._edit_le(w, g, 2 if len(g) > 6 else 1):
-                        return got
-        return None
 
     # ---------- what your own answers settled about a label ----------
     def _labels_path(self):
@@ -2193,166 +2000,14 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
                 out.update(words[:-1])
         return out
 
-    def _modifier_kind(self, tool, word):
-        """What a modifier is: "material", "describing", or None.
 
-        Three sources in order of authority - what your answers settled, what
-        your own list already shows, and last the small sets in code. The code
-        sets are a starting point for a new person, never the ceiling: a
-        second machine with the same list behaves like one that has answered,
-        because the list is itself evidence. Where the data disagrees with the
-        list, the data wins in both directions - a word this person uses to
-        name a separate line is a material even when the shipped set calls it
-        a size.
-        """
-        w = (word or "").strip().lower()
-        if not w:
-            return None
-        if w in self.QUALIFIERS:
-            kind = "describing"
-        elif w in self.CONSTITUENTS:
-            kind = "material"
-        else:
-            kind = None
-        if tool and w in self._label_seen_modifiers(tool):
-            kind = "material"
-        return kind
-
-    def _ask_about_the_near_name(self, tool, text, prop=None):
-        """Ask when the words are one slip from exactly one name on the list
-        and the repair is not that name.
-
-        A real-word slip is where distance alone fails: "olive coil" is two
-        ordinary words, not a misspelt one, so the evidence has to be a
-        candidate drawn from the person's own list. With exactly one candidate
-        and a repair that lands somewhere else, the repair is choosing between
-        two plausible answers - and that choice belongs to the person, not to
-        the model. Returns the pending reply, or None when there is nothing to
-        ask about (or the repair already agrees with the candidate).
-        """
-        if not tool:
-            return None
-        t = self.tools.get(tool) or {}
-        fields = t.get("fields") or {}
-        name_f = ("item" if "item" in fields else
-                  ("title" if "title" in fields else None))
-        if not name_f:
-            return None
-        guess = self._guess_label(tool, name_f, text)
-        if not guess:
-            return None
-        if prop is not None and guess.lower() in prop.lower():
-            return None
-        return self._guess_pending(tool, text)
 
     # ---------- phrasing words learned from accepted repairs ----------
-    def _phrasing_path(self):
-        return os.path.join(self.data, "phrasing.json")
 
-    def _phrasing_get(self):
-        """Words an accepted repair already showed to be phrasing.
 
-        _COPY_STOP is a seed, never the answer: a curated verb list is always
-        one verb short, and the only honest judge of "this word carried no
-        value the answer needed" is a repair the person accepted.
-        """
-        try:
-            d = json.load(open(self._phrasing_path()))
-        except Exception:
-            return set()
-        if isinstance(d, list):
-            words = d
-        elif isinstance(d, dict) and isinstance(d.get("words"), list):
-            words = d["words"]
-        else:
-            return set()
-        return set(str(x).strip().lower() for x in words if str(x).strip())
 
-    def _phrasing_add(self, word):
-        w = (word or "").strip().lower()
-        if len(w) < 3:
-            return
-        cur = self._phrasing_get()
-        if w in cur:
-            return
-        cur.add(w)
-        tmp = self._phrasing_path() + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(sorted(cur), fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, self._phrasing_path())
 
-    def _value_words(self):
-        """Every token that could name a value: record names, tool nouns.
 
-        Fingerprinted rather than rebuilt. The copy gate asks this on every
-        accepted repair, so re-reading every archive each time made the one
-        part of the gate whose cost grew with the person's list. A stat of the
-        archives and of the learned-noun file is enough to know whether the
-        answer is still current, which is what makes the cache safe: it cannot
-        go stale in a way that would excuse a value the gate should keep.
-        """
-        key = self._values_fingerprint()
-        cached = self.__dict__.get("_values_cache")
-        if cached is not None and cached[0] == key:
-            return cached[1]
-        toks = set(self._grammar_tokens())
-        for name, t in self.tools.items():
-            for n in ((t.get("nouns") or {}).get("specific") or []):
-                toks.add(str(n).lower())
-            fields = t.get("fields") or {}
-            name_f = ("item" if "item" in fields else
-                      ("title" if "title" in fields else None))
-            if not name_f:
-                continue
-            try:
-                recs = self._load(name)
-            except Exception:
-                continue
-            for r in recs:
-                for w in re.split(r"[^a-z0-9']+",
-                                  str(r.get(name_f) or "").lower()):
-                    if len(w) > 2:
-                        toks.add(w)
-        self.__dict__["_values_cache"] = (key, toks)
-        return toks
-
-    def _values_fingerprint(self):
-        """Cheap proof that nothing _value_words reads has changed."""
-        paths = [self._learn_path()]
-        for name in self.tools:
-            try:
-                paths.append(self._path(name))
-            except Exception:
-                continue
-        out = []
-        for p in paths:
-            try:
-                st = os.stat(p)
-                out.append((p, st.st_mtime_ns, st.st_size))
-            except OSError:
-                out.append((p, 0, 0))
-        return tuple(out)
-
-    def _learn_phrasing(self, orig, prop):
-        """A word an accepted repair dropped was phrasing, not a value.
-
-        The request was answered without it, so it named no value the answer
-        needed. This is the loop that ends the curation: every accepted repair
-        widens the vocabulary, and nothing value-shaped is ever learned - a
-        name on the list, a tool's noun or a number stays strict.
-        """
-        ptoks = set(re.findall(r"[a-z0-9:/]+", prop.lower()))
-        keep = ptoks | self._grammar_tokens() | self._COPY_STOP
-        values = None
-        for o in set(re.findall(r"[a-z0-9:/]+", orig.lower())):
-            if o in keep or len(o) < 3 or any(ch.isdigit() for ch in o):
-                continue
-            if values is None:
-                values = self._value_words()
-            if o in values:
-                continue
-            self._phrasing_add(o)
 
     # ---------- the loop's remembering half: a phrasing it already repaired ----
     # A capture row is training data for a cycle that has not run yet. This half
@@ -2364,153 +2019,17 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
 
     REPAIR_LIMIT = 200
 
-    def _repairs_path(self):
-        return os.path.join(self.data, "learned_repairs.json")
 
-    def _repairs_get(self):
-        if getattr(self, "_repairs_cache", None) is None:
-            rows = {}
-            if os.path.exists(self._repairs_path()):
-                try:
-                    with open(self._repairs_path()) as fh:
-                        got = json.load(fh)
-                    if isinstance(got, dict):
-                        rows = got
-                except (ValueError, OSError):
-                    rows = {}
-            self._repairs_cache = rows
-        return self._repairs_cache
 
-    @staticmethod
-    def _repair_key(text):
-        return " ".join((text or "").lower().split())
 
-    def learned_repairs(self):
-        """What this install answers without asking the model a second time.
 
-        Most answered first, because the useful question about a lesson is not
-        whether it was learned but whether it has earned its place: a phrasing
-        that has answered forty times and one that answered once are both
-        lessons, and only one of them is worth the room it takes.
-        """
-        rows = [dict(entry, phrase=key)
-                for key, entry in self._repairs_get().items()]
-        rows.sort(key=lambda r: (-int(r.get("used") or 0),
-                                 r.get("created") or "", r["phrase"]))
-        return rows
 
-    def forget_learning(self, phrase=None):
-        """Forget one lesson, or all of them when no phrase is named.
 
-        Returns how many were actually removed, so a caller can tell a forget
-        that forgot nothing from one that did. This is the owner's half of the
-        loop: a lesson is the install's guess about what a phrasing meant, made
-        by a model and accepted by a gate, and the person who typed it may
-        simply disagree.
-        """
-        if phrase is None:
-            n = len(self._repairs_get())
-            if n:
-                self._repairs_cache = {}
-                self._save_repairs()
-            return n
-        return 1 if self._forget_repair(phrase) else 0
 
-    def _touch_repair(self, text):
-        """Count one answer a lesson gave, so the loop can be read later."""
-        rows = self._repairs_get()
-        entry = rows.get(self._repair_key(text))
-        if entry is None:
-            return None
-        entry["used"] = int(entry.get("used") or 0) + 1
-        entry["last"] = _now_iso()
-        self._repairs_cache = rows
-        self._save_repairs()
-        return entry
 
-    def _learned_repair(self, text):
-        """What these exact words meant the last time the gates accepted a repair."""
-        return ((self._repairs_get().get(self._repair_key(text)) or {})
-                .get("repair"))
 
-    def _save_repairs(self):
-        tmp = self._repairs_path() + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(self._repairs_cache, fh, indent=1, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp, self._repairs_path())
 
-    def _remember_repair(self, text, repair, tool):
-        """Keep a repaired phrasing, once the gates have accepted the repair.
 
-        Only the exact words are stored. A lesson the model earned is not the
-        owner saying what they meant, so it covers that sentence and nothing
-        wider: a reworded question takes the ordinary path, and an owner's
-        correction of the same question outranks it by being read first.
-        """
-        key = self._repair_key(text)
-        if not key or not repair:
-            return None
-        rows = self._repairs_get()
-        rows[key] = {"repair": repair, "tool": tool, "source": "decoder",
-                     "created": _now_iso(), "used": 0, "last": None}
-        if len(rows) > self.REPAIR_LIMIT:
-            # a store that keeps every typo forever is a curation problem
-            # wearing a learning problem's clothes. The least used go first and
-            # age only breaks ties, because a phrasing this person retypes is
-            # the evidence that it is still theirs to need.
-            old = sorted(rows, key=lambda k: (int(rows[k].get("used") or 0),
-                                              rows[k].get("created") or ""))
-            for k in old[:len(rows) - self.REPAIR_LIMIT]:
-                rows.pop(k, None)
-        self._repairs_cache = rows
-        self._save_repairs()
-        return rows[key]
-
-    def _forget_repair(self, text):
-        """Drop a lesson, because it stopped being true or the owner said so."""
-        rows = self._repairs_get()
-        if rows.pop(self._repair_key(text), None) is None:
-            return False
-        self._repairs_cache = rows
-        self._save_repairs()
-        return True
-
-    def _replay_repair(self, text, repair):
-        """Answer these words the way the accepted repair answered them.
-
-        Returns the answer, or None when the repair no longer holds: the name
-        was deleted, the tool grew a field, the words now point somewhere else.
-        The refusal to answer is a refusal either way, so the caller falls back
-        to the ordinary path rather than serving a stale answer.
-        """
-        self._in_fallback = True
-        try:
-            r2 = self._handle(repair)
-        finally:
-            self._in_fallback = False
-        if r2.get("status") == "abstain":
-            self._forget_repair(text)
-            return None
-        claimed = self._claimed_tool(text)
-        if claimed and r2.get("tool") and r2.get("tool") != claimed:
-            self._forget_repair(text)
-            return None
-        r2["proposed_by"] = "learned repair"
-        r2["original"] = text
-        self._touch_repair(text)
-        return r2
-
-    def _capture_event(self, text, reason, verdict, proposal=None,
-                       replay=None):
-        """One capture point, naming the user the row belongs to.
-
-        Consolidation counts distinct people, and the writer is the only place
-        that knows who. Keeping every capture point in one call is also what
-        stops the next one from forgetting the field.
-        """
-        return capture.record(text, reason, verdict, proposal, replay,
-                              user=self.user)
 
     # ---------- the organisation layer: phrasing that crosses people ----------
     # These are policy, not data: one person is not an organisation, and one
@@ -2521,310 +2040,26 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
     # excusing a drop, because the language moved on without it
     ORG_EXPIRE_DAYS = 180
 
-    def _state_path(self):
-        return (os.environ.get("REBAR_STATE")
-                or os.path.expanduser("~/.rebar/state.json"))
 
-    def _state_get(self):
-        try:
-            d = json.load(open(self._state_path()))
-        except Exception:
-            return {}
-        return d if isinstance(d, dict) else {}
 
-    def _state_set(self, key, value):
-        d = self._state_get()
-        if value is None:
-            d.pop(key, None)
-        else:
-            d[key] = value
-        p = self._state_path()
-        parent = os.path.dirname(p)
-        if parent and not os.path.isdir(parent):
-            os.makedirs(parent, exist_ok=True)
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(d, fh, indent=1, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp, p)
 
-    def _org_name(self):
-        """Which organisation this workspace belongs to, or None.
 
-        The environment wins so a unit file can set it, the state file keeps it
-        across a restart, and unset means there is no org layer at all rather
-        than an empty one that answers questions it has no evidence for.
-        """
-        name = (os.environ.get("REBAR_ORG") or "").strip()
-        if not name:
-            name = str(self._state_get().get("org") or "").strip()
-        if not name:
-            return None
-        # the name becomes a directory, so it may not carry a path
-        safe = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(".-")
-        return safe or None
 
-    def set_org(self, name):
-        """Bind this workspace to an organisation, or clear the binding."""
-        n = (name or "").strip()
-        self._state_set("org", n or None)
-        return {"state_org": n or None,
-                "env_org": (os.environ.get("REBAR_ORG") or "").strip() or None,
-                "effective": self._org_name()}
 
-    def _org_dir(self):
-        n = self._org_name()
-        return os.path.join(self.root, "orgs", n) if n else None
 
-    def _org_phrasing_path(self):
-        d = self._org_dir()
-        return os.path.join(d, "phrasing.json") if d else None
 
-    def _org_pending_path(self):
-        d = self._org_dir()
-        return os.path.join(d, "pending.json") if d else None
 
-    def _org_entries(self):
-        p = self._org_phrasing_path()
-        if not p:
-            return {}
-        try:
-            d = json.load(open(p))
-        except Exception:
-            return {}
-        words = d.get("words") if isinstance(d, dict) else None
-        return words if isinstance(words, dict) else {}
 
-    def _org_phrasing_get(self):
-        """Organisation words this person may use, with value words removed.
 
-        The filter runs on read, not on promotion, because promotion cannot
-        know whose workspace will read the word next: an org word that names a
-        value inside one workspace must not excuse dropping that value there.
-        """
-        ents = self._org_entries()
-        if not ents:
-            return set()
-        values = self._value_words()
-        return set(w for w in ents
-                   if w not in values
-                   and not any(ch.isdigit() for ch in w)
-                   and not self._org_is_stale(ents[w]))
 
-    def _stale(self, entry, days):
-        """Whether a dated entry has gone unused long enough to forget.
 
-        An entry without a readable date is kept: promote_word always stamps
-        one, so a hand-written entry is deliberate and outlives the clock. A
-        missing date is never evidence of age.
-        """
-        if not isinstance(entry, dict):
-            return False
-        last = str(entry.get("last") or "").strip()
-        if not last:
-            return False
-        try:
-            when = time.mktime(time.strptime(last, "%Y-%m-%d"))
-        except Exception:
-            return False
-        return (time.time() - when) > int(days) * 86400
 
-    def _org_is_stale(self, entry):
-        """The organisation layer's retention, as one use of _stale."""
-        return self._stale(entry, self.ORG_EXPIRE_DAYS)
 
-    def _org_prune(self):
-        """Remove expired words. Operator command, never the request path."""
-        ents = self._org_entries()
-        if not ents:
-            return 0
-        kept = dict((w, v) for w, v in ents.items()
-                    if not self._org_is_stale(v))
-        gone = len(ents) - len(kept)
-        if gone:
-            self._org_save(kept)
-        return gone
 
-    def _phrasing_keep(self):
-        """Both learned halves of "this word was phrasing": person, then org."""
-        return self._phrasing_get() | self._org_phrasing_get()
 
-    def _dropped_words(self, text, proposal, values=None):
-        """Words a repair dropped that carried no value, by the gate's rule."""
-        ptoks = set(re.findall(r"[a-z0-9:/]+", (proposal or "").lower()))
-        keep = ptoks | self._grammar_tokens() | self._COPY_STOP
-        if values is None:
-            values = self._value_words()
-        out = []
-        for o in set(re.findall(r"[a-z0-9:/]+", (text or "").lower())):
-            if o in keep or len(o) < 3 or any(ch.isdigit() for ch in o):
-                continue
-            if o in values:
-                continue
-            out.append(o)
-        return out
 
-    def _all_value_words(self):
-        """Value words across every workspace in this root.
 
-        Consolidation runs off the request path, so it can afford the sweep. A
-        word that is an item on anybody's list must not become organisation
-        phrasing, because this layer is exactly what tells the copy gate that a
-        dropped word was filler.
-        """
-        toks = set(self._grammar_tokens())
-        for t in self.tools.values():
-            for n in ((t.get("nouns") or {}).get("specific") or []):
-                toks.add(str(n).lower())
-        base = os.path.join(self.root, "users")
-        try:
-            uids = sorted(os.listdir(base))
-        except Exception:
-            uids = []
-        for uid in uids:
-            for t in self.tools.values():
-                fields = t.get("fields") or {}
-                name_f = ("item" if "item" in fields else
-                          ("title" if "title" in fields else None))
-                if not name_f:
-                    continue
-                ap = os.path.join(base, uid, t.get("archive") or "")
-                try:
-                    recs = json.load(open(ap))
-                except Exception:
-                    continue
-                if not isinstance(recs, list):
-                    continue
-                for r in recs:
-                    for w in re.split(r"[^a-z0-9']+",
-                                      str(r.get(name_f) or "").lower()):
-                        if len(w) > 2:
-                            toks.add(w)
-        return toks
 
-    def consolidate(self, rows=None, journal=None, min_users=None,
-                    min_uses=None):
-        """Count what accepted repairs dropped, per distinct person.
-
-        Recurrence gates the count: one person's one repair says nothing about
-        a group, so a word needs several people and several uses before it is
-        even proposed. This writes proposals only. Promotion is a separate
-        reviewed step, because a layer that rewrites itself is a layer nobody
-        audits.
-        """
-        mu = self.ORG_MIN_USERS if min_users is None else int(min_users)
-        mn = self.ORG_MIN_USES if min_uses is None else int(min_uses)
-        if self._org_name() is None:
-            return {"org": None, "reason": "no org configured",
-                    "candidates": [], "written": None}
-        expired = self._org_prune()
-        if rows is None:
-            rows = capture.read(journal or None)
-        people, uses = {}, {}
-        for r in rows:
-            if not isinstance(r, dict) or r.get("verdict") != capture.ACCEPTED:
-                continue
-            text = (r.get("text") or "").strip()
-            prop = (r.get("proposal") or "").strip()
-            if not text or not prop:
-                continue
-            who = str(r.get("user") or "").strip()
-            for w in self._dropped_words(text, prop):
-                uses[w] = uses.get(w, 0) + 1
-                if who:
-                    people.setdefault(w, set()).add(who)
-        values = self._all_value_words()
-        promoted = self._org_entries()
-        cands = []
-        for w in sorted(uses):
-            if w in promoted or w in values:
-                continue
-            who = people.get(w) or set()
-            if len(who) < mu or uses[w] < mn:
-                continue
-            cands.append({"word": w, "users": len(who), "uses": uses[w],
-                          "lineage": sorted(who)})
-        p = self._org_pending_path()
-        d = os.path.dirname(p)
-        if d and not os.path.isdir(d):
-            os.makedirs(d, exist_ok=True)
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump({"candidates": cands}, fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, p)
-        return {"org": self._org_name(), "reason": None,
-                "rows": len(rows), "considered": len(uses),
-                "min_users": mu, "min_uses": mn,
-                "candidates": cands, "written": p,
-                "promoted": len(promoted), "expired": expired,
-                "routines": self.consolidate_routines()}
-
-    def promote_word(self, word):
-        """Move one proposal into the layer, with the lineage behind it."""
-        w = (word or "").strip().lower()
-        if self._org_name() is None:
-            return {"ok": False, "reason": "no org configured"}
-        p = self._org_pending_path()
-        try:
-            d = json.load(open(p))
-        except Exception:
-            d = {}
-        cands = [c for c in (d.get("candidates") or []) if isinstance(c, dict)]
-        hit = next((c for c in cands if str(c.get("word")) == w), None)
-        if hit is None:
-            return {"ok": False, "reason": "not a pending candidate",
-                    "pending": [c.get("word") for c in cands]}
-        ents = self._org_entries()
-        day = time.strftime("%Y-%m-%d")
-        prev = ents.get(w) if isinstance(ents.get(w), dict) else {}
-        ents[w] = {"users": int(hit.get("users") or 0),
-                   "uses": int(hit.get("uses") or 0),
-                   "first": prev.get("first") or day,
-                   "last": day,
-                   "lineage": sorted(str(x) for x in
-                                     (hit.get("lineage") or []))}
-        self._org_save(ents)
-        rest = [c for c in cands if str(c.get("word")) != w]
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump({"candidates": rest}, fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, p)
-        return {"ok": True, "word": w, "users": ents[w]["users"],
-                "uses": ents[w]["uses"], "lineage": ents[w]["lineage"]}
-
-    def revoke_word(self, word):
-        """Take a word out of the layer. Effective on the next turn."""
-        w = (word or "").strip().lower()
-        if self._org_name() is None:
-            return {"ok": False, "reason": "no org configured"}
-        ents = self._org_entries()
-        if w not in ents:
-            return {"ok": False, "reason": "not in the layer"}
-        del ents[w]
-        self._org_save(ents)
-        return {"ok": True, "word": w, "remaining": len(ents)}
-
-    def _org_save(self, ents):
-        p = self._org_phrasing_path()
-        if not p:
-            return
-        d = os.path.dirname(p)
-        if d and not os.path.isdir(d):
-            os.makedirs(d, exist_ok=True)
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump({"version": 1, "words": dict(sorted(ents.items()))},
-                      fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, p)
-
-    def org_report(self):
-        """What the layer holds, for the operator command."""
-        ents = self._org_entries()
-        return {"org": self._org_name(), "root": self._org_dir(),
-                "count": len(ents), "words": dict(sorted(ents.items()))}
 
     # ---------- routines: where a word actually gets filed ----------
     # A routine is the one habit this registry can hold without inventing a
@@ -2837,124 +2072,15 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
     ROUTINE_DAYS = 180     # a filing older than this is forgotten
     ROUTINE_MIN_LEN = 4    # shorter words name nothing on their own
 
-    def _routines_path(self):
-        return os.path.join(self.data, "routines.json")
 
-    def _routines_get(self):
-        try:
-            with open(self._routines_path()) as fh:
-                d = json.load(fh)
-        except Exception:
-            return {}
-        if not isinstance(d, dict):
-            return {}
-        r = d.get("routines")
-        return r if isinstance(r, dict) else {}
 
-    def _routines_save(self, routines):
-        d = {"version": 1, "derived": time.strftime("%Y-%m-%dT%H:%M:%S"),
-             "routines": dict(sorted((routines or {}).items()))}
-        p = self._routines_path()
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(d, fh, indent=1, sort_keys=False)
-            fh.write("\n")
-        os.replace(tmp, p)
 
-    def _org_routines_path(self):
-        d = self._org_dir()
-        return os.path.join(d, "routines.json") if d else None
 
-    def _org_routines_get(self):
-        p = self._org_routines_path()
-        if not p:
-            return {}
-        try:
-            with open(p) as fh:
-                d = json.load(fh)
-        except Exception:
-            return {}
-        r = (d or {}).get("routines") if isinstance(d, dict) else None
-        return r if isinstance(r, dict) else {}
 
-    def _org_routines_save(self, routines):
-        p = self._org_routines_path()
-        if not p:
-            return
-        parent = os.path.dirname(p)
-        if parent and not os.path.isdir(parent):
-            os.makedirs(parent, exist_ok=True)
-        tmp = p + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump({"version": 1,
-                       "derived": time.strftime("%Y-%m-%dT%H:%M:%S"),
-                       "routines": dict(sorted((routines or {}).items()))},
-                      fh, indent=1)
-            fh.write("\n")
-        os.replace(tmp, p)
 
-    def _routine_is_stale(self, entry):
-        return self._stale(entry, self.ROUTINE_DAYS)
 
-    def _route_words(self):
-        """Document words this registry already routes, so a routine cannot
-        shadow them."""
-        out = set()
-        for t in self.tools.values():
-            for w in ((t.get("nouns") or {}).get("specific") or []):
-                out.add(str(w).lower())
-        return out
 
-    def _count_filings(self, name, records, out, uid=None, today=None):
-        """Count (word -> tool) filings from one tool's records."""
-        t = self.tools.get(name) or {}
-        fields = t.get("fields") or {}
-        name_f = ("item" if "item" in fields else
-                  ("title" if "title" in fields else None))
-        if not name_f:
-            return
-        skip = self._route_words()
-        for r in records or []:
-            if not isinstance(r, dict):
-                continue
-            when = str(r.get("date") or r.get("created") or "")[:10]
-            if not re.match(r"^\d{4}-\d{2}-\d{2}$", when):
-                when = today
-            words = set(w for w in re.split(
-                r"[^a-z0-9']+", str(r.get(name_f) or "").lower()) if w)
-            for tok in words:
-                if (len(tok) < self.ROUTINE_MIN_LEN
-                        or tok in self._COPY_STOP or tok in skip
-                        or tok in self.QUALIFIERS
-                        or tok in self.CONSTITUENTS
-                        or any(ch.isdigit() for ch in tok)):
-                    continue
-                ent = out.setdefault(tok, {}).setdefault(
-                    name, {"n": 0, "last": "", "users": []})
-                ent["n"] += 1
-                if when > ent["last"]:
-                    ent["last"] = when
-                if uid and uid not in ent["users"]:
-                    ent["users"].append(uid)
 
-    def derive_routines(self):
-        """Learn where this workspace files a word, from its own records.
-
-        Three consistent filings, most of the evidence on one tool, freshness
-        inside the window, and only words long enough to name something. Words
-        the registry already routes are skipped, so a routine cannot shadow a
-        keyword or a noun: it answers only where nothing else did.
-        """
-        out = {}
-        today = time.strftime("%Y-%m-%d")
-        for name in self.tools:
-            try:
-                recs = self._load(name)
-            except Exception:
-                recs = []
-            self._count_filings(name, recs, out, today=today)
-        self._routines_save(out)
-        return out
 
     def consolidate_routines(self):
         """The organisation half: a word several people file the same way.
@@ -3640,27 +2766,6 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
 
     # ---------- databases layer: connect a file, ask it questions ----------
 
-    def _write_export(self, fmt):
-        """Materialise the last list answer as a downloadable file."""
-        import csv as _csv
-        exp = self._last_export or {}
-        slug = re.sub(r"[^a-z0-9]+", "-",
-                      str(exp.get("title") or "export").lower()).strip("-")
-        slug = slug[:60] or "export"
-        edir = os.path.join(self.data, "exports")
-        os.makedirs(edir, exist_ok=True)
-        path = os.path.join(edir, "%s.%s" % (slug, fmt))
-        if fmt == "xlsx":
-            db_tool.write_xlsx(path, exp.get("headers") or [],
-                               exp.get("rows") or [])
-        else:
-            with open(path, "w", newline="", encoding="utf-8") as fh:
-                w = _csv.writer(fh)
-                if exp.get("headers"):
-                    w.writerow(exp["headers"])
-                w.writerows(exp.get("rows") or [])
-        return {"format": fmt, "path": path,
-                "label": "Download %s" % fmt.upper()}
 
 
     # ---------- research reports: docs first, then research ----------
@@ -3669,557 +2774,31 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
 
 
 
-    def _surface(self, name):
-        """The declared surface, or {} when the registry does not describe it.
-
-        Surfaces are the answer paths that are not record tools: the open web,
-        the documentary archive, smalltalk. The declaration says where an
-        answer comes from, what counts as evidence for it, and whether it may
-        answer a question about the user's own records. An undeclared surface
-        reads as {}, and every guard that uses one fails closed on that.
-        """
-        return (self.registry.get("surfaces") or {}).get(name) or {}
-
-    def _personal_ask(self, text):
-        """True when the turn asks about the user's own records.
-
-        "what is my wifi", "where is my passport", "how many meds do I
-        take": the answer can only come from the user's own store, so a web
-        result is never an acceptable source for it. A miss on one of these
-        is an honest abstain, not a reason to go looking on the internet.
-
-        The rule has to hold in the language the person asks in, and until
-        08/12/26 this guard only spoke English. "cuanto gaste en total" has no
-        word for "I" anywhere in it, so nothing here matched, and the question
-        left for the open web, which answered it with strangers' words about
-        metabolic rate under citations that made them look like an answer to the
-        question asked.
-
-        The repair on that day was a shape test - an interrogative plus a
-        possessive or a first-person verb - and measured over sixteen Spanish
-        sentences it was wrong in both directions at once: "mis gastos de este
-        mes" has no question word and went to the search engine anyway, while
-        "como arreglo la cadena de mi bicicleta" was refused for the possessive
-        in it. A possessive with no question word is a lookup written as a noun
-        phrase, and a possessive inside a how-to is not, which is the line
-        English already draws at "how do I fix my bike chain".
-
-        Two sentences are refused on purpose because nothing here can tell them
-        apart from a lookup: "cual es la capital de mi pais" and "que significa
-        la palabra mi" both read as questions about the asker's world. The cost
-        of being wrong that way is a refusal the person can rephrase; the cost
-        of the other way is a confident answer from strangers.
-        """
-        low = re.sub(r"\s+", " ", (text or "").lower()).strip()
-        flat = _plain(low)
-        if re.search(r"\b(?:my|our|mine|ours)\b", flat):
-            if re.match(r"^(?:what|who|where|when|which|whose)"
-                        r"(?:'s|\s+(?:is|are|was|were))\b", flat):
-                return True
-            if re.match(r"^how (?:many|much)\b[^?]*\b(?:do|does|did|have)\b",
-                        flat):
-                return True
-            if re.match(r"^(?:show|list|tell) (?:me )?(?:my|our)\b", flat):
-                return True
-        mine = bool(_ES_MINE.search(flat))
-        asks = bool(_ES_ASK.search(flat))
-        if mine and not asks:
-            # "mi lista de compras", "mis gastos de este mes": a lookup written
-            # as a noun phrase, with no question in it to answer from the web
-            return True
-        if asks and not _ES_HOWTO.match(flat) and (mine
-                                                   or _ES_DID.search(flat)):
-            return True
-        return False
-
-    def _personal_statement(self, text):
-        """The store a plainly stated fact belongs in, or None.
-
-        A sentence the owner states about their own world names no tool, so
-        routing finds nothing, and the last resort used to hand it to the open
-        web: "my bike is blue" came back as strangers' words about bicycles,
-        with citations that made it look like an answer, and the owner's own
-        sentence was transmitted to a search engine on the way. The cue
-        ("remember that ...") was doing work it should not have to do.
-
-        Only the shape "my <thing> is <value>" is claimed here, because it is
-        the one the facts store already reads as a topic and a value, and only
-        when nothing else routed: "my meeting is at 3pm" belongs to meetings,
-        which claims it first. A statement naming something that looks like a
-        secret is still refused by the facts store, which is the answer such a
-        sentence should get - a refusal, never a lookup.
-        """
-        low = re.sub(r"\s+", " ", (text or "").lower()).strip()
-        if not low or low.endswith("?"):
-            return None
-        if re.match(r"^(?:what|who|where|when|which|whose|how|why|is|are|was|"
-                    r"do|does|did|can|could|should|would|list|show)\b", low):
-            return None
-        m = re.match(r"^(?:my|our)\s+([a-z0-9][a-z0-9'\- ]{0,40}?)\s+"
-                     r"(?:is|are|was|were)\s+(\S.{0,80})$", low)
-        if not m:
-            return None
-        words = m.group(1).strip().split()
-        if not words or len(words) > 3:
-            return None
-        if set(words) & LEARN_STOP:
-            return None
-        return "facts" if "facts" in (self.tools or {}) else None
-
-    def _web_answer(self, text):
-        """Fetch-and-condense web lookup (web_fetch.condense). Abstains
-        honestly when the proxy is down or returns nothing; never
-        records - a lookup leaves no trace in the archives."""
-        m = WEB_RE.search(text.strip())
-        if not m:
-            return None
-        q = next((g for g in m.groups() if g), "").strip(" \t.,;:!?\"'")
-        if not q:
-            return None
-        if q.lower() in ("it", "that", "this", "them", "him", "her") \
-                and (self._last_question or ""):
-            # pronoun binding: "search the web for it" carries the last
-            # question the user asked, not the literal word "it"
-            q = self._last_question
-        return self._web_lookup(q, resort=False)
-
-    def _web_lookup(self, q, resort=False):
-        """One read-only search-proxy lookup, shared by the explicit web
-        command and the last-resort fallback. Nothing is ever recorded."""
-        q = (q or "").strip(" \t.,;:!?\"'")
-        if not q:
-            return None
-        ok, note = self.policy.allowed(self.user, {
-            "kind": "web", "tool": "web", "action": "query",
-            "mutation": False, "spec": BUILTIN_SPECS["web"]})
-        if not ok:
-            return {"status": "abstain", "reason": "access_denied",
-                    "tool": "web", "action": "query", "note": note}
-        try:
-            try:
-                import web_fetch
-            except ImportError:
-                web_fetch = _ABSENT
-            res = web_fetch.condense(q)
-            st, value, src = res[0], res[1], res[2]
-            hits = res[3] if len(res) > 3 else []
-        except Exception as e:
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "web model error: %s" % e, "tool": "web",
-                    "action": "query"}
-        if st != "answer":
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": value, "tool": "web", "action": "query"}
-        out = {"status": "done", "tool": "web", "action": "query",
-               "query": q, "value": value, "source": src}
-        # a cited summary when the condenser handed back structured rows;
-        # the raw condensation stays on the dict as the fallback view
-        try:
-            if hits:
-                summ, srcs = web_fetch.digest(q, hits)
-                if summ:
-                    out["summary"] = summ
-                    out["sources"] = srcs
-        except Exception:
-            pass
-        if resort:
-            out["resort"] = True
-        return out
 
 
 
-    def _facts_first(self, text):
-        """Possessive what-is questions about a topic the user has TAUGHT
-        answer from personal facts before the document archive gets a
-        chance: taught ground truth outranks retrieved documents. Fires
-        only on "what is/are ... my ..." with an existing matching fact;
-        everything else falls through to the archive unchanged."""
-        if "facts" not in self.tools:
-            return None
-        if not WHAT_IS_RE.search(text):
-            return None
-        low = " %s " % text.lower()
-        if " my " not in low:
-            return None
-        # the topic phrase is what follows "my"; its LAST word must appear
-        # in the record title, so "what is my office kitchen" cannot
-        # nominate a taught "office" fact through a shared first noun
-        m = re.search(r"\bmy\s+(.+?)\s*(?:\?|$)", text.lower().strip())
-        if not m:
-            return None
-        words = re.findall(r"[a-z0-9]+", m.group(1))
-        if not words:
-            return None
-        last_w = words[-1]
-        nouns = (self.ex_keyword(text, "facts").get("specific") or [])
-        # A taught topic is the user's ground truth even when the shared
-        # registry has never heard of it. This used to require one of the
-        # facts tool's REGISTERED nouns to match the title as well, so a fact
-        # taught as "my probe marker is ..." could be recalled only if
-        # "marker" happened to be in that list; otherwise the question fell
-        # through and an unrelated tool answered it. The stored title is the
-        # evidence. A registered noun in the question still matches on its
-        # own, which is how the long-standing topics keep their answers.
-        hits = []
-        for r in self._read("facts"):
-            title = str(r.get("title", "")).lower()
-            if last_w not in title:
-                continue
-            if nouns and any(_noun_rx(n).search(title) for n in nouns):
-                hits.append(r)
-            elif set(words) == set(re.findall(r"[a-z0-9]+", title)):
-                hits.append(r)
-        if not hits:
-            return None
-        return {"status": "done", "tool": "facts", "action": "query",
-                "records": hits}
 
-    def _named_subject(self, text, t):
-        """The person a lesson names, when the lesson is about someone else.
 
-        rebar's facts are about their owner: a topic comes from "my <noun>", so
-        "remember that my sister is Ana" is teachable and "remember that Ana is
-        a crane operator" is not, because no possessive names a subject and the
-        name is one the registry has never heard of. Such a sentence fell
-        through to the web, which answered a question about a person with a
-        stranger's biography.
 
-        The subject is what stands in front of " is ", with the teaching words
-        and a leading article taken off, so "Ana is ...", "my friend Ana is ..."
-        and "remember that Ana is ..." all name the same record.
-        """
-        if not t.get("unique_topic"):
-            return None
-        subject = _lesson_subject_phrase(text)
-        if not subject:
-            return None
-        subject = re.sub(r"^(?:my|our|their|the|a|an)\s+", "", subject)
-        words = re.findall(r"[a-z0-9][a-z0-9'\-]*", subject)
-        if not words or len(words) > 3:
-            return None
-        if set(words) & (LEARN_STOP - {"my"}):
-            return None
-        if words[0] in ("what", "who", "where", "when", "which", "how", "why",
-                        "do", "does", "did", "can", "could", "should", "would"):
-            return None
-        return " ".join(words)
+
+
 
 
     # ---------- help/status model (onboarding) ----------
 
-    def _help_card(self):
-        """Capability card, taught by canonical example. Data-driven where
-        the data exists (the registry tool list); the parts that live
-        outside the registry are listed by their own grammar."""
-        names = [t["name"] for t in self.registry["tools"]]
-        card = [
-            {"section": "what",
-             "text": ("Local recall and tool engine. I copy, rename and "
-                      "retrieve - nothing is invented, and every answer "
-                      "cites its source.")},
-            {"section": "personal facts",
-             "example": "remember that my sister is Maria",
-             "then": "what is my sister's name"},
-            {"section": "documents",
-             "example": "read the documents in /abs/path/to/folder",
-             "then": "ask e.g. when is the dentist appointment",
-             "end": "forget the documents"},
-            {"section": "web lookup",
-             "example": "search the web for world cup 2022 winner",
-             "then": "google <question> | find <thing> online"},
-            {"section": "scaffold a whole app",
-             "example": ("scaffold reviews_app from docs_src/"
-                         "bigger_applications renaming users to reviews "
-                         "everywhere")},
-            {"section": "stamp one file",
-             "example": ("generate audit_cmd from commands/check_cmd.py "
-                         "renaming check to audit")},
-            {"section": "review code",
-             "example": "review app/main.py",
-             "then": "review the app (whole loaded archive)"},
-            {"section": "pr + maintainer",
-             "example": ("what changed since HEAD~1 / "
-                         "review my changes"),
-             "then": ("what needs review (repo triage) / todo list / "
-                      "outline app/main.py")},
-            {"section": "dev workflows",
-             "example": ("write tests for routers/users.py (copies "
-                         "the repo's test style + signature smoke "
-                         "tests) / what broke (run the tests, anchor "
-                         "the traceback)"),
-             "then": ("assemble staff.py from users.py and admin.py "
-                      "(one file, N templates) / docstring coverage / "
-                      "review gpg.py for security (bandit rules) / hunt bugs in gpg.py (corpus shape stats) / "
-                      "plan app: component lines ... end (pseudocode compiled against the archive)")},
-            {"section": "tools",
-             "names": names,
-             "example": "add milk to my shopping list"},
-            {"section": "confirm gate",
-             "text": ("edits and deletes always ask first - reply confirm "
-                      "or decline")},
-        ]
-        return {"status": "done", "tool": "help", "action": "card",
-                "card": card}
 
-    def _status_card(self):
-        """What is actually loaded and on record - display only."""
-        counts = {}
-        for t in self.registry["tools"]:
-            try:
-                counts[t["name"]] = len(self._read(t["name"]))
-            except Exception:
-                counts[t["name"]] = 0
-        d = {"status": "done", "tool": "status", "action": "card",
-             "user": self.user, "counts": counts}
-        if self.docs is not None:
-            d["docs"] = {"files": len(self.docs["files"]),
-                         "bytes": len(self.docs.get("doc") or ""),
-                         "source": self.docs["source"]}
-        elif os.path.exists(self._docs_manifest_path()):
-            try:
-                man = json.load(open(self._docs_manifest_path()))
-                d["docs"] = {"source": man.get("paths", []),
-                             "note": "registered; loads on first use"}
-            except Exception:
-                pass
-        if self.pending:
-            p = self.pending
-            d["pending"] = "%s %s" % (p.get("tool", "?"),
-                                     p.get("action", "?"))
-        return d
 
-    def target_changes(self, tool, target):
-        """Classify an edit target ('to X') against the tool's field types."""
-        t = self.tools[tool]
-        for f, ftype in t["fields"].items():
-            # A meta field is never something a user edits. Taking the first
-            # extractor that fired handed "update my wifi to net7" the change
-            # {"source": "user"}: a fact update quietly rewrote provenance
-            # instead of the value.
-            if f in ("item", "title", "id", "source"):
-                continue
-            fn = getattr(self, "ex_" + ftype, None)
-            if not fn:
-                continue
-            v = fn(target)
-            if v is not None:
-                changes = {f: v}
-                # "to Monday at 9am" names a day AND a clock; taking only the
-                # date moved the meeting and silently dropped 09:00
-                if f == "date" and "time" in t["fields"]:
-                    tv = getattr(self, "ex_" + t["fields"]["time"], None)
-                    if tv is not None:
-                        tvv = tv(target)
-                        if tvv is not None:
-                            changes["time"] = tvv
-                return changes
-        # A fact's target IS its value: "update my wifi to net7" has no
-        # amount, date or name to parse, and the value parser wants an
-        # "is X" shape. Falling back to the raw target keeps the update
-        # addressable instead of abstaining with unsupported_field.
-        if "value" in t["fields"] and target and target.strip():
-            return {"value": target.strip()}
-        return None
 
     # ---------- main entry ----------
-    def _smalltalk(self, low):
-        """Bare-phrase greeting layer. Punctuation is stripped (not
-        replaced by spaces, so "what's up" -> "whats up"), whitespace
-        collapsed; the result must equal a registry phrase exactly."""
-        reg = self.registry.get("smalltalk") or {}
-        if not reg:
-            return None
-        norm = re.sub(r"[^a-z0-9 ]+", "", low)
-        norm = re.sub(r"\s+", " ", norm).strip()
-        return reg.get(norm)
 
     # ---------- jobs model: standing orders ----------
-    def _jobs_path(self):
-        return os.path.join(self.data, "jobs.json")
 
-    def _jobs_get(self):
-        if getattr(self, "_jobs_cache", None) is None:
-            self._jobs_cache = []
-            if os.path.exists(self._jobs_path()):
-                self._jobs_cache = json.load(open(self._jobs_path()))
-        return self._jobs_cache
 
-    def _jobs_standing(self):
-        """The records that are standing jobs, by the file's own rule.
 
-        `jobs.json` holds two shapes: standing jobs this engine created, and
-        job-APPLICATION records owned by the jobs tool, which carry a title and
-        nothing else. A standing job is exactly a record that carries a
-        schedule. The list has always read the file that way and the tick did
-        not, so the tick read `job["schedule"]` off an application record and six
-        of them stopped every standing job, once a minute, as a log line that
-        named neither the cause nor the consequence (08/12/26). Two paths asking
-        the same question of the same file now ask it once.
-        """
-        return [j for j in self._jobs_get()
-                if isinstance(j, dict) and "schedule" in j]
 
-    def _jobs_save(self):
-        tmp = self._jobs_path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(self._jobs_cache or [], f, indent=1)
-        os.replace(tmp, self._jobs_path())
 
-    def _jobs_next_id(self):
-        n = 0
-        for j in self._jobs_get():
-            m = re.match(r"j(\d+)$", j.get("id", ""))
-            if m:
-                n = max(n, int(m.group(1)))
-        return "j%d" % (n + 1)
 
-    @staticmethod
-    def _jobs_hhmm(h, mm, ap):
-        h = int(h)
-        mm = int(mm or 0)
-        if ap and ap.lower() == "p" and h < 12:
-            h += 12
-        if ap and ap.lower() == "a" and h == 12:
-            h = 0
-        return h % 24, mm
 
-    def _jobs_desc(self, job):
-        sch = job["schedule"]
-        if sch["kind"] == "interval":
-            when = "every %d minutes" % sch["minutes"]
-        elif sch["kind"] == "once":
-            from datetime import datetime
-            when = "once at %s" % datetime.fromtimestamp(
-                sch["ts"]).strftime("%d/%m/%y %H:%M")
-        else:
-            when = "%s at %02d:%02d" % (sch["kind"],
-                                        sch.get("hh", 8), sch.get("mm", 0))
-        if job["kind"] == "remind":
-            what = "remind me to %s" % job["note"]
-        elif job["kind"] == "docs":
-            what = "digest what changed in %s" % job["target"]
-        else:
-            what = "morning digest"
-        return "%s (%s)" % (what, when)
-
-    def _jobs_command(self, text, low):
-        """Returns a response dict when the message is a jobs command,
-        None when it is not (routing proceeds normally)."""
-        s = text.strip()
-        md = JOBS_REMIND_DATE_RE.match(s)
-        if md:
-            note = md.group(1).strip()
-            day = md.group(2).lower()
-            from datetime import datetime, timedelta
-            if md.group(3):
-                hh, mm = self._jobs_hhmm(md.group(3), md.group(4),
-                                         md.group(5))
-            else:
-                hh, mm = (20, 0) if day == "tonight" else (9, 0)
-            t = datetime.strptime(
-                "%s %02d:%02d" % (WEEK.get("today" if day == "tonight"
-                                           else day, WEEK["today"]),
-                                 hh, mm),
-                "%Y-%m-%d %H:%M")
-            now = datetime.now()
-            if now >= t:
-                t += timedelta(days=1)
-            return self._jobs_pend({
-                "kind": "remind", "note": note,
-                "schedule": {"kind": "once", "ts": t.timestamp()}})
-        m = JOBS_REMIND_RE.match(s)
-        if m:
-            note = m.group(1).strip()
-            hh, mm = self._jobs_hhmm(m.group(3), m.group(4), m.group(5))
-            rec = (m.group(2) or "").lower()
-            from datetime import datetime, timedelta
-            now = datetime.now()
-            if rec in ("daily", "every day"):
-                sched = {"kind": "daily", "hh": hh, "mm": mm}
-            elif rec.startswith("weekday"):
-                sched = {"kind": "weekdays", "hh": hh, "mm": mm}
-            else:
-                t = now.replace(hour=hh, minute=mm, second=0, microsecond=0)
-                if now >= t:
-                    t += timedelta(days=1)
-                sched = {"kind": "once", "ts": t.timestamp()}
-            return self._jobs_pend({
-                "kind": "remind", "note": note, "schedule": sched})
-        # "what jobs did I apply to" is the applications tracker (the jobs
-        # tool), not the standing-jobs model: application phrasing falls
-        # through to normal routing
-        if JOBS_LIST_RE.match(s) and not re.search(r"\bappl(?:y|ied|ies|ication\w*)\b", s):
-            jobs = self._jobs_standing()
-            if not jobs:
-                return {"status": "done", "tool": "jobs", "action": "query",
-                        "records": [],
-                        "reply": "no standing jobs. Say 'schedule a daily "
-                                 "digest at 8am' or 'remind me to X at 6pm'."}
-            return {"status": "done", "tool": "jobs", "action": "query",
-                    "records": jobs,
-                    "reply": "\n".join(
-                        "%s - %s%s" % (j["id"], self._jobs_desc(j),
-                                       "" if j.get("enabled", True)
-                                       else " [done]")
-                        for j in jobs)}
-        if JOBS_CANCEL_RE.match(s):
-            m = re.search(r"\b(j\d+)\b", s)
-            # standing jobs only: an id that names a job-APPLICATION record is
-            # not a job to cancel, and reading its schedule would raise
-            jobs = self._jobs_standing()
-            if not jobs:
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "no standing jobs to cancel"}
-            if m:
-                tgt = [j for j in jobs if j["id"] == m.group(1)]
-                if not tgt:
-                    return {"status": "abstain", "reason": "no_tool",
-                            "detail": "no job %s - say 'list my jobs'"
-                                      % m.group(1)}
-            else:
-                tgt = [jobs[-1]]
-            self.pending = {"action": "job_delete", "ids": [j["id"]
-                                                           for j in tgt]}
-            return {"status": "pending_confirm",
-                    "note": "cancel %s (%s)? Reply confirm."
-                            % (", ".join(j["id"] for j in tgt),
-                               "; ".join(self._jobs_desc(j) for j in tgt))}
-        if JOBS_DIGEST_RE.search(s) and JOBS_SCHED_RE.search(s):
-            # standing jobs, not every record in the file: application records
-            # share the archive and could not be cancelled to make room
-            if len(self._jobs_standing()) >= JOBS_MAX_PER_USER:
-                return {"status": "abstain", "reason": "unsupported",
-                        "detail": "job limit reached (%d) - cancel one "
-                                  "first" % JOBS_MAX_PER_USER}
-            ms = JOBS_SCHED_RE.search(s)
-            word = ms.group(1).lower()
-            if word in ("daily", "every day"):
-                kind = "daily"
-            elif word.startswith("weekday"):
-                kind = "weekdays"
-            else:
-                kind = "interval"
-            hh, mm = 8, 0
-            mt = JOBS_TIME_RE.search(s)
-            if mt:
-                hh, mm = self._jobs_hhmm(mt.group(1), mt.group(2), mt.group(3))
-            elif kind == "interval":
-                hh, mm = 0, int(ms.group(2) or 60)
-            sched = ({"kind": "interval", "minutes": int(ms.group(2) or 60)}
-                     if kind == "interval"
-                     else {"kind": kind, "hh": hh, "mm": mm})
-            mtp = JOBS_TARGET_RE.search(s)
-            if mtp and os.path.isdir(mtp.group(1)):
-                spec = {"kind": "docs", "target": mtp.group(1),
-                        "schedule": sched}
-            elif mtp:
-                return {"status": "abstain", "reason": "no_tool",
-                        "detail": "'%s' is not a folder - a docs digest "
-                                  "needs an existing path" % mtp.group(1)}
-            else:
-                spec = {"kind": "morning", "schedule": sched}
-            return self._jobs_pend(spec)
-        return None
 
     def _jobs_pend(self, spec):
         spec["budget"] = 12  # max runs per day, the standing-trust cap

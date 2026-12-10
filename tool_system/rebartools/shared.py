@@ -350,3 +350,38 @@ def _base_week():
 
 BASE_DATE, WEEK = _base_week()
 
+
+def _now_iso():
+    import datetime
+    return datetime.datetime.now().isoformat(timespec="seconds")
+
+
+def _lesson_subject_phrase(text):
+    """What stands in front of " is " in a lesson, teaching words taken off.
+
+    "remember that Ana is ...", "Ana is ..." and "my sister is ..." all name a
+    subject in the same place. A question puts its interrogative there instead,
+    which is why the caller rejects that shape rather than teaching it.
+    """
+    low = str(text or "").lower().strip()
+    for lead in ("remember that ", "remember ", "note that ", "note down ",
+                 "note "):
+        if low.startswith(lead):
+            low = low[len(lead):].lstrip()
+            break
+    if " is " not in low:
+        return ""
+    return low.split(" is ", 1)[0].strip()
+
+
+WEB_RE = re.compile(
+    r"\b(?:search|check|find)\s+(?:the\s+|on\s+the\s+|in\s+the\s+)?"
+    r"(?:web|internet|net|online)\s+(?:for\s+|about\s+|on\s+)?(.+?)\s*"
+    r"[.?!]*$"
+    r"|\b(?:search|check|find|look\s*up)\s+(.+?)\s+"
+    r"(?:on\s+the\s+|on\s+|in\s+the\s+)?(?:web|internet|online|net)\b"
+    r"[.?!]*\s*$"
+    r"|\b(?:web|internet)\s*search\s*(?:for\s+)?(.+?)\s*[.?!]*$"
+    r"|\bgoogle\s+(.+?)\s*[.?!]*$", re.I)
+
+
