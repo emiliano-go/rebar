@@ -1,6 +1,6 @@
 {
  "interpreter": "/data/ornith-byte/venv/bin/python",
- "recorded": "09/12/26",
+ "recorded": "10/12/26",
  "suites": {
   "access_test": {
    "file": "tool_system/access_test.py",
@@ -233,16 +233,24 @@
   },
   "documentary_memory_test": {
    "file": "tool_system/documentary_memory_test.py",
+   "imports": {
+    "tool_system/documentary_memory_test.py": "50fe7a4959036f4be26856cbbb1a08f72e5ca3d6380d6e5a28bb488b7b5d3a90",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "PASS",
    "sha256": "50fe7a4959036f4be26856cbbb1a08f72e5ca3d6380d6e5a28bb488b7b5d3a90",
    "status": "pass"
   },
   "episodic_memory_test": {
    "file": "tool_system/episodic_memory_test.py",
+   "imports": {
+    "tool_system/episodic_memory_test.py": "e3ae230d34ebd721a100c952c6f0aa8e9d52377a3b2f281183c846627d19fb50",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "EPISODIC-DONE",
    "sha256": "e3ae230d34ebd721a100c952c6f0aa8e9d52377a3b2f281183c846627d19fb50",
    "status": "pass"
@@ -576,48 +584,95 @@
   },
   "memory_asof_test": {
    "file": "tool_system/memory_asof_test.py",
+   "imports": {
+    "tool_system/intent_decoder.py": "090e01dce066837fbad622f0ef936379e1d0fcef542a1113334955183a4d17f6",
+    "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
+    "tool_system/memory_asof_test.py": "c5c4b4b68971c7cf5f1ab044229322e1431662c33c375a59f02b7de9b0edf0c7",
+    "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
+    "tool_system/rebar_api.py": "201213029008e631a10ebfdafb10c06f9d292e535d884c991682d29c5a034865",
+    "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "MEMORY-ASOF-OK",
    "sha256": "c5c4b4b68971c7cf5f1ab044229322e1431662c33c375a59f02b7de9b0edf0c7",
    "status": "pass"
   },
   "memory_contract_test": {
    "file": "tool_system/memory_contract_test.py",
+   "imports": {
+    "tool_system/memory_contract_test.py": "1be1d7dc8f711ab94d2e8c8ec2d7ddc92d951dc66a89babc08bf02bf6915277f"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "0 unexpected",
    "sha256": "1be1d7dc8f711ab94d2e8c8ec2d7ddc92d951dc66a89babc08bf02bf6915277f",
    "status": "pass"
   },
   "memory_import_test": {
    "file": "tool_system/memory_import_test.py",
+   "imports": {
+    "tool_system/intent_decoder.py": "090e01dce066837fbad622f0ef936379e1d0fcef542a1113334955183a4d17f6",
+    "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
+    "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
+    "tool_system/memory_import_test.py": "35e166a2fca25737a7543719706bcde884eb6462c8b66d3cb6d38fc9995e98ce",
+    "tool_system/rebar_api.py": "201213029008e631a10ebfdafb10c06f9d292e535d884c991682d29c5a034865",
+    "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "MEMORY-IMPORT-OK",
    "sha256": "35e166a2fca25737a7543719706bcde884eb6462c8b66d3cb6d38fc9995e98ce",
    "status": "pass"
   },
   "memory_paraphrase_test": {
    "file": "tool_system/memory_paraphrase_test.py",
+   "imports": {
+    "tool_system/intent_decoder.py": "090e01dce066837fbad622f0ef936379e1d0fcef542a1113334955183a4d17f6",
+    "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
+    "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
+    "tool_system/memory_paraphrase_test.py": "f57a74efbdb82bebaf2a8ed7a6b6b1f830b460881f75318cc8db1435d1bf20c5",
+    "tool_system/rebar_api.py": "201213029008e631a10ebfdafb10c06f9d292e535d884c991682d29c5a034865",
+    "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "MEMORY-PARAPHRASE-OK",
    "sha256": "f57a74efbdb82bebaf2a8ed7a6b6b1f830b460881f75318cc8db1435d1bf20c5",
    "status": "pass"
   },
   "memory_recall_test": {
    "file": "tool_system/memory_recall_test.py",
+   "imports": {
+    "tool_system/intent_decoder.py": "090e01dce066837fbad622f0ef936379e1d0fcef542a1113334955183a4d17f6",
+    "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
+    "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
+    "tool_system/memory_recall_test.py": "476d3c3306f8ad63dc360c3ecf81581ae00fbc146e19794b1002a72998f5a5d3",
+    "tool_system/rebar_api.py": "201213029008e631a10ebfdafb10c06f9d292e535d884c991682d29c5a034865",
+    "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "MEMORY-RECALL-OK",
    "sha256": "476d3c3306f8ad63dc360c3ecf81581ae00fbc146e19794b1002a72998f5a5d3",
    "status": "pass"
   },
   "memory_systems_test": {
    "file": "tool_system/memory_systems_test.py",
+   "imports": {
+    "tool_system/memory_systems_test.py": "10bc44445bed2e56b5aa2389732e262581f84933cab31c0b400ffdc9c4c1b453",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "MEMORY-SYSTEMS-OK",
    "sha256": "10bc44445bed2e56b5aa2389732e262581f84933cab31c0b400ffdc9c4c1b453",
    "status": "pass"
@@ -747,8 +802,11 @@
   },
   "procedural_memory_test": {
    "file": "tool_system/procedural_memory_test.py",
+   "imports": {
+    "tool_system/procedural_memory_test.py": "3714ae105ef5e883037a9b42c90dac3f077001f08583614c150ec91aa328fe19"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "FAILS: 0",
    "sha256": "3714ae105ef5e883037a9b42c90dac3f077001f08583614c150ec91aa328fe19",
    "status": "pass"
