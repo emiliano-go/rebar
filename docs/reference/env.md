@@ -65,7 +65,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TOOL_DATA` | `-` | `tool_system/facts_subject_test.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/access_test.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `"totem-mcp"` | `tool_system/totem_client.py` | Command used to reach totem. |
-| `REBAR_TOTEM_EPISODIC` | `1` | `rebartools/tool_ctl.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
+| `REBAR_TOTEM_EPISODIC` | `1` | `rebartools/crud.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
 | `REBAR_TOTEM_PROJECT` | `-` | `tool_system/totem_client.py` | Project path handed to totem. |
 | `REBAR_VENV` | `-` | `tool_system/gen_docs.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |

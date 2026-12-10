@@ -1,0 +1,583 @@
+"""Typed extraction and resolution (ToolCtl mixin)."""
+import json
+import math
+import os
+import re
+
+from .shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, WEEK,
+                     _one_slip,
+                     RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
+                     STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
+                     possessive_tail)
+
+def parse_time(t):
+    t = t.strip().lower().replace(".", "")
+    if t == "noon":
+        return "12:00"
+    m = re.match(r"^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$", t)
+    if not m:
+        return None
+    h, mi, ap = int(m.group(1)), m.group(2) or "00", m.group(3)
+    if ap == "pm" and h < 12:
+        h += 12
+    if ap == "am" and h == 12:
+        h = 0
+    return "%02d:%s" % (h, mi)
+
+
+
+
+
+
+
+
+class ExtractionMixin:
+    def ex_date(self, text):
+        m = RE_ISO.search(text)
+        if m:
+            return m.group(1)
+        # numeric dd/mm/yy (project convention, day-first) - previously
+        # silently dropped, leaving dateless meeting records
+        m2 = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b", text)
+        if m2:
+            dd, mm, yy = (int(m2.group(1)), int(m2.group(2)),
+                          int(m2.group(3)))
+            yy += 2000 if yy < 100 else 0
+            if 1 <= mm <= 12 and 1 <= dd <= 31:
+                return "%04d-%02d-%02d" % (yy, mm, dd)
+        low = text.lower()
+        for w, d in WEEK.items():
+            if re.search(r"\b%s\b" % w, low):
+                return d
+        return None
+
+    def stated_since(self, text):
+        """The instant a stated fact began, when the sentence says when.
+
+        "I have lived in Montevideo since 2019" is not a fact about this
+        afternoon: it was true in 2019 and still is. Every fact the owner taught
+        was dated from the moment they taught it, so a question about what was
+        believed in 2020 answered that nothing was, about a sentence that said
+        2019 in it.
+
+        The period's first day is the instant, and that is the safe edge rather
+        than a precise claim: something true "since 2019" is true at any moment
+        of 2019, and dating it to the end of the year would make a question about
+        the middle of it miss a fact that was already true.
+        """
+        m = STATED_SINCE_RE.search((text or "").lower())
+        if not m:
+            return None
+        year = int(m.group(2))
+        if not 1900 <= year <= 2100:
+            return None
+        month = STATED_MONTHS.get((m.group(1) or "")[:3], 1)
+        return "%04d-%02d-01T00:00:00.000000" % (year, month)
+
+    def ex_time(self, text):
+        m = RE_TIME.search(text.lower())
+        if m:
+            return parse_time(m.group(1))
+        return None
+
+    def ex_money(self, text):
+        m = RE_MONEY.search(text.lower())
+        if m:
+            return float(m.group(1) or m.group(2))
+        return None
+
+    def ex_person(self, text):
+        names = self._person_names(text)
+        return names[0] if names else None
+
+    def ex_person_all(self, text):
+        """Every person named in the request: the 'with X' anchor plus any
+        'and Y' / ', Y' continuations. Multi-person questions are conditions
+        that must ALL hold ('with Nina and Leo' is a joint meeting)."""
+        return self._person_names(text)
+
+    def _person_names(self, text):
+        """People named after the 'with' anchor, in the case they were typed.
+
+        A capital is tried first, because it is the product's oldest signal that
+        a token is a name. It is not the only signal, and treating it as the
+        only one cost the person their own words: `schedule a meeting with isla`
+        matched nothing, so `who` stayed empty and the meeting was written for
+        nobody - a record that answers a narrower request than the one made, in
+        silence. The anchor is what says the next token is who the meeting is
+        with, so a lower-case token counts unless it is one of the words that
+        never names a person.
+        """
+        names = []
+        m = RE_PERSON.search(text)
+        if m:
+            names.append(m.group(1))
+            rest = text[m.end():]
+        else:
+            m = RE_PERSON_ANY.search(text)
+            if not m or m.group(1).lower() in _NOT_A_PERSON:
+                return names
+            names.append(m.group(1))
+            rest = text[m.end():]
+        while True:
+            m2 = re.match(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)([^\W\d_]{2,})",
+                          rest)
+            if not m2:
+                break
+            word = m2.group(1)
+            if word[:1].isupper() or word.lower() not in _NOT_A_PERSON:
+                names.append(word)
+            rest = rest[m2.end():]
+        return names
+
+    def ex_place(self, text):
+        m = RE_PLACE.search(text)
+        if not m:
+            return None
+        p = (m.group(1) or m.group(2)).strip()
+        for stop in (" on ", " at ", " with ", " to ", " for ", " from "):
+            p = p.split(stop)[0].strip()
+        rm = re.match(r"room\s+([a-z])$", p.lower())
+        if rm:
+            p = "Room %s" % rm.group(1).upper()
+        return p
+
+    def ex_number(self, text):
+        m = RE_NUM.search(text)
+        if m:
+            return int(m.group(1))
+        return None
+
+    def ex_boolean(self, text):
+        low = text.lower()
+        for w in ("bought", "done", "paid", "complete", "finished"):
+            if w in low:
+                return True
+        return None
+
+    def ex_value(self, text):
+        # the fact's content: the text after the copula. The pattern runs on
+        # the original casing so values keep names capitalized.
+        # questions are not teachings: "what is my sister" must not extract
+        # "my sister" as a value (it would AND-filter the answer out)
+        if re.match(r"\s*(what|who|when|where|why|how|which)\b",
+                    text, re.IGNORECASE):
+            return None
+        m = re.search(r"\b(?:is|are|was|were)\s+(.+)$", text, re.IGNORECASE)
+        if not m:
+            return None
+        v = m.group(1).strip().strip(".,;:!?")
+        # trailing politeness is not part of the taught value
+        v = re.sub(r"[,\s]*(?:please|thanks|thank you)\s*$", "", v,
+                   flags=re.IGNORECASE).strip()
+        return v or None
+
+    def ex_source(self, text):
+        # provenance for user-taught facts: this path only ever records
+        # what the user personally stated
+        return "user"
+
+    def ex_keyword(self, text, tool):
+        t = self.tools[tool]
+        nouns = t.get("nouns", {})
+        low = text.lower()
+        spec = [w for w in nouns.get("specific", []) if _noun_rx(w).search(low)]
+        gen = [w for w in nouns.get("generic", []) if _noun_rx(w).search(low)]
+        return {"specific": spec, "generic": gen}
+
+    @staticmethod
+    def _anchored(base, anchor, text):
+        """(value, start, end) of an anchored field extraction: the value
+        named by the anchor word ('base 10', 'a=2', 'location Paris').
+        The span covers anchor+value so extract() can strip it."""
+        # try every anchor occurrence: single-letter anchors ('a=2')
+        # collide with the article 'a' and must fall through to the
+        # occurrence that actually names a value. One separator word
+        # ('base of 10', 'a=2', 'location: Paris') is allowed, and an
+        # underscored arg name matches its spaced spelling
+        # ('initial_velocity' <-> 'initial velocity')
+        arx = re.escape(anchor).replace("_", "[_ ]+")
+        for m in re.finditer(r"\b%s\b\s*(?:(?:of|is|=|:)\s*)?" % arx,
+                             text, re.IGNORECASE):
+            rest = text[m.end():]
+            lstripped = rest.lstrip()
+            off = m.end() + (len(rest) - len(lstripped))
+            if base == "number":
+                vm = re.match(r"-?\d+(?:\.\d+)?", lstripped)
+                if not vm:
+                    w = re.match(r"[a-z]+", lstripped, re.IGNORECASE)
+                    if w and w.group(0).lower() in NUM_WORDS:
+                        n = NUM_WORDS[w.group(0).lower()]
+                        return (n, m.start(), off + len(w.group(0)))
+            elif base == "boolean":
+                vm = re.match(r"(true|false|yes|no|on|off)\b",
+                              lstripped, re.IGNORECASE)
+            else:
+                vm = re.match(r"[a-z0-9][a-z0-9 .'+-]*?"
+                              r"(?=\s+(?:and|with|where|for|given|using|of)\b"
+                              r"|[,.!?;]|$)",
+                              lstripped, re.IGNORECASE)
+            if vm:
+                vraw = vm.group(0)
+                if base == "number":
+                    f = float(vraw)
+                    v = int(f) if f == int(f) else f
+                elif base == "boolean":
+                    v = vraw.lower() in ("true", "yes", "on")
+                else:
+                    v = vraw.strip()
+                    if not v:
+                        continue
+                return (v, m.start(), off + len(vraw))
+        return None
+
+    def extract(self, text, tool):
+        """Extract every declared field of the tool from the text."""
+        out = {}
+        t = self.tools[tool]
+        stripped = text
+        # contract v2 anchored fields first: "number@base" = the number
+        # named by the word 'base' ("base 10", "a=2"). Anchored matches
+        # are stripped from the text so the generic extractors never
+        # double-consume them ("base 10 and height 5" is 2 numbers, not
+        # 1 number + junk)
+        for field, ftype in t["fields"].items():
+            if "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            m = self._anchored(base, anchor, stripped)
+            if m is None:
+                continue
+            out[field] = m[0]
+            stripped = stripped[:m[1]] + " " + stripped[m[2]:]
+        # positional fill (call tools only): unfilled anchored NUMBER
+        # fields take the unclaimed numbers in appearance order ("gcd of
+        # 12 and 18" -> num1=12, num2=18) - the declaration order is the
+        # position. Model CRUD tools never declare verbs, so they stay
+        # strictly named-field
+        if t.get("verbs"):
+            todo = [f for f, fty in t["fields"].items()
+                    if "@" in fty and fty.split("@", 1)[0] == "number"
+                    and f not in out]
+            for m in re.finditer(r"-?\d+(?:\.\d+)?", stripped):
+                if not todo:
+                    break
+                f = todo.pop(0)
+                v = float(m.group(0))
+                out[f] = int(v) if v == int(v) else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+        for field, ftype in t["fields"].items():
+            if "@" in ftype or field in ("item", "title"):
+                continue  # keyword fields resolved separately
+            fn = getattr(self, "ex_" + ftype, None)
+            if not fn:
+                continue
+            if ftype == "person":
+                names = self.ex_person_all(stripped)
+                if names:
+                    out[field] = names[0]
+                    if len(names) > 1:
+                        out["_persons"] = names[1:]
+                continue
+            val = fn(stripped) if ftype != "keyword" else None
+            if val is not None:
+                out[field] = val
+                if ftype == "date":
+                    stripped = RE_ISO.sub("", stripped)
+                    stripped = re.sub(r"\b\d{1,2}/\d{1,2}/\d{2}|\d{4}\b",
+                                       "", stripped)
+                elif ftype == "time":
+                    stripped = RE_TIME.sub("", stripped)
+                elif ftype == "money":
+                    stripped = RE_MONEY.sub("", stripped)
+        # a bare figure is still an amount: "i spent 25 on lunch" carries no
+        # currency word, and refusing it taught the wrong lesson - the typo
+        # guard wants a VISIBLE number it failed to read, not a number it was
+        # never asked to read. Dates and times are stripped above already, so
+        # what remains is the figure itself; the cue word disambiguates it
+        # from a quantity ("bought 2 batteries for 30").
+        for field, ftype in t["fields"].items():
+            if ftype != "money" or out.get(field):
+                continue
+            m = RE_MONEY_BARE.search(stripped)
+            if m is None:
+                # amounts trail the thing they price ("invoice Acme 400"), and
+                # by now every date and time has already been claimed above
+                hits = list(RE_NUM.finditer(stripped))
+                m = hits[-1] if hits else None
+            if m is not None:
+                v = float(m.group(1).replace(",", "."))
+                out[field] = int(v) if v.is_integer() else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+        out["_nouns"] = self.ex_keyword(text, tool)
+        # learned nouns: an item this user CONFIRMED into an archive is a
+        # nameable record of that tool from then on ("add bananas" ->
+        # confirm -> "mark bananas as bought" resolves; the next add is
+        # immediate). Toolless entries are the legacy multi-word labels.
+        if isinstance(out["_nouns"], dict) and out["_nouns"].get("specific") \
+                is not None:
+            for e in self._learn_get():
+                if e.get("to") or not e.get("created"):
+                    continue
+                if e.get("tool") not in (None, tool):
+                    continue
+                w = (e.get("from") or "").lower().strip()
+                if not w or w in out["_nouns"]["specific"]:
+                    continue
+                if re.search(r"\b%s\b" % re.escape(w), text.lower()):
+                    out["_nouns"]["specific"].append(w)
+        return out
+
+    def day_part(self, text):
+        low = text.lower()
+        for w in DAY_PARTS:
+            if re.search(r"\b%s\b" % w, low):
+                return w
+        return None
+
+    def _rank(self, tool, records, turn):
+        """How well each record answers this turn, with no embedding model.
+
+        Two arms, combined. How rare a matched word is in this store, because a
+        rare word is evidence and "the" is not. Whether the match is in the
+        record's own name rather than buried in its body, because a name is what
+        the person used to ask. A one-slip arm keeps the typo and the plural
+        that lexical identity alone would drop.
+
+        It deliberately does not need a vector index. The review asks for hybrid
+        retrieval that does not require embeddings, and the machine this runs on
+        is the reason: a second model to score passages would cost more than the
+        answer is worth, and it would have to be shipped, quantised and trusted.
+        Lexical identity, weighted by rarity and position, is what a person's own
+        records can support.
+        """
+        import math
+        self._rank_calls = getattr(self, "_rank_calls", 0) + 1
+        stop = set(("the", "and", "for", "with", "that", "this", "what",
+                    "which", "who", "when", "where", "how", "was", "were",
+                    "are", "is", "did", "does", "you", "your", "about",
+                    "from", "into", "than", "then", "they", "them", "there",
+                    "here", "have", "has", "had", "not", "but", "all", "any"))
+        toks = [w for w in re.findall(r"[a-z0-9]+", (turn or "").lower())
+                if len(w) >= 3 and w not in stop]
+        if not toks or not records:
+            return {}
+        fields = list((self.tools.get(tool) or {}).get("fields") or {})
+        rows = []
+        for rec in records:
+            head = " ".join(str(rec.get(k, "")) for k in
+                            ("title", "item")).lower()
+            body = " ".join(str(rec.get(f, "")) for f in fields).lower()
+            rows.append((rec, head, body))
+        total = float(len(rows) + 1)
+        seen = dict((w, 0) for w in toks)
+        for _, _, body in rows:
+            for w in toks:
+                if w in body:
+                    seen[w] += 1
+        out = {}
+        for rec, head, body in rows:
+            score = 0.0
+            for w in toks:
+                idf = 1.0 + math.log(total / (1.0 + seen[w]))
+                if w in head:
+                    score += 2.0 * idf
+                elif w in body:
+                    score += 1.0 * idf
+                elif len(w) >= 5 and any(
+                        _one_slip(t, w)
+                        for t in re.findall(r"[a-z0-9]+", body)):
+                    score += 0.5 * idf
+            # Nothing here rewards being newer. Recency is not what the person
+            # said, and a ranker that prefers the latest row would break a tie
+            # the sentence never broke, which is the guess this arm exists to
+            # avoid making.
+            out[str(rec.get("id"))] = round(score, 4)
+        return out
+
+    def _named_by_title(self, records, generic=None):
+        """The one record whose stored title this turn names, or None.
+
+        A procedure called "kettle" is named by "descaling the kettle" even
+        though no registered noun covers the topic. Naming one record is not
+        the same as naming all of them, and asking which one makes the person
+        repeat a distinction they already made.
+
+        The generic word for a tool's rows is not a name. A row whose whole name
+        is "expense" is one expense among the others, so "which expense was the
+        most expensive" names the kind of row and not that row, and reading the
+        generic word as a name answered with whichever row happened to be filed
+        under it.
+        """
+        turn = set(re.findall(r"[a-z0-9]+",
+                              getattr(self, "_turn_text", "") or ""))
+        if not turn:
+            return None
+        generic = {str(g).strip().lower() for g in (generic or [])}
+        named = []
+        for rec in records:
+            own = set(re.findall(
+                r"[a-z0-9]+",
+                str(rec.get("title") or rec.get("item") or "").lower()))
+            if own and own <= turn and not own <= generic:
+                named.append(rec)
+        return named[0] if len(named) == 1 else None
+
+    def _candidate_label(self, rec):
+        """What a candidate is called, and how it differs from its siblings.
+
+        A date or a clock is the usual discriminator, but a procedure has
+        neither, and "kettle ()" asks the person to choose between two options
+        printed identically. Fall back to the text, then to the bare name.
+        """
+        name = rec.get("item") or rec.get("title") or rec.get("id")
+        detail = rec.get("date") or rec.get("time") or ""
+        if not detail:
+            body = str(rec.get("value") or "").strip()
+            if len(body) > 40:
+                body = body[:37] + "..."
+            detail = body
+        return "%s (%s)" % (name, detail) if detail else str(name)
+
+    def resolve(self, tool, ident, query_mode=False):
+        # policy filter first: records hidden from this principal never
+        # resolve - not for queries, not for edits, not for deletes
+        records = self._read(tool)
+        t = self.tools[tool]
+        # an exact stored title is an identifier, and the registry needs no
+        # noun for it: "forget my test topic" names one record when a record
+        # is literally called that, so it must not tie with an unrelated row
+        # that merely shares a registered noun
+        turn_title = (getattr(self, "_turn_titles", None) or {}).get(tool, "")
+        if turn_title:
+            exact = [r for r in records
+                     if str(r.get("title", "")).strip().lower()
+                     == turn_title.lower()]
+            if len(exact) == 1:
+                return ("act", exact, [])
+        hard = t.get("hard_fields", [])
+        nouns = ident.get("_nouns", {})
+        # the subject the possessive phrase names, for the facts store (see the
+        # noun matching below)
+        subject = (possessive_tail(getattr(self, "_turn_text", "") or "")
+                   if tool == "facts" else None)
+        dp = ident.get("_day_part")
+        extra_persons = ident.get("_persons") or []
+        has_ident = any(ident.get(f) for f in t["fields"] if f not in ("item", "title")) \
+            or nouns["specific"] or dp or extra_persons
+        time_f = next((f for f, ty in t["fields"].items()
+                       if ty == "time"), None)
+        # conditions are the extracted values a query asks to AND together
+        conds = [(f, str(ident[f]).lower()) for f in t["fields"]
+                 if f not in ("item", "title") and ident.get(f)]
+        cands = []
+        near = {}   # condition key -> records matching that condition alone
+        for r in records:
+            ok = True
+            for f in hard:
+                if f in ident and ident[f] and str(ident[f]).lower() \
+                        not in str(r.get(f, "")).lower():
+                    ok = False
+                    break
+            if not ok:
+                continue
+            s = 0
+            all_ok = True
+            for f, v in conds:
+                if v in str(r.get(f, "")).lower():
+                    s += 2
+                    near.setdefault((f, v), []).append(r)
+                elif query_mode:
+                    all_ok = False
+            for p in extra_persons:
+                if time_f is None and not any(ty == "person"
+                                              for ty in t["fields"].values()):
+                    continue
+                pf = next((f for f, ty in t["fields"].items()
+                           if ty == "person"), None)
+                if pf and p.lower() in str(r.get(pf, "")).lower():
+                    s += 2
+                    near.setdefault(("_persons", p.lower()), []).append(r)
+                elif query_mode:
+                    all_ok = False
+            if dp:
+                tt = r.get(time_f) if time_f else None
+                if tt and not (DAY_PARTS[dp][0] <= tt <= DAY_PARTS[dp][1]):
+                    continue
+                s += 1
+            nm = 0
+            name_text = str(r.get("item", r.get("title", ""))).lower()
+            # The facts store holds values the owner taught, and its declared
+            # topic words stand in for them. The topic is what follows "my", so
+            # a phrase naming another subject is about that subject: "what is my
+            # office kitchen" and "when is my office lunch" are questions about a
+            # kitchen and a lunch, and the office fact answered both by sharing
+            # the noun. _facts_first already reads a topic this way for what-is
+            # questions; the query path needs the same reading, or a declared
+            # noun nominates a record the question never named.
+            noun_ok = not (subject and subject not in name_text)
+            for w in nouns["specific"]:
+                if not noun_ok:
+                    break
+                if w in name_text:
+                    nm += 1
+                    s += 2
+            # a named subject is mandatory: field matches alone cannot
+            # nominate a different record for mutation ("remove the scanner
+            # in the Lab" must not resolve to the monitors in the Lab)
+            if nouns["specific"] and nm == 0:
+                continue
+            # queries are filters: every stated condition must hold
+            if query_mode and not all_ok:
+                continue
+            if s > 0:
+                cands.append((r, s))
+        if not has_ident:
+            one = self._named_by_title(records,
+                                       (t.get("nouns") or {}).get("generic"))
+            if one is not None:
+                return ("act", [one], [])
+            return ("all", records, [])
+        if not cands:
+            return ("none", [], [rs[:3] for rs in near.values()])
+        rank = self._rank(tool, [r for r, _ in cands],
+                          getattr(self, "_turn_text", ""))
+        if query_mode:
+            # A list is read top down, so the best match goes first: the
+            # registry score says which records qualify, the rank says which of
+            # them answers this turn.
+            cands.sort(key=lambda x: (-x[1],
+                                      -rank.get(str(x[0].get("id")), 0),
+                                      str(x[0].get("id"))))
+            return ("act", [r for r, s in cands], [])
+        cands.sort(key=lambda x: (-x[1], -rank.get(str(x[0].get("id")), 0),
+                                  str(x[0].get("id"))))
+        top = cands[0][1]
+        tied = [r for r, s in cands if s == top]
+        # A tie is only real when the turn could not tell the records apart.
+        # "update the procedure for descaling the kettle" names one procedure
+        # even though the registry has no noun for kettle: the sentence says
+        # kettle and says nothing about knives. Asking which one makes the
+        # person repeat a distinction the sentence already made.
+        if len(tied) > 1:
+            one = self._named_by_title(tied,
+                                      (t.get("nouns") or {}).get("generic"))
+            if one is not None:
+                tied = [one]
+        if len(tied) > 1:
+            # Two records can both be named and still not be equally good
+            # answers. This is the hybrid arm and it only speaks inside a tie,
+            # so a choice the registry already made is never overruled, but a
+            # tie the store itself can separate stops being a question for the
+            # person.
+            best = max(rank.get(str(r.get("id")), 0) for r in tied)
+            winners = [r for r in tied
+                       if rank.get(str(r.get("id")), 0) == best]
+            if best > 0 and len(winners) == 1:
+                tied = winners
+        if len(tied) == 1:
+            return ("act", tied, [])
+        if len(cands) > 1 and top - cands[1][1] >= 2:
+            return ("act", [cands[0][0]], [])
+        return ("ambiguous", tied, [])
+
