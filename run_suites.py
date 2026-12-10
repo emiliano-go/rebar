@@ -46,10 +46,11 @@ SUITE_DIRS = ["tool_system", "model", "calc", "training"]
 # boundary is deliberate rather than that a suite went unrecorded - which is exactly the
 # reading that hid three real suites from the record until they were counted.
 
-# The tool packages live beside this repository, not inside it: rebartools is in
-# ../rebar-mcp. A suite that imports it fails with ModuleNotFoundError, which a
-# reader sees as dozens of broken suites rather than as one missing path, so the
-# sibling is put on the import path here and its absence is said once below.
+# The engine package (rebartools) lives beside the suites in tool_system/;
+# the sibling ../rebar-mcp holds only the tools themselves (the registry
+# the engine loads through paths.py's fallback chain). The sibling stays on
+# the import path so a suite that reads the registry by path keeps working,
+# and its absence is said once below.
 SIBLING_TOOLS = os.path.join(os.path.dirname(HERE), "rebar-mcp")
 
 # Suites that need a checkpoint, a corpus, or many minutes: opt in.

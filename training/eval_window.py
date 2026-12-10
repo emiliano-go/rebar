@@ -554,6 +554,9 @@ def main():
                          "scores a truncating model instead")
     ap.add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
                     help="evicted keys per summary slot, as the run recorded it")
+    ap.add_argument("--pointer-head", action="store_true", dest="pointer_head",
+                    help="score with the learned pointer head (same repfill "
+                         "caveat as --copy-ngram)")
     ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="score with the hardwired induction bias over this many "
                          "trailing bytes (0 off). Only meaningful with "
@@ -623,13 +626,15 @@ def main():
         raise SystemExit(why)
     model, ck, kw, _pidx = T.load_model(a.ckpt, dev, summary=a.summary_tiles,
                                         rate=a.summary_rate,
-                                        copy_ngram=a.copy_ngram)
+                                        copy_ngram=a.copy_ngram,
+                                        pointer_head=1 if a.pointer_head else 0)
     why = uncompressed_refusal(a.summary_tiles, ck.get("model"))
     if why:
         raise SystemExit(why)
     T.set_geometry(model, a.window, carry, tile=a.tile or 0,
                    summary=a.summary_tiles, rate=a.summary_rate,
-                   copy=a.copy_ngram or None)
+                   copy=a.copy_ngram or None,
+                   pointer=1 if a.pointer_head else None)
     model.eval()
 
     rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
