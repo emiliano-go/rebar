@@ -7524,49 +7524,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
         return None
 
 
-    def _handle(self, text):
-        # a correction announces itself first, and the announcement is stripped
-        # before anything reads the sentence: every detector that decides what the
-        # sentence IS anchors on where it starts
-        text = corrected_statement(text)
-        low = text.lower().strip()
-
-        # 0. harness machine requests: session-title generation and the
-        #    per-turn time notice are not user turns - answer them directly
-        #    so they never fall into routing ("I won't answer that" used to
-        #    be the visible reply under a GUI-handled Read)
-        r = self._handle_machine(text, low)
-        if r is not None:
-            return r
-
-        # 0b. what the owner HAS is not what they need to buy and not what they
-        #     spent. Nothing here tracks stock, so an on-hand question is
-        #     refused by name rather than answered from the nearest list or
-        #     ledger, which would be a different question answered confidently.
-        #     A tool that declares stock takes the question instead.
-        r = self._handle_stock(text, low)
-        if r is not None:
-            return r
-
-        # 1. pending confirmation gate: only a BARE confirm executes.
-        #    A conditional sentence ("confirm but also change the milk to 3")
-        #    must never act as a blind confirmation - it declines, fail-closed.
-        r = self._pending_gate(text, low)
-        if r is not None:
-            return r
-
-        # 1.5 docs ask-back: "Want to know about H059?" followed by "yes"
-        #     resolves to the proposed question; "no" drops it; any other
-        #     message expires it (a stale ask-back must never fire later)
-        r = self._askback_gate(text, low)
-        if r is not None:
-            return r
-
-        # 1.7 learn-model resolution: taught aliases rewrite the text
-        #     before parsing ("with the tech team" -> "with the
-        #     development department"). Paths are never rewritten. The
-        #     raw text is kept: teach/query/forget grammar must see the
-        #     phrase the user actually said, not its substitution.
+    def _handle_rewrites(self, text, low):
         _raw = text
         _lt, _ls = self._learn_rewrite(text)
         if _lt != text:
@@ -7580,12 +7538,9 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
         if _rt != text:
             text = _rt
             low = text.lower().strip()
+        return text, low, _raw
 
-        # 1.8 help/status model: onboarding and state, anchored phrases
-        #     only. The card teaches by canonical example - the one
-        #     grammar this machine reliably parses. Status reports what
-        #     is actually loaded; both are display, never action, and
-        #     "help me move the piano" still routes normally.
+    def _handle_early(self, text, low):
         if HELP_RE.search(low):
             return self._help_card()
         if STATUS_RE.search(low):
@@ -7637,13 +7592,207 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
         dbc = self._database_command(text, low)
         if dbc is not None:
             return dbc
-        # 3.5z plan model (rebar_plan): the reasoning layer - a plan block
-        #     is pseudocode whose lines are component declarations; each
-        #     resolves deterministically through the parts below or is
-        #     recorded as UNRESOLVED, never guessed. Checked FIRST so a
-        #     plan whose body mentions 'scaffold ...' is not captured by
-        #     the single-phrase parts; requires the 'end' line so plain
-        #     sentences never land here.
+
+    def _handle_route(self, text, low, _raw):
+        self._route_correction = self._corrected_tool(_raw)
+
+        # 3.5 unsupported phrasings (parts that do not exist own these)
+        if _has_word(low, UNSUPPORTED):
+            return {"status": "abstain", "reason": "unsupported"}
+
+        # 3. route to a tool. A correction the owner already made about this
+        #    exact question outranks the reading: they have said what they
+        #    meant, and making them rephrase their own assistant teaches the
+        #    owner nothing and the machine nothing either.
+        self._route_correction = (self._corrected_tool(text)
+                                  or self._route_correction)
+        # a plainly stated fact about the owner's own world is something to
+        # keep, not a question to look up. "my bike is blue" names no tool, and
+        # the last resort used to hand that sentence to the open web. It is
+        # classified once here, and only ever fills a route nothing else took
+        # or promotes that same store's own create below.
+        _stmt = self._personal_statement(text)
+        # A strict memory hit outranks a keyword route for questions only. The
+        # readers below refuse unless every content word of the question is in
+        # the stored statement, so the hit is a citation rather than a guess;
+        # but a tool name spoken in the question ("password for the harbour
+        # accounts" routes to crm) used to win by order alone, and the answer
+        # sitting in a document was never reached. Two guards keep this from
+        # becoming a hijack: an owner's own routing correction still outranks
+        # memory, and only question-shaped text qualifies - an imperative
+        # ("add milk to my shopping list") always reaches its tool.
+        if not self._route_correction and (
+                QUESTION_SHAPE.search(low)
+                or any(low.startswith(v) for v in QUERY_VERBS)):
+            doc = (self._recalled_answer(text, ["rebar", "memory:documentary"],
+                                         "documentary memory")
+                   or self._recalled_answer(text, ["rebar", "memory:procedural"],
+                                            "procedural memory"))
+            if doc is not None:
+                return doc
+        tool = ((self._route_correction or {}).get("tool")
+                or self.route(text) or _stmt)
+        if tool is None:
+            # A document this install read is somewhere an answer can come from, and
+            # nothing had ever asked it. Tried before the abstain and before the
+            # decoder, because this is a read with a citation attached and not a
+            # repair of anything.
+            doc = (self._recalled_answer(text, ["rebar", "memory:documentary"],
+                                         "documentary memory")
+                   or self._recalled_answer(text, ["rebar", "memory:procedural"],
+                                            "procedural memory"))
+            if doc is not None:
+                return doc
+            r = {"status": "abstain", "reason": "no_tool"}
+            if self._docs_note:
+                r["detail"] = "documents say: %s" % self._docs_note
+            return r
+        if isinstance(tool, dict):
+            return {"status": "abstain", "reason": "tool_ambiguous",
+                    "candidates": tool["ambiguous_tools"]}
+        t = self.tools[tool]
+
+        # 3.9 "take X off (of) my Y" is a delete in plain English: rewrite
+        #     to the canonical phrasing so the classifier and the resolver
+        #     see a delete, not a query
+        mto = TAKE_OFF_RE.match(text.strip())
+        if mto:
+            text = "remove %s from %s" % (mto.group(1), mto.group(2))
+            low = text.lower()
+
+        # 4. classify action from CRUD verbs (inflection-tolerant).
+        #    a request that STARTS with a query word is a query regardless
+        #    of later verbs ("show the records" must not become a create).
+        #    among the other groups the EARLIEST verb position in the
+        #    sentence wins, ties keep the create>delete>edit priority.
+        if any(low.startswith(v) for v in QUERY_VERBS):
+            action = "query"
+        elif QUESTION_SHAPE.search(low):
+            # question-shaped text: read-only, no matter which verbs it
+            # contains. A tool WITH a query action gets the query; a
+            # call-shaped tool without one falls through to its declared
+            # per-tool verbs below (its call IS the read-only compute)
+            action = "query" if "query" in t["actions"] else None
+        elif PUT_OFF_RE.match(low):
+            action = None
+        else:
+            # comma-fronted requests ("my shopping list to, add milk")
+            # carry the verb in the trailing clause; the noun that fired
+            # the route sits before the comma and is itself verb-shaped
+            # ("list" is a query verb), so the earliest-verb rule would
+            # misread the noun as the action. Classify on the trailing
+            # clause when it starts with a CRUD verb; otherwise scan the
+            # whole text as before.
+            scan = low
+            m = re.match(r"^[^,]+,\s*(\S+)", low)
+            if m:
+                lead = m.group(1)
+                for _, verbs in ((None, CREATE_VERBS), (None, DELETE_VERBS),
+                                 (None, EDIT_VERBS)):
+                    if _verb_hit(lead, verbs):
+                        scan = low.split(",", 1)[1].strip()
+                        break
+            action = None
+            best = None
+            for name, verbs in (("create", CREATE_VERBS),
+                                ("delete", DELETE_VERBS),
+                                ("edit", EDIT_VERBS),
+                                ("query", QUERY_VERBS)):
+                p = _verb_positions(scan, verbs)
+                if p is not None and (best is None or p < best):
+                    best = p
+                    action = name
+            # 4.4b a typo'd delete verb cannot be classified, but the
+            #     "W X from Y" shape with W a near-miss of a delete verb
+            #     is unmistakably a delete; the weak "list" noun must
+            #     not turn it into a false query success. Refuse - the
+            #     decoder owns the repair.
+            if action == "query" and " from " in scan:
+                w = scan.split(" ", 1)[0]
+                if not _verb_hit(w, QUERY_VERBS) and any(
+                        self._edit_le(w, v, 2) for v in DELETE_VERBS):
+                    return {"status": "abstain", "reason": "no_action",
+                            "tool": tool}
+        # 4.5 contract v2: per-tool verb overrides. A tool declaring
+        # "verbs": {"create": [...]} classifies on its OWN vocabulary -
+        # BFCL-style call verbs (calculate, find, get, ...) work without
+        # teaching the model to create on "find my keys". Question-shaped
+        # texts never reach here: relevance between a call and a
+        # lookalike chit-chat question is semantic, and the syntactic
+        # layer must refuse rather than guess (the decoder owns that gap)
+        if action is None:
+            for aname, vlist in (t.get("verbs") or {}).items():
+                if aname in t["actions"] and _verb_hit(low, vlist):
+                    # call semantics: the request must name the tool's own
+                    # vocabulary (ALL strong keywords hit, prefix-tolerant
+                    # for code identifiers). "find the area of a circle"
+                    # must NOT call calculate_triangle_area; the real
+                    # benchmark relevance wall is semantic, and this is
+                    # the honest syntactic floor under it.
+                    # Compound (underscored) strong keywords are route
+                    # handles (contract v3 full-name keywords), not
+                    # spoken vocabulary - they are exempt from the
+                    # all-hit requirement.
+                    strong = [k for k in (t.get("strong_keywords") or [])
+                              if "_" not in k]
+                    if not strong or all(
+                            re.search(r"\b%s" % re.escape(k), low)
+                            for k in strong):
+                        action = aname
+                    break
+        if action is None and _stmt and tool == _stmt and "create" in t["actions"]:
+            # the sentence stated a thing about the owner's own world instead
+            # of asking for one, so it is a create with no create verb in it.
+            # Only the store that claimed the sentence, and only its own
+            # create, so a statement about a meeting still belongs to meetings.
+            action = "create"
+        if action is None:
+            return {"status": "abstain", "reason": "no_action",
+                    "tool": tool}
+        if action not in t["actions"]:
+            return {"status": "abstain", "reason": "action_not_allowed",
+                    "tool": tool, "action": action}
+        self._route_state = (tool, t, action, text, low, _stmt)
+        return None
+
+
+
+    def _handle_extract(self, text, low, tool, t, action):
+        ident_text = text
+        target_text = None
+        # the sentence may say when this value began, and that day is an edge of
+        # the record rather than part of the value. Read from the whole sentence,
+        # because an edit splits the date off with its target: "to salto since
+        # 2020" leaves ident_text holding none of it
+        since = (self.stated_since(text) if tool == "facts" else None)
+        if action == "edit":
+            m = re.split(r"\b(?:to|as)\b(?![^ ]*$)", text, flags=re.IGNORECASE)
+            if len(m) >= 2:
+                ident_text = " ".join(m[:-1])
+                target_text = m[-1].strip()
+            if target_text:
+                changes = self.target_changes(tool, target_text)
+                if not changes:
+                    return {"status": "abstain", "reason": "unsupported_field",
+                            "tool": tool}
+                if since:
+                    changes["value"] = _without_date(changes.get("value"))
+                    changes["_stated_since"] = since
+
+        # 6. extract + act
+        fields = self.extract(ident_text, tool)
+        if t.get("verbs"):
+            # trained slot extractor (copy-only spans) may fill anchored
+            # fields the deterministic parsers missed. Personal model
+            # tools never carry "verbs", so this cannot touch them and
+            # the battery's precision surface is unchanged by design.
+            fields = self._slot_fill(tool, ident_text, fields)
+        self._extract_state = (fields, ident_text, target_text, since)
+        return None
+
+
+
+    def _handle_models_a(self, text, low, _raw):
         try:
             import rebar_plan
         except ImportError:
@@ -7761,6 +7910,17 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
         #     lines this diff actually touches, 'what needs review' ranks
         #     files by deterministic risk, 'todo list' inventories
         #     TODO/FIXME markers.
+        try:
+            import rebar_pr
+        except ImportError:
+            rebar_pr = _ABSENT
+        return None
+
+    def _handle_models_b(self, text, low, _raw):
+        try:
+            import rebar_code
+        except ImportError:
+            rebar_code = _ABSENT
         try:
             import rebar_pr
         except ImportError:
@@ -7920,511 +8080,346 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
         ic = self._intent_correction(_raw)
         if ic is not None:
             return ic
+        return None
 
-        # a question the owner already corrected goes where they pointed it,
-        # and that is settled before the shortcuts below: one of them answers
-        # possessives from the facts store, and a shortcut that answers first
-        # would overrule a person saying which tool they meant
-        self._route_correction = self._corrected_tool(_raw)
 
-        # 3.5 unsupported phrasings (parts that do not exist own these)
-        if _has_word(low, UNSUPPORTED):
-            return {"status": "abstain", "reason": "unsupported"}
-
-        # 3. route to a tool. A correction the owner already made about this
-        #    exact question outranks the reading: they have said what they
-        #    meant, and making them rephrase their own assistant teaches the
-        #    owner nothing and the machine nothing either.
-        self._route_correction = (self._corrected_tool(text)
-                                  or self._route_correction)
-        # a plainly stated fact about the owner's own world is something to
-        # keep, not a question to look up. "my bike is blue" names no tool, and
-        # the last resort used to hand that sentence to the open web. It is
-        # classified once here, and only ever fills a route nothing else took
-        # or promotes that same store's own create below.
-        _stmt = self._personal_statement(text)
-        # A strict memory hit outranks a keyword route for questions only. The
-        # readers below refuse unless every content word of the question is in
-        # the stored statement, so the hit is a citation rather than a guess;
-        # but a tool name spoken in the question ("password for the harbour
-        # accounts" routes to crm) used to win by order alone, and the answer
-        # sitting in a document was never reached. Two guards keep this from
-        # becoming a hijack: an owner's own routing correction still outranks
-        # memory, and only question-shaped text qualifies - an imperative
-        # ("add milk to my shopping list") always reaches its tool.
-        if not self._route_correction and (
-                QUESTION_SHAPE.search(low)
-                or any(low.startswith(v) for v in QUERY_VERBS)):
-            doc = (self._recalled_answer(text, ["rebar", "memory:documentary"],
-                                         "documentary memory")
-                   or self._recalled_answer(text, ["rebar", "memory:procedural"],
-                                            "procedural memory"))
-            if doc is not None:
-                return doc
-        tool = ((self._route_correction or {}).get("tool")
-                or self.route(text) or _stmt)
-        if tool is None:
-            # A document this install read is somewhere an answer can come from, and
-            # nothing had ever asked it. Tried before the abstain and before the
-            # decoder, because this is a read with a citation attached and not a
-            # repair of anything.
-            doc = (self._recalled_answer(text, ["rebar", "memory:documentary"],
-                                         "documentary memory")
-                   or self._recalled_answer(text, ["rebar", "memory:procedural"],
-                                            "procedural memory"))
-            if doc is not None:
-                return doc
-            r = {"status": "abstain", "reason": "no_tool"}
-            if self._docs_note:
-                r["detail"] = "documents say: %s" % self._docs_note
+    def _handle_models(self, text, low, _raw):
+        r = self._handle_models_a(text, low, _raw)
+        if r is not None:
             return r
-        if isinstance(tool, dict):
-            return {"status": "abstain", "reason": "tool_ambiguous",
-                    "candidates": tool["ambiguous_tools"]}
-        t = self.tools[tool]
+        return self._handle_models_b(text, low, _raw)
 
-        # 3.9 "take X off (of) my Y" is a delete in plain English: rewrite
-        #     to the canonical phrasing so the classifier and the resolver
-        #     see a delete, not a query
-        mto = TAKE_OFF_RE.match(text.strip())
-        if mto:
-            text = "remove %s from %s" % (mto.group(1), mto.group(2))
-            low = text.lower()
 
-        # 4. classify action from CRUD verbs (inflection-tolerant).
-        #    a request that STARTS with a query word is a query regardless
-        #    of later verbs ("show the records" must not become a create).
-        #    among the other groups the EARLIEST verb position in the
-        #    sentence wins, ties keep the create>delete>edit priority.
-        if any(low.startswith(v) for v in QUERY_VERBS):
-            action = "query"
-        elif QUESTION_SHAPE.search(low):
-            # question-shaped text: read-only, no matter which verbs it
-            # contains. A tool WITH a query action gets the query; a
-            # call-shaped tool without one falls through to its declared
-            # per-tool verbs below (its call IS the read-only compute)
-            action = "query" if "query" in t["actions"] else None
-        elif PUT_OFF_RE.match(low):
-            action = None
-        else:
-            # comma-fronted requests ("my shopping list to, add milk")
-            # carry the verb in the trailing clause; the noun that fired
-            # the route sits before the comma and is itself verb-shaped
-            # ("list" is a query verb), so the earliest-verb rule would
-            # misread the noun as the action. Classify on the trailing
-            # clause when it starts with a CRUD verb; otherwise scan the
-            # whole text as before.
-            scan = low
-            m = re.match(r"^[^,]+,\s*(\S+)", low)
-            if m:
-                lead = m.group(1)
-                for _, verbs in ((None, CREATE_VERBS), (None, DELETE_VERBS),
-                                 (None, EDIT_VERBS)):
-                    if _verb_hit(lead, verbs):
-                        scan = low.split(",", 1)[1].strip()
-                        break
-            action = None
-            best = None
-            for name, verbs in (("create", CREATE_VERBS),
-                                ("delete", DELETE_VERBS),
-                                ("edit", EDIT_VERBS),
-                                ("query", QUERY_VERBS)):
-                p = _verb_positions(scan, verbs)
-                if p is not None and (best is None or p < best):
-                    best = p
-                    action = name
-            # 4.4b a typo'd delete verb cannot be classified, but the
-            #     "W X from Y" shape with W a near-miss of a delete verb
-            #     is unmistakably a delete; the weak "list" noun must
-            #     not turn it into a false query success. Refuse - the
-            #     decoder owns the repair.
-            if action == "query" and " from " in scan:
-                w = scan.split(" ", 1)[0]
-                if not _verb_hit(w, QUERY_VERBS) and any(
-                        self._edit_le(w, v, 2) for v in DELETE_VERBS):
-                    return {"status": "abstain", "reason": "no_action",
-                            "tool": tool}
-        # 4.5 contract v2: per-tool verb overrides. A tool declaring
-        # "verbs": {"create": [...]} classifies on its OWN vocabulary -
-        # BFCL-style call verbs (calculate, find, get, ...) work without
-        # teaching the model to create on "find my keys". Question-shaped
-        # texts never reach here: relevance between a call and a
-        # lookalike chit-chat question is semantic, and the syntactic
-        # layer must refuse rather than guess (the decoder owns that gap)
-        if action is None:
-            for aname, vlist in (t.get("verbs") or {}).items():
-                if aname in t["actions"] and _verb_hit(low, vlist):
-                    # call semantics: the request must name the tool's own
-                    # vocabulary (ALL strong keywords hit, prefix-tolerant
-                    # for code identifiers). "find the area of a circle"
-                    # must NOT call calculate_triangle_area; the real
-                    # benchmark relevance wall is semantic, and this is
-                    # the honest syntactic floor under it.
-                    # Compound (underscored) strong keywords are route
-                    # handles (contract v3 full-name keywords), not
-                    # spoken vocabulary - they are exempt from the
-                    # all-hit requirement.
-                    strong = [k for k in (t.get("strong_keywords") or [])
-                              if "_" not in k]
-                    if not strong or all(
-                            re.search(r"\b%s" % re.escape(k), low)
-                            for k in strong):
-                        action = aname
-                    break
-        if action is None and _stmt and tool == _stmt and "create" in t["actions"]:
-            # the sentence stated a thing about the owner's own world instead
-            # of asking for one, so it is a create with no create verb in it.
-            # Only the store that claimed the sentence, and only its own
-            # create, so a statement about a meeting still belongs to meetings.
-            action = "create"
-        if action is None:
-            return {"status": "abstain", "reason": "no_action",
-                    "tool": tool}
-        if action not in t["actions"]:
-            return {"status": "abstain", "reason": "action_not_allowed",
-                    "tool": tool, "action": action}
-
-        # 5. split edit targets: identifiers before the last ' to '/' as '
-        ident_text = text
-        target_text = None
-        # the sentence may say when this value began, and that day is an edge of
-        # the record rather than part of the value. Read from the whole sentence,
-        # because an edit splits the date off with its target: "to salto since
-        # 2020" leaves ident_text holding none of it
-        since = (self.stated_since(text) if tool == "facts" else None)
-        if action == "edit":
-            m = re.split(r"\b(?:to|as)\b(?![^ ]*$)", text, flags=re.IGNORECASE)
-            if len(m) >= 2:
-                ident_text = " ".join(m[:-1])
-                target_text = m[-1].strip()
-            if target_text:
-                changes = self.target_changes(tool, target_text)
-                if not changes:
-                    return {"status": "abstain", "reason": "unsupported_field",
-                            "tool": tool}
-                if since:
-                    changes["value"] = _without_date(changes.get("value"))
-                    changes["_stated_since"] = since
-
-        # 6. extract + act
-        fields = self.extract(ident_text, tool)
-        if t.get("verbs"):
-            # trained slot extractor (copy-only spans) may fill anchored
-            # fields the deterministic parsers missed. Personal model
-            # tools never carry "verbs", so this cannot touch them and
-            # the battery's precision surface is unchanged by design.
-            fields = self._slot_fill(tool, ident_text, fields)
-        if action == "create":
-            if t.get("secret_scan") and SECRET_RE.search(text):
-                # songe rule: keys and passwords are never learned. this
-                # check runs FIRST so a secret-bearing request is always
-                # refused AS a secret, whatever else it parses as
-                return {"status": "abstain", "reason": "secret_refused",
-                        "tool": tool,
-                        "note": "secrets are never stored; nothing was saved"}
-            # learn model, who slot: an unknown "with X" entity is not
-            # silently dropped - a taught phrase fills the who, an
-            # unknown one ASKS before creating a nameless record
-            if "who" in t["fields"] and not fields.get("who"):
-                wm = LEARN_WITH_RE.search(text)
-                if wm:
-                    known = self._learned_match(wm.group(1))
-                    if known:
-                        fields["who"] = known
-                    else:
-                        ask = self._learn_ask(tool, wm.group(1), text)
-                        if ask is not None:
-                            return ask
-            # value-hint hardening: a typed field that extracted nothing
-            # while its value is visibly present (digits for money, a
-            # capitalized name for person) means a typo broke the parser
-            # (doollars, withh). Refuse instead of creating a broken
-            # record; the intent decoder fallback can then repair the
-            # phrasing and replay it through the same validators.
-            for hf, hty in t["fields"].items():
-                if fields.get(hf) or hty not in ("money", "person"):
-                    continue
-                if hty == "money":
-                    if re.search(r"\d", text) \
-                            and not RE_MONEY.search(text.lower()):
-                        return {"status": "abstain", "reason": "no_value",
-                                "tool": tool, "action": "create"}
+    def _create_precheck(self, text, tool, t, fields):
+        if t.get("secret_scan") and SECRET_RE.search(text):
+            # songe rule: keys and passwords are never learned. this
+            # check runs FIRST so a secret-bearing request is always
+            # refused AS a secret, whatever else it parses as
+            return {"status": "abstain", "reason": "secret_refused",
+                    "tool": tool,
+                    "note": "secrets are never stored; nothing was saved"}
+        # learn model, who slot: an unknown "with X" entity is not
+        # silently dropped - a taught phrase fills the who, an
+        # unknown one ASKS before creating a nameless record
+        if "who" in t["fields"] and not fields.get("who"):
+            wm = LEARN_WITH_RE.search(text)
+            if wm:
+                known = self._learned_match(wm.group(1))
+                if known:
+                    fields["who"] = known
                 else:
-                    # a person hint only counts behind a (possibly typo'd)
-                    # "with": 'withh Leo' names someone the parser missed.
-                    # A stray capitalized word elsewhere ('the Clinic') can
-                    # be a place and must not block a generic-noun create.
-                    wm = re.search(r"\bwi[a-z]{0,3}\s+"
-                                   r"([A-ZÀ-ÖØ-Þ][^\W\d_]{2,}\b)",
-                                   text)
-                    if wm and wm.group(1).lower() not in CAP_STOP:
-                        return {"status": "abstain", "reason": "no_value",
-                                "tool": tool, "action": "create"}
-            for rf in REQ_FIELDS.get(tool, ()):
-                if not fields.get(rf):
+                    ask = self._learn_ask(tool, wm.group(1), text)
+                    if ask is not None:
+                        return ask
+        # value-hint hardening: a typed field that extracted nothing
+        # while its value is visibly present (digits for money, a
+        # capitalized name for person) means a typo broke the parser
+        # (doollars, withh). Refuse instead of creating a broken
+        # record; the intent decoder fallback can then repair the
+        # phrasing and replay it through the same validators.
+        for hf, hty in t["fields"].items():
+            if fields.get(hf) or hty not in ("money", "person"):
+                continue
+            if hty == "money":
+                if re.search(r"\d", text) \
+                        and not RE_MONEY.search(text.lower()):
                     return {"status": "abstain", "reason": "no_value",
-                            "tool": tool, "action": "create",
-                            "note": "a %s needs %s - state it explicitly"
-                                    % (tool, " and ".join(
-                                        REQ_FIELDS[tool]))}
-            # a create with no name would produce an orphan record that no
-            # later request could ever resolve - refuse it. Only a SPECIFIC
-            # (registered) noun names a record on its own; a generic anchor
-            # ("dose", "reading", "purchase") never does - it must come
-            # from the novel-noun gate instead, so "my ibuprofen dose"
-            # proposes the real name and a bare "log my dose" refuses.
-            name_f = "item" if "item" in t["fields"] else \
-                ("title" if "title" in t["fields"] else None)
-            nouns = fields.get("_nouns") or {}
-            # what can name this record besides the novel gate: a
-            # meaningful generic ("schedule a meeting"), or a who
-            # ("meeting with Nina"). The novel scan runs only when
-            # neither exists - it is the last resort, never a competitor.
-            gen_ok = [g for g in (nouns.get("generic") or [])
-                      if g not in NONAME_GEN]
-            who_ok = fields.get("who")
-            # a taught fact's topic comes from the teach grammar itself -
-            # the phrase between the possessive and 'is' - so a brand-new
-            # topic ("my favorite pizza is pepperoni") teaches as cleanly
-            # as a registered noun, and a politeness prefix cannot bend
-            # the topic into a value word. The noun scan below still
-            # governs when a registered noun is present.
-            if t.get("unique_topic") and name_f is not None \
-                    and not fields.get(name_f) and fields.get("value"):
-                gm = re.search(r"\b(?:my|our|the)\s+"
-                               r"([^\W\d_][^\W_]*(?:\s+[^\W_]+){0,3})"
-                               r"\s+is\b", text.lower())
-                if gm:
-                    cand = self._learn_clean(gm.group(1))
-                    if cand and not (set(cand.split()) & LEARN_STOP):
-                        fields[name_f] = cand
-            if name_f and not fields.get(name_f) and nouns.get("specific"):
-                # A label confirmed in an earlier turn names this record even
-                # when a wider noun also matched ("olive oil" is the thing,
-                # "oil" its tail).
-                known = self._learned_in(text)
-                if known:
-                    fields[name_f] = known
-                elif len(nouns["specific"]) == 1:
-                    # A matched noun with a modifier in front is a LABEL, not
-                    # the noun: writing "oil" for "olive oil" loses what was
-                    # asked for. It is written as asked - a modifier is never
-                    # by itself a reason to interrupt - and the one question
-                    # worth asking is a real ambiguity: the bare noun is
-                    # already on the list, so this could be it under a longer
-                    # name, or a second thing.
-                    label = self._label_phrase(text, nouns["specific"][0])
-                    if len(label.split()) > 1 \
-                            and not HOSTILE_RE.search(text):
-                        fields[name_f] = label
-                        bare = nouns["specific"][0]
-                        mods = label.split()[:-1]
-                        # A modifier that only says how much or what state is
-                        # describing the product already on the list, not
-                        # naming a new one: "large eggs" is eggs, "whole milk"
-                        # is milk. Written, never asked about.
-                        seen_mods = self._label_seen_modifiers(tool)
-                        kinds = [self._modifier_kind(tool, w) for w in mods]
-                        describes = bool(mods) and all(
-                            k == "describing" for k in kinds)
-                        # a material the list ALREADY uses names a kind that
-                        # gets its own line, so that is a question worth
-                        # asking. Evidence from the data only: the shipped
-                        # CONSTITUENTS set must not make an empty list ask
-                        # about a material nobody has yet.
-                        # ... and once the person has answered what that kind
-                        # means here, the question is settled for every label
-                        # built on it, so the material stops asking (see
-                        # _label_settle)
-                        material = next(
-                            (w for w in mods
-                             if w in seen_mods and not self._kind_verdict(w)),
-                            None)
-                        near = self._near_label(tool, name_f, label)
-                        verdict = self._label_verdict(label)
-                        # ask only while the answer is unknown: your own
-                        # earlier answer settles this label for good, and a
-                        # qualifier never asked in the first place. A material
-                        # asks on its own only for a label the list does not
-                        # already hold - repeating an entry is not a question.
-                        if near or (verdict is None and not describes and (
-                                self._on_list(tool, name_f, bare)
-                                or (material and not self._on_list(
-                                    tool, name_f, label)))):
-                            if near:
-                                note = ("you already have '%s' - is '%s' that "
-                                        "same thing, or a second one? say "
-                                        "confirm to add it as its own entry"
-                                        % (near, label))
-                            elif material:
-                                note = ("'%s' already names a kind on your "
-                                        "list - is '%s' its own line? say "
-                                        "confirm to add it as its own entry"
-                                        % (material, label))
-                            else:
-                                note = ("you already have '%s' - is '%s' the "
-                                        "same thing, or a second one? say "
-                                        "confirm to add it as its own entry"
-                                        % (bare, label))
-                            self.pending = {"action": "create", "tool": tool,
-                                            "changes": dict(fields),
-                                            "novel": label,
-                                            "label_ask": label}
-                            return {"status": "pending_confirm", "tool": tool,
-                                    "action": "create", "note": note}
-                        if verdict == "same":
-                            # settled as the thing already on the list, so a
-                            # repeat of the longer words folds into it instead
-                            # of becoming a second line
-                            fields[name_f] = bare
-            if name_f and not fields.get(name_f) \
-                    and not nouns.get("specific") \
-                    and not gen_ok and not who_ok:
-                # learn model: a taught phrase fills the name directly
-                known = self._learned_in(text)
-                if known:
-                    fields[name_f] = known
-                else:
-                    novel = None
-                    if not t.get("unique_topic") or fields.get("value"):
-                        if not HOSTILE_RE.search(text) \
-                                and not self._named_subject(text, t):
-                            novel = self._novel_noun(text, tool, t)
-                            if not novel and not t.get("unique_topic"):
-                                # multi-word items ("olive oil") are
-                                # labels, not relationships - no question,
-                                # the same novel confirm a single word gets
-                                cm = LEARN_CREATE_RE.match(text.lower())
-                                if cm:
-                                    cand = self._learn_clean(cm.group(1))
-                                    words = set(cand.split()) if cand else set()
-                                    kw = set()
-                                    for k in t.get("keywords", []):
-                                        kw.update(k.replace("_", " ").split())
-                                    kw.update(t.get("nouns", {})
-                                              .get("generic", []))
-                                    if cand and 2 <= len(cand.split()) <= 5 \
-                                            and not (words & LEARN_STOP) \
-                                            and not (words & kw):
-                                        novel = cand
-                    if novel:
-                        # a genuinely new noun: propose the create behind the
-                        # confirm gate (novel-title check). Near-misses (edit
-                        # distance <= 2 to a registry noun) stay refusals -
-                        # they are typos, and the intent decoder gets to
-                        # repair them instead of writing a misspelled record.
-                        fields[name_f] = novel
+                            "tool": tool, "action": "create"}
+            else:
+                # a person hint only counts behind a (possibly typo'd)
+                # "with": 'withh Leo' names someone the parser missed.
+                # A stray capitalized word elsewhere ('the Clinic') can
+                # be a place and must not block a generic-noun create.
+                wm = re.search(r"\bwi[a-z]{0,3}\s+"
+                               r"([A-ZÀ-ÖØ-Þ][^\W\d_]{2,}\b)",
+                               text)
+                if wm and wm.group(1).lower() not in CAP_STOP:
+                    return {"status": "abstain", "reason": "no_value",
+                            "tool": tool, "action": "create"}
+        for rf in REQ_FIELDS.get(tool, ()):
+            if not fields.get(rf):
+                return {"status": "abstain", "reason": "no_value",
+                        "tool": tool, "action": "create",
+                        "note": "a %s needs %s - state it explicitly"
+                                % (tool, " and ".join(
+                                    REQ_FIELDS[tool]))}
+        return None
+
+
+    def _create_names(self, text, tool, t, fields, ident_text):
+        name_f = "item" if "item" in t["fields"] else \
+            ("title" if "title" in t["fields"] else None)
+        nouns = fields.get("_nouns") or {}
+        # what can name this record besides the novel gate: a
+        # meaningful generic ("schedule a meeting"), or a who
+        # ("meeting with Nina"). The novel scan runs only when
+        # neither exists - it is the last resort, never a competitor.
+        gen_ok = [g for g in (nouns.get("generic") or [])
+                  if g not in NONAME_GEN]
+        who_ok = fields.get("who")
+        # a taught fact's topic comes from the teach grammar itself -
+        # the phrase between the possessive and 'is' - so a brand-new
+        # topic ("my favorite pizza is pepperoni") teaches as cleanly
+        # as a registered noun, and a politeness prefix cannot bend
+        # the topic into a value word. The noun scan below still
+        # governs when a registered noun is present.
+        if t.get("unique_topic") and name_f is not None \
+                and not fields.get(name_f) and fields.get("value"):
+            gm = re.search(r"\b(?:my|our|the)\s+"
+                           r"([^\W\d_][^\W_]*(?:\s+[^\W_]+){0,3})"
+                           r"\s+is\b", text.lower())
+            if gm:
+                cand = self._learn_clean(gm.group(1))
+                if cand and not (set(cand.split()) & LEARN_STOP):
+                    fields[name_f] = cand
+        if name_f and not fields.get(name_f) and nouns.get("specific"):
+            # A label confirmed in an earlier turn names this record even
+            # when a wider noun also matched ("olive oil" is the thing,
+            # "oil" its tail).
+            known = self._learned_in(text)
+            if known:
+                fields[name_f] = known
+            elif len(nouns["specific"]) == 1:
+                # A matched noun with a modifier in front is a LABEL, not
+                # the noun: writing "oil" for "olive oil" loses what was
+                # asked for. It is written as asked - a modifier is never
+                # by itself a reason to interrupt - and the one question
+                # worth asking is a real ambiguity: the bare noun is
+                # already on the list, so this could be it under a longer
+                # name, or a second thing.
+                label = self._label_phrase(text, nouns["specific"][0])
+                if len(label.split()) > 1 \
+                        and not HOSTILE_RE.search(text):
+                    fields[name_f] = label
+                    bare = nouns["specific"][0]
+                    mods = label.split()[:-1]
+                    # A modifier that only says how much or what state is
+                    # describing the product already on the list, not
+                    # naming a new one: "large eggs" is eggs, "whole milk"
+                    # is milk. Written, never asked about.
+                    seen_mods = self._label_seen_modifiers(tool)
+                    kinds = [self._modifier_kind(tool, w) for w in mods]
+                    describes = bool(mods) and all(
+                        k == "describing" for k in kinds)
+                    # a material the list ALREADY uses names a kind that
+                    # gets its own line, so that is a question worth
+                    # asking. Evidence from the data only: the shipped
+                    # CONSTITUENTS set must not make an empty list ask
+                    # about a material nobody has yet.
+                    # ... and once the person has answered what that kind
+                    # means here, the question is settled for every label
+                    # built on it, so the material stops asking (see
+                    # _label_settle)
+                    material = next(
+                        (w for w in mods
+                         if w in seen_mods and not self._kind_verdict(w)),
+                        None)
+                    near = self._near_label(tool, name_f, label)
+                    verdict = self._label_verdict(label)
+                    # ask only while the answer is unknown: your own
+                    # earlier answer settles this label for good, and a
+                    # qualifier never asked in the first place. A material
+                    # asks on its own only for a label the list does not
+                    # already hold - repeating an entry is not a question.
+                    if near or (verdict is None and not describes and (
+                            self._on_list(tool, name_f, bare)
+                            or (material and not self._on_list(
+                                tool, name_f, label)))):
+                        if near:
+                            note = ("you already have '%s' - is '%s' that "
+                                    "same thing, or a second one? say "
+                                    "confirm to add it as its own entry"
+                                    % (near, label))
+                        elif material:
+                            note = ("'%s' already names a kind on your "
+                                    "list - is '%s' its own line? say "
+                                    "confirm to add it as its own entry"
+                                    % (material, label))
+                        else:
+                            note = ("you already have '%s' - is '%s' the "
+                                    "same thing, or a second one? say "
+                                    "confirm to add it as its own entry"
+                                    % (bare, label))
                         self.pending = {"action": "create", "tool": tool,
                                         "changes": dict(fields),
-                                        "novel": novel}
+                                        "novel": label,
+                                        "label_ask": label}
                         return {"status": "pending_confirm", "tool": tool,
-                                "action": "create",
-                                "note": "'%s' is not on your list yet - "
-                                        "confirm to add it" % novel}
-                    named = self._named_subject(text, t)
-                    if not named:
-                        # nothing can name this record - refuse rather than
-                        # write one no query could ever address. A near-miss
-                        # name is normally the decoder's to repair; when it has
-                        # nothing to offer, _intent_fallback asks instead (one
-                        # question, never a guess written as a record)
-                        return {"status": "abstain",
-                                "reason": "no_subject",
-                                "tool": tool,
-                                "note": "create would produce an unnamed "
-                                        "record"}
-                    fields[name_f] = named
-                    # carried to the result, not stored: the record is about
-                    # that person, so an answer must not call them the owner's
-                    # "your ana". Only the sentence just taught is affected, so
-                    # the flag does not belong in the record's fields.
-                    if not _owned_lesson(text):
-                        fields["_named_subject"] = named
-            if "source" in t["fields"]:
-                # multi-user provenance: who taught this record
-                fields["source"] = "user:" + self.user
-            if since:
-                # the date is the window and not the value, and the record must
-                # carry it before the confirm gate answers: a confirmation is a
-                # second turn, and the words that said 2019 are gone by then
-                fields["_stated_since"] = since
-                if isinstance(fields.get("value"), str):
-                    fields["value"] = _without_date(fields["value"])
-            if t.get("unique_topic") and not fields.get("value"):
-                return {"status": "abstain", "reason": "no_value", "tool": tool,
-                        "note": "a fact needs a value - state it as "
-                                "'remember <topic> is <value>'"}
-            if t.get("unique_topic") and nouns.get("specific"):
-                # the topic is the first specific noun mentioned in the
-                # text - deterministic across teach and re-teach phrasings.
-                # Two CONSECUTIVE specific nouns form a compound topic
-                # ("my office wifi is net5" -> "office wifi"), so a bare
-                # noun fact ("my office is on floor 3" -> "office") can
-                # never collide with, or supersede, a compound one.
-                low = text.lower()
-                pos = []
-                for w in nouns["specific"]:
-                    m = _noun_rx(w).search(low)
-                    if m:
-                        pos.append((m.start(), w))
-                pos.sort()
-                topic = None
-                for _p, w1 in pos:
-                    for _q, w2 in pos:
-                        if w1 != w2 and _noun_rx("%s %s" % (w1, w2)).search(low):
-                            topic = "%s %s" % (w1, w2)
-                            break
-                    if topic:
-                        break
-                if topic is None and pos:
-                    topic = pos[0][1]
-                if topic is None:
-                    # a create that cannot name its record is usually a name
-                    # that IS there, mistyped - "olive coil" is not a product,
-                    # it is "olive oil" one letter out. A word-level guess that
-                    # is the only one beats a dead end, and a guess never
-                    # teaches anything: it is a question, not a lesson.
-                    return {"status": "abstain", "reason": "no_subject",
-                            "tool": tool,
-                            "note": "create would produce an unnamed record"}
-                fields["title"] = topic
-                # re-teaching a topic is a supervised update, not a second
-                # record: the confirm gate doubles as the lesson review
-                # (policy filter: a hidden record never supersedes)
-                recs = self._read(tool)
-                old = next((r for r in recs
-                            if r.get("title") == topic), None)
-                if old is not None:
-                    changes = {"value": fields["value"]}
-                    if since:
-                        # the correcting sentence dated the new value, so the
-                        # replacement carries its own edge and the value it
-                        # replaces stops where the new one starts instead of
-                        # running on to this turn
-                        changes["_stated_since"] = since
-                    self.pending = {"action": "edit", "tool": tool,
-                                    "record": old, "changes": changes}
+                                "action": "create", "note": note}
+                    if verdict == "same":
+                        # settled as the thing already on the list, so a
+                        # repeat of the longer words folds into it instead
+                        # of becoming a second line
+                        fields[name_f] = bare
+        if name_f and not fields.get(name_f) \
+                and not nouns.get("specific") \
+                and not gen_ok and not who_ok:
+            # learn model: a taught phrase fills the name directly
+            known = self._learned_in(text)
+            if known:
+                fields[name_f] = known
+            else:
+                novel = None
+                if not t.get("unique_topic") or fields.get("value"):
+                    if not HOSTILE_RE.search(text) \
+                            and not self._named_subject(text, t):
+                        novel = self._novel_noun(text, tool, t)
+                        if not novel and not t.get("unique_topic"):
+                            # multi-word items ("olive oil") are
+                            # labels, not relationships - no question,
+                            # the same novel confirm a single word gets
+                            cm = LEARN_CREATE_RE.match(text.lower())
+                            if cm:
+                                cand = self._learn_clean(cm.group(1))
+                                words = set(cand.split()) if cand else set()
+                                kw = set()
+                                for k in t.get("keywords", []):
+                                    kw.update(k.replace("_", " ").split())
+                                kw.update(t.get("nouns", {})
+                                          .get("generic", []))
+                                if cand and 2 <= len(cand.split()) <= 5 \
+                                        and not (words & LEARN_STOP) \
+                                        and not (words & kw):
+                                    novel = cand
+                if novel:
+                    # a genuinely new noun: propose the create behind the
+                    # confirm gate (novel-title check). Near-misses (edit
+                    # distance <= 2 to a registry noun) stay refusals -
+                    # they are typos, and the intent decoder gets to
+                    # repair them instead of writing a misspelled record.
+                    fields[name_f] = novel
+                    self.pending = {"action": "create", "tool": tool,
+                                    "changes": dict(fields),
+                                    "novel": novel}
                     return {"status": "pending_confirm", "tool": tool,
-                            "action": "edit",
-                            "note": "already on record: %s = %s "
-                                    "(source: %s); confirm to update to %s%s"
-                                    % (topic, old.get("value", ""),
-                                       old.get("source", ""), fields["value"],
-                                       (" since " + _date_words(since))
-                                       if since else "")}
-            if t.get("confirm_create"):
-                self.pending = {"action": "create", "tool": tool, "changes": fields}
-                return {"status": "pending_confirm", "tool": tool, "action": "create"}
-            rec = self.do_create(tool, dict(fields))
-            out = {"status": "done", "tool": tool, "action": "create",
-                   "record": rec}
-            if fields.get("_named_subject"):
-                # the sentence named its subject in front of the verb, so this
-                # record is about that person and not about its owner: an
-                # answer must not call them the owner's "your ana"
-                out["named_subject"] = fields["_named_subject"]
-            return out
+                            "action": "create",
+                            "note": "'%s' is not on your list yet - "
+                                    "confirm to add it" % novel}
+                named = self._named_subject(text, t)
+                if not named:
+                    # nothing can name this record - refuse rather than
+                    # write one no query could ever address. A near-miss
+                    # name is normally the decoder's to repair; when it has
+                    # nothing to offer, _intent_fallback asks instead (one
+                    # question, never a guess written as a record)
+                    return {"status": "abstain",
+                            "reason": "no_subject",
+                            "tool": tool,
+                            "note": "create would produce an unnamed "
+                                    "record"}
+                fields[name_f] = named
+                # carried to the result, not stored: the record is about
+                # that person, so an answer must not call them the owner's
+                # "your ana". Only the sentence just taught is affected, so
+                # the flag does not belong in the record's fields.
+                if not _owned_lesson(text):
+                    fields["_named_subject"] = named
+        self._create_name_state = (name_f, nouns)
+        return None
 
+
+    def _create_values(self, text, tool, t, fields, since):
+        name_f, nouns = self._create_name_state
+        if "source" in t["fields"]:
+            # multi-user provenance: who taught this record
+            fields["source"] = "user:" + self.user
+        if since:
+            # the date is the window and not the value, and the record must
+            # carry it before the confirm gate answers: a confirmation is a
+            # second turn, and the words that said 2019 are gone by then
+            fields["_stated_since"] = since
+            if isinstance(fields.get("value"), str):
+                fields["value"] = _without_date(fields["value"])
+        if t.get("unique_topic") and not fields.get("value"):
+            return {"status": "abstain", "reason": "no_value", "tool": tool,
+                    "note": "a fact needs a value - state it as "
+                            "'remember <topic> is <value>'"}
+        if t.get("unique_topic") and nouns.get("specific"):
+            # the topic is the first specific noun mentioned in the
+            # text - deterministic across teach and re-teach phrasings.
+            # Two CONSECUTIVE specific nouns form a compound topic
+            # ("my office wifi is net5" -> "office wifi"), so a bare
+            # noun fact ("my office is on floor 3" -> "office") can
+            # never collide with, or supersede, a compound one.
+            low = text.lower()
+            pos = []
+            for w in nouns["specific"]:
+                m = _noun_rx(w).search(low)
+                if m:
+                    pos.append((m.start(), w))
+            pos.sort()
+            topic = None
+            for _p, w1 in pos:
+                for _q, w2 in pos:
+                    if w1 != w2 and _noun_rx("%s %s" % (w1, w2)).search(low):
+                        topic = "%s %s" % (w1, w2)
+                        break
+                if topic:
+                    break
+            if topic is None and pos:
+                topic = pos[0][1]
+            if topic is None:
+                # a create that cannot name its record is usually a name
+                # that IS there, mistyped - "olive coil" is not a product,
+                # it is "olive oil" one letter out. A word-level guess that
+                # is the only one beats a dead end, and a guess never
+                # teaches anything: it is a question, not a lesson.
+                return {"status": "abstain", "reason": "no_subject",
+                        "tool": tool,
+                        "note": "create would produce an unnamed record"}
+            fields["title"] = topic
+            # re-teaching a topic is a supervised update, not a second
+            # record: the confirm gate doubles as the lesson review
+            # (policy filter: a hidden record never supersedes)
+            recs = self._read(tool)
+            old = next((r for r in recs
+                        if r.get("title") == topic), None)
+            if old is not None:
+                changes = {"value": fields["value"]}
+                if since:
+                    # the correcting sentence dated the new value, so the
+                    # replacement carries its own edge and the value it
+                    # replaces stops where the new one starts instead of
+                    # running on to this turn
+                    changes["_stated_since"] = since
+                self.pending = {"action": "edit", "tool": tool,
+                                "record": old, "changes": changes}
+                return {"status": "pending_confirm", "tool": tool,
+                        "action": "edit",
+                        "note": "already on record: %s = %s "
+                                "(source: %s); confirm to update to %s%s"
+                                % (topic, old.get("value", ""),
+                                   old.get("source", ""), fields["value"],
+                                   (" since " + _date_words(since))
+                                   if since else "")}
+        return None
+
+
+    def _handle_create(self, text, low, tool, t, fields, ident_text, since):
+        r = self._create_precheck(text, tool, t, fields)
+        if r is not None:
+            return r
+        r = self._create_names(text, tool, t, fields, ident_text)
+        if r is not None:
+            return r
+        r = self._create_values(text, tool, t, fields, since)
+        if r is not None:
+            return r
+        if t.get("confirm_create"):
+            self.pending = {"action": "create", "tool": tool, "changes": fields}
+            return {"status": "pending_confirm", "tool": tool, "action": "create"}
+        rec = self.do_create(tool, dict(fields))
+        out = {"status": "done", "tool": tool, "action": "create",
+               "record": rec}
+        if fields.get("_named_subject"):
+            # the sentence named its subject in front of the verb, so this
+            # record is about that person and not about its owner: an
+            # answer must not call them the owner's "your ana"
+            out["named_subject"] = fields["_named_subject"]
+        return out
+
+
+    def _handle_query_tail(self, text, low, tool, t, action, fields, ident_text, target_text, since):
         fields["_day_part"] = self.day_part(ident_text)
         early, dim = None, None
         if action == "query":
@@ -8461,6 +8456,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
                             for kind, vals in nouns.items()}
         mode, cands, near = self.resolve(tool, fields,
                                           query_mode=(action == "query"))
+        self._query_state = (mode, cands)
         if mode == "all" and action == "query":
             # A query that extracts nothing names the whole archive, and "how
             # much did i spend on a submarine" is such a query: no value, no
@@ -8560,6 +8556,11 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
                 cands = narrowed
                 mode = "act"
                 fields["_narrowed_to"] = word
+        return self._handle_query_tail2(text, low, tool, t, action, fields, ident_text, target_text, since)
+
+    def _handle_query_tail2(self, text, low, tool, t, action, fields,
+                            ident_text, target_text, since):
+        mode, cands = self._query_state
         if mode == "none":
             if tool != "facts":
                 fr = self._facts_rescue(fields)
@@ -8677,7 +8678,11 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
             return {"status": "abstain", "reason": "ambiguous", "tool": tool,
                     "candidates": names,
                     "question": "Which one do you mean: %s?" % "; ".join(names)}
+        return None
 
+
+
+    def _handle_final(self, text, low, tool, t, action, fields, ident_text, mode, cands):
         rec = cands[0]
         if action == "delete":
             quoted = self._quoted_absent(text, rec)
@@ -8703,6 +8708,67 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin):
                     "echo": "Edit '%s' -> %s? say confirm"
                             % (rec.get("item", rec.get("title", rec["id"])), changes)}
         return {"status": "abstain", "reason": "no_action", "tool": tool}
+
+    def _handle(self, text):
+        # a correction announces itself first, and the announcement is stripped
+        # before anything reads the sentence: every detector that decides what the
+        # sentence IS anchors on where it starts
+        text = corrected_statement(text)
+        low = text.lower().strip()
+
+        # 0. harness machine requests: session-title generation and the
+        #    per-turn time notice are not user turns - answer them directly
+        #    so they never fall into routing ("I won't answer that" used to
+        #    be the visible reply under a GUI-handled Read)
+        r = self._handle_machine(text, low)
+        if r is not None:
+            return r
+
+        # 0b. what the owner HAS is not what they need to buy and not what they
+        #     spent. Nothing here tracks stock, so an on-hand question is
+        #     refused by name rather than answered from the nearest list or
+        #     ledger, which would be a different question answered confidently.
+        #     A tool that declares stock takes the question instead.
+        r = self._handle_stock(text, low)
+        if r is not None:
+            return r
+
+        # 1. pending confirmation gate: only a BARE confirm executes.
+        #    A conditional sentence ("confirm but also change the milk to 3")
+        #    must never act as a blind confirmation - it declines, fail-closed.
+        r = self._pending_gate(text, low)
+        if r is not None:
+            return r
+
+        # 1.5 docs ask-back: "Want to know about H059?" followed by "yes"
+        #     resolves to the proposed question; "no" drops it; any other
+        #     message expires it (a stale ask-back must never fire later)
+        r = self._askback_gate(text, low)
+        if r is not None:
+            return r
+        text, low, _raw = self._handle_rewrites(text, low)
+        r = self._handle_early(text, low)
+        if r is not None:
+            return r
+        r = self._handle_models(text, low, _raw)
+        if r is not None:
+            return r
+        r = self._handle_route(text, low, _raw)
+        if r is not None:
+            return r
+        tool, t, action, text, low, _stmt = self._route_state
+        r = self._handle_extract(text, low, tool, t, action)
+        if r is not None:
+            return r
+        fields, ident_text, target_text, since = self._extract_state
+        if action == "create":
+            return self._handle_create(text, low, tool, t, fields,
+                                        ident_text, since)
+        r = self._handle_query_tail(text, low, tool, t, action, fields, ident_text, target_text, since)
+        if r is not None:
+            return r
+        mode, cands = self._query_state
+        return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands)
 
 
 if __name__ == "__main__":
