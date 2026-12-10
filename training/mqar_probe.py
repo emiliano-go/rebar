@@ -20,7 +20,7 @@ STEPS = int(sys.argv[2]) if len(sys.argv) > 2 else 12000
 D = int(sys.argv[3]) if len(sys.argv) > 3 else 128
 BATCH = int(sys.argv[4]) if len(sys.argv) > 4 else 64
 LR = float(sys.argv[5]) if len(sys.argv) > 5 else 1e-3
-WB = 2  # key bytes, value bytes
+WB = int(sys.argv[6]) if len(sys.argv) > 6 else 2  # key bytes == value bytes
 
 dev = "cuda"
 torch.manual_seed(0); rng = random.Random(0)
