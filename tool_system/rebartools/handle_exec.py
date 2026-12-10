@@ -537,7 +537,7 @@ class HandleExecMixin:
                             for kind, vals in nouns.items()}
         mode, cands, near = self.resolve(tool, fields,
                                           query_mode=(action == "query"))
-        self._query_state = (mode, cands)
+        self._query_state = (mode, cands, near)
         if mode == "all" and action == "query":
             # A query that extracts nothing names the whole archive, and "how
             # much did i spend on a submarine" is such a query: no value, no
@@ -640,7 +640,7 @@ class HandleExecMixin:
         return self._handle_query_tail2(text, low, tool, t, action, fields, ident_text, target_text, since)
     def _handle_query_tail2(self, text, low, tool, t, action, fields,
                             ident_text, target_text, since):
-        mode, cands = self._query_state
+        mode, cands, near = self._query_state
         if mode == "none":
             if tool != "facts":
                 fr = self._facts_rescue(fields)
@@ -759,7 +759,7 @@ class HandleExecMixin:
                     "candidates": names,
                     "question": "Which one do you mean: %s?" % "; ".join(names)}
         return None
-    def _handle_final(self, text, low, tool, t, action, fields, ident_text, mode, cands):
+    def _handle_final(self, text, low, tool, t, action, fields, ident_text, mode, cands, changes=None):
         rec = cands[0]
         if action == "delete":
             quoted = self._quoted_absent(text, rec)

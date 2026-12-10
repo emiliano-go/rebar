@@ -242,38 +242,39 @@ def check(label, out, gold):
     return 0
 
 
-def main():
-    # 1. fresh data dir with every archive (the contract requires all to exist)
+def _part1(S):
     if os.path.exists(DATA):
         shutil.rmtree(DATA)
     os.makedirs(DATA)
-    for fn, recs in SEEDS.items():
-        json.dump(recs, open(os.path.join(DATA, fn), "w"), indent=1)
+    for S["fn"], S["recs"] in SEEDS.items():
+        json.dump(S["recs"], open(os.path.join(DATA, S["fn"]), "w"), indent=1)
 
     # 2. validate the 10 new entries against the contract BEFORE touching the registry
-    for t in TOOLS10:
-        errs = tool_ctl.validate_tool(t, DATA)
-        if errs:
-            raise SystemExit("INVALID tool %s: %s" % (t["name"], errs))
+    for S["t"] in TOOLS10:
+        S["errs"] = tool_ctl.validate_tool(S["t"], DATA)
+        if S["errs"]:
+            raise SystemExit("INVALID tool %s: %s" % (S["t"]["name"], S["errs"]))
     print("contract: 10 new entries validated")
 
     # 3. append to the registry (refuse duplicates)
-    reg = json.load(open(REG))
-    names = {t["name"] for t in reg["tools"]}
-    fresh = [t for t in TOOLS10 if t["name"] not in names]
-    reg["tools"].extend(fresh)
-    json.dump(reg, open(REG, "w"), indent=2)
-    print("registry: %d tools total (%d added now)" % (len(reg["tools"]), len(fresh)))
+    S["reg"] = json.load(open(REG))
+    S["names"] = {S["t"]["name"] for S["t"] in S["reg"]["tools"]}
+    S["fresh"] = [S["t"] for S["t"] in TOOLS10 if S["t"]["name"] not in S["names"]]
+    S["reg"]["tools"].extend(S["fresh"])
+    json.dump(S["reg"], open(REG, "w"), indent=2)
+    print("registry: %d tools total (%d added now)" % (len(S["reg"]["tools"]), len(S["fresh"])))
     # every registry archive must exist for ToolCtl to load - create any
     # missing one (e.g. tools added by later suites) as an empty archive
-    for t in reg["tools"]:
-        ap = os.path.join(DATA, t["archive"])
-        if not os.path.exists(ap):
-            json.dump([], open(ap, "w"))
-    ctl = tool_ctl.ToolCtl(data=ROOT)
+    for S["t"] in S["reg"]["tools"]:
+        S["ap"] = os.path.join(DATA, S["t"]["archive"])
+        if not os.path.exists(S["ap"]):
+            json.dump([], open(S["ap"], "w"))
+    S["ctl"] = tool_ctl.ToolCtl(data=ROOT)
+    return None
 
-    # request, gold, followup(None|"confirm"|"no"|"never mind"), followup_gold, post (archive, id, field, value) to verify after
-    S = [
+
+def _part2(S):
+    S["S"] = [
         # --- issues (GitHub-style ticket tracker) ---
         ("Add the checkout bug with Marco for Friday",
          {"status": "done", "action": "create"}, None, None,
@@ -422,27 +423,30 @@ def main():
         ("confirm",
          {"status": "abstain", "reason": "nothing_pending"}, None, None, None),
     ]
+    return None
 
-    fails = 0
-    total = 0
-    for req, gold, follow, fgold, post in S:
-        total += 1
-        out = ctl.handle(req)
-        fails += check(req, out, gold)
-        if follow:
-            out2 = ctl.handle(follow)
-            if fgold:
-                fails += check("  -> %r" % follow, out2, fgold)
-        if post:
-            archive, rid, want = post
-            r = get_rec(archive, rid)
-            if r is None or any(r.get(f) != v for f, v in want.items()):
-                print("FAIL %-52s post-state %s %s: %s" % (req[:52], archive, rid, r))
-                fails += 1
 
-    print("\n%d/%d pass, %d fail" % (total - fails, total, fails))
+def _part3(S):
+    S["fails"] = 0
+    S["total"] = 0
+    for S["req"], S["gold"], S["follow"], S["fgold"], S["post"] in S["S"]:
+        S["total"] += 1
+        S["out"] = S["ctl"].handle(S["req"])
+        S["fails"] += check(S["req"], S["out"], S["gold"])
+        if S["follow"]:
+            S["out2"] = S["ctl"].handle(S["follow"])
+            if S["fgold"]:
+                S["fails"] += check("  -> %r" % S["follow"], S["out2"], S["fgold"])
+        if S["post"]:
+            S["archive"], S["rid"], S["want"] = S["post"]
+            S["r"] = get_rec(S["archive"], S["rid"])
+            if S["r"] is None or any(S["r"].get(S["f"]) != S["v"] for S["f"], S["v"] in S["want"].items()):
+                print("FAIL %-52s post-state %s %s: %s" % (S["req"][:52], S["archive"], S["rid"], S["r"]))
+                S["fails"] += 1
+
+    print("\n%d/%d pass, %d fail" % (S["total"] - S["fails"], S["total"], S["fails"]))
     # end-state invariants
-    inv = {
+    S["inv"] = {
         "issues.json": [("i1", "due", "2026-12-08", "declined edit left due unchanged")],
         "invoices.json": [("v2", None, None, "wayne removed")],
         "inventory.json": [("w1", None, None, "scanner removed"),
@@ -451,19 +455,35 @@ def main():
         "travel.json": [("t1", None, None, "rome removed")],
         "meds.json": [("d1", "time", "22:00", "insulin moved to 22:00")],
     }
-    bad = 0
-    for archive, checks2 in inv.items():
-        for rid, fld, val, why in checks2:
-            r = get_rec(archive, rid)
-            if fld is None:
-                if r is not None:
-                    print("INVARIANT FAIL: %s %s exists (%s)" % (archive, rid, why))
-                    bad += 1
-            elif r is None or r.get(fld) != val:
-                print("INVARIANT FAIL: %s %s wrong %s (%s)" % (archive, rid, fld, why))
-                bad += 1
-    print("end-state invariants: %s" % ("all hold" if bad == 0 else "%d broken" % bad))
-    return fails + bad
+    S["bad"] = 0
+    for S["archive"], S["checks2"] in S["inv"].items():
+        for S["rid"], S["fld"], S["val"], S["why"] in S["checks2"]:
+            S["r"] = get_rec(S["archive"], S["rid"])
+            if S["fld"] is None:
+                if S["r"] is not None:
+                    print("INVARIANT FAIL: %s %s exists (%s)" % (S["archive"], S["rid"], S["why"]))
+                    S["bad"] += 1
+            elif S["r"] is None or S["r"].get(S["fld"]) != S["val"]:
+                print("INVARIANT FAIL: %s %s wrong %s (%s)" % (S["archive"], S["rid"], S["fld"], S["why"]))
+                S["bad"] += 1
+    print("end-state invariants: %s" % ("all hold" if S["bad"] == 0 else "%d broken" % S["bad"]))
+    return S["fails"] + S["bad"]
+    return None
+
+
+
+def main():
+    S = {}
+    r = _part1(S)
+    if r is not None:
+        return r
+    r = _part2(S)
+    if r is not None:
+        return r
+    r = _part3(S)
+    if r is not None:
+        return r
+    return 0
 
 
 if __name__ == "__main__":
