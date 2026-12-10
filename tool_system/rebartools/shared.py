@@ -164,3 +164,189 @@ def _verb_tokens(low):
             toks.add(w[:-3])
             toks.add(w[:-3] + "e")
     return toks
+
+
+ASK_STOP = {
+    "what", "whats", "where", "when", "which", "who", "whom", "whose", "why",
+    "how", "does", "did", "is", "are", "was", "were", "has", "have", "had",
+    "tell", "please", "say", "says", "said", "about", "many", "much",
+}
+
+
+LEARN_STOP = {"my", "your", "the", "a", "an", "to", "on", "for", "of",
+              "at", "in", "and", "or", "with", "is"}
+
+
+NONAME_GEN = {"dose", "reading", "stuff", "thing", "item", "fact",
+              "note", "detail", "med", "novel"}
+
+
+QUANTITY_RX = re.compile(
+    r"\A(?:\d|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"a|an|half|some|several|few)\b", re.I)
+
+
+def possessive_tail(text):
+    """The subject of the "my ..." phrase, or None when there is no phrase.
+
+    "what is my office kitchen" asks about a kitchen, so the phrase's subject is
+    its last word once the words above are taken off. That word is the one that
+    has to reach a stored title, which is the rule _facts_first already applies
+    to what-is questions; the query path needed it too, because a topic word the
+    tool declares was enough to exempt the turn and list the whole store.
+
+    Two shapes are not "last word" and reading them that way asked the store for
+    a record it never held: an apostrophe marks the owner rather than what is
+    owned ("my sister's name" is about the sister), and an aspect word names the
+    part of the thing wanted rather than the thing ("my plate number" is about
+    the plate). Both were measured wrong on 08/12/26, when "what is my sister's
+    name" refused a fact the store was holding.
+    """
+    m = re.search(r"\bmy\s+([^.?!,;]+)", (text or "").lower())
+    if not m:
+        return None
+    phrase = m.group(1)
+    owns = re.search(r"([a-z0-9]+)\s*['\u2019]s?\b", phrase)
+    if owns:
+        return owns.group(1)
+    words = [w for w in re.findall(r"[a-z0-9]+", phrase)
+             if w not in TOPIC_TAIL_WORDS]
+    stop = [i for i, w in enumerate(words) if w in POSSESSIVE_STOP_WORDS]
+    if stop:
+        words = words[:stop[0]]
+    if not words:
+        return None
+    if len(words) > 1 and words[-1] in ASPECT_WORDS:
+        return words[-2]
+    return words[-1]
+
+
+POSSESSIVE_STOP_WORDS = {"to", "as", "is", "are", "was", "were", "be", "equals"}
+
+
+DAY_PARTS = {"morning": ("06:00", "11:59"), "afternoon": ("12:00", "17:59"),
+             "evening": ("18:00", "23:59")}
+
+
+NUM_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
+             "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
+             "ten": 10, "eleven": 11, "twelve": 12, "twenty": 20,
+             "fifty": 50, "hundred": 100}
+
+
+RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
+
+
+RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge"
+                           r"|worth|for|of)\s+)(?:\$|usd\s*)?"
+                           r"(\d+(?:[.,]\d{1,2})?)\b")
+
+
+RE_NUM = re.compile(r"\b(\d+)\b")
+
+
+_CAP_NAME = r"[A-ZÀ-ÖØ-Þ][^\W\d_]+"
+
+
+RE_PERSON = re.compile(r"\bwith\s+(%s)\b" % _CAP_NAME)
+
+
+RE_PERSON_ANY = re.compile(r"\bwith\s+([^\W\d_]{2,})\b", re.IGNORECASE)
+
+
+RE_PLACE = re.compile(r"\b(?:in|at)\s+(?:the\s+)?([A-Z][\w'-]*(?:\s+[A-Z][\w'-]*)*)"
+                      r"|\b(Room\s+[A-Z])\b")
+
+
+STATED_MONTHS = {"jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
+                 "jul": 7, "aug": 8, "sep": 9, "oct": 10, "nov": 11, "dec": 12}
+
+
+STATED_SINCE_RE = re.compile(
+    r"\b(?:since|in|back in|from|during)\s+(?:(jan|feb|mar|apr|may|jun|jul|aug|"
+    r"sep|oct|nov|dec)[a-z]*\s+)?(\d{4})\b")
+
+
+_NOT_A_PERSON = frozenset((
+    "a an the my your his her its our their this that these those"
+    " me him them us you it someone anyone everyone nobody somebody"
+    " and or but at on in for to of from by with"
+    " meeting meetings lunch breakfast coffee call sync standup review"
+    " dentist gym session retro offsite appointment budget"
+).split())
+
+
+def _noun_rx(w):
+    # article-tolerant noun matcher: "submit the timesheet" must match the
+    # noun "submit timesheet" - users insert the/my/a inside noun phrases.
+    # whitespace is MANDATORY between the noun's words (a bare-space
+    # separator made plain nouns unmatchable)
+    rx = _RX_CACHE.get(w)
+    if rx is None:
+        rx = re.compile(r"\b%s\b" % r"(?:\s+(?:the\s+|my\s+|a\s+|an\s+|your\s+)?)?".join(
+            re.escape(p) for p in w.split()))
+        _RX_CACHE[w] = rx
+    return rx
+
+
+_RX_CACHE = {}
+
+
+ASPECT_WORDS = {"name", "number", "code", "address", "phone", "email", "date",
+                "url", "id", "status", "price", "cost", "colour", "color",
+                "size", "password", "pin", "title", "model", "brand",
+                "version", "amount", "total", "count"}
+
+
+TOPIC_TAIL_WORDS = {"fact", "facts", "info", "information", "record",
+                    "records", "note", "notes", "detail", "details", "value"}
+
+
+def _one_slip(w, k):
+    from rebartools.tool_ctl import ToolCtl
+    """One slip of the keyboard: a damerau edit or an adjacent transposition."""
+    hit = _SLIP_CACHE.get(("s", w, k))
+    if hit is None:
+        hit = bool(_one_edit(w, k) or ToolCtl._swap_within(w, k))
+        _SLIP_CACHE[("s", w, k)] = hit
+    return hit
+
+
+def _one_edit(w, k):
+    from rebartools.tool_ctl import ToolCtl
+    """One damerau edit apart, memoised: the same pair recurs every turn."""
+    hit = _SLIP_CACHE.get(("e", w, k))
+    if hit is None:
+        hit = ToolCtl._edit_le(w, k, 1)
+        if len(_SLIP_CACHE) > 40000:
+            _SLIP_CACHE.clear()
+        _SLIP_CACHE[("e", w, k)] = hit
+    return hit
+
+
+_SLIP_CACHE = {}
+
+
+def _base_week():
+    """(base_date, weekday-name -> date) for relative-date resolution.
+
+    Pinned by REBAR_BASE_DATE in the test runner for determinism; today
+    in production. Derived rather than written out - a hardcoded calendar
+    makes "tomorrow" a fixed past date for every real user after the
+    week it was written in.
+    """
+    import datetime as _dt
+    raw = os.environ.get("REBAR_BASE_DATE")
+    base = _dt.date.fromisoformat(raw) if raw else _dt.date.today()
+    monday = base - _dt.timedelta(days=base.weekday())
+    names = ("monday", "tuesday", "wednesday", "thursday", "friday",
+             "saturday", "sunday")
+    week = {name: (monday + _dt.timedelta(days=i)).isoformat()
+            for i, name in enumerate(names)}
+    week["today"] = base.isoformat()
+    week["tomorrow"] = (base + _dt.timedelta(days=1)).isoformat()
+    return base.isoformat(), week
+
+
+BASE_DATE, WEEK = _base_week()
+

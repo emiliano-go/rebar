@@ -308,11 +308,11 @@
    "imports": {
     "tool_system/declaration_test.py": "b6e6fa728e9289c7b2423e62c9a6efc696e028dff0d00adbf7098653df69547a"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'?",
+   "result": "DECLARATION-DONE",
    "sha256": "b6e6fa728e9289c7b2423e62c9a6efc696e028dff0d00adbf7098653df69547a",
-   "status": "fail"
+   "status": "pass"
   },
   "declared_dimension_test": {
    "file": "tool_system/declared_dimension_test.py",
@@ -866,17 +866,16 @@
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "14efb3a1197e9ea5086c64303e8e5093aa9be28fca2ffc890661d3b8d024ec4d",
+    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
-    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
     "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
    },
-   "rc": 0,
+   "rc": 1,
    "recorded": "10/12/26",
-   "result": "LEARN-TEST-DONE fails=0",
+   "result": "NameError: name '_RX_CACHE' is not defined",
    "sha256": "9cfe885f4265a6a71016f267bf5ee9659bf651c6096dd05b0a4d0514e3365598",
-   "status": "pass"
+   "status": "fail"
   },
   "learning_curve_test": {
    "file": "tool_system/learning_curve_test.py",
@@ -1203,15 +1202,14 @@
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
     "tool_system/rebartools/paths.py": "1cd84d72b4c00df4a97ae8bd19f5c3451718728c4b4cb35d6efb826bd0c7a648",
-    "tool_system/rebartools/tool_ctl.py": "47d298e8380f0e1fb726b9b9670f809e6b347792a83e6be961dce3ae05a3f0a4",
+    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
-    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
     "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
    },
    "rc": 1,
    "recorded": "10/12/26",
-   "result": "AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'?",
+   "result": "NameError: name '_RX_CACHE' is not defined",
    "sha256": "a22ca4fe8d5ad6bad078f9a9eb775f522634a3a33cbe7a23029291f30377694d",
    "status": "fail"
   },
@@ -1431,18 +1429,18 @@
     "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
-    "tool_system/rebartools/tool_ctl.py": "14efb3a1197e9ea5086c64303e8e5093aa9be28fca2ffc890661d3b8d024ec4d",
+    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
     "tool_system/render_helpers.py": "df2722e53f2f68acedf582d4daeba15464a6bb078b540de884cd45504a44bdab",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/trace_render.py": "b565d447f7d209a2682f6b051e84d1801bdcbee126dcc6e7c2d2a096dac893bd",
     "tool_system/ui_page.py": "44ac66587ee10e5b47c49cf39e3d09d38ff7e31d27e68b014347c7814ea68f17",
     "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068"
    },
-   "rc": 0,
+   "rc": 1,
    "recorded": "10/12/26",
-   "result": "PLAN-TEST-DONE 33 pass, 0 fail",
+   "result": "NameError: name '_RX_CACHE' is not defined",
    "sha256": "d787804dff2b3d2a8a5b51544f50e1e1d96be69ff6fa713e169aff514e580d83",
-   "status": "pass"
+   "status": "fail"
   },
   "pointer_test": {
    "file": "tool_system/pointer_test.py",
@@ -1613,7 +1611,7 @@
     "tool_system/rebar_api.py": "9ddaf1f1afac00e1e481420a3957fee23b1c74c56d419ecb86e9e8f2dd8c88fd",
     "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
     "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
-    "tool_system/rebartools/tool_ctl.py": "14efb3a1197e9ea5086c64303e8e5093aa9be28fca2ffc890661d3b8d024ec4d",
+    "tool_system/rebartools/tool_ctl.py": "4ffe8ee1012c5a2d91e200467dfd10515000f3fa253ca9ac71328dc028288cf3",
     "tool_system/render_helpers.py": "df2722e53f2f68acedf582d4daeba15464a6bb078b540de884cd45504a44bdab",
     "tool_system/research_db_test.py": "e16d955c9fe39b7fff49783350257e988ab84be268f11c194751887a197625d9",
     "tool_system/trace_render.py": "b565d447f7d209a2682f6b051e84d1801bdcbee126dcc6e7c2d2a096dac893bd",
@@ -1677,18 +1675,17 @@
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "14efb3a1197e9ea5086c64303e8e5093aa9be28fca2ffc890661d3b8d024ec4d",
+    "tool_system/rebartools/tool_ctl.py": "844b0385447aa1b221a9575589809dbc768521dd3e09ec26c40415a9136df131",
     "tool_system/routing_names_test.py": "671058bae46afdd6a2432911057d707133044bc344dd633055df84959fce8b4b",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
     "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
-    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
     "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
    },
-   "rc": 0,
+   "rc": 1,
    "recorded": "10/12/26",
-   "result": "ROUTING-NAMES-OK",
+   "result": "NameError: name '_RX_CACHE' is not defined",
    "sha256": "671058bae46afdd6a2432911057d707133044bc344dd633055df84959fce8b4b",
-   "status": "pass"
+   "status": "fail"
   },
   "scaffold_test": {
    "file": "tool_system/scaffold_test.py",

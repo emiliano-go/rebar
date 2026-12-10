@@ -37,7 +37,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/corpus_flask_test.py` | skipped: corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/correction_phrasing_test.py` | AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? (exit 1) | A correction phrased the way a person corrects is still a correction. |
 | `tool_system/cost_report_test.py` | COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
-| `tool_system/declaration_test.py` | AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? (exit 1) | A tool that exists only as a declaration, used in plain words. |
+| `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
 | `tool_system/decoder_rs_test.py` | decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
@@ -73,7 +73,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/issues_test.py` | skipped: issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
-| `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
+| `tool_system/learn_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/list_question_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): LIST-QUESTION-OK | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
@@ -90,7 +90,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/rebar_api.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
-| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebartools/tool_ctl.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-OK: 0 gate(s) failed | The edit-frame copy control: its invariant, and an instrument that can fail. |
@@ -103,7 +103,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/phase2_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): phase2: 14 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/plan_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
@@ -121,7 +121,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
-| `tool_system/routing_names_test.py` | ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
+| `tool_system/routing_names_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | A tool you name is the tool that answers, and its own name always reaches it. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded: SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
@@ -153,9 +153,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-138 files: 84 clean, 3 not clean, 5 skipped, 45 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+138 files: 82 clean, 2 not clean, 5 skipped, 48 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
 
-68 of the 84 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+68 of the 82 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
