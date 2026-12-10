@@ -263,7 +263,7 @@ def spanselect_pick(log_probs, at, doc, lo, hi, mean):
     return best, considered
 
 
-def main():
+def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--val", default="/data/ornith-byte/longctx/v3-read400/val.jsonl")
@@ -313,7 +313,10 @@ def main():
     ap.add_argument("--out", default="")
     ap.add_argument("--runlog", default=RUNLOG)
     a = ap.parse_args()
+    return a
 
+
+def _setup(a):
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
     carry = a.carry or a.window
@@ -326,6 +329,161 @@ def main():
     model.eval()
 
     rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
+    return model, dev, carry, pidx, rows
+
+
+def _print_report(a, value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width):
+    if value is None:
+        print("no row carried a value to rank: %d rows, %d without values, "
+              "%d whose value was not in the target"
+              % (len(rows), rows_no_value, rows_no_span))
+        return 2
+
+    print("copy ceiling: %s at window %d, depth %.2f, %d rows scored"
+          % (os.path.basename(a.ckpt), a.window, a.depth, rows_scored))
+    print("  the bytes that had to be read (n=%d)" % value["n"])
+    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
+          "top100 %5.1f%%   median rank %d"
+          % (value["top1_pct"], value["top5_pct"], value["top20_pct"],
+             value["top100_pct"], value["median"]))
+    print("  the template around them (n=%d)" % template["n"])
+    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
+          "top100 %5.1f%%   median rank %d"
+          % (template["top1_pct"], template["top5_pct"], template["top20_pct"],
+             template["top100_pct"], template["median"]))
+    print("  first value byte in reach: first %4.1f%%   top20 %4.1f%%"
+          % (100.0 * sum(1 for r in first_ranks if r <= 1) / max(1, len(first_ranks)),
+             100.0 * sum(1 for r in first_ranks if r <= 20) / max(1, len(first_ranks))))
+    for fam in sorted(per_family):
+        bucket = rank_buckets(per_family[fam])
+        print("    %-10s n=%4d  first %5.1f%%  top20 %5.1f%%  median %d"
+              % (fam, bucket["n"], bucket["top1_pct"], bucket["top20_pct"],
+                 bucket["median"]))
+
+    print("  the target as a whole (n=%d rows)" % rows_scored)
+    print("    exact under the true prefix:        %5.1f%%"
+          % (100.0 * tf_exact / max(1, rows_scored)))
+    print("    first divergence inside a value:    %5.1f%%"
+          % (100.0 * div_value / max(1, rows_scored)))
+    print("    first divergence in the template:   %5.1f%%"
+          % (100.0 * div_template / max(1, rows_scored)))
+    if a.greedy:
+        print("    emitted from the document alone:    %5.1f%% exact"
+              % (100.0 * greedy_exact / max(1, rows_scored)))
+
+    if spans_copied:
+        print("  if a value could only be built from the document's own bytes")
+        print("    copied values (n=%d spans in %d rows)"
+              % (spans_copied, rows_copied_for_grounding))
+        print("      grounded in the evidence:      %5.1f%% of spans   "
+              "%5.1f%% of rows"
+              % (100.0 * spans_copied_ok_g / spans_copied,
+                 100.0 * rows_grounded_ok / rows_copied_for_grounding))
+        print("      as the model emits it today:   %5.1f%% of spans   "
+              "%5.1f%% of rows"
+              % (100.0 * spans_copied_ok_p / spans_copied,
+                 100.0 * rows_plain_ok / rows_copied_for_grounding))
+        print("    computed values (n=%d spans): no span carries them, so an "
+              "evidence rule cannot reach them" % spans_computed)
+        if span_ranks:
+            print("      picked as a span, scored by all its bytes at once:")
+            print("        first %5.1f%%   top3 %5.1f%%   median rank %d   "
+                  "(of about %d candidates)"
+                  % (100.0 * sum(1 for r in span_ranks if r == 1)
+                     / len(span_ranks),
+                     100.0 * sum(1 for r in span_ranks if r <= 3)
+                     / len(span_ranks),
+                     sorted(span_ranks)[len(span_ranks) // 2],
+                     sum(span_candidates) // len(span_candidates)))
+        if selector_hits:
+            print("        the shipping selector chose the gold span %5.1f%% "
+                  "of %d spans (mean %d candidates)"
+                  % (100.0 * sum(selector_hits) / len(selector_hits),
+                     len(selector_hits),
+                     sum(selector_considered) // len(selector_considered)))
+        if boundary_pool:
+            print("        the boundary test chose the gold span %5.1f%% of the %d "
+                  "spans it was timed on, out of %d spans inside the width "
+                  "(the gold was in its pool %5.1f%% of the time)"
+                  % (100.0 * sum(boundary_hits) / max(1, len(boundary_hits)),
+                     len(boundary_hits), len(boundary_pool),
+                     100.0 * sum(boundary_pool) / len(boundary_pool)))
+        if spans_outside_width:
+            print("      outside the declared width (n=%d spans): a selector could "
+                  "not choose them at all" % spans_outside_width)
+
+    return 0
+
+
+def _write_report(a, carry, value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width):
+    report = {
+        "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
+        "depth": a.depth, "rows": rows_scored,
+        "tf_exact_pct": round(100.0 * tf_exact / max(1, rows_scored), 1),
+        "div_value_pct": round(100.0 * div_value / max(1, rows_scored), 1),
+        "div_template_pct": round(100.0 * div_template / max(1, rows_scored), 1),
+        "greedy_exact_pct": (round(100.0 * greedy_exact / max(1, rows_scored), 1)
+                             if a.greedy else None),
+        "value": value, "template": template,
+        "first_value_top1_pct": (100.0 * sum(1 for r in first_ranks if r <= 1)
+                                 / max(1, len(first_ranks))),
+        "first_value_top20_pct": (100.0 * sum(1 for r in first_ranks if r <= 20)
+                                  / max(1, len(first_ranks))),
+        "grounded_spans": spans_copied,
+        "grounded_span_pct": (round(100.0 * spans_copied_ok_g / spans_copied, 1)
+                              if spans_copied else None),
+        "plain_span_pct": (round(100.0 * spans_copied_ok_p / spans_copied, 1)
+                           if spans_copied else None),
+        "grounded_row_pct": (round(100.0 * rows_grounded_ok
+                                   / max(1, rows_copied_for_grounding), 1)
+                             if spans_copied else None),
+        "plain_row_pct": (round(100.0 * rows_plain_ok
+                                / max(1, rows_copied_for_grounding), 1)
+                          if spans_copied else None),
+        "span_first_pct": (round(100.0 * sum(1 for r in span_ranks if r == 1)
+                                 / len(span_ranks), 1) if span_ranks else None),
+        "span_top3_pct": (round(100.0 * sum(1 for r in span_ranks if r <= 3)
+                                / len(span_ranks), 1) if span_ranks else None),
+        "span_candidates_per_span": (sum(span_candidates) // len(span_candidates)
+                                     if span_candidates else None),
+        "selector_exact_pct": (round(100.0 * sum(selector_hits)
+                                     / len(selector_hits), 1)
+                               if selector_hits else None),
+        "boundary_first_pct": (round(100.0 * sum(boundary_hits)
+                                     / len(boundary_hits), 1)
+                               if boundary_hits else None),
+        "boundary_pool_pct": (round(100.0 * sum(boundary_pool)
+                                    / len(boundary_pool), 1)
+                              if boundary_pool else None),
+        "spans_outside_width": spans_outside_width,
+        "length_search": a.length_search,
+        "computed_spans": spans_computed,
+        "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
+    }
+    out = a.out or "/data/ornith-byte/xctx/copyceil-%s.json" % (
+        a.tag or os.path.basename(a.ckpt).replace(".pt", ""))
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=1)
+    print("wrote %s" % out)
+    ledger.append({
+        "at": __import__("datetime").datetime.now().astimezone()
+              .isoformat(timespec="seconds"),
+        "tag": a.tag or "copy-ceiling", "kind": "copy-ceiling",
+        "ckpt": a.ckpt, "val": a.val, "window": a.window,
+        "depth": a.depth, "rows": rows_scored,
+        "value_top1_pct": round(value["top1_pct"], 1),
+        "value_top20_pct": round(value["top20_pct"], 1),
+        "value_median_rank": value["median"],
+        "template_top1_pct": round(template["top1_pct"], 1),
+        "grounded_row_pct": report["grounded_row_pct"],
+        "plain_row_pct": report["plain_row_pct"],
+        "computed_spans": spans_computed,
+    }, a.runlog)
+
+
+def main():
+    a = _parse_args()
+    model, dev, carry, pidx, rows = _setup(a)
     if a.limit:
         rows = rows[:a.limit]
 
@@ -485,149 +643,11 @@ def main():
 
     value = rank_buckets(value_ranks)
     template = rank_buckets(template_ranks)
-    if value is None:
-        print("no row carried a value to rank: %d rows, %d without values, "
-              "%d whose value was not in the target"
-              % (len(rows), rows_no_value, rows_no_span))
-        return 2
-
-    print("copy ceiling: %s at window %d, depth %.2f, %d rows scored"
-          % (os.path.basename(a.ckpt), a.window, a.depth, rows_scored))
-    print("  the bytes that had to be read (n=%d)" % value["n"])
-    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
-          "top100 %5.1f%%   median rank %d"
-          % (value["top1_pct"], value["top5_pct"], value["top20_pct"],
-             value["top100_pct"], value["median"]))
-    print("  the template around them (n=%d)" % template["n"])
-    print("    first      %5.1f%%   top5 %5.1f%%   top20 %5.1f%%   "
-          "top100 %5.1f%%   median rank %d"
-          % (template["top1_pct"], template["top5_pct"], template["top20_pct"],
-             template["top100_pct"], template["median"]))
-    print("  first value byte in reach: first %4.1f%%   top20 %4.1f%%"
-          % (100.0 * sum(1 for r in first_ranks if r <= 1) / max(1, len(first_ranks)),
-             100.0 * sum(1 for r in first_ranks if r <= 20) / max(1, len(first_ranks))))
-    for fam in sorted(per_family):
-        bucket = rank_buckets(per_family[fam])
-        print("    %-10s n=%4d  first %5.1f%%  top20 %5.1f%%  median %d"
-              % (fam, bucket["n"], bucket["top1_pct"], bucket["top20_pct"],
-                 bucket["median"]))
-
-    print("  the target as a whole (n=%d rows)" % rows_scored)
-    print("    exact under the true prefix:        %5.1f%%"
-          % (100.0 * tf_exact / max(1, rows_scored)))
-    print("    first divergence inside a value:    %5.1f%%"
-          % (100.0 * div_value / max(1, rows_scored)))
-    print("    first divergence in the template:   %5.1f%%"
-          % (100.0 * div_template / max(1, rows_scored)))
-    if a.greedy:
-        print("    emitted from the document alone:    %5.1f%% exact"
-              % (100.0 * greedy_exact / max(1, rows_scored)))
-
-    if spans_copied:
-        print("  if a value could only be built from the document's own bytes")
-        print("    copied values (n=%d spans in %d rows)"
-              % (spans_copied, rows_copied_for_grounding))
-        print("      grounded in the evidence:      %5.1f%% of spans   "
-              "%5.1f%% of rows"
-              % (100.0 * spans_copied_ok_g / spans_copied,
-                 100.0 * rows_grounded_ok / rows_copied_for_grounding))
-        print("      as the model emits it today:   %5.1f%% of spans   "
-              "%5.1f%% of rows"
-              % (100.0 * spans_copied_ok_p / spans_copied,
-                 100.0 * rows_plain_ok / rows_copied_for_grounding))
-        print("    computed values (n=%d spans): no span carries them, so an "
-              "evidence rule cannot reach them" % spans_computed)
-        if span_ranks:
-            print("      picked as a span, scored by all its bytes at once:")
-            print("        first %5.1f%%   top3 %5.1f%%   median rank %d   "
-                  "(of about %d candidates)"
-                  % (100.0 * sum(1 for r in span_ranks if r == 1)
-                     / len(span_ranks),
-                     100.0 * sum(1 for r in span_ranks if r <= 3)
-                     / len(span_ranks),
-                     sorted(span_ranks)[len(span_ranks) // 2],
-                     sum(span_candidates) // len(span_candidates)))
-        if selector_hits:
-            print("        the shipping selector chose the gold span %5.1f%% "
-                  "of %d spans (mean %d candidates)"
-                  % (100.0 * sum(selector_hits) / len(selector_hits),
-                     len(selector_hits),
-                     sum(selector_considered) // len(selector_considered)))
-        if boundary_pool:
-            print("        the boundary test chose the gold span %5.1f%% of the %d "
-                  "spans it was timed on, out of %d spans inside the width "
-                  "(the gold was in its pool %5.1f%% of the time)"
-                  % (100.0 * sum(boundary_hits) / max(1, len(boundary_hits)),
-                     len(boundary_hits), len(boundary_pool),
-                     100.0 * sum(boundary_pool) / len(boundary_pool)))
-        if spans_outside_width:
-            print("      outside the declared width (n=%d spans): a selector could "
-                  "not choose them at all" % spans_outside_width)
-
-    report = {
-        "ckpt": a.ckpt, "val": a.val, "window": a.window, "carry": carry,
-        "depth": a.depth, "rows": rows_scored,
-        "tf_exact_pct": round(100.0 * tf_exact / max(1, rows_scored), 1),
-        "div_value_pct": round(100.0 * div_value / max(1, rows_scored), 1),
-        "div_template_pct": round(100.0 * div_template / max(1, rows_scored), 1),
-        "greedy_exact_pct": (round(100.0 * greedy_exact / max(1, rows_scored), 1)
-                             if a.greedy else None),
-        "value": value, "template": template,
-        "first_value_top1_pct": (100.0 * sum(1 for r in first_ranks if r <= 1)
-                                 / max(1, len(first_ranks))),
-        "first_value_top20_pct": (100.0 * sum(1 for r in first_ranks if r <= 20)
-                                  / max(1, len(first_ranks))),
-        "grounded_spans": spans_copied,
-        "grounded_span_pct": (round(100.0 * spans_copied_ok_g / spans_copied, 1)
-                              if spans_copied else None),
-        "plain_span_pct": (round(100.0 * spans_copied_ok_p / spans_copied, 1)
-                           if spans_copied else None),
-        "grounded_row_pct": (round(100.0 * rows_grounded_ok
-                                   / max(1, rows_copied_for_grounding), 1)
-                             if spans_copied else None),
-        "plain_row_pct": (round(100.0 * rows_plain_ok
-                                / max(1, rows_copied_for_grounding), 1)
-                          if spans_copied else None),
-        "span_first_pct": (round(100.0 * sum(1 for r in span_ranks if r == 1)
-                                 / len(span_ranks), 1) if span_ranks else None),
-        "span_top3_pct": (round(100.0 * sum(1 for r in span_ranks if r <= 3)
-                                / len(span_ranks), 1) if span_ranks else None),
-        "span_candidates_per_span": (sum(span_candidates) // len(span_candidates)
-                                     if span_candidates else None),
-        "selector_exact_pct": (round(100.0 * sum(selector_hits)
-                                     / len(selector_hits), 1)
-                               if selector_hits else None),
-        "boundary_first_pct": (round(100.0 * sum(boundary_hits)
-                                     / len(boundary_hits), 1)
-                               if boundary_hits else None),
-        "boundary_pool_pct": (round(100.0 * sum(boundary_pool)
-                                    / len(boundary_pool), 1)
-                              if boundary_pool else None),
-        "spans_outside_width": spans_outside_width,
-        "length_search": a.length_search,
-        "computed_spans": spans_computed,
-        "by_family": {f: rank_buckets(per_family[f]) for f in per_family},
-    }
-    out = a.out or "/data/ornith-byte/xctx/copyceil-%s.json" % (
-        a.tag or os.path.basename(a.ckpt).replace(".pt", ""))
-    with open(out, "w", encoding="utf-8") as handle:
-        json.dump(report, handle, indent=1)
-    print("wrote %s" % out)
-    ledger.append({
-        "at": __import__("datetime").datetime.now().astimezone()
-              .isoformat(timespec="seconds"),
-        "tag": a.tag or "copy-ceiling", "kind": "copy-ceiling",
-        "ckpt": a.ckpt, "val": a.val, "window": a.window,
-        "depth": a.depth, "rows": rows_scored,
-        "value_top1_pct": round(value["top1_pct"], 1),
-        "value_top20_pct": round(value["top20_pct"], 1),
-        "value_median_rank": value["median"],
-        "template_top1_pct": round(template["top1_pct"], 1),
-        "grounded_row_pct": report["grounded_row_pct"],
-        "plain_row_pct": report["plain_row_pct"],
-        "computed_spans": spans_computed,
-    }, a.runlog)
-    return 0
+    _args = (value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width)
+    rc = _print_report(a, *_args)
+    if rc:
+        return rc
+    return _write_report(a, carry, *_args)
 
 
 if __name__ == "__main__":

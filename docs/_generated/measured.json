@@ -237,11 +237,19 @@
   },
   "copy_ceiling_test": {
    "file": "training/copy_ceiling_test.py",
-   "rc": 1,
-   "recorded": "09/12/26",
-   "result": "needs torch: rerun with --python <interpreter that has it>",
+   "imports": {
+    "tool_system/spanselect.py": "9b038c85eaaef971872ac1f8568b45f23c7991b68a091df3f8e207995b447257",
+    "training/copy_ceiling.py": "18b34924537c19d5f3076d4f981da89062e446912b15516d1d12b0d3c6e04ec5",
+    "training/copy_ceiling_test.py": "246603d3053c061ff650a2230d9189378c121112a9425d4a3f43bcb4266dbcea",
+    "training/eval_window.py": "29939037e8cb62b65d569c43dcbbb30e7682b0efeb4df89b1e2ad36a5d842e3d",
+    "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/train_intent.py": "e74ab15564e1b571d8f8d1992f1e13170b87dab140bb402a8263fc4d729e08b4"
+   },
+   "rc": 0,
+   "recorded": "10/12/26",
+   "result": "COPYCEIL-OK: 0 gate(s) failed",
    "sha256": "246603d3053c061ff650a2230d9189378c121112a9425d4a3f43bcb4266dbcea",
-   "status": "skip"
+   "status": "pass"
   },
   "copygate_refusal_test": {
    "file": "tool_system/copygate_refusal_test.py",
@@ -414,8 +422,28 @@
   },
   "docs_test": {
    "file": "tool_system/docs_test.py",
+   "imports": {
+    "tool_system/docs_test.py": "144acc7aae69a57fb2b6bea9216a4c6bcb190baf087b3de4614d1a9ea01049c2",
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
+    "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
+    "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
+    "tool_system/rebar_api.py": "c0ccb4ac05982c8a952de0b6154c6c5d145412de39e2eb13171b5ba73e158db5",
+    "tool_system/rebar_code.py": "b8bd694c2f6c5047f4ec98c6aaabd8ea14c35a75ec62b592bbaf8d147fe32b0d",
+    "tool_system/rebar_dev.py": "07eae4a9e99cd5c7756d524f5e817fb336fb252a4ca93c81b1834a9ff7c6c9dd",
+    "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
+    "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
+    "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
+    "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
+    "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
+    "tool_system/rebartools/tool_ctl.py": "1c08d3adfac1ae99b80181f28917769bedb48475878f145969ad2e3d9e4ca78f",
+    "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
+    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
+    "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068",
+    "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "DOCS-TEST-DONE",
    "sha256": "144acc7aae69a57fb2b6bea9216a4c6bcb190baf087b3de4614d1a9ea01049c2",
    "status": "pass"
@@ -469,21 +497,29 @@
    "imports": {
     "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
     "tool_system/eval_interval_test.py": "ffa1b319ff393121fb84bd9e5230aab499f0c5e7345597fa68c65aa00f689a5d",
-    "training/eval_window.py": "778cf5b601704e9d908b86cdc78320ff5145d863b44fc3907282babe1d3a742f",
+    "training/eval_window.py": "29939037e8cb62b65d569c43dcbbb30e7682b0efeb4df89b1e2ad36a5d842e3d",
     "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/train_intent.py": "aa340860695ffc8dc7514ebcb2e91e9d0b6e4d420e29e0b191ef22cfd318f3f5"
+    "training/train_intent.py": "e74ab15564e1b571d8f8d1992f1e13170b87dab140bb402a8263fc4d729e08b4"
    },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "INTERVAL-OK: 0 gate(s) failed",
    "sha256": "ffa1b319ff393121fb84bd9e5230aab499f0c5e7345597fa68c65aa00f689a5d",
    "status": "pass"
   },
   "eval_window_test": {
    "file": "training/eval_window_test.py",
+   "imports": {
+    "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
+    "training/eval_window.py": "29939037e8cb62b65d569c43dcbbb30e7682b0efeb4df89b1e2ad36a5d842e3d",
+    "training/eval_window_test.py": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
+    "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
+    "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/train_intent.py": "75edfddea2dad93f7491be8a9ad0d362d3e010060f60e594727e2069b12ce3de"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "WINDOW-OK: 39 gate(s), 0 failed",
    "sha256": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
    "status": "pass"
@@ -619,11 +655,11 @@
    "imports": {
     "tool_system/gen_docs_test.py": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f"
    },
-   "rc": 0,
-   "recorded": "09/12/26",
-   "result": "19 doc(s) checked, 0 fail(s)",
+   "rc": 1,
+   "recorded": "10/12/26",
+   "result": "19 doc(s) checked, 1 fail(s)",
    "sha256": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f",
-   "status": "pass"
+   "status": "fail"
   },
   "grammar_utf8_test": {
    "file": "tool_system/grammar_utf8_test.py",
@@ -729,8 +765,17 @@
   },
   "ingest_test": {
    "file": "model/ingest_test.py",
+   "imports": {
+    "model/consumer_answer.py": "f5e458eb09747c05fbc5e15d4f183092fa19e1122bb442def39a8f95284c8023",
+    "model/consumer_arch.py": "3297d8945886fc0efbfcd41fda5de2e02ee88c5ef63bea11647d247c0bc4525e",
+    "model/consumer_extract.py": "77469223532358d7a1f6ad13f382409e9d53001547d00b5e7dc53a88fd00b59d",
+    "model/consumer_text.py": "0e01fdc5994bad2839523dc912eed118865a33535c1e534f5fa39f49bb539299",
+    "model/ingest.py": "06f568635b3c593b629c247f4820c5452f6d812b79afe958258f5fb824f9454a",
+    "model/ingest_test.py": "4dee045408db70cf04670dd2eeeb927066b96bd6e0536dc28dad7d3279a4fc4f",
+    "model/lexical_index.py": "011493c58204dacbdc8d8305a821fbde155f02aeaf8898cfe05f597ec4268d7d"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "INGEST-TEST PASS (18/18)",
    "sha256": "4dee045408db70cf04670dd2eeeb927066b96bd6e0536dc28dad7d3279a4fc4f",
    "status": "pass"
@@ -885,8 +930,12 @@
   },
   "long_docs_test": {
    "file": "training/long_docs_test.py",
+   "imports": {
+    "training/long_docs.py": "5f6346e28440e75ad26dfa4cf50d7bf8bdd7221f2799df62d823323d228491bf",
+    "training/long_docs_test.py": "6170b547664a20987237d2f1f3444142d11456b98ce3f03204697473e9d10cd3"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "LONGDOCS-OK: 0 gate(s) failed",
    "sha256": "6170b547664a20987237d2f1f3444142d11456b98ce3f03204697473e9d10cd3",
    "status": "pass"
@@ -902,15 +951,17 @@
   "long_train_test": {
    "file": "training/long_train_test.py",
    "imports": {
-    "model/v6.py": "6f24577701ffce34cd1d4e87333985cd240f9018b5e35e42915545b85fd42ed3",
+    "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
+    "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/long_train_test.py": "3907b23630141c8b44448a2f6cde4a408119abe89f46fab371035991701941fc",
-    "training/train_intent.py": "be453ea6f47b71d6ae55027abce8b79f613f717736100fd427d3d2ea4fe5a7ae"
+    "training/long_train_test.py": "e73c1c91121acd29802a03c8c4b483e71ebd426e56acc412519d4b24c58e309f",
+    "training/run_record.py": "093ce34b778a427ee7ebcc2ea7343288de083f9ba9aab949e5321c551d839a5c",
+    "training/train_intent.py": "75edfddea2dad93f7491be8a9ad0d362d3e010060f60e594727e2069b12ce3de"
    },
    "rc": 0,
    "recorded": "10/12/26",
-   "result": "LONG-OK: 84 gate(s), 0 failed",
-   "sha256": "3907b23630141c8b44448a2f6cde4a408119abe89f46fab371035991701941fc",
+   "result": "LONG-OK: 85 gate(s), 0 failed",
+   "sha256": "e73c1c91121acd29802a03c8c4b483e71ebd426e56acc412519d4b24c58e309f",
    "status": "pass"
   },
   "loop_measure_test": {
@@ -1426,13 +1477,13 @@
    "file": "training/reach_curve_test.py",
    "imports": {
     "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
-    "training/reach_curve.py": "5b2646192e42f77e09bf41794a3e937efb1d62fe2f580a2212ce9b457b44326e",
-    "training/reach_curve_test.py": "838f05e114749f0203af51e444a7b89f0c0d40bb288559b3eded3ca3b6775a0d"
+    "training/reach_curve.py": "f93d8c986fdf3a1ebcf000d879d4aafcbdd227c7b04958573d12971b205411db",
+    "training/reach_curve_test.py": "2170a622e8d8384615ebb3d437bee15ef1e9c29df5d7eae3444bedfa84456905"
    },
    "rc": 0,
-   "recorded": "09/12/26",
-   "result": "REACH-OK: 74 gate(s), 0 failed",
-   "sha256": "838f05e114749f0203af51e444a7b89f0c0d40bb288559b3eded3ca3b6775a0d",
+   "recorded": "10/12/26",
+   "result": "REACH-OK: 76 gate(s), 0 failed",
+   "sha256": "2170a622e8d8384615ebb3d437bee15ef1e9c29df5d7eae3444bedfa84456905",
    "status": "pass"
   },
   "rebar_mcp_test": {
@@ -1470,10 +1521,13 @@
   "registry_api_test": {
    "file": "tool_system/registry_api_test.py",
    "imports": {
-    "tool_system/intent_decoder.py": "2700c2e23c2a352e0203a43aa116c9f3ea8060686ab7e8e256c86a0cd16aaa90",
+    "tool_system/api_runtime.py": "42cc022e0c29815f27409d414a5884e96c300d7259c78f5d2838bc768dceb8b6",
+    "tool_system/api_text.py": "91921dc1fb1e7d92ba5fa43e33172f9966cf355c7650e15e3dba7a19de31ff34",
+    "tool_system/api_views.py": "34d9759774a182ac2f5d9ae505db90cf66748960f56972233d07b621d262c128",
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
     "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
     "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
-    "tool_system/rebar_api.py": "c0ccb4ac05982c8a952de0b6154c6c5d145412de39e2eb13171b5ba73e158db5",
+    "tool_system/rebar_api.py": "9ddaf1f1afac00e1e481420a3957fee23b1c74c56d419ecb86e9e8f2dd8c88fd",
     "tool_system/rebar_code.py": "b8bd694c2f6c5047f4ec98c6aaabd8ea14c35a75ec62b592bbaf8d147fe32b0d",
     "tool_system/rebar_dev.py": "07eae4a9e99cd5c7756d524f5e817fb336fb252a4ca93c81b1834a9ff7c6c9dd",
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
@@ -1483,9 +1537,12 @@
     "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
     "tool_system/rebartools/tool_ctl.py": "1c08d3adfac1ae99b80181f28917769bedb48475878f145969ad2e3d9e4ca78f",
     "tool_system/registry_api_test.py": "6512dcaa25bca63c002c48a9eb40cad173004530f24dab550ed85f9d4e78b97f",
+    "tool_system/render_helpers.py": "df2722e53f2f68acedf582d4daeba15464a6bb078b540de884cd45504a44bdab",
     "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
-    "tool_system/slot_extractor.py": "b28e4b1fd843a64d0aa98c71cf987adc4a651a61e128bbccbd3508313be1010c",
+    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c",
     "tool_system/totem_client.py": "3e4c07713daa2bd20f4d2b18ac90dd345575e5517bedd997c529ed0200e4cf89",
+    "tool_system/trace_render.py": "b565d447f7d209a2682f6b051e84d1801bdcbee126dcc6e7c2d2a096dac893bd",
+    "tool_system/ui_page.py": "44ac66587ee10e5b47c49cf39e3d09d38ff7e31d27e68b014347c7814ea68f17",
     "tool_system/verify.py": "76c4b21481483db2e3072ed7abb858ce6b91db8835dd0b986c9cb8b46beb2068",
     "tool_system/web_fetch.py": "62f37d3921e3127e2add6dab0723d987c3378b2bc3ca324b8b3f29165434bfac"
    },
@@ -1538,10 +1595,10 @@
   "research_db_test": {
    "file": "tool_system/research_db_test.py",
    "imports": {
-    "tool_system/intent_decoder.py": "2700c2e23c2a352e0203a43aa116c9f3ea8060686ab7e8e256c86a0cd16aaa90",
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
     "tool_system/mcp_client.py": "d8a6111d098c24b76e79bf45479ea0d2203ba115ad80ae4c4c5851cf8502fbe8",
     "tool_system/memory_import.py": "a8a0e836557e72454b58f2ef1bb8872aeb3170d1adb199b63f831fe239d0df57",
-    "tool_system/rebar_api.py": "245a292654ae50cdfdd0f05962cbdfab137e68c6ff1deb7e9d7b0f3eb3fe04e8",
+    "tool_system/rebar_api.py": "c0ccb4ac05982c8a952de0b6154c6c5d145412de39e2eb13171b5ba73e158db5",
     "tool_system/rebar_ops.py": "26db40ae1c2e3e60d35dd5e795f160dcfa6820c9d1b607fd64d05f75100216a7",
     "tool_system/rebartools/rebar_access.py": "bb5c0a1b597374c798cb9ce4e4cecdba61921e312cf30c160afac8fc8838ad65",
     "tool_system/rebartools/tool_ctl.py": "1c08d3adfac1ae99b80181f28917769bedb48475878f145969ad2e3d9e4ca78f",

@@ -48,10 +48,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG` | `-` | `tool_system/gen_docs.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
 | `REBAR_PAIRS` | `-` | `tool_system/gen_docs.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
-| `REBAR_POLICY` | `-` | `tool_system/gen_docs.py` | `module:factory` naming an access policy to import and call. |
+| `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/rebar_api.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
-| `REBAR_REGISTRY` | `-` | `tool_system/gen_docs.py` | Inline registry override, as JSON. |
+| `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/access_test.py` | Registry file loaded instead of the built in one. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
@@ -61,14 +61,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SLOT_CKPT` | `/data/ornith-byte/rebar8_slot_v1.pt` | `tool_system/slot_extractor.py` | Checkpoint the span binder loads. |
 | `REBAR_STATE` | `-` | `tool_system/gen_docs.py` | Scheduler state file. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/gen_docs.py` | Scratch space `tool_system/run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
-| `REBAR_TICK` | `1` | `tool_system/rebar_api.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
+| `REBAR_TICK` | `1` | `tool_system/api_runtime.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
 | `REBAR_TOOL_DATA` | `-` | `tool_system/facts_subject_test.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/access_test.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `"totem-mcp"` | `tool_system/totem_client.py` | Command used to reach totem. |
 | `REBAR_TOTEM_EPISODIC` | `1` | `rebartools/tool_ctl.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
 | `REBAR_TOTEM_PROJECT` | `-` | `tool_system/totem_client.py` | Project path handed to totem. |
 | `REBAR_VENV` | `-` | `tool_system/gen_docs.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
-| `REBAR_VERBOSE_LOG` | `-` | `tool_system/gen_docs.py` | Verbose request logging. |
+| `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 

@@ -14,11 +14,11 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `failed` | `rebartools/docs_layer.py:272` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `no_action` | `rebartools/tool_ctl.py:8045` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `rebartools/db_cmd.py:29` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
-| `no_dimension` | `rebartools/db_tool.py:380` | 1 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
+| `no_dimension` | `rebartools/db_tool.py:510` | 1 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `rebartools/tool_ctl.py:663` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `rebartools/tool_ctl.py:8613` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_record` | `rebartools/db_cmd.py:78` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
-| `no_rows` | `rebartools/db_tool.py:504` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
+| `no_rows` | `rebartools/db_tool.py:383` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `rebartools/tool_ctl.py:6160` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `rebartools/docs_layer.py:473` | 3 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `rebartools/docs_layer.py:225` | 29 | No tool was named and no routine knew the word, so nothing was called. |
@@ -27,7 +27,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `nothing_pending` | `rebartools/tool_ctl.py:7523` | 1 | Confirm arrived with no question outstanding. |
 | `off` | `rebartools/tool_ctl.py:4776` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `rebartools/plan_layer.py:140` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
-| `read_only` | `rebartools/db_tool.py:274` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
+| `read_only` | `rebartools/db_tool.py:460` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `secret_refused` | `rebartools/tool_ctl.py:8122` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `teach_refused` | `rebartools/tool_ctl.py:6313` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `rebartools/tool_ctl.py:7982` | 1 | More than one tool claims the request and none wins. |

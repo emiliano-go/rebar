@@ -1,0 +1,310 @@
+"""Text plumbing for the API: statements, keys, compaction, extraction.
+
+Split out of rebar_api.py; imported back there so existing paths
+(`rebar_api.extract_user_text`, `rebar_api.COMPACTION_MARK`, ...) hold.
+"""
+import os
+import re
+import sys
+import time
+
+
+def _diagram_envelope(text):
+    """Re-emit mermaid fences as JSON-marked diagram blocks: the native
+    harness renders ```diagram {"type":"diagram","mermaid":...} fences as
+    rendered diagrams, enabling text -> diagram -> text answers. Plain
+    OpenAI consumers still see the full mermaid source inside the JSON."""
+    def repl(m):
+        return ("```diagram\n"
+                + json.dumps({"type": "diagram", "mermaid": m.group(1)},
+                             ensure_ascii=False)
+                + "\n```")
+    return re.sub(r"```mermaid[^\n]*\n([\s\S]*?)\n```", repl, text)
+
+
+def _say(kind, text, limit=300):
+    """Bounded human log line.
+
+    The full echo of every reply is what turned a 2000 turn bench into 9.7 MB
+    of journal, so the gist is capped and the whole thing is opt-in. The
+    structured line from handle_one_request carries the facts (code, ms, tool,
+    request id); this line carries the sentence a person reads.
+    """
+    s = str(text)
+    if os.environ.get("REBAR_VERBOSE_LOG") == "1":
+        limit = 1 << 20
+    if len(s) > limit:
+        s = "%s ... [%d chars]" % (s[:limit], len(s))
+    sys.stderr.write("%s rebar-api %s: %s\n"
+                     % (time.strftime("%H:%M:%S"), kind, s))
+
+
+_STATED_MONTHS = ("January", "February", "March", "April", "May", "June", "July",
+                  "August", "September", "October", "November", "December")
+
+
+def _since(rec):
+    """How long a stated fact has been true, when the sentence said so.
+
+    A fact taught as "my home town is montevideo since 2019" began before this
+    conversation, and the window the record carries says so. Answering "your home
+    town is montevideo" takes the person's words for the date and then drops
+    them, which reads as an engine that did not listen.
+    """
+    raw = str((rec or {}).get("stated_since") or "")
+    if len(raw) < 10:
+        return ""
+    year, month = raw[:4], raw[5:7]
+    if raw[5:10] == "01-01":
+        # they said a year, so a month nobody mentioned is not invented back
+        return " since %s" % year
+    try:
+        name = _STATED_MONTHS[int(month) - 1]
+    except (ValueError, IndexError):
+        return " since %s" % year
+    return " since %s %s" % (name, year)
+
+
+def _kv_md(rec):
+    """One record as a markdown attribute line: **field:** `value`.
+
+    The store keeps the moment a record became true, and a raw timestamp in a
+    list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
+    item tells nobody anything. It is shown as a date, under the name a person
+    would use, because the day a thing was recorded is provenance and the
+    microseconds are not.
+    """
+    kv = []
+    # what a record IS comes first: "item: milk · bought: True" reads as a list,
+    # while alphabetical order led every line with its flag
+    lead = [k for k in ("item", "title", "name") if k in rec]
+    for k in lead + [k for k in sorted(rec) if k not in lead]:
+        v = rec[k]
+        if k == "id" or isinstance(v, (dict, list)):
+            continue
+        if isinstance(v, (str, int, float)) and str(v) != "":
+            name = "since" if k == "valid_from" else k
+            if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
+                    and v[7] == "-" and v[10] == "T":
+                v = v[:10]
+            kv.append("**%s:** `%s`" % (name, v))
+    return " · ".join(kv)
+
+
+COMPACTION_MARK = "acting as a compaction engine"
+
+
+_MACHINE_PREFIXES = ("time sampled while preparing turn",
+                     "generate the session title")
+
+
+def compaction_checkpoint(messages):
+    """Mechanical checkpoint for DSH's compaction requests. The model cannot
+    condense semantics, but the raw conversation rides in the request: the
+    human turns and recent answers are preserved verbatim (truncated) in the
+    exact section structure the harness requires, so a compaction of a REBAR
+    session never loses content."""
+    humans, answers = [], []
+    for m in messages or []:
+        role = (m.get("role") or "").lower()
+        c = str(m.get("content") or "").strip()
+        if not c or COMPACTION_MARK in c:
+            continue
+        if c.lower().startswith(_MACHINE_PREFIXES):
+            continue
+        (humans if role == "user" else answers if role == "assistant" else []).append(c)
+
+    def uniq(seq, n):
+        out = []
+        for x in seq:
+            if x not in out:
+                out.append(x)
+            if len(out) >= n:
+                    break
+        return out
+
+    def bullet(x, cap=400):
+        x = " ".join(x.split())
+        return ("- %s" % x) if len(x) <= cap else ("- %s..." % x[:cap])
+
+    L = ["## Primary Request and Intent",
+         bullet(humans[0], 500) if humans else "- (none)",
+         "",
+         "## Key Technical Concepts",
+         "- (none)",
+         "",
+         "## Files and Code",
+         "- (none)",
+         "",
+         "## Errors and Fixes",
+         "- (none)",
+         "",
+         "## Pending Jobs",
+         "- (none)",
+         "",
+         "## Current Work"]
+    recent = uniq(humans[-8:], 5)
+    for h in recent:
+        L.append(bullet("Human: " + h))
+    for a in uniq(answers[-5:], 3):
+        L.append(bullet("Assistant: " + a))
+    if not humans and not answers:
+        L.append("- (none)")
+    L += ["", "## Next Step", "- (none)", "", "## Critical Context"]
+    mids = [h for h in humans[1:] if h not in recent]
+    for h in uniq(mids, 10):
+        L.append(bullet(h, 300))
+    if not mids:
+        L.append("- (none)")
+    return "\n".join(L)
+
+
+DSH_NOTICE_RE = re.compile(r"^\s*time sampled while preparing turn\b", re.I)
+
+
+SYS_REM_RE = re.compile(r"^\s*<system-reminder>.*</system-reminder>\s*$",
+                        re.I | re.S)
+
+
+def extract_user_text(messages):
+    # The harness appends its per-turn time notice AFTER the user's text as
+    # another user-role message; picking the last one verbatim answered the
+    # notice ("Ready.") and silently dropped the user's actual command.
+    # Skip every harness notice; fall back to one only when nothing else
+    # exists (handle() then answers it directly, as the DSH flow expects).
+    notice = None
+    for m in reversed(messages or []):
+        if m.get("role") != "user":
+            continue
+        c = m.get("content")
+        if isinstance(c, list):  # OpenAI multimodal shape
+            c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
+        c = _normalize(c or "")
+        if SYS_REM_RE.match(c):
+            # a wrapped user-role message is NEVER the human's command:
+            # per-turn time notices, runtime context, AGENTS.md, skill
+            # catalogs and compaction checkpoints all ride this wrapper.
+            # Keep one only as the last-resort fallback so handle()
+            # answers a reminder-only turn gracefully.
+            if notice is None:
+                notice = re.sub(
+                    r"<system-reminder>|</system-reminder>", "", c).strip()
+            continue
+        if DSH_NOTICE_RE.match(c):
+            if notice is None:
+                notice = c
+            continue
+        return c
+    return notice or ""
+
+
+def _normalize(text):
+    # Chat front-ends wrap paths in backticks and words in bold; both break the
+    # engine's regexes (a trailing backtick makes the path fail os.path.exists,
+    # "**Read**" breaks the verb spacing). Strip paired backticks and
+    # double-asterisk bold only - single asterisks (math like 2*3) survive.
+    text = re.sub(r"`+([^`]*)`+", r"\1", text)
+    text = re.sub(r"\*{2,}([^*]+)\*{2,}", r"\1", text)
+    return text
+
+
+
+
+def ui_metadata(r, text=""):
+    """handle() dict -> renderable affordances for a chat harness. The
+    OpenAI-compatible body stays valid; the harness reads message.ui.
+
+    Policy: the model already knows WHY it answered, so the metadata
+    states the source instead of guessing.
+      * cite   - the answer came from an archive file ("what you're
+                 looking for is here": label is the file, path opens it)
+                 or from the Totem notes layer
+      * button - a next message the gates already understand: confirm /
+                 decline for a pending mutation, the user's own command
+                 narrowed by a candidate's date for an ambiguity, a tool
+                 name to break a route tie, help for a refusal
+      * hint   - the intent decoder repaired the phrasing (proposed_by)
+    Every button sends a bare command; the payload replays through
+    handle() like any typed message, so nothing here can bypass the
+    confirm gates or the validators."""
+    if not isinstance(r, dict):
+        return []
+    st = r.get("status")
+    ui = []
+    if st == "pending_confirm":
+        ui.append({"kind": "button", "label": "Confirm",
+                   "send": "confirm", "style": "primary"})
+        ui.append({"kind": "button", "label": "Decline",
+                   "send": "decline", "style": "muted"})
+    elif st == "abstain":
+        reason = r.get("reason")
+        if reason == "ambiguous":
+            for cand in (r.get("candidates") or [])[:4]:
+                label = str(cand)
+                if text and " (" in label:
+                    # the user's own command narrowed by this record's
+                    # date resolves to exactly one record - verified:
+                    # "cancel the meeting with Sam (2026-12-07)" hits
+                    # the specific delete gate
+                    send = "%s%s" % (text, label[label.index(" ("):])
+                else:
+                    send = label
+                ui.append({"kind": "button", "label": label,
+                           "send": send, "style": "choice"})
+        elif reason == "tool_ambiguous":
+            for name in (r.get("candidates") or [])[:4]:
+                ui.append({"kind": "button", "label": "Use the %s tool" % name,
+                           "send": str(name), "style": "choice"})
+        elif reason == "no_tool":
+            ui.append({"kind": "button", "label": "Show me what you can do",
+                       "send": "help", "style": "muted"})
+            # a question the model cannot answer from its own tools can
+            # still leave for the web - but privacy is routing policy:
+            # the button carries the explicit web phrasing, the model
+            # never fires a network lookup on its own
+            qtext = (text or "").strip().rstrip(" ?!.")
+            if qtext and ((text or "").strip().endswith("?") or re.match(
+                    r"^(?:who|what|when|where|which|why|how|whose)\b",
+                    qtext.lower())):
+                ui.append({"kind": "button",
+                           "label": "Search the web for this",
+                           "send": "search the web for %s" % qtext,
+                           "style": "choice"})
+    if r.get("tool") == "web" and r.get("source"):
+        ui.append({"kind": "cite", "label": "web: %s" % r.get("query", ""),
+                   "path": r.get("source"), "detail": "live fetch"})
+    elif r.get("tool") == "docs" and r.get("source"):
+        src = r.get("source")
+        label = os.path.basename(str(src)) or str(src)
+        ui.append({"kind": "cite", "label": label, "path": src,
+                   "detail": r.get("subject") or ""})
+    elif r.get("source") in ("totem", "fact-rescue"):
+        ui.append({"kind": "cite", "label": "your Totem notes",
+                   "detail": "facts mirrored from the memory layer"})
+    if r.get("downloads"):
+        # A file the engine made for this answer: the harness downloads it
+        # from its path; nothing here can be pointed anywhere the engine did
+        # not just write it.
+        for d in r["downloads"]:
+            if not isinstance(d, dict) or not d.get("path"):
+                continue
+            ui.append({"kind": "download",
+                       "label": d.get("label")
+                       or ("Download %s" % str(d.get("format") or "file").upper()),
+                       "path": d["path"], "format": d.get("format")})
+    if r.get("export_offer"):
+        # The list came with an offer; the buttons are bare commands the
+        # gates already understand, replayed like typed messages.
+        ui.append({"kind": "button", "label": "CSV",
+                   "send": "download the last list as csv",
+                   "style": "choice"})
+        ui.append({"kind": "button", "label": "XLSX",
+                   "send": "download the last list as xlsx",
+                   "style": "choice"})
+    if r.get("proposed_by"):
+        ui.append({"kind": "hint",
+                   "label": ("phrasing repaired earlier and replayed from what "
+                             "it taught"
+                             if r.get("proposed_by") == "learned repair"
+                             else "phrasing repaired by the intent decoder")})
+    return ui
