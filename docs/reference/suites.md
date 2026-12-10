@@ -152,7 +152,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 
 135 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 17 recorded by the sibling package.
 
-110 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+101 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
