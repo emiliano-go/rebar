@@ -20,7 +20,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
-EOT = 256
+from constants import EOT  # noqa: F401  (single definition in model/constants.py)
 MAX_SPAN = 400  # longer spans are not the scorer's business
 
 _M = None

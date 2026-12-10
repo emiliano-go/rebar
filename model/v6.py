@@ -20,6 +20,7 @@ Three changes over v5, each from a measured diagnosis:
    weights; the sleep pass replays bank entries into them.
 """
 import math
+import os
 import sys
 
 import numpy as np
@@ -32,8 +33,9 @@ import torch.nn as nn
 from functools import partial
 from torch.utils.checkpoint import checkpoint
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
+if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from v5 import Rebar5  # noqa: E402
 from v2 import TILE   # noqa: E402
 
@@ -321,7 +323,49 @@ class Rebar6(Rebar5):
         A window may start anywhere unless a tile-keyed graft is active (`slow`
         or a live index), which is what lets a decode loop carry the KV window
         one byte at a time.
+
+        The body is setup -> per-tile (embed, blocks, join, tail) -> head
+        biases, split into one helper per stage (<200 lines each) over a
+        shared state dict; the order and every computation are unchanged.
         """
+        S = self._forward_setup(ids, ids_cpu, ent, persistent_index, state,
+                                keys, valid)
+        for ti, (t0, t1) in enumerate(S["tiles"]):
+            x = self._tile_embed(S, t0, t1, emb_override, persistent_index)
+            x, hs, newkv = self._tile_blocks(S, x, t0, t1, pos_off)
+            self._tile_join(S, newkv)
+            self._tile_tail(S, x, hs, t0, t1, ti, sink, persistent_index)
+        if state_out is not None:
+            # Everything the next window needs, detached: the KV window that
+            # carries attention across the join, the bank, the slow-path
+            # memory matrices and read vector, and the absolute position.
+            state_out.update({
+                "wbufs": [(None if k is None else k.detach(),
+                           None if v is None else v.detach())
+                          for k, v in S["wbufs"]],
+                "bank": None if S["bank"] is None else S["bank"].detach(),
+                "read_vec": S["read_vec"].detach(),
+                "mems": None if S["mems"] is None
+                        else [m.detach() for m in S["mems"]],
+                # fast-weight state, detached like everything else the next
+                # window needs
+                "mem": None if S["mem"] is None else [
+                    (None if m_ is None else (m_[0].detach(), m_[1].detach()))
+                    for m_ in S["mem_states"]],
+                "tile_idx": S["tile_base"] + len(S["tiles"]),
+                "t": S["t_off"] + S["T"],
+            })
+        if sink is not None:
+            # Long prefill scores each tile and drops it, so a multi-mebibyte
+            # stream does not hold sequence x vocabulary activations at once.
+            return None, S["bank_reads"]
+        h = torch.cat(S["outs"], dim=1)
+        logits = torch.nn.functional.linear(self.norm(h), self.emb.weight)
+        logits = self._head_biases(S, h, logits, state, force_byte)
+        return logits, S["bank_reads"]
+
+    def _forward_setup(self, ids, ids_cpu, ent, persistent_index, state,
+                       keys, valid):
         B, T = ids.shape
         dev = ids.device
         # Reset per call. A step may cut its window into several forwards and each
@@ -387,341 +431,352 @@ class Rebar6(Rebar5):
         outs = []
         lg_adds = []
         tiles = [(a, min(a + self.tile, T)) for a in range(0, T, self.tile)]
-        for ti, (t0, t1) in enumerate(tiles):
-            x = (self.emb(ids[:, t0:t1]) if emb_override is None
-                 else emb_override[:, t0:t1])
-            # An attached engram is a trainable n-gram PRIOR: it must be added to
-            # the input residual once, not per block, and it must be invisible
-            # unless something activates it (its gate starts at 0 and `apply`
-            # returns x unchanged while inactive), so every existing run stays
-            # bit-identical and strict loading keeps working.
-            _eng = getattr(self, "engram", None)
-            if _eng is not None:
-                x = _eng.apply(x, ids[:, t0:t1])
-            vt = None if valid is None else valid[:, t0:t1]
-            if self.slow is not None:
-                # gated: a graft the model can switch off has to appear in the
-                # graph, otherwise its gate is decoration (see probe_gategrad)
-                rv = read_vec
-                if rv.dim() == 3 and rv.shape[1] != x.shape[1]:
-                    rv = rv.mean(1, keepdim=True)   # short tail: pool the read
-                elif rv.dim() == 2:
-                    rv = rv[:, None, :]
-                x = x + g.get("slow", one) * rv
-            if self.use_index and persistent_index is not None:
-                h = keys[:, t0:t1].reshape(-1)
-                raw, seen = persistent_index.retrieve(h)
-                raw = raw.view(B, t1 - t0, -1)
-                seen = seen.view(B, t1 - t0, 1)
-                if t_off + t0 == 0 and t1 >= 7:
-                    # stream-head positions 0..6 have partial (zero-padded)
-                    # keys whose most-significant byte IS the current byte, 
-                    # they alias any stored 8-gram ending in it (audit F5).
-                    seen[:, :7] = 0.0
-                if getattr(self, "index_val", "tile") == "byte":
-                    lg_adds.append((raw.squeeze(-1).round().long(),
-                                    seen.squeeze(-1)))
-                elif getattr(self, "index_val", "tile") == "logit":
-                    # Logit-space value. The table holds a distribution over the
-                    # 260 bytes and it is added to the OUTPUT, because the head
-                    # is tied to emb.weight and an input-side nudge cannot beat
-                    # its prior (digit mass 9.07e-3). This is the mechanism the
-                    # 16-byte copy table uses: it scores 32/32 where the input
-                    # residual scores 0/32.
-                    lg_adds.append(raw * seen)
-                else:
-                    gate = torch.sigmoid(self.idx_gate(raw))
-                    g_idx = g.get("index", torch.ones((), device=dev))
-                    idx_add = g_idx * torch.tanh(self.idx_proj(raw)) * gate * seen
-                    x = x + idx_add
-            pos = torch.arange(t0, t1, device=dev) + t_off
-            if pos_off is not None:
-                # (B, T): row b's column j is absolute position j - pad_b, so a
-                # padded row sees the rotations it would have seen alone.
-                pos = pos[None, :] - pos_off[:, None]
-            # n_passes > 1 is inference-time "thinking": the same block stack is
-            # applied again to the same hidden state with the same window KV, so
-            # each byte costs more serial compute and no parameter is added.
-            # Default 1 leaves every existing run bit-identical.
-            npass = int(getattr(self, "n_passes", 1))
-            # Depth sharing (method 2) + reuse (method 4), measured together in
-            # spike_weights/arms: one block applied 8 times gave 7x fewer parameters for
-            # +4.7% bits-per-byte, while a shared low-rank basis (method 3) cost +23% at
-            # this scale and is deliberately NOT used.
-            #
-            #   depth_blocks = k   use only the first k distinct blocks
-            #   n_passes     = m   apply that stack m times (already existed)
-            #
-            # k == len(blocks) and m == 1 reproduces the original model bit for bit, so
-            # every existing checkpoint keeps its exact behaviour.
-            #
-            # --- depth sharing at 250M: measured sweep -----------------------
-            # spike_weights/bench_loop.py, d=1280, L=12, 400 steps, identical batches, every
-            # arm doing 12 block-applications per token so FLOPs are equal:
-            #
-            #   12 blk x 1 pass    236.3M params   BPB 8.661   (reference)
-            #    6 blk x 2 passes  118.3M params   BPB 8.921   (+3.0%)
-            #    4 blk x 3 passes   79.0M params   BPB 8.560   (-1.2%)
-            #    2 blk x 6 passes   39.7M params   BPB 6.574   (-24.1%)
-            #
-            # Two things are established: 6 passes trains STABLY at this size (the risk that
-            # mattered), and 2 blocks is 6.0x smaller. What is NOT established is the cost at
-            # CONVERGENCE: every arm here is undertrained (BPB 6.6-8.9 where converged is
-            # ~2-3), and in the early steep part of the curve fewer parameters fit faster.
-            # The literature (ALBERT-style tying) reports a small convergence cost; this sweep
-            # neither confirms nor refutes it. Settle it by training each arm to a fixed BPB
-            # target and comparing compute, not by comparing 400-step points.
-            # --- ternary weights: measured, NOT adopted ---------------------------------
-            # Ternary {-1, 0, 1} weights (BitNet b1.58 style, absmean scaling) were tested
-            # on the same bench at 260 steps: reference 1.61M params / 3.264 BPB;
-            # tied+looped 230K / 3.418; tied+looped+ternary 230K / 4.278. Ternary buys NO
-            # parameter reduction (the count is identical), only storage: 1.58 bits per
-            # weight instead of 32, so a 230K model packs into ~45 KB instead of ~920 KB.
-            #
-            # It is not adopted because 260 steps is far too short for a straight-through
-            # estimator to converge, so that +31% is a pessimistic bound rather than a
-            # verdict. It becomes worth revisiting when all of these hold:
-            #   1. a frozen checkpoint is being shipped (ternary is a delivery format, not
-            #      a training win: it does not make training faster or smaller);
-            #   2. a full-budget run shows BPB within ~10% of the fp32 model at
-            #      convergence, not at 260 steps;
-            #   3. the exact-retrieval result survives, verify_s148 must still read 1.000,
-            #      which is the property most likely to break first under 1.58 bits;
-            #   4. the target device is storage- or bandwidth-bound (phone, browser, edge),
-            #      since on a normal desktop 920 KB and 45 KB are both negligible.
-            nblk = int(getattr(self, "depth_blocks", len(self.blocks)))
-            if not 1 <= nblk <= len(self.blocks):
-                raise ValueError(f"depth_blocks={nblk} must be in [1, {len(self.blocks)}]")
-            for _pass in range(npass):
-                hs = []
-                newkv = []
-                for li, blk in enumerate(self.blocks[:nblk]):
-                    m = None
-                    if valid is not None:
-                        # keys are [sinks][carried][in-tile]; sinks and carried
-                        # keys are real bytes of this stream, only in-tile pad
-                        # columns are excluded. Sinks stay visible so a pad
-                        # query row never softmaxes over an all-False row.
-                        kc = 0 if wbufs[li][0] is None else wbufs[li][0].shape[2]
-                        ns = blk.sinks
-                        base = blk._attn_mask(t1 - t0, ns + kc + (t1 - t0), dev)
-                        keep = torch.cat(
-                            [torch.ones(B, ns + kc, dtype=torch.bool,
-                                        device=dev), vt], dim=1)
-                        if base.dim() == 2:      # the v2 builder indexes (T, K)
-                            base = base[None, None]
-                        m = base & keep[:, None, None, :]
-                    call = partial(blk, bank=bank, pool=self.pool, layer=li,
-                                   g_bank=g.get("bank", zero),
-                                   g_moe=g.get("moe", zero), mask=m)
-                    if self.grad_ckpt and self.training:
-                        # recompute the block on the way back; the same weights
-                        # and the same numbers, without keeping every layer's
-                        # sequence-wide intermediates alive at once
-                        x, k, v = checkpoint(call, x, pos, wbufs[li][0],
-                                             wbufs[li][1], use_reentrant=False)
-                    else:
-                        x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
-                    eb = getattr(self, "expertbank", None)
-                    if eb is not None:
-                        # Inert by default: with no active slot this returns x
-                        # unchanged, so a model carrying a bank is bit-identical
-                        # to one that does not.
-                        x = eb.apply(x, li)
-                    if mem is not None:
-                        x, mem_states[li] = mem[li].apply(x, mem_states[li], ids=ids)
-                    hs.append(x)
-                    newkv.append((k, v))
-            for li, (k, v) in enumerate(newkv):
-                wk_buf, wv_buf = wbufs[li]
-                wk = torch.cat([wk_buf, k], dim=2) if wk_buf is not None else k
-                wv = torch.cat([wv_buf, v], dim=2) if wv_buf is not None else v
-                # win_kv is how many keys survive the tile join. 128 is the
-                # long-standing value and stays the default, so a model that
-                # never sets it is bit-identical to every run before xctx
-                # grew --win_kv (audit of the 1,280-byte wall, report §65).
-                # `sink_tiles` keeps that many of the *first* keys verbatim
-                # beside the recent ones; 0 is the old truncation exactly.
-                wlim = int(getattr(self, "win_kv", 128))
-                conv = getattr(self, "summary_conv", None)
-                slots = int(getattr(self, "summary_tiles", 0) or 0)
-                rate = int(getattr(self, "summary_rate", 2) or 2)
-                if conv is not None and hasattr(conv, "convs"):
-                    # The trainer randomised the deployed ratio for this step;
-                    # the join and the reconstruction copy below must use the
-                    # same conv, so the selection is stated on the module once.
-                    conv.rate = rate
-                want_recon = bool(conv is not None and slots > 0
-                                  and float(getattr(self, "recon_weight", 0.0)))
-                held = [] if want_recon else None
-                if conv is not None and conv.conv.in_channels != wk.shape[-1]:
-                    # The carry's last axis is the per-head width, not the model
-                    # width. A conv built from the wrong one fails inside a
-                    # convolution on the first step, which says nothing about which
-                    # number was wrong; say it here instead.
-                    raise ValueError(
-                        "summary_conv is built for %d channels and the join carries "
-                        "%d: build it from the per-head width (d // heads)"
-                        % (conv.conv.in_channels, wk.shape[-1]))
-                wk, wv = compress_carry(wk, wv, wlim,
-                                        getattr(self, "sink_tiles", 0),
-                                        slots, rate, conv, evicted=held)
-                if held:
-                    body_k, body_v = held[0]
-                    # A second application of the same module, on a detached copy.
-                    # The carry's own summaries stay differentiable through the trunk,
-                    # because that is how the model learns what to write; this copy
-                    # must not be, because a compression loss reaching the main
-                    # network prevents learning (Compressive Transformer, item 26d).
-                    # One module, two graph boundaries.
-                    self.recon_parts.append(recon_loss(
-                        body_k, body_v, conv(body_k.detach()),
-                        conv(body_v.detach())))
-                    self.recon_sizes.append(
-                        int(body_k.shape[0] * body_k.shape[2]))
-                if getattr(self, "detach_carry", False):
-                    # A carry that is re-concatenated on every tile is *retained* on
-                    # every tile, because the join is part of each tile's graph. At
-                    # win_kv 8192 with 128 tiles that is 4.3 GB holding the same
-                    # bytes 128 times over. Cutting the graph at the join bounds it
-                    # to one tile's worth; the carry is still differentiable inside
-                    # a tile, so the model still learns what to write and read there.
-                    wk, wv = wk.detach(), wv.detach()
-                wbufs[li] = (wk, wv)
-            if sink is None:
-                outs.append(x)
+        return {"ids": ids, "B": B, "T": T, "dev": dev, "valid": valid,
+                "t_off": t_off, "read_vec": read_vec, "mems": mems,
+                "keys": keys, "g": g, "zero": zero, "one": one,
+                "bank": bank, "bank_reads": bank_reads, "wbufs": wbufs,
+                "mem": mem, "mem_states": mem_states,
+                "tile_base": tile_base, "outs": outs, "lg_adds": lg_adds,
+                "tiles": tiles}
+
+    def _tile_embed(self, S, t0, t1, emb_override, persistent_index):
+        ids, B, dev = S["ids"], S["B"], S["dev"]
+        valid, g, one = S["valid"], S["g"], S["one"]
+        keys, t_off, lg_adds = S["keys"], S["t_off"], S["lg_adds"]
+        read_vec = S["read_vec"]
+        x = (self.emb(ids[:, t0:t1]) if emb_override is None
+             else emb_override[:, t0:t1])
+        # An attached engram is a trainable n-gram PRIOR: it must be added to
+        # the input residual once, not per block, and it must be invisible
+        # unless something activates it (its gate starts at 0 and `apply`
+        # returns x unchanged while inactive), so every existing run stays
+        # bit-identical and strict loading keeps working.
+        _eng = getattr(self, "engram", None)
+        if _eng is not None:
+            x = _eng.apply(x, ids[:, t0:t1])
+        vt = None if valid is None else valid[:, t0:t1]
+        if self.slow is not None:
+            # gated: a graft the model can switch off has to appear in the
+            # graph, otherwise its gate is decoration (see probe_gategrad)
+            rv = read_vec
+            if rv.dim() == 3 and rv.shape[1] != x.shape[1]:
+                rv = rv.mean(1, keepdim=True)   # short tail: pool the read
+            elif rv.dim() == 2:
+                rv = rv[:, None, :]
+            x = x + g.get("slow", one) * rv
+        if self.use_index and persistent_index is not None:
+            h = keys[:, t0:t1].reshape(-1)
+            raw, seen = persistent_index.retrieve(h)
+            raw = raw.view(B, t1 - t0, -1)
+            seen = seen.view(B, t1 - t0, 1)
+            if t_off + t0 == 0 and t1 >= 7:
+                # stream-head positions 0..6 have partial (zero-padded)
+                # keys whose most-significant byte IS the current byte, 
+                # they alias any stored 8-gram ending in it (audit F5).
+                seen[:, :7] = 0.0
+            if getattr(self, "index_val", "tile") == "byte":
+                lg_adds.append((raw.squeeze(-1).round().long(),
+                                seen.squeeze(-1)))
+            elif getattr(self, "index_val", "tile") == "logit":
+                # Logit-space value. The table holds a distribution over the
+                # 260 bytes and it is added to the OUTPUT, because the head
+                # is tied to emb.weight and an input-side nudge cannot beat
+                # its prior (digit mass 9.07e-3). This is the mechanism the
+                # 16-byte copy table uses: it scores 32/32 where the input
+                # residual scores 0/32.
+                lg_adds.append(raw * seen)
             else:
-                sink(t0, t1, torch.nn.functional.linear(self.norm(x), self.emb.weight))
-            need_z = (self.slow is not None or self.pool is not None
-                      or self.zp_w is not None or self.use_index)
-            if need_z:
-                if self.zp_w is not None:
-                    # z = (1-g) * last layer + g * the learned cross-layer
-                    # mixture, so gate 1 reproduces the ungated path exactly
-                    # and gate 0 reduces the read to the final layer alone.
-                    # only the blocks that actually ran contribute; with depth_blocks
-                    # == len(blocks) this is exactly the original softmax
-                    sel = self.zp_w[:len(hs)]
-                    w = torch.softmax(sel, dim=0)
-                    z_mix = sum(w[l] * _tmean(hs[l], vt) for l in range(len(hs)))
-                    z_last = (_tmean(hs[-1], vt) if hs else _tmean(x, vt))
-                    g_zp = g.get("zp", one)
-                    z = (1.0 - g_zp) * z_last + g_zp * z_mix
+                gate = torch.sigmoid(self.idx_gate(raw))
+                g_idx = g.get("index", torch.ones((), device=dev))
+                idx_add = g_idx * torch.tanh(self.idx_proj(raw)) * gate * seen
+                x = x + idx_add
+        return x
+
+    def _tile_blocks(self, S, x, t0, t1, pos_off):
+        ids, B, T, dev = S["ids"], S["B"], S["T"], S["dev"]
+        valid, t_off = S["valid"], S["t_off"]
+        bank, wbufs, g, zero = S["bank"], S["wbufs"], S["g"], S["zero"]
+        mem, mem_states = S["mem"], S["mem_states"]
+        vt = None if valid is None else valid[:, t0:t1]
+        pos = torch.arange(t0, t1, device=dev) + t_off
+        if pos_off is not None:
+            # (B, T): row b's column j is absolute position j - pad_b, so a
+            # padded row sees the rotations it would have seen alone.
+            pos = pos[None, :] - pos_off[:, None]
+        # n_passes > 1 is inference-time "thinking": the same block stack is
+        # applied again to the same hidden state with the same window KV, so
+        # each byte costs more serial compute and no parameter is added.
+        # Default 1 leaves every existing run bit-identical.
+        npass = int(getattr(self, "n_passes", 1))
+        # Depth sharing (method 2) + reuse (method 4), measured together in
+        # spike_weights/arms: one block applied 8 times gave 7x fewer parameters for
+        # +4.7% bits-per-byte, while a shared low-rank basis (method 3) cost +23% at
+        # this scale and is deliberately NOT used.
+        #
+        #   depth_blocks = k   use only the first k distinct blocks
+        #   n_passes     = m   apply that stack m times (already existed)
+        #
+        # k == len(blocks) and m == 1 reproduces the original model bit for bit, so
+        # every existing checkpoint keeps its exact behaviour.
+        #
+        # --- depth sharing at 250M: measured sweep -----------------------
+        # spike_weights/bench_loop.py, d=1280, L=12, 400 steps, identical batches, every
+        # arm doing 12 block-applications per token so FLOPs are equal:
+        #
+        #   12 blk x 1 pass    236.3M params   BPB 8.661   (reference)
+        #    6 blk x 2 passes  118.3M params   BPB 8.921   (+3.0%)
+        #    4 blk x 3 passes   79.0M params   BPB 8.560   (-1.2%)
+        #    2 blk x 6 passes   39.7M params   BPB 6.574   (-24.1%)
+        #
+        # Two things are established: 6 passes trains STABLY at this size (the risk that
+        # mattered), and 2 blocks is 6.0x smaller. What is NOT established is the cost at
+        # CONVERGENCE: every arm here is undertrained (BPB 6.6-8.9 where converged is
+        # ~2-3), and in the early steep part of the curve fewer parameters fit faster.
+        # The literature (ALBERT-style tying) reports a small convergence cost; this sweep
+        # neither confirms nor refutes it. Settle it by training each arm to a fixed BPB
+        # target and comparing compute, not by comparing 400-step points.
+        # --- ternary weights: measured, NOT adopted ---------------------------------
+        # Ternary {-1, 0, 1} weights (BitNet b1.58 style, absmean scaling) were tested
+        # on the same bench at 260 steps: reference 1.61M params / 3.264 BPB;
+        # tied+looped 230K / 3.418; tied+looped+ternary 230K / 4.278. Ternary buys NO
+        # parameter reduction (the count is identical), only storage: 1.58 bits per
+        # weight instead of 32, so a 230K model packs into ~45 KB instead of ~920 KB.
+        #
+        # It is not adopted because 260 steps is far too short for a straight-through
+        # estimator to converge, so that +31% is a pessimistic bound rather than a
+        # verdict. It becomes worth revisiting when all of these hold:
+        #   1. a frozen checkpoint is being shipped (ternary is a delivery format, not
+        #      a training win: it does not make training faster or smaller);
+        #   2. a full-budget run shows BPB within ~10% of the fp32 model at
+        #      convergence, not at 260 steps;
+        #   3. the exact-retrieval result survives, verify_s148 must still read 1.000,
+        #      which is the property most likely to break first under 1.58 bits;
+        #   4. the target device is storage- or bandwidth-bound (phone, browser, edge),
+        #      since on a normal desktop 920 KB and 45 KB are both negligible.
+        nblk = int(getattr(self, "depth_blocks", len(self.blocks)))
+        if not 1 <= nblk <= len(self.blocks):
+            raise ValueError(f"depth_blocks={nblk} must be in [1, {len(self.blocks)}]")
+        for _pass in range(npass):
+            hs = []
+            newkv = []
+            for li, blk in enumerate(self.blocks[:nblk]):
+                m = None
+                if valid is not None:
+                    # keys are [sinks][carried][in-tile]; sinks and carried
+                    # keys are real bytes of this stream, only in-tile pad
+                    # columns are excluded. Sinks stay visible so a pad
+                    # query row never softmaxes over an all-False row.
+                    kc = 0 if wbufs[li][0] is None else wbufs[li][0].shape[2]
+                    ns = blk.sinks
+                    base = blk._attn_mask(t1 - t0, ns + kc + (t1 - t0), dev)
+                    keep = torch.cat(
+                        [torch.ones(B, ns + kc, dtype=torch.bool,
+                                    device=dev), vt], dim=1)
+                    if base.dim() == 2:      # the v2 builder indexes (T, K)
+                        base = base[None, None]
+                    m = base & keep[:, None, None, :]
+                call = partial(blk, bank=bank, pool=self.pool, layer=li,
+                               g_bank=g.get("bank", zero),
+                               g_moe=g.get("moe", zero), mask=m)
+                if self.grad_ckpt and self.training:
+                    # recompute the block on the way back; the same weights
+                    # and the same numbers, without keeping every layer's
+                    # sequence-wide intermediates alive at once
+                    x, k, v = checkpoint(call, x, pos, wbufs[li][0],
+                                         wbufs[li][1], use_reentrant=False)
                 else:
-                    z = _tmean(x, vt)
-                z = torch.tanh(z)
+                    x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
+                eb = getattr(self, "expertbank", None)
+                if eb is not None:
+                    # Inert by default: with no active slot this returns x
+                    # unchanged, so a model carrying a bank is bit-identical
+                    # to one that does not.
+                    x = eb.apply(x, li)
+                if mem is not None:
+                    x, mem_states[li] = mem[li].apply(x, mem_states[li], ids=ids)
+                hs.append(x)
+                newkv.append((k, v))
+        return x, hs, newkv
+
+    def _tile_join(self, S, newkv):
+        wbufs, dev = S["wbufs"], S["dev"]
+        for li, (k, v) in enumerate(newkv):
+            wk_buf, wv_buf = wbufs[li]
+            wk = torch.cat([wk_buf, k], dim=2) if wk_buf is not None else k
+            wv = torch.cat([wv_buf, v], dim=2) if wv_buf is not None else v
+            # win_kv is how many keys survive the tile join. 128 is the
+            # long-standing value and stays the default, so a model that
+            # never sets it is bit-identical to every run before xctx
+            # grew --win_kv (audit of the 1,280-byte wall, report §65).
+            # `sink_tiles` keeps that many of the *first* keys verbatim
+            # beside the recent ones; 0 is the old truncation exactly.
+            wlim = int(getattr(self, "win_kv", 128))
+            conv = getattr(self, "summary_conv", None)
+            slots = int(getattr(self, "summary_tiles", 0) or 0)
+            rate = int(getattr(self, "summary_rate", 2) or 2)
+            if conv is not None and hasattr(conv, "convs"):
+                # The trainer randomised the deployed ratio for this step;
+                # the join and the reconstruction copy below must use the
+                # same conv, so the selection is stated on the module once.
+                conv.rate = rate
+            want_recon = bool(conv is not None and slots > 0
+                              and float(getattr(self, "recon_weight", 0.0)))
+            held = [] if want_recon else None
+            if conv is not None and conv.conv.in_channels != wk.shape[-1]:
+                # The carry's last axis is the per-head width, not the model
+                # width. A conv built from the wrong one fails inside a
+                # convolution on the first step, which says nothing about which
+                # number was wrong; say it here instead.
+                raise ValueError(
+                    "summary_conv is built for %d channels and the join carries "
+                    "%d: build it from the per-head width (d // heads)"
+                    % (conv.conv.in_channels, wk.shape[-1]))
+            wk, wv = compress_carry(wk, wv, wlim,
+                                    getattr(self, "sink_tiles", 0),
+                                    slots, rate, conv, evicted=held)
+            if held:
+                body_k, body_v = held[0]
+                # A second application of the same module, on a detached copy.
+                # The carry's own summaries stay differentiable through the trunk,
+                # because that is how the model learns what to write; this copy
+                # must not be, because a compression loss reaching the main
+                # network prevents learning (Compressive Transformer, item 26d).
+                # One module, two graph boundaries.
+                self.recon_parts.append(recon_loss(
+                    body_k, body_v, conv(body_k.detach()),
+                    conv(body_v.detach())))
+                self.recon_sizes.append(
+                    int(body_k.shape[0] * body_k.shape[2]))
+            if getattr(self, "detach_carry", False):
+                # A carry that is re-concatenated on every tile is *retained* on
+                # every tile, because the join is part of each tile's graph. At
+                # win_kv 8192 with 128 tiles that is 4.3 GB holding the same
+                # bytes 128 times over. Cutting the graph at the join bounds it
+                # to one tile's worth; the carry is still differentiable inside
+                # a tile, so the model still learns what to write and read there.
+                wk, wv = wk.detach(), wv.detach()
+            wbufs[li] = (wk, wv)
+
+    def _tile_tail(self, S, x, hs, t0, t1, ti, sink, persistent_index):
+        ids, B, T, dev = S["ids"], S["B"], S["T"], S["dev"]
+        valid, g, one = S["valid"], S["g"], S["one"]
+        keys, t_off = S["keys"], S["t_off"]
+        bank, bank_reads, outs = S["bank"], S["bank_reads"], S["outs"]
+        read_vec, mems, tile_base = S["read_vec"], S["mems"], S["tile_base"]
+        vt = None if valid is None else valid[:, t0:t1]
+        if sink is None:
+            outs.append(x)
+        else:
+            sink(t0, t1, torch.nn.functional.linear(self.norm(x), self.emb.weight))
+        need_z = (self.slow is not None or self.pool is not None
+                  or self.zp_w is not None or self.use_index)
+        if need_z:
+            if self.zp_w is not None:
+                # z = (1-g) * last layer + g * the learned cross-layer
+                # mixture, so gate 1 reproduces the ungated path exactly
+                # and gate 0 reduces the read to the final layer alone.
+                # only the blocks that actually ran contribute; with depth_blocks
+                # == len(blocks) this is exactly the original softmax
+                sel = self.zp_w[:len(hs)]
+                w = torch.softmax(sel, dim=0)
+                z_mix = sum(w[l] * _tmean(hs[l], vt) for l in range(len(hs)))
+                z_last = (_tmean(hs[-1], vt) if hs else _tmean(x, vt))
+                g_zp = g.get("zp", one)
+                z = (1.0 - g_zp) * z_last + g_zp * z_mix
             else:
-                z = None
-            if z is not None:
-                bank = z[:, None, :] if bank is None else torch.cat(
-                    [bank, z[:, None, :]], dim=1)
-                bank_reads.append(z)
-            if self.slow is not None:
-                read_vec = self.slow.step(
-                    z, mems, tile_base + ti,
-                    zrows=x if getattr(self.slow, "rows", False) else None)
-            if self.use_index and persistent_index is not None and z is not None and t1 - t0 >= 8:
-                # The index keys on the following 8-gram and stores one summary
-                # per reference tile, so a block wider than TILE has to build
-                # one summary per TILE-wide stretch. Broadcasting the block
-                # summary over every key would let a single vector stand for 8
-                # or 64 different passages, which is a different index, not a
-                # faster one. At TILE the branch below reproduces the old path
-                # exactly, including its admission rule: a reference tile stores
-                # positions 7..TILE-1 and skips its first seven, because those
-                # seven are the ones whose leading context sits in the previous
-                # tile.
-                local = torch.arange(t1 - t0, device=dev)
-                # a position whose trailing key_order-1 bytes are not in the
-                # stream has a sentinel key, so it must not be stored
-                keep = (local % TILE) >= (int(getattr(self, "key_order", 8)) - 1)
-                mode = getattr(self, "index_val", "tile")
-                if mode in ("next", "logit", "byte"):
-                    # Position-local value: the byte that FOLLOWED the key, as
-                    # its embedding. The key is local (a trailing 8-gram) and
-                    # the tile mean is not, so "what came after these eight
-                    # bytes" was being answered with "what this kilobyte was
-                    # like on average", a mismatch no table size can fix
-                    # (report §117: seen=1.0 at 1,048,665 bytes and rank 26).
-                    # Skipping the last position of the sequence is required
-                    # because its next byte does not exist.
-                    # A position-local value is admitted wherever its key is
-                    # real. `keep` above is the rule for TILE-SUMMARY values: it
-                    # skips the first 15 of every 64-block because those
-                    # summaries reach into the previous block. Applying it here
-                    # dropped 15 of every 64 positions, 76.6 % stored, which
-                    # is exactly the 22 % of facts that never reached the index
-                    # and the reason `seen` saturated at 0.781.
-                    sel = torch.arange(t1 - t0, device=dev)
-                    sel = sel[(t0 + sel + 1) < T]
-                    sel = sel[keys[:, t0 + sel][0] != -1]
-                    if sel.numel():
-                        wk = keys[:, t0 + sel]
-                        nxt = ids[:, t0 + sel + 1]
-                        if mode == "byte":
-                            # one number per slot instead of 260: the id of the
-                            # byte that followed the key. Read back as a bonus
-                            # on that byte's logit, which is the same effect as
-                            # the 260-wide distribution at 1/260 of the memory,
-                            # so a table big enough to survive collisions fits.
-                            vals = nxt.to(torch.float32).unsqueeze(-1)
-                        elif mode == "logit":
-                            # a distribution over the vocabulary, not a vector
-                            # in residual space: 260 wide, added to the logits
-                            vals = torch.nn.functional.one_hot(
-                                nxt, num_classes=self.emb.weight.shape[0]
-                            ).to(torch.float32)
-                        else:
-                            vals = self.emb(nxt).detach()
-                        # positions repeat per batch row to match the
-                        # row-major reshape of wk (B, n) -> (B*n,)
-                        persistent_index.store(
-                            wk.reshape(-1), vals.reshape(-1, vals.shape[-1]),
-                            positions=(t_off + t0 + sel).repeat(B))
-                elif (t1 - t0) % TILE == 0 and hs:
-                    nsub = (t1 - t0) // TILE
-                    sub = [hh.view(B, nsub, TILE, self.d).mean(dim=2) for hh in hs]
-                    if self.zp_w is not None:
-                        w = torch.softmax(self.zp_w, dim=0)
-                        z_sub = sum(w[l] * sub[l] for l in range(len(sub)))
+                z = _tmean(x, vt)
+            z = torch.tanh(z)
+        else:
+            z = None
+        if z is not None:
+            bank = z[:, None, :] if bank is None else torch.cat(
+                [bank, z[:, None, :]], dim=1)
+            bank_reads.append(z)
+        if self.slow is not None:
+            read_vec = self.slow.step(
+                z, mems, tile_base + ti,
+                zrows=x if getattr(self.slow, "rows", False) else None)
+        if self.use_index and persistent_index is not None and z is not None and t1 - t0 >= 8:
+            # The index keys on the following 8-gram and stores one summary
+            # per reference tile, so a block wider than TILE has to build
+            # one summary per TILE-wide stretch. Broadcasting the block
+            # summary over every key would let a single vector stand for 8
+            # or 64 different passages, which is a different index, not a
+            # faster one. At TILE the branch below reproduces the old path
+            # exactly, including its admission rule: a reference tile stores
+            # positions 7..TILE-1 and skips its first seven, because those
+            # seven are the ones whose leading context sits in the previous
+            # tile.
+            local = torch.arange(t1 - t0, device=dev)
+            # a position whose trailing key_order-1 bytes are not in the
+            # stream has a sentinel key, so it must not be stored
+            keep = (local % TILE) >= (int(getattr(self, "key_order", 8)) - 1)
+            mode = getattr(self, "index_val", "tile")
+            if mode in ("next", "logit", "byte"):
+                # Position-local value: the byte that FOLLOWED the key, as
+                # its embedding. The key is local (a trailing 8-gram) and
+                # the tile mean is not, so "what came after these eight
+                # bytes" was being answered with "what this kilobyte was
+                # like on average", a mismatch no table size can fix
+                # (report §117: seen=1.0 at 1,048,665 bytes and rank 26).
+                # Skipping the last position of the sequence is required
+                # because its next byte does not exist.
+                # A position-local value is admitted wherever its key is
+                # real. `keep` above is the rule for TILE-SUMMARY values: it
+                # skips the first 15 of every 64-block because those
+                # summaries reach into the previous block. Applying it here
+                # dropped 15 of every 64 positions, 76.6 % stored, which
+                # is exactly the 22 % of facts that never reached the index
+                # and the reason `seen` saturated at 0.781.
+                sel = torch.arange(t1 - t0, device=dev)
+                sel = sel[(t0 + sel + 1) < T]
+                sel = sel[keys[:, t0 + sel][0] != -1]
+                if sel.numel():
+                    wk = keys[:, t0 + sel]
+                    nxt = ids[:, t0 + sel + 1]
+                    if mode == "byte":
+                        # one number per slot instead of 260: the id of the
+                        # byte that followed the key. Read back as a bonus
+                        # on that byte's logit, which is the same effect as
+                        # the 260-wide distribution at 1/260 of the memory,
+                        # so a table big enough to survive collisions fits.
+                        vals = nxt.to(torch.float32).unsqueeze(-1)
+                    elif mode == "logit":
+                        # a distribution over the vocabulary, not a vector
+                        # in residual space: 260 wide, added to the logits
+                        vals = torch.nn.functional.one_hot(
+                            nxt, num_classes=self.emb.weight.shape[0]
+                        ).to(torch.float32)
                     else:
-                        z_sub = sub[-1]
-                    zs = torch.tanh(z_sub)[:, (local // TILE)[keep]].reshape(-1, self.d)
-                else:
-                    nsel = int(keep.sum())
-                    zs = z.detach().unsqueeze(1).expand(B, nsel, self.d).reshape(-1, self.d)
-                if mode == "tile":
-                    wk = keys[:, t0:t1][:, keep]
+                        vals = self.emb(nxt).detach()
+                    # positions repeat per batch row to match the
+                    # row-major reshape of wk (B, n) -> (B*n,)
                     persistent_index.store(
-                        wk.reshape(-1), zs,
-                        positions=(t_off + t0
-                                   + keep.nonzero(as_tuple=True)[0]).repeat(B))
+                        wk.reshape(-1), vals.reshape(-1, vals.shape[-1]),
+                        positions=(t_off + t0 + sel).repeat(B))
+            elif (t1 - t0) % TILE == 0 and hs:
+                nsub = (t1 - t0) // TILE
+                sub = [hh.view(B, nsub, TILE, self.d).mean(dim=2) for hh in hs]
+                if self.zp_w is not None:
+                    w = torch.softmax(self.zp_w, dim=0)
+                    z_sub = sum(w[l] * sub[l] for l in range(len(sub)))
+                else:
+                    z_sub = sub[-1]
+                zs = torch.tanh(z_sub)[:, (local // TILE)[keep]].reshape(-1, self.d)
+            else:
+                nsel = int(keep.sum())
+                zs = z.detach().unsqueeze(1).expand(B, nsel, self.d).reshape(-1, self.d)
+            if mode == "tile":
+                wk = keys[:, t0:t1][:, keep]
+                persistent_index.store(
+                    wk.reshape(-1), zs,
+                    positions=(t_off + t0
+                               + keep.nonzero(as_tuple=True)[0]).repeat(B))
 
-        if state_out is not None:
-            # Everything the next window needs, detached: the KV window that
-            # carries attention across the join, the bank, the slow-path
-            # memory matrices and read vector, and the absolute position.
-            state_out.update({
-                "wbufs": [(None if k is None else k.detach(),
-                           None if v is None else v.detach()) for k, v in wbufs],
-                "bank": None if bank is None else bank.detach(),
-                "read_vec": read_vec.detach(),
-                "mems": None if mems is None else [m.detach() for m in mems],
-                # fast-weight state, detached like everything else the next
-                # window needs
-                "mem": None if mem is None else [
-                    (None if m_ is None else (m_[0].detach(), m_[1].detach()))
-                    for m_ in mem_states],
-                "tile_idx": tile_base + len(tiles),
-                "t": t_off + T,
-            })
+        S["bank"], S["read_vec"] = bank, read_vec
 
-        if sink is not None:
-            # Long prefill scores each tile and drops it, so a multi-mebibyte
-            # stream does not hold sequence x vocabulary activations at once.
-            return None, bank_reads
-        h = torch.cat(outs, dim=1)
-        logits = torch.nn.functional.linear(self.norm(h), self.emb.weight)
+    def _head_biases(self, S, h, logits, state, force_byte):
+        ids, lg_adds = S["ids"], S["lg_adds"]
         if int(getattr(self, "copy_ngram", 0) or 0) > 0 and ids.shape[1] > 1:
             # The byte after the last previous occurrence of this n-gram gets
             # the learned bonus. Only the full-sequence path reaches here; the
@@ -813,7 +868,7 @@ class Rebar6(Rebar5):
                         (w * wgt).unsqueeze(-1).to(logits.dtype))
             else:
                 logits = logits + w * torch.cat(lg_adds, dim=1)
-        return logits, bank_reads
+        return logits
 
     def predictive_coding_loss(self, bank_reads):
         """k-step-ahead: from the bank read at tile t, predict the summary at
