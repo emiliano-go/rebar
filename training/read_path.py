@@ -268,7 +268,7 @@ def passage_around(doc, span, room):
     return doc[lo:lo + deep]
 
 
-def main():
+def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--ckpt", required=True)
     ap.add_argument("--val", required=True)
@@ -327,11 +327,13 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--runlog", default=RUNLOG)
     a = ap.parse_args()
+    return a
 
-    problem = layout_problem()
+
+def _setup(a):
     if problem:
         sys.stderr.write("read_path: %s\n" % problem)
-        return 2
+        return None
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     carry = a.carry or a.window
@@ -352,195 +354,194 @@ def main():
     if a.family:
         rows = [row for row in rows if row.get("family") == a.family]
     D = served() if a.route else None
+    return model, dev, carry, pidx, rows, D
 
-    results, times = [], []
-    for index, row in enumerate(rows):
-        got, want = None, str(row.get("target", "")).encode()
-        family = row.get("family", "?")
-        doc = str(row.get("text", "")).encode()
-        values = row.get("values") or []
-        entry = {"family": family, "doc_bytes": len(doc),
-                 "unguessable": (row.get("answer_at") is not None
-                                 and best.get(family, 0.0) < 0.05)}
-        if not values:
-            if D is not None:
-                said = D.decode(str(row.get("question", "")))
-                entry.update(
-                    exact=bool(said) and (W.normalise(said)
-                                          == W.normalise(str(row.get("target", "")))),
-                    refused=None if said else "the decoder answered nothing",
-                    routed="decoder", command=said or None)
-            else:
-                entry.update(exact=False, refused="no value in the row")
-            results.append(entry)
-            continue
-        value = str(values[0]).encode()
-        at = want.find(value)
-        if at < 0 or not value:
-            entry.update(exact=False, refused="the value is not in the target")
-            results.append(entry)
-            continue
-        prefix, suffix = want[:at], want[at + len(value):]
-        room = len(want) - at
-        if a.declare:
-            slot = P.declare_for(prefix, suffix, room)
-            if slot is None:
-                entry.update(exact=False,
-                             refused="the value is longer than the tail")
-                results.append(entry)
-                continue
+
+def _score_row(a, model, dev, pidx, D, best, times, index, row):
+    got, want = None, str(row.get("target", "")).encode()
+    family = row.get("family", "?")
+    doc = str(row.get("text", "")).encode()
+    values = row.get("values") or []
+    entry = {"family": family, "doc_bytes": len(doc),
+             "unguessable": (row.get("answer_at") is not None
+                             and best.get(family, 0.0) < 0.05)}
+    if not values:
+        if D is not None:
+            said = D.decode(str(row.get("question", "")))
+            entry.update(
+                exact=bool(said) and (W.normalise(said)
+                                      == W.normalise(str(row.get("target", "")))),
+                refused=None if said else "the decoder answered nothing",
+                routed="decoder", command=said or None)
         else:
-            hi = min(a.hi, room)
-            if hi < a.lo:
-                entry.update(exact=False,
-                             refused="the value is longer than the tail")
-                results.append(entry)
-                continue
-            slot = S.declare(a.lo, hi)
-        entry["expressible"] = slot.hi >= max(slot.lo, len(value))
-        entry["kind"] = slot.kind
-        entry["role"] = slot.role
+            entry.update(exact=False, refused="no value in the row")
+        return entry
+    value = str(values[0]).encode()
+    at = want.find(value)
+    if at < 0 or not value:
+        entry.update(exact=False, refused="the value is not in the target")
+        return entry
+    prefix, suffix = want[:at], want[at + len(value):]
+    room = len(want) - at
+    if a.declare:
+        slot = P.declare_for(prefix, suffix, room)
+        if slot is None:
+            entry.update(exact=False,
+                         refused="the value is longer than the tail")
+            return entry
+    else:
+        hi = min(a.hi, room)
+        if hi < a.lo:
+            entry.update(exact=False,
+                         refused="the value is longer than the tail")
+            return entry
+        slot = S.declare(a.lo, hi)
+    entry["expressible"] = slot.hi >= max(slot.lo, len(value))
+    entry["kind"] = slot.kind
+    entry["role"] = slot.role
 
-        # The page the model is shown and the page the selector searches are different
-        # things on purpose. The model attends one window, so bytes beyond it cannot
-        # change a score - that is measured, not assumed, and it is why a 32 KB page
-        # costs 5.28 GB for nothing. The selector still proposes from the whole page,
-        # because reaching beyond the model's window is the entire job.
-        #
-        # The budget is the trainer's own: `long_budget` subtracts the question, the
-        # prefix and the target from the window, because a document longer than what is
-        # left puts the answer-bearing line further back than the model can attend. Using
-        # anything else here would measure a layout the checkpoint was never trained on.
-        question = str(row.get("question", ""))
-        room = T.long_budget(10 ** 9, question, str(row.get("target", "")),
-                             a.window)
-        shown = doc[-room:] if room > 0 else b""
-        prompt = prompt_for(shown, question)
-        ids = torch.tensor([prompt + list(want[:-1])], device=dev,
-                           dtype=torch.long)
-        t0 = time.time()
-        with torch.no_grad():
-            logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
-        head = logits[0, len(prompt) - 1:len(prompt) - 1 + len(want)]
-        log_probs = torch.log_softmax(head.float(), dim=-1)
+    # The page the model is shown and the page the selector searches are different
+    # things on purpose. The model attends one window, so bytes beyond it cannot
+    # change a score - that is measured, not assumed, and it is why a 32 KB page
+    # costs 5.28 GB for nothing. The selector still proposes from the whole page,
+    # because reaching beyond the model's window is the entire job.
+    #
+    # The budget is the trainer's own: `long_budget` subtracts the question, the
+    # prefix and the target from the window, because a document longer than what is
+    # left puts the answer-bearing line further back than the model can attend. Using
+    # anything else here would measure a layout the checkpoint was never trained on.
+    question = str(row.get("question", ""))
+    room = T.long_budget(10 ** 9, question, str(row.get("target", "")),
+                         a.window)
+    shown = doc[-room:] if room > 0 else b""
+    prompt = prompt_for(shown, question)
+    ids = torch.tensor([prompt + list(want[:-1])], device=dev,
+                       dtype=torch.long)
+    t0 = time.time()
+    with torch.no_grad():
+        logits, _ = model(ids, ids_cpu=ids.cpu(), persistent_index=pidx)
+    head = logits[0, len(prompt) - 1:len(prompt) - 1 + len(want)]
+    log_probs = torch.log_softmax(head.float(), dim=-1)
 
-        def own(span, _lp=log_probs, _at=at):
-            return float(own_score(_lp, _at, span, True))
+    def own(span, _lp=log_probs, _at=at):
+        return float(own_score(_lp, _at, span, True))
 
-        pool, bfun, pick = None, None, own
-        if a.record and slot.role == "person":
-            # Item 19 (e) and (f): a slot whose template declares a person. The day and
-            # the time are in a body line, the person is in the header above it, and the
-            # read is the step between the two rather than a search of the page. The gate
-            # is the declared role and not the kind: a `word` slot is a person in
-            # `schedule a meeting with X` and an item in `add X to my shopping list`, so
-            # keying this off the kind applied it to `shopping` and lost that family
-            # (70 of 70 to 12 of 70, plan section 2.20). Three letters is the floor on
-            # the words here because a time is written `6pm` and that is the anchor this
-            # family turns on.
-            words = index_words(doc, content_words(question.encode("utf-8"),
-                                                   prefix, suffix, min_len=3))
-            hits = index_lines(doc, words)
-            entry["record_words"] = len(words)
-            entry["record_hits"] = len(hits)
-            if hits:
-                # The line carrying the most of the question's own names is the sentence
-                # the record is about; the person is a field above it.
-                anchor_line = max(hits, key=lambda pair: sum(
-                    1 for word in words if word in pair[1].lower()))
-                spans, fields = P.record_spans(doc, anchor_line[0], slot,
-                                               a.record_blocks)
-                entry["record_fields"] = fields
-                entry["gold_in_record"] = value in spans
-                if spans:
-                    pool = sorted(spans, key=lambda c: -own(c))[:a.boundary_top]
-        if pool is None and a.index:
-            # Item 19 (d): the page is indexed by the question's own names, so the
-            # shortlist is the lines the question points at rather than the spans the
-            # model happens to like. The two previous rounds measured that ranking by a
-            # model's likelihood loses the answer before any rerank can find it, and a
-            # line that holds the name is a byte test rather than a judgement.
-            words = index_words(doc, content_words(question.encode("utf-8"),
-                                                   prefix, suffix))
-            lines, spans = index_candidates(doc, slot, words, a.index_lines)
-            entry["index_words"] = len(words)
-            entry["index_lines"] = len(lines)
-            entry["index_cands"] = len(spans)
-            entry["gold_in_index"] = value in spans
+    pool, bfun, pick = None, None, own
+    if a.record and slot.role == "person":
+        # Item 19 (e) and (f): a slot whose template declares a person. The day and
+        # the time are in a body line, the person is in the header above it, and the
+        # read is the step between the two rather than a search of the page. The gate
+        # is the declared role and not the kind: a `word` slot is a person in
+        # `schedule a meeting with X` and an item in `add X to my shopping list`, so
+        # keying this off the kind applied it to `shopping` and lost that family
+        # (70 of 70 to 12 of 70, plan section 2.20). Three letters is the floor on
+        # the words here because a time is written `6pm` and that is the anchor this
+        # family turns on.
+        words = index_words(doc, content_words(question.encode("utf-8"),
+                                               prefix, suffix, min_len=3))
+        hits = index_lines(doc, words)
+        entry["record_words"] = len(words)
+        entry["record_hits"] = len(hits)
+        if hits:
+            # The line carrying the most of the question's own names is the sentence
+            # the record is about; the person is a field above it.
+            anchor_line = max(hits, key=lambda pair: sum(
+                1 for word in words if word in pair[1].lower()))
+            spans, fields = P.record_spans(doc, anchor_line[0], slot,
+                                           a.record_blocks)
+            entry["record_fields"] = fields
+            entry["gold_in_record"] = value in spans
             if spans:
                 pool = sorted(spans, key=lambda c: -own(c))[:a.boundary_top]
-                entry["index_singleton"] = len(pool) == 1
-                # The index is a determiner, not a restrictor. When the lines it found
-                # hold exactly one span of the declared kind the answer needs no
-                # judgement, and the run that restricted every row to its indexed lines
-                # lost the name slots outright (meds 63 of 63 became 0) because a line of
-                # prose holds hundreds of whole tokens where a receipt line holds one
-                # number. So it answers only where it is unambiguous and leaves the rest
-                # to the path that was already reading them.
-                # The index is a determiner where a line is fragile and a restrictor where
-                # it is not, and which of those it is follows from the declaration rather
-                # than from a preference. A receipt answers its question on one line that
-                # holds one number there, so restricting to it is safe and profitable
-                # (expense 41.4% to 67.2%). A line of prose holds hundreds of whole tokens
-                # for a word slot, so restricting to it throws the answer away (meds 100%
-                # to 0), and the same measurement says the unique case is still exact.
-                if a.index_all or (slot.kind != "digits" and len(pool) != 1):
-                    pool = None
-                    entry.pop("index_singleton", None)
-        if pool is None and (a.boundary or a.local):
-            # One shortlist, sized by whichever stage will spend a forward on it: the
-            # whole-page own score is cheap enough to rank thousands, a passage forward
-            # per candidate is not, so a local rerank keeps eight.
-            top = a.local_pool if a.local else a.boundary_top
-            if a.anchor:
-                words = content_words(question.encode("utf-8"), prefix, suffix)
-                head = (suffix.split()[0].strip(b".,;:!?\"'()[]-").lower()
-                        if suffix.split() else b"")
+    if pool is None and a.index:
+        # Item 19 (d): the page is indexed by the question's own names, so the
+        # shortlist is the lines the question points at rather than the spans the
+        # model happens to like. The two previous rounds measured that ranking by a
+        # model's likelihood loses the answer before any rerank can find it, and a
+        # line that holds the name is a byte test rather than a judgement.
+        words = index_words(doc, content_words(question.encode("utf-8"),
+                                               prefix, suffix))
+        lines, spans = index_candidates(doc, slot, words, a.index_lines)
+        entry["index_words"] = len(words)
+        entry["index_lines"] = len(lines)
+        entry["index_cands"] = len(spans)
+        entry["gold_in_index"] = value in spans
+        if spans:
+            pool = sorted(spans, key=lambda c: -own(c))[:a.boundary_top]
+            entry["index_singleton"] = len(pool) == 1
+            # The index is a determiner, not a restrictor. When the lines it found
+            # hold exactly one span of the declared kind the answer needs no
+            # judgement, and the run that restricted every row to its indexed lines
+            # lost the name slots outright (meds 63 of 63 became 0) because a line of
+            # prose holds hundreds of whole tokens where a receipt line holds one
+            # number. So it answers only where it is unambiguous and leaves the rest
+            # to the path that was already reading them.
+            # The index is a determiner where a line is fragile and a restrictor where
+            # it is not, and which of those it is follows from the declaration rather
+            # than from a preference. A receipt answers its question on one line that
+            # holds one number there, so restricting to it is safe and profitable
+            # (expense 41.4% to 67.2%). A line of prose holds hundreds of whole tokens
+            # for a word slot, so restricting to it throws the answer away (meds 100%
+            # to 0), and the same measurement says the unique case is still exact.
+            if a.index_all or (slot.kind != "digits" and len(pool) != 1):
+                pool = None
+                entry.pop("index_singleton", None)
+    if pool is None and (a.boundary or a.local):
+        # One shortlist, sized by whichever stage will spend a forward on it: the
+        # whole-page own score is cheap enough to rank thousands, a passage forward
+        # per candidate is not, so a local rerank keeps eight.
+        top = a.local_pool if a.local else a.boundary_top
+        if a.anchor:
+            words = content_words(question.encode("utf-8"), prefix, suffix)
+            head = (suffix.split()[0].strip(b".,;:!?\"'()[]-").lower()
+                    if suffix.split() else b"")
+            cands = [c for c in S.candidates(doc, slot)
+                     if follows(doc, c, head) and anchored(doc, c, words)]
+            if not cands:
                 cands = [c for c in S.candidates(doc, slot)
-                         if follows(doc, c, head) and anchored(doc, c, words)]
-                if not cands:
-                    cands = [c for c in S.candidates(doc, slot)
-                             if anchored(doc, c, words)]
-                entry["anchored"] = len(cands)
-            else:
-                cands = S.candidates(doc, slot)
-            pool = sorted(cands, key=lambda c: -own(c))[:top]
-        if a.boundary and pool:
-            literal = list(suffix[:a.boundary_tail]) or [10]
-            scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
-                                     pool, literal)
-            bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
-        if a.local and pool:
-            # Item 19 (c): the same candidate, scored inside the bytes that surround its
-            # own occurrence instead of at the slot with the page's tail behind it.
-            deep = min(len(doc), room) if room > 0 else 0
-            local = {}
-            for span in pool:
-                head = prompt_for(passage_around(doc, span, deep), question)
-                ids_l = torch.tensor([head + list(span)], device=dev,
-                                     dtype=torch.long)
-                with torch.no_grad():
-                    lg, _ = model(ids_l, ids_cpu=ids_l.cpu(), persistent_index=pidx)
-                cut = len(head)
-                lp = torch.log_softmax(
-                    lg[0, cut - 1:cut - 1 + len(span)].float(), dim=-1)
-                local[span] = float(own_score(lp, 0, span, True))
-            pick = lambda span, _l=local, _o=own: _l.get(span, _o(span))  # noqa: E731
-            entry["gold_in_pool"] = value in local
-        rd = P.read(doc, prefix, suffix, slot, own=pick, boundary=bfun,
-                    spans=pool)
-        got = rd.command
-        times.append(time.time() - t0)
-        entry.update(exact=(got is not None and got.strip() == want.strip()),
-                     refused=rd.refused, value=rd.value.decode("utf-8", "replace")
-                     if rd.value else None,
-                     evidence=rd.evidence, signals=rd.signals,
-                     command=got.decode("utf-8", "replace") if got else None,
-                     want=row.get("target"))
-        results.append(entry)
-        if (index + 1) % 50 == 0:
-            print("  %d/%d" % (index + 1, len(rows)), flush=True)
+                         if anchored(doc, c, words)]
+            entry["anchored"] = len(cands)
+        else:
+            cands = S.candidates(doc, slot)
+        pool = sorted(cands, key=lambda c: -own(c))[:top]
+    if a.boundary and pool:
+        literal = list(suffix[:a.boundary_tail]) or [10]
+        scored = boundary_scores(model, torch, pidx, dev, prompt, want, at,
+                                 pool, literal)
+        bfun = lambda span, _s=scored: _s.get(span, float("-inf"))  # noqa: E731
+    if a.local and pool:
+        # Item 19 (c): the same candidate, scored inside the bytes that surround its
+        # own occurrence instead of at the slot with the page's tail behind it.
+        deep = min(len(doc), room) if room > 0 else 0
+        local = {}
+        for span in pool:
+            head = prompt_for(passage_around(doc, span, deep), question)
+            ids_l = torch.tensor([head + list(span)], device=dev,
+                                 dtype=torch.long)
+            with torch.no_grad():
+                lg, _ = model(ids_l, ids_cpu=ids_l.cpu(), persistent_index=pidx)
+            cut = len(head)
+            lp = torch.log_softmax(
+                lg[0, cut - 1:cut - 1 + len(span)].float(), dim=-1)
+            local[span] = float(own_score(lp, 0, span, True))
+        pick = lambda span, _l=local, _o=own: _l.get(span, _o(span))  # noqa: E731
+        entry["gold_in_pool"] = value in local
+    rd = P.read(doc, prefix, suffix, slot, own=pick, boundary=bfun,
+                spans=pool)
+    got = rd.command
+    times.append(time.time() - t0)
+    entry.update(exact=(got is not None and got.strip() == want.strip()),
+                 refused=rd.refused, value=rd.value.decode("utf-8", "replace")
+                 if rd.value else None,
+                 evidence=rd.evidence, signals=rd.signals,
+                 command=got.decode("utf-8", "replace") if got else None,
+                 want=row.get("target"))
+    if (index + 1) % 50 == 0:
+        print("  %d/%d" % (index + 1, len(rows)), flush=True)
+    return entry
 
+
+def _report(a, results, times):
     def bucket(name, group):
         n = len(group)
         hits = sum(1 for r in group if r["exact"])
@@ -618,6 +619,22 @@ def main():
           % (summary["exact_pct"], hits, n, summary["exact_ci_pct"],
              summary["unguessable_exact_pct"], hard_hits, hard_n,
              summary["unguessable_ci_pct"]))
+    return summary
+
+
+
+def main():
+    a = _parse_args()
+    setup = _setup(a)
+    if setup is None:
+        return 2
+    model, dev, carry, pidx, rows, D = setup
+    results, times = [], []
+    for index, row in enumerate(rows):
+        results.append(_score_row(a, model, dev, pidx, D, best, times, index, row))
+        if (index + 1) % 50 == 0:
+            print("  %d/%d" % (index + 1, len(rows)), flush=True)
+    summary = _report(a, results, times)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as handle:
             json.dump(dict(summary, results=results), handle, indent=1)

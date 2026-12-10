@@ -268,53 +268,133 @@ class DatabaseLayer:
                 hits.append(col)
         return hits
 
-    def ask(self, text):
-        low = text.lower()
-        if WRITE_RE.search(low) or low.strip().startswith(("select ", "with ")):
-            return {"status": "abstain", "reason": "read_only",
-                    "detail": "databases are read-only here: ask a question "
-                              "about the data and it is answered from a "
-                              "connection that cannot write"}
-        if not self.dbs:
-            return {"status": "abstain", "reason": "no_database",
-                    "detail": "no database is connected. Say: connect "
-                              "database <path-to-sqlite-file>"}
-        # measure word the question actually used, if any
-        measure_word = None
-        for w in MEASURE_SYNONYMS:
-            if re.search(r"\b%s\b" % w, low):
-                measure_word = w
-                break
-        compare = re.match(
-            r"compare\s+(.+?)\s+(?:and\s+(.+?)\s+)?"
-            r"(?:for\s+|in\s+)?(sales|revenue|amount|total|cost|quantity|qty)\b",
-            low)
-        # business-math shape of the question, stated before any SQL exists
-        agg = "SUM"
-        if re.search(r"\b(average|mean|avg)\b", low):
-            agg = "AVG"
-        elif re.search(r"\bhow many\b", low):
-            agg = "COUNT"
-        topn = None
-        mt = re.search(r"\btop\s+(\d+)|(\d+)\s+top\b", low)
-        if mt:
-            topn = int(mt.group(1) or mt.group(2))
-        bottom = bool(re.search(r"\b(bottom|lowest|least|fewest|smallest)\b", low))
-        mb = re.search(r"\b(?:bottom|lowest|fewest)\s+(\d+)|(\d+)\s+bottom\b", low)
-        if mb:
-            topn = int(mb.group(1) or mb.group(2))
-        elif bottom:
-            topn = 1
-        by_month = bool(re.search(r"\bby month\b", low))
-        quarters = []
-        for mq in QUARTER_RE.finditer(low):
-            q = QNUM[mq.group(1)] if mq.group(1) else int(mq.group(2))
-            if q not in quarters:
-                quarters.append(q)
-        growth = len(quarters) >= 2 and bool(re.search(
-            r"\b(growth|change|vs|versus|compared|from)\b", low))
-        share = bool(re.search(r"\bshare\b", low))
-        single = bool(re.search(r"\bsingle\b|\blargest (sale|order|row)\b", low))
+
+    def _ask_compare(self, conn, dbname, tname, dim, measure, label, where_sql, params, compare, measure_word):
+            a_name, b_name = compare.group(1).strip(), \
+                compare.group(2).strip()
+            sql = ("SELECT %s, SUM(%s) FROM %s%s GROUP BY %s"
+                   % (_qident(dim), _qident(measure), _qident(tname),
+                      where_sql, _qident(dim)))
+            rows = {str(k): v for k, v in conn.execute(sql, params)}
+            got = {}
+            shown = {}
+            for want in (a_name, b_name):
+                hit = next((k for k in rows
+                            if k.lower() == want), None)
+                if hit is None:
+                    return {"status": "abstain", "reason": "no_record",
+                            "detail": "no %s named '%s' in %s%s"
+                                      % (dim, want, tname,
+                                         (" in " + label) if label else "")}
+                got[want] = rows[hit]
+                shown[want] = hit
+            wa = (measure_word or measure)
+            when = (" in " + label.lower()) if label else ""
+            verdict = ("%s had more %s%s by %s"
+                       % (shown[a_name], wa, when,
+                          _fmt(got[a_name] - got[b_name]))
+                       if got[a_name] > got[b_name] else
+                       "%s had more %s%s by %s"
+                       % (shown[b_name], wa, when,
+                          _fmt(got[b_name] - got[a_name]))
+                       if got[b_name] > got[a_name] else
+                       "they are tied on %s%s" % (wa, when))
+            answer = ("%s: %s %s. %s: %s %s. %s."
+                      % (shown[a_name], _fmt(got[a_name]), wa,
+                         shown[b_name], _fmt(got[b_name]), wa, verdict))
+            return {"status": "done", "answer": answer,
+                    "evidence": [{"tool": "databases", "database": dbname,
+                                  "table": tname, "dimension": dim,
+                                  "measure": measure, "period": label,
+                                  "sql": sql, "values": got}]}
+
+    def _ask_total(self, conn, dbname, tname, measure, label, where_sql, params, agg, measure_word):
+            expr = "COUNT(*)" if agg == "COUNT" else \
+                "%s(%s)" % (agg, _qident(measure))
+            sql = "SELECT %s AS v FROM %s%s" % (
+                expr, _qident(tname), where_sql)
+            val = conn.execute(sql, params).fetchone()[0]
+            wa = measure_word or measure
+            word = {"SUM": "total", "AVG": "average",
+                    "COUNT": "count"}[agg]
+            answer = "%s %s%s: %s" % (
+                word.capitalize(), wa,
+                (" in " + label.lower()) if label else "", _fmt(val))
+            return {"status": "done", "answer": answer,
+                    "evidence": [{"tool": "databases", "database": dbname,
+                                  "table": tname, "dimension": None,
+                                  "measure": measure, "period": label,
+                                  "agg": agg, "sql": sql, "value": val}]}
+
+    def _ask_growth(self, conn, dbname, tname, dim, measure, datecol, quarters, low, measure_word):
+            per_q = []
+            my = re.search(r"\b(19|20)\d{2}\b", low)
+            for q in quarters[:2]:
+                lo, hi = (q - 1) * 3 + 1, q * 3
+                wsql = (" WHERE CAST(strftime('%%m', %s) AS INTEGER) "
+                        "BETWEEN ? AND ?" % _qident(datecol))
+                wparams = [lo, hi]
+                if my:
+                    wsql += " AND CAST(strftime('%%Y', %s) AS INTEGER) = ?" \
+                        % _qident(datecol)
+                    wparams.append(int(my.group(0)))
+                qsql = ("SELECT %s AS k, SUM(%s) AS v FROM %s%s GROUP BY %s"
+                        % (_qident(dim), _qident(measure),
+                           _qident(tname), wsql, _qident(dim)))
+                per_q.append(("Q%d" % q,
+                              {str(k): v for k, v in
+                               conn.execute(qsql, wparams)}))
+            (la, da), (lb, db_) = per_q[0], per_q[1]
+            lines, grows = [], []
+            for k in sorted(set(da) | set(db_)):
+                a, b = da.get(k, 0) or 0, db_.get(k, 0) or 0
+                pct = ((b - a) / a * 100.0) if a else None
+                grows.append([k, a, b, None if pct is None
+                              else round(pct, 1)])
+            grows.sort(key=lambda r: (r[3] is None,
+                                      -(r[3] or 0)))
+            wa = measure_word or measure
+            answer = ("%s growth by %s from %s to %s:\n%s" % (
+                wa.capitalize(), dim, la, lb,
+                "\n".join("- %s: %s -> %s (%s)"
+                          % (k, _fmt(a), _fmt(b),
+                             "new" if p is None else
+                             ("%+.1f%%" % p))
+                          for k, a, b, p in grows)))
+            return {"status": "done", "answer": answer,
+                    "export": {"title": "%s growth by %s %s to %s"
+                               % (wa, dim, la, lb),
+                               "headers": [dim, la, lb,
+                                           "change_%"],
+                               "rows": grows},
+                    "evidence": [{"tool": "databases",
+                                  "database": dbname, "table": tname,
+                                  "dimension": dim, "measure": measure,
+                                  "mode": "growth", "from": la, "to": lb,
+                                  "rows": grows}]}
+
+    def _ask_single(self, conn, dbname, tname, dim, measure, datecol, label, where_sql, params, measure_word):
+            sql = ("SELECT %s AS k, %s AS d, %s AS v FROM %s%s "
+                   "ORDER BY v DESC LIMIT 1"
+                   % (_qident(dim), _qident(datecol), _qident(measure),
+                      _qident(tname), where_sql))
+            hit = conn.execute(sql, params).fetchone()
+            if not hit:
+                return {"status": "abstain", "reason": "no_rows",
+                        "detail": "no rows in %s%s match" % (
+                            tname, (" for " + label) if label else "")}
+            wa = measure_word or measure
+            answer = "The largest single %s%s is %s on %s: %s" % (
+                wa, (" in " + label.lower()) if label else "",
+                hit[0], hit[1], _fmt(hit[2]))
+            return {"status": "done", "answer": answer,
+                    "evidence": [{"tool": "databases", "database": dbname,
+                                  "table": tname, "dimension": dim,
+                                  "measure": measure, "period": label,
+                                  "mode": "single", "sql": sql,
+                                  "row": list(hit)}]}
+
+    def _candidates(self, low, measure_word, compare, share):
         candidates = []
         for dbname, db in self.dbs.items():
             for tname, table in db["tables"].items():
@@ -372,6 +452,56 @@ class DatabaseLayer:
                         and not re.search(r"\bwhich\s+[a-z]+", low):
                     candidates.append((dbname, db, tname, table,
                                        None, meas[0], dates[0]))
+        return candidates
+
+    def ask(self, text):
+        low = text.lower()
+        if WRITE_RE.search(low) or low.strip().startswith(("select ", "with ")):
+            return {"status": "abstain", "reason": "read_only",
+                    "detail": "databases are read-only here: ask a question "
+                              "about the data and it is answered from a "
+                              "connection that cannot write"}
+        if not self.dbs:
+            return {"status": "abstain", "reason": "no_database",
+                    "detail": "no database is connected. Say: connect "
+                              "database <path-to-sqlite-file>"}
+        # measure word the question actually used, if any
+        measure_word = None
+        for w in MEASURE_SYNONYMS:
+            if re.search(r"\b%s\b" % w, low):
+                measure_word = w
+                break
+        compare = re.match(
+            r"compare\s+(.+?)\s+(?:and\s+(.+?)\s+)?"
+            r"(?:for\s+|in\s+)?(sales|revenue|amount|total|cost|quantity|qty)\b",
+            low)
+        # business-math shape of the question, stated before any SQL exists
+        agg = "SUM"
+        if re.search(r"\b(average|mean|avg)\b", low):
+            agg = "AVG"
+        elif re.search(r"\bhow many\b", low):
+            agg = "COUNT"
+        topn = None
+        mt = re.search(r"\btop\s+(\d+)|(\d+)\s+top\b", low)
+        if mt:
+            topn = int(mt.group(1) or mt.group(2))
+        bottom = bool(re.search(r"\b(bottom|lowest|least|fewest|smallest)\b", low))
+        mb = re.search(r"\b(?:bottom|lowest|fewest)\s+(\d+)|(\d+)\s+bottom\b", low)
+        if mb:
+            topn = int(mb.group(1) or mb.group(2))
+        elif bottom:
+            topn = 1
+        by_month = bool(re.search(r"\bby month\b", low))
+        quarters = []
+        for mq in QUARTER_RE.finditer(low):
+            q = QNUM[mq.group(1)] if mq.group(1) else int(mq.group(2))
+            if q not in quarters:
+                quarters.append(q)
+        growth = len(quarters) >= 2 and bool(re.search(
+            r"\b(growth|change|vs|versus|compared|from)\b", low))
+        share = bool(re.search(r"\bshare\b", low))
+        single = bool(re.search(r"\bsingle\b|\blargest (sale|order|row)\b", low))
+        candidates = self._candidates(low, measure_word, compare, share)
         if not candidates:
             declared = sorted({c for db in self.dbs.values()
                                  for t in db["tables"].values()
@@ -394,126 +524,13 @@ class DatabaseLayer:
         conn = sqlite3.connect("file:%s?mode=ro" % db["path"], uri=True)
         try:
             if compare and compare.group(2):
-                a_name, b_name = compare.group(1).strip(), \
-                    compare.group(2).strip()
-                sql = ("SELECT %s, SUM(%s) FROM %s%s GROUP BY %s"
-                       % (_qident(dim), _qident(measure), _qident(tname),
-                          where_sql, _qident(dim)))
-                rows = {str(k): v for k, v in conn.execute(sql, params)}
-                got = {}
-                shown = {}
-                for want in (a_name, b_name):
-                    hit = next((k for k in rows
-                                if k.lower() == want), None)
-                    if hit is None:
-                        return {"status": "abstain", "reason": "no_record",
-                                "detail": "no %s named '%s' in %s%s"
-                                          % (dim, want, tname,
-                                             (" in " + label) if label else "")}
-                    got[want] = rows[hit]
-                    shown[want] = hit
-                wa = (measure_word or measure)
-                when = (" in " + label.lower()) if label else ""
-                verdict = ("%s had more %s%s by %s"
-                           % (shown[a_name], wa, when,
-                              _fmt(got[a_name] - got[b_name]))
-                           if got[a_name] > got[b_name] else
-                           "%s had more %s%s by %s"
-                           % (shown[b_name], wa, when,
-                              _fmt(got[b_name] - got[a_name]))
-                           if got[b_name] > got[a_name] else
-                           "they are tied on %s%s" % (wa, when))
-                answer = ("%s: %s %s. %s: %s %s. %s."
-                          % (shown[a_name], _fmt(got[a_name]), wa,
-                             shown[b_name], _fmt(got[b_name]), wa, verdict))
-                return {"status": "done", "answer": answer,
-                        "evidence": [{"tool": "databases", "database": dbname,
-                                      "table": tname, "dimension": dim,
-                                      "measure": measure, "period": label,
-                                      "sql": sql, "values": got}]}
+                return self._ask_compare(conn, dbname, tname, dim, measure, label, where_sql, params, compare, measure_word)
             if dim is None:
-                expr = "COUNT(*)" if agg == "COUNT" else \
-                    "%s(%s)" % (agg, _qident(measure))
-                sql = "SELECT %s AS v FROM %s%s" % (
-                    expr, _qident(tname), where_sql)
-                val = conn.execute(sql, params).fetchone()[0]
-                wa = measure_word or measure
-                word = {"SUM": "total", "AVG": "average",
-                        "COUNT": "count"}[agg]
-                answer = "%s %s%s: %s" % (
-                    word.capitalize(), wa,
-                    (" in " + label.lower()) if label else "", _fmt(val))
-                return {"status": "done", "answer": answer,
-                        "evidence": [{"tool": "databases", "database": dbname,
-                                      "table": tname, "dimension": None,
-                                      "measure": measure, "period": label,
-                                      "agg": agg, "sql": sql, "value": val}]}
+                return self._ask_total(conn, dbname, tname, measure, label, where_sql, params, agg, measure_word)
             if growth:
-                per_q = []
-                my = re.search(r"\b(19|20)\d{2}\b", low)
-                for q in quarters[:2]:
-                    lo, hi = (q - 1) * 3 + 1, q * 3
-                    wsql = (" WHERE CAST(strftime('%%m', %s) AS INTEGER) "
-                            "BETWEEN ? AND ?" % _qident(datecol))
-                    wparams = [lo, hi]
-                    if my:
-                        wsql += " AND CAST(strftime('%%Y', %s) AS INTEGER) = ?" \
-                            % _qident(datecol)
-                        wparams.append(int(my.group(0)))
-                    qsql = ("SELECT %s AS k, SUM(%s) AS v FROM %s%s GROUP BY %s"
-                            % (_qident(dim), _qident(measure),
-                               _qident(tname), wsql, _qident(dim)))
-                    per_q.append(("Q%d" % q,
-                                  {str(k): v for k, v in
-                                   conn.execute(qsql, wparams)}))
-                (la, da), (lb, db_) = per_q[0], per_q[1]
-                lines, grows = [], []
-                for k in sorted(set(da) | set(db_)):
-                    a, b = da.get(k, 0) or 0, db_.get(k, 0) or 0
-                    pct = ((b - a) / a * 100.0) if a else None
-                    grows.append([k, a, b, None if pct is None
-                                  else round(pct, 1)])
-                grows.sort(key=lambda r: (r[3] is None,
-                                          -(r[3] or 0)))
-                wa = measure_word or measure
-                answer = ("%s growth by %s from %s to %s:\n%s" % (
-                    wa.capitalize(), dim, la, lb,
-                    "\n".join("- %s: %s -> %s (%s)"
-                              % (k, _fmt(a), _fmt(b),
-                                 "new" if p is None else
-                                 ("%+.1f%%" % p))
-                              for k, a, b, p in grows)))
-                return {"status": "done", "answer": answer,
-                        "export": {"title": "%s growth by %s %s to %s"
-                                   % (wa, dim, la, lb),
-                                   "headers": [dim, la, lb,
-                                               "change_%"],
-                                   "rows": grows},
-                        "evidence": [{"tool": "databases",
-                                      "database": dbname, "table": tname,
-                                      "dimension": dim, "measure": measure,
-                                      "mode": "growth", "from": la, "to": lb,
-                                      "rows": grows}]}
+                return self._ask_growth(conn, dbname, tname, dim, measure, datecol, quarters, low, measure_word)
             if single:
-                sql = ("SELECT %s AS k, %s AS d, %s AS v FROM %s%s "
-                       "ORDER BY v DESC LIMIT 1"
-                       % (_qident(dim), _qident(datecol), _qident(measure),
-                          _qident(tname), where_sql))
-                hit = conn.execute(sql, params).fetchone()
-                if not hit:
-                    return {"status": "abstain", "reason": "no_rows",
-                            "detail": "no rows in %s%s match" % (
-                                tname, (" for " + label) if label else "")}
-                wa = measure_word or measure
-                answer = "The largest single %s%s is %s on %s: %s" % (
-                    wa, (" in " + label.lower()) if label else "",
-                    hit[0], hit[1], _fmt(hit[2]))
-                return {"status": "done", "answer": answer,
-                        "evidence": [{"tool": "databases", "database": dbname,
-                                      "table": tname, "dimension": dim,
-                                      "measure": measure, "period": label,
-                                      "mode": "single", "sql": sql,
-                                      "row": list(hit)}]}
+                return self._ask_single(conn, dbname, tname, dim, measure, datecol, label, where_sql, params, measure_word)
             expr = "COUNT(*)" if agg == "COUNT" else \
                 "%s(%s)" % (agg, _qident(measure))
             dim_expr = ("strftime('%%Y-%%m', %s)" % _qident(datecol)) \

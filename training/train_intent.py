@@ -26,13 +26,22 @@ import time
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+_REPO = _os.path.dirname(_HERE)
+_ecl = _os.path.join(_os.path.dirname(_REPO), "eclipse", "src")
+if _os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
+sys.path.insert(0, _os.path.join(_REPO, "model"))
+sys.path.insert(0, _REPO)
 from v6 import Rebar6, PersistentIndex, SummaryConv, recon_term  # noqa: E402
 
-EOT = 256
-TOOL_PREFIX = b"\ntool> "
+from intent_build import EOT, TOOL_PREFIX  # noqa: E402,F401 (re-exported)
 DATA = "/data/ornith-byte/intent"
+
+
+from intent_build import (build_streams, enc, long_budget, long_example,
+                          long_pool, long_slice, value_mask)
+from run_record import rows_digest, run_record  # noqa: E402,F401
 
 
 def load_report(missing, unexpected):
@@ -135,22 +144,6 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
     return m, ck, kw, pidx
 
 
-def rows_digest(rows):
-    """A short fingerprint of the exact rows a number was measured on.
-
-    Two runs can agree on a percentage while disagreeing about the corpus behind it,
-    and this program has already been fooled by that once: a score measured over rows
-    whose text already normalised is not comparable with one measured over rows that
-    had to be rewritten (plan section 2.18). The val file and a limit do pin the row
-    set, but the pinning then lives only in the command line a person happened to type.
-    The digest travels with the number instead, so a later reader checks the row set
-    rather than trusting it.
-
-    Rows are hashed as sorted JSON, so key order in the source file cannot change the
-    fingerprint, and the digest is short enough to print on the same line as the count.
-    """
-    joined = "\n".join(json.dumps(row, sort_keys=True) for row in rows)
-    return hashlib.sha256(joined.encode("utf-8")).hexdigest()[:16]
 
 
 def carry_span(carry, slots=0, rate=2):
@@ -354,11 +347,6 @@ def summary_schedule(step, cap, ramp=0):
     return int(min(cap, max(1, grown)))
 
 
-def enc(row):
-    b = bytes(row["text"], "utf-8") + TOOL_PREFIX + bytes(row["target"], "utf-8")
-    return list(b) + [10, EOT]
-
-
 def weights_sha256(model):
     """A digest of the weights, so two runs can be compared with one kept.
 
@@ -378,162 +366,6 @@ def weights_sha256(model):
         digest.update(str(shape).encode("utf-8"))
         digest.update(flat.view(torch.uint8).numpy().tobytes())
     return digest.hexdigest()
-
-
-def build_streams(path, seq_len, rng):
-    rows = [json.loads(l) for l in open(path)]
-    ids_pool = []
-    for r in rows:
-        ids_pool.append(enc(r))
-    streams = []
-    cur = [EOT]
-    i = 0
-    while True:
-        if i >= len(ids_pool) and len(cur) > 1:
-            if len(cur) < seq_len:
-                cur = cur + [EOT] * (seq_len - len(cur))
-            streams.append(cur[:seq_len])
-            break
-        ex = ids_pool[i]
-        i += 1
-        if len(cur) + len(ex) > seq_len:
-            if len(cur) > 1:
-                cur = cur + [EOT] * (seq_len - len(cur))
-                streams.append(cur[:seq_len])
-            cur = [EOT]
-        cur = cur + ex
-    return streams, rows
-
-
-def long_budget(seq, question, target, window=0):
-    """Bytes of document that fit in one long example, exactly.
-
-    The layout is [EOT] doc \\n question \\ntool> target \\n [EOT], so the budget is
-    whatever is left after the parts that cannot be dropped. A budget below the
-    minimum means the question and the target alone do not fit, and the caller
-    drops the row rather than teaching a truncated command.
-
-    `window` is the reach, and it binds before the sequence does: the question
-    sits at the end of the example, so a document longer than the window minus
-    the question puts the answer-bearing line further back than the model can
-    attend. The first S2 attempt used the sequence as the budget, which left
-    about half its draws showing an answer it could not see - training a model to
-    answer from nothing, and then reading the result as if it were about reach.
-    """
-    used = 1 + 1 + len(question) + len(TOOL_PREFIX) + len(target) + 2
-    room = seq - used
-    if window:
-        room = min(room, window - len(question) - 1 - len(TOOL_PREFIX))
-    return room
-
-
-def long_slice(doc, budget, at, rng):
-    """The document window one long example is built from.
-
-    Split out from long_example so the window can be checked directly: a reader
-    shown page one of a 30 KB lease never learns to reach the end of one, and a
-    reader shown only the page before the question never learns to search. With
-    `at` the window is placed so the answer sits at a uniformly drawn depth
-    inside it; without one (control and negative rows) it takes the tail, which
-    is what the eval shows the decoder for the same row.
-    """
-    if at is None:
-        return doc[-budget:] if len(doc) > budget else doc
-    at = max(0, min(int(at), max(0, len(doc) - 1)))
-    deep = min(len(doc), budget)
-    lo = max(0, at - deep + 1)
-    hi = min(at, max(0, len(doc) - deep))
-    start = rng.randint(lo, hi) if hi >= lo else lo
-    return doc[start:start + deep]
-
-
-def value_mask(body, prompt_len, values):
-    """One on the target bytes that had to be read out of the document.
-
-    The template around the answer is 27 of the target's 35 bytes and the stage
-    already knows it, so a loss over the whole target spends most of its gradient
-    there - the same dilution item 10 measured at short range, where the model
-    learned the shape of a command and never the value inside it. This asks for
-    the value alone: the price, the item, the person with the day, whichever
-    bytes the generator says were read out of the page. The two bytes that end
-    the target stay supervised so the stage still learns where a command stops.
-
-    None when the row has nothing to read - a control or a negative - because the
-    caller then keeps the whole target: those rows exist to hold the echo and the
-    abstain behaviour, and asking them for a value they do not contain would
-    leave them with no gradient at all.
-    """
-    spans = []
-    blob = bytes(body)   # the body arrives as byte values, one per position
-    for value in values or ():
-        needle = str(value).encode("utf-8")
-        if not needle:
-            continue
-        at = blob.find(needle)
-        while at >= 0:
-            spans.append((at, at + len(needle)))
-            at = blob.find(needle, at + 1)
-    if not spans:
-        return None
-    mask = [0] * (prompt_len + len(body) + 2)
-    for start, end in spans:
-        for i in range(start, end):
-            mask[prompt_len + i] = 1
-    mask[-2] = mask[-1] = 1
-    return mask
-
-
-def long_example(row, seq, rng, window=0, value_only=False):
-    """One long-document example and its loss mask, or None if it cannot fit.
-
-    The mask is one on the target bytes and on the two bytes that end them, and
-    zero everywhere else. The document is context to read, not text to learn to
-    write: supervising it would spend most of the gradient on leases and notices,
-    which is both most of the bytes and none of the task. `value_only` narrows
-    the same mask again, to the bytes that were read, where the corpus recorded
-    them.
-    """
-    doc = row.get("text", "")
-    question = row.get("question", "")
-    target = row.get("target", "")
-    budget = long_budget(seq, question, target, window)
-    if budget < 16:
-        return None
-    tail = long_slice(doc, budget, row.get("answer_at"), rng)
-    prompt = (list(tail.encode("utf-8")) + [10]
-              + list(question.encode("utf-8")) + list(TOOL_PREFIX))
-    body = list(target.encode("utf-8"))
-    ids = [EOT] + prompt + body + [10, EOT]
-    # position j predicts ids[j+1], so the first supervised position is the last
-    # prompt byte's position and the run of ones is the target plus its terminator
-    mask = [0] * len(prompt) + [1] * (len(body) + 2)
-    if value_only:
-        asked = value_mask(body, len(prompt), row.get("values"))
-        if asked is not None:
-            mask = asked
-    if len(ids) > seq:
-        return None
-    ids = ids + [EOT] * (seq - len(ids))
-    mask = mask + [0] * (seq - 1 - len(mask))
-    return ids, mask
-
-
-def long_pool(path, seq, rng, window=0, value_only=False):
-    """Every row of a long-document corpus as (ids, mask).
-
-    Returns the pool, the row count and how many rows did not fit, so a run
-    record can say "1,600 of 1,605" instead of quietly training on fewer
-    documents than it claims.
-    """
-    rows = [json.loads(l) for l in open(path)]
-    pool, skipped = [], 0
-    for row in rows:
-        made = long_example(row, seq, rng, window, value_only)
-        if made is None:
-            skipped += 1
-            continue
-        pool.append(made)
-    return pool, len(rows), skipped
 
 
 def decode_once(model, text, dev, pidx=None, max_new=200):
@@ -675,98 +507,6 @@ def chunked_loss(model, batch, mask, chunk, pidx):
     return total
 
 
-def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
-               measured=None):
-    """One row about a run, at the moment it starts or the moment it ends.
-
-    A run that records itself only when it finishes is invisible to every tool that
-    would audit it while it runs, and the S-stage job is five hours long: it had no row
-    in the log at all until its last step, so `skill_curve` - which reads a run's target
-    from this log rather than guessing it - could not draw a curve for the run it was
-    written to watch, and the standing instruction to read the tail of the log could not
-    see the job that mattered. So there are two events and one shape: `kind` says which
-    one this is, and every key the end row fills in is present and None on the start row,
-    so a reader cannot crash on a live run and cannot mistake an unfinished one for a
-    finished one. The end record stays the authority on how the run went; the start
-    record says what it was asked for, while that is still all there is to say. The
-    field is `kind` and not a second name for the same idea: the evals, the gates and the
-    copy-ceiling rows have said `kind` since they existed, so a training row that said
-    `event` was invisible to every reader asking the one question a log is read for.
-    """
-    done = measured or {}
-    return {
-        "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-        "kind": kind,
-        "tag": a.tag,
-        "out": a.out,
-        "base": a.ckpt,
-        "data": a.data,
-        "steps": a.steps,
-        "batch": a.batch,
-        "seq": a.seq,
-        "lr": a.lr,
-        "seed": a.seed,
-        "window": a.window,
-        "carry": carry,
-        # The forward's unit and the graph boundary are part of the recipe, not of the
-        # machine: a supertile is 4.6x faster and a model change past the window, and a
-        # chunk is loss-neutral. A report that does not name them cannot be compared
-        # with one that does (item 21).
-        "tile": int(getattr(model, "tile", 0)),
-        # A sink is part of the recipe the same way the tile is: two runs that
-        # differ on it are not comparable, and the join is where reach lives.
-        "sink_tiles": int(getattr(model, "sink_tiles", 0) or 0),
-        # Summarised carry is the join's other half and is named for the same
-        # reason: two runs that differ on it are not comparable, and the loss
-        # that trains the summaries is only judgeable against the untrained
-        # control it replaces, so the recipe has to say which one ran.
-        "summary_tiles": int(getattr(model, "summary_tiles", 0) or 0),
-        # The term is part of the objective, so a record that omits it describes a
-        # different optimisation problem than the one that ran.
-        "recon_weight": float(getattr(model, "recon_weight", 0.0) or 0.0),
-        "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
-        "summary_rates": [int(r) for r in (getattr(model, "summary_rates", []) or [])],
-        "copy_ngram": int(getattr(model, "copy_ngram", 0) or 0),
-        "pointer_head": int(getattr(model, "pointer_head", 0) or 0),
-        "summary_ramp": int(getattr(model, "summary_ramp", 0) or 0),
-        "chunk": a.chunk,
-        "long": a.long or None,
-        "long_share": a.long_share if a.long else None,
-        "long_rows": len(long_rows),
-        # Named for the same reason the loss is named below: a stage judged on reading
-        # has to say whether it was asked for the value or for the whole command, or two
-        # runs cannot be compared at all.
-        "long_values_only": bool(a.value_only) if a.long else None,
-        # Named because the first long run averaged its loss over scored positions,
-        # which gave the document path about three per cent of the gradient; a record
-        # that cannot tell the two apart cannot explain a failure or a success.
-        "loss": "per-sample" if long_rows else "positions",
-        "device": dev,
-        "deterministic": bool(a.deterministic),
-        "val_every": a.val_every,
-        # The cadence belongs in the recipe because it decides what a judgement of this
-        # run can consist of: without it the curve is a point, and a crashed run leaves
-        # nothing at all. It was invisible here until the 16,384 stage turned out to be
-        # that case, and a reader of the record had no way to see it coming.
-        "save_every": int(getattr(a, "save_every", 0) or 0),
-        # Which parameters this run started from initialisation rather than from its base
-        # checkpoint. A successor's new mechanism is exactly that case - the 16,384 stage's
-        # compressor began cold against an 8,192 checkpoint that has none - and a reader who
-        # cannot see it will read a plateau in the reconstruction column as a mechanism that
-        # failed rather than as one that started from nothing.
-        "cold_params": list(getattr(model, "cold_params", []) or []),
-        "base_val_ce": None if a.no_val else round(float(base[0]), 4),
-        "base_val_exact": None if a.no_val else round(float(base[1]), 4),
-        # The peak belongs beside the tile and the chunk, not instead of them: a recipe
-        # that fits an 8 GB card is a claim about the machine, and a record without it
-        # leaves the next reader guessing which term bound.
-        "peak_gb": done.get("peak_gb"),
-        "seconds": done.get("seconds"),
-        "last_loss": done.get("last_loss"),
-        "val_ce": done.get("val_ce"),
-        "val_exact": done.get("val_exact"),
-        "weights_sha256": done.get("weights_sha256"),
-    }
 
 
 def record_run(a, record):
@@ -774,7 +514,7 @@ def record_run(a, record):
     ledger.append(record, a.runlog)
 
 
-def main():
+def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--steps", type=int, default=800)
     ap.add_argument("--batch", type=int, default=8)
@@ -923,15 +663,14 @@ def main():
                     help="free-text label for the run record, e.g. s1-gate")
     a = ap.parse_args()
     carry = a.carry or a.window
-    a.summary_rates = [int(r) for r in str(a.summary_rates).split(",") if r.strip()] \
-        if a.summary_rates else None
-    # With a randomised ratio the reach guarantee has to hold at the smallest
-    # rate deployed, since that is the step where a slot stands for the fewest
-    # evicted positions.
+    return a, ap, carry
+
+
+def _prepare(a, ap, carry):
     why = check_reach(a.window, carry, a.summary_tiles,
                       min(a.summary_rates) if a.summary_rates else a.summary_rate)
     if why:
-        ap.error(why)
+        return ("error", why)
     torch.manual_seed(a.seed)
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
@@ -1082,18 +821,12 @@ def main():
     else:
         ce0, ex0, long0 = float("nan"), float("nan"), float("nan")
         print("val: skipped (--no-val)")
-    # The memory figure the record carries has to be the training loop's own, so
-    # the counter is reset after the model and the first validation pass have
-    # allocated. Without this the run reports nothing, and "fits in 8 GB" is
-    # inferred from the run not dying rather than measured (item 21).
-    if dev == "cuda":
-        torch.cuda.reset_peak_memory_stats()
-    # The run enters the log before its first step, not after its last. An audit tool
-    # that reads a run's target from this log cannot see a job that only records itself
-    # on completion, and the five-hour S-stage run it exists for had no row at all until
-    # the very end, so the curve could not be drawn for the run it was written to watch.
-    record_run(a, run_record(a, model, carry, dev, long_rows, "start",
-                             base=(ce0, ex0)))
+    return (model, dev, opt, tr_streams, long_rows, val_pass,
+            report, checkpoint, (ce0, ex0))
+
+
+def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
+                val_pass, report, checkpoint):
     t0 = time.time()
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
@@ -1160,6 +893,31 @@ def main():
         if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex, long_ce = val_pass()
             report(step, ce, ex, long_ce)
+
+
+
+def main():
+    a, ap, carry = _parse_args()
+    prep = _prepare(a, ap, carry)
+    if prep[0] == "error":
+        ap.error(prep[1])
+    (model, dev, opt, tr_streams, long_rows, val_pass, report,
+     checkpoint, _base) = prep
+    ce0, ex0 = _base
+    # The memory figure the record carries has to be the training loop's own, so
+    # the counter is reset after the model and the first validation pass have
+    # allocated. Without this the run reports nothing, and "fits in 8 GB" is
+    # inferred from the run not dying rather than measured (item 21).
+    if dev == "cuda":
+        torch.cuda.reset_peak_memory_stats()
+    # The run enters the log before its first step, not after its last. An audit tool
+    # that reads a run's target from this log cannot see a job that only records itself
+    # on completion, and the five-hour S-stage run it exists for had no row at all until
+    # the very end, so the curve could not be drawn for the run it was written to watch.
+    record_run(a, run_record(a, model, carry, dev, long_rows, "start",
+                             base=(ce0, ex0)))
+    _train_loop(a, model, opt, tr_streams, long_rows, pidx,
+                val_pass, report, checkpoint)
     digest = checkpoint(a.steps, a.out)
     record_run(a, run_record(a, model, carry, dev, long_rows, "end",
                              base=(ce0, ex0),
