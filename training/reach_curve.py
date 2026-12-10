@@ -119,6 +119,10 @@ def record_for(tag, runlog=RUNLOG):
 
 def decode_for(record):
     """The decoder that can read this geometry, and why the other cannot."""
+    if int((record or {}).get("copy_ngram") or 0):
+        return "repfill", ("carries a hardwired copy bias, which needs the whole "
+                           "prompt in one forward; the stepper feeds one byte "
+                           "at a time and the bias cannot see its antecedent")
     slots = int((record or {}).get("summary_tiles") or 0)
     if slots:
         return "repfill", ("carries %d summarised slots at the join, which the ring "
@@ -244,6 +248,11 @@ def eval_cmd(ckpt, geom, limit, tag, report):
     if int(geom.get("summary_tiles") or 0):
         cmd += ["--summary-tiles", str(int(geom["summary_tiles"])),
                 "--summary-rate", str(rate)]
+    if int(geom.get("copy_ngram") or 0):
+        # The hardwired bias is part of the geometry that produced the number,
+        # the same way the tile and rate are: scoring without it would judge a
+        # model the run did not train.
+        cmd += ["--copy-ngram", str(int(geom["copy_ngram"]))]
     if int(geom.get("sink") or 0):
         # eval_window has no sink parameter at all, so a run trained with sink tiles
         # would be scored without them: same window, same bank, different question. No
@@ -646,6 +655,8 @@ def self_test():
 
     gate("a run with no record is not assumed to carry summaries",
          decode_for({})[0] == "stepper")
+    gate("and a copy-biased run is scored by repfill, never the stepper",
+         decode_for({"copy_ngram": 4})[0] == "repfill")
 
     geom = {"val": "/x/val.jsonl", "window": 16384, "carry": 4096,
             "summary_tiles": 1536, "summary_rate": 8, "decode": "repfill",
@@ -662,6 +673,10 @@ def self_test():
          and cmd[cmd.index("--summary-rate") + 1] == "8")
     gate("and the forward unit it was trained in, or the join moves",
          cmd[cmd.index("--tile") + 1] == "512", cmd)
+    gate("and the copy bias, or the head would be scored switched off",
+         eval_cmd("/x/c.pt", dict(geom, copy_ngram=4), 160, "t", "/x/r.json")[
+             eval_cmd("/x/c.pt", dict(geom, copy_ngram=4), 160, "t", "/x/r.json").index("--copy-ngram") + 1] == "4"
+         and "--copy-ngram" not in cmd)
     gate("a run that recorded no tile asks for none rather than for zero",
          "--tile" not in eval_cmd("/x/c.pt", dict(geom, tile=0), 160, "t",
                                  "/x/r.json"))
@@ -927,7 +942,9 @@ def draw(a):
             "summary_tiles": a.summary_tiles if a.summary_tiles is not None
             else record.get("summary_tiles") or 0,
             "summary_rate": a.summary_rate if a.summary_rate is not None
-            else record.get("summary_rate")}
+            else record.get("summary_rate"),
+            "copy_ngram": a.copy_ngram if a.copy_ngram is not None
+            else record.get("copy_ngram") or 0}
     if not geom["window"] or not geom["carry"]:
         raise SystemExit("no geometry: pass --window and --carry, or a --tag whose "
                          "record states them")
@@ -964,6 +981,8 @@ def main():
     ap.add_argument("--summary-tiles", type=int, dest="summary_tiles", default=None,
                     help="override the record; None means read it")
     ap.add_argument("--summary-rate", type=int, dest="summary_rate", default=None)
+    ap.add_argument("--copy-ngram", type=int, dest="copy_ngram", default=None,
+                    help="override the record's hardwired-bias width; None reads it")
     ap.add_argument("--limit", type=int, default=0,
                     help="rows to score, because re-prefilling a summarised model at "
                          "16,384 costs about half a minute a row")
