@@ -28,7 +28,7 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
-EOT = 256
+from constants import EOT  # noqa: E402  (model/constants.py, path set above)
 TOOL_PREFIX = b"\ntool> "
 def _max_text():
     """The longest request the decoder will accept, in bytes.

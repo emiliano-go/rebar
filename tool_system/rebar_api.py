@@ -511,105 +511,635 @@ def _kv_md(rec):
     return " · ".join(kv)
 
 
+def _render_b0(r, st):
+    return r.get("reply", "")
+
+
+def _render_b1(r, st):
+    return "Declined - nothing was changed."
+
+
+def _render_b2(r, st):
+    out = ["Here is everything I do - every line is a command you can "
+           "type:"]
+    for c in r.get("card") or []:
+        sec = c.get("section", "")
+        if "text" in c and "example" not in c:
+            out.append("- **%s** - %s" % (sec, c["text"]))
+            continue
+        ex = '`%s`' % c.get("example", "")
+        tail = ""
+        if c.get("then"):
+            tail += " then `%s`" % c["then"]
+        if c.get("end"):
+            tail += " | `%s`" % c["end"]
+        out.append("- **%s** - %s%s" % (sec, ex, tail))
+        if c.get("names"):
+            out.append("  tools: %s" % ", ".join(c["names"]))
+    return "\n".join(out)
+
+
+def _render_b3(r, st):
+    out = ["Workspace: **%s**." % r.get("user", "?")]
+    docs = r.get("docs")
+    if docs:
+        if "files" in docs:
+            out.append("Documents loaded: **%s** (%d files, %.1f KB)."
+                       % (docs.get("source"), docs.get("files", 0),
+                          (docs.get("bytes") or 0) / 1e3))
+        else:
+            out.append("Documents registered: **%s** (%s)."
+                       % (", ".join(docs.get("source") or []) or "?",
+                          docs.get("note", "")))
+    else:
+        out.append("No document archive loaded - say "
+                   "`read the documents in <folder>`.")
+    nonzero = {k: v for k, v in (r.get("counts") or {}).items() if v}
+    out.append("On record: %s."
+               % (", ".join("%s %d" % kv for kv in sorted(nonzero.items()))
+                  or "nothing yet"))
+    out.append("Pending confirm: %s." % (r.get("pending") or "none"))
+    return "\n".join(out)
+
+
+def _render_b4(r, st):
+    return r.get("reply") or r.get("note", "")
+
+
+def _render_b5(r, st):
+    if r.get("auto_web"):
+        return ("**Web on miss: on**\n\nWhen routing and the decoder "
+                "both find nothing, the question is looked up on the "
+                "web as a last resort. Nothing is recorded, the page "
+                "is cited, and the answer says it came from a lookup.")
+    return ("**Web on miss: off**\n\nAn unmatched request stays a "
+            "refusal - no network lookup happens unless you ask for "
+            "one. The switch sits in the composer tool row.")
+
+
+def _render_b6(r, st):
+    pl = r.get("plan") or []
+    base = "**One step needs you:** %s" % r.get("question", "")
+    if pl:
+        base += "\n\n" + "\n".join(pl)
+    return base
+
+
+def _render_b7(r, st):
+    act = r.get("action")
+    pl = r.get("plan") or []
+    if act == "cancel":
+        return "Plan cancelled - no further steps run."
+    if act == "paused":
+        return ("Plan paused - a step was left unconfirmed.\n\n"
+                + "\n".join(pl) + "\n\nSay **continue** to pick it up.")
+    if act == "complete":
+        return ("All steps done:\n\n" + "\n".join(pl))
+    return ("Current plan:\n\n" + "\n".join(pl))
+
+
+def _render_b8(r, st):
+    nouns = ", ".join(r.get("nouns", {}).get("specific", [])) or "none yet"
+    return ("Registered the **%s** tool - keywords: %s; record nouns: %s.\n"
+            "Try: \"add the <thing> to my %s\"."
+            % (r.get("tool"), ", ".join(r.get("keywords", [])),
+               nouns, r.get("tool")))
+
+
+def _render_b9(r, st):
+    return ("Removed the **%s** tool from the registry. Its records and "
+            "journal stay on disk (%s)."
+            % (r.get("tool"), r.get("archive", "")))
+
+
+def _render_b10(r, st):
+    srcs = r.get("source")
+    if isinstance(srcs, list) and srcs:
+        return ("**Conflict on file:** %s\n\nSources: %s"
+                % (r.get("value", ""), ", ".join("*%s*" % s for s in srcs)))
+    if srcs:
+        return "**Conflict on file:** %s *(source: %s)*" % (r.get("value", ""), srcs)
+    return "**Conflict on file:** %s" % r.get("value", "")
+
+
+def _render_b11(r, st):
+    lines = ["%s (%d lines)" % (r.get("file"), r.get("lines", 0))]
+    if r.get("docstring"):
+        lines.append('"%s"' % r["docstring"])
+    if r.get("imports"):
+        lines.append("imports: %s" % ", ".join(r["imports"]))
+    for c in (r.get("classes") or [])[:8]:
+        lines.append("class %s (line %d): %s"
+                     % (c["name"], c["line"],
+                        ", ".join(c["methods"]) or "no methods"))
+    for f in (r.get("functions") or [])[:20]:
+        lines.append("def %s(%d args) - %d lines from line %d"
+                     % (f["name"], f["args"], f["span"], f["line"]))
+    return "\n".join(lines)
+
+
+def _render_b12(r, st):
+    g = r.get("gate") or {}
+    if r.get("smoke_only"):
+        head = ("Test file %s written for %s from SIGNATURES alone - "
+                "no test template in this codebase matches, so the "
+                "whole file is primitive-annotation smoke tests."
+                % (r.get("out"), r.get("target_stem")))
+    else:
+        head = ("Test file %s written for %s by copying the "
+                "codebase's own test style (%s), subject %s -> %s."
+                % (r.get("out"), r.get("target_stem"),
+                   (r.get("template") or "?").split("/")[-1],
+                   r.get("subject"), r.get("target_stem")))
+    lines = [head]
+    if r.get("smoke_added"):
+        lines.append("Smoke tests appended for %d uncovered "
+                     "function(s): %s - a smoke test's whole "
+                     "assertion is 'it can be called'."
+                     % (len(r["smoke_added"]),
+                        ", ".join(r["smoke_added"])))
+    if r.get("covered"):
+        lines.append("Already referenced by existing tests (%d): %s."
+                     % (len(r["covered"]), ", ".join(r["covered"])))
+    if r.get("smoke_skipped"):
+        lines.append("Not smoke-derivable (%d): %s."
+                     % (len(r["smoke_skipped"]),
+                        ", ".join("%s (%s)" % (s["fn"], s["reason"])
+                                  for s in r["smoke_skipped"])))
+    if not g.get("parses"):
+        lines.append("GATE REFUSED: the generated file does not parse "
+                     "- do not use it.")
+    elif "rc" in g:
+        lines.append("Gate (pytest on a materialized copy): %s passed, "
+                     "%s failed, %s error(s)."
+                     % (g.get("passed", 0), g.get("failed", 0),
+                        g.get("errors", 0)))
+    else:
+        lines.append("Gate: %s" % (g.get("output") or "not run"))
+    if not r.get("smoke_only"):
+        lines.append("Copied and renamed, nothing invented: %d tokens "
+                     "renamed (%s). The copied assertions are the "
+                     "template's - adapt them to the target's real "
+                     "behavior."
+                     % (r.get("tokens_renamed", 0),
+                        ", ".join("%s->%s" % kv
+                                  for kv in (r.get("map") or
+                                             {}).items())))
+    return "\n".join(lines)
+
+
+def _render_b13(r, st):
+    g = r.get("gate") or {}
+    lines = ["Assembled %s from %d templates (%s): %d blocks, %d "
+             "lines, %d imports merged from %d."
+             % (r.get("out"), len(r.get("sources") or []),
+                " + ".join(r.get("sources") or []),
+                r.get("blocks", 0), r.get("lines", 0),
+                r.get("imports_emitted", 0),
+                r.get("imports_in_sources", 0))]
+    if not g.get("parses"):
+        lines.append("GATE REFUSED: does not parse - do not use it.")
+    else:
+        pf = g.get("pyflakes")
+        lines.append("Gate: parses%s."
+                     % (", pyflakes clean" if g.get("clean")
+                        else "; pyflakes: %s" % (pf or "na")))
+    lines.append("Union of template blocks under one rename map (%d "
+                 "tokens renamed) - byte-identical copies, nothing "
+                 "invented; duplicate names are refused, not "
+                 "shadowed."
+                 % r.get("tokens_renamed", 0))
+    return "\n".join(lines)
+
+
+def _render_b14(r, st):
+    sc = r.get("score") or {}
+    steps = r.get("steps") or []
+    lines = ["Plan '%s' compiled: %d/%d steps resolved "
+             "(score %.2f), %d files, %d lines. Renames: %s%s"
+             % (r.get("name"), sc.get("resolved", 0), sc.get("steps", 0),
+                sc.get("fraction", 0.0), sc.get("files", 0),
+                sc.get("lines", 0),
+                ", ".join("%s->%s" % kv
+                          for kv in (r.get("renames") or {}).items())
+                or "none",
+                " (strings included)" if r.get("everywhere") else "")]
+    for s in steps:
+        if s.get("status") == "done":
+            info = s.get("info") or {}
+            extra = ", ".join("%s %s" % (k, info[k])
+                              for k in ("tokens_renamed", "lines",
+                                        "blocks", "smoke_added",
+                                        "flags", "binaries")
+                              if k in info)
+            lines.append("  done     %s -> %s%s"
+                         % (s.get("line"),
+                            ", ".join(s.get("files") or [])
+                            or "(analysis only)",
+                            " (%s)" % extra if extra else ""))
+        else:
+            lines.append("  UNRESOLVED %s -- %s"
+                         % (s.get("line"), s.get("detail")))
+    for c in r.get("conflicts") or []:
+        lines.append("  CONFLICT %s already produced; the earlier "
+                     "step wins -- %s"
+                     % (c.get("file"), c.get("line")))
+    for s in steps:
+        if s.get("chained"):
+            lines.append("  CHAINED %s consumed an earlier step's "
+                         "artifact" % s.get("line"))
+    fit = r.get("fit")
+    if fit:
+        lines.append("Fit vs issue: %d%% keyword coverage%s -- %s"
+                     % (round(fit.get("coverage", 0) * 100),
+                        " (FLAGGED)" if fit.get("flagged") else "",
+                        ("MISSING: " + ", ".join(fit.get("missing")
+                                                  or []))
+                        if fit.get("missing")
+                        else "all issue keywords present"))
+    if r.get("scratch"):
+        lines.append("Chained artifacts under %s (removed from the "
+                     "archive after compilation)." % r["scratch"])
+    lines.append("Note: " + r.get("note", ""))
+    return "\n".join(lines)
+
+
+def _render_b15(r, st):
+    fl = r.get("flags") or []
+    lines = ["Hunted %s against %s: %s (%d matched the target's "
+             "identifiers, %d parsed), %d identifiers checked, "
+             "%d with corpus evidence."
+             % (r.get("target"), r.get("corpus"),
+                ("%d of %d corpus python files walked"
+                 % (r.get("corpus_walked", 0),
+                    r.get("corpus_files", 0)))
+                if r.get("corpus_walked") not in (
+                        None, r.get("corpus_files"))
+                else "%d corpus python files" % r.get("corpus_files", 0),
+                r.get("scanned", 0),
+                r.get("parsed", 0), len(r.get("idents") or []),
+                len(r.get("evidence_idents") or []))]
+    if not fl:
+        lines.append("No flags - nothing contradicts the corpus "
+                     "evidence (mixed corpora flag nothing).")
+    for f in fl:
+        if f.get("kind") == "guard":
+            ev = f.get("example") or {}
+            lines.append("FLAG %s:%d  %s"
+                         % (r.get("target"), f.get("line"),
+                            f.get("code")))
+            lines.append(
+                "     %s: %d corpus uses, %.0f%% inside '%s' - "
+                "this one is '%s'. Corpus example: %s   (%s:%s)"
+                % (f.get("ident"), f.get("corpus_total"),
+                   100 * (f.get("pct") or 0), f.get("dominant"),
+                   f.get("shape"), ev.get("code", ""),
+                   ev.get("file", ""), ev.get("line", "")))
+        else:
+            lines.append("FLAG %s in %s  -  %s"
+                         % (f.get("ident"), f.get("func"),
+                            f.get("note", "")))
+    conf = r.get("confirmed") or {}
+    if conf:
+        lines.append("Confirmed corpus-dominant shapes: %s."
+                     % ", ".join("%s x%d" % kv
+                                 for kv in sorted(conf.items())))
+    if r.get("note"):
+        lines.append("Note: %s" % r.get("note"))
+    return "\n".join(lines)
+
+
+def _render_b16(r, st):
+    if r.get("ok"):
+        return ("Tests: all green - %s passed (%s)."
+                % (r.get("passed", 0), r.get("summary", "")))
+    lines = ["Tests: %d passed, %d failed."
+             % (r.get("passed", 0), r.get("failed", 0))]
+    for f in (r.get("failures") or [])[:5]:
+        lines.append("- %s: %s" % (f.get("test"), f.get("exception")))
+        for fr in (f.get("frames") or [])[:6]:
+            tag = []
+            if fr.get("in_uncommitted_diff"):
+                tag.append("line is in your UNCOMMITTED diff")
+            if fr.get("last_commit"):
+                tag.append("last touched by %s" % fr["last_commit"])
+            lines.append("    %s:%d %s%s"
+                          % (fr.get("file"), fr.get("line"),
+                             fr.get("code") or "",
+                             "  [%s]" % "; ".join(tag) if tag else ""))
+    if not (r.get("failures") or []):
+        lines.append("Summary: %s" % (r.get("summary") or ""))
+    return "\n".join(lines)
+
+
+def _render_b17(r, st):
+    lines = ["Docstring coverage: %s%% (%d of %d public defs have "
+             "docstrings; %d missing; %d source files scanned"
+             "%s)."
+             % (r.get("coverage_pct"), r.get("total_public", 0)
+                - r.get("missing", 0), r.get("total_public", 0),
+                r.get("missing", 0), r.get("scanned", 0),
+                (", %d test files excluded"
+                 % r["test_files_excluded"])
+                if r.get("test_files_excluded") else "")]
+    for f in (r.get("files") or [])[:10]:
+        lines.append("- %s: %d/%d undocumented: %s"
+                     % (f["path"].split("/")[-1], f["missing"],
+                        f["total"], ", ".join(f["items"][:6])))
+    return "\n".join(lines)
+
+
+def _render_b18(r, st):
+    fs = r.get("findings") or []
+    engines = ", ".join(sorted((r.get("counts") or {}).keys())) or \
+        "the engines"
+    if r.get("clean") or not fs:
+        return ("%s %s (%s): clean - no findings from %s."
+                % ("Security review of" if r.get("mode") == "security"
+                   else "Reviewed", r.get("file"),
+                   "%d files" % r.get("lines", 0)
+                   if r.get("ext") == "tree"
+                   else "%s lines" % r.get("lines", 0),
+                   engines))
+    lines = ["%s %s (%s): %d findings%s."
+             % ("Security review of" if r.get("mode") == "security"
+                else "Reviewed", r.get("file"),
+                "%d files" % r.get("lines", 0)
+                if r.get("ext") == "tree"
+                else "%s lines" % r.get("lines", 0),
+                r.get("total_findings", len(fs)),
+                " (bandit rules)" if r.get("mode") == "security"
+                else "")]
+    if r.get("ext") == "tree":
+        for f, n in (r.get("counts") or {}).items():
+            lines.append("- %s: %d findings" % (f, n))
+    for f in fs:
+        loc = ("line %d" % f["line"]) if f.get("line") else "file-level"
+        code = (" (%s)" % f["code"]) if f.get("code") else ""
+        lines.append("- [%s] %s %s%s: %s"
+                     % (f["engine"], f.get("file") or "", loc, code,
+                        f.get("message", "")))
+    if r.get("engines_na"):
+        lines.append("Not run (unavailable): %s."
+                     % ", ".join(r["engines_na"]))
+    if r.get("total_findings", len(fs)) > len(fs):
+        lines.append("(showing %d of %d)" % (len(fs),
+                                              r["total_findings"]))
+    return "\n".join(lines)
+
+
+def _render_b19(r, st):
+    ren = ", ".join("%s->%s" % kv for kv in r.get("renames", {}).items())
+    prov = ("%d lines from %s; %d identifier tokens renamed (%s) across "
+            "%d lines%s; the rest is a byte-identical copy. Every byte is "
+            "copied or substituted - nothing is generated."
+            % (r.get("lines", 0), r.get("template", ""),
+               r.get("tokens_renamed", 0), ren or "file name only",
+               r.get("changed_lines", 0),
+               "; strings included in the substitution"
+               if r.get("strings") else ""))
+    s = r.get("summary") or {}
+    head = "Generated %s from %s." % (r.get("new_name"), r.get("template"))
+    if s.get("docstring"):
+        head += " It is %r." % s["docstring"]
+    if s.get("defs"):
+        head += " Structure: %s." % "; ".join(s["defs"][:8])
+    if r.get("text_mode"):
+        head += (" Text template: identifier-boundary renaming only - "
+                 "no structure is parsed or understood; the body "
+                 "logic is the template's, renamed.")
+    else:
+        head += (" The structure is understood (names, signatures), not "
+                 "the meaning - the body logic is the template's, renamed.")
+    v = r.get("verify") or {}
+    if v.get("undefined") is False:
+        prov += (" Gate FLAGGED: %s"
+                 % "; ".join((v.get("errors") or ["undefined names"])[:2]))
+    elif v.get("undefined") is True:
+        prov += " Gate: undefined names clean (pyflakes)."
+    if r.get("text_mode"):
+        prov += (" Syntax check: %s."
+                 % ("bash -n ok" if r.get("validated") is True
+                    else "n/a (no parser for this kind)"))
+        bh = r.get("behavior") or {}
+        if bh.get("verified") is True:
+            prov += (" Behavior: verified equal to the template on a "
+                     "sample input.")
+        elif bh.get("verified") is False:
+            prov += " Behavior: DIFFERS from the template."
+        elif bh:
+            prov += (" Behavior: not verified (%s)."
+                     % (bh.get("note") or "no sample run"))
+        prov += (" Text template: identifier-boundary renaming, "
+                 "strings included.")
+    for warn in r.get("warnings") or []:
+        prov += " MEASURED HAZARD - %s" % warn
+    fence = r.get("lang") if r.get("text_mode") else "python"
+    return "%s\n\n```%s\n%s\n```\n\n%s" % (
+        head, fence, r.get("code", ""), prov)
+
+
+def _render_b20(r, st):
+    fs = r.get("files") or []
+    rows = []
+    for x in fs:
+        mark = {True: "ok", False: "FAILED", None: "n/a"}[x.get("validated")]
+        rows.append("  %-52s %5d lines  %-7s %s" % (
+            x.get("out", ""), x.get("lines", 0), mark,
+            ("%d renamed" % x["renamed"]) if x.get("renamed") else "copy"))
+    ren = ", ".join("%s->%s" % kv
+                    for kv in (r.get("renames") or {}).items()) or "file names only"
+    head = ("Boilerplated %d files (%d lines) as '%s' from %s:\n%s\n\n"
+            "Renames: %s%s. %d tokens renamed in total. Validation: "
+            "%d parse ok, %d FAILED, %d not checkable here.%s\n"
+            "Every byte is copied or substituted - nothing is generated. "
+            "Bodies keep the templates' logic, renamed; the full file "
+            "contents ride along in the response for extraction"
+            "%s."
+            % (len(fs), r.get("total_lines", 0), r.get("new_name"),
+               r.get("source"), "\n".join(rows), ren,
+               " (strings included)" if r.get("strings") else "",
+               r.get("tokens_renamed", 0), r.get("validated_ok", 0),
+               r.get("validated_bad", 0),
+               len(fs) - (r.get("validated_ok", 0)
+                          + r.get("validated_bad", 0)),
+               (" Skipped %d non-text files: %s."
+                % (len(r["skipped"]), ", ".join(r["skipped"][:5])))
+               if r.get("skipped") else "",
+               ("; %d binary assets byte-identical (base64)"
+                % r["binaries"]) if r.get("binaries") else ""))
+    for warn in r.get("warnings") or []:
+        head += "\nMEASURED HAZARD - %s" % warn
+    if r.get("validated_bad"):
+        head = "WARNING: %d files failed validation.\n\n" % \
+            r["validated_bad"] + head
+    g = r.get("gate") or {}
+    if g and not g.get("error"):
+        bits = []
+        if g.get("undefined_bad"):
+            bits.append("undefined names FLAGGED in %d files"
+                        % g["undefined_bad"])
+        elif g.get("undefined_ok"):
+            bits.append("undefined names clean (%d files)"
+                        % g["undefined_ok"])
+        for k, lbl in (("import_smoke", "import smoke"),
+                       ("entry", "entry import")):
+            if g.get(k) is True:
+                bits.append("%s ok" % lbl)
+            elif g.get(k) is False:
+                bits.append("%s FAILED" % lbl)
+        if bits:
+            head += "\nGate: %s." % "; ".join(bits)
+        for e in (g.get("errors") or [])[:3]:
+            head += "\n  gate says: %s" % e
+        t = g.get("tests")
+        if isinstance(t, dict):
+            head += "\nTests (L5): %s%s" % (
+                "passed" if t.get("ok") else "FAILED",
+                (" - %s" % t["summary"]) if t.get("summary") else "")
+            if t.get("excerpt"):
+                head += "\n  first failure: %s" % t["excerpt"]
+    ceg = r.get("cegis")
+    if ceg:
+        head += ("\nCEGIS repair: dropped %s after the gate named "
+                 "them; %d pass(es)%s."
+                 % (", ".join(d["segment"] for d in ceg["dropped"]),
+                    ceg["passes"],
+                    " - gate now clean" if ceg.get("terminated_clean")
+                    else " - gate still flagged"))
+    return head
+
+
+def _render_b21(r, st):
+    return r.get("question", "") + " " + r.get("note", "")
+
+
+def _render_b22(r, st):
+    note = r.get("note", "")
+    action = r.get("action", "")
+    head = {"create": "I'm ready to record this",
+            "edit": "I'm ready to update this",
+            "delete": "I'm ready to remove this"}.get(action, "Needs your confirmation")
+    # A destructive confirmation has to name what it would destroy. The
+    # fallback used to be the tool, which produced "I'm ready to remove
+    # this: procedures" and asked a person to approve an action against a
+    # whole archive. The record is the subject; the tool is only where it
+    # lives, and saying where matters most for a delete.
+    rec = r.get("record") or {}
+    named = str(rec.get("item") or rec.get("title") or "").strip()
+    if note:
+        body = note
+    elif named and action == "delete":
+        body = "%s (in %s)" % (named, r.get("tool", ""))
+    elif named:
+        body = named
+    else:
+        body = r.get("tool", "")
+    if body and not body.endswith((".", "!", "?")):
+        body += "."
+    out = ("**%s:** %s\n\nReply **confirm** to go ahead, or **decline** to cancel."
+           % (head, body))
+    if r.get("plan"):
+        out += ("\n\n*Plan progress (step %d of %d):*\n%s"
+                % (r.get("plan_step", 0), len(r["plan"]),
+                   "\n".join(r["plan"])))
+    return out
+
+
+def _render_b23(r, st):
+    reason = r.get("reason", "")
+    friendly = {
+        "nonexistent": "I have nothing on record for that.",
+        "no_record": ("I don't have that on record - nothing you have "
+                      "told me covers it, so I won't guess or look it "
+                      "up on the web."),
+        "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
+        "no_tool": "That's out of my scope - I don't have a tool for that.",
+        "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
+        "no_subject": "I couldn't tell what this is about, so I did nothing.",
+        "no_value": "I couldn't tell what to record, so I did nothing.",
+        "secret_refused": "I don't store secrets - nothing was recorded.",
+        "nothing_pending": "There is nothing waiting for confirmation.",
+        "no_field": "I don't hold what that question needs, so I didn't guess.",
+        "comparison": "That asks for two numbers at once, so I didn't guess.",
+        "no_stock": "I don't track what you have on hand, so I didn't answer "
+                    "from something else.",
+    }
+    base = friendly.get(reason, "I won't answer that (%s)." % reason)
+    if reason == "ambiguous" and r.get("question"):
+        # the engine already built the concrete disambiguation ask
+        # ("Which one do you mean: X (date); Y (date)?") - surfacing it
+        # beats the generic "several entries match" wording, which
+        # lies when only one record is on file
+        base = r["question"]
+    det = r.get("detail")
+    out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
+    note = (r.get("advice") or "").strip()
+    if note and note not in out:
+        # a refusal that says what would work is the difference between a
+        # dead end and a rephrase, and the engine already wrote the exit.
+        # Only advice, never a detail note: "closest: dentist" is noise to
+        # someone who asked about their office wifi.
+        out += "\n\n%s" % note
+    if reason == "no_tool":
+        # every refusal is a dead end unless it names the exit:
+        # point at the help card, which teaches the canonical grammar
+        out += ("\n\nSay **help** to see everything I can do, or "
+                "**search the web for it** to look it up online.")
+    return out
+
+
+def _render_b24(r, st):
+    body = r.get("value", "")
+    if r.get("summary"):
+        body = "%s\n\n**Sources**\n%s" % (r["summary"],
+                                          r.get("sources") or "")
+    if r.get("resort"):
+        note = ("Last resort: neither a tool nor a repair fit, so the "
+                "question left for the web; fetched live through the "
+                "local search proxy and nothing was recorded.")
+        head = "**Web answer, last resort - %s:**"
+    else:
+        note = ("Fetched live through the local search proxy; nothing "
+                "was recorded.")
+        head = "**Web lookup - %s:**"
+    return "%s\n\n%s\n\n*%s*" % (head % r.get("query", "?"), body, note)
+
+
 def render(r):
     """handle() dict -> chat text, natively markdown: subjects bold, values
     and code-ish tokens in backticks, record sets as bullet lists. The GUI
     renders markdown; a raw curl consumer sees standard md source, which is
     the terminal lingua franca anyway."""
     st = r.get("status")
-    if st == "smalltalk":
-        return r.get("reply", "")
-    if st == "declined":
-        return "Declined - nothing was changed."
-    if st == "done" and r.get("tool") == "help" and r.get("action") == "card":
-        out = ["Here is everything I do - every line is a command you can "
-               "type:"]
-        for c in r.get("card") or []:
-            sec = c.get("section", "")
-            if "text" in c and "example" not in c:
-                out.append("- **%s** - %s" % (sec, c["text"]))
-                continue
-            ex = '`%s`' % c.get("example", "")
-            tail = ""
-            if c.get("then"):
-                tail += " then `%s`" % c["then"]
-            if c.get("end"):
-                tail += " | `%s`" % c["end"]
-            out.append("- **%s** - %s%s" % (sec, ex, tail))
-            if c.get("names"):
-                out.append("  tools: %s" % ", ".join(c["names"]))
-        return "\n".join(out)
-    if st == "done" and r.get("tool") == "status" and r.get("action") == "card":
-        out = ["Workspace: **%s**." % r.get("user", "?")]
-        docs = r.get("docs")
-        if docs:
-            if "files" in docs:
-                out.append("Documents loaded: **%s** (%d files, %.1f KB)."
-                           % (docs.get("source"), docs.get("files", 0),
-                              (docs.get("bytes") or 0) / 1e3))
-            else:
-                out.append("Documents registered: **%s** (%s)."
-                           % (", ".join(docs.get("source") or []) or "?",
-                              docs.get("note", "")))
-        else:
-            out.append("No document archive loaded - say "
-                       "`read the documents in <folder>`.")
-        nonzero = {k: v for k, v in (r.get("counts") or {}).items() if v}
-        out.append("On record: %s."
-                   % (", ".join("%s %d" % kv for kv in sorted(nonzero.items()))
-                      or "nothing yet"))
-        out.append("Pending confirm: %s." % (r.get("pending") or "none"))
-        return "\n".join(out)
-    if r.get("tool") == "jobs" and (r.get("reply") or r.get("note")):
-        # the standing-job scheduler answers through reply/note; the jobs TOOL
-        # (applications) does not, and swallowing it here returned an empty
-        # message for every "log a job" create
-        return r.get("reply") or r.get("note", "")
-    if st == "done" and r.get("tool") == "settings" and "auto_web" in r:
-        if r.get("auto_web"):
-            return ("**Web on miss: on**\n\nWhen routing and the decoder "
-                    "both find nothing, the question is looked up on the "
-                    "web as a last resort. Nothing is recorded, the page "
-                    "is cited, and the answer says it came from a lookup.")
-        return ("**Web on miss: off**\n\nAn unmatched request stays a "
-                "refusal - no network lookup happens unless you ask for "
-                "one. The switch sits in the composer tool row.")
-    if st == "plan_repair":
-        pl = r.get("plan") or []
-        base = "**One step needs you:** %s" % r.get("question", "")
-        if pl:
-            base += "\n\n" + "\n".join(pl)
-        return base
-    if st == "done" and r.get("tool") == "plan" \
+    """handle() dict -> chat text, natively markdown: subjects bold, values
+    and code-ish tokens in backticks, record sets as bullet lists. The GUI
+    renders markdown; a raw curl consumer sees standard md source, which is
+    the terminal lingua franca anyway."""
+    st = r.get("status")
+    if  st == "smalltalk":
+        return _render_b0(r, st)
+    if  st == "declined":
+        return _render_b1(r, st)
+    if  st == "done" and r.get("tool") == "help" and r.get("action") == "card":
+        return _render_b2(r, st)
+    if  st == "done" and r.get("tool") == "status" and r.get("action") == "card":
+        return _render_b3(r, st)
+    if  r.get("tool") == "jobs" and (r.get("reply") or r.get("note")):
+        return _render_b4(r, st)
+    if  st == "done" and r.get("tool") == "settings" and "auto_web" in r:
+        return _render_b5(r, st)
+    if  st == "plan_repair":
+        return _render_b6(r, st)
+    if  st == "done" and r.get("tool") == "plan" \
             and isinstance(r.get("plan"), list):
-        act = r.get("action")
-        pl = r.get("plan") or []
-        if act == "cancel":
-            return "Plan cancelled - no further steps run."
-        if act == "paused":
-            return ("Plan paused - a step was left unconfirmed.\n\n"
-                    + "\n".join(pl) + "\n\nSay **continue** to pick it up.")
-        if act == "complete":
-            return ("All steps done:\n\n" + "\n".join(pl))
-        return ("Current plan:\n\n" + "\n".join(pl))
-    if st == "done" and r.get("action") == "register":
-        nouns = ", ".join(r.get("nouns", {}).get("specific", [])) or "none yet"
-        return ("Registered the **%s** tool - keywords: %s; record nouns: %s.\n"
-                "Try: \"add the <thing> to my %s\"."
-                % (r.get("tool"), ", ".join(r.get("keywords", [])),
-                   nouns, r.get("tool")))
-    if st == "done" and r.get("action") == "unregister":
-        return ("Removed the **%s** tool from the registry. Its records and "
-                "journal stay on disk (%s)."
-                % (r.get("tool"), r.get("archive", "")))
-    if st == "conflict":
-        srcs = r.get("source")
-        if isinstance(srcs, list) and srcs:
-            return ("**Conflict on file:** %s\n\nSources: %s"
-                    % (r.get("value", ""), ", ".join("*%s*" % s for s in srcs)))
-        if srcs:
-            return "**Conflict on file:** %s *(source: %s)*" % (r.get("value", ""), srcs)
-        return "**Conflict on file:** %s" % r.get("value", "")
+        return _render_b7(r, st)
+    if  st == "done" and r.get("action") == "register":
+        return _render_b8(r, st)
+    if  st == "done" and r.get("action") == "unregister":
+        return _render_b9(r, st)
+    if  st == "conflict":
+        return _render_b10(r, st)
     if st == "done" and r.get("tool") == "pr":
         act = r.get("action")
         if act == "diff":
@@ -697,378 +1227,28 @@ def render(r):
             if r.get("capped"):
                 lines.append("(scan capped)")
             return "\n".join(lines)
-    if st == "done" and r.get("tool") == "outline":
-        lines = ["%s (%d lines)" % (r.get("file"), r.get("lines", 0))]
-        if r.get("docstring"):
-            lines.append('"%s"' % r["docstring"])
-        if r.get("imports"):
-            lines.append("imports: %s" % ", ".join(r["imports"]))
-        for c in (r.get("classes") or [])[:8]:
-            lines.append("class %s (line %d): %s"
-                         % (c["name"], c["line"],
-                            ", ".join(c["methods"]) or "no methods"))
-        for f in (r.get("functions") or [])[:20]:
-            lines.append("def %s(%d args) - %d lines from line %d"
-                         % (f["name"], f["args"], f["span"], f["line"]))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "tests":
-        g = r.get("gate") or {}
-        if r.get("smoke_only"):
-            head = ("Test file %s written for %s from SIGNATURES alone - "
-                    "no test template in this codebase matches, so the "
-                    "whole file is primitive-annotation smoke tests."
-                    % (r.get("out"), r.get("target_stem")))
-        else:
-            head = ("Test file %s written for %s by copying the "
-                    "codebase's own test style (%s), subject %s -> %s."
-                    % (r.get("out"), r.get("target_stem"),
-                       (r.get("template") or "?").split("/")[-1],
-                       r.get("subject"), r.get("target_stem")))
-        lines = [head]
-        if r.get("smoke_added"):
-            lines.append("Smoke tests appended for %d uncovered "
-                         "function(s): %s - a smoke test's whole "
-                         "assertion is 'it can be called'."
-                         % (len(r["smoke_added"]),
-                            ", ".join(r["smoke_added"])))
-        if r.get("covered"):
-            lines.append("Already referenced by existing tests (%d): %s."
-                         % (len(r["covered"]), ", ".join(r["covered"])))
-        if r.get("smoke_skipped"):
-            lines.append("Not smoke-derivable (%d): %s."
-                         % (len(r["smoke_skipped"]),
-                            ", ".join("%s (%s)" % (s["fn"], s["reason"])
-                                      for s in r["smoke_skipped"])))
-        if not g.get("parses"):
-            lines.append("GATE REFUSED: the generated file does not parse "
-                         "- do not use it.")
-        elif "rc" in g:
-            lines.append("Gate (pytest on a materialized copy): %s passed, "
-                         "%s failed, %s error(s)."
-                         % (g.get("passed", 0), g.get("failed", 0),
-                            g.get("errors", 0)))
-        else:
-            lines.append("Gate: %s" % (g.get("output") or "not run"))
-        if not r.get("smoke_only"):
-            lines.append("Copied and renamed, nothing invented: %d tokens "
-                         "renamed (%s). The copied assertions are the "
-                         "template's - adapt them to the target's real "
-                         "behavior."
-                         % (r.get("tokens_renamed", 0),
-                            ", ".join("%s->%s" % kv
-                                      for kv in (r.get("map") or
-                                                 {}).items())))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "assemble":
-        g = r.get("gate") or {}
-        lines = ["Assembled %s from %d templates (%s): %d blocks, %d "
-                 "lines, %d imports merged from %d."
-                 % (r.get("out"), len(r.get("sources") or []),
-                    " + ".join(r.get("sources") or []),
-                    r.get("blocks", 0), r.get("lines", 0),
-                    r.get("imports_emitted", 0),
-                    r.get("imports_in_sources", 0))]
-        if not g.get("parses"):
-            lines.append("GATE REFUSED: does not parse - do not use it.")
-        else:
-            pf = g.get("pyflakes")
-            lines.append("Gate: parses%s."
-                         % (", pyflakes clean" if g.get("clean")
-                            else "; pyflakes: %s" % (pf or "na")))
-        lines.append("Union of template blocks under one rename map (%d "
-                     "tokens renamed) - byte-identical copies, nothing "
-                     "invented; duplicate names are refused, not "
-                     "shadowed."
-                     % r.get("tokens_renamed", 0))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "plan":
-        sc = r.get("score") or {}
-        steps = r.get("steps") or []
-        lines = ["Plan '%s' compiled: %d/%d steps resolved "
-                 "(score %.2f), %d files, %d lines. Renames: %s%s"
-                 % (r.get("name"), sc.get("resolved", 0), sc.get("steps", 0),
-                    sc.get("fraction", 0.0), sc.get("files", 0),
-                    sc.get("lines", 0),
-                    ", ".join("%s->%s" % kv
-                              for kv in (r.get("renames") or {}).items())
-                    or "none",
-                    " (strings included)" if r.get("everywhere") else "")]
-        for s in steps:
-            if s.get("status") == "done":
-                info = s.get("info") or {}
-                extra = ", ".join("%s %s" % (k, info[k])
-                                  for k in ("tokens_renamed", "lines",
-                                            "blocks", "smoke_added",
-                                            "flags", "binaries")
-                                  if k in info)
-                lines.append("  done     %s -> %s%s"
-                             % (s.get("line"),
-                                ", ".join(s.get("files") or [])
-                                or "(analysis only)",
-                                " (%s)" % extra if extra else ""))
-            else:
-                lines.append("  UNRESOLVED %s -- %s"
-                             % (s.get("line"), s.get("detail")))
-        for c in r.get("conflicts") or []:
-            lines.append("  CONFLICT %s already produced; the earlier "
-                         "step wins -- %s"
-                         % (c.get("file"), c.get("line")))
-        for s in steps:
-            if s.get("chained"):
-                lines.append("  CHAINED %s consumed an earlier step's "
-                             "artifact" % s.get("line"))
-        fit = r.get("fit")
-        if fit:
-            lines.append("Fit vs issue: %d%% keyword coverage%s -- %s"
-                         % (round(fit.get("coverage", 0) * 100),
-                            " (FLAGGED)" if fit.get("flagged") else "",
-                            ("MISSING: " + ", ".join(fit.get("missing")
-                                                      or []))
-                            if fit.get("missing")
-                            else "all issue keywords present"))
-        if r.get("scratch"):
-            lines.append("Chained artifacts under %s (removed from the "
-                         "archive after compilation)." % r["scratch"])
-        lines.append("Note: " + r.get("note", ""))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "hunt":
-        fl = r.get("flags") or []
-        lines = ["Hunted %s against %s: %s (%d matched the target's "
-                 "identifiers, %d parsed), %d identifiers checked, "
-                 "%d with corpus evidence."
-                 % (r.get("target"), r.get("corpus"),
-                    ("%d of %d corpus python files walked"
-                     % (r.get("corpus_walked", 0),
-                        r.get("corpus_files", 0)))
-                    if r.get("corpus_walked") not in (
-                            None, r.get("corpus_files"))
-                    else "%d corpus python files" % r.get("corpus_files", 0),
-                    r.get("scanned", 0),
-                    r.get("parsed", 0), len(r.get("idents") or []),
-                    len(r.get("evidence_idents") or []))]
-        if not fl:
-            lines.append("No flags - nothing contradicts the corpus "
-                         "evidence (mixed corpora flag nothing).")
-        for f in fl:
-            if f.get("kind") == "guard":
-                ev = f.get("example") or {}
-                lines.append("FLAG %s:%d  %s"
-                             % (r.get("target"), f.get("line"),
-                                f.get("code")))
-                lines.append(
-                    "     %s: %d corpus uses, %.0f%% inside '%s' - "
-                    "this one is '%s'. Corpus example: %s   (%s:%s)"
-                    % (f.get("ident"), f.get("corpus_total"),
-                       100 * (f.get("pct") or 0), f.get("dominant"),
-                       f.get("shape"), ev.get("code", ""),
-                       ev.get("file", ""), ev.get("line", "")))
-            else:
-                lines.append("FLAG %s in %s  -  %s"
-                             % (f.get("ident"), f.get("func"),
-                                f.get("note", "")))
-        conf = r.get("confirmed") or {}
-        if conf:
-            lines.append("Confirmed corpus-dominant shapes: %s."
-                         % ", ".join("%s x%d" % kv
-                                     for kv in sorted(conf.items())))
-        if r.get("note"):
-            lines.append("Note: %s" % r.get("note"))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "debug":
-        if r.get("ok"):
-            return ("Tests: all green - %s passed (%s)."
-                    % (r.get("passed", 0), r.get("summary", "")))
-        lines = ["Tests: %d passed, %d failed."
-                 % (r.get("passed", 0), r.get("failed", 0))]
-        for f in (r.get("failures") or [])[:5]:
-            lines.append("- %s: %s" % (f.get("test"), f.get("exception")))
-            for fr in (f.get("frames") or [])[:6]:
-                tag = []
-                if fr.get("in_uncommitted_diff"):
-                    tag.append("line is in your UNCOMMITTED diff")
-                if fr.get("last_commit"):
-                    tag.append("last touched by %s" % fr["last_commit"])
-                lines.append("    %s:%d %s%s"
-                              % (fr.get("file"), fr.get("line"),
-                                 fr.get("code") or "",
-                                 "  [%s]" % "; ".join(tag) if tag else ""))
-        if not (r.get("failures") or []):
-            lines.append("Summary: %s" % (r.get("summary") or ""))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "docstrings":
-        lines = ["Docstring coverage: %s%% (%d of %d public defs have "
-                 "docstrings; %d missing; %d source files scanned"
-                 "%s)."
-                 % (r.get("coverage_pct"), r.get("total_public", 0)
-                    - r.get("missing", 0), r.get("total_public", 0),
-                    r.get("missing", 0), r.get("scanned", 0),
-                    (", %d test files excluded"
-                     % r["test_files_excluded"])
-                    if r.get("test_files_excluded") else "")]
-        for f in (r.get("files") or [])[:10]:
-            lines.append("- %s: %d/%d undocumented: %s"
-                         % (f["path"].split("/")[-1], f["missing"],
-                            f["total"], ", ".join(f["items"][:6])))
-        return "\n".join(lines)
-    if st == "done" and r.get("tool") == "review":
-        fs = r.get("findings") or []
-        engines = ", ".join(sorted((r.get("counts") or {}).keys())) or \
-            "the engines"
-        if r.get("clean") or not fs:
-            return ("%s %s (%s): clean - no findings from %s."
-                    % ("Security review of" if r.get("mode") == "security"
-                       else "Reviewed", r.get("file"),
-                       "%d files" % r.get("lines", 0)
-                       if r.get("ext") == "tree"
-                       else "%s lines" % r.get("lines", 0),
-                       engines))
-        lines = ["%s %s (%s): %d findings%s."
-                 % ("Security review of" if r.get("mode") == "security"
-                    else "Reviewed", r.get("file"),
-                    "%d files" % r.get("lines", 0)
-                    if r.get("ext") == "tree"
-                    else "%s lines" % r.get("lines", 0),
-                    r.get("total_findings", len(fs)),
-                    " (bandit rules)" if r.get("mode") == "security"
-                    else "")]
-        if r.get("ext") == "tree":
-            for f, n in (r.get("counts") or {}).items():
-                lines.append("- %s: %d findings" % (f, n))
-        for f in fs:
-            loc = ("line %d" % f["line"]) if f.get("line") else "file-level"
-            code = (" (%s)" % f["code"]) if f.get("code") else ""
-            lines.append("- [%s] %s %s%s: %s"
-                         % (f["engine"], f.get("file") or "", loc, code,
-                            f.get("message", "")))
-        if r.get("engines_na"):
-            lines.append("Not run (unavailable): %s."
-                         % ", ".join(r["engines_na"]))
-        if r.get("total_findings", len(fs)) > len(fs):
-            lines.append("(showing %d of %d)" % (len(fs),
-                                                  r["total_findings"]))
-        return "\n".join(lines)
-    if (st == "done" and r.get("tool") == "skeleton"
+    if  st == "done" and r.get("tool") == "outline":
+        return _render_b11(r, st)
+    if  st == "done" and r.get("tool") == "tests":
+        return _render_b12(r, st)
+    if  st == "done" and r.get("tool") == "assemble":
+        return _render_b13(r, st)
+    if  st == "done" and r.get("tool") == "plan":
+        return _render_b14(r, st)
+    if  st == "done" and r.get("tool") == "hunt":
+        return _render_b15(r, st)
+    if  st == "done" and r.get("tool") == "debug":
+        return _render_b16(r, st)
+    if  st == "done" and r.get("tool") == "docstrings":
+        return _render_b17(r, st)
+    if  st == "done" and r.get("tool") == "review":
+        return _render_b18(r, st)
+    if  (st == "done" and r.get("tool") == "skeleton"
             and r.get("action") != "scaffold"):
-        # copy+rename generation: code plus an explicit provenance ledger -
-        # the response must never imply invented logic
-        ren = ", ".join("%s->%s" % kv for kv in r.get("renames", {}).items())
-        prov = ("%d lines from %s; %d identifier tokens renamed (%s) across "
-                "%d lines%s; the rest is a byte-identical copy. Every byte is "
-                "copied or substituted - nothing is generated."
-                % (r.get("lines", 0), r.get("template", ""),
-                   r.get("tokens_renamed", 0), ren or "file name only",
-                   r.get("changed_lines", 0),
-                   "; strings included in the substitution"
-                   if r.get("strings") else ""))
-        s = r.get("summary") or {}
-        head = "Generated %s from %s." % (r.get("new_name"), r.get("template"))
-        if s.get("docstring"):
-            head += " It is %r." % s["docstring"]
-        if s.get("defs"):
-            head += " Structure: %s." % "; ".join(s["defs"][:8])
-        if r.get("text_mode"):
-            head += (" Text template: identifier-boundary renaming only - "
-                     "no structure is parsed or understood; the body "
-                     "logic is the template's, renamed.")
-        else:
-            head += (" The structure is understood (names, signatures), not "
-                     "the meaning - the body logic is the template's, renamed.")
-        v = r.get("verify") or {}
-        if v.get("undefined") is False:
-            prov += (" Gate FLAGGED: %s"
-                     % "; ".join((v.get("errors") or ["undefined names"])[:2]))
-        elif v.get("undefined") is True:
-            prov += " Gate: undefined names clean (pyflakes)."
-        if r.get("text_mode"):
-            prov += (" Syntax check: %s."
-                     % ("bash -n ok" if r.get("validated") is True
-                        else "n/a (no parser for this kind)"))
-            bh = r.get("behavior") or {}
-            if bh.get("verified") is True:
-                prov += (" Behavior: verified equal to the template on a "
-                         "sample input.")
-            elif bh.get("verified") is False:
-                prov += " Behavior: DIFFERS from the template."
-            elif bh:
-                prov += (" Behavior: not verified (%s)."
-                         % (bh.get("note") or "no sample run"))
-            prov += (" Text template: identifier-boundary renaming, "
-                     "strings included.")
-        for warn in r.get("warnings") or []:
-            prov += " MEASURED HAZARD - %s" % warn
-        fence = r.get("lang") if r.get("text_mode") else "python"
-        return "%s\n\n```%s\n%s\n```\n\n%s" % (
-            head, fence, r.get("code", ""), prov)
-    if (st == "done" and r.get("tool") == "skeleton"
+        return _render_b19(r, st)
+    if  (st == "done" and r.get("tool") == "skeleton"
             and r.get("action") == "scaffold"):
-        fs = r.get("files") or []
-        rows = []
-        for x in fs:
-            mark = {True: "ok", False: "FAILED", None: "n/a"}[x.get("validated")]
-            rows.append("  %-52s %5d lines  %-7s %s" % (
-                x.get("out", ""), x.get("lines", 0), mark,
-                ("%d renamed" % x["renamed"]) if x.get("renamed") else "copy"))
-        ren = ", ".join("%s->%s" % kv
-                        for kv in (r.get("renames") or {}).items()) or "file names only"
-        head = ("Boilerplated %d files (%d lines) as '%s' from %s:\n%s\n\n"
-                "Renames: %s%s. %d tokens renamed in total. Validation: "
-                "%d parse ok, %d FAILED, %d not checkable here.%s\n"
-                "Every byte is copied or substituted - nothing is generated. "
-                "Bodies keep the templates' logic, renamed; the full file "
-                "contents ride along in the response for extraction"
-                "%s."
-                % (len(fs), r.get("total_lines", 0), r.get("new_name"),
-                   r.get("source"), "\n".join(rows), ren,
-                   " (strings included)" if r.get("strings") else "",
-                   r.get("tokens_renamed", 0), r.get("validated_ok", 0),
-                   r.get("validated_bad", 0),
-                   len(fs) - (r.get("validated_ok", 0)
-                              + r.get("validated_bad", 0)),
-                   (" Skipped %d non-text files: %s."
-                    % (len(r["skipped"]), ", ".join(r["skipped"][:5])))
-                   if r.get("skipped") else "",
-                   ("; %d binary assets byte-identical (base64)"
-                    % r["binaries"]) if r.get("binaries") else ""))
-        for warn in r.get("warnings") or []:
-            head += "\nMEASURED HAZARD - %s" % warn
-        if r.get("validated_bad"):
-            head = "WARNING: %d files failed validation.\n\n" % \
-                r["validated_bad"] + head
-        g = r.get("gate") or {}
-        if g and not g.get("error"):
-            bits = []
-            if g.get("undefined_bad"):
-                bits.append("undefined names FLAGGED in %d files"
-                            % g["undefined_bad"])
-            elif g.get("undefined_ok"):
-                bits.append("undefined names clean (%d files)"
-                            % g["undefined_ok"])
-            for k, lbl in (("import_smoke", "import smoke"),
-                           ("entry", "entry import")):
-                if g.get(k) is True:
-                    bits.append("%s ok" % lbl)
-                elif g.get(k) is False:
-                    bits.append("%s FAILED" % lbl)
-            if bits:
-                head += "\nGate: %s." % "; ".join(bits)
-            for e in (g.get("errors") or [])[:3]:
-                head += "\n  gate says: %s" % e
-            t = g.get("tests")
-            if isinstance(t, dict):
-                head += "\nTests (L5): %s%s" % (
-                    "passed" if t.get("ok") else "FAILED",
-                    (" - %s" % t["summary"]) if t.get("summary") else "")
-                if t.get("excerpt"):
-                    head += "\n  first failure: %s" % t["excerpt"]
-        ceg = r.get("cegis")
-        if ceg:
-            head += ("\nCEGIS repair: dropped %s after the gate named "
-                     "them; %d pass(es)%s."
-                     % (", ".join(d["segment"] for d in ceg["dropped"]),
-                        ceg["passes"],
-                        " - gate now clean" if ceg.get("terminated_clean")
-                        else " - gate still flagged"))
-        return head
+        return _render_b20(r, st)
     if st == "done" and r.get("tool") == "docs":
         act = r.get("action")
         if act == "ingest":
@@ -1156,100 +1336,14 @@ def render(r):
                     "- each point is a sentence of the archived text, nothing "
                     "invented." % (r.get("value", ""), r.get("subject", ""),
                                    src or "the archive"))
-    if st == "ask":
-        return r.get("question", "") + " " + r.get("note", "")
-    if st == "pending_confirm":
-
-        note = r.get("note", "")
-        action = r.get("action", "")
-        head = {"create": "I'm ready to record this",
-                "edit": "I'm ready to update this",
-                "delete": "I'm ready to remove this"}.get(action, "Needs your confirmation")
-        # A destructive confirmation has to name what it would destroy. The
-        # fallback used to be the tool, which produced "I'm ready to remove
-        # this: procedures" and asked a person to approve an action against a
-        # whole archive. The record is the subject; the tool is only where it
-        # lives, and saying where matters most for a delete.
-        rec = r.get("record") or {}
-        named = str(rec.get("item") or rec.get("title") or "").strip()
-        if note:
-            body = note
-        elif named and action == "delete":
-            body = "%s (in %s)" % (named, r.get("tool", ""))
-        elif named:
-            body = named
-        else:
-            body = r.get("tool", "")
-        if body and not body.endswith((".", "!", "?")):
-            body += "."
-        out = ("**%s:** %s\n\nReply **confirm** to go ahead, or **decline** to cancel."
-               % (head, body))
-        if r.get("plan"):
-            out += ("\n\n*Plan progress (step %d of %d):*\n%s"
-                    % (r.get("plan_step", 0), len(r["plan"]),
-                       "\n".join(r["plan"])))
-        return out
-    if st == "abstain":
-        reason = r.get("reason", "")
-        friendly = {
-            "nonexistent": "I have nothing on record for that.",
-            "no_record": ("I don't have that on record - nothing you have "
-                          "told me covers it, so I won't guess or look it "
-                          "up on the web."),
-            "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
-            "no_tool": "That's out of my scope - I don't have a tool for that.",
-            "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
-            "no_subject": "I couldn't tell what this is about, so I did nothing.",
-            "no_value": "I couldn't tell what to record, so I did nothing.",
-            "secret_refused": "I don't store secrets - nothing was recorded.",
-            "nothing_pending": "There is nothing waiting for confirmation.",
-            "no_field": "I don't hold what that question needs, so I didn't guess.",
-            "comparison": "That asks for two numbers at once, so I didn't guess.",
-            "no_stock": "I don't track what you have on hand, so I didn't answer "
-                        "from something else.",
-        }
-        base = friendly.get(reason, "I won't answer that (%s)." % reason)
-        if reason == "ambiguous" and r.get("question"):
-            # the engine already built the concrete disambiguation ask
-            # ("Which one do you mean: X (date); Y (date)?") - surfacing it
-            # beats the generic "several entries match" wording, which
-            # lies when only one record is on file
-            base = r["question"]
-        det = r.get("detail")
-        out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
-        note = (r.get("advice") or "").strip()
-        if note and note not in out:
-            # a refusal that says what would work is the difference between a
-            # dead end and a rephrase, and the engine already wrote the exit.
-            # Only advice, never a detail note: "closest: dentist" is noise to
-            # someone who asked about their office wifi.
-            out += "\n\n%s" % note
-        if reason == "no_tool":
-            # every refusal is a dead end unless it names the exit:
-            # point at the help card, which teaches the canonical grammar
-            out += ("\n\nSay **help** to see everything I can do, or "
-                    "**search the web for it** to look it up online.")
-        return out
-    if st == "done" and r.get("tool") == "web":
-        # live fetch, extractive summary with numbered citations: say
-        # both, so the user never mistakes a web result for something on
-        # record. A last-resort lookup (the switch was on and routing
-        # placed nothing) says so, with the query that actually left
-        # the box
-        body = r.get("value", "")
-        if r.get("summary"):
-            body = "%s\n\n**Sources**\n%s" % (r["summary"],
-                                              r.get("sources") or "")
-        if r.get("resort"):
-            note = ("Last resort: neither a tool nor a repair fit, so the "
-                    "question left for the web; fetched live through the "
-                    "local search proxy and nothing was recorded.")
-            head = "**Web answer, last resort - %s:**"
-        else:
-            note = ("Fetched live through the local search proxy; nothing "
-                    "was recorded.")
-            head = "**Web lookup - %s:**"
-        return "%s\n\n%s\n\n*%s*" % (head % r.get("query", "?"), body, note)
+    if  st == "ask":
+        return _render_b21(r, st)
+    if  st == "pending_confirm":
+        return _render_b22(r, st)
+    if  st == "abstain":
+        return _render_b23(r, st)
+    if  st == "done" and r.get("tool") == "web":
+        return _render_b24(r, st)
     if st == "done":
         act = r.get("action")
         if act == "query":

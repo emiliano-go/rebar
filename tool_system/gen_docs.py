@@ -841,9 +841,10 @@ def build(out_dir, measured_path):
     pages = {}
     pages[os.path.join(out_dir, "tools.md")] = page_tools(ctl, tool_ctl)
     pages[os.path.join(out_dir, "fields.md")] = page_fields(ctl)
+    _pkg = _rebartools()
     reasons, missing, stale = page_reasons([
-        (os.path.join(_rebartools(), "tool_ctl.py"), "rebartools/tool_ctl.py"),
-        (os.path.join(_rebartools(), "db_tool.py"), "rebartools/db_tool.py")])
+        (os.path.join(_pkg, fn), "rebartools/" + fn)
+        for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")])
     pages[os.path.join(out_dir, "reasons.md")] = reasons
     pages[os.path.join(out_dir, "cli.md")] = page_cli()
     pages[os.path.join(out_dir, "suites.md")] = page_suites(measured_path)
