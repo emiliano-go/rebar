@@ -1433,6 +1433,26 @@ def ui_metadata(r, text=""):
     elif r.get("source") in ("totem", "fact-rescue"):
         ui.append({"kind": "cite", "label": "your Totem notes",
                    "detail": "facts mirrored from the memory layer"})
+    if r.get("downloads"):
+        # A file the engine made for this answer: the harness downloads it
+        # from its path; nothing here can be pointed anywhere the engine did
+        # not just write it.
+        for d in r["downloads"]:
+            if not isinstance(d, dict) or not d.get("path"):
+                continue
+            ui.append({"kind": "download",
+                       "label": d.get("label")
+                       or ("Download %s" % str(d.get("format") or "file").upper()),
+                       "path": d["path"], "format": d.get("format")})
+    if r.get("export_offer"):
+        # The list came with an offer; the buttons are bare commands the
+        # gates already understand, replayed like typed messages.
+        ui.append({"kind": "button", "label": "CSV",
+                   "send": "download the last list as csv",
+                   "style": "choice"})
+        ui.append({"kind": "button", "label": "XLSX",
+                   "send": "download the last list as xlsx",
+                   "style": "choice"})
     if r.get("proposed_by"):
         ui.append({"kind": "hint",
                    "label": ("phrasing repaired earlier and replayed from what "
@@ -2196,6 +2216,82 @@ def _recall(question, limit=6, as_of=None):
     return out
 
 
+UI_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>REBAR</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:760px;margin:24px auto;padding:0 12px}
+.msg{white-space:pre-wrap;background:#1c1c1c;border-radius:10px;padding:10px 14px;margin:10px 0}
+.msg.user{background:#243447;margin-left:60px}
+.msg.assistant{margin-right:60px}
+.uirow{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
+button,a.dl{background:#2e6da4;color:#fff;border:0;border-radius:8px;padding:6px 14px;cursor:pointer;text-decoration:none;font-size:14px}
+a.dl{background:#2c7a3f}
+input#key{width:180px}
+#bar{display:flex;gap:8px;margin-top:12px}
+#text{flex:1;padding:10px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee}
+.cite{color:#9ab;font-size:12px;margin-top:6px}
+</style></head><body>
+<h2>REBAR</h2>
+<div><label>API key <input id="key" type="password"></label></div>
+<div id="log"></div>
+<div id="bar"><input id="text" placeholder="Ask, or: connect database /path/to/file.db"
+ autofocus><button id="send">Send</button></div>
+<script>
+const log=document.getElementById('log'), txt=document.getElementById('text');
+const hist=[];
+function bubble(role,content,ui){
+  const d=document.createElement('div'); d.className='msg '+role;
+  let shown=content||'';
+  try{ const j=JSON.parse(shown);
+    if(j&&typeof j==='object'&&(j.answer||j.reply)) shown=j.answer||j.reply;
+  }catch(e){}
+  d.textContent=shown;
+  if(ui&&ui.length){
+    const row=document.createElement('div'); row.className='uirow';
+    for(const u of ui){
+      if(u.kind==='button'){
+        const b=document.createElement('button'); b.textContent=u.label;
+        b.onclick=()=>send(u.send);
+        row.appendChild(b);
+      }else if(u.kind==='download'){
+        const a=document.createElement('a'); a.className='dl';
+        a.textContent=u.label; a.download='';
+        a.href='/ui/download?file='+encodeURIComponent(u.path.split('/').pop());
+        row.appendChild(a);
+      }else if(u.kind==='cite'||u.kind==='hint'){
+        const s=document.createElement('span'); s.className='cite';
+        s.textContent=u.label; row.appendChild(s);
+      }
+    }
+    d.appendChild(row);
+  }
+  log.appendChild(d); d.scrollIntoView();
+}
+async function ask(text){
+  const key=document.getElementById('key').value;
+  const r=await fetch('/v1/chat/completions',{method:'POST',
+    headers:{'Content-Type':'application/json',
+      ...(key?{'Authorization':'Bearer '+key}:{})},
+    body:JSON.stringify({model:'rebar',stream:false,
+      messages:hist})});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const j=await r.json();
+  const m=j.choices[0].message;
+  hist.push({role:'assistant',content:m.content||''});
+  bubble('assistant',m.content,m.ui);
+}
+async function send(text){
+  if(!text) return;
+  hist.push({role:'user',content:text});
+  bubble('user',text);
+  try{ await ask(text); }catch(e){ bubble('assistant','Error: '+e.message); }
+}
+document.getElementById('send').onclick=()=>{const t=txt.value.trim();txt.value='';send(t);};
+txt.addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('send').click();}});
+</script></body></html>"""
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     # StreamRequestHandler applies this to the connection socket, so every read
@@ -2244,12 +2340,14 @@ class Handler(BaseHTTPRequestHandler):
         """A path label with the query stripped, for bounded cardinality."""
         return urllib.parse.urlparse(getattr(self, "path", "/") or "/").path[:40] or "/"
 
-    def _raw(self, code, body, ctype="application/json"):
+    def _raw(self, code, body, ctype="application/json", headers=None):
         """Send bytes as-is, for /metrics and replayed idempotent answers."""
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Request-Id", getattr(self, "_rid", ""))
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
@@ -2279,6 +2377,26 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path == "/ui":
+            return self._raw(200, UI_PAGE.encode("utf-8"),
+                             "text/html; charset=utf-8")
+        if path == "/ui/download":
+            # Keyless on loopback like the records reads, and basename-only:
+            # the exports directory of this install is the whole surface, so
+            # no path a caller names can reach anything the engine did not
+            # just write there.
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            name = os.path.basename((qs.get("file") or [""])[0])
+            fpath = os.path.join(ctl().data, "exports", name)
+            if not name or not os.path.isfile(fpath):
+                return self._json(404, {"error": {"message": "no such export"}})
+            with open(fpath, "rb") as fh:
+                body = fh.read()
+            ctype = ("application/vnd.openxmlformats-officedocument."
+                     "spreadsheetml.sheet" if name.endswith(".xlsx")
+                     else "text/csv")
+            return self._raw(200, body, ctype, {
+                "Content-Disposition": 'attachment; filename="%s"' % name})
         if path in ("/healthz", "/health"):
             # cheap and unauthenticated on purpose: a supervisor asks often
             # and this answer costs nothing and exposes no record

@@ -70,11 +70,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mathbooks_test.py` | MATHBOOKS-TEST-DONE | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | tool result turn                           -> content='laptop' calls=None | - |
 | `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
-| `tool_system/memory_asof_test.py` | MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
+| `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/rebar_api.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
-| `tool_system/memory_import_test.py` | MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
-| `tool_system/memory_paraphrase_test.py` | MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
-| `tool_system/memory_recall_test.py` | MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
+| `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/rebar_api.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
+| `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/rebar_api.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
+| `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/rebar_api.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/multiarg_test.py` | MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
@@ -151,9 +151,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-136 files: 111 clean, 0 not clean, 5 skipped, 2 changed since recorded, 0 never recorded, 18 recorded by the sibling package.
+136 files: 107 clean, 0 not clean, 5 skipped, 6 changed since recorded, 0 never recorded, 18 recorded by the sibling package.
 
-101 of the 111 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+101 of the 107 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
