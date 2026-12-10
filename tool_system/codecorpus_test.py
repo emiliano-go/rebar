@@ -17,7 +17,7 @@ sys.path.insert(0, HERE)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
-R = "/home/eclipse/Documents/GitHub"
+R = os.environ.get("REBAR_GITHUB_ROOT") or os.path.dirname(os.path.dirname(HERE))
 
 # (path, [(kind, question, [expected substrings])...])
 REPOS = [

@@ -14,7 +14,7 @@ empty database.
 
 Run with the sibling tools repo on the path:
 
-    PYTHONPATH=/home/eclipse/Documents/GitHub/rebar-mcp python3 totem_containment_test.py
+    PYTHONPATH=tool_system python3 totem_containment_test.py
 """
 import os
 import shutil

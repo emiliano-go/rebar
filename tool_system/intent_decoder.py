@@ -226,7 +226,8 @@ def _load():
 def _load_now():
     global _M
     import torch  # lazy: heavy, CPU-only by design
-    sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+    _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
+    if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6, PersistentIndex
     ckpt = _ckpt()

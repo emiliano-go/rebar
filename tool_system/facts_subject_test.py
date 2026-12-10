@@ -10,7 +10,7 @@ import os
 import sys
 import tempfile
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DATA = tempfile.mkdtemp(prefix="facts_subject_")
 os.environ["REBAR_TOTEM"] = "0"

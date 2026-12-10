@@ -51,9 +51,10 @@ os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
-DATA = "/tmp/rebar_bench"
-shutil.rmtree(DATA, ignore_errors=True)
-os.makedirs(DATA)
+import tempfile as _tempfile
+DATA = os.environ.get("REBAR_BENCH_DIR") or _tempfile.mkdtemp(
+    prefix="rebar_bench_")
+os.makedirs(DATA, exist_ok=True)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402

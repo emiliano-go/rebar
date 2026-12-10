@@ -29,7 +29,7 @@ import sys
 import tempfile
 import time
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 DEFAULT_CKPT = "/data/ornith-byte/rebar8_intent.pt"
 MIN_MOMENTS = 5

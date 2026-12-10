@@ -301,6 +301,7 @@ def _spawn(path, name, python, root):
     os.makedirs(scratch, exist_ok=True)
     env = dict(os.environ)
     env["REBAR_TOTEM"] = "0"
+    env["REBAR_BASE_DATE"] = "2026-12-07"
     env["REBAR_DATA_ROOT"] = root
     # A suite's temporary files are its own, so TMPDIR points inside its root
     # rather than at a shared /tmp: fixing the leaks one suite at a time would

@@ -24,8 +24,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl
 
-REPOS = "/home/eclipse/Documents/GitHub"
-STAGE = "/tmp/rebar_cb/stage"
+REPOS = os.environ.get("REBAR_GITHUB_ROOT") or os.path.dirname(os.path.dirname(HERE))
+STAGE = os.path.join(tempfile.gettempdir(), "rebar_cb", "stage")
 
 BATTERY = [
     # (repo, arm A path, arm B path, [(kind, question, [expected substrings])...])

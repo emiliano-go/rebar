@@ -16,7 +16,7 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ROOT = tempfile.mkdtemp(prefix="rebar_distill_")
 os.environ["REBAR_TOTEM"] = "0"

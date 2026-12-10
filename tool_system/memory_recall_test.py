@@ -22,7 +22,7 @@ test rather than of the memory.
 Run it with the interpreter the service uses, because the ingest path reaches
 the engine's lexical index:
 
-    /home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python \
+    <service-venv-python> \
         tool_system/memory_recall_test.py
 """
 import os
@@ -33,7 +33,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ok = True
 skipped = []

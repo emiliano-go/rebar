@@ -9,7 +9,7 @@ searching for a phrase that only appears in one of them.
 The ingest path needs numpy and scikit-learn through the engine's lexical
 index, so run it with the same interpreter the service uses:
 
-    /home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python \
+    <service-venv-python> \
         tool_system/documentary_memory_test.py
 
 Without a reachable totem-mcp server the checks report SKIP rather than pass.
@@ -23,7 +23,7 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 ok = True
 skipped = []

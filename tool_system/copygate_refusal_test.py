@@ -28,7 +28,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)),
                                 "rebar-mcp"))
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "eclipse", "src")
+if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
 
 import mcp_client as mc
 from rebartools.tool_ctl import ToolCtl

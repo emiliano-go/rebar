@@ -17,12 +17,13 @@ import subprocess
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BOOT = os.environ.get("REBAR_VERIFY_PYTHON", "/tmp/rebarboot/bin/python")
-VENV = os.environ.get(
-    "REBAR_VENV",
-    "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python")
-# the tool layer lives in the sibling repository rather than in this one
-SIBLING = os.environ.get("REBAR_MCP", "/home/eclipse/Documents/GitHub/rebar-mcp")
+_GITHUB = os.path.dirname(os.path.dirname(HERE))
+BOOT = os.environ.get("REBAR_VERIFY_PYTHON") or "/tmp/rebarboot/bin/python"
+_VENV_CAND = os.path.join(_GITHUB, "accroresolv", ".venv", "bin", "python")
+VENV = os.environ.get("REBAR_VENV") or (
+    _VENV_CAND if os.path.exists(_VENV_CAND) else sys.executable)
+# the tools themselves live in the sibling repository; the engine is here
+SIBLING = os.environ.get("REBAR_MCP") or os.path.join(_GITHUB, "rebar-mcp")
 
 SUITES = [
     # (suite, cwd, env, python)

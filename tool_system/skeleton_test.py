@@ -16,8 +16,8 @@ os.environ["REBAR_TOTEM"] = "0"
 
 import rebartools.tool_ctl as tool_ctl
 
-D = "/home/eclipse/Documents/GitHub/dbwarden-org/dbwarden/dbwarden/cli"
-T = "/home/eclipse/Documents/GitHub/trustsight/trustsight/src/trustsight"
+D = os.path.join(os.path.dirname(os.path.dirname(HERE)), "dbwarden-org", "dbwarden", "dbwarden", "cli")
+T = os.path.join(os.path.dirname(os.path.dirname(HERE)), "trustsight", "trustsight", "src", "trustsight")
 
 PASS = []
 def gate(name, cond, detail=""):

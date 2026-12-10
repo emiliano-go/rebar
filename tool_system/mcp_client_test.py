@@ -1,8 +1,9 @@
 import json
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar/tool_system")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+_ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "eclipse", "src")
+if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
 
 import mcp_client as mc
 from rebartools.tool_ctl import ToolCtl

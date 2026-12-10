@@ -15,7 +15,7 @@ sys.path.insert(0, HERE)
 from rebartools.tool_ctl import ToolCtl
 
 REPOS = [
-    ("dbwarden", "/home/eclipse/Documents/GitHub/dbwarden-org/dbwarden", [
+    ("dbwarden", os.path.join(os.path.dirname(os.path.dirname(HERE)), "dbwarden-org", "dbwarden"), [
         ("doc", "find the document that talks about the architecture deep dive",
          ["architecture-deep-dive"]),
         ("doc", "which file talks about the glossary", ["glossary"]),
@@ -28,7 +28,7 @@ REPOS = [
                    "reviewable sql migrations",
          ["yes", "compiles model definitions"]),
     ]),
-    ("trustsight", "/home/eclipse/Documents/GitHub/trustsight/trustsight", [
+    ("trustsight", os.path.join(os.path.dirname(os.path.dirname(HERE)), "trustsight", "trustsight"), [
         ("doc", "find the document that talks about the threat model",
          ["threat-model"]),
         ("doc", "which file talks about release signing", ["release-signing"]),

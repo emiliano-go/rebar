@@ -31,7 +31,8 @@ def _load():
     if _M is not None:
         return _M
     import torch  # lazy: heavy
-    sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+    _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
+    if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6
     ckpt = os.environ.get("REBAR_PAIRS_CKPT",

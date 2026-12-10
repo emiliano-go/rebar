@@ -22,7 +22,7 @@ Tools:
 
 Environment:
   REBAR_TOTEM=1            mirror facts into dsh-totem (default: on here)
-  REBAR_TOTEM_PROJECT      totem project root (default: /home/eclipse)
+  REBAR_TOTEM_PROJECT      totem project root (default: ~)
   REBAR_DATA_ROOT          tool workspaces root (default: tool_data/)
 """
 import json
@@ -142,7 +142,7 @@ def call_rebar_status(args):
     state = {"tools": len(ctl.tools),
              "totem": os.environ.get("REBAR_TOTEM") == "1",
              "totem_project": os.environ.get(
-                 "REBAR_TOTEM_PROJECT", "/home/eclipse"),
+                 "REBAR_TOTEM_PROJECT") or os.path.expanduser("~"),
              "registry": tool_ctl.REG,
              "users_cached": sorted(_CONTROLLERS)}
     return {"isError": False,

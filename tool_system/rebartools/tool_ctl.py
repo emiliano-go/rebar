@@ -151,12 +151,28 @@ DATA = os.environ.get("REBAR_TOOL_DATA") or os.path.join(HERE, "tool_data")
 # calls back into the engine cannot deadlock against itself.
 _TURN_STATE = threading.local()
 
-BASE_DATE = "2026-12-07"  # a Monday; all relative dates resolve against this
-WEEK = {"monday": "2026-12-07", "tuesday": "2026-12-08",
-        "wednesday": "2026-12-09", "thursday": "2026-12-10",
-        "friday": "2026-12-11", "saturday": "2026-12-12",
-        "sunday": "2026-12-13", "today": "2026-12-07",
-        "tomorrow": "2026-12-08"}
+def _base_week():
+    """(base_date, weekday-name -> date) for relative-date resolution.
+
+    Pinned by REBAR_BASE_DATE in the test runner for determinism; today
+    in production. Derived rather than written out - a hardcoded calendar
+    makes "tomorrow" a fixed past date for every real user after the
+    week it was written in.
+    """
+    import datetime as _dt
+    raw = os.environ.get("REBAR_BASE_DATE")
+    base = _dt.date.fromisoformat(raw) if raw else _dt.date.today()
+    monday = base - _dt.timedelta(days=base.weekday())
+    names = ("monday", "tuesday", "wednesday", "thursday", "friday",
+             "saturday", "sunday")
+    week = {name: (monday + _dt.timedelta(days=i)).isoformat()
+            for i, name in enumerate(names)}
+    week["today"] = base.isoformat()
+    week["tomorrow"] = (base + _dt.timedelta(days=1)).isoformat()
+    return base.isoformat(), week
+
+
+BASE_DATE, WEEK = _base_week()
 DAY_PARTS = {"morning": ("06:00", "11:59"), "afternoon": ("12:00", "17:59"),
              "evening": ("18:00", "23:59")}
 
@@ -6610,8 +6626,8 @@ class ToolCtl:
         if not (re.search(r"\breport\b", low) or low.startswith("research")):
             return None
         rl = self._research_module()
-        pages = 500
-        target = 1000
+        pages = int(getattr(rl, "WORDS_PER_PAGE", 500) or 500)
+        target = 2 * pages
         m = re.search(r"(\d+)\s*(pages?|words?)\b", low)
         numword = {"a": 1, "an": 1, "one": 1, "two": 2, "three": 3,
                    "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8,
