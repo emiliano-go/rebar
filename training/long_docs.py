@@ -138,6 +138,12 @@ PARAPHRASE_FACTS = [
     "store the notice period this document states",
     "note the notice period for later",
 ]
+PARAPHRASE_REPEAT = [
+    "remember the backup code from this document",
+    "keep the backup code in mind",
+    "note down the backup code this document states",
+    "store the backup code for later",
+]
 # The three shapes below ask for something other than "find the one line that
 # answers this". Single-needle retrieval saturates (RULER, §3): past a point every
 # model finds the line and the column stops separating anything, so the failures
@@ -375,6 +381,30 @@ def doc_facts(rng, slots, people, vendors, target_bytes):
             [str(days)])
 
 
+def doc_repeat(rng, slots, people, vendors, target_bytes):
+    """One fact line repeated through the document (bursty in-context repetition).
+
+    The pointer arm's open question is whether match-then-copy can be taught
+    to fire at window scale: the MQAR-QA probe reads at 99.6% with repeated
+    QA pairs, but the long-doc corpus states each fact once, at one depth.
+    Here the same sentence is restated 3-8 times at scattered depths, so a
+    pointer gets repeated consistent evidence for the same source line, and
+    a trunk-copying head gets the value's bytes in several chunks. The value
+    is a six-digit code, unique per document: nothing to guess from priors.
+    Opt-in family: named by --mix, never in the default mix, so corpora built
+    without it stay comparable to the earlier arms.
+    """
+    code = "%06d" % rng.randrange(100000, 1000000)
+    needle = ("The backup code is %s. Keep it with the account papers." % code)
+    paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
+                   people, vendors)
+    for _ in range(rng.randrange(3, 9)):
+        paras = insert_at_depth(rng, paras, needle, rng.random())
+    question = rng.choice(PARAPHRASE_REPEAT)
+    return ("\n\n".join(paras), question,
+            "remember that the backup code is %s" % code, "repeat", [code])
+
+
 def doc_control(rng, slots, people, vendors, target_bytes):
     question, target = rng.choice(slots["controls"])
     paras = pad_to(rng, [filler_paragraph(rng, people, vendors)], target_bytes,
@@ -524,6 +554,7 @@ FAMILIES = {
     # vocabulary as well.
     "meds": doc_meds,
     "facts": doc_facts,
+    "repeat": doc_repeat,
     "control": doc_control,
     "none": doc_negative,
     "multi": doc_multi,
