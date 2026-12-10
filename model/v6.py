@@ -158,6 +158,49 @@ def compress_carry(wk, wv, wlim, sink=0, slots=0, rate=2,
     return torch.cat(pieces_k, dim=2), torch.cat(pieces_v, dim=2)
 
 
+def copy_candidates(ids, n):
+    """The byte that followed the last previous occurrence of each n-gram.
+
+    The hardwired half of an induction head: no attention has to learn to find
+    the match, because the match is computed exactly on the ids. For each
+    position, take the n-gram ending there, find its most recent previous
+    occurrence, and name the byte that followed it. Positions with no previous
+    occurrence get candidate -1 (no bonus anywhere). Sorted rather than a
+    pairwise matrix, so a 16k window costs a sort, not a 16k-by-16k boolean.
+
+    Returns (candidate (B, T) long with -1 for none).
+    """
+    n = int(n)
+    if n < 1 or n > 8:
+        raise ValueError("copy n-gram must be 1..8, got %r" % (n,))
+    B, T = ids.shape
+    codes = torch.zeros(B, T, dtype=torch.int64, device=ids.device)
+    for k in range(n):
+        shifted = torch.full_like(ids, -1)
+        if k == 0:
+            shifted = ids
+        elif T > k:
+            shifted[:, k:] = ids[:, :T - k]
+        codes = codes * 261 + (shifted + 1)
+    if T > n - 1:
+        # Partial n-grams at the head get unique codes so they never match.
+        codes[:, :n - 1] = -(torch.arange(1, n, device=ids.device).unsqueeze(0) + 1)
+    order = torch.argsort(codes, dim=1, stable=True)
+    sc = torch.gather(codes, 1, order)
+    same = sc[:, 1:] == sc[:, :-1]
+    prev_sorted = torch.where(same, order[:, :-1],
+                              torch.full_like(order[:, :-1], -1))
+    prev_idx = torch.full((B, T), -1, dtype=torch.long, device=ids.device)
+    prev_idx.scatter_(1, order[:, 1:], prev_sorted)
+    cand = torch.full((B, T), -1, dtype=torch.long, device=ids.device)
+    valid = prev_idx >= 0
+    if bool(valid.any()):
+        nxt = (prev_idx.clamp(min=0) + 1).clamp(max=T - 1)
+        got = torch.gather(ids, 1, nxt)
+        cand = torch.where(valid, got, cand)
+    return cand
+
+
 class SummaryConv(nn.Module):
     """The learned compressor: a group of evicted keys becomes one summary.
 
@@ -418,9 +461,17 @@ class Rebar6(Rebar5):
     """v5 + persistent index + predictive-coding loss + sleep."""
 
     def __init__(self, *args, **kw):
+        copy_ngram = int(kw.pop("copy_ngram", 0) or 0)
         super().__init__(*args, **kw)
         self.k_ahead = 4
         self.pc_head = nn.Linear(self.d, self.d, bias=False)
+        # Hardwired induction bias (see copy_candidates): off unless asked, and
+        # the strength is one learned scalar so training can turn it down where
+        # a repeated n-gram is a false friend. Built here, before any load, so
+        # a checkpoint carrying it loads by name like every other parameter.
+        self.copy_ngram = copy_ngram
+        if copy_ngram > 0:
+            self.copy_beta = nn.Parameter(torch.tensor(30.0))
 
     def pack_keys(self, ids):
         """(B,T) -> (B,T) int64: trailing n-gram key, n = `key_order`.
@@ -900,6 +951,18 @@ class Rebar6(Rebar5):
             return None, bank_reads
         h = torch.cat(outs, dim=1)
         logits = torch.nn.functional.linear(self.norm(h), self.emb.weight)
+        if int(getattr(self, "copy_ngram", 0) or 0) > 0 and ids.shape[1] > 1:
+            # The byte after the last previous occurrence of this n-gram gets
+            # the learned bonus. Only the full-sequence path reaches here; the
+            # tile-sink and chunked paths keep their own ceilings, which the
+            # flag's help states rather than hiding.
+            beta = torch.relu(self.copy_beta)
+            cand = copy_candidates(ids, self.copy_ngram)
+            hit = (cand >= 0).to(logits.dtype)
+            bonus = torch.zeros_like(logits)
+            bonus.scatter_(2, cand.clamp(min=0).unsqueeze(-1),
+                           hit.unsqueeze(-1))
+            logits = logits + beta * bonus
         # Host-side copy table hands the model a byte to favour. One scatter, no host round-trip
         # beyond a (B,) index, which is what makes batched decode fast.
         if force_byte is not None:

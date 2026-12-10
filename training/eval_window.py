@@ -554,6 +554,12 @@ def main():
                          "scores a truncating model instead")
     ap.add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
                     help="evicted keys per summary slot, as the run recorded it")
+    ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
+                    help="score with the hardwired induction bias over this many "
+                         "trailing bytes (0 off). Only meaningful with "
+                         "--decode repfill, which re-feeds the whole prompt; "
+                         "the stepper feeds one byte at a time and the head "
+                         "cannot see its own antecedent there")
     ap.add_argument("--tile", type=int, default=0,
                     help="the forward unit, if the run used a supertile; 0 keeps "
                          "the model own")
@@ -616,12 +622,14 @@ def main():
     if why:
         raise SystemExit(why)
     model, ck, kw, _pidx = T.load_model(a.ckpt, dev, summary=a.summary_tiles,
-                                       rate=a.summary_rate)
+                                        rate=a.summary_rate,
+                                        copy_ngram=a.copy_ngram)
     why = uncompressed_refusal(a.summary_tiles, ck.get("model"))
     if why:
         raise SystemExit(why)
     T.set_geometry(model, a.window, carry, tile=a.tile or 0,
-                   summary=a.summary_tiles, rate=a.summary_rate)
+                   summary=a.summary_tiles, rate=a.summary_rate,
+                   copy=a.copy_ngram or None)
     model.eval()
 
     rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
