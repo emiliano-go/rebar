@@ -12,7 +12,7 @@ import os
 import re
 import sys
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import ingest
 
 VERBS = ("watches|monitors|observes|sees|feeds|fed to|calls|invokes|uses|"

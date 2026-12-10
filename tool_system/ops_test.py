@@ -362,7 +362,7 @@ srvd2.stop()
 # E. the engine's own store gates (not HTTP): the tick cannot interleave
 # --------------------------------------------------------------------------
 os.environ["REBAR_TOTEM"] = "0"
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 root = os.path.join(TMP, "engine")

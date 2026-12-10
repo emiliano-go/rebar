@@ -63,7 +63,8 @@ def _load():
         return _M
     import torch  # lazy: heavy, CPU-only by design
     import torch.nn as nn
-    sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+    _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
+    if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6
     ck = torch.load(ckpt(), map_location="cpu", weights_only=False)

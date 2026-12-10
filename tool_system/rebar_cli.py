@@ -34,7 +34,7 @@ PY = sys.executable
 
 def _engine():
     """Import the engine, which is where the data root is actually defined."""
-    sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar-mcp")
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import rebartools.tool_ctl as tool_ctl
     return tool_ctl
 

@@ -28,8 +28,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 
 for cand in (os.environ.get("REBAR_MCP_PATH", ""),
-             os.path.join(os.path.dirname(REPO), "rebar-mcp"),
-             "/home/eclipse/Documents/GitHub/rebar-mcp"):
+             os.path.join(os.path.dirname(REPO), "rebar-mcp")):
     if cand and os.path.isdir(os.path.join(cand, "rebartools")):
         if cand not in sys.path:
             sys.path.insert(0, cand)
@@ -498,7 +497,7 @@ def page_suites(measured_path):
            "docstring.\n\n",
            "Run one with the virtual environment python, since the system "
            "python has no torch:\n\n",
-           "```\n/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python "
+           "```\n<service-venv-python> "
            "tool_system/access_test.py\n```\n\n"]
     out.append("These results are written by the runner that measured them "
                "(`python3 run_suites.py --python <interpreter>`), not typed, "
@@ -566,6 +565,16 @@ ENV_MEANING = {
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
+    "REBAR_BASE_DATE": "The day relative dates resolve against (today, tomorrow, "
+                      "weekday names). Unset is the real today; the suite runner "
+                      "pins it so date arithmetic is deterministic under test.",
+    "REBAR_BENCH_DIR": "Scratch directory the benchmark families write their "
+                       "archives into. Unset is a fresh temporary directory.",
+    "REBAR_BOOKS": "Directory of real books the mathbooks battery reads. Unset "
+                   "is ~/Documents/Books; absent, those cases defer.",
+    "REBAR_GITHUB_ROOT": "Root holding the sibling checkouts the codebase "
+                          "batteries probe. Unset is derived from this repo's "
+                          "own location.",
     "REBAR_CAPTURE": "Journal file that records decoder encounters; unset writes "
                      "no journal, so the moment check has nothing to score.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",

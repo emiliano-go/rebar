@@ -7,7 +7,7 @@ round trip, or the import produces a store that merely looks like the old one.
 
 Run with the sibling tools repo on the path:
 
-    PYTHONPATH=/home/eclipse/Documents/GitHub/rebar-mcp python3 memory_import_test.py
+    PYTHONPATH=tool_system python3 memory_import_test.py
 """
 import json
 import os
