@@ -2224,9 +2224,14 @@ body{font-family:system-ui,sans-serif;background:#111;color:#eee;max-width:760px
 .msg{white-space:pre-wrap;background:#1c1c1c;border-radius:10px;padding:10px 14px;margin:10px 0}
 .msg.user{background:#243447;margin-left:60px}
 .msg.assistant{margin-right:60px}
-.uirow{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
-button,a.dl{background:#2e6da4;color:#fff;border:0;border-radius:8px;padding:6px 14px;cursor:pointer;text-decoration:none;font-size:14px}
+.uirow{margin-top:10px;display:flex;gap:10px;flex-wrap:wrap}
+button,a.dl{background:#2e6da4;color:#fff;border:0;border-radius:8px;padding:10px 18px;cursor:pointer;text-decoration:none;font-size:15px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+button:hover,a.dl:hover{background:#3a84c2}
+button:active,a.dl:active{transform:translateY(1px)}
+button:focus-visible,a.dl:focus-visible{outline:3px solid #9cf;outline-offset:2px}
+button:disabled{opacity:.55;cursor:wait;transform:none}
 a.dl{background:#2c7a3f}
+a.dl:hover{background:#379a4f}
 input#key{width:180px}
 #bar{display:flex;gap:8px;margin-top:12px}
 #text{flex:1;padding:10px;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee}
@@ -2256,7 +2261,7 @@ function bubble(role,content,ui){
         row.appendChild(b);
       }else if(u.kind==='download'){
         const a=document.createElement('a'); a.className='dl';
-        a.textContent=u.label; a.download='';
+        a.textContent='\\u2b07 '+u.label; a.download='';
         a.href='/ui/download?file='+encodeURIComponent(u.path.split('/').pop());
         row.appendChild(a);
       }else if(u.kind==='cite'||u.kind==='hint'){
@@ -2283,9 +2288,12 @@ async function ask(text){
 }
 async function send(text){
   if(!text) return;
+  const btn=document.getElementById('send');
+  btn.disabled=true; btn.textContent='Working\\u2026';
   hist.push({role:'user',content:text});
   bubble('user',text);
   try{ await ask(text); }catch(e){ bubble('assistant','Error: '+e.message); }
+  btn.disabled=false; btn.textContent='Send';
 }
 document.getElementById('send').onclick=()=>{const t=txt.value.trim();txt.value='';send(t);};
 txt.addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('send').click();}});

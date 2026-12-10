@@ -462,6 +462,7 @@ class Rebar6(Rebar5):
 
     def __init__(self, *args, **kw):
         copy_ngram = int(kw.pop("copy_ngram", 0) or 0)
+        pointer_head = int(kw.pop("pointer_head", 0) or 0)
         super().__init__(*args, **kw)
         self.k_ahead = 4
         self.pc_head = nn.Linear(self.d, self.d, bias=False)
@@ -472,6 +473,18 @@ class Rebar6(Rebar5):
         self.copy_ngram = copy_ngram
         if copy_ngram > 0:
             self.copy_beta = nn.Parameter(torch.tensor(30.0))
+        # Learned pointer (pointer-generator style): the decoder state scores
+        # source positions by content, and the copy distribution over the byte
+        # after each attended position mixes with the vocabulary distribution
+        # at a learned per-position gate. Unlike the exact-match bias above,
+        # the matching is semantic - the loss on a copied byte flows straight
+        # into the scores that selected it.
+        self.pointer_head = pointer_head
+        if self.pointer_head:
+            self.ptr_q = nn.Linear(self.d, self.d, bias=False)
+            self.ptr_k = nn.Linear(self.d, self.d, bias=False)
+            self.ptr_gate = nn.Linear(self.d, 1)
+            nn.init.constant_(self.ptr_gate.bias, 2.0)
 
     def pack_keys(self, ids):
         """(B,T) -> (B,T) int64: trailing n-gram key, n = `key_order`.
@@ -963,6 +976,43 @@ class Rebar6(Rebar5):
             bonus.scatter_(2, cand.clamp(min=0).unsqueeze(-1),
                            hit.unsqueeze(-1))
             logits = logits + beta * bonus
+        if int(getattr(self, "pointer_head", 0) or 0):
+            # Learned pointer over source positions (see __init__). Keys are
+            # the trunk's own hidden states at source positions, accumulated
+            # across chunk calls in `state` (detached, like the carry): a
+            # chunked trainer feeding 512-byte pieces still lets a later chunk
+            # point back into an earlier one, which is where the answer was.
+            # A stateless call (eval, repfill) resets the history, because its
+            # ids already carry the whole past.
+            B, T = ids.shape
+            if state is None or not state.get("_ptr_started"):
+                self._ptr_hist = []
+                if state is not None:
+                    state["_ptr_started"] = True
+            hist = getattr(self, "_ptr_hist", []) or []
+            q = self.ptr_q(h)
+            k_cur = self.ptr_k(h)
+            keys = torch.cat([hk for hk, _hi in hist] + [k_cur], dim=1) \
+                if hist else k_cur
+            past_ids = torch.cat([hi for _hk, hi in hist] + [ids], dim=1) \
+                if hist else ids
+            off = past_ids.shape[1] - T
+            scores = torch.matmul(q, keys.transpose(1, 2)) / (self.d ** 0.5)
+            spos = torch.arange(keys.shape[1], device=ids.device)
+            tpos = off + torch.arange(T, device=ids.device)
+            allowed = spos.view(1, 1, -1) < tpos.view(1, -1, 1)
+            scores = scores.masked_fill(~allowed, float("-inf"))
+            attn = torch.softmax(scores, dim=-1)
+            attn = torch.where(allowed, attn, torch.zeros_like(attn))
+            cand = torch.zeros_like(past_ids)
+            cand[:, :-1] = past_ids[:, 1:]
+            copy_dist = torch.zeros_like(logits)
+            copy_dist.scatter_add_(
+                2, cand.unsqueeze(1).expand(B, T, -1).clamp(min=0), attn)
+            g = torch.sigmoid(self.ptr_gate(h))
+            p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
+            logits = torch.log(p + 1e-9)
+            self._ptr_hist = hist + [(k_cur.detach(), ids.detach())]
         # Host-side copy table hands the model a byte to favour. One scatter, no host round-trip
         # beyond a (B,) index, which is what makes batched decode fast.
         if force_byte is not None:

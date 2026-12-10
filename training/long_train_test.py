@@ -365,6 +365,13 @@ def main():
         copy_said = str(why)
     gate("an n-gram wider than the folding holds is refused, not aliased",
          "1..8" in copy_said, copy_said[:80])
+    T.set_geometry(stub, 128, summary=6, rate=4, pointer=1)
+    gate("the learned pointer's matchers are registered before the optimizer",
+         stub.pointer_head == 1
+         and any(p is stub.ptr_q.weight for p in stub.parameters())
+         and any(p is stub.ptr_k.weight for p in stub.parameters())
+         and any(p is stub.ptr_gate.weight for p in stub.parameters()),
+         stub.pointer_head)
 
     # Randomised ratio (Activation Beacon): one conv per rate, built before the
     # optimizer like the single-rate one, with the construction rate also

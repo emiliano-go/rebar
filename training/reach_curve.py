@@ -123,6 +123,9 @@ def decode_for(record):
         return "repfill", ("carries a hardwired copy bias, which needs the whole "
                            "prompt in one forward; the stepper feeds one byte "
                            "at a time and the bias cannot see its antecedent")
+    if int((record or {}).get("pointer_head") or 0):
+        return "repfill", ("carries a learned pointer head, which matches over "
+                           "the whole prompt in one forward")
     slots = int((record or {}).get("summary_tiles") or 0)
     if slots:
         return "repfill", ("carries %d summarised slots at the join, which the ring "
@@ -253,6 +256,8 @@ def eval_cmd(ckpt, geom, limit, tag, report):
         # the same way the tile and rate are: scoring without it would judge a
         # model the run did not train.
         cmd += ["--copy-ngram", str(int(geom["copy_ngram"]))]
+    if int(geom.get("pointer_head") or 0):
+        cmd += ["--pointer-head"]
     if int(geom.get("sink") or 0):
         # eval_window has no sink parameter at all, so a run trained with sink tiles
         # would be scored without them: same window, same bank, different question. No
@@ -944,7 +949,8 @@ def draw(a):
             "summary_rate": a.summary_rate if a.summary_rate is not None
             else record.get("summary_rate"),
             "copy_ngram": a.copy_ngram if a.copy_ngram is not None
-            else record.get("copy_ngram") or 0}
+            else record.get("copy_ngram") or 0,
+            "pointer_head": record.get("pointer_head") or 0}
     if not geom["window"] or not geom["carry"]:
         raise SystemExit("no geometry: pass --window and --carry, or a --tag whose "
                          "record states them")

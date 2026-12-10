@@ -26,7 +26,7 @@ dev = "cuda"
 torch.manual_seed(0); rng = random.Random(0)
 import os
 m = Rebar6(d=D, layers=8, levels=4,
-           copy_ngram=int(os.environ.get("COPY", "0") or 0)).to(dev)
+           copy_ngram=int(os.environ.get("COPY", "0") or 0), pointer_head=int(os.environ.get("PTR", "0") or 0)).to(dev)
 m.window = 8192; m.win_kv = 8192; m.carry = 8192; m.tile = 512
 for b in m.blocks: b.window = 8192
 opt = torch.optim.AdamW(m.parameters(), lr=LR, weight_decay=0.0)
@@ -96,11 +96,28 @@ def evaluate(n=64):
             if all(int(pl[i, j]) == int(ll[i, j]) for j in g): ok += 1
     return acc, ok/max(tot, 1)
 
+CHUNK = int(os.environ.get("CHUNK", "0") or 0)
 for step in range(1, STEPS+1):
     ids, lab = make(BATCH)
-    out = m(ids); logits = out[0] if isinstance(out, tuple) else out
-    loss = F.cross_entropy(logits[:, :-1].reshape(-1, logits.size(-1)),
-                           lab.reshape(-1), ignore_index=-100)
+    if CHUNK:
+        state = {}
+        loss = 0
+        for at in range(0, ids.shape[1] - 1, CHUNK):
+            to = min(at + CHUNK, ids.shape[1] - 1)
+            if to <= at: break
+            piece = ids[:, at:to]
+            out = m(piece, state=state, state_out=state)
+            lg = out[0] if isinstance(out, tuple) else out
+            part = F.cross_entropy(
+                lg[:, :to-at-1].reshape(-1, lg.size(-1)) if to-at-1 > 0 else lg.reshape(-1, lg.size(-1)),
+                lab[:, at:to-1].reshape(-1), ignore_index=-100,
+                reduction="sum")
+            loss = loss + part
+        loss = loss / max(1, int((lab >= 0).sum()))
+    else:
+        out = m(ids); logits = out[0] if isinstance(out, tuple) else out
+        loss = F.cross_entropy(logits[:, :-1].reshape(-1, logits.size(-1)),
+                               lab.reshape(-1), ignore_index=-100)
     opt.zero_grad(); loss.backward()
     torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
     opt.step(); sched.step()

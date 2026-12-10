@@ -82,10 +82,11 @@ def migrate_conv_keys(missing, loaded, rate=None):
 
 
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
-               copy_ngram=0):
+               copy_ngram=0, pointer_head=0):
     ck = torch.load(ckpt, map_location=dev, weights_only=False)
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
-              moe=True, zp=True, copy_ngram=int(copy_ngram or 0))
+              moe=True, zp=True, copy_ngram=int(copy_ngram or 0),
+              pointer_head=int(pointer_head or 0))
     m = Rebar6(d=128, layers=8, **kw).to(dev)
     # A summarised carry has to exist before the state dict is loaded, not after.
     # strict=False turns a compressor built later into an "unexpected keys (ok,
@@ -206,7 +207,7 @@ def cadence_warning(steps, save_every):
 
 def set_geometry(model, window, carry=None, tile=0,
                  detach_carry=None, sink=None, summary=None, rate=None,
-                 recon=None, ramp=None, rates=None, copy=None):
+                 recon=None, ramp=None, rates=None, copy=None, pointer=None):
     """Put a reach on the model, in every name that carries it.
 
     The window is four names: the model's own `window`, each block's `window` (the mask
@@ -288,6 +289,17 @@ def set_geometry(model, window, carry=None, tile=0,
                 "summaries and this model has none: pass --summary-tiles as well, or "
                 "the term is never computed and the record would claim otherwise"
                 % float(recon))
+    if pointer is not None:
+        # The learned pointer's parameters must exist before the optimizer,
+        # for the same reason the compressor's and the copy strength's do.
+        model.pointer_head = int(pointer)
+        if int(pointer) and not hasattr(model, "ptr_q"):
+            model.ptr_q = torch.nn.Linear(int(model.d), int(model.d), bias=False)
+            model.ptr_k = torch.nn.Linear(int(model.d), int(model.d), bias=False)
+            model.ptr_gate = torch.nn.Linear(int(model.d), 1)
+            torch.nn.init.constant_(model.ptr_gate.bias, 2.0)
+            dev0 = next(model.parameters()).device
+            model.ptr_q.to(dev0); model.ptr_k.to(dev0); model.ptr_gate.to(dev0)
     if copy is not None:
         if not 0 <= int(copy) <= 8:
             raise ValueError("--copy-ngram %d is outside 1..8 (0 is off): the "
@@ -715,6 +727,7 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
         "summary_rate": int(getattr(model, "summary_rate", 2) or 2),
         "summary_rates": [int(r) for r in (getattr(model, "summary_rates", []) or [])],
         "copy_ngram": int(getattr(model, "copy_ngram", 0) or 0),
+        "pointer_head": int(getattr(model, "pointer_head", 0) or 0),
         "summary_ramp": int(getattr(model, "summary_ramp", 0) or 0),
         "chunk": a.chunk,
         "long": a.long or None,
@@ -849,6 +862,12 @@ def main():
                          "per rate is built before the optimizer, and a single-rate "
                          "checkpoint's compressor migrates onto its own rate. Unset "
                          "is the fixed --summary-rate, exactly as before")
+    ap.add_argument("--pointer-head", action="store_true", dest="pointer_head",
+                    help="learned pointer over source positions (pointer-"
+                         "generator style): content matching trained directly "
+                         "by the value-byte loss. Probe-scale: scores are "
+                         "sequence-by-sequence, so chunked long training sees "
+                         "matches within a chunk only")
     ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="hardwired induction bias over this many trailing bytes "
                          "(1..8): the byte that followed the last previous "
@@ -933,7 +952,8 @@ def main():
     model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
                  a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp,
-                 rates=a.summary_rates, copy=a.copy_ngram or None)
+                 rates=a.summary_rates, copy=a.copy_ngram or None,
+                 pointer=1 if a.pointer_head else None)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
