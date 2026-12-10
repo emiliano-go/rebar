@@ -73,7 +73,7 @@ import torch.nn.functional as F
 from functools import partial
 from torch.utils.checkpoint import checkpoint
 
-for _p in ("/home/eclipse/Documents/GitHub/eclipse/src",
+for _p in (os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "eclipse", "src"),
            os.path.dirname(os.path.abspath(__file__))):
     if _p not in sys.path:
         sys.path.insert(0, _p)
