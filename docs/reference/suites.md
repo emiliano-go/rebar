@@ -41,7 +41,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/docs_test.py` | DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (training/eval_window.py, training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/facts_compound_test.py` | FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |

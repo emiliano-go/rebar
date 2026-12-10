@@ -533,15 +533,15 @@
   "long_train_test": {
    "file": "training/long_train_test.py",
    "imports": {
-    "model/v6.py": "c2ce2fdbd76b7c741cdabe12d2bc8bc26b96e374f21cde579f79288dfe998d62",
+    "model/v6.py": "6f24577701ffce34cd1d4e87333985cd240f9018b5e35e42915545b85fd42ed3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/long_train_test.py": "338567c9d315febf76974031eb7f0e455ba05fe56786b1ea2218d55eb6962354",
-    "training/train_intent.py": "e35dd26c6af580cae8bd7219753b45b6b545916ad6d803afc6ffa0084d60cbb0"
+    "training/long_train_test.py": "3907b23630141c8b44448a2f6cde4a408119abe89f46fab371035991701941fc",
+    "training/train_intent.py": "be453ea6f47b71d6ae55027abce8b79f613f717736100fd427d3d2ea4fe5a7ae"
    },
    "rc": 0,
    "recorded": "10/12/26",
-   "result": "LONG-OK: 81 gate(s), 0 failed",
-   "sha256": "338567c9d315febf76974031eb7f0e455ba05fe56786b1ea2218d55eb6962354",
+   "result": "LONG-OK: 84 gate(s), 0 failed",
+   "sha256": "3907b23630141c8b44448a2f6cde4a408119abe89f46fab371035991701941fc",
    "status": "pass"
   },
   "loop_measure_test": {
