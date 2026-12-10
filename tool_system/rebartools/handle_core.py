@@ -238,13 +238,13 @@ class HandleCoreMixin:
         r = self._handle_extract(text, low, tool, t, action)
         if r is not None:
             return r
-        fields, ident_text, target_text, since = self._extract_state
+        fields, ident_text, target_text, since, changes = self._extract_state
         if action == "create":
             return self._handle_create(text, low, tool, t, fields,
                                         ident_text, since)
         r = self._handle_query_tail(text, low, tool, t, action, fields, ident_text, target_text, since)
         if r is not None:
             return r
-        mode, cands = self._query_state
-        return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands)
+        mode, cands, _near = self._query_state
+        return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands, changes)
 

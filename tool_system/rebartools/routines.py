@@ -450,7 +450,7 @@ class RoutinesMixin:
         # amount, date or name to parse, and the value parser wants an
         # "is X" shape. Falling back to the raw target keeps the update
         # addressable instead of abstaining with unsupported_field.
-        if "value" in t["fields"] and target and target.strip():
+        if t["fields"].get("value") == "value" and target and target.strip():
             return {"value": target.strip()}
         return None
 

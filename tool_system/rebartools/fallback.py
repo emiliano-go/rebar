@@ -14,6 +14,7 @@ from .shared import _without_date
 
 class FallbackMixin:
     def _handle_extract(self, text, low, tool, t, action):
+        changes = None
         ident_text = text
         target_text = None
         # the sentence may say when this value began, and that day is an edge of
@@ -43,7 +44,7 @@ class FallbackMixin:
             # tools never carry "verbs", so this cannot touch them and
             # the battery's precision surface is unchanged by design.
             fields = self._slot_fill(tool, ident_text, fields)
-        self._extract_state = (fields, ident_text, target_text, since)
+        self._extract_state = (fields, ident_text, target_text, since, changes)
         return None
 
     def _handle_models_a(self, text, low, _raw):

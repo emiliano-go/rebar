@@ -32,7 +32,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `teach_refused` | `rebartools/learn_cmd.py:255` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `rebartools/handle_exec.py:76` | 1 | More than one tool claims the request and none wins. |
 | `unsupported` | `rebartools/handle_exec.py:26` | 6 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `rebartools/fallback.py:32` | 1 | A field was named that this tool does not declare. |
+| `unsupported_field` | `rebartools/fallback.py:33` | 1 | A field was named that this tool does not declare. |
 | `verify_failed` | `rebartools/learn_cmd.py:486` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 28 reasons.

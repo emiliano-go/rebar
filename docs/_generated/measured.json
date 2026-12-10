@@ -1761,13 +1761,15 @@
    "file": "training/stepper_window_test.py",
    "imports": {
     "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
-    "model/v6.py": "d080217f8bcf2ebb8915ee11d52aeacb6c5082492466d623118049bb849c27db",
+    "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
+    "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
+    "training/run_record.py": "093ce34b778a427ee7ebcc2ea7343288de083f9ba9aab949e5321c551d839a5c",
     "training/stepper_window_test.py": "c9fa2a0edc391918752260697874950c8741777de84e503fb785bd6fe84842d5",
-    "training/train_intent.py": "d112415372173169c7cf042016f9a374f2b87696ebb8fbc314a191906323ffb6"
+    "training/train_intent.py": "75edfddea2dad93f7491be8a9ad0d362d3e010060f60e594727e2069b12ce3de"
    },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "STEPPER-OK",
    "sha256": "c9fa2a0edc391918752260697874950c8741777de84e503fb785bd6fe84842d5",
    "status": "pass"
