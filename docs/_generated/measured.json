@@ -952,14 +952,14 @@
     "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
     "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/long_train_test.py": "e73c1c91121acd29802a03c8c4b483e71ebd426e56acc412519d4b24c58e309f",
+    "training/long_train_test.py": "2612a341441c5bec355acd58a87ff6e8f7e3eef3583fe36d258c0a4478a2e2bb",
     "training/run_record.py": "093ce34b778a427ee7ebcc2ea7343288de083f9ba9aab949e5321c551d839a5c",
     "training/train_intent.py": "75edfddea2dad93f7491be8a9ad0d362d3e010060f60e594727e2069b12ce3de"
    },
    "rc": 0,
    "recorded": "10/12/26",
    "result": "LONG-OK: 85 gate(s), 0 failed",
-   "sha256": "e73c1c91121acd29802a03c8c4b483e71ebd426e56acc412519d4b24c58e309f",
+   "sha256": "2612a341441c5bec355acd58a87ff6e8f7e3eef3583fe36d258c0a4478a2e2bb",
    "status": "pass"
   },
   "loop_measure_test": {
@@ -1765,13 +1765,13 @@
     "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/run_record.py": "093ce34b778a427ee7ebcc2ea7343288de083f9ba9aab949e5321c551d839a5c",
-    "training/stepper_window_test.py": "c9fa2a0edc391918752260697874950c8741777de84e503fb785bd6fe84842d5",
+    "training/stepper_window_test.py": "d07af52f96a7dbf9c834daa1f262b7901a6738cc6ba59a3827819eb968c0c296",
     "training/train_intent.py": "75edfddea2dad93f7491be8a9ad0d362d3e010060f60e594727e2069b12ce3de"
    },
    "rc": 0,
    "recorded": "10/12/26",
    "result": "STEPPER-OK",
-   "sha256": "c9fa2a0edc391918752260697874950c8741777de84e503fb785bd6fe84842d5",
+   "sha256": "d07af52f96a7dbf9c834daa1f262b7901a6738cc6ba59a3827819eb968c0c296",
    "status": "pass"
   },
   "stock_question_test": {
