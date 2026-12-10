@@ -176,20 +176,36 @@ class SummaryConv(nn.Module):
     what is not there is not.
     """
 
-    def __init__(self, d, rate):
+    def __init__(self, d, rate, rates=None):
         super().__init__()
         self.rate = max(1, int(rate))
-        self.conv = nn.Conv1d(int(d), int(d), kernel_size=self.rate,
-                              stride=self.rate)
+        # One conv per deployed rate (Activation Beacon randomises the ratio per
+        # step, so one checkpoint has to serve several). The construction rate's
+        # conv is also registered as `conv`, the name every existing checkpoint
+        # carries, so a single-rate file loads into a multi-rate module through
+        # that alias rather than dropping the compressor as unexpected keys.
+        self.rates = sorted({max(1, int(r)) for r in (rates or [self.rate])}
+                            | {self.rate})
+        self.convs = nn.ModuleDict({
+            str(r): nn.Conv1d(int(d), int(d), kernel_size=r, stride=r)
+            for r in self.rates})
+        self.conv = self.convs[str(self.rate)]
 
-    def forward(self, t):
-        """(B, H, T, D) -> (B, H, T // rate, D), with the tail dropped."""
+    def forward(self, t, rate=None):
+        """(B, H, T, D) -> (B, H, T // rate, D), with the tail dropped.
+
+        `rate` defaults to the rate the join last selected, which is how the
+        trainer's per-step randomisation reaches this module without changing
+        the call sites `compress_carry` and the reconstruction term share.
+        """
+        r = max(1, int(rate or self.rate))
+        c = self.convs[str(r)] if str(r) in self.convs else self.conv
         B, H, T, D = t.shape
-        n = T // self.rate
+        n = T // r
         if n == 0:
             return t[:, :, :0]
-        head = t[:, :, : n * self.rate]
-        y = self.conv(head.reshape(B * H, D, n * self.rate))
+        head = t[:, :, : n * r]
+        y = c(head.reshape(B * H, D, n * r))
         return y.reshape(B, H, n, D)
 
 
@@ -708,6 +724,11 @@ class Rebar6(Rebar5):
                 conv = getattr(self, "summary_conv", None)
                 slots = int(getattr(self, "summary_tiles", 0) or 0)
                 rate = int(getattr(self, "summary_rate", 2) or 2)
+                if conv is not None and hasattr(conv, "convs"):
+                    # The trainer randomised the deployed ratio for this step;
+                    # the join and the reconstruction copy below must use the
+                    # same conv, so the selection is stated on the module once.
+                    conv.rate = rate
                 want_recon = bool(conv is not None and slots > 0
                                   and float(getattr(self, "recon_weight", 0.0)))
                 held = [] if want_recon else None

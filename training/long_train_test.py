@@ -331,6 +331,46 @@ def main():
          stub.summary_conv.conv.weight.device)
     gate("the reconstruction weight travels with the recipe",
          abs(stub.recon_weight - 0.5) < 1e-9)
+
+    # Randomised ratio (Activation Beacon): one conv per rate, built before the
+    # optimizer like the single-rate one, with the construction rate also
+    # registered under the old `conv` name so a single-rate checkpoint's
+    # compressor migrates instead of dropping.
+    T.set_geometry(stub, 128, summary=6, rate=4, recon=0.5, rates=[2, 4, 8])
+    multi = stub.summary_conv
+    gate("a multi-rate compressor builds one conv per rate",
+         sorted(multi.convs) == ["2", "4", "8"]
+         and multi.convs["2"].kernel_size == (2,)
+         and multi.convs["8"].stride == (8,),
+         sorted(multi.convs))
+    gate("and the construction rate is the same module under the old name",
+         multi.conv is multi.convs["4"])
+    gate("and every rate's conv is a registered parameter",
+         all(any(p is c.weight for p in stub.parameters())
+             for c in multi.convs.values()))
+    shaped = T.torch.zeros(1, 1, 16, 4)
+    multi.rate = 2
+    gate("the deployed rate selects the grouping, not the construction rate",
+         multi(shaped).shape == (1, 1, 8, 4), multi(shaped).shape)
+    multi.rate = 8
+    gate("at the coarsest rate the same input yields an eighth as many slots",
+         multi(shaped).shape == (1, 1, 2, 4), multi(shaped).shape)
+    kept, migrated = T.migrate_conv_keys(
+        ["summary_conv.convs.4.weight", "summary_conv.convs.2.weight",
+         "summary_conv.convs.8.bias"],
+        {"summary_conv.conv.weight", "summary_conv.conv.bias"}, rate=4)
+    gate("a single-rate checkpoint's compressor migrates onto its own rate",
+         migrated == ["summary_conv.convs.4.weight"]
+         and "summary_conv.convs.2.weight" in kept
+         and "summary_conv.convs.8.bias" in kept,
+         (kept, migrated))
+    try:
+        T.set_geometry(stub, 128, summary=0, rates=[2, 4])
+        rates_said = ""
+    except ValueError as why:
+        rates_said = str(why)
+    gate("rates with no summaries to deploy are refused, not ignored",
+         "summary-rates" in rates_said, rates_said[:80])
     T.set_geometry(stub, 128, summary=0, rate=4, recon=0.0)
     gate("summary 0 leaves no compressor and no term to train",
          stub.summary_conv is None and stub.recon_weight == 0.0)
