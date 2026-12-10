@@ -70,6 +70,10 @@ REASON_MEANING = {
     "plan_active": "A multi step plan is waiting, so this turn is answered as a step of it.",
     "nothing_pending": "Confirm arrived with no question outstanding.",
     "secret_refused": "The request looked like it wanted a secret printed, so it was refused.",
+    "no_database": "The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store.",
+    "read_only": "Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write.",
+    "no_dimension": "No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column.",
+    "no_rows": "The database answered the question's shape but no rows match its period or filter, so there is nothing to total.",
 }
 
 # Which directories hold test files, and which runner records them. The third
@@ -108,14 +112,14 @@ def _load_tools():
     return ctl, tool_ctl
 
 
-def _reason_sites(path):
+def _reason_sites(path, rel=None):
     """Every abstain reason in the source, with the first line that raises it."""
     out = {}
     rx = re.compile(r'"reason":\s*"([a-z_]+)"')
     with open(path) as fh:
         for i, line in enumerate(fh, 1):
             for m in rx.finditer(line):
-                out.setdefault(m.group(1), []).append(i)
+                out.setdefault(m.group(1), []).append((rel or path, i))
     return out
 
 
@@ -311,18 +315,23 @@ def page_fields(ctl):
     return "".join(out)
 
 
-def page_reasons(path, rel):
-    sites = _reason_sites(path)
+def page_reasons(sources):
+    if isinstance(sources, tuple):
+        sources = [sources]
+    sites = {}
+    for path, rel in sources:
+        for reason, hits in _reason_sites(path, rel).items():
+            sites.setdefault(reason, []).extend(hits)
     out = [BANNER, "# Abstain reasons\n\n",
-           "An abstain is the organ saying what stopped it, never that it "
-           "refused. Every reason below is a literal in `%s`, and the line "
-           "is where it is raised.\n\n" % rel,
+           "An abstain is the organ saying what stopped it, never that "
+           "refused. Every reason below is a literal in the sources named "
+           "here, and the line is where it is raised first.\n\n",
            "| Reason | Raised at | Sites | Meaning |\n",
            "|---|---|---|---|\n"]
     for reason in sorted(sites):
         lines = sites[reason]
         out.append("| %s | `%s:%d` | %d | %s |\n" % (
-            _code(reason), rel, lines[0], len(lines),
+            _code(reason), lines[0][0], lines[0][1], len(lines),
             REASON_MEANING.get(reason, "Not described yet.")))
     missing = sorted(r for r in sites if r not in REASON_MEANING)
     stale = sorted(r for r in REASON_MEANING if r not in sites)
@@ -823,8 +832,9 @@ def build(out_dir, measured_path):
     pages = {}
     pages[os.path.join(out_dir, "tools.md")] = page_tools(ctl, tool_ctl)
     pages[os.path.join(out_dir, "fields.md")] = page_fields(ctl)
-    reasons, missing, stale = page_reasons(
-        os.path.join(_rebartools(), "tool_ctl.py"), "rebartools/tool_ctl.py")
+    reasons, missing, stale = page_reasons([
+        (os.path.join(_rebartools(), "tool_ctl.py"), "rebartools/tool_ctl.py"),
+        (os.path.join(_rebartools(), "db_tool.py"), "rebartools/db_tool.py")])
     pages[os.path.join(out_dir, "reasons.md")] = reasons
     pages[os.path.join(out_dir, "cli.md")] = page_cli()
     pages[os.path.join(out_dir, "suites.md")] = page_suites(measured_path)

@@ -69,7 +69,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/loop_measure_test.py` | LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | MATHBOOKS-TEST-DONE | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | tool result turn                           -> content='laptop' calls=None | - |
-| `tool_system/measured_record_test.py` | MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
+| `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_import_test.py` | MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
@@ -142,6 +142,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/misspelled_qualifier_test.py` | recorded by the sibling package's own runner | A qualifier typed with a doubled letter is read, and said out loud. |
 | `rebartools/tests/personal_statement_test.py` | recorded by the sibling package's own runner | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `rebartools/tests/procedural_answer_test.py` | recorded by the sibling package's own runner | - |
+| `rebartools/tests/research_db_test.py` | recorded by the sibling package's own runner | Research reports and database questions, over fakes built here. |
 | `rebartools/tests/stock_question_test.py` | recorded by the sibling package's own runner | What the owner has is not what they need to buy and not what they spent. |
 | `rebartools/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebartools/tests/test_answer_contract.py` | recorded by the sibling package's own runner | The manifest publishes the questions each tool answers, and the tool answers them. |
@@ -150,9 +151,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_memory_surface.py` | recorded by the sibling package's own runner | What the model remembers is inspectable, and the four systems share one name. |
 | `rebartools/tests/test_routing_names.py` | recorded by the sibling package's own runner | A tool you name is the tool that answers, and its own name always reaches it. |
 
-135 files: 112 clean, 0 not clean, 5 skipped, 1 changed since recorded, 0 never recorded, 17 recorded by the sibling package.
+136 files: 111 clean, 0 not clean, 5 skipped, 2 changed since recorded, 0 never recorded, 18 recorded by the sibling package.
 
-101 of the 112 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+101 of the 111 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
