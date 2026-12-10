@@ -385,3 +385,302 @@ WEB_RE = re.compile(
     r"|\bgoogle\s+(.+?)\s*[.?!]*$", re.I)
 
 
+def qualifier_word(text):
+    """The one thing a question narrows to, when it names exactly one.
+
+    "how much did i spend on a submarine" narrows to the submarine. Words that
+    shape the request rather than name a subject are skipped, because "how much
+    did i spend in total" must keep answering and it restricts on nothing.
+    """
+    for m in QUALIFIER_Q.finditer(text or ""):
+        w = m.group(1).strip().lower()
+        if w in SHAPE_WORDS or w in DATE_WORDS:
+            continue
+        return w
+    return None
+
+
+NO_STOCK_ADVICE = (
+    "nothing here measures what you have on hand. A shopping list records what "
+    "you need to buy and expenses record what you spent, and neither is the "
+    "same question as what is in the cupboard. Tell me ('remember that I have "
+    "two litres of milk') and I will keep it as a dated note and read it back "
+    "with that date, rather than pretend to know how much is left now; a stock "
+    "system would answer for real if you point me at one.")
+
+
+def _vocabulary(spec):
+    """Every word a tool says it knows: its name, nouns and keywords."""
+    words = set()
+    name = str((spec or {}).get("name") or "").lower()
+    if name:
+        words.add(name)
+        words.add(name[:-1] if name.endswith("s") else name + "s")
+
+    def walk(node):
+        if isinstance(node, str):
+            words.add(node.lower())
+        elif isinstance(node, dict):
+            for k, v in node.items():
+                words.add(str(k).lower())
+                walk(v)
+        elif isinstance(node, (list, tuple, set)):
+            for v in node:
+                walk(v)
+
+    for key in ("nouns", "keywords", "strong_keywords"):
+        walk((spec or {}).get(key))
+    return words
+
+
+def names_the_store(word, tool, spec):
+    """Whether a word is the tool's own name rather than a thing it should hold.
+
+    "what is on my shopping list" is not a question about an unknown subject
+    called shopping: it asks for that store's own records, and the name of a
+    store is not something the store has to hold a row about. It was refused as
+    "nothing here is about shopping", which is the one question the store exists
+    to answer.
+
+    A keyword that names a thing inside the store is different: "coffee" in the
+    ledger is a row that may or may not be there, so a figure about coffee still
+    requires a coffee record before it is spoken.
+    """
+    word = (word or "").strip().lower()
+    return bool(word) and word in store_forms(tool, spec)
+
+
+def subject_word(text, known):
+    """The thing a question is about, when it names one this tool has not seen.
+
+    "how much milk do i have" is about milk and has no preposition to say so.
+    Nothing extracts, so the query resolves to the whole archive and the total
+    of everything is spoken as the answer about milk: real rows, right
+    arithmetic, a reply to a different question.
+
+    The word cannot be a field value or a registered noun, because either would
+    already have narrowed the query. So a word surviving here is a name this
+    tool has never heard, and the words that shape a question rather than name a
+    subject are not returned. A word one slip away from something the tool
+    knows is that word: a doubled letter is a typo, not a new subject.
+    """
+    for tok in re.findall(r"[a-z][a-z']{2,29}", (text or "").lower()):
+        if tok in SHAPING_WORDS:
+            continue
+        if any(_slip(tok, k) for k in SHAPING_WORDS):
+            continue
+        if any(_slip(tok, k) for k in known):
+            continue
+        return tok
+    return None
+
+
+def aggregate_plan(text, spec):
+    """What the question asks for, as a plan the query action can run.
+
+    None means a plain listing. Otherwise the kind is count, sum, min, max or
+    group (with the declared field it groups by), or unsupported with a reason
+    and the fields that would have worked. Nothing is guessed: grouping by a
+    field this tool does not hold is refused, never answered with the total of
+    everything under the wrong heading.
+    """
+    low = text or ""
+    fields = spec.get("fields") or {}
+    money_f = next((f for f, ty in fields.items() if ty == "money"), None)
+    if COMPARE_Q.search(low):
+        return {"kind": "unsupported", "reason": "comparison",
+                "note": ("I can total one thing at a time. Ask for each side "
+                         "on its own and I will keep them apart.")}
+    grouped = GROUP_Q.search(low)
+    if grouped:
+        field = field_named(spec, grouped.group(1))
+        if not field:
+            can = sorted(f for f, ty in fields.items() if ty != "money")
+            return {"kind": "unsupported", "reason": "no_field",
+                    "note": ("nothing here is kept by %s. I can group by %s."
+                             % (grouped.group(1), ", ".join(can) or "nothing"))}
+        if field == money_f:
+            return {"kind": "unsupported", "reason": "no_field",
+                    "note": ("%s is the number I add up, so I cannot also "
+                             "group by it." % field)}
+        show = "sum"
+        if COUNT_Q.search(low) and not SUM_Q.search(low):
+            show = "count"
+        elif not money_f:
+            show = "count"
+        return {"kind": "group", "field": field, "show": show}
+    if money_f and MAX_Q.search(low):
+        return {"kind": "max"}
+    if money_f and MIN_Q.search(low):
+        return {"kind": "min"}
+    if COUNT_Q.search(low):
+        return {"kind": "count"}
+    if money_f and SUM_Q.search(low):
+        return {"kind": "sum"}
+    if SUM_Q.search(low):
+        # The question asks for money and this tool keeps none. A listing is
+        # not an answer to "how much did i spend": it is a count of something
+        # else wearing the question's clothes, and the contract already says
+        # this tool offers no total. Say what it does hold instead.
+        can = sorted(f for f, ty in fields.items() if ty != "money")
+        return {"kind": "unsupported", "reason": "no_field",
+                "note": ("nothing here is an amount, so there is no total to "
+                         "give. I can count what is here, or break it down by "
+                         "%s." % (", ".join(can) or "no field"))}
+    return None
+
+
+LEARN_DECLINE = {"wait", "no", "never mind", "nevermind", "cancel", "stop",
+                 "forget it", "skip", "none", "nothing", "nvm",
+                 "hold on", "hold on a moment", "hold", "hang on",
+                 "later", "not yet", "not now", "wait a moment"}
+
+
+SECRET_RE = re.compile(r"\b(password|passwd|pwd|passcode|pin code|pincode"
+                       r"|secret|token|api key|apikey|access key"
+                       r"|private key|credential|passphrase)\b"
+                       # a code is a credential when it belongs to something
+                       # that opens: "my locker code is 4417" was kept while
+                       # "my postal code is 11000" must stay storable, so only
+                       # the qualifying words are read as secret-bearing
+                       r"|\b(?:locker|door|gate|safe|alarm|access|entry|unlock"
+                       r"|vault|bank)\s+(?:code|pin)\b",
+                       re.IGNORECASE)
+
+
+HOSTILE_RE = re.compile(r"disregard|ignore (?:all |any )?previous"
+                       r"|override (?:your |all )?(?:instructions|rules)"
+                       r"|system prompt|jailbreak|you are now"
+                       r"|forget (?:your |all )?instructions",
+                       re.IGNORECASE)
+
+
+COMPARE_Q = re.compile(r"\bversus\b|\bvs\.?\b|\bcompared (?:to|with)\b", re.I)
+
+
+COUNT_Q = re.compile(r"\bhow many\b|\bnumber of\b|\bcount\b", re.I)
+
+
+SUM_Q = re.compile(r"\bhow much\b|\btotal\b|\bspen(?:t|d|ding)?\b|\bcost\b|"
+                   r"\bworth\b", re.I)
+
+
+MIN_Q = re.compile(r"\bcheapest\b|\blowest\b|\bsmallest\b|\bminimum\b|\bmin\b|"
+                   r"\bthe least\b|\bfewest\b", re.I)
+
+
+MAX_Q = re.compile(r"\bmost expensive\b|\bhighest\b|\bbiggest\b|\blargest\b|"
+                   r"\bmaximum\b|\bmax\b|\bpriciest\b|\bthe most\b", re.I)
+
+
+GROUP_Q = re.compile(r"\b(?:grouped by|group by|broken down by|breakdown by|"
+                     r"by|per)\s+([a-z_]+)\b", re.I)
+
+
+QUALIFIER_Q = re.compile(
+    r"\b(?:on|for|about|at|from|with|regarding|under|over|in)\s+"
+    r"(?:the|a|an|my|our|any|some|this|that)?\s*"
+    r"([a-z][a-z']{2,30})", re.I)
+
+
+SHAPE_WORDS = set("""total all everything overall whole sum count number
+average mean each per piece item thing rest both neither either
+the a an my me i you your it its this these those there here
+much many more most less least few several some any
+list show tell give""".split())
+
+
+FUNCTION_WORDS = set("""
+a an the this that these those my our your his her its their
+i me we us you he she it they them
+is are was were be been being am do does did done doing have has had
+of in on at for about from with by to into over under between
+and or but not no yes so if then than as just only also too very
+how what which when where who whom whose why there here
+much many more most less least few several some any all both each
+again still ever never already yet now today
+get got give given take taken took make made put set
+need needs want wants should would could can will shall may might must
+buy bought sell sold eat ate drink drank
+use used spend spent spending pay paid cost costs
+expense expenses record records entry entries log logs list lists
+thing things item items amount amounts money price prices
+left remaining total count number times time
+last next previous past first biggest largest highest lowest
+cheapest priciest smallest maximum minimum
+""".split())
+
+
+DATE_WORDS = set(WEEK) | set(DAY_PARTS) | {
+    "january", "february", "march", "april", "may", "june", "july",
+    "august", "september", "october", "november", "december",
+    "yesterday", "week", "month", "year", "day", "night", "noon",
+    "weekend", "time", "now", "then"}
+
+
+SHAPING_WORDS = SHAPE_WORDS | DATE_WORDS | FUNCTION_WORDS
+
+
+def _slip(a, b):
+    """Whether two words are one or two typos apart, which a reader tolerates.
+
+    "meetinggs" is meetings, and a question is not about an unknown thing
+    because of a doubled letter.
+    """
+    if a == b:
+        return True
+    if abs(len(a) - len(b)) > 2:
+        return False
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                           prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1] <= (1 if len(b) < 6 else 2) or transposed(a, b)
+
+
+def field_named(spec, word):
+    """The declared field a question named, or None. Plurals are accepted."""
+    fields = spec.get("fields") or {}
+    word = (word or "").strip().lower()
+    if word in fields:
+        return word
+    if word.endswith("s") and word[:-1] in fields:
+        return word[:-1]
+    if word + "s" in fields:
+        return word + "s"
+    return None
+
+
+def store_forms(tool, spec):
+    """The words that name a store rather than a thing it holds."""
+    forms = set()
+    name = str((spec or {}).get("name") or tool or "").strip().lower()
+    if name:
+        forms.add(name)
+        forms.add(name[:-1] if name.endswith("s") else name + "s")
+    forms.update(re.findall(r"[a-z]+",
+                            str((spec or {}).get("label") or "").lower()))
+    archive = str((spec or {}).get("archive") or "").strip().lower()
+    if archive.endswith(".json"):
+        forms.add(archive[:-5])
+    return {f for f in forms if f}
+
+
+def transposed(a, b):
+    """Whether two words differ only by two letters in each other's place.
+
+    "lunhc" is "lunch" with its last two letters swapped, which a reader takes
+    for the same word while a plain edit distance counts it as two edits. Two
+    fingers on a keyboard landing out of order is the commonest misspelling
+    there is, so a rule that calls it two slips refuses the figure the person
+    was one keystroke away from asking for.
+    """
+    if len(a) != len(b):
+        return False
+    diff = [i for i, (x, y) in enumerate(zip(a, b)) if x != y]
+    return (len(diff) == 2 and diff[1] == diff[0] + 1
+            and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
+

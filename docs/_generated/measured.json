@@ -826,8 +826,19 @@
   },
   "jobs_test": {
    "file": "tool_system/jobs_test.py",
+   "imports": {
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
+    "tool_system/jobs_test.py": "2855cceb1b79382107561a696bc0c01fcfb62b941af3ac077fd2cc98dc3583a4",
+    "tool_system/rebar_code.py": "b8bd694c2f6c5047f4ec98c6aaabd8ea14c35a75ec62b592bbaf8d147fe32b0d",
+    "tool_system/rebar_dev.py": "07eae4a9e99cd5c7756d524f5e817fb336fb252a4ca93c81b1834a9ff7c6c9dd",
+    "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
+    "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
+    "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
+    "tool_system/rebartools/tool_ctl.py": "f7b64a3ac8295123a95231dafa7626b36f93af3b0c09215be2958dd25b121c6c",
+    "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878"
+   },
    "rc": 0,
-   "recorded": "09/12/26",
+   "recorded": "10/12/26",
    "result": "JOBS-TEST-DONE fails=0",
    "sha256": "2855cceb1b79382107561a696bc0c01fcfb62b941af3ac077fd2cc98dc3583a4",
    "status": "pass"
@@ -866,9 +877,8 @@
     "tool_system/rebar_hunt.py": "2cd44e7e8e7de4f6c5272c5dac3b24287a4d8ebc5c691b9227860bb7a4f4a32a",
     "tool_system/rebar_plan.py": "c136ef52cecf6be78f293d17d4e0f9471870892e380f723d729627f18c55e722",
     "tool_system/rebar_pr.py": "4337cd4c278482aae2de1f2e17e98f0358055a68ff3463d721ba0742136e5ce6",
-    "tool_system/rebartools/tool_ctl.py": "c8e1a534c4eb07733f02f44ccc23398f41755e814b07d45c3d6e4a50384541c6",
-    "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878",
-    "tool_system/slot_extractor.py": "8b6436b9d61f07ec25568fb878aa8e002804b43e6278beec5ede57705c13a90c"
+    "tool_system/rebartools/tool_ctl.py": "f7b64a3ac8295123a95231dafa7626b36f93af3b0c09215be2958dd25b121c6c",
+    "tool_system/skeleton.py": "0d07c6a9b7592ab8c9c531c7fe73d4ab81f8ec9baf08c78ec1862d82c853c878"
    },
    "rc": 0,
    "recorded": "10/12/26",
@@ -1723,13 +1733,14 @@
   "songe_loop_test": {
    "file": "tool_system/songe_loop_test.py",
    "imports": {
+    "model/constants.py": "f3cde97127bdb458444a1f465d859e098412d2c5cc5e610836a7afc25e79716d",
     "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
     "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
     "tool_system/decoder_rs.py": "38c52c8d2660dab2730d0f0c4257d8c0b0178461ff70b20a13bd78c1f5adf4b8",
     "tool_system/grammar.py": "9e49d0f32523a510953d8365597762c9a3615eeb547d357fac79f49b00e6cc55",
-    "tool_system/intent_decoder.py": "2700c2e23c2a352e0203a43aa116c9f3ea8060686ab7e8e256c86a0cd16aaa90",
+    "tool_system/intent_decoder.py": "7c8507f9b78630ff62fad30a928af3920513abd94470804119728df7bd031279",
     "tool_system/rebartools/rebar_window.py": "a55cb6817ccbc76cfed9f82fdba41b5d3608989db91b8d43f047e893aa92662a",
-    "tool_system/rebartools/tool_ctl.py": "a15d426ef18c4cacee4dbaa6a303c1f778cbd8a9fedf932f7b0957914c93c79b",
+    "tool_system/rebartools/tool_ctl.py": "f7b64a3ac8295123a95231dafa7626b36f93af3b0c09215be2958dd25b121c6c",
     "tool_system/songe_loop_test.py": "38acb58c69434d172b58b98f332850ceabaf773845f97bf19930f1a66d8d6a3d"
    },
    "rc": 0,
