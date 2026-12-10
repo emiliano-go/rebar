@@ -332,6 +332,40 @@ def main():
     gate("the reconstruction weight travels with the recipe",
          abs(stub.recon_weight - 0.5) < 1e-9)
 
+    # The hardwired induction bias: candidates must be exactly the byte after
+    # the last previous occurrence of the n-gram, checked against a brute-force
+    # scan, and the strength must be a registered parameter set_geometry built.
+    from model.v6 import copy_candidates
+    _rng = T.random.Random(3)
+    _ids = T.torch.tensor([[256] + [_rng.randrange(97, 123) for _ in range(40)]
+                           + [_rng.randrange(97, 123) for _ in range(10)]])
+    _ids[0, 20:24] = _ids[0, 1:5]
+    _cand = copy_candidates(_ids, 2)[0].tolist()
+    _brute = []
+    for i in range(_ids.shape[1]):
+        got = -1
+        if i >= 1:
+            for j in range(i - 1, 0, -1):
+                if _ids[0, j - 1].item() == _ids[0, i - 1].item() \
+                        and _ids[0, j].item() == _ids[0, i].item():
+                    got = _ids[0, j + 1].item() if j + 1 < _ids.shape[1] else -1
+                    break
+        _brute.append(got)
+    gate("copy candidates are the byte after the last previous n-gram",
+         _cand == _brute, (_cand[:8], _brute[:8]))
+    T.set_geometry(stub, 128, summary=6, rate=4, copy=4)
+    gate("the copy strength is a registered parameter before the optimizer",
+         stub.copy_ngram == 4
+         and any(p is stub.copy_beta for p in stub.parameters()),
+         stub.copy_ngram)
+    try:
+        T.set_geometry(stub, 128, copy=9)
+        copy_said = ""
+    except ValueError as why:
+        copy_said = str(why)
+    gate("an n-gram wider than the folding holds is refused, not aliased",
+         "1..8" in copy_said, copy_said[:80])
+
     # Randomised ratio (Activation Beacon): one conv per rate, built before the
     # optimizer like the single-rate one, with the construction rate also
     # registered under the old `conv` name so a single-rate checkpoint's

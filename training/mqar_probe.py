@@ -24,7 +24,9 @@ WB = int(sys.argv[6]) if len(sys.argv) > 6 else 2  # key bytes == value bytes
 
 dev = "cuda"
 torch.manual_seed(0); rng = random.Random(0)
-m = Rebar6(d=D, layers=8, levels=4).to(dev)
+import os
+m = Rebar6(d=D, layers=8, levels=4,
+           copy_ngram=int(os.environ.get("COPY", "0") or 0)).to(dev)
 m.window = 8192; m.win_kv = 8192; m.carry = 8192; m.tile = 512
 for b in m.blocks: b.window = 8192
 opt = torch.optim.AdamW(m.parameters(), lr=LR, weight_decay=0.0)
@@ -33,18 +35,36 @@ UNIT = WB*2
 
 def make(n):
     seqs, labs = [], []
+    qa = os.environ.get("QA") == "1"
     for _ in range(n):
-        pairs = [([rng.randrange(32,127) for _ in range(WB)],
-                  [rng.randrange(32,127) for _ in range(WB)]) for _ in range(PAIRS)]
+        pairs = [([rng.randrange(97,123) for _ in range(WB)],
+                  [rng.randrange(97,123) for _ in range(WB)]) for _ in range(PAIRS)]
         s = [256]
-        for k,v in pairs: s += k+v
-        full = [-100]*(PAIRS*UNIT + 4*UNIT)
-        base = 1 + PAIRS*UNIT
-        for qi in range(4):
-            k, v = pairs[rng.randrange(PAIRS)]
-            s += k+v
-            for j in range(WB):
-                full[base + qi*UNIT + WB - 1 + j] = v[j]
+        if not qa:
+            for k,v in pairs: s += k+v
+            full = [-100]*(len(s)-1)
+            base = 1 + PAIRS*UNIT
+            for qi in range(4):
+                k, v = pairs[rng.randrange(PAIRS)]
+                s += k+v
+                for j in range(WB):
+                    full[base + qi*UNIT + WB - 1 + j] = v[j]
+        else:
+            # doc sentences "the KEYL is VALW. " then queries "what is the KEYL? VALW"
+            # loss only on value bytes. The query never repeats the doc phrasing.
+            spans = []
+            for k,v in pairs:
+                s += [ord(c) for c in "the "] + k + [ord(c) for c in " is "] + v + [46, 32]
+            full = [-100]*100000
+            for qi in range(4):
+                k, v = pairs[rng.randrange(PAIRS)]
+                q = [ord(c) for c in "what is the "] + k + [63, 32]
+                start = len(s) + len(q)
+                s += q + v
+                spans.append((start, v))
+                for j in range(WB):
+                    full[start + j - 1] = v[j]
+            full = full[:len(s)-1]
         seqs.append(s); labs.append(full)
     L = len(seqs[0])
     ids = torch.tensor(seqs, dtype=torch.long)
@@ -61,12 +81,20 @@ def evaluate(n=64):
     pred = logits[:, :-1].argmax(-1)
     mask = lab >= 0
     acc = float((pred[mask] == lab[mask]).float().mean())
-    base = 1 + PAIRS*UNIT + WB - 1
-    ok = 0
-    for qi in range(4):
-        ok += int((pred[:, base+qi*UNIT:base+qi*UNIT+WB]
-                   == lab[:, base+qi*UNIT:base+qi*UNIT+WB]).all(-1).sum())
-    return acc, ok/(n*4)
+    ok = tot = 0
+    pl, ll = pred.cpu(), lab.cpu()
+    for i in range(n):
+        cols = [j for j in range(ll.shape[1]) if int(ll[i, j]) >= 0]
+        groups, cur = [], []
+        for j in cols:
+            if cur and j != cur[-1] + 1:
+                groups.append(cur); cur = []
+            cur.append(j)
+        if cur: groups.append(cur)
+        for g in groups:
+            tot += 1
+            if all(int(pl[i, j]) == int(ll[i, j]) for j in g): ok += 1
+    return acc, ok/max(tot, 1)
 
 for step in range(1, STEPS+1):
     ids, lab = make(BATCH)
