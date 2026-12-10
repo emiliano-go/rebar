@@ -7,7 +7,7 @@ import time
 
 
 from . import capture  # noqa: F401
-from .shared import (_now_iso)
+from .shared import REQ_FIELDS, _now_iso
 
 
 class LearningMixin:
@@ -741,5 +741,147 @@ class LearningMixin:
                 recs = []
             self._count_filings(name, recs, out, today=today)
         self._routines_save(out)
+        return out
+
+
+    def _labels_path(self):
+        return os.path.join(self.data, "label_verdicts.json")
+
+    def _labels_get(self):
+        """The longer labels your answers already decided.
+
+        {"olive oil": "separate", "oat milk": "same"} - learned, not listed,
+        because no vocabulary can hold every material a person shops for.
+        """
+        try:
+            d = json.load(open(self._labels_path()))
+        except Exception:
+            return {}
+        if not isinstance(d, dict):
+            return {}
+        return {str(k).strip().lower(): v for k, v in d.items()
+                if isinstance(v, str) and v in ("separate", "same")}
+
+    def _labels_save(self, d):
+        tmp = self._labels_path() + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump(dict(sorted(d.items())), fh, indent=1)
+            fh.write("\n")
+            os.replace(tmp, self._labels_path())
+
+    def _guess_label(self, tool, name_f, text):
+        """The one existing label these words are a slip away from.
+
+        Word-level, not string-level, which is what makes it reachable:
+        "olive coil" and "olive oil" are far apart as strings and one letter
+        apart as words. More than one candidate claims nothing - a guess is
+        only worth making when there is a single one.
+        """
+        # three-letter words count: the commonest household nouns are short
+        # ("oil", "jam", "ham"), and the guess is a question, not a write
+        words = [w for w in re.split(r"[^a-z0-9']+", (text or "").lower())
+                 if len(w) >= 3]
+        if not words:
+            return None
+        try:
+            recs = self._load(tool)
+        except Exception:
+            return None
+        hits = []
+        for r in recs:
+            got = str(r.get(name_f) or "").strip()
+            if not got:
+                continue
+            for g in [x for x in re.split(r"[^a-z0-9']+", got.lower())
+                      if len(x) >= 3]:
+                if any(w != g and self._edit_le(w, g, 2 if len(g) > 6 else 1)
+                       for w in words):
+                    hits.append(got)
+                    break
+        return hits[0] if len(hits) == 1 else None
+
+    def _guess_pending(self, tool, text):
+        """Ask about the one existing label these words are a slip away from.
+
+        Returns the pending_confirm reply, or None when there is no single
+        candidate. A guess is a question and never a lesson: answering it
+        teaches nothing, because the words were probably just mistyped. Only
+        used where the name is all a record needs - elsewhere a create would
+        be missing required fields, and a question that cannot be answered
+        with a record is worse than no question.
+        """
+        t = self.tools.get(tool) or {}
+        fields = t.get("fields") or {}
+        name_f = ("item" if "item" in fields else
+                  ("title" if "title" in fields else None))
+        need = set(REQ_FIELDS.get(tool) or [])
+        if not name_f or (need - {name_f}):
+            return None
+        guess = self._guess_label(tool, name_f, text)
+        if not guess:
+            return None
+        changes = {name_f: guess}
+        if "source" in fields:
+            changes["source"] = "user:" + self.user
+        self.pending = {"action": "create", "tool": tool,
+                        "changes": changes, "label_guess": guess}
+        return {"status": "pending_confirm", "tool": tool, "action": "create",
+                "note": "did you mean '%s'? say confirm to add it, or no to "
+                        "leave it" % guess}
+
+    def _label_verdict(self, label):
+        return self._labels_get().get((label or "").strip().lower())
+
+    def _label_settle(self, label, verdict):
+        """Remember the answer, so the same words ask at most once.
+
+        A "separate" answer settles the KIND as well, which is what stops the
+        material question from coming back under a different head: confirming
+        that olive juice is its own line has already answered what olive means
+        on this list, so olive bread must not ask the same thing again.
+        """
+        lab = (label or "").strip().lower()
+        if " " not in lab or verdict not in ("separate", "same"):
+            return
+        d = self._labels_get()
+        d[lab] = verdict
+        words = [w for w in re.split(r"[^a-z0-9']+", lab) if len(w) > 2]
+        if len(words) > 1 and verdict == "separate":
+            d["kind:" + words[-2]] = "separate"
+        self._labels_save(d)
+        self._totem_note_procedure(lab, verdict)
+
+    def _kind_verdict(self, word):
+        """What your answers settled about a modifier word itself."""
+        return self._labels_get().get("kind:" + (word or "").strip().lower())
+
+    def _label_seen_modifiers(self, tool):
+        """Modifier words already in use as part of a name on this list.
+
+        The real-word literature is blunt about the hard case: a slip between
+        two ordinary words cannot be caught by distance, because detection is
+        the problem and the cure is a confusion set - the candidates that could
+        plausibly be meant. The only honest source for that set is the
+        vocabulary the person already has, so it is mined here from their own
+        records instead of being shipped in code. A word that names a kind
+        somewhere on the list ("olive" in "olive oil") is a material, and a
+        material can stand as its own line.
+        """
+        t = self.tools.get(tool) or {}
+        fields = t.get("fields") or {}
+        name_f = ("item" if "item" in fields else
+                  ("title" if "title" in fields else None))
+        if not name_f:
+            return set()
+        out = set()
+        try:
+            recs = self._load(tool)
+        except Exception:
+            return out
+        for r in recs:
+            lab = str(r.get(name_f) or "").strip().lower()
+            words = [w for w in re.split(r"[^a-z0-9']+", lab) if len(w) > 2]
+            if len(words) > 1:
+                out.update(words[:-1])
         return out
 

@@ -6,9 +6,12 @@ so the surface mixins (docs, plan, databases, research) can import them
 without a cycle; tool_ctl imports them back, so existing attribute paths
 (`tool_ctl.BUILTIN_SPECS`, `tool_ctl._ABSENT`, ...) are unchanged.
 """
+import json
 import os
 import re
 import sys
+
+from .paths import BUNDLED  # noqa: F401  (REG below resolves through it)
 
 class _Absent(object):
     """Stand-in for a model this build does not carry.
@@ -186,42 +189,8 @@ QUANTITY_RX = re.compile(
     r"a|an|half|some|several|few)\b", re.I)
 
 
-def possessive_tail(text):
-    """The subject of the "my ..." phrase, or None when there is no phrase.
-
-    "what is my office kitchen" asks about a kitchen, so the phrase's subject is
-    its last word once the words above are taken off. That word is the one that
-    has to reach a stored title, which is the rule _facts_first already applies
-    to what-is questions; the query path needed it too, because a topic word the
-    tool declares was enough to exempt the turn and list the whole store.
-
-    Two shapes are not "last word" and reading them that way asked the store for
-    a record it never held: an apostrophe marks the owner rather than what is
-    owned ("my sister's name" is about the sister), and an aspect word names the
-    part of the thing wanted rather than the thing ("my plate number" is about
-    the plate). Both were measured wrong on 08/12/26, when "what is my sister's
-    name" refused a fact the store was holding.
-    """
-    m = re.search(r"\bmy\s+([^.?!,;]+)", (text or "").lower())
-    if not m:
-        return None
-    phrase = m.group(1)
-    owns = re.search(r"([a-z0-9]+)\s*['\u2019]s?\b", phrase)
-    if owns:
-        return owns.group(1)
-    words = [w for w in re.findall(r"[a-z0-9]+", phrase)
-             if w not in TOPIC_TAIL_WORDS]
-    stop = [i for i, w in enumerate(words) if w in POSSESSIVE_STOP_WORDS]
-    if stop:
-        words = words[:stop[0]]
-    if not words:
-        return None
-    if len(words) > 1 and words[-1] in ASPECT_WORDS:
-        return words[-2]
-    return words[-1]
 
 
-POSSESSIVE_STOP_WORDS = {"to", "as", "is", "are", "was", "were", "be", "equals"}
 
 
 DAY_PARTS = {"morning": ("06:00", "11:59"), "afternoon": ("12:00", "17:59"),
@@ -292,14 +261,8 @@ def _noun_rx(w):
 _RX_CACHE = {}
 
 
-ASPECT_WORDS = {"name", "number", "code", "address", "phone", "email", "date",
-                "url", "id", "status", "price", "cost", "colour", "color",
-                "size", "password", "pin", "title", "model", "brand",
-                "version", "amount", "total", "count"}
 
 
-TOPIC_TAIL_WORDS = {"fact", "facts", "info", "information", "record",
-                    "records", "note", "notes", "detail", "details", "value"}
 
 
 def _one_slip(w, k):
@@ -327,28 +290,8 @@ def _one_edit(w, k):
 _SLIP_CACHE = {}
 
 
-def _base_week():
-    """(base_date, weekday-name -> date) for relative-date resolution.
-
-    Pinned by REBAR_BASE_DATE in the test runner for determinism; today
-    in production. Derived rather than written out - a hardcoded calendar
-    makes "tomorrow" a fixed past date for every real user after the
-    week it was written in.
-    """
-    import datetime as _dt
-    raw = os.environ.get("REBAR_BASE_DATE")
-    base = _dt.date.fromisoformat(raw) if raw else _dt.date.today()
-    monday = base - _dt.timedelta(days=base.weekday())
-    names = ("monday", "tuesday", "wednesday", "thursday", "friday",
-             "saturday", "sunday")
-    week = {name: (monday + _dt.timedelta(days=i)).isoformat()
-            for i, name in enumerate(names)}
-    week["today"] = base.isoformat()
-    week["tomorrow"] = (base + _dt.timedelta(days=1)).isoformat()
-    return base.isoformat(), week
 
 
-BASE_DATE, WEEK = _base_week()
 
 
 def _now_iso():
@@ -385,19 +328,6 @@ WEB_RE = re.compile(
     r"|\bgoogle\s+(.+?)\s*[.?!]*$", re.I)
 
 
-def qualifier_word(text):
-    """The one thing a question narrows to, when it names exactly one.
-
-    "how much did i spend on a submarine" narrows to the submarine. Words that
-    shape the request rather than name a subject are skipped, because "how much
-    did i spend in total" must keep answering and it restricts on nothing.
-    """
-    for m in QUALIFIER_Q.finditer(text or ""):
-        w = m.group(1).strip().lower()
-        if w in SHAPE_WORDS or w in DATE_WORDS:
-            continue
-        return w
-    return None
 
 
 NO_STOCK_ADVICE = (
@@ -409,125 +339,12 @@ NO_STOCK_ADVICE = (
     "system would answer for real if you point me at one.")
 
 
-def _vocabulary(spec):
-    """Every word a tool says it knows: its name, nouns and keywords."""
-    words = set()
-    name = str((spec or {}).get("name") or "").lower()
-    if name:
-        words.add(name)
-        words.add(name[:-1] if name.endswith("s") else name + "s")
-
-    def walk(node):
-        if isinstance(node, str):
-            words.add(node.lower())
-        elif isinstance(node, dict):
-            for k, v in node.items():
-                words.add(str(k).lower())
-                walk(v)
-        elif isinstance(node, (list, tuple, set)):
-            for v in node:
-                walk(v)
-
-    for key in ("nouns", "keywords", "strong_keywords"):
-        walk((spec or {}).get(key))
-    return words
 
 
-def names_the_store(word, tool, spec):
-    """Whether a word is the tool's own name rather than a thing it should hold.
-
-    "what is on my shopping list" is not a question about an unknown subject
-    called shopping: it asks for that store's own records, and the name of a
-    store is not something the store has to hold a row about. It was refused as
-    "nothing here is about shopping", which is the one question the store exists
-    to answer.
-
-    A keyword that names a thing inside the store is different: "coffee" in the
-    ledger is a row that may or may not be there, so a figure about coffee still
-    requires a coffee record before it is spoken.
-    """
-    word = (word or "").strip().lower()
-    return bool(word) and word in store_forms(tool, spec)
 
 
-def subject_word(text, known):
-    """The thing a question is about, when it names one this tool has not seen.
-
-    "how much milk do i have" is about milk and has no preposition to say so.
-    Nothing extracts, so the query resolves to the whole archive and the total
-    of everything is spoken as the answer about milk: real rows, right
-    arithmetic, a reply to a different question.
-
-    The word cannot be a field value or a registered noun, because either would
-    already have narrowed the query. So a word surviving here is a name this
-    tool has never heard, and the words that shape a question rather than name a
-    subject are not returned. A word one slip away from something the tool
-    knows is that word: a doubled letter is a typo, not a new subject.
-    """
-    for tok in re.findall(r"[a-z][a-z']{2,29}", (text or "").lower()):
-        if tok in SHAPING_WORDS:
-            continue
-        if any(_slip(tok, k) for k in SHAPING_WORDS):
-            continue
-        if any(_slip(tok, k) for k in known):
-            continue
-        return tok
-    return None
 
 
-def aggregate_plan(text, spec):
-    """What the question asks for, as a plan the query action can run.
-
-    None means a plain listing. Otherwise the kind is count, sum, min, max or
-    group (with the declared field it groups by), or unsupported with a reason
-    and the fields that would have worked. Nothing is guessed: grouping by a
-    field this tool does not hold is refused, never answered with the total of
-    everything under the wrong heading.
-    """
-    low = text or ""
-    fields = spec.get("fields") or {}
-    money_f = next((f for f, ty in fields.items() if ty == "money"), None)
-    if COMPARE_Q.search(low):
-        return {"kind": "unsupported", "reason": "comparison",
-                "note": ("I can total one thing at a time. Ask for each side "
-                         "on its own and I will keep them apart.")}
-    grouped = GROUP_Q.search(low)
-    if grouped:
-        field = field_named(spec, grouped.group(1))
-        if not field:
-            can = sorted(f for f, ty in fields.items() if ty != "money")
-            return {"kind": "unsupported", "reason": "no_field",
-                    "note": ("nothing here is kept by %s. I can group by %s."
-                             % (grouped.group(1), ", ".join(can) or "nothing"))}
-        if field == money_f:
-            return {"kind": "unsupported", "reason": "no_field",
-                    "note": ("%s is the number I add up, so I cannot also "
-                             "group by it." % field)}
-        show = "sum"
-        if COUNT_Q.search(low) and not SUM_Q.search(low):
-            show = "count"
-        elif not money_f:
-            show = "count"
-        return {"kind": "group", "field": field, "show": show}
-    if money_f and MAX_Q.search(low):
-        return {"kind": "max"}
-    if money_f and MIN_Q.search(low):
-        return {"kind": "min"}
-    if COUNT_Q.search(low):
-        return {"kind": "count"}
-    if money_f and SUM_Q.search(low):
-        return {"kind": "sum"}
-    if SUM_Q.search(low):
-        # The question asks for money and this tool keeps none. A listing is
-        # not an answer to "how much did i spend": it is a count of something
-        # else wearing the question's clothes, and the contract already says
-        # this tool offers no total. Say what it does hold instead.
-        can = sorted(f for f, ty in fields.items() if ty != "money")
-        return {"kind": "unsupported", "reason": "no_field",
-                "note": ("nothing here is an amount, so there is no total to "
-                         "give. I can count what is here, or break it down by "
-                         "%s." % (", ".join(can) or "no field"))}
-    return None
 
 
 LEARN_DECLINE = {"wait", "no", "never mind", "nevermind", "cancel", "stop",
@@ -555,90 +372,28 @@ HOSTILE_RE = re.compile(r"disregard|ignore (?:all |any )?previous"
                        re.IGNORECASE)
 
 
-COMPARE_Q = re.compile(r"\bversus\b|\bvs\.?\b|\bcompared (?:to|with)\b", re.I)
 
 
-COUNT_Q = re.compile(r"\bhow many\b|\bnumber of\b|\bcount\b", re.I)
 
 
-SUM_Q = re.compile(r"\bhow much\b|\btotal\b|\bspen(?:t|d|ding)?\b|\bcost\b|"
-                   r"\bworth\b", re.I)
 
 
-MIN_Q = re.compile(r"\bcheapest\b|\blowest\b|\bsmallest\b|\bminimum\b|\bmin\b|"
-                   r"\bthe least\b|\bfewest\b", re.I)
 
 
-MAX_Q = re.compile(r"\bmost expensive\b|\bhighest\b|\bbiggest\b|\blargest\b|"
-                   r"\bmaximum\b|\bmax\b|\bpriciest\b|\bthe most\b", re.I)
 
 
-GROUP_Q = re.compile(r"\b(?:grouped by|group by|broken down by|breakdown by|"
-                     r"by|per)\s+([a-z_]+)\b", re.I)
 
 
-QUALIFIER_Q = re.compile(
-    r"\b(?:on|for|about|at|from|with|regarding|under|over|in)\s+"
-    r"(?:the|a|an|my|our|any|some|this|that)?\s*"
-    r"([a-z][a-z']{2,30})", re.I)
 
 
-SHAPE_WORDS = set("""total all everything overall whole sum count number
-average mean each per piece item thing rest both neither either
-the a an my me i you your it its this these those there here
-much many more most less least few several some any
-list show tell give""".split())
 
 
-FUNCTION_WORDS = set("""
-a an the this that these those my our your his her its their
-i me we us you he she it they them
-is are was were be been being am do does did done doing have has had
-of in on at for about from with by to into over under between
-and or but not no yes so if then than as just only also too very
-how what which when where who whom whose why there here
-much many more most less least few several some any all both each
-again still ever never already yet now today
-get got give given take taken took make made put set
-need needs want wants should would could can will shall may might must
-buy bought sell sold eat ate drink drank
-use used spend spent spending pay paid cost costs
-expense expenses record records entry entries log logs list lists
-thing things item items amount amounts money price prices
-left remaining total count number times time
-last next previous past first biggest largest highest lowest
-cheapest priciest smallest maximum minimum
-""".split())
 
 
-DATE_WORDS = set(WEEK) | set(DAY_PARTS) | {
-    "january", "february", "march", "april", "may", "june", "july",
-    "august", "september", "october", "november", "december",
-    "yesterday", "week", "month", "year", "day", "night", "noon",
-    "weekend", "time", "now", "then"}
 
 
-SHAPING_WORDS = SHAPE_WORDS | DATE_WORDS | FUNCTION_WORDS
 
 
-def _slip(a, b):
-    """Whether two words are one or two typos apart, which a reader tolerates.
-
-    "meetinggs" is meetings, and a question is not about an unknown thing
-    because of a doubled letter.
-    """
-    if a == b:
-        return True
-    if abs(len(a) - len(b)) > 2:
-        return False
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
-                           prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1] <= (1 if len(b) < 6 else 2) or transposed(a, b)
 
 
 def field_named(spec, word):
@@ -654,19 +409,6 @@ def field_named(spec, word):
     return None
 
 
-def store_forms(tool, spec):
-    """The words that name a store rather than a thing it holds."""
-    forms = set()
-    name = str((spec or {}).get("name") or tool or "").strip().lower()
-    if name:
-        forms.add(name)
-        forms.add(name[:-1] if name.endswith("s") else name + "s")
-    forms.update(re.findall(r"[a-z]+",
-                            str((spec or {}).get("label") or "").lower()))
-    archive = str((spec or {}).get("archive") or "").strip().lower()
-    if archive.endswith(".json"):
-        forms.add(archive[:-5])
-    return {f for f in forms if f}
 
 
 def transposed(a, b):
@@ -684,3 +426,561 @@ def transposed(a, b):
     return (len(diff) == 2 and diff[1] == diff[0] + 1
             and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
 
+
+REG = os.environ.get("REBAR_REGISTRY_FILE") or BUNDLED
+
+
+def validate_tool(t, data_dir):
+    """Return a list of contract violations (empty list = valid entry).
+
+    This is the executable specification of the tool contract documented
+    in the module docstring: every rule the engine silently assumed is
+    checked here at load time.
+    """
+    errs = []
+    for k in ("name", "keywords", "archive", "actions", "fields", "id_prefix"):
+        if k not in t:
+            errs.append("missing key '%s'" % k)
+    if errs:
+        return errs  # nothing else can be checked reliably
+    if not isinstance(t["name"], str) or not t["name"]:
+        errs.append("name must be a non-empty string")
+    if not isinstance(t["keywords"], list) or not t["keywords"]:
+        errs.append("keywords must be a non-empty list of lowercase strings")
+    else:
+        for k in t["keywords"]:
+            if not isinstance(k, str) or not k or k != k.lower():
+                errs.append("keyword '%s' must be a non-empty lowercase "
+                            "string" % k)
+    if not os.path.exists(os.path.join(data_dir, t["archive"])):
+        errs.append("archive file '%s' not found in tool_data" % t["archive"])
+    if not isinstance(t["actions"], list) or not t["actions"]:
+        errs.append("actions must be a non-empty list")
+    else:
+        for a in t["actions"]:
+            if a not in VALID_ACTIONS:
+                errs.append("action '%s' is not one of %s"
+                            % (a, VALID_ACTIONS))
+    # contract v2: per-tool verb overrides ("verbs": {"create": [...]}).
+    # Call-shaped tools declare their own vocabulary; it never leaks into
+    # the model-wide CRUD verbs
+    if "verbs" in t:
+        if not isinstance(t["verbs"], dict) or not t["verbs"]:
+            errs.append("verbs must be a non-empty object of "
+                        "action -> [verb, ...]")
+        else:
+            for a, vlist in t["verbs"].items():
+                if a not in VALID_ACTIONS:
+                    errs.append("verbs key '%s' is not one of %s"
+                                % (a, VALID_ACTIONS))
+                elif a not in t["actions"]:
+                    errs.append("verbs key '%s' is not in this tool's "
+                                "actions" % a)
+                elif not isinstance(vlist, list) or not vlist:
+                    errs.append("verbs['%s'] must be a non-empty list" % a)
+                else:
+                    for v in vlist:
+                        if not isinstance(v, str) or not v \
+                                or v != v.lower():
+                            errs.append("verb '%s' must be a non-empty "
+                                        "lowercase string" % v)
+    fields = t["fields"]
+    if not isinstance(fields, dict) or not fields:
+        errs.append("fields must be a non-empty object")
+    else:
+        kw_fields = [f for f, ty in fields.items() if ty == "keyword"]
+        if len(kw_fields) > 1:
+            errs.append("at most one keyword-type field allowed, found %s"
+                        % kw_fields)
+        for f, ty in fields.items():
+            base_ty = ty.split("@", 1)[0]
+            if base_ty not in KNOWN_TYPES:
+                errs.append("field '%s' has unknown type '%s' (known: %s)"
+                            % (f, ty, KNOWN_TYPES))
+            elif "@" in ty:
+                anchor = ty.split("@", 1)[1]
+                if not anchor or anchor != anchor.lower() \
+                        or not re.match(r"^[a-z][a-z0-9_]*$", anchor):
+                    errs.append("field '%s' has an invalid anchor in '%s' "
+                                "(lowercase word required)" % (f, ty))
+            if f in NAME_FIELDS and ty != "keyword":
+                errs.append("field '%s' must have type 'keyword' - the "
+                            "engine treats item/title as the name field"
+                            % f)
+        for f in kw_fields:
+            if f not in NAME_FIELDS:
+                errs.append("keyword-type field must be named 'item' or "
+                            "'title', found '%s'" % f)
+        for ty in KNOWN_TYPES:
+            if ty == "keyword":
+                continue
+            # contract v2: anchored fields ("number@base") are exempt from
+            # the one-per-type rule - a call tool names several numbers;
+            # only PLAIN (unanchored) fields are counted
+            plain = [f for f, t2 in fields.items() if t2 == ty]
+            if len(plain) > 1:
+                errs.append("at most one %s-type field allowed, found %s"
+                            % (ty, plain))
+    if not isinstance(t["id_prefix"], str) or not t["id_prefix"]:
+        errs.append("id_prefix must be a non-empty string")
+    for hf in t.get("hard_fields", []):
+        if hf not in fields:
+            errs.append("hard field '%s' is not a declared field" % hf)
+    nouns = t.get("nouns")
+    if not isinstance(nouns, dict):
+        errs.append("nouns must be an object with 'specific' and 'generic'")
+    else:
+        for part in ("specific", "generic"):
+            if part not in nouns:
+                errs.append("nouns.%s missing" % part)
+            elif not isinstance(nouns[part], list):
+                errs.append("nouns.%s must be a list" % part)
+    for sk in t.get("strong_keywords", []):
+        if sk not in t["keywords"]:
+            errs.append("strong keyword '%s' must also appear in keywords"
+                        % sk)
+    return errs
+
+
+def _without_date(value):
+    """A value with a stated period taken out of it, when it carries one.
+
+    The date is the window, and a value that keeps it reads back as "montevideo
+    since 2019": a fact whose wording changes every time it is said and which
+    states the same thing twice. A remainder with nothing in it is not a value,
+    so the original stands rather than storing an empty string.
+    """
+    if not isinstance(value, str):
+        return value
+    m = STATED_SINCE_RE.search(value.lower())
+    if not m:
+        return value
+    kept = " ".join((value[:m.start()] + value[m.end():]).split())
+    return kept.strip(" ,;.'\"-") or value
+
+
+VALID_ACTIONS = ("create", "edit", "delete", "query")
+
+
+KNOWN_TYPES = ("date", "time", "person", "place", "money", "number",
+               "boolean", "keyword", "value", "source")
+
+
+NAME_FIELDS = ("item", "title")
+
+
+HELP_RE = re.compile(
+    r"^(?:help|commands?|command list|capabilities|manual)$"
+    r"|^get(?:ting)? started[?.!]*$"
+    r"|what can you do\b|what can you help with\b|what can i ask you\b"
+    r"|show me what you can do\b|how do i use you\b|how to use you\b"
+    r"|how does this work\b|how do i talk to you\b|help me get started\b"
+    r"|what are your commands\b|what do you do[?.!]*$"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?tools?\b"
+    r"|what tools\b|which tools\b"
+    r"|do you have\b.{0,60}\btools?\b"
+    r"|\btools?\b.{0,30}\bdo you have\b", re.I)
+
+
+STATUS_RE = re.compile(
+    r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
+    re.I)
+
+
+def pure_confirm(text):
+    """Only a bare confirmation may execute a pending gate. Anything with
+    extra content ("confirm but also change the milk to 3") declines -
+    a conditional sentence must never act as a blind confirmation."""
+    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
+    return " ".join(low.split()) in PURE_CONFIRM
+
+
+def pure_decline(text):
+    """Only a bare refusal cancels a pending gate.
+
+    "no, add milk instead" is a new request, not a decline - a sentence with
+    content must never silently swallow the write the user was deciding on.
+    Before this, a bare "no" dropped the pending and then routed "no" as if it
+    were a request, so the user was told nothing and the change was lost.
+    """
+    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
+    words = " ".join(low.split()).split()
+    if not words:
+        return False
+    if " ".join(words) in LEARN_DECLINE:
+        return True
+    if words[0] not in _DECLINE_HEAD:
+        return False
+    return all(w in _DECLINE_SOFT for w in words[1:])
+
+
+HELP_RE = re.compile(
+    r"^(?:help|commands?|command list|capabilities|manual)$"
+    r"|^get(?:ting)? started[?.!]*$"
+    r"|what can you do\b|what can you help with\b|what can i ask you\b"
+    r"|show me what you can do\b|how do i use you\b|how to use you\b"
+    r"|how does this work\b|how do i talk to you\b|help me get started\b"
+    r"|what are your commands\b|what do you do[?.!]*$"
+    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?tools?\b"
+    r"|what tools\b|which tools\b"
+    r"|do you have\b.{0,60}\btools?\b"
+    r"|\btools?\b.{0,30}\bdo you have\b", re.I)
+
+
+STATUS_RE = re.compile(
+    r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
+    re.I)
+
+
+def pure_confirm(text):
+    """Only a bare confirmation may execute a pending gate. Anything with
+    extra content ("confirm but also change the milk to 3") declines -
+    a conditional sentence must never act as a blind confirmation."""
+    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
+    return " ".join(low.split()) in PURE_CONFIRM
+
+
+def pure_decline(text):
+    """Only a bare refusal cancels a pending gate.
+
+    "no, add milk instead" is a new request, not a decline - a sentence with
+    content must never silently swallow the write the user was deciding on.
+    Before this, a bare "no" dropped the pending and then routed "no" as if it
+    were a request, so the user was told nothing and the change was lost.
+    """
+    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
+    words = " ".join(low.split()).split()
+    if not words:
+        return False
+    if " ".join(words) in LEARN_DECLINE:
+        return True
+    if words[0] not in _DECLINE_HEAD:
+        return False
+    return all(w in _DECLINE_SOFT for w in words[1:])
+
+
+CREATE_TOOL_RE = re.compile(
+    r"^create a tool (?:called|named)\s+(?P<name>[a-z][a-z0-9 _-]*?)\s+"
+    r"with keywords\s+(?P<kws>[a-z0-9 ,'-]+?)"
+    r"(?:\s+and nouns\s+(?P<nouns>[a-z0-9 ,'-]+?))?\s*\??\s*$", re.I)
+
+
+REMOVE_TOOL_RE = re.compile(
+    r"^(?:remove|delete|unregister)\s+the\s+(?P<name>[a-z][a-z0-9 _-]*?)\s+"
+    r"tool\s*\??\s*$", re.I)
+
+
+DSH_TITLE_RE = re.compile(r"generate the session title from this json array", re.I)
+
+
+DSH_TIME_RE = re.compile(r"^time sampled while preparing turn\b", re.I)
+
+
+def session_title(text):
+    """Title from the harness's JSON array of human messages: paths collapse
+    to their basename, the last message wins, capped to a short label."""
+    try:
+        arr = json.loads(text.split("\n", 1)[1].strip())
+        texts = [str(e.get("text", "")).strip() for e in arr
+                 if isinstance(e, dict)]
+    except Exception:
+        texts = []
+    src = texts[-1] if texts else ""
+    words = [w.split("/")[-1] if "/" in w else w for w in src.split()]
+    out = " ".join(w for w in words if w)[:50].strip(" .,-")
+    return out or "Session"
+
+
+def stock_statement(text):
+    """The thing and the amount a sentence says the owner has, if it says so.
+
+    "remember that i have two litres of milk" gives ("milk", "two litres") and
+    "there are six eggs" gives ("eggs", "six"). A sentence that states no amount
+    gives None, because a level nobody stated is a level nobody knows.
+    """
+    low = (text or "").strip().rstrip(".!")
+    m = STOCK_STATEMENT.match(low)
+    if not m:
+        return None
+    rest = m.group("rest").strip()
+    if not rest:
+        return None
+    if " of " in " %s " % rest:
+        qty, thing = rest.split(" of ", 1)
+    else:
+        parts = rest.split()
+        while len(parts) > 1 and parts[-1].lower() in STOCK_UNITS:
+            parts.pop()
+        if len(parts) < 2:
+            return None
+        qty, thing = " ".join(parts[:-1]), parts[-1]
+    qty, thing = qty.strip(), thing.strip()
+    if not qty or not thing or not QUANTITY_RX.match(qty):
+        return None
+    if len(thing.split()) > 3:
+        return None
+    return thing.lower(), qty
+
+
+CAP_STOP = set("monday tuesday wednesday thursday friday saturday sunday "
+               "january february march april may june july august "
+               "september october november november december".split())
+CAP_STOP |= {"today", "tomorrow", "yesterday", "tonight"}
+
+
+LEARN_CREATE_RE = re.compile(
+    r"^(?:add|put|grab|stick|toss|jot|note(?:\s+down)?)\s+"
+    r"(?:some\s+|a\s+|an\s+|the\s+)?([^\W\d_][^\W\d_ &.'-]*?)"
+    r"(?:\s+(?:to|on|for|in|from)\b|[,.!?;]|$)", re.I)
+
+
+LEARN_WITH_RE = re.compile(
+    r"\bwith\s+(?:my\s+|the\s+)?([a-z][a-z &.'-]*?)"
+    r"(?:\s+(?:on|at|next|tomorrow|this|from)\b|[,.!?;]|$)", re.I)
+
+
+REQ_FIELDS = {"expenses": ["amount"], "meetings": ["date", "time"],
+              "meds": ["time"]}
+
+
+TAKE_OFF_RE = re.compile(r"^\s*take\s+(.+?)\s+off(?:\s+of)?\s+(.+)$",
+                         re.IGNORECASE)
+
+
+UNSUPPORTED = ("what did i say", "summarize", "find the document", "rewrite",
+               "translate", "write me", "draft")
+
+
+def _date_words(stamp):
+    """A stated period in the words a person would use for it.
+
+    Said back as "2015" or "03/2015" rather than as the store's filing, because
+    a reply that answers "since 2015-01-01T00:00:00" is reading its own index
+    out loud to somebody who said four digits.
+    """
+    raw = str(stamp or "")
+    if len(raw) < 10:
+        return ""
+    return raw[:4] if raw[5:10] == "01-01" else "%s/%s" % (raw[5:7], raw[:4])
+
+
+def _has_word(low, words):
+    """Word-boundary membership test (substring 'yes' must not match
+    'yesterday')."""
+    return any(re.search(r"\b%s\b" % re.escape(w), low) for w in words)
+
+
+def _owned_lesson(text):
+    """True when the lesson names something of the owner's ("my plumber is ..").
+
+    That possessive is what makes the answer say "your plumber": the owner is
+    describing their own world. A lesson that opens with a name instead is about
+    that person, and calling them the owner's "your ana" would be wrong.
+    """
+    return bool(re.match(r"(?:my|our)\s+", _lesson_subject_phrase(text)))
+
+
+def _verb_positions(low, verbs):
+    """Earliest character position of a verb-group hit, inflection-tolerant
+    per word. Position decides when two groups both hit: 'move the refund
+    delay scheduling ticket' is an EDIT (move at 0) even though the noun
+    'scheduling' stems to the create verb 'schedule', while 'scheduling a
+    meeting on friday' is still a CREATE. Without positions a tool keyword
+    that inflects like a verb hijacked the action class and an edit became
+    an ungated create."""
+    vset = set(verbs)
+    best = None
+    for v in verbs:
+        if " " in v:  # phrase verb ("set up", "how much")
+            i = low.find(v)
+            if i >= 0 and (best is None or i < best):
+                best = i
+    for m in re.finditer(r"[a-z0-9']+", low):
+        w = m.group(0)
+        if w in vset:
+            if best is None or m.start() < best:
+                best = m.start()
+            continue
+        if w.endswith("s") and len(w) > 3 and w[:-1] in vset:
+            best = m.start() if best is None else min(best, m.start())
+        elif w.endswith("ed") and len(w) > 4 and (w[:-2] in vset
+                                                 or w[:-1] in vset):
+            best = m.start() if best is None else min(best, m.start())
+        elif w.endswith("d") and not w.endswith("ed") and len(w) > 3 \
+                and w[:-1] in vset:
+            best = m.start() if best is None else min(best, m.start())
+        elif w.endswith("ing") and len(w) > 5 and (w[:-3] in vset
+                                                   or w[:-3] + "e" in vset):
+            best = m.start() if best is None else min(best, m.start())
+    return best
+
+
+def could_be_a_slip(word, tool, spec, cands=()):
+    """Whether a word the store could not place is a misspelling of its own.
+
+    "what is on my shoping list" narrows to "shoping", which names no row and is
+    not the store's name, so the turn was refused as if the subject had never
+    existed. The store's name, the words it declares, and the values it already
+    holds are what the person could have meant, and a word one slip from any of
+    them is a misspelling rather than a subject the store is missing. Only the
+    repairer can mend a misspelling, so the refusal has to be the kind of
+    refusal that reaches it.
+    """
+    w = (word or "").strip().lower()
+    if not w:
+        return False
+    forms = store_forms(tool, spec) | _vocabulary(spec)
+    for row in cands or ():
+        for key in ("item", "title", "name"):
+            v = str(row.get(key) or "").strip().lower()
+            if v:
+                forms.update(re.findall(r"[a-z]+", v))
+    return any(slips_apart(w, f) for f in forms if f)
+
+
+def group_rows(rows, field, money_f):
+    """One row per distinct value of a declared field, with its arithmetic.
+
+    The grouping is the question's, the arithmetic is the engine's, and each
+    group carries the count it covered so the answer can say how many records
+    sit under a total.
+    """
+    groups = {}
+    for r in rows:
+        key = str(r.get(field) or "").strip() or "(empty)"
+        g = groups.setdefault(key, {"key": key, "count": 0, "sum": 0.0})
+        g["count"] += 1
+        if money_f:
+            try:
+                g["sum"] += float(r.get(money_f) or 0)
+            except (TypeError, ValueError):
+                pass
+    out = sorted(groups.values(),
+                 key=lambda g: (-(g["sum"] if money_f else g["count"]),
+                                g["key"]))
+    for g in out:
+        g["sum"] = round(g["sum"], 2)
+    return out[:12]
+
+
+def row_noun(text):
+    """The kind of row a superlative question names, as in "which hive".
+
+    "which hive gave the most honey" asks about the honey column and names the
+    row by the column that identifies it: hive is what a row is, not a thing the
+    archive is missing. The word is only read this way when the plan already asks
+    for an extreme, because "how much did i spend on lunch" names a value to
+    filter on and has to keep doing so.
+    """
+    m = ROW_NOUN_Q.search(text or "")
+    return m.group(1).strip().lower() if m else None
+
+
+def slip_readings(word, rows, keys=("item", "title", "name")):
+    """The values a misspelled word could have been reaching for.
+
+    "how much did i spend on taxii" names a word the store does not hold and a
+    word one letter from one it does. Refusing it is honest and useless: the
+    person doubled a letter, and the answer they wanted is a query away. So the
+    words the records hold are put within reach of it, with the same tolerance
+    the subject reader already uses for "meetinggs".
+
+    Returning every candidate rather than the best one keeps the decision where
+    it belongs: one candidate is a reading, and two are a choice this engine has
+    no basis for, which is what gets refused - and the refusal names them, so a
+    word it could not read still tells the person what it nearly said.
+    """
+    w = (word or "").strip().lower()
+    if not w:
+        return set()
+    near = set()
+    for row in rows or ():
+        for key in keys:
+            for piece in re.findall(r"[a-z]+",
+                                    str(row.get(key) or "").strip().lower()):
+                if piece != w and _slip(w, piece):
+                    near.add(piece)
+    return near
+
+
+def _depth_followup(text):
+    """True when the message is a BARE depth request on the last docs answer.
+    Every word must be follow-up vocabulary - "tell me more about the
+    warranty" carries a subject and stays a normal question."""
+    low = " ".join(text.lower().split())
+    if not re.match(r"^(?:a\s+|the\s+)?(?:more|go deeper|deeper|expand|"
+                    r"elaborate|tell me more"
+                    r"|continue|in more depth|more in depth|further"
+                    r"|a bit more|more detail|more explanation)\b", low):
+        return False
+    return all(w in DEPTH_FOLLOWUP_WORDS
+               for w in re.findall(r"[a-z]+", low))
+
+
+PUT_OFF_RE = re.compile(r"^\s*put\s+off\b", re.IGNORECASE)
+
+
+DEPTH_FOLLOWUP_WORDS = {
+    "more", "deeper", "deep", "depth", "in", "explanation", "explain",
+    "detail", "details", "expand", "elaborate", "continue", "tell", "me",
+    "please", "about", "it", "that", "this", "go", "on", "the", "answer",
+    "further", "bit", "little", "some", "of", "what", "you", "just", "said",
+    "a"}
+
+
+PURE_CONFIRM = {"confirm", "yes", "yep", "do it", "go ahead", "ok", "okay"}
+
+
+ROW_NOUN_Q = re.compile(r"\b(?:which|what)\s+([a-z]{3,})\b", re.I)
+
+
+STOCK_STATEMENT = re.compile(
+    r"\A(?:remember (?:that )?)?(?:i have|i've got|i have got|we have|"
+    r"there (?:is|are))\s+(?P<rest>.+)$", re.I)
+
+
+STOCK_UNITS = frozenset(
+    "litre litres liter liters bottle bottles carton cartons kilo kilos kg "
+    "gram grams g pack packs can cans tin tins bag bags box boxes jar jars "
+    "bunch bunches pint pints cup cups pound pounds lb lbs ounce ounces oz "
+    "slice slices loaf loaves tub tubs".split())
+
+
+_DECLINE_HEAD = {"wait", "hold", "hang", "stop", "cancel", "forget", "nvm",
+                 "no", "never", "later", "skip"}
+
+
+_DECLINE_SOFT = {"let", "me", "think", "about", "it", "a", "moment", "sec",
+                 "second", "please", "thanks", "thank", "you", "for", "now",
+                 "just", "yet", "on", "hold", "hmm", "that", "this", "the",
+                 "one", "not", "mind", "matter"}
+
+
+def slips_apart(a, b):
+    """Whether two words are one slip apart: one insertion, deletion or swap.
+
+    A ruling rather than a fuzzy score, and the caller only uses it to decide
+    whether a word the store could not place is worth offering to the repairer.
+    Being generous here cannot put a wrong record into an answer: it can only
+    let the decoder propose, and the gates still decide.
+    """
+    a, b = (a or "").strip().lower(), (b or "").strip().lower()
+    if not a or not b or a == b:
+        return False
+    if abs(len(a) - len(b)) > 1:
+        return False
+    if len(a) == len(b):
+        return sum(1 for x, y in zip(a, b) if x != y) == 1 or transposed(a, b)
+    if len(a) > len(b):
+        a, b = b, a
+    i = 0
+    while i < len(a) and a[i] == b[i]:
+        i += 1
+    return a[i:] == b[i + 1:]
+
+
+
+from .shared_words import *  # noqa: E402,F401
+from .shared_words import _slip, _vocabulary, store_forms  # noqa: E402,F401
+
+from .shared_words import *  # noqa: E402,F401

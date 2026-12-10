@@ -10,6 +10,9 @@ from .shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, WEEK)
 from .shared import _noun_rx
 
+from .plan_layer import COND_STOP, COND_TAIL_RE
+from .shared import RE_ISO, _one_edit, _one_slip
+from .shared_words import _kw_rx, _name_forms
 
 class RoutingMixin:
     def _distinctive_kws(self):
@@ -147,4 +150,324 @@ class RoutingMixin:
                     if w != g and self._edit_le(w, g, 2 if len(g) > 6 else 1):
                         return got
         return None
+
+
+    def route(self, text):
+        low = text.lower()
+        toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
+        uniq = self._distinctive_kws()
+        # resolve() runs after route() in the same turn, and the exact title a
+        # turn names is that record's identity, so carry the per-tool answer
+        # across instead of re-deriving it there
+        self._turn_titles = {}
+        # resolution needs the sentence too: a tie is only a tie when the turn
+        # could not tell the records apart, and only the text knows that
+        self._turn_text = low
+        hits = {}
+        for name, t in self.tools.items():
+            # weighted v3: length-weighted - a keyword's evidence scales
+            # with its length (a 27-char full-name handle is far more
+            # specific than a 4-char token like 'unit'). Strong (name)
+            # hits still weigh 2x base, distinctive-token 1.5x, shared 1x
+            n = 0.0
+            strong = t.get("strong_keywords", [])
+            for k in t["keywords"]:
+                if _kw_rx(k).search(low):
+                    n += (1.5 if k in uniq else 1.0) * len(k)
+            exact = set()
+            for k in strong:
+                if _kw_rx(k).search(low):
+                    n += 2.0 * len(k)
+                    exact.add(k)
+            # A tool's own name outranks a strong keyword, because a name is as
+            # close as a sentence gets to an instruction about where to look.
+            # "how much did i spend in my ledger" names the ledger and only
+            # implies spending, and the topic word used to win; a tool that
+            # cannot answer the shape then says what it can do instead of
+            # letting a different tool guess at what was meant.
+            for form in _name_forms(name):
+                if _kw_rx(form).search(low):
+                    n += 2.5 * len(form)
+            # A slip only counts where the tool is otherwise named, by an
+            # exact keyword or by one of its own nouns: "does" is one slip
+            # from "dose", and a question about giraffes must not reach the
+            # medicine cabinet on that alone. So ask that FIRST and skip the
+            # slip scan for the tools the answer cannot be about: the scan
+            # walks an edit matrix per token per keyword, and it was 38% of
+            # the whole turn for evidence that was then thrown away.
+            if not n and not self._named_by_noun(t, low):
+                # A tool whose contract says its topics come from the store is
+                # named by the titles it actually holds. This was spelled
+                # "name == facts", which turned the one true statement about
+                # invented topics into a special case for one tool. The
+                # declaration is the contract, so every store tool answers to
+                # it, including the ones added after this line was written.
+                if (t.get("capability") or {}).get("topics_from") != "stored":
+                    continue
+                stored = self._stored_title(name, low)
+                if not stored:
+                    continue
+                self._turn_titles[name] = stored
+                # a stored title is this tool's own evidence. Weight it like a
+                # strong keyword of its own length, so a topic the person
+                # invented reaches the store instead of the web.
+                n += 2.0 * len(stored)
+            fuzzy = 0.0
+            for k in strong:
+                if k in exact:
+                    continue
+                # One slip of the keyboard is still this keyword's evidence,
+                # at half weight: "sped"/"speend"/"spned" are "spend", and
+                # without this a misspelt query verb lost the tool entirely
+                # and the decoder then answered a TRUNCATED version of the
+                # question. Exactly one edit, never two - two slips reach
+                # ordinary words ("eating" is two from "meeting") - and weak
+                # keywords get no tolerance at all.
+                if len(k) >= 4 and " " not in k and any(
+                        _one_slip(w, k) for w in toks):
+                    fuzzy += 1.0 * len(k)
+            if fuzzy:
+                n += fuzzy
+            if n:
+                hits[name] = n
+        if not hits:
+            # Nothing matched exactly, which is the only place fuzz may speak
+            # about WEAK keywords: when a tool is already named, its real
+            # vocabulary decides and a guess must not add a second tool. Two
+            # tiers, because length is the whole risk. At seven letters and up
+            # ordinary words rarely collide, so one slip stands alone and must
+            # name exactly one tool ("shoppng" is "shopping"). Below seven the
+            # colliding pairs are everywhere ("rules" is one slip from
+            # "roles"), so a short keyword only counts when the tool is also
+            # named by one of its own nouns: that keeps "novle" reachable
+            # beside "dune" while a probe for the system prompt still reaches
+            # nothing.
+            near_hits = {}
+            short_hits = {}
+            for name, t in self.tools.items():
+                n = 0.0
+                for k in t["keywords"]:
+                    if " " in k or ":" in k:
+                        continue
+                    if len(k) >= 7:
+                        if any(len(w) >= 7 and _one_edit(w, k) for w in toks):
+                            n += len(k)
+                    elif len(k) >= 4:
+                        if any(len(w) >= 4 and _one_edit(w, k) for w in toks):
+                            short_hits[name] = (short_hits.get(name, 0.0)
+                                                + 0.5 * len(k))
+                if n:
+                    near_hits[name] = n
+            if len(near_hits) == 1:
+                hits.update(near_hits)
+            elif not near_hits:
+                for name, sc in short_hits.items():
+                    t = self.tools.get(name) or {}
+                    named = any(_noun_rx(w).search(low)
+                                for w in ((t.get("nouns") or {})
+                                          .get("specific") or []))
+                    if named:
+                        hits[name] = sc
+        if not hits:
+            # Nothing in the registry names a tool, which is the only place a
+            # routine may speak: where a keyword or a noun already answered, the
+            # stated vocabulary decides and a habit must not overrule it. A
+            # routine does not choose where a word goes, it remembers where it
+            # went.
+            r = self._routine_tool(toks)
+            if r:
+                return r
+            return None
+        top = max(hits.values())
+        best = [n for n, v in hits.items() if v == top]
+        if len(best) > 1:
+            return {"ambiguous_tools": best}
+        return best[0]
+
+    @staticmethod
+    def _edit_le(a, b, k):
+        """True when damerau(a, b) <= k (band early-exit). A transposition
+        counts as ONE edit - the commonest keyboard slip (sepnt -> spent)
+        is a repair, not a hallucination."""
+        if a == b:
+            return True
+        if abs(len(a) - len(b)) > k:
+            return False
+        prev = list(range(len(b) + 1))
+        pprev = None
+        for i, ca in enumerate(a, 1):
+            cur = [i]
+            row_min = i
+            for j, cb in enumerate(b, 1):
+                v = min(prev[j] + 1, cur[j - 1] + 1,
+                        prev[j - 1] + (ca != cb))
+                if i > 1 and j > 1 and ca == b[j - 2] and a[i - 2] == cb:
+                    v = min(v, pprev[j - 2] + 1)
+                cur.append(v)
+                if v < row_min:
+                    row_min = v
+            if row_min > k:
+                return False
+            pprev, prev = prev, cur
+        return prev[-1] <= k
+
+    def _named_by_noun(self, t, low):
+        """True when one of the tool's own specific nouns names it here."""
+        return any(_noun_rx(w).search(low)
+                   for w in ((t.get("nouns") or {}).get("specific") or []))
+
+    def _stored_title(self, tool, low):
+        """The title `tool` holds that a possessive in the turn names, or "".
+
+        "forget my test topic", "delete my drill bit size": the stored title is
+        the evidence, exactly as it is for a question. The registry only stocks
+        nouns for topics it decided in advance, so a topic the person invented
+        would otherwise be reachable for reading and unreachable for
+        forgetting.
+        """
+        if not re.search(r"\b(?:my|our)\b", low):
+            return ""
+        m = re.search(r"\b(?:my|our)\s+(.+?)\s*(?:\b(?:to|as|into|is|was)\b"
+                      r"|[?.!]|$)", low)
+        if not m:
+            return ""
+        topic = set(re.findall(r"[a-z0-9]+", m.group(1)))
+        if not topic:
+            return ""
+        for r in self._read(tool):
+            title = str(r.get("title", "")).strip()
+            if title and topic == set(re.findall(r"[a-z0-9]+", title.lower())):
+                return title
+        return ""
+
+    def _rec_date(self, rec):
+        """The record's date as ISO yyyy-mm-dd, or None."""
+        for v in rec.values():
+            s = str(v)
+            iso = RE_ISO.search(s)
+            if iso:
+                return iso.group(1)
+            m = re.match(r"^(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})$", s)
+            if m:
+                dd, mm, yy = int(m.group(1)), int(m.group(2)), int(m.group(3))
+                yy += 2000 if yy < 100 else 0
+                return "%04d-%02d-%02d" % (yy, mm, dd)
+        return None
+
+    def _cond_verdict(self, cond, rec):
+        """(verdict, why) for a condition clause against a found record.
+        verdict True/False, or None when the comparison cannot be made."""
+        m = COND_TAIL_RE.search(cond)
+        tail = (m.group(1) if m else cond).strip().strip(".?!")
+        low = tail.lower()
+        subj = rec.get("title", rec.get("item", rec.get("id", "it")))
+        # 'is added', 'is on the list', 'is there': the condition asks whether
+        # the thing is on record, and the lookup already answered that.
+        # Comparing the completion verb as if it were a value would call a
+        # thing that IS there a mismatch.
+        if (re.match(r"^(?:added|created|logged|recorded|bought|ordered|"
+                     r"there|present|done|set|tracked|complete|completed)\b",
+                     low)
+                or re.match(r"^(?:on|in|at)\s+(?:my|the|your|our)\b", low)):
+            # a completion verb or a location phrase ('on my shopping list',
+            # 'in the fridge') asks whether the thing is there, and the
+            # lookup already answered that
+            return (True, "on record: %s" % subj)
+        d = self._rec_date(rec)
+        from datetime import datetime, timedelta
+        try:
+            today = datetime.now().date()
+        except Exception:
+            return (None, "cannot tell today's date")
+        if d is not None:
+            try:
+                dv = datetime.strptime(d, "%Y-%m-%d").date()
+            except ValueError:
+                dv = None
+            if dv is not None:
+                delta = (dv - today).days
+                if low in ("today",):
+                    return (delta == 0,
+                            "%s is %s (today)" % (subj, d))
+                if low in ("tomorrow",):
+                    return (delta == 1,
+                            "%s is %s (tomorrow is %s)"
+                            % (subj, d, (today + timedelta(days=1)
+                                         ).strftime("%Y-%m-%d")))
+                if low in ("next week", "next 7 days", "coming week",
+                           "this week", "the next week"):
+                    return (1 <= delta <= 7,
+                            "%s is %s (%d days from today)"
+                            % (subj, d, delta))
+                if low in ("next month", "this month"):
+                    return (0 <= delta <= 31,
+                            "%s is %s (%d days from today)"
+                            % (subj, d, delta))
+                for op, pat in (("before", r"^before\s+(.+)$"),
+                                ("after", r"^after\s+(.+)$"),
+                                ("on", r"^(?:on|in)\s+(.+)$")):
+                    mm2 = re.match(pat, low)
+                    if mm2:
+                        thr = self.ex_date(mm2.group(1)) \
+                            or self._rec_date({"d": mm2.group(1)})
+                        if not thr:
+                            return (None, "cannot read the date in '%s'"
+                                    % tail)
+                        dv2 = datetime.strptime(thr, "%Y-%m-%d").date()
+                        ok = (dv < dv2 if op == "before"
+                              else dv > dv2 if op == "after" else dv == dv2)
+                        return (ok, "%s is %s, %s is %s"
+                                % (subj, d, op, thr))
+                if low in ("past", "over", "recently", "last week",
+                           "earlier"):
+                    return (delta < 0, "%s is %s (%d days ago)"
+                            % (subj, d, -delta))
+        # equality: every content word of the tail occurs on the record
+        words = [w for w in re.findall(r"[a-z0-9]+", low)
+                 if w not in COND_STOP]
+        hay = " ".join(str(v) for v in rec.values()).lower()
+        if words and all(w in hay for w in words):
+            return (True, "on record: %s = %s"
+                    % (subj, rec.get("value", rec.get("item", ""))))
+        if words and all(w not in hay for w in words):
+            return (False, "on record %s does not match '%s'"
+                    % (subj, tail))
+        return (None, "cannot compare '%s' against %s" % (tail, subj))
+
+    def _cond_lookup(self, cond):
+        """Run a condition as a READ-ONLY lookup.
+
+        Returns (records, blocked): blocked is True when answering the
+        condition would have written something, which is refused rather than
+        evaluated. The lookup subject must not carry its own threshold, so
+        the predicate tail is stripped or the query filters on 'tomorrow' and
+        finds nothing."""
+        saved_plan, saved_pending = self.plan, self.pending
+        # a lookup runs outside the plan it belongs to: an active plan with
+        # pending steps would otherwise answer the condition with 'a plan is
+        # still in progress' instead of looking the thing up
+        self.plan, self.pending = None, None
+        r, wrote = None, False
+        try:
+            cq = COND_TAIL_RE.sub(" ", cond)
+            cq = re.sub(r"\s*\b(?:before|after|on|in)\s+[^,]+$", " ", cq,
+                        flags=re.IGNORECASE)
+            cq = " ".join(cq.split()) or cond
+            for form in (cq, "when " + cq, "what " + cq):
+                rr = self._handle(form)
+                if rr.get("status") == "pending_confirm" \
+                        or rr.get("action") in ("create", "edit", "delete"):
+                    # a write is not an answer: note that answering this
+                    # would have written, drop the half-made proposal and
+                    # keep looking for a plain lookup
+                    wrote = True
+                    self.pending = None
+                    continue
+                if rr.get("status") == "done" and rr.get("action") == "query" \
+                        and rr.get("records"):
+                    r = rr
+                    break
+        finally:
+            self.plan, self.pending = saved_plan, saved_pending
+        return (r["records"] if r else None), (r is None and wrote)
 
