@@ -64,14 +64,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hallucination_measure_test.py` | FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
-| `tool_system/help_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | help/status model suite: onboarding phrases, non-hijack anchors, |
+| `tool_system/help_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py, tool_system/trace_render.py): ImportError: cannot import name 'misspells_the_store' from 'rebartools.shared' (/home/eclipse/Documents/GitHub/rebar/tool_system/rebartools/shared.py) | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hunt_test.py` | HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/if_test.py` | IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/injection_test.py` | INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | skipped: issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
-| `tool_system/jobs_test.py` | JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
+| `tool_system/jobs_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/learn_test.py` | LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
@@ -90,7 +90,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/rebar_api.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
-| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): NameError: name '_RX_CACHE' is not defined | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multiarg_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): ImportError: cannot import name 'misspells_the_store' from 'rebartools.shared' (/home/eclipse/Documents/GitHub/rebar/tool_system/rebartools/shared.py) | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded (tool_system/intent_decoder.py, tool_system/rebartools/tool_ctl.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-OK: 0 gate(s) failed | The edit-frame copy control: its invariant, and an instrument that can fail. |
@@ -103,7 +103,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/phase2_test.py` | changed since it was recorded (model/consumer_extract.py, tool_system/intent_decoder.py): phase2: 14 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/plan_and_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
@@ -117,19 +117,19 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/render_test.py` | RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
-| `tool_system/research_db_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
+| `tool_system/research_db_test.py` | RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
-| `tool_system/routines_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
+| `tool_system/routines_test.py` | routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/routing_names_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
 | `tool_system/scaffold_test.py` | scaffold_test: 38 pass, 0 fail | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded: SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
-| `tool_system/songe_loop_test.py` | SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
+| `tool_system/songe_loop_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
 | `tool_system/spanselect_test.py` | SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
-| `tool_system/stock_question_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): AttributeError: 'ToolCtl' object has no attribute '_handle_route'. Did you mean: '_handle_create'? | What the owner has is not what they need to buy and not what they spent. |
+| `tool_system/stock_question_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): ImportError: cannot import name 'misspells_the_store' from 'rebartools.shared' (/home/eclipse/Documents/GitHub/rebar/tool_system/rebartools/shared.py) | What the owner has is not what they need to buy and not what they spent. |
 | `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | SUMMARIZE-TEST-DONE | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
@@ -153,9 +153,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-138 files: 83 clean, 2 not clean, 5 skipped, 47 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+138 files: 84 clean, 2 not clean, 5 skipped, 46 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
 
-67 of the 83 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+67 of the 84 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

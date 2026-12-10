@@ -5,10 +5,12 @@ import re
 import sys
 import time
 
+from . import capture  # noqa: F401
+
 
 from . import db_tool  # noqa: F401
-from .shared import BUILTIN_SPECS, LEARN_STOP, WEEK, _ABSENT, _noun_rx
-from .shared import (WEB_RE, _lesson_subject_phrase)
+from .shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
+                     _lesson_subject_phrase, _noun_rx)
 
 
 def _plain(text):
@@ -649,4 +651,227 @@ class RoutinesMixin:
                 spec = {"kind": "morning", "schedule": sched}
             return self._jobs_pend(spec)
         return None
+
+
+    def consolidate_routines(self):
+        """The organisation half: a word several people file the same way.
+
+        A routine crosses people only on the same floor as a phrasing word, so
+        one person's filing is never read as a group's convention, and an
+        ambiguous word is dropped rather than averaged.
+        """
+        if self._org_name() is None:
+            return {"org": None, "reason": "no org configured",
+                    "routines": 0, "written": None}
+        base = os.path.join(self.root, "users")
+        try:
+            uids = sorted(os.listdir(base))
+        except Exception:
+            uids = []
+        today = time.strftime("%Y-%m-%d")
+        out = {}
+        for uid in uids:
+            for name, t in self.tools.items():
+                ap = os.path.join(base, uid, t.get("archive") or "")
+                try:
+                    with open(ap) as fh:
+                        recs = json.load(fh)
+                except Exception:
+                    continue
+                if isinstance(recs, list):
+                    self._count_filings(name, recs, out, uid=uid, today=today)
+        keep = {}
+        for tok, per in out.items():
+            tools = {}
+            for tname, ent in per.items():
+                if (len(ent.get("users") or []) >= self.ORG_MIN_USERS
+                        and ent.get("n", 0) >= self.ORG_MIN_USES):
+                    tools[tname] = ent
+            if tools:
+                keep[tok] = tools
+        self._org_routines_save(keep)
+        return {"org": self._org_name(), "routines": len(keep),
+                "written": self._org_routines_path()}
+
+    def _routine_tool(self, toks):
+        """The tool this person files this word under, when only one tool fits.
+
+        Reached only after every keyword, noun and slip has failed, so a stated
+        tool always wins. A word needs the floor, most of its evidence on one
+        tool, freshness, and a newest filing that agrees with the majority: a
+        filing that contradicts it suspends the routine instead of being
+        averaged away. Two words implying two tools means neither is settled,
+        and the answer stays nothing.
+        """
+        implied = {}
+        for get in (self._routines_get, self._org_routines_get):
+            d = get() or {}
+            for tok in toks:
+                ent = d.get(tok)
+                if not isinstance(ent, dict) or not ent:
+                    continue
+                live = dict((t, v) for t, v in ent.items()
+                            if isinstance(v, dict)
+                            and not self._routine_is_stale(v))
+                if not live:
+                    continue
+                total = sum(int(v.get("n") or 0) for v in live.values())
+                top = max(live, key=lambda t: int(live[t].get("n") or 0))
+                n = int(live[top].get("n") or 0)
+                newest = max(sorted(live),
+                             key=lambda t: str(live[t].get("last") or ""))
+                if (n < self.ROUTINE_MIN or total <= 0
+                        or float(n) / total < self.ROUTINE_SHARE
+                        or newest != top):
+                    continue
+                implied[tok] = top
+            if implied:
+                # a person's own filing settles it; the organisation answers
+                # only for words this person has never filed
+                break
+        tools = set(implied.values())
+        return tools.pop() if len(tools) == 1 else None
+
+    def routine_report(self):
+        mine = self._routines_get()
+        return {"user": self.user, "routines": len(mine),
+                "org": self._org_name(),
+                "org_routines": len(self._org_routines_get()),
+                "words": dict(sorted(mine.items()))}
+
+    def metrics(self):
+        """What the organ has learned about this workspace, as counts only.
+
+        Every number here is a count of something already on disk, so the
+        report cannot claim more than the files support. Request text lives in
+        the journal and is never copied into this structure: the point is to
+        see the shape of the learning, not to re-read what was asked.
+        """
+        records = {}
+        for name in sorted(self.tools):
+            try:
+                records[name] = len(self._load(name))
+            except Exception:
+                records[name] = 0
+        try:
+            users = len(os.listdir(os.path.join(self.root, "users")))
+        except Exception:
+            users = 1
+        ents = self._org_entries()
+        rows = capture.read()
+        by = {}
+        for r in rows:
+            if isinstance(r, dict):
+                k = str(r.get("verdict") or "unknown")
+                by[k] = by.get(k, 0) + 1
+        return {"user": self.user,
+                "org": self._org_name(),
+                "users": users,
+                "records": dict((k, v) for k, v in records.items() if v),
+                "records_total": sum(records.values()),
+                "labels": len(self._labels_get()),
+                "phrasing": len(self._phrasing_get()),
+                "learned": len(self._learn_get()),
+                "org_words": len(ents),
+                "org_expired": len([w for w in ents
+                                    if self._org_is_stale(ents[w])]),
+                "journal_rows": len(rows),
+                "journal": dict(sorted(by.items()))}
+
+    @staticmethod
+    def decision_key(r):
+        """A comparable fingerprint of one turn's decision, or None.
+
+        Deliberately coarse: the tool, the action and the stated fields. That
+        is what "same decision" means to a person reading the journal, and it
+        survives the wording differences that a decoder retrain introduces.
+        """
+        if not isinstance(r, dict):
+            return None
+        if r.get("status") == "abstain":
+            return ("abstain", r.get("reason"))
+        rec = r.get("record") or r.get("changes") or {}
+        fields = tuple(sorted((str(k), str(v)) for k, v in rec.items()
+                              if not str(k).startswith("_")
+                              and str(k) not in ("id", "ts", "created")))
+        return (r.get("tool"), r.get("action"), fields)
+
+    def moment_set(self, rows=None, journal=None, limit=None, per_text=None):
+        """Held out moments: journal rows that carry a hard outcome.
+
+        A moment is one request the organ reacted to, together with the
+        proposal that was recorded beside it. Only rows with both are
+        measurable, because the check compares the two decisions. The set is
+        ordered by time and capped per request and in total, so two people
+        running the check over the same journal score the same moments in the
+        same order, which is the property that makes a gate a gate.
+        """
+        lim = self.CHECK_MAX_MOMENTS if limit is None else int(limit)
+        pt = self.CHECK_PER_TEXT if per_text is None else int(per_text)
+        if rows is None:
+            rows = capture.read(journal or None)
+        usable = []
+        for r in rows:
+            if not isinstance(r, dict):
+                continue
+            text = str(r.get("text") or "").strip()
+            prop = str(r.get("proposal") or "").strip()
+            if not text or not prop:
+                continue
+            if r.get("verdict") not in ("accepted", "rejected",
+                                       "copy_rejected"):
+                continue
+            usable.append({"ts": float(r.get("ts") or 0), "text": text,
+                           "proposal": prop, "verdict": r.get("verdict"),
+                           "reason": r.get("reason")})
+        usable.sort(key=lambda m: (m["ts"], m["text"]))
+        seen, out = {}, []
+        for m in usable:
+            key = " ".join(m["text"].lower().split())
+            if seen.get(key, 0) >= pt:
+                continue
+            seen[key] = seen.get(key, 0) + 1
+            out.append(m)
+            if len(out) >= lim:
+                break
+        return out
+
+    def moment_score(self, moments, replay):
+        """Wins and losses for a candidate, judged by the record.
+
+        `replay(text)` returns a decision key. For every moment the candidate
+        is run on the raw request and the recorded proposal is run the same
+        way. Landing on the recorded proposal is a win where the record says
+        that landing was right, and a loss where the record says it was wrong
+        and the candidate repeats it. Nothing is invented; a row the engine
+        cannot measure is counted as skipped rather than guessed at.
+
+        Refuses under CHECK_MIN_MOMENTS because a gate that decides on three
+        moments is not a gate, and Songe reaches the same floor from the other
+        direction.
+        """
+        wins = losses = skipped = 0
+        detail = []
+        for m in moments:
+            want = replay(m["proposal"])
+            got = replay(m["text"])
+            if want is None or got is None:
+                skipped += 1
+                continue
+            agreed = (got == want)
+            right = (m.get("verdict") == "accepted")
+            if agreed == right:
+                wins += 1
+            else:
+                losses += 1
+                detail.append({"text": m.get("text"),
+                               "verdict": m.get("verdict"),
+                               "expected": want, "got": got})
+        measured = wins + losses
+        refused = measured < self.CHECK_MIN_MOMENTS
+        return {"wins": wins, "losses": losses, "measured": measured,
+                "skipped": skipped,
+                "decision": ("refuse" if refused else
+                             ("serve" if wins > losses else "hold")),
+                "detail": detail[:20]}
 

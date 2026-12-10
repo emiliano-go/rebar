@@ -116,4 +116,21 @@ def format_trace():
     return "\n".join(lines)
 
 
+class _LiveTrace(list):
+    """A trace list that also notifies an observer per appended event, so
+    the API can stream the decision live while the pipeline runs instead
+    of showing a bare "thinking" placeholder. The observer failure is
+    never fatal: the trace itself is the source of truth."""
+
+    def __init__(self, on_event=None):
+        super().__init__()
+        self.on_event = on_event
+
+    def append(self, ev):
+        super().append(ev)
+        if self.on_event is not None:
+            try:
+                self.on_event(ev)
+            except Exception:
+                pass
 

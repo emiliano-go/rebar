@@ -1,0 +1,372 @@
+"""Fallback (ToolCtl mixin)."""
+import json
+import os
+import re
+import sys
+import time
+
+
+from .shared import _ABSENT
+
+from trace_render import _LiveTrace  # noqa: E402,F401
+from .shared import _without_date
+
+
+class FallbackMixin:
+    def _handle_extract(self, text, low, tool, t, action):
+        ident_text = text
+        target_text = None
+        # the sentence may say when this value began, and that day is an edge of
+        # the record rather than part of the value. Read from the whole sentence,
+        # because an edit splits the date off with its target: "to salto since
+        # 2020" leaves ident_text holding none of it
+        since = (self.stated_since(text) if tool == "facts" else None)
+        if action == "edit":
+            m = re.split(r"\b(?:to|as)\b(?![^ ]*$)", text, flags=re.IGNORECASE)
+            if len(m) >= 2:
+                ident_text = " ".join(m[:-1])
+                target_text = m[-1].strip()
+            if target_text:
+                changes = self.target_changes(tool, target_text)
+                if not changes:
+                    return {"status": "abstain", "reason": "unsupported_field",
+                            "tool": tool}
+                if since:
+                    changes["value"] = _without_date(changes.get("value"))
+                    changes["_stated_since"] = since
+
+        # 6. extract + act
+        fields = self.extract(ident_text, tool)
+        if t.get("verbs"):
+            # trained slot extractor (copy-only spans) may fill anchored
+            # fields the deterministic parsers missed. Personal model
+            # tools never carry "verbs", so this cannot touch them and
+            # the battery's precision surface is unchanged by design.
+            fields = self._slot_fill(tool, ident_text, fields)
+        self._extract_state = (fields, ident_text, target_text, since)
+        return None
+
+    def _handle_models_a(self, text, low, _raw):
+        try:
+            import rebar_plan
+        except ImportError:
+            rebar_plan = _ABSENT
+        if rebar_plan.is_plan(text):
+            if self.docs is None:
+                self._docs_reload()
+            if self.docs is None:
+                return {"status": "abstain", "reason": "no_tool",
+                        "detail": "no document archive loaded - say "
+                                  "'read the documents in <folder>' first"}
+
+            def _plan_step(t):
+                if rebar_plan.is_plan(t):
+                    return {"status": "abstain", "reason": "no_tool",
+                            "detail": "plans cannot nest"}
+                return self.handle(t)
+
+            class _Chain(object):
+                """Multi-step chaining: every accepted step output is
+                written under the plan's scratch store and injected into
+                the archive, so LATER steps can address it as a template
+                ('assemble x from a.py and <earlier output>'). Injection
+                is transient - the scratch paths are retracted from the
+                archive after compilation; the archive stays user-owned.
+                Files stay on disk under the scratch dir (transparent,
+                recorded in the response)."""
+                def __init__(self, plname, ctl):
+                    self.ctl = ctl
+                    self.dir = os.path.join(ctl.data, "scratch", plname)
+                    self.paths = []
+
+                def add(self, files, b64):
+                    import base64
+                    fresh = []
+                    for rel, code in (files or {}).items():
+                        if ".." in rel or rel.startswith("/"):
+                            continue
+                        p = os.path.join(self.dir, rel)
+                        os.makedirs(os.path.dirname(p), exist_ok=True)
+                        with open(p, "w", encoding="utf-8") as fh:
+                            fh.write(code)
+                        fresh.append(p)
+                    for rel, b in (b64 or {}).items():
+                        if ".." in rel or rel.startswith("/"):
+                            continue
+                        p = os.path.join(self.dir, rel)
+                        os.makedirs(os.path.dirname(p), exist_ok=True)
+                        with open(p, "wb") as fh:
+                            fh.write(base64.b64decode(b))
+                        fresh.append(p)
+                    self.paths.extend(fresh)
+                    if fresh and self.ctl.docs is not None:
+                        known = set(self.ctl.docs.get("files") or [])
+                        new = [p for p in fresh if p not in known]
+                        if new:
+                            self.ctl.docs["files"] = \
+                                list(self.ctl.docs["files"] or []) + new
+
+                def finalize(self):
+                    if self.paths and self.ctl.docs is not None:
+                        ps = set(self.paths)
+                        self.ctl.docs["files"] = [f for f in
+                                                  (self.ctl.docs["files"]
+                                                   or [])
+                                                  if f not in ps]
+
+            _chain = _Chain(rebar_plan.plan_name(text) or "plan", self)
+            pl = rebar_plan.compile_plan(text, _plan_step, chain=_chain)
+            _chain.finalize()
+            if pl is not None:
+                return pl
+        # 3.5a skeleton layer: "generate X from Y [renaming a to b]" is
+        #     deterministic copy+rename over the loaded archive - every
+        #     output byte is copied from the template or explicitly
+        #     substituted; nothing is freely generated. Needs an archive
+        #     (the template lives in it) and validates that the result
+        #     still parses before emitting anything.
+        try:
+            import skeleton
+        except ImportError:
+            skeleton = _ABSENT
+        try:
+            import rebar_code
+        except ImportError:
+            rebar_code = _ABSENT
+        if skeleton.GEN_RE.search(text) or skeleton.SCAF_RE.search(text):
+            if self.docs is None:
+                self._docs_reload()
+            if self.docs is None:
+                return {"status": "abstain", "reason": "no_tool",
+                        "detail": "no document archive loaded - say "
+                                  "'read the documents in <folder>' first"}
+            if skeleton.SCAF_RE.search(text):
+                # rebar-code: CEGIS repair - when the tree gate names a
+                # renamed token, drop the offending segment and re-verify
+                # (terminates: each pass removes >= 1 segment); then L5 -
+                # run the tree's own tests when it carries any
+                sk = rebar_code.scaffold_cegis(self.docs["files"], text)
+                if (isinstance(sk, dict) and sk.get("status") == "done"
+                        and isinstance(sk.get("gate"), dict)
+                        and not sk["gate"].get("error")):
+                    sk["gate"]["tests"] = rebar_code.verify_tests(
+                        sk.get("output") or {})
+            else:
+                sk = skeleton.generate(self.docs["files"], text)
+            if sk is not None:
+                return sk
+        # 3.5b-pr model (rebar-pr): PR assistance and maintainer triage over
+        #     the repository behind the loaded archive. git is READ-ONLY
+        #     here (diff/status/show/ls-files/rev-parse only - never any
+        #     write, stage, commit or checkout): 'what changed [since
+        #     <ref>]' gives a grounded diff summary with AST function
+        #     changes, 'review my changes' scopes the review engines to
+        #     lines this diff actually touches, 'what needs review' ranks
+        #     files by deterministic risk, 'todo list' inventories
+        #     TODO/FIXME markers.
+        try:
+            import rebar_pr
+        except ImportError:
+            rebar_pr = _ABSENT
+        return None
+
+
+    def _intent_fallback(self, text, r):
+        # decision events ride on the response as "fallback_trace"; the
+        # API keeps the last one so "why" can show the full path: what
+        # the doorman refused, what the decoder proposed, what the
+        # gates said. The model's thinking is inspectable, not hidden.
+        trace = _LiveTrace(self._on_event)
+        if self._in_fallback:
+            return r
+        if (r.get("status") != "abstain"
+                or r.get("reason") not in ("no_tool", "no_action",
+                                           "no_subject", "no_value",
+                                           "action_not_allowed",
+                                           # a noun that resolved
+                                           # ambiguously or not at all
+                                           # ("mark mlik as bought") and a
+                                           # value that failed to parse
+                                           # ("as bouht") are both
+                                           # one-typo repairs the decoder
+                                           # can propose; the copy gate
+                                           # still screens the proposal,
+                                           # and a true ambiguity proposes
+                                           # the input verbatim, which the
+                                           # fallback skips
+                                           "ambiguous",
+                                           "unsupported_field")):
+            return r
+        trace.append({"step": "doorman", "verdict": "abstain",
+                      "reason": r.get("reason"),
+                      "detail": r.get("detail")})
+        # these exact words were repaired and accepted here before, so the
+        # repairer is not asked again. The lesson is replayed against the store
+        # as it stands now, which costs nothing and cannot be right by accident.
+        # It is skipped when the owner has said where this question belongs:
+        # their instruction is read before routing, and a lesson the model
+        # earned may not overturn it.
+        known = None if self._route_correction else self._learned_repair(text)
+        if known:
+            kept = self._replay_repair(text, known)
+            if kept is not None:
+                trace.append({"step": "learned repair",
+                              "verdict": "answered from the repair these words "
+                                         "earned last time",
+                              "proposal": known})
+                kept["fallback_trace"] = trace
+                return kept
+            trace.append({"step": "learned repair",
+                          "verdict": "the stored repair no longer answers, so "
+                                     "it was forgotten and the repairer asked"})
+        if os.environ.get("REBAR_DECODER") != "1":
+            # the repairer is not here, so a dead end gets a question instead
+            # of nothing: the words may be one slip from a name that IS on the
+            # list. Only a name-shaped failure qualifies - a missing value is
+            # not something a near-miss name can fix.
+            gp = (self._guess_pending(r.get("tool"), text)
+                  if r.get("reason") in ("no_subject", "ambiguous") else None)
+            r["fallback_trace"] = trace + [
+                {"step": "intent decoder", "verdict": "disabled"}]
+            if gp is not None:
+                gp["fallback_trace"] = trace + [
+                    {"step": "intent decoder", "verdict": "disabled"},
+                    {"step": "guess", "verdict": "asked about the one name "
+                                                 "these words are a slip from"}]
+                return gp
+            return r
+        try:
+            try:
+                import intent_decoder
+            except ImportError:
+                intent_decoder = _ABSENT
+            if not intent_decoder.available():
+                gp = (self._guess_pending(r.get("tool"), text)
+                      if r.get("reason") in ("no_subject", "ambiguous")
+                      else None)
+                r["fallback_trace"] = trace + [
+                    {"step": "intent decoder",
+                     "verdict": "no checkpoint loaded"}]
+                if gp is not None:
+                    gp["fallback_trace"] = trace + [
+                        {"step": "intent decoder",
+                         "verdict": "no checkpoint loaded"},
+                        {"step": "guess", "verdict": "asked about the one name "
+                                                     "these words are a slip "
+                                                     "from"}]
+                    return gp
+                return r
+            prop = intent_decoder.decode(text)
+        except Exception as e:
+            sys.stderr.write("rebar intent decoder failed: %s\n" % e)
+            r["fallback_trace"] = trace + [
+                {"step": "intent decoder", "verdict": "error: %s" % e}]
+            return r
+        if not prop or prop.strip().lower() == text.strip().lower():
+            self._capture_event(text, r.get("reason"), "no_proposal")
+            trace.append({"step": "intent decoder",
+                          "verdict": "no proposal for this phrasing"})
+            # the repairer has nothing, so the dead end becomes a question:
+            # the words may be one slip from a name that IS on the list
+            gp = (self._guess_pending(r.get("tool"), text)
+                  if r.get("reason") in ("no_subject", "ambiguous") else None)
+            if gp is not None:
+                gp["fallback_trace"] = trace + [
+                    {"step": "guess", "verdict": "asked about the one name "
+                                                 "these words are a slip from"}]
+                return gp
+            r["fallback_trace"] = trace
+            return r
+        trace.append({"step": "intent decoder", "verdict": "proposed",
+                      "proposal": prop})
+        if not self._copy_ok(text, prop):
+            self._capture_event(text, r.get("reason"), "copy_rejected", prop)
+            trace.append({"step": "copy gate",
+                          "verdict": "rejected - the proposal invents, drops "
+                                     "or mangles your words"})
+            # a rejected repair leaves the same dead end a missing one does,
+            # so the same question is the honest answer
+            gp = (self._guess_pending(r.get("tool"), text)
+                  if r.get("reason") in ("no_subject", "ambiguous") else None)
+            if gp is not None:
+                gp["fallback_trace"] = trace + [
+                    {"step": "guess", "verdict": "asked about the one name "
+                                                 "these words are a slip from"}]
+                return gp
+            r["fallback_trace"] = trace
+            return r
+        trace.append({"step": "copy gate",
+                      "verdict": "ok - the proposal only echoes your words"})
+        # before replaying: when these words are one slip from exactly one name
+        # already on the list and the repair is not that name, the repair is
+        # choosing between two plausible answers. That choice is the person's,
+        # so ask first rather than write the wrong one quietly.
+        gp = (self._ask_about_the_near_name(r.get("tool"), text, prop)
+              if r.get("reason") in ("no_subject", "ambiguous") else None)
+        if gp is not None:
+            self._capture_event(text, r.get("reason"), "name_disagreement", prop)
+            trace.append({"step": "replay",
+                          "verdict": "asked first - the words are one slip "
+                                     "from a name on your list and the repair "
+                                     "lands on another"})
+            gp["fallback_trace"] = trace
+            return gp
+        # the owner's instruction is read before the replay, because replaying
+        # runs _handle again and that call reassigns the correction slot: read
+        # afterwards it looks like there was never one.
+        owner_tool = (self._route_correction or {}).get("tool")
+        self._in_fallback = True
+        try:
+            r2 = self._handle(prop)
+        finally:
+            self._in_fallback = False
+        if r2.get("status") != "abstain":
+            claimed = owner_tool or self._claimed_tool(text)
+            if claimed and r2.get("tool") and r2.get("tool") != claimed:
+                # a repair may fix a typo, but it may not answer a request
+                # that pointed at one tool with a different one
+                self._capture_event(text, r.get("reason"), "cross_tool", prop,
+                               replay={"status": r2.get("status"),
+                                       "tool": r2.get("tool")})
+                trace.append({"step": "replay",
+                              "verdict": "abstained - the words point at %s, "
+                                         "and this repair would use the %s "
+                                         "tool" % (claimed, r2.get("tool"))})
+                r["fallback_trace"] = trace
+                return r
+            # an accepted repair just taught the gate which words were
+            # phrasing: the request was answered without them, so they named
+            # no value. Learned, never enumerated.
+            self._learn_phrasing(text, prop)
+            # and the sentence itself is kept, so the same words never cost a
+            # second look at the model
+            self._remember_repair(text, prop, r2.get("tool"))
+            self._capture_event(text, r.get("reason"), "accepted", prop,
+                           replay={"status": r2.get("status"),
+                                   "tool": r2.get("tool"),
+                                   "action": r2.get("action")})
+            trace.append({"step": "replay", "verdict": "%s - %s.%s" % (
+                r2.get("status"), r2.get("tool"), r2.get("action"))})
+            r2["fallback_trace"] = trace
+            r2["proposed_by"] = "rebar_intent"
+            r2["original"] = text
+            return r2
+        self._capture_event(text, r.get("reason"), "rejected", prop,
+                            replay={"status": "abstain",
+                                    "reason": r2.get("reason")})
+        if r2.get("reason") == "access_denied":
+            # a denial is not a phrasing problem and must never be reported as
+            # one: the repair WAS understood and the policy forbade it, so the
+            # policy's own answer is the answer, with the path that produced it
+            trace.append({"step": "replay",
+                          "verdict": "denied by policy - the repair is "
+                                     "understood, the access rule forbids it"})
+            r2["fallback_trace"] = trace
+            return r2
+        trace.append({"step": "replay",
+                      "verdict": "abstained (%s) - the repaired phrasing "
+                                 "still fails a gate, so the original "
+                                 "refusal stands" % r2.get("reason")})
+        r["fallback_trace"] = trace
+        return r
+
