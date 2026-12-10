@@ -521,52 +521,52 @@ def among_answered(results):
     return len(answered), sum(1 for r in answered if r["exact"])
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--self-test", dest="self_test", action="store_true",
+def _part1(S):
+    S["ap"] = argparse.ArgumentParser()
+    S["ap"].add_argument("--self-test", dest="self_test", action="store_true",
                     help="run the placement gates and exit; needs no "
                          "checkpoint and no data")
-    ap.add_argument("--ckpt")
-    ap.add_argument("--val")
-    ap.add_argument("--window", type=int, default=128,
+    S["ap"].add_argument("--ckpt")
+    S["ap"].add_argument("--val")
+    S["ap"].add_argument("--window", type=int, default=128,
                     help="bytes of reach to give the model; the checkpoint was "
                          "trained for this number, and reading it narrower or "
                          "wider measures a model nobody has")
-    ap.add_argument("--carry", type=int, default=0,
+    S["ap"].add_argument("--carry", type=int, default=0,
                     help="keys carried across tile joins; defaults to --window")
-    ap.add_argument("--limit", type=int, default=0)
-    ap.add_argument("--min-doc", dest="min_doc", type=int, default=0,
+    S["ap"].add_argument("--limit", type=int, default=0)
+    S["ap"].add_argument("--min-doc", dest="min_doc", type=int, default=0,
                     help="drop rows whose document is shorter than this before "
                          "decoding anything. A depth test needs documents longer "
                          "than the window or every placement shows the whole "
                          "document, so this is the filter that decides whether "
                          "the test costs anything and means anything")
-    ap.add_argument("--around-answer", dest="around_answer",
+    S["ap"].add_argument("--around-answer", dest="around_answer",
                     action="store_true",
                     help="place the answer-bearing line inside the window at "
                          "1/6, 1/2 or 5/6 of the reach, so the column measures "
                          "reading rather than whether the needle happened to sit "
                          "near the end of the document")
-    ap.add_argument("--summary-tiles", type=int, default=0, dest="summary_tiles",
+    S["ap"].add_argument("--summary-tiles", type=int, default=0, dest="summary_tiles",
                     help="the summarised carry the checkpoint was trained with (item "
                          "26d). Required to score one that has it, because the "
                          "compressor is part of the model and dropping it silently "
                          "scores a truncating model instead")
-    ap.add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
+    S["ap"].add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
                     help="evicted keys per summary slot, as the run recorded it")
-    ap.add_argument("--pointer-head", action="store_true", dest="pointer_head",
+    S["ap"].add_argument("--pointer-head", action="store_true", dest="pointer_head",
                     help="score with the learned pointer head (same repfill "
                          "caveat as --copy-ngram)")
-    ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
+    S["ap"].add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="score with the hardwired induction bias over this many "
                          "trailing bytes (0 off). Only meaningful with "
                          "--decode repfill, which re-feeds the whole prompt; "
                          "the stepper feeds one byte at a time and the head "
                          "cannot see its own antecedent there")
-    ap.add_argument("--tile", type=int, default=0,
+    S["ap"].add_argument("--tile", type=int, default=0,
                     help="the forward unit, if the run used a supertile; 0 keeps "
                          "the model own")
-    ap.add_argument("--decode", choices=("stepper", "repfill"),
+    S["ap"].add_argument("--decode", choices=("stepper", "repfill"),
                     default="stepper",
                     help="how each byte is produced. `stepper` carries the keys "
                          "a byte may see and costs one block pass a byte; "
@@ -574,139 +574,143 @@ def main():
                          "a 512-byte gate fourteen minutes and an 8 KB gate four "
                          "hours. Same bytes either way - keep `repfill` for "
                          "checking that, or for a checkpoint the stepper refuses")
-    ap.add_argument("--max-new", type=int, default=64)
-    ap.add_argument("--device", default="auto")
-    ap.add_argument("--out", default="")
-    ap.add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
-    ap.add_argument("--tag", default="")
-    ap.add_argument("--min-exact", type=float, default=None,
+    S["ap"].add_argument("--max-new", type=int, default=64)
+    S["ap"].add_argument("--device", default="auto")
+    S["ap"].add_argument("--out", default="")
+    S["ap"].add_argument("--runlog", default="/data/ornith-byte/xctx/runs.jsonl")
+    S["ap"].add_argument("--tag", default="")
+    S["ap"].add_argument("--min-exact", type=float, default=None,
                     help="exit non-zero when exact match is below this. A stage "
                          "gate that lives in a plan is a sentence; this makes it "
                          "a command that a supervisor can fail on")
-    ap.add_argument("--min-visible-exact", dest="min_visible_exact",
+    S["ap"].add_argument("--min-visible-exact", dest="min_visible_exact",
                     type=float, default=None,
                     help="exit non-zero when exact match on the rows whose "
                          "answer was inside the window is below this. This is "
                          "the reading gate: a stage reaches a score above zero "
                          "by answering `none` on every negative row and reading "
                          "nothing, so the overall column cannot be the gate")
-    ap.add_argument("--min-among-answered", dest="min_among_answered",
+    S["ap"].add_argument("--min-among-answered", dest="min_among_answered",
                     type=float, default=None,
                     help="exit non-zero when exact match over the rows the model "
                          "chose to answer is below this. This is the gate the rung's "
                          "own bar is stated in: exact and answered apart can be "
                          "cleared by refusing, and their ratio cannot")
-    ap.add_argument("--guessable-prior", dest="guessable_prior", type=float,
+    S["ap"].add_argument("--guessable-prior", dest="guessable_prior", type=float,
                     default=0.05,
                     help="a family whose commonest target scores at least this "
                          "fraction of its rows is guessable and is left out of "
                          "the reading column, because a constant would pass it")
-    ap.add_argument("--min-unguessable-exact", dest="min_unguessable_exact",
+    S["ap"].add_argument("--min-unguessable-exact", dest="min_unguessable_exact",
                     type=float, default=None,
                     help="exit non-zero when the reading column over the "
                          "families a guess cannot answer is below this. That "
                          "column is the one that cannot be cleared by a prior")
-    a = ap.parse_args()
-    ensure_report_dir(a.out)
-    if a.self_test:
+    S["a"] = S["ap"].parse_args()
+    ensure_report_dir(S["a"].out)
+    if S["a"].self_test:
         return self_test()
-    if not a.ckpt or not a.val:
+    if not S["a"].ckpt or not S["a"].val:
         raise SystemExit("--ckpt and --val are required unless "
                          "--self-test is given")
-    dev = (("cuda" if torch.cuda.is_available() else "cpu")
-           if a.device == "auto" else a.device)
-    carry = a.carry or a.window
+    S["dev"] = (("cuda" if torch.cuda.is_available() else "cpu")
+           if S["a"].device == "auto" else S["a"].device)
+    S["carry"] = S["a"].carry or S["a"].window
     # The geometry goes through the trainer own function rather than a copy of its
     # lines. The copy was here first and it drifted: it set window, carry and win_kv
     # and could not set a summarised carry at all, so the one geometry item 26d added
     # was the one the scorer could not express - and it failed quietly, which is how
     # the copy survived. One place is how it stops (section 2.28).
-    why = decoder_for(a.summary_tiles, a.decode)
-    if why:
-        raise SystemExit(why)
-    model, ck, kw, _pidx = T.load_model(a.ckpt, dev, summary=a.summary_tiles,
-                                        rate=a.summary_rate,
-                                        copy_ngram=a.copy_ngram,
-                                        pointer_head=1 if a.pointer_head else 0)
-    why = uncompressed_refusal(a.summary_tiles, ck.get("model"))
-    if why:
-        raise SystemExit(why)
-    T.set_geometry(model, a.window, carry, tile=a.tile or 0,
-                   summary=a.summary_tiles, rate=a.summary_rate,
-                   copy=a.copy_ngram or None,
-                   pointer=1 if a.pointer_head else None)
-    model.eval()
+    S["why"] = decoder_for(S["a"].summary_tiles, S["a"].decode)
+    if S["why"]:
+        raise SystemExit(S["why"])
+    S["model"], S["ck"], S["kw"], S["_pidx"] = T.load_model(S["a"].ckpt, S["dev"], summary=S["a"].summary_tiles,
+                                        rate=S["a"].summary_rate,
+                                        copy_ngram=S["a"].copy_ngram,
+                                        pointer_head=1 if S["a"].pointer_head else 0)
+    S["why"] = uncompressed_refusal(S["a"].summary_tiles, S["ck"].get("model"))
+    if S["why"]:
+        raise SystemExit(S["why"])
+    T.set_geometry(S["model"], S["a"].window, S["carry"], tile=S["a"].tile or 0,
+                   summary=S["a"].summary_tiles, rate=S["a"].summary_rate,
+                   copy=S["a"].copy_ngram or None,
+                   pointer=1 if S["a"].pointer_head else None)
+    S["model"].eval()
 
-    rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
-    if a.limit:
-        rows = rows[:a.limit]
-    if a.min_doc:
-        longest = max([len(r.get("text", "")) for r in rows] or [0])
-        kept = [r for r in rows if len(r.get("text", "")) >= a.min_doc]
-        if not kept:
+    S["rows"] = [json.loads(S["l"]) for S["l"] in open(S["a"].val, encoding="utf-8")]
+    if S["a"].limit:
+        S["rows"] = S["rows"][:S["a"].limit]
+    return None
+
+
+def _part2(S):
+    if S["a"].min_doc:
+        S["longest"] = max([len(S["r"].get("text", "")) for S["r"] in S["rows"]] or [0])
+        S["kept"] = [S["r"] for S["r"] in S["rows"] if len(S["r"].get("text", "")) >= S["a"].min_doc]
+        if not S["kept"]:
             raise SystemExit("no row has a document of %d bytes or more (longest "
                              "is %d): this corpus cannot test a %d-byte window"
-                             % (a.min_doc, longest, a.window))
+                             % (S["a"].min_doc, S["longest"], S["a"].window))
         print("min-doc %d kept %d of %d rows (longest %d)"
-              % (a.min_doc, len(kept), len(rows), longest), flush=True)
-        rows = kept
-    results, times = [], []
-    for index, row in enumerate(rows):
-        if index and index % 20 == 0:
+              % (S["a"].min_doc, len(S["kept"]), len(S["rows"]), S["longest"]), flush=True)
+        S["rows"] = S["kept"]
+    S["results"], S["times"] = [], []
+    for S["index"], S["row"] in enumerate(S["rows"]):
+        if S["index"] and S["index"] % 20 == 0:
             # a re-prefill decode costs about a second a row at this window, so a
             # silent tool looks hung rather than slow
-            print("  %d/%d (%.0fs)" % (index, len(rows), sum(times)),
+            print("  %d/%d (%.0fs)" % (S["index"], len(S["rows"]), sum(S["times"])),
                   flush=True)
-        question = row.get("question", "")
-        budget = max(0, a.window - len(question) - 1)
-        depth = None
-        if a.around_answer:
+        S["question"] = S["row"].get("question", "")
+        S["budget"] = max(0, S["a"].window - len(S["question"]) - 1)
+        S["depth"] = None
+        if S["a"].around_answer:
             # A row with no answer line has no depth. The bucket is read as "how
             # far back was the thing to read", and a control row - which answers
             # from the question alone - would otherwise sit in the same bucket and
             # score 100%, so a stage that has never read anything would appear to
             # read at 1/6 of its reach. Depth is an attribute of rows that have
             # something in them to find.
-            if row.get("answer_at") is not None:
-                depth = (1.0 / 6, 0.5, 5.0 / 6)[index % 3]
-            text, sliced, back, inside = placement(row, budget, depth)
+            if S["row"].get("answer_at") is not None:
+                S["depth"] = (1.0 / 6, 0.5, 5.0 / 6)[S["index"] % 3]
+            S["text"], S["sliced"], S["back"], S["inside"] = placement(S["row"], S["budget"], S["depth"])
         else:
-            text, sliced, back, inside = context(row, budget), False, None, None
-        prompt = [EOT] + list(text.encode("utf-8")) + list(TOOL_PREFIX)
-        t0 = time.time()
-        got = greedy(model, prompt, dev, a.max_new, a.decode == "stepper")
-        times.append(time.time() - t0)
-        want = row.get("target", "")
-        shown = visible(row, budget)
-        if a.around_answer and row.get("answer_at") is not None:
+            S["text"], S["sliced"], S["back"], S["inside"] = context(S["row"], S["budget"]), False, None, None
+        S["prompt"] = [EOT] + list(S["text"].encode("utf-8")) + list(TOOL_PREFIX)
+        S["t0"] = time.time()
+        S["got"] = greedy(S["model"], S["prompt"], S["dev"], S["a"].max_new, S["a"].decode == "stepper")
+        S["times"].append(time.time() - S["t0"])
+        S["want"] = S["row"].get("target", "")
+        S["shown"] = visible(S["row"], S["budget"])
+        if S["a"].around_answer and S["row"].get("answer_at") is not None:
             # Measured rather than asserted: `placement` reports whether the
             # answer really landed inside the bytes the window showed. It did,
             # because `place` clamps it there, but a reader could not previously
             # tell the observation from the claim.
-            shown = inside
-        results.append({
-            "family": row.get("family", "?"),
-            "doc_bytes": len(row.get("text", "")),
-            "budget": budget,
-            "depth": depth,
-            "sliced": sliced,
-            "back": back,
-            "visible": shown,
-            "want": want,
-            "got": got,
-            "exact": normalise(got) == normalise(want),
-            "answered": bool(normalise(got)),
+            S["shown"] = S["inside"]
+        S["results"].append({
+            "family": S["row"].get("family", "?"),
+            "doc_bytes": len(S["row"].get("text", "")),
+            "budget": S["budget"],
+            "depth": S["depth"],
+            "sliced": S["sliced"],
+            "back": S["back"],
+            "visible": S["shown"],
+            "want": S["want"],
+            "got": S["got"],
+            "exact": normalise(S["got"]) == normalise(S["want"]),
+            "answered": bool(normalise(S["got"])),
         })
 
     # Reading is judged on the families where a guess cannot answer, and which
     # those are is measured from the rows in hand rather than declared, because
     # the corpus is not fixed and a hardcoded list goes stale silently.
-    best = prior_best(results)
-    guessable = sorted(f for f in best
-                       if guessable_family(*best[f], prior=a.guessable_prior))
-    hard = reading_column(results, best, a.guessable_prior)
-    hard_n = sum(1 for r in hard if r["exact"])
-    hard_rate = (hard_n / len(hard)) if hard else None
+    S["best"] = prior_best(S["results"])
+    S["guessable"] = sorted(S["f"] for S["f"] in S["best"]
+                       if guessable_family(*S["best"][S["f"]], prior=S["a"].guessable_prior))
+    S["hard"] = reading_column(S["results"], S["best"], S["a"].guessable_prior)
+    S["hard_n"] = sum(1 for S["r"] in S["hard"] if S["r"]["exact"])
+    S["hard_rate"] = (S["hard_n"] / len(S["hard"])) if S["hard"] else None
 
     def bucket(name, group):
         if not group:
@@ -716,168 +720,188 @@ def main():
         print("  %-18s n=%-4d exact %5.1f%%  answered %5.1f%%"
               % (name, len(group), 100 * exact, 100 * ans))
 
-    reach = reach_line(a.window, carry, a.summary_tiles, a.summary_rate)
+    S["reach"] = reach_line(S["a"].window, S["carry"], S["a"].summary_tiles, S["a"].summary_rate)
     print("window %d, bank %d, reach %d%s, %d rows"
-          % (a.window, carry, reach["reach"],
-             "" if reach["legal"] else
+          % (S["a"].window, S["carry"], S["reach"]["reach"],
+             "" if S["reach"]["legal"] else
              " (short of the window: this report prices a smaller reach)",
-             len(results)))
-    clock = sorted(times)
+             len(S["results"])))
+    S["clock"] = sorted(S["times"])
     print("  p50 %.0f ms  p95 %.0f ms"
-          % (1000 * clock[len(clock) // 2], 1000 * clock[int(.95 * len(clock))]))
+          % (1000 * S["clock"][len(S["clock"]) // 2], 1000 * S["clock"][int(.95 * len(S["clock"]))]))
     print("by visibility")
-    bucket("answer in window", [r for r in results if r["visible"] is True])
-    bucket("out of reach", [r for r in results if r["visible"] is False])
-    bucket("no answer line", [r for r in results if r["visible"] is None])
-    if a.around_answer:
+    bucket("answer in window", [S["r"] for S["r"] in S["results"] if S["r"]["visible"] is True])
+    bucket("out of reach", [S["r"] for S["r"] in S["results"] if S["r"]["visible"] is False])
+    bucket("no answer line", [S["r"] for S["r"] in S["results"] if S["r"]["visible"] is None])
+    if S["a"].around_answer:
         # Only a window shorter than its document can place anything, so only
         # those rows carry a distance. Counting them is the difference between a
         # depth profile and a document re-decoded three times.
-        cut = [r for r in results if r["sliced"]]
-        print("by distance back (sliced rows: %d of %d)" % (len(cut), len(results)))
-        if not cut:
+        S["cut"] = [S["r"] for S["r"] in S["results"] if S["r"]["sliced"]]
+        print("by distance back (sliced rows: %d of %d)" % (len(S["cut"]), len(S["results"])))
+        if not S["cut"]:
             print("  no window was shorter than its document: depth moved "
                   "nothing, and this run cannot answer a question about reach")
-        for name, lo, hi in (("near  <1/3", 0.0, 0.34),
+        for S["name"], S["lo"], S["hi"] in (("near  <1/3", 0.0, 0.34),
                              ("middle 1/3-2/3", 0.34, 0.67),
                              ("far   >2/3", 0.67, 1.01)):
-            bucket(name, [r for r in cut
-                          if r["back"] is not None and r["budget"] > 0
-                          and lo <= (r["back"] / float(r["budget"])) < hi])
+            bucket(S["name"], [S["r"] for S["r"] in S["cut"]
+                          if S["r"]["back"] is not None and S["r"]["budget"] > 0
+                          and S["lo"] <= (S["r"]["back"] / float(S["r"]["budget"])) < S["hi"]])
     print("by length")
-    for lo, hi, name in ((0, 2048, "<2k"), (2048, 8192, "2-8k"),
+    for S["lo"], S["hi"], S["name"] in ((0, 2048, "<2k"), (2048, 8192, "2-8k"),
                          (8192, 1 << 30, "8k+")):
-        bucket(name, [r for r in results
-                      if lo <= r["doc_bytes"] < hi])
+        bucket(S["name"], [S["r"] for S["r"] in S["results"]
+                      if S["lo"] <= S["r"]["doc_bytes"] < S["hi"]])
     print("by family")
-    for fam in sorted({r["family"] for r in results}):
-        bucket(fam, [r for r in results if r["family"] == fam])
-    exact_n = sum(1 for r in results if r["exact"])
-    exact = exact_n / max(1, len(results))
-    ans = sum(1 for r in results if r["answered"]) / max(1, len(results))
-    answered_n, answered_right_n = among_answered(results)
-    among = (answered_right_n / answered_n) if answered_n else None
-    seen = [r for r in results if r["visible"] is True]
-    seen_n = sum(1 for r in seen if r["exact"])
-    visible_exact = (seen_n / len(seen)) if seen else None
+    for S["fam"] in sorted({S["r"]["family"] for S["r"] in S["results"]}):
+        bucket(S["fam"], [S["r"] for S["r"] in S["results"] if S["r"]["family"] == S["fam"]])
+    S["exact_n"] = sum(1 for S["r"] in S["results"] if S["r"]["exact"])
+    S["exact"] = S["exact_n"] / max(1, len(S["results"]))
+    S["ans"] = sum(1 for S["r"] in S["results"] if S["r"]["answered"]) / max(1, len(S["results"]))
+    S["answered_n"], S["answered_right_n"] = among_answered(S["results"])
+    S["among"] = (S["answered_right_n"] / S["answered_n"]) if S["answered_n"] else None
+    S["seen"] = [S["r"] for S["r"] in S["results"] if S["r"]["visible"] is True]
+    S["seen_n"] = sum(1 for S["r"] in S["seen"] if S["r"]["exact"])
+    S["visible_exact"] = (S["seen_n"] / len(S["seen"])) if S["seen"] else None
     print("exact %.1f%%%s  answered %.1f%%  visible %d/%d  visible exact %s"
-          % (100 * exact, band(exact_n, len(results)), 100 * ans,
-             len(seen), len(results),
-             "none in window" if visible_exact is None
-             else "%.1f%%%s" % (100 * visible_exact, band(seen_n, len(seen)))))
+          % (100 * S["exact"], band(S["exact_n"], len(S["results"])), 100 * S["ans"],
+             len(S["seen"]), len(S["results"]),
+             "none in window" if S["visible_exact"] is None
+             else "%.1f%%%s" % (100 * S["visible_exact"], band(S["seen_n"], len(S["seen"])))))
+    return None
+
+
+def _part3(S):
     print("of the %d rows it answered: %s%s"
-          % (answered_n,
-             "none" if among is None else "%.1f%%" % (100 * among),
-             "" if among is None
-             else band(answered_right_n, answered_n)))
+          % (S["answered_n"],
+             "none" if S["among"] is None else "%.1f%%" % (100 * S["among"]),
+             "" if S["among"] is None
+             else band(S["answered_right_n"], S["answered_n"])))
     print("read where a guess cannot answer: %s of %d%s"
-          % ("none" if hard_rate is None else "%.1f%%" % (100 * hard_rate),
-             len(hard), "" if hard_rate is None else band(hard_n, len(hard))))
-    away = out_of_view_columns(results)
+          % ("none" if S["hard_rate"] is None else "%.1f%%" % (100 * S["hard_rate"]),
+             len(S["hard"]), "" if S["hard_rate"] is None else band(S["hard_n"], len(S["hard"]))))
+    S["away"] = out_of_view_columns(S["results"])
     print("read where the answer was not in view: %s of %d%s "
           "(%d cut out by the window, %d with no answer line)"
-          % ("none" if away["out_of_view_exact_pct"] is None
-             else "%.1f%%" % away["out_of_view_exact_pct"],
-             away["out_of_view_n"],
-             "" if away["out_of_view_n"] == 0
-             else band(away["out_of_view_exact_n"], away["out_of_view_n"]),
-             away["out_of_view_truncated_n"], away["out_of_view_absent_n"]))
-    if guessable:
+          % ("none" if S["away"]["out_of_view_exact_pct"] is None
+             else "%.1f%%" % S["away"]["out_of_view_exact_pct"],
+             S["away"]["out_of_view_n"],
+             "" if S["away"]["out_of_view_n"] == 0
+             else band(S["away"]["out_of_view_exact_n"], S["away"]["out_of_view_n"]),
+             S["away"]["out_of_view_truncated_n"], S["away"]["out_of_view_absent_n"]))
+    if S["guessable"]:
         print("  excluded as guessable (a constant target scores this): %s"
-              % ", ".join("%s %.0f%% of %d" % (f, 100 * best[f][0], best[f][1])
-                          for f in guessable))
+              % ", ".join("%s %.0f%% of %d" % (S["f"], 100 * S["best"][S["f"]][0], S["best"][S["f"]][1])
+                          for S["f"] in S["guessable"]))
 
     # The columns a stage is judged on belong in the artifact that records the
     # run, not only in the rolling log. A report that keeps the rows and not the
     # verdict invites a later reader to recompute it, and two recomputations that
     # differ slightly is how a gate stops being a gate.
-    summary = {
-        "val": a.val, "window": a.window, "carry": carry, "rows": len(results),
-        **reach_line(a.window, carry, a.summary_tiles, a.summary_rate),
-        "around_answer": bool(a.around_answer),
+    S["summary"] = {
+        "val": S["a"].val, "window": S["a"].window, "carry": S["carry"], "rows": len(S["results"]),
+        **reach_line(S["a"].window, S["carry"], S["a"].summary_tiles, S["a"].summary_rate),
+        "around_answer": bool(S["a"].around_answer),
         # How many rows the window actually cut belongs here for the same reason the
         # verdict does: a depth profile over zero slices is the most convincing way to
         # say nothing, and the ledger row is what a later reader has. It was in the
         # report and missing from the record for a day, which is enough to make the
         # reach number uncheckable from the log.
-        "sliced_n": sum(1 for r in results if r["sliced"]),
-        "exact_pct": round(100 * exact, 1),
-        "exact_ci_pct": band_pct(exact_n, len(results)),
-        "answered_pct": round(100 * ans, 1),
+        "sliced_n": sum(1 for S["r"] in S["results"] if S["r"]["sliced"]),
+        "exact_pct": round(100 * S["exact"], 1),
+        "exact_ci_pct": band_pct(S["exact_n"], len(S["results"])),
+        "answered_pct": round(100 * S["ans"], 1),
         # The bar's own column, with its counts, so a later reader can check the ratio
         # and its interval instead of dividing two rounded percentages.
-        "answered_n": answered_n,
-        "among_answered_n": answered_right_n,
-        "among_answered_pct": None if among is None else round(100 * among, 1),
-        "among_answered_ci_pct": band_pct(answered_right_n, answered_n),
-        "visible_n": len(seen),
-        "visible_exact_n": seen_n,
+        "answered_n": S["answered_n"],
+        "among_answered_n": S["answered_right_n"],
+        "among_answered_pct": None if S["among"] is None else round(100 * S["among"], 1),
+        "among_answered_ci_pct": band_pct(S["answered_right_n"], S["answered_n"]),
+        "visible_n": len(S["seen"]),
+        "visible_exact_n": S["seen_n"],
         "visible_exact_pct": (
-            None if visible_exact is None else round(100 * visible_exact, 1)),
-        "visible_exact_ci_pct": band_pct(seen_n, len(seen)),
-        "unguessable_n": len(hard),
-        "unguessable_exact_n": hard_n,
+            None if S["visible_exact"] is None else round(100 * S["visible_exact"], 1)),
+        "visible_exact_ci_pct": band_pct(S["seen_n"], len(S["seen"])),
+        "unguessable_n": len(S["hard"]),
+        "unguessable_exact_n": S["hard_n"],
         "unguessable_exact_pct": (
-            None if hard_rate is None else round(100 * hard_rate, 1)),
-        "unguessable_ci_pct": band_pct(hard_n, len(hard)),
+            None if S["hard_rate"] is None else round(100 * S["hard_rate"], 1)),
+        "unguessable_ci_pct": band_pct(S["hard_n"], len(S["hard"])),
         # What the window did not have to cut. Beside the visible column because a
         # widened window fails here first and fails quietly: on reach16k the reading
         # column moved three rows and this one moved twenty-five.
-        **away,
-        "guessable_families": guessable,
+        **S["away"],
+        "guessable_families": S["guessable"],
         # The recipe that produced the score, not only the geometry it was scored at.
         # reach_line() states the reach that a bank plus slots implies, but nothing said
         # whether this run of the eval actually passed the summarised carry through, and
         # a report scored without it has the same window and the same bank and is a
         # different model. Found by rehearsing: the flag was given and the artifact said
         # None, so the artifact could not have been checked against the run.
-        "summary_tiles": int(a.summary_tiles or 0),
-        "summary_rate": int(a.summary_rate) if int(a.summary_tiles or 0) else None,
-        "decode": a.decode,
-        "tile": int(a.tile or 0),
+        "summary_tiles": int(S["a"].summary_tiles or 0),
+        "summary_rate": int(S["a"].summary_rate) if int(S["a"].summary_tiles or 0) else None,
+        "decode": S["a"].decode,
+        "tile": int(S["a"].tile or 0),
     }
-    if a.out:
-        with open(a.out, "w", encoding="utf-8") as handle:
-            json.dump({"ckpt": a.ckpt, "window": a.window,
-                       "summary": summary, "rows": results},
-                      handle, indent=1)
-        print("wrote %s" % a.out)
-    if a.runlog:
-        record = dict(summary, at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                      tag=a.tag, kind="eval", ckpt=a.ckpt,
-                      p50_ms=round(1000 * clock[len(clock) // 2], 1),
-                      seconds=round(sum(times), 1))
-        ledger.append(record, a.runlog)
+    if S["a"].out:
+        with open(S["a"].out, "w", encoding="utf-8") as S["handle"]:
+            json.dump({"ckpt": S["a"].ckpt, "window": S["a"].window,
+                       "summary": S["summary"], "rows": S["results"]},
+                      S["handle"], indent=1)
+        print("wrote %s" % S["a"].out)
+    if S["a"].runlog:
+        S["record"] = dict(S["summary"], at=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                      tag=S["a"].tag, kind="eval", ckpt=S["a"].ckpt,
+                      p50_ms=round(1000 * S["clock"][len(S["clock"]) // 2], 1),
+                      seconds=round(sum(S["times"]), 1))
+        ledger.append(S["record"], S["a"].runlog)
 
     # A threshold that is not met is a failure, and a threshold set on an empty
     # bucket is an unknown rather than a pass: otherwise a stage clears its
     # reading gate by producing no readable rows at all.
-    failed = []
-    if a.min_exact is not None and 100 * exact < a.min_exact:
-        failed.append("exact %.1f%% is below %.1f%%"
-                      % (100 * exact, a.min_exact))
-    if a.min_visible_exact is not None:
-        if visible_exact is None:
-            failed.append("no row had its answer in the window to read")
-        elif 100 * visible_exact < a.min_visible_exact:
-            failed.append("visible exact %.1f%% is below %.1f%%"
-                          % (100 * visible_exact, a.min_visible_exact))
-    if a.min_among_answered is not None:
-        if among is None:
-            failed.append("no row was answered at all, so there is no ratio to gate")
-        elif 100 * among < a.min_among_answered:
-            failed.append("exact among answered %.1f%% is below %.1f%%"
-                          % (100 * among, a.min_among_answered))
-    if a.min_unguessable_exact is not None:
-        if hard_rate is None:
-            failed.append("every family was guessable, so the reading column "
+    S["failed"] = []
+    if S["a"].min_exact is not None and 100 * S["exact"] < S["a"].min_exact:
+        S["failed"].append("exact %.1f%% is below %.1f%%"
+                      % (100 * S["exact"], S["a"].min_exact))
+    if S["a"].min_visible_exact is not None:
+        if S["visible_exact"] is None:
+            S["failed"].append("no row had its answer in the window to read")
+        elif 100 * S["visible_exact"] < S["a"].min_visible_exact:
+            S["failed"].append("visible exact %.1f%% is below %.1f%%"
+                          % (100 * S["visible_exact"], S["a"].min_visible_exact))
+    if S["a"].min_among_answered is not None:
+        if S["among"] is None:
+            S["failed"].append("no row was answered at all, so there is no ratio to gate")
+        elif 100 * S["among"] < S["a"].min_among_answered:
+            S["failed"].append("exact among answered %.1f%% is below %.1f%%"
+                          % (100 * S["among"], S["a"].min_among_answered))
+    if S["a"].min_unguessable_exact is not None:
+        if S["hard_rate"] is None:
+            S["failed"].append("every family was guessable, so the reading column "
                           "held no row that a constant could not have answered")
-        elif 100 * hard_rate < a.min_unguessable_exact:
-            failed.append("reading where a guess cannot answer %.1f%% is below "
-                          "%.1f%%" % (100 * hard_rate, a.min_unguessable_exact))
-    for why in failed:
-        print("GATE-FAILED " + why)
-    return 1 if failed else 0
+        elif 100 * S["hard_rate"] < S["a"].min_unguessable_exact:
+            S["failed"].append("reading where a guess cannot answer %.1f%% is below "
+                          "%.1f%%" % (100 * S["hard_rate"], S["a"].min_unguessable_exact))
+    for S["why"] in S["failed"]:
+        print("GATE-FAILED " + S["why"])
+    return 1 if S["failed"] else 0
+    return None
+
+
+
+def main():
+    S = {}
+    r = _part1(S)
+    if r is not None:
+        return r
+    r = _part2(S)
+    if r is not None:
+        return r
+    r = _part3(S)
+    if r is not None:
+        return r
+    return 0
 
 
 if __name__ == "__main__":

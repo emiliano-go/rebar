@@ -512,7 +512,7 @@
    "file": "training/eval_window_test.py",
    "imports": {
     "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
-    "training/eval_window.py": "29939037e8cb62b65d569c43dcbbb30e7682b0efeb4df89b1e2ad36a5d842e3d",
+    "training/eval_window.py": "45535f0366d209fab3c620e9a9563da6a8ce75a8b55fd4253c1f67aa2a140288",
     "training/eval_window_test.py": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
     "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
@@ -949,7 +949,7 @@
   "long_train_test": {
    "file": "training/long_train_test.py",
    "imports": {
-    "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
+    "model/v6.py": "d1cc997ed178ac41533ca37a1d7d644f7a89145789751020850b4747f8f27cee",
     "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/long_train_test.py": "2612a341441c5bec355acd58a87ff6e8f7e3eef3583fe36d258c0a4478a2e2bb",
@@ -1761,7 +1761,7 @@
    "file": "training/stepper_window_test.py",
    "imports": {
     "model/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
-    "model/v6.py": "b5cdae5d29ef62bb0ec6ef32bd5f96694d21e3a02600e8053e892ec74946c1c0",
+    "model/v6.py": "f1bdf46f9191210019a1915fc097e3975bc95da5a0f5ebbdb91414483ece0cf4",
     "training/intent_build.py": "1061f8d22a093ca37d53b41c20f479ac46698924921bb426cc8c6e5b1e36f4a7",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/run_record.py": "093ce34b778a427ee7ebcc2ea7343288de083f9ba9aab949e5321c551d839a5c",
