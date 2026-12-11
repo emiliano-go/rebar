@@ -13,6 +13,10 @@ import rebartools.tool_ctl as tool_ctl
 
 FASTAPI = "/tmp/fastapi"
 VITE = "/tmp/vite/packages/create-vite"
+if not (os.path.isdir(FASTAPI) and os.path.isdir(VITE)):
+    print("SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - "
+          "clone them there to run")
+    sys.exit(0)
 PASSED = FAILED = 0
 
 

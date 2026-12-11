@@ -354,7 +354,8 @@ for name in os.listdir(srvc.users()):
     if name.endswith(".json"):
         shutil.copy(os.path.join(srvc.users(), name), os.path.join(srvd2.users(), name))
 ok = srvd2.wait_ready()
-code, body, _ = http(srvd2.port, "GET", "/v1/rebar/records")
+code, body, _ = http(srvd2.port, "GET", "/v1/rebar/records",
+                       headers={"Authorization": "Bearer " + KEY})
 gate("D3 the same archives serve after a restart", ok and code == 200, (ok, code))
 srvd2.stop()
 

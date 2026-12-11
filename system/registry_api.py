@@ -1,4 +1,5 @@
 """Registry Api (ToolCtl mixin)."""
+import copy
 import json
 import os
 import re
@@ -204,7 +205,10 @@ class RegistryApiMixin:
             _cache = self._load_cache = {}
         _hit = _cache.get(tool)
         if _hit is not None and _hit[0] == _key:
-            return _hit[1]
+            # deep copy: callers mutate loaded records in place (do_edit),
+            # and a shared cached list would leak those mutations to
+            # every other holder (the H5 suite caught exactly this)
+            return copy.deepcopy(_hit[1])
         try:
             with open(_path) as fh:
                 records = json.load(fh)
@@ -240,7 +244,7 @@ class RegistryApiMixin:
                     rid = "%s-%d" % (_derived_id(rec), n)
                 rec["id"] = rid
             seen.add(rec["id"])
-        _cache[tool] = (_key, records)
+        _cache[tool] = (_key, copy.deepcopy(records))
         return records
 
     def _save(self, tool, records):
@@ -265,7 +269,8 @@ class RegistryApiMixin:
             _cache = getattr(self, "_load_cache", None)
             if _cache is None:
                 _cache = self._load_cache = {}
-            _cache[tool] = ((_st.st_mtime_ns, _st.st_size), records)
+            _cache[tool] = ((_st.st_mtime_ns, _st.st_size),
+                              copy.deepcopy(records))
         except OSError:
             pass
 
