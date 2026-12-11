@@ -402,6 +402,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._raw(200, UI_PAGE.encode("utf-8"),
                              "text/html; charset=utf-8")
         if path == "/ui/download":
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             # Keyless on loopback like the records reads, and basename-only:
             # the exports directory of this install is the whole surface, so
             # no path a caller names can reach anything the engine did not
@@ -458,14 +460,22 @@ class Handler(BaseHTTPRequestHandler):
                 "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "rebar"}],
             })
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, _records_payload())
         if path in ("/v1/rebar/memory", "/v1/rebar/memory/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, _memory_payload())
         if path in ("/v1/rebar/memory/export", "/v1/rebar/memory/export/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, _memory_export(), {
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             asked = query.get("q") or [""]
             # as of a moment: "what did I believe on 1 March" is a different
@@ -474,12 +484,18 @@ class Handler(BaseHTTPRequestHandler):
             as_of = (query.get("as_of") or [""])[0] or None
             return self._json(200, _recall(asked[0], as_of=as_of))
         if path in ("/v1/rebar/learning", "/v1/rebar/learning/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             # keyless on loopback for the same reason the records and memory
             # reads are: it says what this install has learned, not who asked
             return self._json(200, _learning_payload())
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, {"tools": ctl().capabilities()})
         if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
             # a rate, not a ledger: keyless on loopback like the records and
             # memory reads, because it says what this process has spent and
             # nothing about who asked
@@ -596,8 +612,17 @@ class Handler(BaseHTTPRequestHandler):
         """
         try:
             n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self.close_connection = True
+            return self._json(411, {"error": {"message": "length required"}})
+        if n > MAX_BODY or n < 0:
+            self.close_connection = True
+            return self._json(413, {"error": {"message":
+                                              "body larger than %d bytes"
+                                              % MAX_BODY}})
+        try:
             req = json.loads(self.rfile.read(n) or b"{}")
-        except (TypeError, ValueError) as e:
+        except Exception as e:
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
         body = req if isinstance(req, dict) else {}
         phrase = body.get("phrase")
@@ -677,6 +702,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder):
+        LAST_TRACE.set_user(CHAT_USER)
         text = ""
         ptok = 0
         r = None
@@ -870,17 +896,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
-        if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
-            return self._verify_route()
         if path not in ("/v1/chat/completions", "/chat/completions",
                         "/v1/rebar/memory/import",
                         "/v1/rebar/memory/import/",
                         "/v1/rebar/learning/forget",
-                        "/v1/rebar/learning/forget/"):
+                        "/v1/rebar/learning/forget/",
+                        "/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
+            return self._verify_route()
         if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
             return self._import_route()
         if path in ("/v1/rebar/learning/forget",

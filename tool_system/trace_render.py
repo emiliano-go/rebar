@@ -12,28 +12,41 @@ import time
 
 
 class _LastTrace(threading.local):
-    """The trace of the call running on this thread.
+    """The last decision trace per user, shared across handler threads.
 
-    It was one dict shared by every request, so two replies racing each other
-    overwrote one another and a turn could carry the events of the request that
-    named its session. The mapping shape is kept because the rest of the file
-    reads it that way; only the scope changes.
+    Thread-per-connection serving made the old thread-local scope lose the
+    trace between the turn that decided and the "why" turn that asks about
+    it (a fresh thread, empty events). The store is now keyed by the
+    current user (set per turn via set_user), so the why-turn on any
+    thread finds its own user's last decision while concurrent turns for
+    different users still cannot overwrite each other.
     """
 
-    def __init__(self):
-        self._events = []
+    _store = {}
+    _lock = threading.Lock()
+
+    def set_user(self, name):
+        self._user = name or "default"
+
+    def _events_for(self):
+        with _LastTrace._lock:
+            return _LastTrace._store.setdefault(
+                getattr(self, "_user", "default"), [])
 
     def get(self, key, default=None):
-        return self._events if key == "events" else default
+        return self._events_for() if key == "events" else default
 
     def __getitem__(self, key):
         if key != "events":
             raise KeyError(key)
-        return self._events
+        return self._events_for()
 
     def __setitem__(self, key, value):
         if key == "events":
-            self._events = value
+            with _LastTrace._lock:
+                _LastTrace._store[getattr(self, "_user", "default")] = value
+                while len(_LastTrace._store) > 64:
+                    _LastTrace._store.pop(next(iter(_LastTrace._store)))
 
 
 LAST_TRACE = _LastTrace()
