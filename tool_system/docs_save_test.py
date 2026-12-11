@@ -86,8 +86,10 @@ gate("file filed to inbox", inbox() == ["Q3-report.txt"], str(inbox()))
 gate("ack carries the save hint", "save this" in r.get("note", ""),
      r.get("note", "")[:80])
 man = json.load(open(os.path.join(ctl.data, "docs_manifest.json")))
+_mpaths = [e[0] if isinstance(e, (list, tuple)) else e
+           for e in man.get("paths", [])]
 gate("documents tree joins the manifest",
-     os.path.join(ctl.data, "documents") in man.get("paths", []),
+     os.path.join(ctl.data, "documents") in _mpaths,
      str(man.get("paths")))
 
 r = ctl.handle("add milk to my shopping list",

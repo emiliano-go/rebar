@@ -78,7 +78,26 @@ def _step(ids, kb, vb, pos, model, mask=None):
 
 class Stepper:
     def __init__(self, model, window: int = 128, band: int = 64,
-                 keep: "int | None" = None):
+                 keep: "int | None" = None, _grafts_ok: bool = False):
+        if not _grafts_ok:
+            # The plain stepper carries no tile-keyed state: blocks are
+            # called without bank/slow/pool/zp inputs, so on a grafted
+            # assembly it answers from a different past than the full
+            # forward - silently (measured 0.13 nats on the lean gate
+            # once forward began building the exact-layer bank).
+            # Refuse here; SlowStepper (which passes _grafts_ok) carries them.
+            _bad = ([n for n in ("slow", "pool", "zp_w")
+                     if getattr(model, n, None) is not None]
+                    + (["bank (has_bank)"] if getattr(model, "has_bank", False)
+                       else [])
+                    + (["mem"] if getattr(model, "mem", None) is not None
+                       else [])
+                    + (["pointer_head"] if int(getattr(model, "pointer_head", 0) or 0)
+                       else []))
+            if _bad:
+                raise NotImplementedError(
+                    "the plain stepper does not carry %s; use SlowStepper "
+                    "for a checkpoint that has them" % ", ".join(_bad))
         self.m = model
         self.dev = next(model.parameters()).device
         self.tile = int(getattr(model, "tile", 1024))
@@ -176,7 +195,7 @@ class SlowStepper(Stepper):
     """
 
     def __init__(self, model, window=128, band=64, keep=None):
-        super().__init__(model, window, band, keep)
+        super().__init__(model, window, band, keep, _grafts_ok=True)
         m = self.m
         if getattr(m, "use_index", False):
             raise ValueError("decoder doctrine: build with use_index=False")
@@ -348,9 +367,10 @@ class Compiled(Stepper):
         # raising, which is the one failure mode a fast decode path must not have.
         if (getattr(model, "slow", None) is not None
                 or getattr(model, "pool", None) is not None
-                or getattr(model, "zp_w", None) is not None):
+                or getattr(model, "zp_w", None) is not None
+                or getattr(model, "has_bank", False)):
             raise NotImplementedError(
-                "the tile-keyed grafts (slow, pool, zp_w) are not carried by this "
+                "the tile-keyed grafts (slow, pool, zp_w, bank) are not carried by this "
                 "stepper; use SlowStepper for a checkpoint that has them")
         # The carry is one fixed width, so every call has the same shape and
         # dynamo keeps one graph. window + band bounds what any byte may see:

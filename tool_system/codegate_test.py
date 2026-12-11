@@ -81,6 +81,10 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DATA_ROOT"] = tmp
 ctl = tool_ctl.ToolCtl(user="gtester", data=tmp)
 
+if not os.path.isdir(FASTAPI):
+    print("SKIP G9+ fastapi fixture absent (/tmp/fastapi) - clone it to run")
+    print("CODEGATE-TEST-DONE")
+    sys.exit(0)
 r = ctl.handle("read the whole repo at %s" % FASTAPI)
 gate("G9 fastapi archive loaded", r.get("status") == "done"
      and r.get("files", 0) > 3000, r.get("files"))

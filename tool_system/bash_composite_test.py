@@ -30,6 +30,9 @@ os.environ["REBAR_SCHEDULE"] = "0"
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 BASH = "/tmp/bash"
+if not os.path.isdir(BASH):
+    print("SKIP bash fixtures absent (/tmp/bash) - clone the bash tree there to run")
+    sys.exit(0)
 SAMPLE = os.path.join(ROOT, "sample.txt")
 with open(SAMPLE, "w") as fh:
     fh.write("alpha\nbeta\n")

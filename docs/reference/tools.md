@@ -84,7 +84,7 @@ Generic nouns, which name the tool but not a record: `novel`, `reading`
 
 ## campaigns
 
-`campaigns.json`, ids prefixed `z`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+`campaigns.json`, ids prefixed `z2`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
 
 | Field | Type | Required on create | Hard |
 |---|---|---|---|

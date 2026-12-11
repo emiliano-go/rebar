@@ -133,13 +133,17 @@ gate("H9 case-insensitive", r2b.get("status") == "done"
      and (r2b.get("flags") or []), r2b)
 
 # ---- honest restraint: real flask corpus is bare-dominant for open
-r3 = ctl.handle("hunt bugs in target_bugs.py against /tmp/flask")
-gate("H10 mixed real corpus flags nothing but reports",
-     r3.get("status") == "done" and not [f for f in (r3.get("flags") or [])
-                                         if f.get("ident") == "open"]
-     and r3.get("corpus_files", 0) > 0 and r3.get("parsed", 0) > 0,
-     {"flags": r3.get("flags"), "cf": r3.get("corpus_files"),
-      "parsed": r3.get("parsed")})
+if not os.path.isdir("/tmp/flask"):
+    gate("H10 mixed real corpus flags nothing but reports (SKIP: /tmp/flask absent)",
+         True)
+else:
+    r3 = ctl.handle("hunt bugs in target_bugs.py against /tmp/flask")
+    gate("H10 mixed real corpus flags nothing but reports",
+         r3.get("status") == "done" and not [f for f in (r3.get("flags") or [])
+                                             if f.get("ident") == "open"]
+         and r3.get("corpus_files", 0) > 0 and r3.get("parsed", 0) > 0,
+         {"flags": r3.get("flags"), "cf": r3.get("corpus_files"),
+          "parsed": r3.get("parsed")})
 
 # ---- parse cap: 500-file corpus parses at most 400
 r4 = ctl.handle("hunt bugs in target_bugs.py against %s/big" % ROOT)
