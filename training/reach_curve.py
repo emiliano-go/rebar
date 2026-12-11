@@ -103,16 +103,26 @@ def record_for(tag, runlog=RUNLOG):
     best = {}
     if not tag or not os.path.exists(runlog):
         return best
+    rows = []
     with open(runlog, encoding="utf-8") as handle:
         for line in handle:
             line = line.strip()
             if not line:
                 continue
             try:
-                row = json.loads(line)
+                rows.append(json.loads(line))
             except ValueError:
                 continue
-            if row.get("tag") == tag:
+    for row in rows:
+        if row.get("tag") == tag:
+            best = row
+    if not best:
+        # A run launched without --tag used to record an empty one; its out
+        # basename is the name every reader derives anyway (run_record now
+        # stamps it), so match that before giving up on the geometry.
+        for row in rows:
+            if os.path.splitext(os.path.basename(
+                    row.get("out") or ""))[0] == tag:
                 best = row
     return best
 
