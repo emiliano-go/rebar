@@ -391,3 +391,37 @@ class UnionGrammar:
     def accepts(self):
         return ((self._a_live and self.a.accepts())
                 or (self._b_live and self.b.accepts()))
+
+
+class SegmentedFsm:
+    """Free derivation, then a constrained canonical (needle's split).
+
+    Until the " >> " marker completes, every byte is allowed (the
+    derivation is unconstrained, like a think block); after it, the
+    inner grammar constrains the canonical tail. Plain-target models
+    never emit the marker, so deployments opt in explicitly
+    (REBAR_GRAMMAR_SEGMENTED=1) - the default FSM path is unchanged.
+    """
+
+    MARKER = b" >> "
+
+    def __init__(self, inner):
+        self.inner = inner
+        self._matched = 0
+
+    def allowed(self):
+        if self._matched < len(self.MARKER):
+            return set(range(256)) | {256, 257}, False
+        return self.inner.allowed()
+
+    def step(self, b):
+        if self._matched < len(self.MARKER):
+            if b == self.MARKER[self._matched]:
+                self._matched += 1
+            else:
+                self._matched = 1 if b == self.MARKER[0] else 0
+            return True
+        return self.inner.step(b)
+
+    def accepts(self):
+        return self._matched >= len(self.MARKER) and self.inner.accepts()

@@ -257,7 +257,11 @@ def _fsm(constrain):
     if isinstance(loaded, dict) and "bench" in loaded:
         from .grammar import BenchGrammar
         return BenchGrammar(loaded["bench"])
-    return Grammar(loaded if loaded else battery_templates())
+    fsm = Grammar(loaded if loaded else battery_templates())
+    if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
+        from .grammar import SegmentedFsm
+        return SegmentedFsm(fsm)
+    return fsm
 
 
 def _proposal(out):
