@@ -31,8 +31,8 @@ def render_spec(spec):
             break
     for fname, ftype in (spec.get("fields") or {}).items():
         anchor = anchors.get(fname)
-        if anchor:
-            word = anchor.split("{v}")[0].strip()
+        word = anchor.split("{v}")[0].strip() if anchor else ""
+        if word:
             fields.append("%s:%s@%s" % (fname, ftype, word))
         else:
             fields.append("%s:%s" % (fname, ftype))

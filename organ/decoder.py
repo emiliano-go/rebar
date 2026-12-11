@@ -420,6 +420,43 @@ def decode(text, max_new=200, constrain=None):
         return raw
 
 
+def decode_prompt(prompt_ids, max_new=200, constrain=None):
+    """Decode from a pre-built prompt (organ.render.build_prompt).
+
+    Same contract as decode() (cache, lock, proposal tail parsing,
+    confidence recording) over an explicit prompt: the schema-
+    conditioned v2 path. The user-text ceiling does not apply (the
+    prompt carries rendered specs); a hard 8192-byte prompt cap keeps
+    prompt+answer inside any window this organ was built with."""
+    global _LAST_CONF
+    prompt_ids = list(prompt_ids)
+    if not prompt_ids or len(prompt_ids) > 8192:
+        return ""
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    key = (bytes(prompt_ids), bool(constrain), int(max_new), _ckpt_id())
+    hit = _CACHE.get(key, _MISSING)
+    if hit is not _MISSING:
+        _STATS["hits"] += 1
+        _LAST_CONF = hit[1]
+        return hit[0]
+    _STATS["misses"] += 1
+    with _DECODE_LOCK:
+        hit = _CACHE.get(key, _MISSING)
+        if hit is not _MISSING:
+            _STATS["hits"] += 1
+            _LAST_CONF = hit[1]
+            return hit[0]
+        raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
+        _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
+                      if _LOGPROBS else None)
+        if _CACHE_MAX > 0:
+            if len(_CACHE) >= _CACHE_MAX:
+                _CACHE.clear()
+            _CACHE[key] = (raw, _LAST_CONF)
+        return raw
+
+
 def last_confidence():
     """Decode score of the most recent decode() in this process: the
     geometric mean of its picked bytes' probabilities (restored from the
@@ -567,11 +604,12 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     return [_proposal(o) for o in outs]
 
 
-def _decode(text, max_new, constrain):
+def _decode(text, max_new, constrain, prompt_ids=None):
     """One pass through the model. decode() holds the contract and the cache."""
     _LOGPROBS.clear()
     fsm = _fsm(constrain)
-    prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+    prompt = (list(prompt_ids) if prompt_ids is not None
+              else [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX))
     if backend() == "rust":
         st = _rust()
         if st is not None:
