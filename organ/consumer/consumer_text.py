@@ -81,6 +81,10 @@ STRIP = {"meeting", "appointment", "date", "time", "name", "last", "week",
          # ('subject not in archive: pay') - measured 11/12/26
          "pay", "paid", "pays", "buy", "bought", "buys", "owe", "owed",
          "sell", "sold", "sells", "earn", "earned", "receive", "received",
+         # quantifiers: 'everyone' stems to 'every', which no archive
+         # contains, and abstained sum questions before aggregation ran
+         "everyone", "everybody", "everything", "everywhere", "altogether",
+         "combined", "all",
          "discussed", "find", "supported", "expire", "expires", "expiry",
          "preferred", "delivery", "deliver",
          # question-syntax words: never the thing asked about, so never anchors. Measured
