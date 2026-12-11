@@ -119,5 +119,16 @@ gate("an invented registry amount is re-picked verbatim",
      new == "create an order for tuna amount 2400 dollars"
      and fixes == [("999", "2400")], (new, fixes))
 
+# ---- caller-supplied grammar templates (benchmarks step 3) ----------------
+from organ.decoder import _fsm as _decoder_fsm  # noqa: E402
+
+_g = _decoder_fsm(True, ["create an order for {item} amount {amount} dollars"])
+gate("a caller-supplied grammar accepts a registry canonical",
+     _g is not None
+     and _g.feed("create an order for tuna amount 2400 dollars") is True)
+gate("the battery-only grammar refuses that same canonical",
+     _decoder_fsm(True).feed("create an order for tuna amount 2400 dollars")
+     is False)
+
 print("HYBRID-DONE %d pass, %d fail" % (passed, failed))
 sys.exit(1 if failed else 0)

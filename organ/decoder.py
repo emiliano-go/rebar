@@ -238,10 +238,25 @@ def battery_templates():
     return templates + ["none"]
 
 
-def _fsm(constrain):
-    """The grammar a constrained decode steps, or None for a free decode."""
+def _fsm(constrain, templates=None):
+    """The grammar a constrained decode steps, or None for a free decode.
+
+    `templates` (the caller's live registry-derived canonical forms,
+    plans/rebar-benchmarks.md step 3) wins over the env-file/battery
+    defaults: without it a constrained decode can only emit battery
+    shapes, forcing new-tool turns into wrong canonicals. The caller
+    keeps the list object stable across calls (cache keys fingerprint
+    its identity), rebuilding it only when the registry changes.
+    """
     if not constrain:
         return None
+    if templates:
+        from .grammar import Grammar
+        fsm = Grammar(list(templates))
+        if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
+            from .grammar import SegmentedFsm
+            return SegmentedFsm(fsm)
+        return fsm
     try:
         from .grammar import Grammar
     except ImportError:  # loaded as a flat module (script mode)
@@ -381,7 +396,7 @@ def accepts(text):
     return bool(text) and len(text) <= MAX_TEXT
 
 
-def decode(text, max_new=200, constrain=None):
+def decode(text, max_new=200, constrain=None, templates=None):
     """text -> canonical command ('' when the model proposes nothing).
 
     Trace-trained checkpoints emit the model's derivation steps before
@@ -401,7 +416,8 @@ def decode(text, max_new=200, constrain=None):
         return ""
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
-    key = (text, bool(constrain), int(max_new), _ckpt_id())
+    key = (text, bool(constrain), int(max_new), _ckpt_id(),
+           id(templates) if templates else 0)
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
@@ -414,7 +430,7 @@ def decode(text, max_new=200, constrain=None):
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
             return hit[0]
-        raw = _decode(text, max_new, constrain)
+        raw = _decode(text, max_new, constrain, templates=templates)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                         if _LOGPROBS else None)
         if _CACHE_MAX > 0:
@@ -424,7 +440,7 @@ def decode(text, max_new=200, constrain=None):
         return raw
 
 
-def decode_prompt(prompt_ids, max_new=200, constrain=None):
+def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
     """Decode from a pre-built prompt (organ.render.build_prompt).
 
     Same contract as decode() (cache, lock, proposal tail parsing,
@@ -438,7 +454,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None):
         return ""
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
-    key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new), _ckpt_id())
+    key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
+           _ckpt_id(), id(templates) if templates else 0)
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
@@ -451,7 +468,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None):
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
             return hit[0]
-        raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
+        raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                      templates=templates)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                       if _LOGPROBS else None)
         if _CACHE_MAX > 0:
@@ -608,10 +626,10 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     return [_proposal(o) for o in outs]
 
 
-def _decode(text, max_new, constrain, prompt_ids=None):
+def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
     """One pass through the model. decode() holds the contract and the cache."""
     _LOGPROBS.clear()
-    fsm = _fsm(constrain)
+    fsm = _fsm(constrain, templates)
     prompt = (list(prompt_ids) if prompt_ids is not None
               else [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX))
     if backend() == "rust":

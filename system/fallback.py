@@ -299,14 +299,34 @@ class FallbackMixin:
                     return gp
                 return r
             self._funnel("attempted")
+            _tmpls = None
+            try:
+                # Live registry-derived canonical templates (benchmarks
+                # step 3): constrained decode over battery-only shapes
+                # forces new-tool turns into wrong canonicals. Cached on
+                # the controller, rebuilt when the registry changes;
+                # shared with the hybrid repair below.
+                from organ.hybrid import templates_from_specs as _tfs0
+                from organ.decoder import battery_templates as _bt0
+                _specs0 = (getattr(self, "registry", {}) or {}).get("tools") or []
+                _key0 = tuple((s.get("name"), s.get("version"))
+                              for s in _specs0 if isinstance(s, dict))
+                _cache0 = getattr(self, "_hybrid_tmpl_cache", None)
+                if _cache0 is None or _cache0[0] != _key0:
+                    _tmpls = _bt0() + _tfs0(_specs0)
+                    self._hybrid_tmpl_cache = (_key0, _tmpls)
+                else:
+                    _tmpls = _cache0[1]
+            except Exception:
+                _tmpls = None
             if os.environ.get("REBAR_DECODER_V2") == "1" \
                     and hasattr(intent_decoder, "decode_prompt"):
                 from organ.render import build_prompt as _bp
                 prop = intent_decoder.decode_prompt(
                     _bp(text, self._v2_candidates(text, r),
-                        facts=self._v2_facts()))
+                        facts=self._v2_facts()), templates=_tmpls)
             else:
-                prop = intent_decoder.decode(text)
+                prop = intent_decoder.decode(text, templates=_tmpls)
             if prop:
                 self._funnel("proposed")
         except Exception as e:
@@ -363,18 +383,8 @@ class FallbackMixin:
             # passes the proposal through untouched.
             try:
                 from organ.hybrid import repair as _hybrid_repair
-                from organ.hybrid import templates_from_specs as _tfs
                 from organ.decoder import battery_templates as _bt
-                _specs = (getattr(self, "registry", {}) or {}).get("tools") or []
-                _key = tuple((s.get("name"), s.get("version"))
-                             for s in _specs if isinstance(s, dict))
-                _cache = getattr(self, "_hybrid_tmpl_cache", None)
-                if _cache is None or _cache[0] != _key:
-                    _tmpls = _bt() + _tfs(_specs)
-                    self._hybrid_tmpl_cache = (_key, _tmpls)
-                else:
-                    _tmpls = _cache[1]
-                _new, _fixes = _hybrid_repair(text, prop, _tmpls)
+                _new, _fixes = _hybrid_repair(text, prop, _tmpls or _bt())
                 if _fixes:
                     prop = _new
                     self._funnel("hybrid_repaired", len(_fixes))
