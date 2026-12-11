@@ -105,10 +105,18 @@ def content_words(q):
 def subject_words(q):
     """Content words minus question-structure words. If nothing survives (a question made
     entirely of structure words, like 'preferred delivery date'), fall back to all content
-    words: an empty anchor would abstain on a question the corpus can answer."""
+    words: an empty anchor would abstain on a question the corpus can answer. Exception:
+    a sum-shaped question ('how much did everyone pay in total') has NO topic noun by
+    construction - resurrecting its structure words as required anchors abstained it on
+    'every/total' not being in the archive (11/12/26); empty anchors let the sum
+    aggregate over the corpus instead."""
     cw = content_words(q)
     subj = [w for w in cw if w not in STRIP]
-    return subj or cw
+    if subj:
+        return subj
+    if re.search(r"\b(total|altogether|combined|in all|all together)\b", q.lower()):
+        return []
+    return cw
 
 # Irregular and e-drop verb forms stem5's suffix rules cannot reach:
 # 'paid' (4 letters) survives the strip guard whole, so 'pay' never
