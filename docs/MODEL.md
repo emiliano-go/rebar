@@ -102,24 +102,24 @@ per-byte and either path works; they differ in which levers apply.
 Measured 10/12/26 on the reference box (16 threads, seq 2048,
 batch 1 baseline 0.95s/step):
 
-**Slow path — CPU, universal.** fp32, no autocast, no compile (both
+**Slow path, CPU, universal.** fp32, no autocast, no compile (both
 measured catastrophic on CPU: bf16 autocast 187s/step emulated,
 torch.compile 39s/step). Batch does not help throughput (linear,
 already thread-saturated). The one big lever is **length bucketing**:
-fit `--seq` to the corpus maximum instead of a fixed 2048 — at
+fit `--seq` to the corpus maximum instead of a fixed 2048, at
 seq512 the same step costs 0.18s/example-equivalent (5.6 seq/s vs
 0.9). Chunked loss (`--chunk 512`) or full forward are equivalent
 here; checkpointing off. Expect ~0.5–0.9s/step at bucketed lengths:
 a 4,000-step fine-tune is roughly an hour.
 
-**Fast path — GPU.** Batch 8–32 at the bucketed seq (occupancy),
+**Fast path, GPU.** Batch 8–32 at the bucketed seq (occupancy),
 bf16 autocast *with* torch.compile (bf16 alone can be slower than
 fp32 from conversion overhead; together 1.14–1.24× in production
 reports), TF32 matmul precision on Ampere+, gradient checkpointing
 off when activations fit (recompute costs ~30% FLOPs), full forward
 instead of per-chunk backward. Expected 2–3× over the naive
 batch-1/fp32/checkpointed baseline on a weak GPU. The trainer does
-not expose bf16/compile switches yet — adopt them only behind the
+not expose bf16/compile switches yet, adopt them only behind the
 cost-probe protocol in the decoder-generalization plan (§8):
 throughput arms × loss-parity gate on the target hardware.
 
