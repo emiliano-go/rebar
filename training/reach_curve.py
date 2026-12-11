@@ -350,6 +350,16 @@ def columns(report, geom):
     if s.get("carry") is not None and int(s["carry"]) != int(geom["carry"]):
         return None, ("scored on a %s-key bank, and this run was trained on %d"
                       % (s["carry"], geom["carry"]))
+    if s.get("pointer_head") is not None \
+            and int(s["pointer_head"]) != int(geom.get("pointer_head") or 0):
+        return None, ("scored with pointer_head=%s, and this run trained "
+                      "pointer_head=%s" % (s["pointer_head"],
+                                           geom.get("pointer_head") or 0))
+    if s.get("copy_ngram") is not None \
+            and int(s["copy_ngram"]) != int(geom.get("copy_ngram") or 0):
+        return None, ("scored with copy_ngram=%s, and this run trained "
+                      "copy_ngram=%s" % (s["copy_ngram"],
+                                         geom.get("copy_ngram") or 0))
     if not any(s.get(k) is not None for k in COLUMNS):
         return None, "the report carries none of the two columns"
     if s.get("around_answer") is not True:
