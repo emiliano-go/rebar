@@ -83,5 +83,16 @@ gate("enc(row) == build_prompt(...) byte-for-byte (minus leading EOT, "
      plain[:len(built) - 1] == built[1:],
      (plain[:12], built[:12]))
 
+# M3 holdout contract: excluded tools never appear as training targets,
+# and never among the rendered candidates either (no peeking at the spec)
+held_specs, _ = decoder_data.registry_specs(exclude={"orders", "quotes"})
+hrows, _ = decoder_data.make_rows(120, 7, held_specs)
+gate("excluded tools are never targets",
+     all(r["tool"] not in ("orders", "quotes") for r in hrows),
+     sorted({r["tool"] for r in hrows})[:6])
+gate("excluded tools are never rendered as candidates",
+     all("@orders(" not in r["text"] and "@quotes(" not in r["text"]
+         for r in hrows))
+
 print("DECODER-DATA-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
