@@ -202,19 +202,21 @@ class HandleCoreMixin:
         if r is not None:
             return r
 
-        # 0b. what the owner HAS is not what they need to buy and not what they
+        # 1. pending confirmation gate: only a BARE confirm executes.
+        #    A conditional sentence ("confirm but also change the milk to 3")
+        #    must never act as a blind confirmation - it declines, fail-closed.
+        #    This runs before the stock gate: a stock statement used to
+        #    execute (and clobber self.pending) while a write was undecided.
+        r = self._pending_gate(text, low)
+        if r is not None:
+            return r
+
+        # 1b. what the owner HAS is not what they need to buy and not what they
         #     spent. Nothing here tracks stock, so an on-hand question is
         #     refused by name rather than answered from the nearest list or
         #     ledger, which would be a different question answered confidently.
         #     A tool that declares stock takes the question instead.
         r = self._handle_stock(text, low)
-        if r is not None:
-            return r
-
-        # 1. pending confirmation gate: only a BARE confirm executes.
-        #    A conditional sentence ("confirm but also change the milk to 3")
-        #    must never act as a blind confirmation - it declines, fail-closed.
-        r = self._pending_gate(text, low)
         if r is not None:
             return r
 

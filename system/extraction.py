@@ -470,13 +470,26 @@ class ExtractionMixin:
         # conditions are the extracted values a query asks to AND together
         conds = [(f, str(ident[f]).lower()) for f in t["fields"]
                  if f not in ("item", "title") and ident.get(f)]
+        def _typed_eq(f, want, got):
+            # money/number/date/time match by value, not substring: "5"
+            # must not match 15/25/105, and a date must be that date.
+            ty = t["fields"].get(f, "")
+            if ty in ("money", "number"):
+                try:
+                    return abs(float(want) - float(
+                        str(got).replace("$", "").replace(",", ""))) < 1e-9
+                except (TypeError, ValueError):
+                    return False
+            if ty in ("date", "time"):
+                return str(want).strip().lower() == str(got or "").strip().lower()
+            return str(want).lower() in str(got or "").lower()
+
         cands = []
         near = {}   # condition key -> records matching that condition alone
         for r in records:
             ok = True
             for f in hard:
-                if f in ident and ident[f] and str(ident[f]).lower() \
-                        not in str(r.get(f, "")).lower():
+                if f in ident and ident[f] and not _typed_eq(f, ident[f], r.get(f, "")):
                     ok = False
                     break
             if not ok:
@@ -484,7 +497,7 @@ class ExtractionMixin:
             s = 0
             all_ok = True
             for f, v in conds:
-                if v in str(r.get(f, "")).lower():
+                if _typed_eq(f, v, r.get(f, "")):
                     s += 2
                     near.setdefault((f, v), []).append(r)
                 elif query_mode:
