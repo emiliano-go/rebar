@@ -222,8 +222,13 @@ ctl8.handle("add honey to my shopping list")
 gate("removed hook no longer fires", len(hits) == 4, hits)
 
 # 9. repair hook (decoder stubbed like trace_test)
+# the fallback only consults the decoder when REBAR_DECODER=1 (fallback.py);
+# without it the stub below is never called and on_repair never fires
+_prev_decoder_env = os.environ.get("REBAR_DECODER")
+os.environ["REBAR_DECODER"] = "1"
 intent_decoder.available = lambda: True
-intent_decoder.decode = lambda t: "add milk and eggs to my shopping list"
+intent_decoder.decode = lambda t, templates=None: \
+    "add milk and eggs to my shopping list"
 intent_decoder.last_confidence = lambda: 0.99  # stub decode sets no score
 
 
@@ -257,6 +262,10 @@ r = tool_ctl.ToolCtl(user="hooks",
     "add mlik to my shopping list")
 gate("rewritten proposal is re-validated by the copy gate",
      r.get("status") == "abstain", (r.get("status"), r.get("tool")))
+if _prev_decoder_env is None:
+    os.environ.pop("REBAR_DECODER", None)
+else:
+    os.environ["REBAR_DECODER"] = _prev_decoder_env
 
 # 10. register/unregister lifecycle
 life = []
