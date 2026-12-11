@@ -112,5 +112,17 @@ gate("the derivation names the invented tool from the prompt spec",
      all(("@%s(" % r["tool"]) in r["text"]
          and r["target"].startswith("tool %s |" % r["tool"]) for r in _srows))
 
+# ---- bench-format rows (decv4): canonicals the serving grammar accepts --
+from organ.grammar import BenchGrammar  # noqa: E402
+
+_bspecs, _bam, _bdescs = decoder_data.bench_specs_and_fns()
+gate("bench specs deduped by sanitized name (serving registers first only)",
+     len(_bspecs) == len({s["name"] for s in _bspecs}), len(_bspecs))
+_brows, _bsk = decoder_data.bench_rows(120, 7, specs=_bspecs)
+_bg = BenchGrammar(_bdescs)
+gate("bench canonicals all feed the serving BenchGrammar",
+     len(_brows) == 120
+     and all(_bg.feed(r["target"]) for r in _brows))
+
 print("DECODER-DATA-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
