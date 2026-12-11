@@ -209,6 +209,12 @@ def battery_templates():
     the regex reads exactly what the generator trains on). A different
     deployment passes its own templates to Grammar instead."""
     import re
+    override = os.environ.get("REBAR_CANONICAL_TEMPLATES", "")
+    if override and os.path.exists(override):
+        with open(override) as fh:
+            loaded = json.load(fh)
+        templates = loaded if isinstance(loaded, list) else loaded.get("templates", [])
+        return list(templates) + ["none"]
     src_path = os.path.join(PARENT, "training", "intent_data.py")
     if not os.path.exists(src_path):
         src_path = os.path.join(PARENT, "intent_data.py")
