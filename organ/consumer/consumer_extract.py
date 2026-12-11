@@ -31,15 +31,26 @@ import math, os, re, sys
 
 from lexical_index import LexicalIndex
 
-from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
-                             _answer_diagram, _answer_doc, _answer_expire,
-                             _answer_ident, _answer_list, _answer_money,
-                             _answer_name, _answer_sum, _answer_verify,
-                             _answer_whatis, q_list, resolve_bare_number)
-from consumer_arch import *  # noqa: F401,F403
-from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-from consumer_text import *  # noqa: F401,F403
-from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+try:
+    from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
+                                 _answer_diagram, _answer_doc, _answer_expire,
+                                 _answer_ident, _answer_list, _answer_money,
+                                 _answer_name, _answer_sum, _answer_verify,
+                                 _answer_whatis, q_list, resolve_bare_number)
+    from .consumer_arch import *  # noqa: F401,F403
+    from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
+    from .consumer_text import *  # noqa: F401,F403
+    from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+except ImportError:  # loaded flat (script/test path inserts)
+    from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
+                                 _answer_diagram, _answer_doc, _answer_expire,
+                                 _answer_ident, _answer_list, _answer_money,
+                                 _answer_name, _answer_sum, _answer_verify,
+                                 _answer_whatis, q_list, resolve_bare_number)
+    from consumer_arch import *  # noqa: F401,F403
+    from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
+    from consumer_text import *  # noqa: F401,F403
+    from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
 
 def answer(q, L, ctx, depth=False):
     q = " ".join(q.split())
