@@ -819,6 +819,11 @@ class Rebar6(Rebar5):
                 if state is not None:
                     state["_ptr_started"] = True
             hist = getattr(self, "_ptr_hist", []) or []
+            # Frozen-trunk phases set _ptr_detach_h: detach before the norm
+            # so the trunk's activation graph is freed at forward exit
+            # (chunk=0 at long seq stays light) while ptr_* still train.
+            if getattr(self, "_ptr_detach_h", False):
+                h = h.detach()
             # RMSNorm first (the audit's counterfactual): raw warm-trunk h
             # has a dominant common mode (||E[h]|| ~22 of ||h|| ~24) that
             # saturates the softmax into a content-free hub (entropy

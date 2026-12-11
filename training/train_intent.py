@@ -883,11 +883,13 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
     if a.ptr_only_steps and int(getattr(model, "pointer_head", 0) or 0):
         for _n, _p in model.named_parameters():
             _p.requires_grad_(_n.startswith("ptr_"))
+        model._ptr_detach_h = True
         _ptr_frozen = True
     for step in range(1, a.steps + 1):
         if _ptr_frozen and step > a.ptr_only_steps:
             for _p in model.parameters():
                 _p.requires_grad_(True)
+            model._ptr_detach_h = False
             _ptr_frozen = False
             print("pointer warmup done at step %d: trunk unfrozen" % step,
                   flush=True)
