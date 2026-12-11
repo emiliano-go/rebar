@@ -54,7 +54,7 @@ await page.screenshot({ path: "/tmp/rebar-play/ui-buttons.png" });
 // 3. click CSV -> sends the command -> download affordance appears -> file downloads
 await csvBtn.click();
 await waitForText("Download CSV", 60000);
-const dlLink = page.locator("a.dl", { hasText: "Download CSV" }).last();
+const dlLink = page.locator(".dl", { hasText: "Download CSV" }).last();
 check("CSV click returns a download button", await dlLink.isVisible());
 const [dl1] = await Promise.all([
   page.waitForEvent("download", { timeout: 30000 }),
@@ -67,7 +67,7 @@ check("downloaded CSV carries the list", csvBody.includes("Globex") && csvBody.i
 // 4. XLSX the same way, typed command this time
 await ask("download the last list as xlsx");
 await waitForText("Download XLSX", 60000);
-const xlLink = page.locator("a.dl", { hasText: "Download XLSX" }).last();
+const xlLink = page.locator(".dl", { hasText: "Download XLSX" }).last();
 check("XLSX download button displayed", await xlLink.isVisible());
 const [dl2] = await Promise.all([
   page.waitForEvent("download", { timeout: 30000 }),
