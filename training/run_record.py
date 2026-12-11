@@ -6,6 +6,7 @@ by audits and suites are unchanged.
 """
 import hashlib
 import json
+import os
 import time
 
 
