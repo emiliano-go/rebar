@@ -25,7 +25,10 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PATH = os.path.join(HERE, "intent_decoder.py")
+# The decoder lives in the organ layer now; probe the real module file so
+# each load re-reads the ceiling env (the tool_system shim would hand back
+# the already-imported organ module with a stale MAX_TEXT).
+PATH = os.path.join(HERE, "..", "organ", "decoder.py")
 
 FAILS = []
 

@@ -587,7 +587,9 @@ ENV_MEANING = {
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
     "REBAR_DECODER_MIN_CONFIDENCE": "Decode-score floor for decoder proposals: "
                              "a proposal scoring below it is treated as no "
-                             "proposal. 0 (default) disables the floor.",
+                             "proposal. Default 0.98 (measured on intent val: "
+                             "catches 2/3 of wrong proposals at ~5% of right "
+                             "ones); 0 disables the floor.",
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
                              "model. Unset selects `rust` when a dump matches "
                              "the checkpoint, `torch` otherwise.",

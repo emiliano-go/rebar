@@ -266,7 +266,7 @@ class FallbackMixin:
         _conf = getattr(intent_decoder, "last_confidence", lambda: None)()
         try:
             _floor = float(os.environ.get("REBAR_DECODER_MIN_CONFIDENCE")
-                           or 0.0)
+                           or 0.98)
         except ValueError:
             _floor = 0.0
         _low = _conf is not None and _conf < _floor

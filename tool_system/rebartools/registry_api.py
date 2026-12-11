@@ -12,7 +12,8 @@ import threading
 
 from . import jsonl, rebar_access, rebar_window  # noqa: F401
 from .shared import BASE_DATE, BUILTIN_SPECS
-from .shared import (REG, validate_tool)
+from .shared import validate_tool
+from . import shared as _shared
 
 
 _TURN_STATE = threading.local()
@@ -291,10 +292,10 @@ class RegistryApiMixin:
                 sys.stderr.write("rebar totem fact mirror failed: %s\n" % e)
 
     def _save_registry(self):
-        tmp = REG + ".tmp"
+        tmp = _shared.REG + ".tmp"
         with open(tmp, "w") as fh:
             json.dump(self.registry, fh, indent=1)
-        os.replace(tmp, REG)
+        os.replace(tmp, _shared.REG)
         self._dkw = None  # registry changed: distinctive cache invalid
         self._gram_cache = None  # grammar tokens changed with it
 

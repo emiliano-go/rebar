@@ -427,7 +427,15 @@ def transposed(a, b):
             and a[diff[0]] == b[diff[1]] and a[diff[1]] == b[diff[0]])
 
 
-REG = os.environ.get("REBAR_REGISTRY_FILE") or BUNDLED
+def __getattr__(name):
+    # REG resolves at access time, not import time: a bench that redirects
+    # REBAR_REGISTRY_FILE after importing the engine (bfcl_run/snips_run
+    # seed their copy in main()) must land on its own registry file, not
+    # the shipped one - binding at import wrote 369 bench tools into the
+    # production registry on 10/12/26.
+    if name == "REG":
+        return os.environ.get("REBAR_REGISTRY_FILE") or BUNDLED
+    raise AttributeError(name)
 
 
 def validate_tool(t, data_dir):
