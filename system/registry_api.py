@@ -197,6 +197,23 @@ class RegistryApiMixin:
                 records = json.load(fh)
         except FileNotFoundError:
             return []
+        except (ValueError, TypeError) as e:
+            # hand-edited/corrupt archive (the format is documented as
+            # editable): quarantine the bytes instead of crashing the
+            # turn, and never let a later save silently overwrite them
+            try:
+                os.replace(self._path(tool),
+                           self._path(tool) + ".corrupt")
+            except OSError:
+                pass
+            sys.stderr.write("rebar: archive for %s corrupt (%s); "
+                             "quarantined to %s.corrupt, treating as empty\n"
+                             % (tool, e, self._path(tool)))
+            return []
+        if not isinstance(records, list):
+            sys.stderr.write("rebar: archive for %s is not a list; "
+                             "treating as empty (file left in place)\n" % tool)
+            return []
         # an id is derived rather than assumed: every edit, delete and
         # ambiguity question names a record by it, and one hand edited row
         # without one used to turn that question into a KeyError
