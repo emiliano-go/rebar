@@ -666,14 +666,20 @@ def _answer_money(q, ctx, depth, stems, spans):
 
 
 def _answer_sum(q, ctx, depth, stems, spans):
-    if not stems:
-        return ("abstain", "no anchor term", None)
     moneys = set()
-    for tx, hdr in spans:  # ALL retrieved docs: the second item can rank below the top 8
-        pos = anchor_positions(tx, stems)
-        if not pos:
-            continue
-        moneys.update(int(m.replace(",", "")) for m in near(tx, MONEY, pos))
+    if not stems:
+        # Bare aggregate ('how much did everyone pay in total'): no topic
+        # noun by construction, so every amount in the retrieved spans is
+        # the subject. The one-item plurality guard below still applies.
+        for tx, hdr in spans:
+            moneys.update(int(m.replace(",", ""))
+                          for m in MONEY.findall(tx))
+    else:
+        for tx, hdr in spans:  # ALL retrieved docs: the second item can rank below the top 8
+            pos = anchor_positions(tx, stems)
+            if not pos:
+                continue
+            moneys.update(int(m.replace(",", "")) for m in near(tx, MONEY, pos))
     if not moneys:
         return ("abstain", "no amounts found near the topic", None)
     uq = sorted(moneys)
