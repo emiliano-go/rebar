@@ -357,7 +357,8 @@ def decode(text, max_new=200, constrain=None):
     plain-target checkpoint emits no marker, so the whole line is the
     proposal - both formats work with this one parser.
 
-    constrain (or env REBAR_CONSTRAIN=1) decodes under the canonical
+    constrain (or env REBAR_CONSTRAIN=0 for free-form; default on) decodes
+    under the canonical
     grammar (grammar.py): every byte is masked to template-legal
     continuations. Plain-target checkpoints only - a trace-trained model
     would be blocked from emitting its trace prefix."""
@@ -366,7 +367,7 @@ def decode(text, max_new=200, constrain=None):
     if not accepts(text):
         return ""
     if constrain is None:
-        constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
+        constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     key = (text, bool(constrain), int(max_new), _ckpt_id())
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
@@ -451,7 +452,7 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     device = (device if device is not None
               else os.environ.get("REBAR_DECODER_DEVICE", "") or "cpu")
     if constrain is None:
-        constrain = os.environ.get("REBAR_CONSTRAIN", "0") == "1"
+        constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     texts = [t.strip() for t in texts]
     out = [""] * len(texts)
     work = []
