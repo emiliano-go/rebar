@@ -27,6 +27,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_MAX_TEXT` | `-` | `tool_system/decoder_ceiling_test.py` | Bytes of request the decoder will accept. Unset is 120, which is what the served tier offers: a request longer than the model's window is not its business. A measurement raises it, because a window that can never be presented cannot be scored. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/gen_docs.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. |
 | `REBAR_DECODER_RS_LIB` | `-` | `tool_system/gen_docs.py` | Path to the Rust decoder library, when it is not in `decoder-rs/target/release`. |
+| `REBAR_DECODER_V2` | `-` | `tool_system/decoder_v2_test.py` | 1 decodes fallback proposals from a schema-rendered prompt (candidate specs + facts line) instead of the bare query. Needs a v2-trained checkpoint; unset = v1 prompt. |
 | `REBAR_DECODE_CACHE` | `-` | `tool_system/decoder_rs_test.py` | How many decodes are remembered in process. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point for the code gate's level four run; unset means no entry is assumed. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
@@ -74,4 +75,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-65 variables.
+66 variables.

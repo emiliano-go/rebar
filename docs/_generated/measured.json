@@ -3711,7 +3711,7 @@
    "file": "training/stepper_window_test.py",
    "imports": {
     "model/kvcache.py": "9c51bc5cb3bdfd7b319ffb08eb1abf654ba22de03c1bf23e2f452e2e3a4c4008",
-    "model/v6.py": "f0c22a9f59d822a4eb506effb79bde331e2cb03d1d6bb22f44a1df708943b41d",
+    "model/v6.py": "9f28a9d61fa9edc099b42696202b4347d5cad6e479701c92eee81de060ccf1be",
     "organ/kvcache.py": "0fbabade0dd68bc29f5f3ba1a31a1f8ff77fcaf949b665dc77eee9706eb67417",
     "training/intent_build.py": "43484a387182c2ee80162b1a02f945eaed01e1c5c7ed63b30577f16be07a3df3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
