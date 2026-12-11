@@ -21,6 +21,7 @@ import json
 import ledger
 import random
 import sys
+import math
 import time
 
 import torch
@@ -605,9 +606,18 @@ def _parse_args():
     ap.add_argument("--pointer-head", action="store_true", dest="pointer_head",
                     help="learned pointer over source positions (pointer-"
                          "generator style): content matching trained directly "
-                         "by the value-byte loss. Probe-scale: scores are "
-                         "sequence-by-sequence, so chunked long training sees "
-                         "matches within a chunk only")
+                         "by the value-byte loss. Chunked training carries "
+                         "detached key history across chunk boundaries in "
+                         "state, so matches reach back across chunks")
+    ap.add_argument("--ptr-lr", type=float, default=0.0, dest="ptr_lr",
+                    help="learning rate for the pointer head's own parameters "
+                         "(ptr_q/ptr_k/ptr_gate), cosine-decayed to 0.1x over "
+                         "the run while the trunk keeps --lr. 0 (the default "
+                         "when --pointer-head is on) is 1e-3, the rate the "
+                         "MQAR-QA probe proved on this head: at the trunk's "
+                         "fine-tune rate the head's gradient is three orders "
+                         "below the trunk's and 2,400 steps leave it at init "
+                         "(s2p8k, measured on its checkpoints)")
     ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="hardwired induction bias over this many trailing bytes "
                          "(1..8): the byte that followed the last previous "
@@ -701,7 +711,26 @@ def _prepare(a, ap, carry):
     if cadence:
         print("note: " + cadence)
     model.train()
-    opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
+    _ptr = [p for n, p in model.named_parameters() if n.startswith("ptr_")]
+    if _ptr and int(getattr(model, "pointer_head", 0) or 0):
+        # A cold head on a warm trunk needs its own rate: measured on s2p8k,
+        # the pointer's gradient at the trunk rate is ~0.001-0.007 against
+        # the trunk's ~1.0, and Adam at 3e-5 for 2,400 steps moved it by
+        # 0.1% of its norm (init). The probe that reached 99.6% trained this
+        # head at 1e-3 with a cosine schedule; that is the default here.
+        model.ptr_lr = float(a.ptr_lr or 1e-3)
+        _trunk = [p for n, p in model.named_parameters()
+                  if not n.startswith("ptr_")]
+        opt = torch.optim.AdamW(
+            [{"params": _trunk, "lr": a.lr},
+             {"params": _ptr, "lr": model.ptr_lr}], lr=a.lr)
+        opt_sched = torch.optim.lr_scheduler.LambdaLR(opt, [
+            lambda _s: 1.0,
+            lambda s: 0.1 + 0.9 * 0.5 * (1.0 + math.cos(
+                math.pi * min(s, a.steps) / max(1, a.steps)))])
+    else:
+        opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
+        opt_sched = None
 
     tr_streams, _ = build_streams(a.data + "/train.jsonl", a.seq, None)
     va_rows = [json.loads(l) for l in open(a.data + "/val.jsonl")]
@@ -875,6 +904,8 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
                               getattr(model, "recon_parts", None))
             (loss + term if term is not None else loss).backward()
         opt.step()
+        if opt_sched is not None:
+            opt_sched.step()
         if step % 50 == 0:
             # The reconstruction term's own magnitude, because a weight cannot be
             # tuned against a number nobody printed: 0.1 times a term of 1e-4 is a
