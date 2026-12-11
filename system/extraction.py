@@ -77,6 +77,16 @@ class ExtractionMixin:
         for w, d in week.items():
             if re.search(r"\b%s\b" % w, low):
                 return d
+        # a slipped weekday ("frday", "fridday") is still that day when
+        # exactly one weekday name is one edit away
+        _days = ("monday", "tuesday", "wednesday", "thursday", "friday",
+                 "saturday", "sunday")
+        for tok in re.findall(r"[a-z]+", low):
+            if len(tok) >= 4:
+                near = [w for w in _days if w in week
+                        and self._edit_le(tok, w, 1)]
+                if len(near) == 1:
+                    return week[near[0]]
         return None
 
     def stated_since(self, text):
@@ -112,11 +122,57 @@ class ExtractionMixin:
         m = RE_MONEY.search(text.lower())
         if m:
             return float(m.group(1) or m.group(2))
+        # word amounts ("twenty five dollars"): a tens word optionally
+        # compounded with a units word, anchored by the currency word so
+        # ordinary prose numbers ("one of my meetings") never parse.
+        m = re.search(r"\b(twenty|thirty|forty|fifty|sixty|seventy|eighty"
+                      r"|ninety)(?:[-\s]+(one|two|three|four|five|six"
+                      r"|seven|eight|nine))?\s*(?:dollars?|bucks)\b",
+                      text.lower())
+        if m:
+            return float(NUM_WORDS[m.group(1)]
+                         + NUM_WORDS.get(m.group(2) or "", 0))
+        m = re.search(r"\b(one|two|three|four|five|six|seven|eight|nine"
+                      r"|ten|eleven|twelve|thirteen|fourteen|fifteen"
+                      r"|sixteen|seventeen|eighteen|nineteen)"
+                      r"\s+(?:dollars?|bucks)\b", text.lower())
+        if m:
+            return float(NUM_WORDS[m.group(1)])
         return None
+
+    def _known_persons(self):
+        known = []
+        for tool in ("meetings", "contacts"):
+            if tool not in (getattr(self, "tools", None) or {}):
+                continue
+            try:
+                recs = self._load(tool) or []
+            except Exception:
+                continue
+            for rec in recs:
+                for k in ("who", "name", "title", "full_name"):
+                    v = rec.get(k)
+                    if isinstance(v, str) and v.strip() and v not in known:
+                        known.append(v.strip())
+        return known
+
+    def _snap_person(self, name):
+        # ALL-CAPS typing is shouting, not a new casing of the name.
+        if name.isupper() and len(name) > 1:
+            name = re.sub(r"[A-Z]+(?:-[A-Z]+)*",
+                          lambda m: "-".join(p.capitalize()
+                                             for p in m.group(0).split("-")),
+                          name)
+        known = self._known_persons()
+        for k in known:
+            if k.lower() == name.lower():
+                return k
+        snapped = self._fuzzy_unique(name, known) if known else None
+        return snapped or name
 
     def ex_person(self, text):
         names = self._person_names(text)
-        return names[0] if names else None
+        return self._snap_person(names[0]) if names else None
 
     def ex_person_all(self, text):
         """Every person named in the request: the 'with X' anchor plus any
@@ -142,11 +198,27 @@ class ExtractionMixin:
             names.append(m.group(1))
             rest = text[m.end():]
         else:
-            m = RE_PERSON_ANY.search(text)
-            if not m or m.group(1).lower() in _NOT_A_PERSON:
-                return names
-            names.append(m.group(1))
-            rest = text[m.end():]
+            # a slipped anchor ("withh Leo", "wih Marco") still names the
+            # person after it: one edit from "with" before a capitalised
+            # name that is not an ordinary word.
+            fm = None
+            for cand in re.finditer(r"\b([A-Za-z]{2,6})\s+"
+                                    r"([A-ZÀ-ÖØ-Þ][^\W\d_]+)", text):
+                if cand.group(1).lower() != "with" \
+                        and self._edit_le(cand.group(1).lower(), "with", 1) \
+                        and cand.group(2).lower() not in _NOT_A_PERSON:
+                    fm = cand
+                    break
+            if fm:
+                names.append(fm.group(2))
+                rest = text[fm.end():]
+                m = fm
+            else:
+                m = RE_PERSON_ANY.search(text)
+                if not m or m.group(1).lower() in _NOT_A_PERSON:
+                    return names
+                names.append(m.group(1))
+                rest = text[m.end():]
         while True:
             m2 = re.match(r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)([^\W\d_]{2,})",
                           rest)
@@ -156,7 +228,7 @@ class ExtractionMixin:
             if word[:1].isupper() or word.lower() not in _NOT_A_PERSON:
                 names.append(word)
             rest = rest[m2.end():]
-        return names
+        return [self._snap_person(n) for n in names]
 
     def ex_place(self, text):
         m = RE_PLACE.search(text)
@@ -179,13 +251,20 @@ class ExtractionMixin:
     def ex_boolean(self, text):
         low = text.lower()
         _words = ("bought", "done", "paid", "complete", "finished")
-        if re.search(r"\b(?:not|never|n't|no longer)\b[^.]{0,24}?\b(?:%s)\b"
-                     % "|".join(_words), low):
-            return False
-        for w in _words:
-            if re.search(r"\b%s\b" % w, low):
-                return True
-        return None
+        # a slipped state word ("bouhgt", "biught") is still the state:
+        # one Damerau edit to a state word counts, negated or not
+        toks = re.findall(r"[a-z']+", low)
+        hits = [i for i, w in enumerate(toks)
+                if len(w) >= 4 and any(w == b or self._edit_le(w, b, 1)
+                                       for b in _words)]
+        if not hits:
+            return None
+        for i in hits:
+            window = toks[max(0, i - 4):i]
+            if any(n in window for n in ("not", "never", "no", "n't")) \
+                    or "no longer" in low:
+                return False
+        return True
 
     def ex_value(self, text):
         # the fact's content: the text after the copula. The pattern runs on
@@ -200,7 +279,9 @@ class ExtractionMixin:
             return None
         v = m.group(1).strip().strip(".,;:!?")
         # trailing politeness is not part of the taught value
-        v = re.sub(r"[,\s]*(?:please|thanks|thank you)\s*$", "", v,
+        v = re.sub(r"[,\s]*(?:please|thanks|thank you"
+                   r"|when you get a chance|when you can|when possible"
+                   r"|if you don't mind|if you dont mind)\s*$", "", v,
                    flags=re.IGNORECASE).strip()
         return v or None
 
@@ -208,6 +289,21 @@ class ExtractionMixin:
         # provenance for user-taught facts: this path only ever records
         # what the user personally stated
         return "user"
+
+    def _fuzzy_unique(self, word, vocab):
+        """The one vocab entry within edit 1 (else edit 2) of word, or None
+        when zero or several qualify - a slip snaps only when it names
+        exactly one known thing."""
+        w = word.lower()
+        near = [v for v in vocab
+                if v.lower() != w and self._edit_le(w, v.lower(), 1)]
+        # Edit-2 on a short word names half the dictionary ("sam" is two
+        # from "team", "kale" two from "salt"): a keyboard slip is one
+        # Damerau edit, so tier 2 only speaks for longer words.
+        if not near and len(w) >= 6:
+            near = [v for v in vocab
+                    if v.lower() != w and self._edit_le(w, v.lower(), 2)]
+        return near[0] if len(near) == 1 else None
 
     def ex_keyword(self, text, tool):
         t = self.tools[tool]
