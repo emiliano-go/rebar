@@ -612,6 +612,11 @@ def _parse_args():
                          "by the value-byte loss. Chunked training carries "
                          "detached key history across chunk boundaries in "
                          "state, so matches reach back across chunks")
+    ap.add_argument("--grad-ckpt", action="store_true",
+                    help="per-block gradient checkpointing (recompute in "
+                         "backward): trades ~30% step time for activation "
+                         "memory - required for chunk=0 joint training "
+                         "at seq8192 on an 8GB card (OOM-measured)")
     ap.add_argument("--ptr-only-steps", type=int, default=0,
                     dest="ptr_only_steps",
                     help="freeze every non-pointer parameter for the first "
@@ -715,6 +720,8 @@ def _prepare(a, ap, carry):
                  rates=a.summary_rates, copy=a.copy_ngram or None,
                  pointer=1 if a.pointer_head else None)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
+    if a.grad_ckpt:
+        model.grad_ckpt = True
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))
