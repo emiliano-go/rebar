@@ -7,8 +7,12 @@ the head - normalisation, span setup, sequencing.
 """
 import re
 
-from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-from consumer_text import *  # noqa: F401,F403
+try:
+    from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
+    from .consumer_text import *  # noqa: F401,F403
+except ImportError:
+    from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
+    from consumer_text import *  # noqa: F401,F403
 
 
 def _sentences(text):

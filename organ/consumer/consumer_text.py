@@ -13,10 +13,10 @@ from lexical_index import LexicalIndex
 import rebar_lang as lang
 
 TILE = 1024
-src = open(os.path.join(HERE, "consumer_bench.py")).read()
-ns = {"TILE": TILE, "re": re, "np": np}
-exec(src[src.index("DOCS = ["):src.index("L = LexicalIndex")], ns)
-doc, BENCH, SPANS = ns["doc"], ns["BENCH"], ns["SPANS"]
+try:
+    from .bench_data import BENCH, SPANS, doc  # noqa: F401
+except ImportError:  # loaded flat (script mode)
+    from bench_data import BENCH, SPANS, doc  # noqa: F401
 
 DATE = re.compile(r"\b(\d{2}/\d{2}/\d{2})\b")
 # Bare years only count as dates inside a year context ('proved by Cauchy in 1823',
@@ -489,4 +489,4 @@ def _explain_prose(section):
 
 
 
-__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'JOIN_WINDOW', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_positions', 'anchor_stems', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'ns', 'qtype', 'ranked_spans', 'spanstems', 'src', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']
+__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'JOIN_WINDOW', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_positions', 'anchor_stems', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'spanstems', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']

@@ -5,7 +5,10 @@ Split out of consumer_extract.py; re-exported there so existing
 """
 import re
 
-from consumer_text import *  # noqa: F401,F403
+try:
+    from .consumer_text import *  # noqa: F401,F403
+except ImportError:  # loaded flat (script/test path inserts)
+    from consumer_text import *  # noqa: F401,F403
 
 _DIAG_STRIP = {"diagram", "chart", "flowchart", "graph", "timeline",
                "visualize", "visualise", "draw", "me", "make", "create",
