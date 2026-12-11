@@ -18,7 +18,16 @@ try:
 except ImportError:  # loaded flat (script mode)
     from bench_data import BENCH, SPANS, doc  # noqa: F401
 
-DATE = re.compile(r"\b(\d{2}/\d{2}/\d{2})\b")
+# Natural-language dates count too ('14 April', 'March 2027', '3 de abril'):
+# conversational archives (LongMemEval-shaped) write dates in words, and
+# numeric-only matching abstained every date question on them (11/12/26).
+_MONTHS = (r"january|february|march|april|may|june|july|august|september|"
+           r"october|november|december|enero|febrero|marzo|abril|mayo|junio|"
+           r"julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre")
+_DATE_CORE = (r"(?:\d{2}/\d{2}/\d{2}|\d{4}-\d{2}-\d{2}"
+              r"|\d{1,2}(?:\s+de)?\s+(?:%s)(?:\s+\d{4})?"
+              r"|(?:%s)\s+\d{1,2}(?:,?\s+\d{4})?)" % (_MONTHS, _MONTHS))
+DATE = re.compile(r"\b(" + _DATE_CORE + r")\b", re.I)
 # Bare years only count as dates inside a year context ('proved by Cauchy in 1823',
 # 'edicion 2011'): math books are full of 4-digit numbers that are not years
 # (problem numbers, constants), so the context word is required, not optional.
@@ -28,7 +37,7 @@ TIME = re.compile(r"\bat (\d{2}:\d{2})")
 MONEY = re.compile(r"(\d[\d,]*) dollars")
 DUR = re.compile(r"(one|two|three|four|five|six|seven|eight|nine|ten|\d+)[- ]year")
 NAME = re.compile(r"(?:named|name is|is called|Dr\.?)\s+([A-Z][a-z]+)")
-EXPIRY = re.compile(r"expir\w*\s*(?:on|:)?\s*(\d{2}/\d{2}/\d{2})", re.I)
+EXPIRY = re.compile(r"expir\w*\s*(?:on|:)?\s*(" + _DATE_CORE + r")", re.I)
 NUM = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
        "seven": 7, "eight": 8, "nine": 9, "ten": 10}
 FILLER = {"find", "the", "document", "where", "i", "discussed", "about",
