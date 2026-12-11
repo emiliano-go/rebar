@@ -100,6 +100,28 @@ def main():
         gb = _greedy_forward(pm, pids[:, -40:], 16)
         gate("stepper and forward greedy bytes agree on a pointer model",
              ga == gb, (ga, gb))
+
+        # Gradients through the checkpointed pointer blocks (the 16k
+        # chunk=0 path checkpoints them to stop autograd retaining every
+        # block's (block x S) scores): recompute must land the same grads
+        # on the pointer parameters as the plain graph, or joint training
+        # would silently train a different head than eval scores.
+        def _ptr_grads(ckpt_on):
+            torch.manual_seed(23)
+            mm = Rebar6(d=32, layers=2, levels=4, gdn2=True, use_index=False,
+                        exact_every=4, moe=True, zp=True, pointer_head=1)
+            mm.grad_ckpt = ckpt_on
+            mm.train()
+            lg, _ = mm(pids, ids_cpu=pids)
+            lg.sum().backward()
+            return {n: p.grad.detach().clone() for n, p in mm.named_parameters()
+                    if n.startswith("ptr_")}
+        _g0 = _ptr_grads(False)
+        _g1 = _ptr_grads(True)
+        _gd = max(((_g0[n] - _g1[n]).abs().max().item() for n in _g0),
+                  default=0.0)
+        gate("checkpointed pointer blocks land the plain graph's grads",
+             _gd < 1e-4, _gd)
     except Exception as e:
         gate("pointer stepper parity section ran", False,
              "%s: %s" % (type(e).__name__, e))

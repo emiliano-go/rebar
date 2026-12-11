@@ -844,19 +844,40 @@ class Rebar6(Rebar5):
             # eval follower (11/12/26). Row-wise softmax/scatter are exact
             # per row, so blocking changes nothing but peak memory.
             _spos = torch.arange(keys.shape[1], device=ids.device)
-            for _qs in range(0, T, 1024):
-                _qe = min(T, _qs + 1024)
+
+            def _ptr_block(qb, keys_, _qs, _qe):
                 _scores = self.ptr_temp * torch.matmul(
-                    q[:, _qs:_qe], keys.transpose(1, 2))
+                    qb, keys_.transpose(1, 2))
                 _tpos = off + torch.arange(_qs, _qe, device=ids.device)
                 _allowed = _spos.view(1, 1, -1) < _tpos.view(1, -1, 1)
                 _scores = _scores.masked_fill(~_allowed, float("-inf"))
                 _attn = torch.softmax(_scores, dim=-1)
                 _attn = torch.where(_allowed, _attn,
                                     torch.zeros_like(_attn))
-                copy_dist[:, _qs:_qe].scatter_add_(
+                out = torch.zeros(B, _qe - _qs, logits.shape[2],
+                                  device=logits.device, dtype=logits.dtype)
+                out.scatter_add_(
                     2, cand.unsqueeze(1).expand(B, _qe - _qs, -1).clamp(min=0),
                     _attn)
+                return out
+
+            for _qs in range(0, T, 1024):
+                _qe = min(T, _qs + 1024)
+                if getattr(self, "grad_ckpt", False) and self.training \
+                        and torch.is_grad_enabled():
+                    # Checkpointed: autograd would otherwise retain every
+                    # block's (block x S) scores/attn/index tensors - at
+                    # seq17408 that is ~5GB before the trunk's own graph,
+                    # which OOM'd chunk=0 joint training at 16k (11/12/26)
+                    # even with the blocks checkpointed. Recompute per
+                    # block in the backward; only the (block x vocab)
+                    # outputs are retained. Inference never pays this.
+                    _blk = checkpoint(
+                        _ptr_block, q[:, _qs:_qe], keys, _qs, _qe,
+                        use_reentrant=False)
+                else:
+                    _blk = _ptr_block(q[:, _qs:_qe], keys, _qs, _qe)
+                copy_dist[:, _qs:_qe] = copy_dist[:, _qs:_qe] + _blk
             g = torch.sigmoid(self.ptr_gate(hn))
             p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
             logits = torch.log(p + 1e-9)
