@@ -337,6 +337,25 @@ class FallbackMixin:
         if _conf is not None:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
+        if os.environ.get("REBAR_HYBRID", "1") == "1":
+            # Hybrid slot filling (organ/hybrid.py): a slot value the model
+            # generated but the person never wrote is re-picked as a verbatim
+            # span of the person's own words, scored by the template literal
+            # that follows the slot and by proximity to the model's value.
+            # The copy gate below still validates the result; a failure here
+            # passes the proposal through untouched.
+            try:
+                from organ.hybrid import repair as _hybrid_repair
+                from organ.decoder import battery_templates as _bt
+                _new, _fixes = _hybrid_repair(text, prop, _bt())
+                if _fixes:
+                    prop = _new
+                    trace.append({"step": "hybrid slots",
+                                  "verdict": "re-picked %d value(s) verbatim "
+                                             "from your words" % len(_fixes),
+                                  "proposal": prop})
+            except Exception:
+                pass
         if not self._copy_ok(text, prop):
             self._capture_event(text, r.get("reason"), "copy_rejected", prop)
             trace.append({"step": "copy gate",

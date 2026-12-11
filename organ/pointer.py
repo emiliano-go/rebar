@@ -60,6 +60,8 @@ def role_for(prefix):
     declaration with nothing to say.
     """
     tail = prefix.lower().rstrip()
+    if isinstance(tail, str):      # PEOPLE is bytes-domain (read_path docs)
+        tail = tail.encode()
     return "person" if any(tail.endswith(word.strip()) for word in PEOPLE) else "thing"
 
 
@@ -89,6 +91,8 @@ def declare_for(prefix, suffix, room):
     if room < 1:
         return None
     role = role_for(prefix)
+    if isinstance(suffix, str):
+        suffix = suffix.encode()
     if suffix and suffix.startswith(MEASURES):
         return spanselect.declare(1, min(6, room), "digits", role)
     return spanselect.declare(1, min(24, room), "word", role)
