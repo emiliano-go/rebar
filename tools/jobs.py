@@ -66,7 +66,10 @@ class JobsMixin:
             chg = sorted(f for f in set(cur) & set(snap)
                          if cur[f] != snap[f])
             gone = sorted(set(snap) - set(cur))
-            job["snapshot"] = cur
+            # staged, not committed: the tick advances the snapshot only
+            # after delivery succeeds, or a failed run marks the changes
+            # seen and the next digest reports "no changes"
+            job["_snap_cur"] = cur
             if not (new or chg or gone):
                 return "Docs digest %s - no changes since the last run." \
                        % now.strftime("%d/%m/%y")
@@ -153,12 +156,15 @@ class JobsMixin:
                     continue
                 rec["file"] = self._job_deliver(
                     job, self._job_render(job, now), now)
+                if "_snap_cur" in job:
+                    job["snapshot"] = job.pop("_snap_cur")
                 rec["status"] = "done"
                 job["last_run_ts"] = now.timestamp()
                 if job["schedule"]["kind"] == "once":
                     job["enabled"] = False
                     job["done"] = True
             except Exception as e:  # a failed job never kills the tick
+                job.pop("_snap_cur", None)
                 rec["status"] = "failed"
                 rec["error"] = "%s" % e
             out.append(rec)

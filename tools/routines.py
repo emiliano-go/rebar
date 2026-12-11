@@ -573,14 +573,22 @@ class RoutinesMixin:
                                          md.group(5))
             else:
                 hh, mm = (20, 0) if day == "tonight" else (9, 0)
+            from system.shared_words import _base_week
+            _base, _week = _base_week()
             t = datetime.strptime(
-                "%s %02d:%02d" % (WEEK.get("today" if day == "tonight"
-                                           else day, WEEK["today"]),
+                "%s %02d:%02d" % (_week.get("today" if day == "tonight"
+                                            else day, _base.isoformat()),
                                  hh, mm),
                 "%Y-%m-%d %H:%M")
             now = datetime.now()
-            if now >= t:
-                t += timedelta(days=1)
+            if day == "tonight":
+                if now >= t:
+                    t += timedelta(days=1)
+            else:
+                # a named weekday recurs weekly: roll by weeks to the
+                # next occurrence strictly after now, not one day
+                while now >= t:
+                    t += timedelta(days=7)
             return self._jobs_pend({
                 "kind": "remind", "note": note,
                 "schedule": {"kind": "once", "ts": t.timestamp()}})

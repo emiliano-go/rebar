@@ -375,10 +375,8 @@ class RoutingMixin:
             return (True, "on record: %s" % subj)
         d = self._rec_date(rec)
         from datetime import datetime, timedelta
-        try:
-            today = datetime.now().date()
-        except Exception:
-            return (None, "cannot tell today's date")
+        from system.shared_words import _base_week
+        today = _base_week()[0]
         if d is not None:
             try:
                 dv = datetime.strptime(d, "%Y-%m-%d").date()

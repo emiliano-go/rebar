@@ -66,6 +66,9 @@ def _pdf(path: str) -> bytes:
     if p.returncode != 0 or not p.stdout.strip():
         raise RuntimeError("pdftotext failed on %s: %s"
                            % (path, p.stderr[:200].decode("utf-8", "ignore")))
+    if len(p.stdout) > _READ_CAP:
+        raise RuntimeError("pdf text exceeds %d MB cap"
+                           % (_READ_CAP // 1024 // 1024))
     # pdftotext emits UTF-8; the model decodes the archive as latin-1 (1 byte =
     # 1 char). Re-encode so accents round-trip and question stems match the
     # stored text byte-for-byte; chars outside latin-1 become '?' (rare in
@@ -123,6 +126,17 @@ def _zip_container(path: str):
     raise RuntimeError("zip container without word/, xl/ or ppt/ parts: %s" % path)
 
 
+_READ_CAP = 64 * 1024 * 1024
+
+
+def _read_capped(f, cap=_READ_CAP):
+    blob = f.read(cap + 1)
+    if len(blob) > cap:
+        raise RuntimeError("decompressed content exceeds %d MB cap"
+                           % (cap // 1024 // 1024))
+    return blob
+
+
 def read_file(path: str):
     """-> (text_bytes, kind); kind in pdf/docx/xlsx/pptx/gzip/text."""
     with open(path, "rb") as f:
@@ -134,9 +148,9 @@ def read_file(path: str):
         return _zip_container(path)
     if kind == "gzip":
         with gzip.open(path, "rb") as f:
-            return _as_latin1(f.read()), "text"
+            return _as_latin1(_read_capped(f)), "text"
     with open(path, "rb") as f:
-        return _as_latin1(f.read()), "text"
+        return _as_latin1(_read_capped(f)), "text"
 
 
 _HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)

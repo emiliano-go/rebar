@@ -37,8 +37,10 @@ class ResearchMixin:
                                re.split(r"(?<=[.!?])\s+", t or "")
                                if len(s.split()) >= 8]
         picked = []
-        docs_dir = os.path.join(self.data, "docs")
-        if os.path.isdir(docs_dir):
+        # the filed-documents tree is where production writes; the legacy
+        # data/docs folder is read too (fixtures and any files filed there)
+        for docs_dir in (self._docs_tree(), os.path.join(self.data, "docs")):
+          if os.path.isdir(docs_dir):
             for root, _dirs, files in os.walk(docs_dir):
                 for fn in sorted(files):
                     if not fn.lower().endswith((".md", ".txt")):
