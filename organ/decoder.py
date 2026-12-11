@@ -434,7 +434,7 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None):
         return ""
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
-    key = (bytes(prompt_ids), bool(constrain), int(max_new), _ckpt_id())
+    key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new), _ckpt_id())
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
