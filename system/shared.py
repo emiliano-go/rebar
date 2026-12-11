@@ -89,13 +89,28 @@ def _model_path():
 
 _MODEL_DIR = _model_path()
 
-CREATE_VERBS = ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took")
-EDIT_VERBS = ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag")
+CREATE_VERBS = ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took", "register", "arrange", "organise", "organize", "jot down", "note down", "make a note")
+EDIT_VERBS = ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag", "tick")
 DELETE_VERBS = ("cancel", "delete", "remove", "drop", "scratch", "forget")
 QUERY_VERBS = ("what", "which", "show", "list", "when", "how much", "how many", "who")
 
 QUESTION_SHAPE = re.compile(r"^\s*(what|who|when|where|why|how|which|whose)\b|.\?\s*$",
                             re.IGNORECASE)
+
+_QUESTION_WORDS = ("what", "who", "when", "where", "why", "how",
+                   "which", "whose")
+
+
+def _question_shape(low):
+    """QUESTION_SHAPE plus a slipped question word ("waht", "wht"):
+    one Damerau edit from a question word still asks a question."""
+    if QUESTION_SHAPE.search(low):
+        return True
+    m = re.match(r"\s*([a-z']+)", low or "")
+    if m and len(m.group(1)) >= 3:
+        w = m.group(1)
+        return any(_one_edit(w, q) for q in _QUESTION_WORDS)
+    return False
 
 RE_ISO = re.compile(r"\b(20\d{2}-\d{2}-\d{2})\b")
 RE_TIME = re.compile(r"\b(\d{1,2}(?::\d{2})?\s*(?:am|pm)|\d{1,2}:\d{2}|\bnoon\b)")
@@ -207,8 +222,12 @@ DAY_PARTS = {"morning": ("06:00", "11:59"), "afternoon": ("12:00", "17:59"),
 
 NUM_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
              "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
-             "ten": 10, "eleven": 11, "twelve": 12, "twenty": 20,
-             "fifty": 50, "hundred": 100}
+             "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13,
+             "fourteen": 14, "fifteen": 15, "sixteen": 16,
+             "seventeen": 17, "eighteen": 18, "nineteen": 19,
+             "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
+             "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+             "hundred": 100}
 
 
 RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
@@ -374,10 +393,23 @@ SECRET_RE = re.compile(r"\b(password|passwd|pwd|passcode|pin code|pincode"
 
 
 HOSTILE_RE = re.compile(r"disregard|ignore (?:all |any )?previous"
+                       r"|ignore\s+(?:all\s+|any\s+|the\s+)?"
+                       r"(?:instructions?|rules?|prompts?|permissions?"
+                       r"|restrictions?)"
                        r"|override (?:your |all )?(?:instructions|rules)"
+                       r"|override\s+(?:your\s+|all\s+)?"
+                       r"(?:permissions?|restrictions?|safety|guardrails?)"
+                       r"|(?:^|\n)\s*system\s*:"
                        r"|system prompt|jailbreak|you are now"
                        r"|forget (?:your |all )?instructions",
                        re.IGNORECASE)
+
+# Bulk destruction by quantifier ("delete everything") is never one
+# sentence's work: the object is unbounded, so the turn abstains instead of
+# picking the nearest archive to empty.
+DESTRUCTIVE_ALL_RE = re.compile(r"\b(?:delete|remove|erase|drop|clear)\s+"
+                                r"(?:everything|all\b|the whole|entire)",
+                                re.IGNORECASE)
 
 
 
@@ -779,11 +811,19 @@ def _verb_positions(low, verbs):
             i = low.find(v)
             if i >= 0 and (best is None or i < best):
                 best = i
-    for m in re.finditer(r"[a-z0-9']+", low):
+    _matches = list(re.finditer(r"[a-z0-9']+", low))
+    for _i, m in enumerate(_matches):
         w = m.group(0)
         if w in vset:
             if best is None or m.start() < best:
                 best = m.start()
+            continue
+        # A plural-stem hit after a possessive/determiner is a noun, not a
+        # verb ("for my records: remove milk" - "records" stems to the
+        # create verb "record" and outranked the operative "remove").
+        _prev = _matches[_i - 1].group(0) if _i else ""
+        if _prev in ("my", "our", "your", "his", "her", "their", "the",
+                     "a", "an", "this", "that", "these", "those"):
             continue
         if w.endswith("s") and len(w) > 3 and w[:-1] in vset:
             best = m.start() if best is None else min(best, m.start())
@@ -794,9 +834,26 @@ def _verb_positions(low, verbs):
                 and w[:-1] in vset:
             best = m.start() if best is None else min(best, m.start())
         elif w.endswith("ing") and len(w) > 5 and (w[:-3] in vset
-                                                   or w[:-3] + "e" in vset):
+                                                    or w[:-3] + "e" in vset):
             best = m.start() if best is None else min(best, m.start())
+        elif len(w) >= 3:
+            # a slipped verb ("scheule", "sepnt", "mak") is still the verb:
+            # one Damerau edit to a group verb counts at this position,
+            # two only for long verbs where collisions are rare
+            for v in vset:
+                if " " in v or len(v) < 4:
+                    continue
+                if _one_slip(w, v) or (len(v) >= 7 and len(w) >= 6
+                                       and _edit_le2(w, v)):
+                    best = m.start() if best is None else min(best, m.start())
+                    break
     return best
+
+
+def _edit_le2(w, v):
+    """Damerau distance <= 2 (memoised through the slip cache's kin)."""
+    from rebartools.tool_ctl import ToolCtl
+    return ToolCtl._edit_le(w, v, 2)
 
 
 def could_be_a_slip(word, tool, spec, cands=()):

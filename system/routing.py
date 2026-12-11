@@ -55,25 +55,74 @@ class RoutingMixin:
                        (tt.get("nouns") or {}).get("generic", [])):
                 other |= set(ns)
         low = text.lower()
+        self._novel_snap = None
         # unicode letters count: a novel item may be accented (cafe' with
         # an e-acute is still a noun candidate)
+        prev = ""
         for m in re.finditer(r"[^\W\d_]{3,}", low):
             w = m.group(0)
+            cur_prev, prev = prev, w
             if w in skip or w in other:
                 continue
             rest = low[m.end():].lstrip()
             if rest and rest[0] not in ",.!?" \
                     and rest.split()[0] not in self.NOVEL_ANCHORS:
-                continue
+                # the following word may itself be slipped ("amoxiillin
+                # dsoe at 8am" - dose one edit out): a one-slip anchor or
+                # generic noun after the candidate still puts it in noun
+                # position
+                _next = rest.split()[0]
+                _gen = ((t.get("nouns") or {}).get("generic") or [])
+                if not any(self._edit_le(_next, a, 1)
+                           for a in list(self.NOVEL_ANCHORS) + list(_gen)):
+                    continue
+            # A novel multiword label ("cafe beans", "sparkling water")
+            # keeps its modifier: the word directly in front, when it is
+            # not grammar/verb/filler, describes the noun rather than
+            # counting it. A word one slip from this tool's own keyword
+            # ("doklars" for dollars) is grammar in a typo, not a modifier.
+            _kws = [k for k in list(t.get("keywords") or [])
+                    + list(t.get("strong_keywords") or []) if " " not in k]
+            label = w
+            if cur_prev and cur_prev not in skip and cur_prev not in other \
+                    and not any(self._edit_le(cur_prev, k, 1) for k in _kws):
+                label = "%s %s" % (cur_prev, w)
             if w in getattr(self, "_hybrid_values", ()):
                 # The hybrid slot pass re-picked this word verbatim from
                 # the person's own text (fallback.py, replay scope): it is
                 # the intended token, not a typo of a registry noun, so
                 # the near-miss refusal below must not re-fire on replay.
-                return w
-            if all(not self._edit_le(w, n, 2) for n in nouns_all):
-                return w
-            return None
+                return label
+            # a label that is one slip from this tool's own keyword
+            # ("doklars" for dollars) is a mistyped keyword, not a novel
+            # item: it never returns as a label, whatever else it misses
+            near_kw = any(tok != k and self._edit_le(tok, k, 1)
+                          for tok in label.split() for k in _kws)
+            if not near_kw and all(not self._edit_le(w, n, 2)
+                                   for n in nouns_all):
+                return label
+            # Near-miss of exactly one known noun: stash the canonical
+            # snap so the caller can fill it directly instead of asking
+            # ("bred" is bread one slip out, and the guess gate downstream
+            # only ever offered that same name as a question). A candidate
+            # that only misses a generic noun ("expene" for expense) does
+            # not end the scan - the item token may come later in the
+            # sentence ("add an expene of 40 for dniner").
+            specific = [n for n in ((t.get("nouns") or {}).get("specific")
+                                    or []) if " " not in n]
+            snap = self._fuzzy_unique(w, specific)
+            if snap and label == w and not self._hooks_snapshot():
+                # first specific snap wins: later noun-position words are
+                # usually the mistyped destination ("shoppig"), not a
+                # second item competing with the snap. A multiword label
+                # ("olive coil") never snaps its head noun alone - that
+                # is a near-label the fallback asks about, not a fill.
+                self._novel_snap = snap
+                return None
+            if any(self._edit_le(w, n, 2) for n in specific):
+                # an ambiguous slip of a specific noun: the refusal stands
+                return None
+            continue
         return None
 
     def _label_phrase(self, text, noun):
@@ -99,7 +148,10 @@ class RoutingMixin:
             if not w or w.isdigit() or w in self.NUMBER_WORDS \
                     or w in self.LABEL_STOP or w in self.QUANT_WORDS \
                     or w in CREATE_VERBS or w in EDIT_VERBS \
-                    or w in DELETE_VERBS or w in QUERY_VERBS or w in WEEK:
+                    or w in DELETE_VERBS or w in QUERY_VERBS or w in WEEK \
+                    or w in ("down", "up", "off", "out"):
+                # particles of phrase verbs ("jot down milk") are grammar,
+                # not modifiers - the walk stops at the particle
                 break
             prev = words[i - 1] if i else ""
             if prev.isdigit() or prev in self.NUMBER_WORDS \
@@ -201,7 +253,15 @@ class RoutingMixin:
             # slip scan for the tools the answer cannot be about: the scan
             # walks an edit matrix per token per keyword, and it was 38% of
             # the whole turn for evidence that was then thrown away.
-            if not n and not self._named_by_noun(t, low):
+            # a slipped specific noun ("dniner", "amoxiillin") also opens
+            # the gate: with every content word mistyped, no exact hit
+            # survives to let the fuzzy scan run at all
+            _named = self._named_by_noun(t, low) or any(
+                len(w) >= 3 and _one_slip(w, wn.lower())
+                for wn in ((t.get("nouns") or {}).get("specific") or [])
+                if " " not in wn and len(wn) >= 4
+                for w in toks)
+            if not n and not _named:
                 # A tool whose contract says its topics come from the store is
                 # named by the titles it actually holds. This was spelled
                 # "name == facts", which turned the one true statement about
@@ -231,9 +291,43 @@ class RoutingMixin:
                 # keywords get no tolerance at all.
                 if len(k) >= 4 and " " not in k and any(
                         _one_slip(w, k) for w in toks):
-                    fuzzy += 1.0 * len(k)
+                    # a slipped VERB is the action signal itself, so it
+                    # weighs what its exact form weighs; a slipped noun
+                    # stays at half, where topic words shared across
+                    # tools ("lunch" the meeting and the expense) would
+                    # otherwise outvote the verb that says which tool
+                    # the turn is about ("spned on lunch" is expenses)
+                    if k in CREATE_VERBS or k in EDIT_VERBS \
+                            or k in DELETE_VERBS:
+                        fuzzy += 2.0 * len(k)
+                    else:
+                        fuzzy += 1.0 * len(k)
             if fuzzy:
                 n += fuzzy
+            if not n:
+                # No exact evidence at all for this tool: a slipped
+                # DISTINCTIVE keyword ("resding" for reading - seven
+                # letters, owned by no sibling) still names it. One slip
+                # only, and only where the exact vocabulary said nothing,
+                # so a tool already named exact is never outvoted by fuzz.
+                for k in t["keywords"]:
+                    if k in uniq and len(k) >= 7 and " " not in k \
+                            and ":" not in k and any(
+                                len(w) >= 5 and _one_slip(w, k) for w in toks):
+                        n += 1.0 * len(k)
+                        break
+            # A slipped specific noun ("amoxiillin", "txi") is evidence
+            # like a slipped strong keyword, whether or not the tool had
+            # other exact hits: one slip, the longest such noun only, and
+            # never for a noun that already matched exactly.
+            best_noun = 0
+            for wn in ((t.get("nouns") or {}).get("specific") or []):
+                if " " in wn or len(wn) < 4 or _noun_rx(wn).search(low):
+                    continue
+                if any(len(w) >= 3 and _one_slip(w, wn.lower())
+                       for w in toks):
+                    best_noun = max(best_noun, len(wn))
+            n += 1.0 * best_noun
             if n:
                 hits[name] = n
         if not hits:

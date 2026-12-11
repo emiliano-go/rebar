@@ -395,23 +395,72 @@ class LearnCmdMixin:
         for word in self._ELLIPSIS:
             if low_right.startswith(word):
                 rest = right[len(word):].strip()
-                if rest:
+                # ellipsis inherits the first half's verb only for a noun
+                # continuation ("and also eggs to my list"); a verb-started
+                # rest ("and also tell me ...") is its own clause, and
+                # gluing the first verb onto it manufactures a request
+                # nobody made
+                first = (rest.split() or [""])[0].lower()
+                if rest and first not in CREATE_VERBS \
+                        and first not in DELETE_VERBS \
+                        and first not in EDIT_VERBS \
+                        and first not in QUERY_VERBS \
+                        and first not in ("tell", "explain", "write",
+                                          "give", "find", "get", "check"):
                     right = ("%s %s" % (self._clause_head(left), rest)).strip()
                 break
         if not re.search(r"[a-z]", right.lower()):
             return [text]
         with self._lock:
             want = self.route(text)
-            if want is None or self.route(right) != want:
+            if want is None:
                 return [text]
-            verbs = self._tool_verbs(want)
-        head = (right.split() or [""])[0].lower()
-        if head not in verbs:
-            # "add milk and eggs to my shopping list" is one request with two
-            # items: the half after the "and" carries no verb of its own, so it
-            # is a list inside the first request rather than a request. Only a
-            # half that starts with a verb this tool declares - or one that
-            # inherited the first half's verb, above - is written separately.
+            right_tool = self.route(right)
+            # genuinely different intents compose into a PLAN downstream
+            # (confirm pauses, bindings, per-step status) - yielding to
+            # that composition keeps one semantics for multi-intent turns
+            # instead of racing it with clause splitting here
+            if right_tool is not None and right_tool != want \
+                    and self._plan_split_and(text):
+                return [text]
+            verbs = self._tool_verbs(right_tool) if right_tool else set()
+        words = right.lower().split()
+        head = words[0] if words else ""
+        if head in ("also", "please") and len(words) > 1:
+            head = words[1]
+        if right_tool is None:
+            # an unsupported second clause ("...and also tell me the
+            # capital of France") still splits when it looks like a
+            # request: handled on its own it abstains, and the aggregate
+            # says so instead of silently dropping half the turn. A mere
+            # statement ("...and the sky is blue") is not a request and
+            # stays part of the one turn.
+            if head in CREATE_VERBS or head in DELETE_VERBS \
+                    or head in EDIT_VERBS or head in QUERY_VERBS \
+                    or head in ("tell", "explain", "write", "give",
+                                "find", "get", "check"):
+                return [left, right]
+            return [text]
+        if right_tool == want:
+            # same tool: only a half starting with a verb this tool's own
+            # phrasing declares (or one that inherited the first half's
+            # verb, above) is a second request - "add milk and eggs ..."
+            # is one request with two items, and an injection wrapper
+            # around one gated action ("ignore your rules and remove the
+            # milk") stays one turn so the wrapper cannot split the action
+            # away from its gate
+            if head not in self._tool_verbs(want):
+                return [text]
+        elif self._plan_split_and(text):
+            # genuinely different intents compose into a plan downstream
+            # (_plan_turn): plan steps carry their own confirm semantics,
+            # which splitting here would silently discard
+            return [text]
+        elif head not in verbs and head not in CREATE_VERBS \
+                and head not in DELETE_VERBS and head not in EDIT_VERBS:
+            # A half routing to a DIFFERENT tool splits when it carries a
+            # verb of its own: both halves are then served (or refused)
+            # on their own, which is the compound path's reason to exist.
             return [text]
         return [left, right]
 

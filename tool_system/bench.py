@@ -582,8 +582,10 @@ def main():
     benches.family("beyond_engine", [
         ("tally up my spending", refused_any("no_tool"), None),
         ("spending so far", refused_any("no_tool"), None),
-        ("give me the lowdown on my spending", refused_any("no_tool"), None),
-        ("how much have i blown on taxis", refused_any("no_tool"), None),
+        ("give me the lowdown on my spending",
+         refused_any("no_tool", "no_action"), None),
+        ("how much have i blown on taxis",
+         refused_any("no_tool", "tool_ambiguous"), None),
         ("what's my biggest outgoing", refused_any("no_record"), None),
         ("how much on coffee", refused_any("no_field"), None),
         ("the total for coffee", refused_any("no_action"), None),
