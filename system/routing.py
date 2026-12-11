@@ -14,6 +14,49 @@ from system.shared_words import COND_STOP, COND_TAIL_RE
 from system.shared import RE_ISO, _one_edit, _one_slip
 from system.shared_words import _kw_rx, _name_forms
 
+_PLAIN_KW = re.compile(r"[a-z0-9 ]+\Z")
+
+_ROUTE_LIB = None
+_ROUTE_LIB_TRIED = False
+
+
+def _route_lib():
+    """The fastpath Rust library (rb_route_match), or None. Same loading
+    contract as organ.spanselect: built libfastpath.so, REBAR_FASTPATH=0
+    disables, any failure falls back to the Python regex loops."""
+    global _ROUTE_LIB, _ROUTE_LIB_TRIED
+    if _ROUTE_LIB_TRIED:
+        return _ROUTE_LIB
+    _ROUTE_LIB_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1") == "0":
+        return None
+    import ctypes
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
+                          "release", "libfastpath.so"),
+             os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            lib.rb_route_match.restype = ctypes.c_int
+            lib.rb_route_match.argtypes = [
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
+                ctypes.POINTER(ctypes.c_size_t)]
+            lib.rb_free_u8.restype = None
+            lib.rb_free_u8.argtypes = [ctypes.POINTER(ctypes.c_uint8),
+                                       ctypes.c_size_t]
+            _ROUTE_LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
 class RoutingMixin:
     def _distinctive_kws(self):
         """Keywords owned by exactly one tool registry-wide - a hit on one
@@ -210,6 +253,69 @@ class RoutingMixin:
         return None
 
 
+    def _rust_kw_matches(self, low):
+        """Plain keywords ([a-z0-9 ]+) present in `low`, via the Rust
+        token n-gram matcher (rb_route_match), or None when unavailable.
+        The returned set is exactly the keywords whose _kw_rx regex
+        would match for plain keywords; punctuated keywords stay on the
+        Python regex path in route(). Accumulation logic is unchanged."""
+        lib = _route_lib()
+        if lib is None:
+            return None
+        try:
+            import ctypes
+            key = tuple((s.get("name"), s.get("version"),
+                         hash(str(s.get("keywords"))),
+                         hash(str(s.get("strong_keywords"))))
+                        for s in self.tools.values())
+            cache = getattr(self, "_route_kw_cache", None)
+            if cache is None or cache[0] != key:
+                vocab, kw_strs, kw_data, kw_lens = {}, [], [], []
+                seen = set()
+                for name, t in self.tools.items():
+                    pool = (list(t.get("keywords") or [])
+                            + list(t.get("strong_keywords") or [])
+                            + list(_name_forms(name)))
+                    for kw in pool:
+                        if kw in seen or not _PLAIN_KW.match(kw):
+                            continue
+                        seen.add(kw)
+                        toks = re.findall(r"[a-z0-9]+", kw)
+                        if not toks:
+                            continue
+                        ids = []
+                        for w in toks:
+                            wid = vocab.setdefault(w, len(vocab) + 1)
+                            ids.append(wid)
+                        kw_strs.append(kw)
+                        kw_data.extend(ids)
+                        kw_lens.append(len(ids))
+                cache = (key, vocab, kw_strs,
+                         (ctypes.c_uint32 * len(kw_data))(*kw_data),
+                         (ctypes.c_uint32 * len(kw_lens))(*kw_lens))
+                self._route_kw_cache = cache
+            _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache
+            text_ids = [vocab.get(w, 0)
+                        for w in re.findall(r"[a-z0-9]+", low)]
+            text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
+            ptr = ctypes.POINTER(ctypes.c_uint8)()
+            out_len = ctypes.c_size_t(0)
+            rc = lib.rb_route_match(
+                text_arr, len(text_ids), kw_data_arr, len(kw_data_arr),
+                kw_lens_arr, len(kw_strs),
+                ctypes.byref(ptr), ctypes.byref(out_len))
+            if rc != 0:
+                return None
+            try:
+                buf = ctypes.cast(
+                    ptr, ctypes.POINTER(ctypes.c_uint8 * out_len.value))
+                hits = [buf.contents[i] for i in range(out_len.value)]
+            finally:
+                lib.rb_free_u8(ptr, out_len.value)
+            return {kw_strs[i] for i, h in enumerate(hits) if h}
+        except Exception:
+            return None
+
     def route(self, text):
         low = text.lower()
         toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
@@ -222,6 +328,13 @@ class RoutingMixin:
         # could not tell the records apart, and only the text knows that
         self._turn_text = low
         hits = {}
+        _matched = self._rust_kw_matches(low)
+
+        def _hit(k):
+            if _matched is not None and _PLAIN_KW.match(k):
+                return k in _matched
+            return bool(_kw_rx(k).search(low))
+
         for name, t in self.tools.items():
             # weighted v3: length-weighted - a keyword's evidence scales
             # with its length (a 27-char full-name handle is far more
@@ -230,11 +343,11 @@ class RoutingMixin:
             n = 0.0
             strong = t.get("strong_keywords", [])
             for k in t["keywords"]:
-                if _kw_rx(k).search(low):
+                if _hit(k):
                     n += (1.5 if k in uniq else 1.0) * len(k)
             exact = set()
             for k in strong:
-                if _kw_rx(k).search(low):
+                if _hit(k):
                     n += 2.0 * len(k)
                     exact.add(k)
             # A tool's own name outranks a strong keyword, because a name is as
@@ -244,7 +357,7 @@ class RoutingMixin:
             # cannot answer the shape then says what it can do instead of
             # letting a different tool guess at what was meant.
             for form in _name_forms(name):
-                if _kw_rx(form).search(low):
+                if _hit(form):
                     n += 2.5 * len(form)
             # A slip only counts where the tool is otherwise named, by an
             # exact keyword or by one of its own nouns: "does" is one slip
