@@ -967,4 +967,3 @@ def slips_apart(a, b):
 from system.shared_words import *  # noqa: E402,F401
 from system.shared_words import _slip, _vocabulary, store_forms  # noqa: E402,F401
 
-from system.shared_words import *  # noqa: E402,F401

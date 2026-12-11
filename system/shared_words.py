@@ -410,7 +410,6 @@ def declares_stock(spec):
     return bool((spec or {}).get("stock"))
 
 
-CONFIRM_WORDS = ("confirm", "yes", "yep", "do it", "go ahead")
 
 
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)  # noqa: F821
@@ -449,7 +448,7 @@ def corrected_statement(text):
     return text
 
 
-__all__ = ['ASPECT_WORDS', 'BASE_DATE', 'COMPARE_Q', 'CONFIRM_WORDS', 'COUNT_Q', 'DATE_WORDS', 'FUNCTION_WORDS', 'GROUP_Q', 'MAX_Q', 'MIN_Q', 'NOT_ON_HAND_WORDS', 'ON_HAND_Q', 'PARENT', 'POSSESSIVE_STOP_WORDS', 'QUALIFIER_Q', 'SHAPE_WORDS', 'SHAPING_WORDS', 'SUM_Q', 'TOPIC_TAIL_WORDS', 'WEEK', '_CORRECTION_NO', '_CORRECTION_NO_MINE', '_CORRECTION_SOFT', '_base_week', '_kw_rx', '_name_forms', '_slip', '_vocabulary', 'aggregate_plan', 'asks_on_hand', 'corrected_statement', 'declares_stock', 'misspells_the_store', 'names_the_store', 'possessive_tail', 'qualifier_word', 'store_forms', 'subject_word']
+__all__ = ['ASPECT_WORDS', 'BASE_DATE', 'COMPARE_Q', 'COUNT_Q', 'DATE_WORDS', 'FUNCTION_WORDS', 'GROUP_Q', 'MAX_Q', 'MIN_Q', 'NOT_ON_HAND_WORDS', 'ON_HAND_Q', 'PARENT', 'POSSESSIVE_STOP_WORDS', 'QUALIFIER_Q', 'SHAPE_WORDS', 'SHAPING_WORDS', 'SUM_Q', 'TOPIC_TAIL_WORDS', 'WEEK', '_CORRECTION_NO', '_CORRECTION_NO_MINE', '_CORRECTION_SOFT', '_base_week', '_kw_rx', '_name_forms', '_slip', '_vocabulary', 'aggregate_plan', 'asks_on_hand', 'corrected_statement', 'declares_stock', 'misspells_the_store', 'names_the_store', 'possessive_tail', 'qualifier_word', 'store_forms', 'subject_word']
 
 
 # Confirm/decline vocabularies and plan-command shapes, shared by the
