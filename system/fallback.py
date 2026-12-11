@@ -328,14 +328,30 @@ class FallbackMixin:
         # runs _handle again and that call reassigns the correction slot: read
         # afterwards it looks like there was never one.
         owner_tool = (self._route_correction or {}).get("tool")
+        claimed = owner_tool or self._claimed_tool(text)
+        prop_claimed = self._claimed_tool(prop)
+        if claimed and prop_claimed and prop_claimed != claimed:
+            # refused BEFORE replay: executing first would already have
+            # written the wrong tool's record (or left its pending live)
+            # while the turn reported the original abstention
+            self._capture_event(text, r.get("reason"), "cross_tool", prop,
+                           replay={"status": "refused_pre_execution",
+                                   "tool": prop_claimed})
+            trace.append({"step": "replay",
+                          "verdict": "abstained - the words point at %s, "
+                                     "and this repair would use the %s "
+                                     "tool" % (claimed, prop_claimed)})
+            r["fallback_trace"] = trace
+            return r
+        _saved_pending = self.pending
         self._in_fallback = True
         try:
             r2 = self._handle(prop)
         finally:
             self._in_fallback = False
         if r2.get("status") != "abstain":
-            claimed = owner_tool or self._claimed_tool(text)
             if claimed and r2.get("tool") and r2.get("tool") != claimed:
+                self.pending = _saved_pending  # belt: no wrong-tool pending survives
                 # a repair may fix a typo, but it may not answer a request
                 # that pointed at one tool with a different one
                 self._capture_event(text, r.get("reason"), "cross_tool", prop,

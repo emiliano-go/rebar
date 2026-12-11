@@ -107,19 +107,27 @@ def rows(journal=None, limit=None):
 
 
 def _rate(rep, key):
-    """A battery report's ratio, or None when it does not carry one."""
+    """A battery report's ratio, or None when it does not carry one.
+
+    Shapes in the wild: hits + ``<key>_total`` (args/paraphrase
+    batteries), hits + ``<key>_n`` (older reports/tests), and a bare
+    ratio with tp/fp counts (pair battery). All three normalize here;
+    the fabricated-shape-only version vetoed every real report."""
     if not isinstance(rep, dict):
         return None
     num = rep.get(key)
-    den = rep.get(key + "_n")
+    for den_key in (key + "_total", key + "_n"):
+        den = rep.get(den_key)
+        try:
+            if num is not None and den:
+                return float(num) / float(den)
+        except (TypeError, ValueError):
+            continue
     try:
-        num = float(num)
-        den = float(den)
+        r = float(num)
     except (TypeError, ValueError):
         return None
-    if not den:
-        return None
-    return num / den
+    return r if 0.0 <= r <= 1.0 else None
 
 
 def decide(moment, incumbent, candidate):

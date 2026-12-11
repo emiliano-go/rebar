@@ -13,6 +13,14 @@ import sys
 
 from system.paths import BUNDLED  # noqa: F401  (REG below resolves through it)
 
+class ReadOnlyWrite(Exception):
+    """A write was attempted under a read-only guard (condition lookup).
+
+    Raised by the write choke points while `_read_only` is set so a
+    lookup can never mutate state by evaluating a write-shaped form;
+    caught by the lookup itself, which reports the attempt as blocked."""
+
+
 class _Absent(object):
     """Stand-in for a model this build does not carry.
 

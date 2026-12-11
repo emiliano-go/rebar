@@ -7,7 +7,7 @@ import time
 
 
 from system.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
-                     QUERY_VERBS, WEEK)
+                     QUERY_VERBS, WEEK, ReadOnlyWrite)
 from system.shared import _noun_rx
 
 from system.shared_words import COND_STOP, COND_TAIL_RE
@@ -443,6 +443,7 @@ class RoutingMixin:
         the predicate tail is stripped or the query filters on 'tomorrow' and
         finds nothing."""
         saved_plan, saved_pending = self.plan, self.pending
+        self._read_only = True
         # a lookup runs outside the plan it belongs to: an active plan with
         # pending steps would otherwise answer the condition with 'a plan is
         # still in progress' instead of looking the thing up
@@ -454,7 +455,13 @@ class RoutingMixin:
                         flags=re.IGNORECASE)
             cq = " ".join(cq.split()) or cond
             for form in (cq, "when " + cq, "what " + cq):
-                rr = self._handle(form)
+                try:
+                    rr = self._handle(form)
+                except ReadOnlyWrite:
+                    # the guard refused the write before it happened: this
+                    # form is write-shaped, so the condition stays blocked
+                    wrote = True
+                    continue
                 if rr.get("status") == "pending_confirm" \
                         or rr.get("action") in ("create", "edit", "delete"):
                     # a write is not an answer: note that answering this
@@ -468,6 +475,7 @@ class RoutingMixin:
                     r = rr
                     break
         finally:
+            self._read_only = False
             self.plan, self.pending = saved_plan, saved_pending
         return (r["records"] if r else None), (r is None and wrote)
 

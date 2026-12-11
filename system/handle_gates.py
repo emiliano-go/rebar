@@ -82,6 +82,7 @@ class HandleGatesMixin:
                 if p["action"] == "unregister_tool":
                     return self.unregister_tool(p["name"])
                 if p["action"] == "job_create":
+                    self._authorize("jobs", "create")
                     job = p["spec"]
                     job["id"] = self._jobs_next_id()
                     job["enabled"] = True
@@ -94,6 +95,7 @@ class HandleGatesMixin:
                                      % (job["id"], self._jobs_desc(job),
                                         job["id"])}
                 if p["action"] == "job_delete":
+                    self._authorize("jobs", "delete")
                     kept = [j for j in self._jobs_get()
                             if j["id"] not in p["ids"]]
                     gone = [j["id"] for j in self._jobs_get()

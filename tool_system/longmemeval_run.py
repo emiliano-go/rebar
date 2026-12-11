@@ -28,6 +28,7 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DECODER"] = "0"
 
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 DATA = "/data/longmemeval/data/longmemeval_oracle.json"
 WORK = "/tmp/lme_rebar"
