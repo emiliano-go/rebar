@@ -136,7 +136,7 @@ import intent_decoder as idec
 calls = []
 
 
-def fake_decode(text, max_new, constrain):
+def fake_decode(text, max_new, constrain, **_kw):
     calls.append(text)
     return "add milk to my shopping list"
 
@@ -218,6 +218,31 @@ finally:
     os.environ.pop("REBAR_DECODER", None)
     os.environ.pop("REBAR_DECODER_BACKEND", None)
     idec._CACHE.clear()
+
+# BM25 tie-break (benchmarks step 1): two tools sharing a keyword tie in
+# route(); the spec text breaks it, and a no-evidence turn still routes
+# nowhere (precision-safe: BM25 only fires on an existing tie).
+def _spec(name, desc, pref):
+    return {"name": name, "keywords": ["zeta"], "archive": name + ".json",
+            "id_prefix": pref, "actions": ["create", "query"],
+            "fields": {"title": "keyword"}, "description": desc,
+            "phrasing": [["create a %s called {title}" % name, {}]],
+            "nouns": {"specific": [], "generic": [name]}}
+
+
+try:
+    from rebartools.tool_ctl import ToolCtl as _TC
+    import tempfile as _tf
+    _bm = _TC(user="bm25gate", data=_tf.mkdtemp(prefix="bm25_"),
+              registry={"tools": [_spec("alphas", "quokka finance ledger", "aa"),
+                                  _spec("betas", "quantum physics lab", "bb")]})
+    gate("BM25 breaks a keyword tie by spec text",
+         _bm.route("zeta about quokka finance") == "alphas"
+         and _bm.route("zeta about quantum physics") == "betas")
+    gate("BM25 never routes a turn nothing matched",
+         _bm.route("completely unrelated words here") is None)
+except Exception as _e:
+    gate("BM25 tie-break section ran", False, "%s: %s" % (type(_e).__name__, _e))
 
 print("\nphase2: %d passed, %d failed" % (PASS, FAIL))
 sys.exit(1 if FAIL else 0)

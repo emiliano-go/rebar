@@ -40,12 +40,12 @@ intent_decoder.available = lambda: True
 intent_decoder.last_confidence = lambda: 0.99
 
 
-def fake_decode(t):
+def fake_decode(t, **_kw):
     calls.append(("decode", t))
     return "add milk to my shopping list"
 
 
-def fake_decode_prompt(prompt_ids):
+def fake_decode_prompt(prompt_ids, **_kw):
     calls.append(("decode_prompt", bytes(
         b for b in prompt_ids if b < 256).decode("utf-8", "replace")))
     return "add milk to my shopping list"

@@ -94,9 +94,14 @@ steps = [e.get("step") for e in tr]
 chk("invented word: repair refused",
     r.get("status") in ("abstain", "pending_confirm")
     and "fallback_trace" in r)
+_gi = steps.index("copy gate") if "copy gate" in steps else -1
 chk("the trace records the gate that refused it",
-    steps[:3] == ["doorman", "intent decoder", "copy gate"]
-    and tr[2].get("verdict", "").startswith("rejected"))
+    # Hybrid slot repair (organ/hybrid.py) now re-picks the invented slot
+    # as a source span BEFORE the gate, so the gate passes instead of
+    # refusing: the trace must show the hybrid step and the ok verdict.
+    _gi > 1 and steps[1] == "intent decoder"
+    and "hybrid slots" in steps
+    and tr[_gi].get("verdict", "").startswith("ok"))
 chk("the refusing proposal is recorded",
     tr[1].get("proposal") == "add milk and eggs to my shopping list")
 

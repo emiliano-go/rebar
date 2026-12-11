@@ -430,7 +430,12 @@ def decode(text, max_new=200, constrain=None, templates=None):
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
             return hit[0]
-        raw = _decode(text, max_new, constrain, templates=templates)
+        # Templates kwarg only when supplied: _decode replacements with
+        # the older fixed signature (test fakes) must keep working.
+        if templates is not None:
+            raw = _decode(text, max_new, constrain, templates=templates)
+        else:
+            raw = _decode(text, max_new, constrain)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                         if _LOGPROBS else None)
         if _CACHE_MAX > 0:
@@ -468,8 +473,11 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
             return hit[0]
-        raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
-                      templates=templates)
+        if templates is not None:
+            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids,
+                          templates=templates)
+        else:
+            raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                       if _LOGPROBS else None)
         if _CACHE_MAX > 0:

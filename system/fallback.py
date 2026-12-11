@@ -324,11 +324,19 @@ class FallbackMixin:
             if os.environ.get("REBAR_DECODER_V2") == "1" \
                     and hasattr(intent_decoder, "decode_prompt"):
                 from organ.render import build_prompt as _bp
-                prop = intent_decoder.decode_prompt(
-                    _bp(text, self._v2_candidates(text, r),
-                        facts=self._v2_facts()), templates=_tmpls)
+                try:
+                    prop = intent_decoder.decode_prompt(
+                        _bp(text, self._v2_candidates(text, r),
+                            facts=self._v2_facts()), templates=_tmpls)
+                except TypeError:
+                    prop = intent_decoder.decode_prompt(
+                        _bp(text, self._v2_candidates(text, r),
+                            facts=self._v2_facts()))
             else:
-                prop = intent_decoder.decode(text, templates=_tmpls)
+                try:
+                    prop = intent_decoder.decode(text, templates=_tmpls)
+                except TypeError:
+                    prop = intent_decoder.decode(text)
             if prop:
                 self._funnel("proposed")
         except Exception as e:
@@ -362,11 +370,13 @@ class FallbackMixin:
             r["fallback_trace"] = trace
             return r
         _ctx = getattr(self, "_active_ctx", None)
+        _hook_changed = False
         if _ctx is not None and self._hooks_snapshot():
             _ctx.proposal = prop
             _ctx.confidence = _conf
             self._fire("on_repair", _ctx)
             if _ctx.proposal and _ctx.proposal != prop:
+                _hook_changed = True
                 prop = _ctx.proposal
                 trace.append({"step": "intent decoder",
                               "verdict": "proposal rewritten by hook",
@@ -377,7 +387,10 @@ class FallbackMixin:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
         _fixes = []
-        if os.environ.get("REBAR_HYBRID", "1") == "1":
+        # A hook-rewritten proposal is judged as written by the copy gate
+        # below: hybrid-rescuing it into a grounded span would defeat the
+        # re-validation hooks exist under (hooks_test BadRepair gate).
+        if os.environ.get("REBAR_HYBRID", "1") == "1" and not _hook_changed:
             # Hybrid slot filling (organ/hybrid.py): a slot value the model
             # generated but the person never wrote is re-picked as a verbatim
             # span of the person's own words, scored by the template literal

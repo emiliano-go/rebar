@@ -287,8 +287,54 @@ class RoutingMixin:
         top = max(hits.values())
         best = [n for n, v in hits.items() if v == top]
         if len(best) > 1:
+            # BM25 over the tied tools' spec texts breaks the tie by
+            # evidence (the turn's words against each spec's description),
+            # instead of asking. Only on a tie: keyword evidence already
+            # exists, so this cannot route a turn nothing matched.
+            pick = self._bm25_pick(toks, best)
+            if pick:
+                return pick
             return {"ambiguous_tools": best}
         return best[0]
+
+    def _bm25_pick(self, toks, candidates):
+        """The tied tool whose spec text best matches the turn, or None
+        when the BM25 scores do not separate (unique maximum required)."""
+        import math
+        texts = {}
+        for name in candidates:
+            t = self.tools.get(name) or {}
+            parts = [name.replace("_", " "),
+                     str(t.get("description") or ""),
+                     " ".join(t["keywords"]),
+                     " ".join((t.get("fields") or {}).keys())]
+            texts[name] = re.findall(r"[a-z0-9]+", " ".join(parts).lower())
+        n_docs = len(texts)
+        if n_docs < 2:
+            return None
+        df = {}
+        for words in texts.values():
+            for w in set(words):
+                df[w] = df.get(w, 0) + 1
+        avgdl = sum(len(w) for w in texts.values()) / n_docs or 1.0
+        scores = {}
+        for name, words in texts.items():
+            tf = {}
+            for w in words:
+                tf[w] = tf.get(w, 0) + 1
+            dl = len(words) or 1
+            s = 0.0
+            for w in set(toks):
+                if w not in tf:
+                    continue
+                idf = math.log(1 + (n_docs - df[w] + 0.5) / (df[w] + 0.5))
+                f = tf[w]
+                s += idf * (f * 2.2) / (f + 1.2 * (0.25 + 0.75 * dl / avgdl))
+            scores[name] = s
+        ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+        if ranked[0][1] > ranked[1][1] > 0:
+            return ranked[0][0]
+        return None
 
     @staticmethod
     def _edit_le(a, b, k):
