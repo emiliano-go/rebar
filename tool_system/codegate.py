@@ -29,6 +29,7 @@ Environment:
   REBAR_ENTRY          'app.main:app' style entry for L4 (default none).
 """
 import ast
+import re
 import os
 import shutil
 import subprocess
@@ -134,7 +135,15 @@ def verify_tree(files, entry=None):
            "entry": "na", "errors": []}
     with tempfile.TemporaryDirectory() as td:
         for rel, code in files.items():
-            p = os.path.join(td, rel)
+            norm = os.path.normpath(rel)
+            if os.path.isabs(norm) or norm == ".." \
+                    or norm.startswith(".." + os.sep):
+                res["errors"].append("%s: path escapes the sandbox" % rel)
+                continue
+            p = os.path.join(td, norm)
+            if os.path.commonpath([td, p]) != td:
+                res["errors"].append("%s: path escapes the sandbox" % rel)
+                continue
             os.makedirs(os.path.dirname(p), exist_ok=True)
             with open(p, "w", encoding="utf-8") as fh:
                 fh.write(code)
@@ -159,9 +168,15 @@ def verify_tree(files, entry=None):
             if rc != 0:
                 res["errors"].append("import smoke: " + txt[-300:])
             mod, _, attr = entry.partition(":")
+            mod = mod.replace("/", ".")
+            attr = attr or "app"
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_.]*", mod) \
+                    or not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", attr):
+                res["errors"].append("entry: malformed module/attr %r" % entry)
+                return res
             rc2, txt2 = _run([interp, "-c",
-                              "from %s import %s"
-                              % (mod.replace("/", "."), attr or "app")],
+                              "import importlib; m = importlib.import_module(%r); getattr(m, %r)"
+                              % (mod, attr)],
                              cwd=td, timeout=90)
             res["entry"] = (rc2 == 0)
             if rc2 != 0:

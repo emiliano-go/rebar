@@ -49,10 +49,18 @@ function bubble(role,content,ui){
         b.onclick=()=>send(u.send);
         row.appendChild(b);
       }else if(u.kind==='download'){
-        const a=document.createElement('a'); a.className='dl';
-        a.textContent='\\u2b07 '+u.label; a.download='';
-        a.href='/ui/download?file='+encodeURIComponent(u.path.split('/').pop());
-        row.appendChild(a);
+        const b=document.createElement('button'); b.className='dl';
+        b.textContent='\\u2b07 '+u.label;
+        b.onclick=async()=>{
+          const key=document.getElementById('key').value;
+          const fn=u.path.split('/').pop();
+          const r=await fetch('/ui/download?file='+encodeURIComponent(fn),
+            {headers:key?{'Authorization':'Bearer '+key}:{}});
+          if(!r.ok) return;
+          const blob=await r.blob(); const a=document.createElement('a');
+          a.href=URL.createObjectURL(blob); a.download=fn; a.click();
+          URL.revokeObjectURL(a.href);};
+        row.appendChild(b);
       }else if(u.kind==='cite'||u.kind==='hint'){
         const s=document.createElement('span'); s.className='cite';
         s.textContent=u.label; row.appendChild(s);

@@ -308,9 +308,54 @@ MAX_TEXT = 200000
 SNIPPETS = {}
 
 
-def _get(url):
+def _guard_url(url, allow_local=False):
+    """Reject non-http(s) schemes and private/loopback/link-local hosts.
+
+    Search-result URLs are attacker-influenceable (a poisoned result or a
+    redirect to a metadata address must not become a server-side fetch);
+    the operator-configured search proxy passes allow_local. Resolution
+    is checked at request time; a DNS-rebinding race between check and
+    connect remains a documented residual (pinning by IP would break
+    TLS verification and virtual hosting)."""
+    import ipaddress
+    import socket
+    import urllib.parse as _up
+    parts = _up.urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise ValueError("refusing non-http(s) url %r" % url[:80])
+    if allow_local:
+        return
+    host = parts.hostname
+    try:
+        ips = [ipaddress.ip_address(host)]
+    except ValueError:
+        ips = []
+        for _fam, _t, _p, _c, sockaddr in socket.getaddrinfo(host, None):
+            ips.append(ipaddress.ip_address(sockaddr[0]))
+    for ip in ips:
+        if (ip.is_private or ip.is_loopback or ip.is_link_local
+                or ip.is_multicast or ip.is_reserved or ip.is_unspecified):
+            raise ValueError("refusing private/loopback address for %s"
+                             % host)
+
+
+class _GuardedRedirect(urllib.request.HTTPRedirectHandler):
+    max_redirections = 5
+
+    def __init__(self, allow_local=False):
+        self.allow_local = allow_local
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        _guard_url(newurl, allow_local=self.allow_local)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def _get(url, allow_local=False):
+    _guard_url(url, allow_local=allow_local)
+    opener = urllib.request.build_opener(
+        _GuardedRedirect(allow_local=allow_local))
     request = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as handle:
+    with opener.open(request, timeout=TIMEOUT) as handle:
         return handle.read(MAX_BYTES).decode("utf-8", "replace")
 
 
@@ -351,7 +396,7 @@ def searx_search(query, limit=6):
     url = "%s/search?%s" % (SEARX.rstrip("/"),
                             urlencode({"q": query, "format": "json"}))
     try:
-        data = json.loads(_get(url))
+        data = json.loads(_get(url, allow_local=True))
     except Exception as exc:
         note("search unreachable: %s" % (str(exc) or exc.__class__.__name__))
         return []
