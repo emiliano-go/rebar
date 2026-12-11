@@ -453,6 +453,19 @@ def validate_tool(t, data_dir):
         return errs  # nothing else can be checked reliably
     if not isinstance(t["name"], str) or not t["name"]:
         errs.append("name must be a non-empty string")
+    elif not re.fullmatch(r"[a-z][a-z0-9_]*", t["name"]):
+        errs.append("name '%s' must be snake_case (it keys archives and "
+                    "journals)" % t["name"])
+    if isinstance(t.get("archive"), str):
+        _a = t["archive"]
+        if ("/" in _a or "\\" in _a or _a in (".", "..")
+                or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*\.json", _a)):
+            errs.append("archive '%s' must be a plain .json filename in the "
+                        "user data dir" % _a)
+    if isinstance(t.get("id_prefix"), str) and t["id_prefix"]:
+        if not re.fullmatch(r"[a-z0-9]{1,8}", t["id_prefix"]):
+            errs.append("id_prefix '%s' must be 1-8 lowercase alphanumerics"
+                        % t["id_prefix"])
     if not isinstance(t["keywords"], list) or not t["keywords"]:
         errs.append("keywords must be a non-empty list of lowercase strings")
     else:

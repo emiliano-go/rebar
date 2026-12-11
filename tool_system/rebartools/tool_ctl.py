@@ -504,7 +504,10 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         # auto-provision: a new user starts with empty archives for every
         # registered tool - first use requires no admin step
         for t in self.registry["tools"]:
-            ap = os.path.join(self.data, t["archive"])
+            _arch = t.get("archive") or ""
+            if _arch != os.path.basename(_arch):
+                continue  # validate_tool below refuses it; never provision outside
+            ap = os.path.join(self.data, _arch)
             if not os.path.exists(ap):
                 json.dump([], open(ap, "w"))
         errs_all = {}

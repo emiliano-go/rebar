@@ -41,15 +41,14 @@
   "all_tools_test": {
    "file": "tool_system/all_tools_test.py",
    "imports": {
-    "system/__init__.py": "2a1b88e3a3cd891f19c6925deb32200f5d2af3db2ff044e7b0948a4ad521b276",
     "tool_system/all_tools_test.py": "c10971a31aa85370b45c9577daa460bc029b6affa258b0067b1743db66dcf977",
-    "tool_system/rebartools/server.py": "3d429f5725cad517372046afddff6e5bdb2fb82a9b31b322ff0bfe33a10eb32c"
+    "tool_system/rebartools/server.py": "114a07d5ff663294f738118ff92bc6ca5c53e4f0926570ee7538a057ae68d058"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "ImportError: cannot import name 'tool_ctl' from 'system' (/home/eclipse/Documents/GitHub/rebar/system/__init__.py)",
+   "result": "0 tool(s) failed",
    "sha256": "c10971a31aa85370b45c9577daa460bc029b6affa258b0067b1743db66dcf977",
-   "status": "fail"
+   "status": "pass"
   },
   "answer_contract_test": {
    "file": "tool_system/answer_contract_test.py",
@@ -681,11 +680,11 @@
    "imports": {
     "tool_system/declaration_test.py": "b6e6fa728e9289c7b2423e62c9a6efc696e028dff0d00adbf7098653df69547a"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "ImportError: cannot import name 'tool_ctl' from 'system' (/home/eclipse/Documents/GitHub/rebar/system/__init__.py)",
+   "result": "DECLARATION-DONE",
    "sha256": "b6e6fa728e9289c7b2423e62c9a6efc696e028dff0d00adbf7098653df69547a",
-   "status": "fail"
+   "status": "pass"
   },
   "declared_dimension_test": {
    "file": "tool_system/declared_dimension_test.py",
@@ -821,11 +820,11 @@
     "tool_system/rebartools/capture.py": "426ffcd6f8926a00483369ef7dc0224811f847ae473b35b56569346536464294",
     "tool_system/rebartools/tool_ctl.py": "6e8eba463e64f8afa464481a0d312015389822c17f20e36eb494a7e9a8166fe4"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "ImportError: cannot import name 'capture' from 'system' (/home/eclipse/Documents/GitHub/rebar/organ/system.py)",
+   "result": "distill: all pass",
    "sha256": "6ce062cc088bb1bfd14e0bfe29e9d24e3b08846075c711a1907d5c9ea4701a20",
-   "status": "fail"
+   "status": "pass"
   },
   "docs_save_test": {
    "file": "tool_system/docs_save_test.py",
@@ -1318,11 +1317,11 @@
    "imports": {
     "tool_system/gen_docs_test.py": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "19 doc(s) checked, 2 fail(s)",
+   "result": "19 doc(s) checked, 0 fail(s)",
    "sha256": "843b615536a1fd4eb789cc5e9b7c3af3ce4fa5b1030bd8c41daaa21d2c87f69f",
-   "status": "fail"
+   "status": "pass"
   },
   "grammar_utf8_test": {
    "file": "tool_system/grammar_utf8_test.py",
@@ -1823,6 +1822,17 @@
    "sha256": "3e2f8aadbb7c8fb258b95ccf14acd4475eb37a853d6fd1d9e980cee2964d9a10",
    "status": "pass"
   },
+  "layering_test": {
+   "file": "tool_system/layering_test.py",
+   "imports": {
+    "tool_system/layering_test.py": "42ca350ec6840eebb43c5e363cf7a8979d7f195bb436626326c68c5523616a07"
+   },
+   "rc": 0,
+   "recorded": "10/12/26",
+   "result": "LAYERING-OK",
+   "sha256": "42ca350ec6840eebb43c5e363cf7a8979d7f195bb436626326c68c5523616a07",
+   "status": "pass"
+  },
   "learn_test": {
    "file": "tool_system/learn_test.py",
    "imports": {
@@ -2035,11 +2045,11 @@
     "tools/routines.py": "d9ae6d40ebd99027bbec3ccc16849151d4e39ca9921b425d220ddac919675fc6",
     "tools/wordbanks.py": "14d6f8591c75dacfecf462a2ccd2cb137fb0ad110a59551101bef0fe42772d8e"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "ImportError: cannot import name 'capture' from 'system' (/home/eclipse/Documents/GitHub/rebar/organ/system.py)",
+   "result": "LOOP-MEASURE-OK (0 failed)",
    "sha256": "a5c33a6d15d5b8d64156ee9405f649c5680c61904a9dc7c4dc3e3a2315ab5762",
-   "status": "fail"
+   "status": "pass"
   },
   "mathbooks_test": {
    "file": "tool_system/mathbooks_test.py",
@@ -2126,7 +2136,7 @@
    "file": "tool_system/measured_record_test.py",
    "imports": {
     "run_suites.py": "f6f2016d8f29b2497931e8adcbec472841f15da9bab06b117422def88ebcf3de",
-    "tool_system/gen_docs.py": "63f3dcb0a29e714462b9ae858e5c86f4aa383a73a572f989a2e08aa93cb0b7cd",
+    "tool_system/gen_docs.py": "d56cd13346e17781fb1184cb5ab8121455097d7309c1a48bc8d257bf59b571aa",
     "tool_system/measured_record_test.py": "d73175be782537bf9af2ffc02703269e6e2d47dbc89f0724795821d0671bdd6c",
     "tool_system/rebar_cli.py": "b81a1599d05cf78ffec3816ca7f8ffbc79e2fa4180aa1e18b3d709ada927d702",
     "tool_system/rebartools/tool_ctl.py": "6e8eba463e64f8afa464481a0d312015389822c17f20e36eb494a7e9a8166fe4"
@@ -2576,7 +2586,7 @@
     "system/shared.py": "18e6daf0367ff9eb7a61baf7d9a6b8ae95aad66d5dac61b8ddf387b8c19ea3ea",
     "system/shared_words.py": "d90dbaec9fbaad2a36d46f2a303912f79d3f5160976c0338786d7c645a4d3f4e",
     "tool_system/bench_load.py": "0678235f2240070087ff45b1755265af6caad6a325f858b5ca13f2c47eaac49d",
-    "tool_system/org_test.py": "1d90c12b460745bf0cbfcd024e3d2a05e6e825fec24d08bb89a4b508c275fc27",
+    "tool_system/org_test.py": "b0200475cc28777f5f788e9c22080f5a9c4d8609a92c926c58b2960caf390c7c",
     "tool_system/rebar_api.py": "3ae70e94825f0743df72aeadf40933ef23d63c47add8207dc1c6d00fe703c44e",
     "tool_system/rebar_cli.py": "b81a1599d05cf78ffec3816ca7f8ffbc79e2fa4180aa1e18b3d709ada927d702",
     "tool_system/rebartools/capture.py": "426ffcd6f8926a00483369ef7dc0224811f847ae473b35b56569346536464294",
@@ -2593,11 +2603,11 @@
     "tools/routines.py": "d9ae6d40ebd99027bbec3ccc16849151d4e39ca9921b425d220ddac919675fc6",
     "tools/wordbanks.py": "14d6f8591c75dacfecf462a2ccd2cb137fb0ad110a59551101bef0fe42772d8e"
    },
-   "rc": 1,
+   "rc": 0,
    "recorded": "10/12/26",
-   "result": "ORG-TEST-DONE fails=1",
-   "sha256": "1d90c12b460745bf0cbfcd024e3d2a05e6e825fec24d08bb89a4b508c275fc27",
-   "status": "fail"
+   "result": "ORG-TEST-DONE fails=0",
+   "sha256": "b0200475cc28777f5f788e9c22080f5a9c4d8609a92c926c58b2960caf390c7c",
+   "status": "pass"
   },
   "pair_battery": {
    "file": "tool_system/pair_battery.py",

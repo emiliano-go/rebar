@@ -57,7 +57,7 @@ class TileIndex:
 
     def build(self, text: bytes):
         self.text = text
-        n = len(text) // self.tile
+        n = -(-len(text) // self.tile)  # ceil: keep the final partial tile
         rows = np.zeros((n, self.dim), dtype=np.float16)
         for i in range(n):
             rows[i] = _hash_trigrams(text[i * self.tile:(i + 1) * self.tile], self.dim)
