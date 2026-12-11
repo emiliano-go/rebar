@@ -17,6 +17,7 @@ import datetime
 import json
 import os
 import random
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -186,6 +187,142 @@ def synthetic_specs(rng, count, taken):
     return made
 
 
+def _bench_value(rng, anchor, ftype):
+    """One sampled value for a bench field, as (surface, canonical)."""
+    base = (ftype or "").split("@")[0]
+    if base == "number":
+        # Integers only: BENCH_VALUE has no '.', so a decimal canonical
+        # is unrepresentable under the serving grammar (diag: 13/60
+        # rows died at the decimal point, 11/12/26).
+        v = rng.choice([rng.randrange(1, 1000), rng.randrange(1, 100)])
+        return str(v), str(v)
+    if base == "boolean":
+        v = rng.choice(["true", "false"])
+        return v, v
+    a = anchor.lower()
+    if "city" in a:
+        pool = ["Paris", "London", "Tokyo", "Berlin", "Madrid", "Rome"]
+    elif "curr" in a:
+        pool = ["USD", "EUR", "GBP", "JPY"]
+    elif "lang" in a:
+        pool = ["english", "spanish", "french", "german"]
+    elif "date" in a or "day" in a:
+        pool = ["2026-01-15", "2026-06-30", "2027-03-14"]
+    else:
+        pool = list(intent_data.SHOPPING_ITEMS) + list(intent_data.PEOPLE)
+    v = rng.choice(pool)
+    return v, v
+
+
+def bench_specs_and_fns():
+    """BFCL functions -> (built specs, arg_maps, descriptors) via
+    bfcl_run's own registration derivation (the exact specs serving
+    registers), so training rows teach the serving distribution."""
+    import bfcl_run as _B
+    import extract_data as _ed
+    _B._setup_work()
+    simple = _B.load_instances(os.path.join(_B.DATA, "BFCL_v3_simple.json"))
+    fns = {}
+    for inst in simple:
+        for f in inst["function"]:
+            fns[f["name"]] = f
+    names_set = {_B.sanitize(n) for n in fns}
+    used_kws, name_kw = set(), {}
+    for bfcl_name, fn in fns.items():
+        own = _B.sanitize(bfcl_name)
+        kws = []
+        for t in _B.tokens(fn["name"], ""):
+            if (t not in used_kws and len(t) >= 3
+                    and not any(t in m for m in names_set if m != own)):
+                kws.append(t)
+                used_kws.add(t)
+        name_kw[bfcl_name] = kws
+    specs, arg_maps, descs = [], {}, []
+    for i, (bfcl_name, fn) in enumerate(fns.items()):
+        if bfcl_name not in name_kw:
+            continue
+        built = _B.build_spec(fn, i, used_kws, name_kw[bfcl_name], names_set)
+        if built is None:
+            continue
+        spec, arg_map, _dropped = built
+        if spec["name"] in arg_maps:
+            # Two BFCL functions sanitize to one name (calculate_bmi x2
+            # with different params): serving registration refuses the
+            # second, so training on it teaches an unservable canonical
+            # and desc_of-by-name cross-mixes handle/anchors. First wins,
+            #mirroring registration order.
+            continue
+        specs.append(spec)
+        arg_maps[spec["name"]] = (arg_map, fn)
+        descs.append({"verb": "calculate", "name": spec["name"],
+                      "handle": _ed._route_handle(spec),
+                      "anchors": {f: ft.split("@", 1)[1]
+                                  for f, ft in spec["fields"].items()
+                                  if "@" in ft}})
+    return specs, arg_maps, descs
+
+
+def bench_rows(count, seed, specs=None):
+    """BFCL-format rows (decv4): rendered candidate specs + a synthetic
+    query, target the bench canonical ('calculate {name} {handle}
+    anchor value, …') with NO derivation prefix - the bench grammar
+    constrains from the first byte, so the model must emit canonical
+    directly (decv2 trained phrasing-form canonicals, which the bench
+    FSM then scores low-confidence: 305/310 floor rejections measured
+    11/12/26). Queries are name-token phrases + anchor assignments,
+    messied sometimes like make_rows."""
+    import extract_data as _ed
+    rng = random.Random(seed)
+    if specs is None:
+        specs, arg_maps, descs = bench_specs_and_fns()
+    else:
+        # Descriptors derive from THE SAME spec objects being sampled:
+        # a second bench_specs_and_fns() build can disagree on anchors
+        # (claiming order), which produced 'weight' targets against
+        # 'weight_kg' grammar anchors (diag7, 11/12/26).
+        descs = [{"verb": "calculate", "name": s["name"],
+                  "handle": _ed._route_handle(s),
+                  "anchors": {f: ft.split("@", 1)[1]
+                              for f, ft in s["fields"].items() if "@" in ft}}
+                 for s in specs]
+        arg_maps = {s["name"]: ({}, None) for s in specs}
+    desc_of = {d["name"]: d for d in descs}
+    rows, skipped = [], 0
+    tries = 0
+    while len(rows) < count and tries < count * 20:
+        tries += 1
+        spec = rng.choice(specs)
+        d = desc_of.get(spec["name"])
+        if d is None:
+            continue
+        arg_map, fn = arg_maps[spec["name"]]
+        fills = {}
+        for fname, ftype in (spec.get("fields") or {}).items():
+            if fname not in d["anchors"] and "@" not in str(ftype):
+                continue
+            anchor = d["anchors"].get(fname, fname)
+            fills[fname] = (anchor,) + _bench_value(rng, anchor, ftype)
+        if not fills:
+            continue
+        pairs = ["%s %s" % (anchor, val) for anchor, _sfc, val in fills.values()]
+        canon = "calculate %s %s %s" % (
+            spec["name"], d["handle"], ", ".join(_ed._pairs(pairs)))
+        name_words = " ".join(re.split(r"[^a-z0-9]+", spec["name"].lower()))
+        query = "%s with %s" % (name_words,
+                                ", ".join("%s %s" % (a, v)
+                                          for a, _sfc, v in fills.values()))
+        if rng.random() < 0.4:
+            query = intent_data.messy(query, rng)
+        others = rng.sample([s for s in specs if s["name"] != spec["name"]],
+                            min(len(specs) - 1, rng.randrange(0, 5)))
+        cand = others + [spec]
+        rng.shuffle(cand)
+        text = render_specs(cand) + "\n" + query
+        rows.append({"text": text, "target": canon,
+                     "family": spec["name"], "tool": spec["name"]})
+    return rows, skipped
+
+
 def make_rows(count, seed, specs, include=None):
     rng = random.Random(seed)
     pool_specs = [s for s in specs if include is None or s["name"] in include]
@@ -272,6 +409,9 @@ def main():
     ap.add_argument("--synthetic", type=int, default=0,
                     help="invented tool families to add (decv3 spec-copy "
                          "training; names/fields exist only in prompts)")
+    ap.add_argument("--bench", type=int, default=0,
+                    help="BFCL-format bench canonical rows (decv4: handle-"
+                         "form targets over BFCL built specs)")
     a = ap.parse_args()
     exclude = {x.strip() for x in a.exclude_tools.split(",") if x.strip()}
     specs, reg_path = registry_specs(exclude)
@@ -280,7 +420,11 @@ def main():
             random.Random(a.seed + 5), a.synthetic,
             {s["name"] for s in specs})
     n_neg = int(a.docs * a.refusal_share)
-    rows, skipped = make_rows(a.docs - n_neg, a.seed, specs)
+    rows, skipped = make_rows(a.docs - n_neg - a.bench, a.seed, specs)
+    if a.bench:
+        _brows, _bskipped = bench_rows(a.bench, a.seed)
+        rows += _brows
+        skipped += _bskipped
     import tempfile as _tf
     import rebartools.tool_ctl as _tc
     _ctl = _tc.ToolCtl(user="neg", data=_tf.mkdtemp(prefix="decneg_"),
