@@ -1,0 +1,77 @@
+"""Layering gate: imports flow downward only.
+
+model/ (architecture) imports nothing above it. organ/ (serving)
+imports model/ only - never system/, tools/, tool_system/ or
+training/. system/ (engine core) imports organ/ and model/ but not
+tools/. tools/ (capabilities) may import system/, organ/, model/.
+Compatibility shims at old locations are exempt by filename (they
+exist to re-export the layers below them).
+
+This suite is the enforcement for the 10/12/26 layer split: a new
+import that reaches upward fails here instead of becoming coupling.
+"""
+import ast
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+fails = 0
+
+
+def gate(name, cond, note=""):
+    global fails
+    print("%s %s %s" % ("PASS" if cond else "FAIL", name, str(note)[:180]))
+    if not cond:
+        fails += 1
+
+
+def modules_of(path):
+    tree = ast.parse(open(path).read())
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            for a in n.names:
+                out.add(a.name.split(".")[0])
+        elif isinstance(n, ast.ImportFrom):
+            if n.module:
+                out.add(n.module.split(".")[0])
+            elif n.level:  # relative import inside a package
+                out.add("." * n.level)
+    return out
+
+
+def py_files(*dirs):
+    out = []
+    for d in dirs:
+        for fn in sorted(os.listdir(os.path.join(ROOT, d))):
+            if fn.endswith(".py") and not fn.endswith("_test.py"):
+                out.append(os.path.join(d, fn))
+    return out
+
+
+SHIMS = {"consumer_answer.py", "consumer_arch.py", "consumer_bench.py",
+         "consumer_extract.py", "consumer_text.py", "ingest.py",
+         "kvcache.py", "rebar_system.py"}
+
+arch = [f for f in py_files("model") if os.path.basename(f) not in SHIMS]
+bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
+                 & {"organ", "system", "tools", "training"}))
+       for f in arch]
+bad = [(f, m) for f, m in bad if m]
+gate("model architecture imports nothing above it", not bad, bad[:3])
+
+organ_files = py_files("organ") + py_files("organ/consumer")
+bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
+                 & {"system", "tools", "training", "tool_system", "rebartools"}))
+       for f in organ_files]
+bad = [(f, m) for f, m in bad if m]
+gate("organ imports no tool implementations", not bad, bad[:3])
+
+bad = [(f, sorted(modules_of(os.path.join(ROOT, f)) & {"tools"}))
+       for f in py_files("system")]
+bad = [(f, m) for f, m in bad if m]
+gate("system core does not import tools", not bad, bad[:3])
+
+print("LAYERING-%s" % ("OK" if not fails else "FAILED"))
+sys.exit(1 if fails else 0)

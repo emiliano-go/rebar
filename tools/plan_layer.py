@@ -27,8 +27,7 @@ PLAN_IF_RES = (
     re.compile(r"^if\s+(.+?)\s+then\s+(.+)$", re.IGNORECASE | re.DOTALL),
     re.compile(r"^if\s+(.+?),\s*(?:then\s+)?(.+)$", re.IGNORECASE | re.DOTALL),
 )
-COND_TAIL_RE = re.compile(r"\b(?:is|are|was|were)\s+(.+)$", re.IGNORECASE)
-COND_STOP = {"the", "my", "a", "an", "on", "at", "in", "to", "of", "not"}
+from system.shared_words import COND_STOP, COND_TAIL_RE, PLAN_CMD  # noqa: F401
 # ';' is deliberately NOT a split marker: it is the classic injection
 # delimiter and rare as a real sequencing word in chat, so a payload
 # carrying one stays a single hostile request and abstains inertly
@@ -38,10 +37,7 @@ PLAN_OFFSET_RE = re.compile(
     r"(days?|weeks?)\s+(before|after)\s+(.+)$", re.I)
 PLAN_PRONOUN_RE = re.compile(r"\b(?:that date|that day|that time|it|that)\b",
                              re.I)
-PLAN_CMD = {"plan status", "whats the plan", "what is the plan",
-            "status of the plan", "cancel the plan", "drop the plan",
-            "skip this step", "skip the step", "skip it",
-            "continue the plan", "continue", "go on with the plan"}
+
 
 
 class PlanMixin:

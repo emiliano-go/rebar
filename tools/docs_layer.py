@@ -85,10 +85,7 @@ JOIN_STOP = set("what which where when why how who whose does did doing is "
                 "him her them us please tell explain describe show list "
                 "mean means work works working".split())
 
-DOCS_YES = {"yes", "yeah", "yep", "yes please", "sure", "ok", "okay",
-            "go ahead", "go on", "go for it", "do it", "please do",
-            "tell me", "show me", "sounds good", "interested", "why not"}
-DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass"}
+from system.shared_words import DOCS_NO, DOCS_YES  # noqa: F401  (vocab lives in system/)
 
 
 
