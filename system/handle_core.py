@@ -34,9 +34,14 @@ class HandleCoreMixin:
         for part in parts:
             records.extend((part or {}).get("records") or [])
         failed = [p for p in parts if (p or {}).get("status") != "done"]
+        # mixed outcome is its own status: reporting the failed clause's
+        # status while including the served records invites a retry that
+        # duplicates the writes that already landed
+        _status = ("done" if not failed else
+                   "partial" if served else
+                   ((failed[0] or {}).get("status") or "abstain"))
         return {
-            "status": "done" if not failed else
-                      ((failed[0] or {}).get("status") or "abstain"),
+            "status": _status,
             "tool": (parts[0] or {}).get("tool"),
             "tools": [(p or {}).get("tool") for p in parts],
             "records": records,
