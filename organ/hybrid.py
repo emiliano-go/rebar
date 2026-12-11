@@ -125,7 +125,20 @@ def _gate_passes(value, slot, low, toks):
         return False
     reach = 2 if len(value) >= 6 else 1
     v = value.lower()
-    return any(_lev(v, t) <= reach for t in toks)
+    if any(_lev(v, t) <= reach for t in toks):
+        return True
+    # Adjacent transposition counts as one slip at the gate
+    # (ToolCtl._swap_within): 'milk' over 'mlik' must pass here too, or
+    # hybrid re-picks the typo'd token and un-repairs the decoder's fix
+    # (songe/trace/capture suites, 11/12/26).
+    for t in toks:
+        if len(t) != len(v):
+            continue
+        diff = [i for i in range(len(v)) if v[i] != t[i]]
+        if len(diff) == 2 and diff[1] == diff[0] + 1 \
+                and v[diff[0]] == t[diff[1]] and v[diff[1]] == t[diff[0]]:
+            return True
+    return False
 
 
 def _tokens(low):

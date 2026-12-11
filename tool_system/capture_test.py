@@ -82,7 +82,11 @@ chk("accepted repair actually reached a tool",
 #    the loop now replays them instead of asking the model again, and they never
 #    reach the copy gate a second time (see songe_loop_test).
 TEXT3 = "add bred to my shopping list"
-ANSWER[TEXT3] = "add avocado to my shopping list"
+# Non-template invention: hybrid slot repair aligns only template-shaped
+# proposals, so this still reaches the copy gate unrepaired and is refused
+# (a template-shaped invention like 'add avocado...' is now hybrid-rescued
+# to a source span before the gate, by design - see organ/hybrid.py).
+ANSWER[TEXT3] = "fetch avocado juice please"
 ctl._intent_fallback(TEXT3, dict(abstain))
 rows = capture.read(JOURNAL)
 chk("copy-rejected row recorded",
