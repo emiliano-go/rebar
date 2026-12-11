@@ -193,8 +193,20 @@ class RegistryApiMixin:
         instead of answering "nothing on record", and the mirror fallback that
         exists exactly for a missing local record could never run.
         """
+        _path = self._path(tool)
         try:
-            with open(self._path(tool)) as fh:
+            _st = os.stat(_path)
+        except OSError:
+            return []
+        _key = (_st.st_mtime_ns, _st.st_size)
+        _cache = getattr(self, "_load_cache", None)
+        if _cache is None:
+            _cache = self._load_cache = {}
+        _hit = _cache.get(tool)
+        if _hit is not None and _hit[0] == _key:
+            return _hit[1]
+        try:
+            with open(_path) as fh:
                 records = json.load(fh)
         except FileNotFoundError:
             return []
@@ -228,6 +240,7 @@ class RegistryApiMixin:
                     rid = "%s-%d" % (_derived_id(rec), n)
                 rec["id"] = rid
             seen.add(rec["id"])
+        _cache[tool] = (_key, records)
         return records
 
     def _save(self, tool, records):
@@ -247,6 +260,14 @@ class RegistryApiMixin:
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, path)
+        try:
+            _st = os.stat(path)
+            _cache = getattr(self, "_load_cache", None)
+            if _cache is None:
+                _cache = self._load_cache = {}
+            _cache[tool] = ((_st.st_mtime_ns, _st.st_size), records)
+        except OSError:
+            pass
 
     @contextlib.contextmanager
     def _turn_lock(self):

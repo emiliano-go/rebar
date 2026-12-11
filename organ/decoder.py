@@ -538,7 +538,13 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     ar = torch.arange(rows_n, device=device)
     with torch.no_grad():
         for _ in range(max_new):
-            logits, _ = m(ids, ids_cpu=ids.cpu() if device != "cpu" else ids)
+            # crop to the longest live row: rows that finished early used
+            # to force full-width forwards for the whole chunk (the width
+            # is prompt+max_new even when every row stopped at ~30 bytes)
+            _w = max(cur)
+            logits, _ = m(ids[:, :_w],
+                          ids_cpu=ids[:, :_w].cpu() if device != "cpu"
+                          else ids[:, :_w])
             pos = torch.tensor([c - 1 for c in cur], device=device)
             last = logits[ar, pos]
             live = 0
