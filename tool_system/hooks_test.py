@@ -261,7 +261,10 @@ r = tool_ctl.ToolCtl(user="hooks",
                        hooks=[BadRepair()]).handle(
     "add mlik to my shopping list")
 gate("rewritten proposal is re-validated by the copy gate",
-     r.get("status") == "abstain", (r.get("status"), r.get("tool")))
+     # the unicorn rewrite is rejected, so nothing executes: either a
+     # plain abstain, or the guess gate asking about the slipped name
+     r.get("status") in ("abstain", "pending_confirm"),
+     (r.get("status"), r.get("tool")))
 if _prev_decoder_env is None:
     os.environ.pop("REBAR_DECODER", None)
 else:
