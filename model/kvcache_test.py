@@ -88,14 +88,7 @@ def main():
     # truly lean: exact blocks read the bank, and the plain stepper does
     # not carry it - strip exact too, or the comparison is vacuous
     # (both sides skipped the bank before the has_bank need_z fix)
-    for _b in lean.blocks:
-        _b.exact = False
-    d = last_diff(lean, Stepper)
-    gate("the untraced stepper is exact on the lean assembly", d == 0.0, d)
-    d = last_diff(lean, Compiled)
-    gate("the traced stepper agrees with it to float noise", d < 1e-4, d)
-
-    # the plain stepper refuses an assembly whose exact blocks read a bank
+# the plain stepper refuses an assembly whose exact blocks read a bank
     _banky = m
     try:
         Stepper(_banky)
@@ -104,6 +97,14 @@ def main():
         _refused = str(_e)
     gate("the plain stepper refuses a bank-reading assembly",
          "bank" in _refused, _refused)
+
+    for _b in lean.blocks:
+        _b.exact = False
+    d = last_diff(lean, Stepper)
+    gate("the untraced stepper is exact on the lean assembly", d == 0.0, d)
+    d = last_diff(lean, Compiled)
+    gate("the traced stepper agrees with it to float noise", d < 1e-4, d)
+
 
     # The constructor bug: the keep check compared a None parameter, so it raised
     # TypeError before it could ever raise its own ValueError.
