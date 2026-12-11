@@ -211,6 +211,104 @@ pub extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
     }
 }
 
+fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
+    // Exact port of ToolCtl._edit_le(a, b, 1): banded Damerau-Levenshtein
+    // with adjacent transposition costing one edit (the Python loop with
+    // row-min early exit; k=1 specialization kept faithful row by row).
+    if a == b {
+        return true;
+    }
+    if (a.len() as i64 - b.len() as i64).abs() > 1 {
+        return false;
+    }
+    let nb = b.len();
+    let mut prev: Vec<usize> = (0..=nb).collect();
+    let mut pprev: Vec<usize> = vec![0; nb + 1];
+    for i in 1..=a.len() {
+        let mut cur: Vec<usize> = Vec::with_capacity(nb + 1);
+        cur.push(i);
+        let mut row_min = i;
+        for j in 1..=nb {
+            let cost = if a[i - 1] != b[j - 1] { 1 } else { 0 };
+            let mut v = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                v = v.min(pprev[j - 2] + 1);
+            }
+            cur.push(v);
+            if v < row_min {
+                row_min = v;
+            }
+        }
+        if row_min > 1 {
+            return false;
+        }
+        pprev = prev;
+        prev = cur;
+    }
+    prev[nb] <= 1
+}
+
+/// Batched one-slip check for routing: for each query string (noun or
+/// strong keyword, codepoint-concatenated with per-string lengths),
+/// whether ANY text token is within Damerau distance 1 of it - the
+/// _one_slip test route() runs per tool per turn (73% of route time at
+/// 396 tools, profiled 11/12/26). Adjacent transposition is distance 1
+/// under Damerau, so this also covers _swap_within.
+#[no_mangle]
+pub extern "C" fn rb_slip_batch(
+    text_data: *const u32,
+    text_lens: *const u32,
+    n_text: usize,
+    q_data: *const u32,
+    q_lens: *const u32,
+    n_q: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text_data.is_null() || text_lens.is_null() || q_data.is_null()
+        || q_lens.is_null() || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text_data = unsafe { std::slice::from_raw_parts(text_data, text_lens_to_total(text_lens, n_text)) };
+    let text_lens = unsafe { std::slice::from_raw_parts(text_lens, n_text) };
+    let q_lens = unsafe { std::slice::from_raw_parts(q_lens, n_q) };
+    let mut toks: Vec<&[u32]> = Vec::with_capacity(n_text);
+    let mut off = 0usize;
+    for &l in text_lens {
+        toks.push(&text_data[off..off + l as usize]);
+        off += l as usize;
+    }
+    let total_q: usize = q_lens.iter().map(|&l| l as usize).sum();
+    let q_data = unsafe { std::slice::from_raw_parts(q_data, total_q) };
+    let mut out: Vec<u8> = vec![0u8; n_q];
+    let mut qoff = 0usize;
+    for (qi, &qlen) in q_lens.iter().enumerate() {
+        let q = &q_data[qoff..qoff + qlen as usize];
+        qoff += qlen as usize;
+        if toks.iter().any(|t| damerau_le1(t, q)) {
+            out[qi] = 1;
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+fn text_lens_to_total(lens: *const u32, n: usize) -> usize {
+    if lens.is_null() || n == 0 {
+        return 0;
+    }
+    let s = unsafe { std::slice::from_raw_parts(lens, n) };
+    s.iter().map(|&l| l as usize).sum()
+}
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
