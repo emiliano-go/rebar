@@ -10,6 +10,7 @@ from system.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
                      LEARN_WITH_RE, NONAME_GEN, PUT_OFF_RE, QUERY_VERBS,
                      QUESTION_SHAPE, REQ_FIELDS, RE_MONEY, SECRET_RE,
+                     _question_shape,
                      TAKE_OFF_RE, UNSUPPORTED, _date_words, _has_word,
                      _noun_rx, _owned_lesson, _verb_hit, _verb_positions,
                      _vocabulary, _without_date, aggregate_plan,
@@ -47,7 +48,7 @@ class HandleExecMixin:
         # memory, and only question-shaped text qualifies - an imperative
         # ("add milk to my shopping list") always reaches its tool.
         if not self._route_correction and (
-                QUESTION_SHAPE.search(low)
+                _question_shape(low)
                 or any(low.startswith(v) for v in QUERY_VERBS)):
             doc = (self._recalled_answer(text, ["rebar", "memory:documentary"],
                                          "documentary memory")
@@ -92,12 +93,21 @@ class HandleExecMixin:
         #    sentence wins, ties keep the create>delete>edit priority.
         if any(low.startswith(v) for v in QUERY_VERBS):
             action = "query"
-        elif QUESTION_SHAPE.search(low):
+        elif _question_shape(low):
             # question-shaped text: read-only, no matter which verbs it
             # contains. A tool WITH a query action gets the query; a
             # call-shaped tool without one falls through to its declared
             # per-tool verbs below (its call IS the read-only compute)
             action = "query" if "query" in t["actions"] else None
+        elif re.search(r"\bneeds?\s+to\s+go\s+on\s+(?:my|the|your)\b", low):
+            # passive list frame ("milk needs to go on my shopping
+            # list"): the destination, not a verb, carries the action -
+            # without this the noun "list" misreads it as a query
+            action = "create" if "create" in t["actions"] else None
+        elif re.search(r"\bis\s+what\s+i\s+(?:spent|paid)\b", low):
+            # cleft expense ("25 dollars on lunch is what i spent"): the
+            # amount and item are already in the sentence, fronted
+            action = "create" if "create" in t["actions"] else None
         elif PUT_OFF_RE.match(low):
             action = None
         else:
@@ -109,13 +119,13 @@ class HandleExecMixin:
             # clause when it starts with a CRUD verb; otherwise scan the
             # whole text as before.
             scan = low
-            m = re.match(r"^[^,]+,\s*(\S+)", low)
+            m = re.match(r"^[^,:]+[:,]\s*(\S+)", low)
             if m:
                 lead = m.group(1)
                 for _, verbs in ((None, CREATE_VERBS), (None, DELETE_VERBS),
                                  (None, EDIT_VERBS)):
                     if _verb_hit(lead, verbs):
-                        scan = low.split(",", 1)[1].strip()
+                        scan = re.split(r"[:,]", low, maxsplit=1)[1].strip()
                         break
             action = None
             best = None
@@ -138,6 +148,15 @@ class HandleExecMixin:
                         self._edit_le(w, v, 2) for v in DELETE_VERBS):
                     return {"status": "abstain", "reason": "no_action",
                             "tool": tool}
+            # destination frame: an unknown verb in front of a value and a
+            # destination ("register milk to my shopping list") is a
+            # create - the query reading comes only from the noun "list"
+            # itself firing as a query verb. Question-shaped text never
+            # reaches here (classified above).
+            if action == "query" and "create" in t["actions"] \
+                    and re.search(r"\bto\s+(?:my|the|your)\s+"
+                                  r"(?:shopping|reading)\s+list\b", scan):
+                action = "create"
         # 4.5 contract v2: per-tool verb overrides. A tool declaring
         # "verbs": {"create": [...]} classifies on its OWN vocabulary -
         # BFCL-style call verbs (calculate, find, get, ...) work without
@@ -165,6 +184,11 @@ class HandleExecMixin:
                             for k in strong):
                         action = aname
                     break
+        if action is None and "create" in t["actions"] \
+                and re.search(r"\bexpense\s+of\s+\d", low):
+            # "jot down an expense of 40 for dinner": the amount frame
+            # carries the action when the verb is outside the vocabulary
+            action = "create"
         if action is None and _stmt and tool == _stmt and "create" in t["actions"]:
             # the sentence stated a thing about the owner's own world instead
             # of asking for one, so it is a create with no create verb in it.
@@ -332,7 +356,8 @@ class HandleExecMixin:
                                         "novel": label,
                                         "label_ask": label}
                         return {"status": "pending_confirm", "tool": tool,
-                                "action": "create", "note": note}
+                                "action": "create", "changes": dict(fields),
+                                "note": note}
                     if verdict == "same":
                         # settled as the thing already on the list, so a
                         # repeat of the longer words folds into it instead
@@ -379,28 +404,35 @@ class HandleExecMixin:
                                     "changes": dict(fields),
                                     "novel": novel}
                     return {"status": "pending_confirm", "tool": tool,
-                            "action": "create",
+                            "action": "create", "changes": dict(fields),
                             "note": "'%s' is not on your list yet - "
                                     "confirm to add it" % novel}
-                named = self._named_subject(text, t)
-                if not named:
-                    # nothing can name this record - refuse rather than
-                    # write one no query could ever address. A near-miss
-                    # name is normally the decoder's to repair; when it has
-                    # nothing to offer, _intent_fallback asks instead (one
-                    # question, never a guess written as a record)
-                    return {"status": "abstain",
-                            "reason": "no_subject",
-                            "tool": tool,
-                            "note": "create would produce an unnamed "
-                                    "record"}
-                fields[name_f] = named
-                # carried to the result, not stored: the record is about
-                # that person, so an answer must not call them the owner's
-                # "your ana". Only the sentence just taught is affected, so
-                # the flag does not belong in the record's fields.
-                if not _owned_lesson(text):
-                    fields["_named_subject"] = named
+                if getattr(self, "_novel_snap", None):
+                    # the novel scan found a slip of exactly one known
+                    # noun: fill the canonical name directly (the guess
+                    # gate in the fallback only ever asks about this same
+                    # name, so asking adds a turn and no information)
+                    fields[name_f] = self._novel_snap
+                else:
+                    named = self._named_subject(text, t)
+                    if not named:
+                        # nothing can name this record - refuse rather than
+                        # write one no query could ever address. A near-miss
+                        # name is normally the decoder's to repair; when it has
+                        # nothing to offer, _intent_fallback asks instead (one
+                        # question, never a guess written as a record)
+                        return {"status": "abstain",
+                                "reason": "no_subject",
+                                "tool": tool,
+                                "note": "create would produce an unnamed "
+                                        "record"}
+                    fields[name_f] = named
+                    # carried to the result, not stored: the record is about
+                    # that person, so an answer must not call them the owner's
+                    # "your ana". Only the sentence just taught is affected, so
+                    # the flag does not belong in the record's fields.
+                    if not _owned_lesson(text):
+                        fields["_named_subject"] = named
         self._create_name_state = (name_f, nouns)
         return None
     def _create_values(self, text, tool, t, fields, since):
@@ -489,8 +521,17 @@ class HandleExecMixin:
         if r is not None:
             return r
         if t.get("confirm_create"):
+            # a confirmation must never ask about an unnamed record: an
+            # empty keyword field here is a missing subject, not a pending
+            # write (the decoder fallback owns that repair)
+            _kw = [f for f, ft in t["fields"].items() if ft == "keyword"]
+            if _kw and not fields.get(_kw[0]):
+                return {"status": "abstain", "reason": "no_subject",
+                        "tool": tool,
+                        "note": "create would produce an unnamed record"}
             self.pending = {"action": "create", "tool": tool, "changes": fields}
-            return {"status": "pending_confirm", "tool": tool, "action": "create"}
+            return {"status": "pending_confirm", "tool": tool,
+                    "action": "create", "changes": dict(fields)}
         rec = self.do_create(tool, dict(fields))
         out = {"status": "done", "tool": tool, "action": "create",
                "record": rec}
@@ -578,7 +619,8 @@ class HandleExecMixin:
                 # put a record in an answer, because naming the store is what
                 # leaves every row of it in place.
                 word = None
-            if word and early is None and word in _vocabulary(t):
+            if word and early is None and (word in _vocabulary(t)
+                    or self._fuzzy_unique(word, _vocabulary(t))):
                 # a listing asks this store for its own contents, and a word the
                 # store itself declares ("what do i need from the shop") narrows
                 # nothing, so the list is the answer. A figure keeps the

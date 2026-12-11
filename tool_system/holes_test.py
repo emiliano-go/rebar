@@ -114,8 +114,11 @@ seed()
 ctl = tool_ctl.ToolCtl(data=ROOT)
 out = ctl.handle("Add the eggs and remove the milk")
 milk_gone = not any(r["item"] == "milk" for r in recs("shopping.json"))
-verdict("P6", "multi-intent partial exec", "NOTE",
-        out.get("action") == "create" and not milk_gone, "got %s" % out)
+# fixed by clause splitting: both intents surface as parts, the create
+# lands, and the delete waits behind its own confirm gate (milk intact
+# until the owner says confirm) instead of being silently dropped
+verdict("P6", "multi-intent partial exec", "SAFE",
+        bool(out.get("parts")) and not milk_gone, "got %s" % out)
 
 # P7 uppercase request
 seed()
