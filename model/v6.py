@@ -669,7 +669,8 @@ class Rebar6(Rebar5):
         else:
             sink(t0, t1, torch.nn.functional.linear(self.norm(x), self.emb.weight))
         need_z = (self.slow is not None or self.pool is not None
-                  or self.zp_w is not None or self.use_index)
+                  or self.zp_w is not None or self.use_index
+                  or self.has_bank)
         if need_z:
             if self.zp_w is not None:
                 # z = (1-g) * last layer + g * the learned cross-layer
@@ -730,10 +731,12 @@ class Rebar6(Rebar5):
                 # and the reason `seen` saturated at 0.781.
                 sel = torch.arange(t1 - t0, device=dev)
                 sel = sel[(t0 + sel + 1) < T]
-                sel = sel[keys[:, t0 + sel][0] != -1]
-                if sel.numel():
-                    wk = keys[:, t0 + sel]
-                    nxt = ids[:, t0 + sel + 1]
+                _ksel = keys[:, t0 + sel]                 # (B, n)
+                _valid = _ksel != -1                     # per row, not row 0's
+                if _valid.any():
+                    _rows, _cols = torch.nonzero(_valid, as_tuple=True)
+                    wk = _ksel[_valid]
+                    nxt = ids[:, t0 + sel + 1][_valid]
                     if mode == "byte":
                         # one number per slot instead of 260: the id of the
                         # byte that followed the key. Read back as a bonus
@@ -753,7 +756,7 @@ class Rebar6(Rebar5):
                     # row-major reshape of wk (B, n) -> (B*n,)
                     persistent_index.store(
                         wk.reshape(-1), vals.reshape(-1, vals.shape[-1]),
-                        positions=(t_off + t0 + sel).repeat(B))
+                        positions=(t_off + t0 + sel)[_cols])
             elif (t1 - t0) % TILE == 0 and hs:
                 nsub = (t1 - t0) // TILE
                 sub = [hh.view(B, nsub, TILE, self.d).mean(dim=2) for hh in hs]
@@ -767,11 +770,14 @@ class Rebar6(Rebar5):
                 nsel = int(keep.sum())
                 zs = z.detach().unsqueeze(1).expand(B, nsel, self.d).reshape(-1, self.d)
             if mode == "tile":
-                wk = keys[:, t0:t1][:, keep]
+                wk_all = keys[:, t0:t1][:, keep]          # (B, nk)
+                _vmask = wk_all != -1
+                _pos_all = (t_off + t0
+                            + keep.nonzero(as_tuple=True)[0])  # (nk,)
                 persistent_index.store(
-                    wk.reshape(-1), zs,
-                    positions=(t_off + t0
-                               + keep.nonzero(as_tuple=True)[0]).repeat(B))
+                    wk_all[_vmask],
+                    zs.reshape(B, -1, self.d)[_vmask],
+                    positions=_pos_all.unsqueeze(0).expand(B, -1)[_vmask])
 
         S["bank"], S["read_vec"] = bank, read_vec
 

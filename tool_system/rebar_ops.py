@@ -109,25 +109,33 @@ class RateLimiter:
         self.per_minute = int(per_minute or 0)
         self.burst = int(burst or self.per_minute or 0)
         self._lock = threading.Lock()
-        self._hits = {}
+        self._buckets = {}   # key -> [tokens, last_refill_ts]
 
     def take(self, key, now=None):
+        """One token if the bucket has one. Refill is continuous at
+        per_minute/60 per second up to the burst cap, so burst is the
+        short-spike allowance and per_minute the sustained rate (the
+        old sliding window rejected at `burst` hits in any trailing
+        minute, silently capping sustained throughput at burst)."""
         if not self.per_minute:
             return True, 0
         now = time.time() if now is None else now
-        cut = now - 60.0
         with self._lock:
-            q = self._hits.setdefault(key, [])
-            while q and q[0] < cut:
-                q.pop(0)
-            if len(q) >= self.burst:
-                return False, max(1, int(60.0 - (now - q[0])) + 1)
-            q.append(now)
-            return True, 0
+            b = self._buckets.get(key)
+            if b is None:
+                b = self._buckets[key] = [float(self.burst), now]
+            b[0] = min(float(self.burst),
+                       b[0] + (now - b[1]) * self.per_minute / 60.0)
+            b[1] = now
+            if b[0] >= 1.0:
+                b[0] -= 1.0
+                return True, 0
+            retry = int((1.0 - b[0]) * 60.0 / self.per_minute) + 1
+            return False, max(1, retry)
 
     def keys(self):
         with self._lock:
-            return len(self._hits)
+            return len(self._buckets)
 
 
 class Idempotency:

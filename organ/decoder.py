@@ -50,6 +50,7 @@ def _max_text():
 MAX_TEXT = _max_text()  # longer requests are not the decoder's business
 
 _M = None
+_M_ID = None
 _RS = None      # the loaded rust stepper, or False once it has been refused
 _MISSING = object()
 # A proposal depends on the text and the weights, nothing else: the decoder
@@ -150,17 +151,24 @@ def backend():
         return "torch"
 
 
+_RS_ID = None
+
+
 def _rust():
-    """The loaded Rust stepper, or None. Loaded once, like the torch model."""
-    global _RS
-    if _RS is not None:
+    """The loaded Rust stepper, or None. Keyed by checkpoint identity: a
+    promotion/rollback in a long-lived process must not keep serving the
+    previous checkpoint's stepper under the new checkpoint's name."""
+    global _RS, _RS_ID
+    cid = _ckpt_id()
+    if _RS is not None and _RS_ID == cid:
         return _RS or None
     try:
-        import decoder_rs
+        from . import decoder_rs
         _RS = decoder_rs.load(_ckpt()) or False
     except Exception as e:
         sys.stderr.write("rebar decoder: no rust path (%s)\n" % e)
         _RS = False
+    _RS_ID = cid
     return _RS or None
 
 
@@ -267,23 +275,23 @@ def _load():
     without this, both build a model and one is thrown away after paying for
     it.
     """
-    if _M is not None:
+    if _M is not None and _M_ID == _ckpt_id():
         return _M
     with _LOAD_LOCK:
-        if _M is not None:
+        if _M is not None and _M_ID == _ckpt_id():
             return _M
         return _load_now()
 
 
 def _load_now():
-    global _M
+    global _M, _M_ID
     import torch  # lazy: heavy, CPU-only by design
     _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
     if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6, PersistentIndex
     ckpt = _ckpt()
-    ck = torch.load(ckpt, map_location="cpu", weights_only=False)
+    ck = torch.load(ckpt, map_location="cpu", weights_only=True)
     use_ix = "index_state" in ck
     # The window is built in, not tuned later: it sizes the carried keys and
     # the mask. An arm records what it was trained with in arm_kw; the user's
@@ -296,7 +304,10 @@ def _load_now():
     window = window_provider(trained) if window_provider else trained
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True, window=window)
-    m = Rebar6(d=128, layers=8, **kw)
+    for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
+        if _k in arm_kw:
+            kw[_k] = arm_kw[_k]
+    m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
@@ -312,11 +323,22 @@ def _load_now():
         # with it; a decode mutates it, so each request resets to the
         # trained state first.
         pidx = PersistentIndex(table_bits=18, d=128, device="cpu")
-        pidx.table = ck["index_state"]["table"].clone()
-        pidx.seen = ck["index_state"]["seen"].clone()
-        base_state = (ck["index_state"]["table"].clone(),
-                      ck["index_state"]["seen"].clone())
+        _ix = ck["index_state"]
+        pidx.table = _ix["table"].clone()
+        pidx.seen = _ix["seen"].clone()
+        # fp/pos/age ride along since the audit fix; older checkpoints
+        # lack them - their entries then never fingerprint-hit, which
+        # degrades to index-less rather than matching wrongly.
+        if "fp" in _ix:
+            pidx.fp = _ix["fp"].clone()
+        if "pos" in _ix:
+            pidx.pos = _ix["pos"].clone()
+        if "age" in _ix:
+            pidx.age = _ix["age"].clone()
+        base_state = (pidx.table.clone(), pidx.seen.clone(),
+                      pidx.fp.clone(), pidx.pos.clone(), pidx.age.clone())
     _M = (m, torch, pidx, base_state)
+    _M_ID = _ckpt_id()
     return _M
 
 
@@ -420,7 +442,8 @@ def _model_on(device):
     if device in ("", "cpu", None):
         m, torch, pidx, base_state = _load()
         return m, torch, base_state
-    hit = _BY_DEVICE.get(device)
+    _key = (device, _ckpt_id())
+    hit = _BY_DEVICE.get(_key)
     if hit is not None:
         return hit
     import copy
@@ -431,8 +454,8 @@ def _model_on(device):
             "index table across every row in the batch; use decode()")
     copy_of = copy.deepcopy(m).to(device)
     copy_of.eval()
-    _BY_DEVICE[device] = (copy_of, torch, base_state)
-    return _BY_DEVICE[device]
+    _BY_DEVICE[_key] = (copy_of, torch, base_state)
+    return _BY_DEVICE[_key]
 
 
 def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
@@ -476,6 +499,8 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
         work.append((i, t, key))
     if not work:
         return out
+    _LOGPROBS.clear()
+    globals()["_LAST_CONF"] = None
     m, torch, _ = _model_on(device)
     step = max(1, int(batch))
     with _DECODE_LOCK:
@@ -563,6 +588,10 @@ def _decode(text, max_new, constrain):
     if base_state is not None:
         pidx.table.copy_(base_state[0])
         pidx.seen.copy_(base_state[1])
+        if len(base_state) > 2:
+            pidx.fp.copy_(base_state[2])
+            pidx.pos.copy_(base_state[3])
+            pidx.age.copy_(base_state[4])
     out = []
     with torch.no_grad():
         if base_state is None:
@@ -572,7 +601,7 @@ def _decode(text, max_new, constrain):
             # block pass instead of a full re-forward (kvcache.py; equality
             # checked bit-exact against forward() before this shipped).
             from .kvcache import SlowStepper
-            st = SlowStepper(m)
+            st = SlowStepper(m, window=int(getattr(m, "window", 128)))
             logits = st.chunk(torch.tensor([prompt], dtype=torch.long))
             nxt = _pick(torch, logits[0, -1], fsm)
             for _ in range(max_new):

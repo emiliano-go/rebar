@@ -21,6 +21,7 @@ Construction rules (honesty by construction):
 """
 import json
 import os
+import shutil
 import random
 import re
 import sys
@@ -251,7 +252,7 @@ VERIFY_SEED["shopping.json"] = [
 
 
 def _fresh_ctl(root):
-    os.system("rm -rf " + root)
+    shutil.rmtree(root, ignore_errors=True)
     os.makedirs(os.path.join(root, "users", "default"), exist_ok=True)
     for fn, recs in VERIFY_SEED.items():
         json.dump(recs, open(os.path.join(root, "users", "default", fn), "w"))
@@ -587,7 +588,7 @@ def main():
 
     # negatives: doorman-filtered "none"
     root = "/tmp/rebar_intent_neg"
-    os.system("rm -rf %s" % root)
+    shutil.rmtree(root, ignore_errors=True)
     os.makedirs(os.path.join(root, "users", "default"), exist_ok=True)
     for fn, recs in SEED.items():
         json.dump(recs, open(os.path.join(root, "users", "default", fn), "w"))
