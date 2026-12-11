@@ -48,7 +48,7 @@ def load_arm(path, device="cpu"):
 
     from v6 import Rebar6
 
-    ck = torch.load(path, map_location="cpu", weights_only=False)
+    ck = torch.load(path, map_location="cpu", weights_only=True)
     kw = dict(DEFAULTS)
     recorded = ck.get("arm_kw") or {}
     if isinstance(recorded, dict):
@@ -82,7 +82,7 @@ def describe(path):
     on disk, and the architecture it was trained with."""
     import torch
 
-    ck = torch.load(path, map_location="cpu", weights_only=False)
+    ck = torch.load(path, map_location="cpu", weights_only=True)
     state = ck.get("model") or {}
     params = sum(v.numel() for v in state.values() if hasattr(v, "numel"))
     return {

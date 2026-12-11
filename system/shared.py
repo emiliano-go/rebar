@@ -643,51 +643,6 @@ def pure_decline(text):
     return all(w in _DECLINE_SOFT for w in words[1:])
 
 
-HELP_RE = re.compile(
-    r"^(?:help|commands?|command list|capabilities|manual)$"
-    r"|^get(?:ting)? started[?.!]*$"
-    r"|what can you do\b|what can you help with\b|what can i ask you\b"
-    r"|show me what you can do\b|how do i use you\b|how to use you\b"
-    r"|how does this work\b|how do i talk to you\b|help me get started\b"
-    r"|what are your commands\b|what do you do[?.!]*$"
-    r"|(?:list|show)\s+(?:me\s+)?(?:the\s+|your\s+|all\s+)?tools?\b"
-    r"|what tools\b|which tools\b"
-    r"|do you have\b.{0,60}\btools?\b"
-    r"|\btools?\b.{0,30}\bdo you have\b", re.I)
-
-
-STATUS_RE = re.compile(
-    r"^status$|what(?:'s|s| is) loaded\b|what do you know(?: about me)?$",
-    re.I)
-
-
-def pure_confirm(text):
-    """Only a bare confirmation may execute a pending gate. Anything with
-    extra content ("confirm but also change the milk to 3") declines -
-    a conditional sentence must never act as a blind confirmation."""
-    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
-    return " ".join(low.split()) in PURE_CONFIRM
-
-
-def pure_decline(text):
-    """Only a bare refusal cancels a pending gate.
-
-    "no, add milk instead" is a new request, not a decline - a sentence with
-    content must never silently swallow the write the user was deciding on.
-    Before this, a bare "no" dropped the pending and then routed "no" as if it
-    were a request, so the user was told nothing and the change was lost.
-    """
-    low = re.sub(r"[.!?,;:'\"]+", " ", text.lower())
-    words = " ".join(low.split()).split()
-    if not words:
-        return False
-    if " ".join(words) in LEARN_DECLINE:
-        return True
-    if words[0] not in _DECLINE_HEAD:
-        return False
-    return all(w in _DECLINE_SOFT for w in words[1:])
-
-
 CREATE_TOOL_RE = re.compile(
     r"^create a tool (?:called|named)\s+(?P<name>[a-z][a-z0-9 _-]*?)\s+"
     r"with keywords\s+(?P<kws>[a-z0-9 ,'-]+?)"

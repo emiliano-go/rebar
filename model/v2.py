@@ -255,6 +255,7 @@ class SlowPath(nn.Module):
         if gdn2:
             self.erase_g = nn.Linear(d, d)
             self.write_g = nn.Linear(d, d)
+        self._norms = []  # norms() before the first step reads empty, not AttributeError
 
     def fresh_mems(self, B, dev, dtype):
         # a LIST of independent tensors: list-element reassignment is

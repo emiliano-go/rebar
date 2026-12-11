@@ -23,6 +23,7 @@ import json
 import os
 import random
 import re
+import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -258,7 +259,7 @@ def main():
     registry = {"tools": [s for s, _, _ in bfcl.values()]
                 + list(specs.values())}
     root = "/tmp/extract_x/verify"
-    os.system("rm -rf /tmp/extract_x")
+    shutil.rmtree("/tmp/extract_x", ignore_errors=True)
     ctl = tool_ctl.ToolCtl(user="default", data=root, registry=registry)
 
     rows, seen = [], set()

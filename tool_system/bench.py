@@ -338,8 +338,8 @@ class Bench:
                        "model_no_proposal": silent,
                        "model_unattributed": unseen,
                        "model_free_share": round(
-                           sum(1 for f in families if f["model_free"])
-                           / max(1, len(families)), 3)},
+                           sum(f["cases"] for f in families if f["model_free"])
+                           / max(1, total), 3)},
             "cost": {
                 "modelCalls": asked,
                 "modelTokens": None,

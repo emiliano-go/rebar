@@ -835,7 +835,10 @@ def _prepare(a, ap, carry):
                  "base": a.ckpt, "step": step}
         if a.use_index:
             state["index_state"] = {"table": pidx.table.detach().cpu(),
-                                    "seen": pidx.seen.detach().cpu()}
+                                    "seen": pidx.seen.detach().cpu(),
+                                    "fp": pidx.fp.detach().cpu(),
+                                    "pos": pidx.pos.detach().cpu(),
+                                    "age": pidx.age.detach().cpu()}
         digest = weights_sha256(model)
         state["weights_sha256"] = digest
         torch.save(state, path)

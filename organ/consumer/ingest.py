@@ -88,7 +88,7 @@ def _docx(zf: zipfile.ZipFile) -> bytes:
         runs = re.findall(r"<w:t[^>]*>(.*?)</w:t>", para, re.S)
         if runs:
             out.append(html.unescape("".join(runs)))
-    return "\n".join(out).encode("utf-8")
+    return _as_latin1("\n".join(out).encode("utf-8"))
 
 
 def _xlsx(zf: zipfile.ZipFile) -> bytes:
@@ -103,7 +103,7 @@ def _xlsx(zf: zipfile.ZipFile) -> bytes:
         xml = zf.read(name).decode("utf-8", "ignore")
         out += [html.unescape(t)
                 for t in re.findall(r"<is>.*?<t[^>]*>(.*?)</t>", xml, re.S)]
-    return "\n".join(out).encode("utf-8")
+    return _as_latin1("\n".join(out).encode("utf-8"))
 
 
 def _pptx(zf: zipfile.ZipFile) -> bytes:
@@ -111,7 +111,7 @@ def _pptx(zf: zipfile.ZipFile) -> bytes:
     for name in sorted(n for n in zf.namelist()
                        if re.match(r"ppt/slides/slide\d+\.xml$", n)):
         out.append(_strip_tags(zf.read(name).decode("utf-8", "ignore")))
-    return "\n".join(out).encode("utf-8")
+    return _as_latin1("\n".join(out).encode("utf-8"))
 
 
 def _zip_container(path: str):

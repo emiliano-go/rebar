@@ -213,7 +213,8 @@ class SlowStepper(Stepper):
                          if m.slow is not None else None)
         self.n_blocks = len(m.blocks)
         self.need_z = (m.slow is not None or m.pool is not None
-                        or getattr(m, "zp_w", None) is not None)
+                        or getattr(m, "zp_w", None) is not None
+                        or getattr(m, "has_bank", False))
         self.tile_sums = None   # per-layer byte sums of the open tile
         self.tile_x = []        # final-layer bytes of the open tile (zrows)
         self.tile_n = 0
