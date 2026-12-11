@@ -50,7 +50,7 @@ def run_record(a, model, carry, dev, long_rows, kind, base=(None, None),
     return {
         "at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
         "kind": kind,
-        "tag": a.tag,
+        "tag": a.tag or os.path.splitext(os.path.basename(a.out))[0],
         "out": a.out,
         "base": a.ckpt,
         "data": a.data,
