@@ -264,10 +264,14 @@ class RoutingMixin:
             return None
         try:
             import ctypes
-            key = tuple((s.get("name"), s.get("version"),
-                         hash(str(s.get("keywords"))),
-                         hash(str(s.get("strong_keywords"))))
-                        for s in self.tools.values())
+            # Cheap fingerprint: hashing every keyword list per turn
+            # cost more than the Rust match saved (bench: 1.04x). Names
+            # join is ~4KB of str - microseconds.
+            key = (len(self.tools),
+                   hash("\x00".join(self.tools.keys())),
+                   sum(len(t.get("keywords") or [])
+                       + len(t.get("strong_keywords") or [])
+                       for t in self.tools.values()))
             cache = getattr(self, "_route_kw_cache", None)
             if cache is None or cache[0] != key:
                 vocab, kw_strs, kw_data, kw_lens = {}, [], [], []
