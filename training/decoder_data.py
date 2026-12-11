@@ -164,14 +164,21 @@ def make_rows(count, seed, specs, include=None):
     return rows, skipped
 
 
-def negative_rows(count, seed, specs):
+def negative_rows(count, seed, specs, ctl=None):
+    """Off-topic rows, doorman-filtered when a ctl is given: a phrase the
+    deterministic engine already answers is not a negative (intent_data
+    has filtered this way since v1; unfiltered, ~2% of rows taught
+    `none` for routable requests)."""
     rng = random.Random(seed + 777)
-    rows = []
-    for _ in range(count):
+    rows, tries = [], 0
+    while len(rows) < count and tries < count * 20:
+        tries += 1
         q = rng.choice(intent_data.NO_INTENT)
         q = q.replace("{a}", rng.choice(intent_data.SHOPPING_ITEMS))
         q = q.replace("{bk}", rng.choice(
             ["the navigation book", "dune", "a novel"]))
+        if ctl is not None and ctl.handle(q).get("status") == "done":
+            continue
         cand = rng.sample(specs, min(len(specs), rng.randrange(1, 6)))
         rows.append({"text": render_specs(cand) + "\n" + q,
                      "target": "none", "family": "none", "tool": None})
@@ -192,7 +199,11 @@ def main():
     specs, reg_path = registry_specs(exclude)
     n_neg = int(a.docs * a.refusal_share)
     rows, skipped = make_rows(a.docs - n_neg, a.seed, specs)
-    rows += negative_rows(n_neg, a.seed, specs)
+    import tempfile as _tf
+    import rebartools.tool_ctl as _tc
+    _ctl = _tc.ToolCtl(user="neg", data=_tf.mkdtemp(prefix="decneg_"),
+                       registry={"tools": specs})
+    rows += negative_rows(n_neg, a.seed, specs, ctl=_ctl)
     random.Random(a.seed + 1).shuffle(rows)
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.out, "train.jsonl"), "w") as fh:
