@@ -18,6 +18,36 @@ os.environ["REBAR_TOTEM"] = "0"
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 
 ROOT = tempfile.mkdtemp(prefix="rebar_registry_")
+
+# Minimal fixture trees, built here: the hazards key on file KIND and the
+# renamed segment, not on the real flask/bash/fastapi corpora this suite
+# used to read from /tmp (absent on a fresh machine, and /tmp does not
+# survive a reboot - the suite failed 6 gates on exactly that).
+FLASK = os.path.join(ROOT, "flask")
+BASH = os.path.join(ROOT, "bash")
+FASTAPI = os.path.join(ROOT, "fastapi")
+
+
+def _fixture(base, rel, text):
+    path = os.path.join(base, rel)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text)
+
+
+# Two files: a one-file template directory routes to `generate` instead of
+# `scaffold` ("resolves to a single file"), which is not the path under test.
+_fixture(FLASK, "examples/tutorial/flaskr/__init__.py", "")
+_fixture(FLASK, "examples/tutorial/flaskr/app.py",
+         'post = "value"\nprint(post)\n')
+# The printed line is fixed text, so the copy+rename behavior check sees
+# identical output modulo the rename (printing "$name" would differ: the
+# renamed script no longer reads). The hazard keys on segment+kind, which
+# the `read` token and the shebang already establish.
+_fixture(BASH, "examples/scripts/zprintf",
+         "#!/bin/bash\nread name\nprintf 'ok\\n'\n")
+_fixture(FASTAPI, "docs_src/bigger_applications/app/routers/items.py",
+         "list = []\nprint(list)\n")
 passed, failed = 0, 0
 
 
@@ -49,7 +79,7 @@ gate("R0c every safe pair carries evidence",
 ctl = ToolCtl(user="u-reg", data=os.path.join(ROOT, "data"))
 
 # ---- R1: the flask 'post' hazard warns on py scaffolds ----
-ctl.handle("read the whole repo at /tmp/flask")
+ctl.handle("read the whole repo at " + FLASK)
 r1 = ctl.handle("scaffold warn_app from examples/tutorial/flaskr renaming "
                 "post to review everywhere")
 w1 = r1.get("warnings") or []
@@ -68,7 +98,7 @@ gate("R2a the measured-safe blog->reviews map warns nothing",
      str(r2.get("warnings"))[:200])
 
 # ---- R3: the bash 'read' hazard warns on shell generates ----
-ctl.handle("read the whole repo at /tmp/bash")
+ctl.handle("read the whole repo at " + BASH)
 r3 = ctl.handle("generate z2 from examples/scripts/zprintf renaming "
                 "read to scan everywhere")
 w3 = r3.get("warnings") or []
@@ -77,7 +107,7 @@ gate("R3a the measured read hazard warns on shell templates",
      str(w3)[:300])
 
 # ---- R4: the py 'list' hazard warns on python generates ----
-ctl.handle("read the whole repo at /tmp/fastapi")
+ctl.handle("read the whole repo at " + FASTAPI)
 r4 = ctl.handle("generate items2 from "
                 "docs_src/bigger_applications/app/routers/items.py renaming "
                 "list to items")

@@ -209,7 +209,14 @@ class SummaryConv(nn.Module):
         the call sites `compress_carry` and the reconstruction term share.
         """
         r = max(1, int(rate or self.rate))
-        c = self.convs[str(r)] if str(r) in self.convs else self.conv
+        if str(r) not in self.convs:
+            raise ValueError(
+                "no compressor conv built for rate %d (built: %s); the "
+                "construction-rate conv cannot stand in - its kernel is "
+                "the rate, so the grouping would come out wrong-shaped "
+                "rather than merely inaccurate"
+                % (r, ", ".join(self.rates)))
+        c = self.convs[str(r)]
         B, H, T, D = t.shape
         n = T // r
         if n == 0:

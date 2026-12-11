@@ -49,7 +49,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (training/eval_window.py, training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
@@ -107,7 +107,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_and_test.py` | changed since it was recorded (system/registry_api.py): PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (system/registry_api.py): HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
 | `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
-| `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
+| `tool_system/pointer_test.py` | changed since it was recorded (organ/spanselect.py): POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded (system/registry_api.py): FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
@@ -117,7 +117,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/registry_api_test.py` | changed since it was recorded (system/registry_api.py): REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded (system/registry_api.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded (system/registry_api.py): REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
-| `tool_system/registry_test.py` | changed since it was recorded (system/registry_api.py): REGISTRY-DONE 3 pass, 6 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
+| `tool_system/registry_test.py` | changed since it was recorded: REGISTRY-DONE 3 pass, 6 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_specs_test.py` | changed since it was recorded (organ/decoder.py): RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
 | `tool_system/render_test.py` | changed since it was recorded (system/registry_api.py): RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
@@ -131,7 +131,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/skeleton_test.py` | changed since it was recorded (system/registry_api.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded (system/registry_api.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded (organ/decoder.py, system/registry_api.py): SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
-| `tool_system/spanselect_test.py` | SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
+| `tool_system/spanselect_test.py` | changed since it was recorded (organ/spanselect.py): SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
 | `tool_system/stdlib_test.py` | changed since it was recorded (system/registry_api.py): STDLIB-TEST-DONE 10 pass, 0 fail | Stdlib corpus test: given python source as the archive, can the |
 | `tool_system/stock_question_test.py` | changed since it was recorded (system/registry_api.py): STOCK-QUESTION-OK | What the owner has is not what they need to buy and not what they spent. |
@@ -158,9 +158,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-143 files: 50 clean, 0 not clean, 1 skipped, 91 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+143 files: 48 clean, 0 not clean, 1 skipped, 93 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
 
-4 of the 50 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 48 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

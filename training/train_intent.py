@@ -261,8 +261,18 @@ def set_geometry(model, window, carry=None, tile=0,
         hd = int(getattr(model, "d", 0)) // heads
         conv = SummaryConv(hd, int(rate or 2), rates=rates) \
             if int(summary) > 0 and hd > 0 else None
-        if conv is not None and getattr(model, "summary_conv", None) is not None:
+        _have = set(getattr(getattr(model, "summary_conv", None),
+                            "rates", []) or [])
+        _want = ({int(r) for r in (rates or [])}
+                 | {int(rate or 2)}) if conv is not None else set()
+        if conv is not None and _have and _want <= _have:
             conv = model.summary_conv  # built + loaded by load_model: keep weights
+        # Otherwise the module already on the model cannot serve a requested
+        # rate (a single-rate compressor kept where a multi-rate build was
+        # asked for): keeping it would deploy the construction-rate conv at
+        # every rate, which forward's fallback turned into wrongly-shaped
+        # slots instead of an error (long_train_test, _part3's second
+        # set_geometry on one stub).
         model.summary_rates = sorted({int(r) for r in (rates or [])}) \
             if conv is not None else []
         if conv is not None:
