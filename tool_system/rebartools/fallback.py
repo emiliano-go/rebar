@@ -263,10 +263,19 @@ class FallbackMixin:
             r["fallback_trace"] = trace + [
                 {"step": "intent decoder", "verdict": "error: %s" % e}]
             return r
-        if not prop or prop.strip().lower() == text.strip().lower():
+        _conf = getattr(intent_decoder, "last_confidence", lambda: None)()
+        try:
+            _floor = float(os.environ.get("REBAR_DECODER_MIN_CONFIDENCE")
+                           or 0.0)
+        except ValueError:
+            _floor = 0.0
+        _low = _conf is not None and _conf < _floor
+        if not prop or prop.strip().lower() == text.strip().lower() or _low:
             self._capture_event(text, r.get("reason"), "no_proposal")
             trace.append({"step": "intent decoder",
-                          "verdict": "no proposal for this phrasing"})
+                          "verdict": ("proposal scored %.2f, below the "
+                                      "confidence floor" % _conf if _low
+                                      else "no proposal for this phrasing")})
             # the repairer has nothing, so the dead end becomes a question:
             # the words may be one slip from a name that IS on the list
             gp = (self._guess_pending(r.get("tool"), text)
@@ -278,8 +287,11 @@ class FallbackMixin:
                 return gp
             r["fallback_trace"] = trace
             return r
-        trace.append({"step": "intent decoder", "verdict": "proposed",
-                      "proposal": prop})
+        _shown = {"step": "intent decoder", "verdict": "proposed",
+                  "proposal": prop}
+        if _conf is not None:
+            _shown["confidence"] = round(_conf, 3)
+        trace.append(_shown)
         if not self._copy_ok(text, prop):
             self._capture_event(text, r.get("reason"), "copy_rejected", prop)
             trace.append({"step": "copy gate",

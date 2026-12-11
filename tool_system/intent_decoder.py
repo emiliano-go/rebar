@@ -21,6 +21,7 @@ first question.
 import os as _os, sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
+import math
 import os
 import sys
 import threading
@@ -60,6 +61,15 @@ _MISSING = object()
 _CACHE = {}
 _CACHE_MAX = int(os.environ.get("REBAR_DECODE_CACHE", "512") or 0)
 _STATS = {"hits": 0, "misses": 0}
+
+# Decode score (needle-style, simplified): the geometric mean of the picked
+# bytes' probabilities over the last fresh decode. A score, not a calibrated
+# confidence - needle pairs a learned head with decode probability; here the
+# copy gate and doorman still judge the words, and this only ranks proposals
+# by how surely the model chose them. None after a cache hit (no fresh
+# forward ran) or a batched decode (which does not pick byte by byte here).
+_LOGPROBS = []
+_LAST_CONF = None
 _LOAD_LOCK = threading.Lock()
 _DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
 
@@ -152,6 +162,18 @@ def _rust():
 
 
 def _pick_np(lg, fsm):
+    best = _pick_np_raw(lg, fsm)
+    _note_np(lg, best)
+    return best
+
+
+def _note_np(lg, best):
+    top = max(lg)
+    _LOGPROBS.append(lg[best] - top
+                     - math.log(sum(math.exp(v - top) for v in lg)))
+
+
+def _pick_np_raw(lg, fsm):
     """_pick over a plain sequence: same masking, no torch and no numpy.
 
     The row is 260 numbers and the loop is a few microseconds, which is cheaper
@@ -271,6 +293,12 @@ def _load_now():
 
 
 def _pick(torch, lg, fsm):
+    pick = _pick_raw(torch, lg, fsm)
+    _LOGPROBS.append(float(lg[pick] - torch.logsumexp(lg.float(), dim=-1)))
+    return pick
+
+
+def _pick_raw(torch, lg, fsm):
     """Argmax over the grammar-allowed bytes; termination (EOT/newline) is
     only offered where the FSM sits at a template end, so a constrained
     decode can never emit a malformed or truncated proposal. Plain argmax
@@ -312,6 +340,7 @@ def decode(text, max_new=200, constrain=None):
     grammar (grammar.py): every byte is masked to template-legal
     continuations. Plain-target checkpoints only - a trace-trained model
     would be blocked from emitting its trace prefix."""
+    global _LAST_CONF
     text = text.strip()
     if not accepts(text):
         return ""
@@ -321,6 +350,7 @@ def decode(text, max_new=200, constrain=None):
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
+        _LAST_CONF = None
         return hit
     _STATS["misses"] += 1
     with _DECODE_LOCK:
@@ -329,12 +359,21 @@ def decode(text, max_new=200, constrain=None):
             _STATS["hits"] += 1
             return hit
         raw = _decode(text, max_new, constrain)
+        _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
+                        if _LOGPROBS else None)
         if _CACHE_MAX > 0:
             if len(_CACHE) >= _CACHE_MAX:
                 _CACHE.clear()
             _CACHE[key] = raw
         return raw
 
+
+def last_confidence():
+    """Decode score of the most recent fresh decode() in this process: the
+    geometric mean of its picked bytes' probabilities, or None after a cache
+    hit / batched decode. A ranking score for proposals, not a calibrated
+    probability of correctness."""
+    return _LAST_CONF
 
 _BY_DEVICE = {}
 
@@ -467,6 +506,7 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
 
 def _decode(text, max_new, constrain):
     """One pass through the model. decode() holds the contract and the cache."""
+    _LOGPROBS.clear()
     fsm = _fsm(constrain)
     prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
     if backend() == "rust":
