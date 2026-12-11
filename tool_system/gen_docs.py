@@ -715,8 +715,11 @@ def _package_roots():
     # model/ would miss the pack and would cite a test as the place a switch is
     # read.
     model = os.path.join(os.path.dirname(HERE), "model")
+    root = os.path.dirname(HERE)
     return [(HERE, "tool_system"),
             (_rebartools(), "rebartools"),
+            (os.path.join(root, "system"), "system"),
+            (os.path.join(root, "tools"), "tools"),
             (os.path.join(model, "rebar_lang"), "model/rebar_lang")]
 
 
@@ -787,10 +790,13 @@ def page_env():
 def page_settings():
     src = ""
     try:
-        for _f in sorted(os.listdir(_rebartools())):
-            if _f.endswith(".py"):
-                with open(os.path.join(_rebartools(), _f)) as fh:
-                    src += fh.read()
+        _root = os.path.dirname(os.path.dirname(_rebartools()))
+        for _d in (_rebartools(), os.path.join(_root, "system"),
+                   os.path.join(_root, "tools")):
+            for _f in sorted(os.listdir(_d)):
+                if _f.endswith(".py"):
+                    with open(os.path.join(_d, _f)) as fh:
+                        src += fh.read()
     except OSError:
         src = ""
     bad = [row[0] for row in SETTINGS_ROWS if '"%s"' % row[0] not in src]
@@ -852,9 +858,14 @@ def build(out_dir, measured_path):
     pages[os.path.join(out_dir, "tools.md")] = page_tools(ctl, tool_ctl)
     pages[os.path.join(out_dir, "fields.md")] = page_fields(ctl)
     _pkg = _rebartools()
-    reasons, missing, stale = page_reasons([
-        (os.path.join(_pkg, fn), "rebartools/" + fn)
-        for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")])
+    _root = os.path.dirname(os.path.dirname(_pkg))
+    _reason_files = [(os.path.join(_pkg, fn), "rebartools/" + fn)
+                     for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")]
+    for _layer in ("system", "tools"):
+        _ld = os.path.join(_root, _layer)
+        _reason_files += [(os.path.join(_ld, fn), _layer + "/" + fn)
+                          for fn in sorted(os.listdir(_ld)) if fn.endswith(".py")]
+    reasons, missing, stale = page_reasons(_reason_files)
     pages[os.path.join(out_dir, "reasons.md")] = reasons
     pages[os.path.join(out_dir, "cli.md")] = page_cli()
     pages[os.path.join(out_dir, "suites.md")] = page_suites(measured_path)
