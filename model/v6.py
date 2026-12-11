@@ -244,7 +244,15 @@ class Rebar6(Rebar5):
             self.ptr_q = nn.Linear(self.d, self.d, bias=False)
             self.ptr_k = nn.Linear(self.d, self.d, bias=False)
             self.ptr_gate = nn.Linear(self.d, 1)
-            nn.init.constant_(self.ptr_gate.bias, 2.0)
+            # Zero-init gate (w and b): the copy/generate mix starts at 0.5
+            # neutral. The old bias-2.0 start raced the q/k alignment on
+            # raw hidden states (norms ~25-55, common-mode dominant):
+            # the gate saturated shut or open within ~100 steps, before
+            # matching could form (diagnosis Round 103). ptr_temp scales
+            # the cosine scores (QKNorm-style); trained, not derived.
+            nn.init.zeros_(self.ptr_gate.weight)
+            nn.init.zeros_(self.ptr_gate.bias)
+            self.ptr_temp = nn.Parameter(torch.tensor(8.0))
 
     def pack_keys(self, ids):
         """(B,T) -> (B,T) int64: trailing n-gram key, n = `key_order`.
@@ -809,14 +817,19 @@ class Rebar6(Rebar5):
                 if state is not None:
                     state["_ptr_started"] = True
             hist = getattr(self, "_ptr_hist", []) or []
-            q = self.ptr_q(h)
-            k_cur = self.ptr_k(h)
+            # RMSNorm first (the audit's counterfactual): raw warm-trunk h
+            # has a dominant common mode (||E[h]|| ~22 of ||h|| ~24) that
+            # saturates the softmax into a content-free hub (entropy
+            # collapse); normed h + cosine scores keep gradients alive.
+            hn = self.norm(h)
+            q = torch.nn.functional.normalize(self.ptr_q(hn), dim=-1)
+            k_cur = torch.nn.functional.normalize(self.ptr_k(hn), dim=-1)
             keys = torch.cat([hk for hk, _hi in hist] + [k_cur], dim=1) \
                 if hist else k_cur
             past_ids = torch.cat([hi for _hk, hi in hist] + [ids], dim=1) \
                 if hist else ids
             off = past_ids.shape[1] - T
-            scores = torch.matmul(q, keys.transpose(1, 2)) / (self.d ** 0.5)
+            scores = self.ptr_temp * torch.matmul(q, keys.transpose(1, 2))
             spos = torch.arange(keys.shape[1], device=ids.device)
             tpos = off + torch.arange(T, device=ids.device)
             allowed = spos.view(1, 1, -1) < tpos.view(1, -1, 1)
@@ -828,7 +841,7 @@ class Rebar6(Rebar5):
             copy_dist = torch.zeros_like(logits)
             copy_dist.scatter_add_(
                 2, cand.unsqueeze(1).expand(B, T, -1).clamp(min=0), attn)
-            g = torch.sigmoid(self.ptr_gate(h))
+            g = torch.sigmoid(self.ptr_gate(hn))
             p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
             logits = torch.log(p + 1e-9)
             self._ptr_hist = hist + [(k_cur.detach(), ids.detach())]

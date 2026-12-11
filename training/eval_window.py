@@ -843,6 +843,8 @@ def _part3(S):
         "summary_rate": int(S["a"].summary_rate) if int(S["a"].summary_tiles or 0) else None,
         "decode": S["a"].decode,
         "tile": int(S["a"].tile or 0),
+        "pointer_head": int(S["a"].pointer_head or 0),
+        "copy_ngram": int(S["a"].copy_ngram or 0),
     }
     if S["a"].out:
         with open(S["a"].out, "w", encoding="utf-8") as S["handle"]:

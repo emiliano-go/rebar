@@ -182,6 +182,12 @@ class SlowStepper(Stepper):
             raise ValueError("decoder doctrine: build with use_index=False")
         if getattr(m, "mem", None) is not None:
             raise NotImplementedError("the mem fast-weight graft is not carried")
+        if int(getattr(m, "pointer_head", 0) or 0):
+            raise NotImplementedError(
+                "this model carries a learned pointer head; the stepper "
+                "returns raw trunk logits and never applies it, so it "
+                "would answer from a different head than trained. "
+                "Score it with --decode repfill")
         if int(getattr(m, "summary_tiles", 0) or 0) > 0:
             # The carry here is a ring of the last `keep` keys, which is the same
             # past as the join only while the join deletes everything it does not

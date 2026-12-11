@@ -291,9 +291,12 @@ def set_geometry(model, window, carry=None, tile=0,
             model.ptr_q = torch.nn.Linear(int(model.d), int(model.d), bias=False)
             model.ptr_k = torch.nn.Linear(int(model.d), int(model.d), bias=False)
             model.ptr_gate = torch.nn.Linear(int(model.d), 1)
-            torch.nn.init.constant_(model.ptr_gate.bias, 2.0)
+            torch.nn.init.zeros_(model.ptr_gate.weight)
+            torch.nn.init.zeros_(model.ptr_gate.bias)
+            model.ptr_temp = torch.nn.Parameter(torch.tensor(8.0))
             dev0 = next(model.parameters()).device
             model.ptr_q.to(dev0); model.ptr_k.to(dev0); model.ptr_gate.to(dev0)
+            model.ptr_temp.data = model.ptr_temp.data.to(dev0)
     if copy is not None:
         if not 0 <= int(copy) <= 8:
             raise ValueError("--copy-ngram %d is outside 1..8 (0 is off): the "
@@ -609,6 +612,14 @@ def _parse_args():
                          "by the value-byte loss. Chunked training carries "
                          "detached key history across chunk boundaries in "
                          "state, so matches reach back across chunks")
+    ap.add_argument("--ptr-only-steps", type=int, default=0,
+                    dest="ptr_only_steps",
+                    help="freeze every non-pointer parameter for the first "
+                         "N steps (the head calibrates against the warm "
+                         "trunk's representations before joint training "
+                         "reshapes them). Full-graph (chunk=0) short-seq "
+                         "runs use this to form matching before the "
+                         "chunked long phase; diagnosis Round 103")
     ap.add_argument("--ptr-lr", type=float, default=0.0, dest="ptr_lr",
                     help="learning rate for the pointer head's own parameters "
                          "(ptr_q/ptr_k/ptr_gate), cosine-decayed to 0.1x over "
@@ -723,7 +734,8 @@ def _prepare(a, ap, carry):
                   if not n.startswith("ptr_")]
         opt = torch.optim.AdamW(
             [{"params": _trunk, "lr": a.lr},
-             {"params": _ptr, "lr": model.ptr_lr}], lr=a.lr)
+             {"params": _ptr, "lr": model.ptr_lr, "weight_decay": 0.0}],
+            lr=a.lr)
         opt_sched = torch.optim.lr_scheduler.LambdaLR(opt, [
             lambda _s: 1.0,
             lambda s: 0.1 + 0.9 * 0.5 * (1.0 + math.cos(
@@ -867,7 +879,18 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
     pick = random.Random(a.seed + 2)
+    _ptr_frozen = False
+    if a.ptr_only_steps and int(getattr(model, "pointer_head", 0) or 0):
+        for _n, _p in model.named_parameters():
+            _p.requires_grad_(_n.startswith("ptr_"))
+        _ptr_frozen = True
     for step in range(1, a.steps + 1):
+        if _ptr_frozen and step > a.ptr_only_steps:
+            for _p in model.parameters():
+                _p.requires_grad_(True)
+            _ptr_frozen = False
+            print("pointer warmup done at step %d: trunk unfrozen" % step,
+                  flush=True)
         if ptr + a.batch > len(order):
             order = torch.randperm(len(tr_streams)).tolist()
             ptr = 0
