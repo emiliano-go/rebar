@@ -65,6 +65,12 @@ class RoutingMixin:
             if rest and rest[0] not in ",.!?" \
                     and rest.split()[0] not in self.NOVEL_ANCHORS:
                 continue
+            if w in getattr(self, "_hybrid_values", ()):
+                # The hybrid slot pass re-picked this word verbatim from
+                # the person's own text (fallback.py, replay scope): it is
+                # the intended token, not a typo of a registry noun, so
+                # the near-miss refusal below must not re-fire on replay.
+                return w
             if all(not self._edit_le(w, n, 2) for n in nouns_all):
                 return w
             return None

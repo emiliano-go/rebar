@@ -374,6 +374,7 @@ class FallbackMixin:
         if _conf is not None:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
+        _fixes = []
         if os.environ.get("REBAR_HYBRID", "1") == "1":
             # Hybrid slot filling (organ/hybrid.py): a slot value the model
             # generated but the person never wrote is re-picked as a verbatim
@@ -449,10 +450,16 @@ class FallbackMixin:
             return r
         _saved_pending = self.pending
         self._in_fallback = True
+        # Values the hybrid pass re-picked verbatim are trusted as named
+        # on replay: _novel_noun would otherwise re-refuse them as
+        # near-miss typos (miel ~ milk), undoing the repair downstream.
+        self._hybrid_values = {w for _o, n in (_fixes or [])
+                               for w in n.lower().split()}
         try:
             r2 = self._handle(prop)
         finally:
             self._in_fallback = False
+            self._hybrid_values = set()
         if r2.get("status") != "abstain":
             if claimed and r2.get("tool") and r2.get("tool") != claimed:
                 self.pending = _saved_pending  # belt: no wrong-tool pending survives
