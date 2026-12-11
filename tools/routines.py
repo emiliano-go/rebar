@@ -510,10 +510,22 @@ class RoutinesMixin:
         cache = self._jobs_cache or []
         cache_ids = {j.get("id") for j in cache if isinstance(j, dict)}
         seen = getattr(self, "_jobs_seen_ids", set())
-        keep = [r for r in fresh
-                if not (isinstance(r, dict) and "schedule" in r)
-                or (r.get("id") not in seen and r.get("id") not in cache_ids)]
-        merged = keep + list(cache)
+        # Partition, never union wholesale: the cache holds the whole
+        # file as loaded (applications included), so merging fresh
+        # applications PLUS the whole cache duplicates them on every
+        # save (the 10/12/26 jobs.json doubling: 6 records -> 4.2 GB).
+        # Applications come from the fresh file only; standing jobs
+        # come from the cache, plus externally-created ones (ids the
+        # cache never saw). Deletions: seen-but-not-in-cache stays out.
+        apps = [r for r in fresh
+                if not (isinstance(r, dict) and "schedule" in r)]
+        external = [r for r in fresh
+                    if isinstance(r, dict) and "schedule" in r
+                    and r.get("id") not in seen
+                    and r.get("id") not in cache_ids]
+        standing = [j for j in cache
+                    if isinstance(j, dict) and "schedule" in j]
+        merged = apps + external + standing
         tmp = self._jobs_path() + ".tmp"
         with open(tmp, "w") as f:
             json.dump(merged, f, indent=1)

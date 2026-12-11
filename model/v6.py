@@ -810,7 +810,9 @@ class Rebar6(Rebar5):
             # chunked trainer feeding 512-byte pieces still lets a later chunk
             # point back into an earlier one, which is where the answer was.
             # A stateless call (eval, repfill) resets the history, because its
-            # ids already carry the whole past.
+            # ids already carry the whole past. _ptr_hist lives on the module:
+            # concurrent forwards on one model would interleave histories, so
+            # callers must serialize (the trainer and decoder lock do).
             B, T = ids.shape
             if state is None or not state.get("_ptr_started"):
                 self._ptr_hist = []
