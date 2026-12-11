@@ -1,0 +1,222 @@
+//! Fast paths for rebar's Python hot loops (ctypes FFI, mirroring
+//! decoder-rs). First module: spanselect candidate enumeration
+//! (organ/spanselect.py `candidates`) - the any-kind enumeration is
+//! O(widths x positions) of pure Python loop work; word/digits kinds
+//! were already run-based in Python and are replicated here so one
+//! call covers every kind with identical semantics.
+//!
+//! Input is codepoints (u32 array): for a str source the caller passes
+//! its characters; for a bytes source the byte values. `ascii_only`
+//! selects the classification domain exactly as the Python helpers do
+//! (bytes `_alnum` is ASCII [0-9A-Za-z]; str `_alnum` is Unicode-aware;
+//! digits are ASCII for the helper and Unicode-Nd for the regex path
+//! the Python digits branch uses on str - approximated here by
+//! char::is_numeric for the non-ASCII domain).
+//! Output is a flat [start, end, start, end, ...] codepoint-index
+//! buffer the caller slices its own source with (and dedupes).
+
+fn is_alnum(cp: u32, ascii_only: bool) -> bool {
+    if ascii_only {
+        (48..=57).contains(&cp) || (65..=90).contains(&cp) || (97..=122).contains(&cp)
+    } else {
+        char::from_u32(cp).map(|c| c.is_alphanumeric()).unwrap_or(false)
+    }
+}
+
+fn is_digit(cp: u32, ascii_only: bool) -> bool {
+    if ascii_only {
+        (48..=57).contains(&cp)
+    } else {
+        // Python re \d on str: Unicode category Nd. is_numeric is
+        // broader (Nl/No included) - accepted divergence on exotic
+        // digit blocks only; ASCII serving texts are unaffected.
+        char::from_u32(cp).map(|c| c.is_numeric()).unwrap_or(false)
+    }
+}
+
+fn pairs_any(chars: &[u32], lo: usize, hi: usize, out: &mut Vec<u32>) {
+    let n = chars.len();
+    for w in lo..=hi {
+        if w > n {
+            break;
+        }
+        for at in 0..=(n - w) {
+            out.push(at as u32);
+            out.push((at + w) as u32);
+        }
+    }
+}
+
+fn pairs_word(chars: &[u32], lo: usize, hi: usize, ascii_only: bool, out: &mut Vec<u32>) {
+    let n = chars.len();
+    let mut ends: Vec<usize> = Vec::new();
+    for e in 0..=n {
+        if e == n || !is_alnum(chars[e], ascii_only) {
+            ends.push(e);
+        }
+    }
+    for at in 0..n {
+        if at > 0 && is_alnum(chars[at - 1], ascii_only) {
+            continue;
+        }
+        let lo_i = ends.partition_point(|&e| e < at + lo);
+        let hi_i = ends.partition_point(|&e| e <= at + hi);
+        for &e in &ends[lo_i..hi_i] {
+            out.push(at as u32);
+            out.push(e as u32);
+        }
+    }
+}
+
+fn pairs_digits(chars: &[u32], lo: usize, hi: usize, ascii_only: bool, out: &mut Vec<u32>) {
+    let n = chars.len();
+    let mut i = 0;
+    while i < n {
+        if is_digit(chars[i], ascii_only) {
+            let s = i;
+            while i < n && is_digit(chars[i], ascii_only) {
+                i += 1;
+            }
+            if i - s >= lo && i - s <= hi {
+                out.push(s as u32);
+                out.push(i as u32);
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// kind: 0=any, 1=word, 2=digits. Returns 0 on success; on success
+/// *out_ptr owns a buffer of *out_len u32s (free with rb_free_u32).
+#[no_mangle]
+pub extern "C" fn rb_candidates(
+    chars: *const u32,
+    len: usize,
+    lo: u32,
+    hi: u32,
+    kind: u32,
+    ascii_only: i32,
+    out_ptr: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if chars.is_null() || out_ptr.is_null() || out_len.is_null() || lo < 1 || hi < lo {
+        return -1;
+    }
+    let slice = unsafe { std::slice::from_raw_parts(chars, len) };
+    let mut out: Vec<u32> = Vec::new();
+    match kind {
+        0 => pairs_any(slice, lo as usize, hi as usize, &mut out),
+        1 => pairs_word(slice, lo as usize, hi as usize, ascii_only != 0, &mut out),
+        2 => pairs_digits(slice, lo as usize, hi as usize, ascii_only != 0, &mut out),
+        _ => return -2,
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+/// Keyword-match for the routing scorer: text token ids vs keyword
+/// token-id sequences (concatenated in `kw_data`, separated by
+/// u32::MAX; `kw_lens` gives each keyword's token count). Returns a
+/// leaked u8 per keyword (1 = the token sequence occurs contiguously
+/// in the text). Rolling-hash n-gram set over the text + exact verify
+/// on hash hits, so collisions cannot false-positive.
+#[no_mangle]
+pub extern "C" fn rb_route_match(
+    text: *const u32,
+    text_len: usize,
+    kw_data: *const u32,
+    kw_data_len: usize,
+    kw_lens: *const u32,
+    n_kw: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || kw_data.is_null() || kw_lens.is_null()
+        || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let kw_data = unsafe { std::slice::from_raw_parts(kw_data, kw_data_len) };
+    let kw_lens = unsafe { std::slice::from_raw_parts(kw_lens, n_kw) };
+    let max_n = kw_lens.iter().copied().max().unwrap_or(0) as usize;
+    // Rolling polynomial hash -> occurrence positions per n-gram length.
+    use std::collections::HashSet;
+    let mut grams: HashSet<u64> = HashSet::new();
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let mut out: Vec<u8> = vec![0u8; n_kw];
+    let mut off = 0usize;
+    for (ki, &klen) in kw_lens.iter().enumerate() {
+        let klen = klen as usize;
+        if klen == 0 || off + klen > kw_data.len() {
+            continue;
+        }
+        let kw = &kw_data[off..off + klen];
+        off += klen;
+        if klen > text_len {
+            continue;
+        }
+        if !grams.contains(&gram_hash(kw)) {
+            continue;
+        }
+        // Exact verify (hash collisions cannot false-positive).
+        if text.windows(klen).any(|w| w == kw) {
+            out[ki] = 1;
+        }
+    }
+    // Include the data_len output slot via out_len convention: caller
+    // frees with rb_free_u8.
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+#[no_mangle]
+pub extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
