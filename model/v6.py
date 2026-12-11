@@ -26,7 +26,7 @@ import sys
 import numpy as np
 import torch
 
-from compression import (SummaryConv, _pool_groups, compress_carry,
+from carry import (SummaryConv, _pool_groups, compress_carry,
                        copy_candidates, keep_keys, recon_loss,
                        recon_term)  # noqa: E402,F401
 import torch.nn as nn

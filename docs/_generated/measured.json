@@ -993,7 +993,7 @@
     "training/eval_window_test.py": "608d9c02bf95c517be5c2a426ddbd8a05682a52467167d9bd3944f13eb79e37c",
     "training/gate_stats.py": "316ffe983fab52b62e96532f2387fb64d68f07368cf9ff053313ed03a1f13f78",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/train_intent.py": "8c461f6c0788f5f69c81773f627fc7a8bbbda54a260efad98b3bafd3f858fbca"
+    "training/train_intent.py": "8e17fe6fabb090fc5f07e919fa4b649b9058bd06cf38cfa6cd06e1c9b90d0032"
    },
    "rc": 0,
    "recorded": "10/12/26",
@@ -2001,12 +2001,12 @@
   "long_train_test": {
    "file": "training/long_train_test.py",
    "imports": {
-    "model/v6.py": "b1fa979ab66db687b897dfce1b92ef0ed027491413faa40f0646767c2e54e3e3",
+    "model/v6.py": "f58fed24829d167474e6bd1ded71624a4ddfcb0a479a884b016bcf6a548e317c",
     "training/intent_build.py": "43484a387182c2ee80162b1a02f945eaed01e1c5c7ed63b30577f16be07a3df3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/long_train_test.py": "2612a341441c5bec355acd58a87ff6e8f7e3eef3583fe36d258c0a4478a2e2bb",
     "training/run_record.py": "44bbbcfa735c4afbeff55f1fbf5ca84cde17ae0b6a1fe5ed0389781b0e3e6409",
-    "training/train_intent.py": "8c461f6c0788f5f69c81773f627fc7a8bbbda54a260efad98b3bafd3f858fbca"
+    "training/train_intent.py": "8e17fe6fabb090fc5f07e919fa4b649b9058bd06cf38cfa6cd06e1c9b90d0032"
    },
    "rc": 0,
    "recorded": "10/12/26",
@@ -3640,13 +3640,13 @@
    "file": "training/stepper_window_test.py",
    "imports": {
     "model/kvcache.py": "9c51bc5cb3bdfd7b319ffb08eb1abf654ba22de03c1bf23e2f452e2e3a4c4008",
-    "model/v6.py": "b1fa979ab66db687b897dfce1b92ef0ed027491413faa40f0646767c2e54e3e3",
-    "organ/kvcache.py": "0bc61999996a8872270ba5993a047f1a0e2d227bf7cbd8d930c4e7835295397e",
+    "model/v6.py": "f58fed24829d167474e6bd1ded71624a4ddfcb0a479a884b016bcf6a548e317c",
+    "organ/kvcache.py": "205f5d87525470e8f7823cc4424a6a471981b1f45499a3f3aa2413c11ad36515",
     "training/intent_build.py": "43484a387182c2ee80162b1a02f945eaed01e1c5c7ed63b30577f16be07a3df3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/run_record.py": "44bbbcfa735c4afbeff55f1fbf5ca84cde17ae0b6a1fe5ed0389781b0e3e6409",
     "training/stepper_window_test.py": "d07af52f96a7dbf9c834daa1f262b7901a6738cc6ba59a3827819eb968c0c296",
-    "training/train_intent.py": "8c461f6c0788f5f69c81773f627fc7a8bbbda54a260efad98b3bafd3f858fbca"
+    "training/train_intent.py": "8e17fe6fabb090fc5f07e919fa4b649b9058bd06cf38cfa6cd06e1c9b90d0032"
    },
    "rc": 0,
    "recorded": "10/12/26",
