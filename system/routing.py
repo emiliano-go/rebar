@@ -14,6 +14,15 @@ from system.shared_words import COND_STOP, COND_TAIL_RE
 from system.shared import RE_ISO, _one_edit, _one_slip
 from system.shared_words import _kw_rx, _name_forms
 
+_NAME_FORMS_CACHE = {}
+
+
+def _name_forms_cached(name):
+    hit = _NAME_FORMS_CACHE.get(name)
+    if hit is None:
+        hit = _NAME_FORMS_CACHE[name] = _name_forms(name)
+    return hit
+
 _PLAIN_KW = re.compile(r"[a-z0-9 ]+\Z")
 
 _ROUTE_LIB = None
@@ -50,6 +59,17 @@ def _route_lib():
             lib.rb_free_u8.restype = None
             lib.rb_free_u8.argtypes = [ctypes.POINTER(ctypes.c_uint8),
                                        ctypes.c_size_t]
+            try:
+                lib.rb_slip_batch.restype = ctypes.c_int
+                lib.rb_slip_batch.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
+                    ctypes.POINTER(ctypes.c_size_t)]
+            except Exception:
+                pass
             _ROUTE_LIB = lib
             return lib
         except Exception:
@@ -279,7 +299,9 @@ class RoutingMixin:
                 for name, t in self.tools.items():
                     pool = (list(t.get("keywords") or [])
                             + list(t.get("strong_keywords") or [])
-                            + list(_name_forms(name)))
+                            + list(_name_forms_cached(name))
+                            + [wn.lower() for wn in
+                               ((t.get("nouns") or {}).get("specific") or [])])
                     for kw in pool:
                         if kw in seen or not _PLAIN_KW.match(kw):
                             continue
@@ -298,6 +320,7 @@ class RoutingMixin:
                          (ctypes.c_uint32 * len(kw_data))(*kw_data),
                          (ctypes.c_uint32 * len(kw_lens))(*kw_lens))
                 self._route_kw_cache = cache
+                self._route_plain_set = set(kw_strs)
             _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache
             text_ids = [vocab.get(w, 0)
                         for w in re.findall(r"[a-z0-9]+", low)]
@@ -320,6 +343,72 @@ class RoutingMixin:
         except Exception:
             return None
 
+    def _rust_slip(self, toks):
+        """Query strings within one Damerau slip of any text token, via
+        rb_slip_batch, or None when unavailable. Covers both slip scans
+        in route(): the _named specific-noun scan and the strong-keyword
+        fuzzy scan (73% of route time at 396 tools, profiled 11/12/26 -
+        356k _one_slip calls per 171 routes)."""
+        lib = _route_lib()
+        if lib is None or not toks:
+            return None
+        try:
+            import ctypes
+            from array import array
+            key = (len(self.tools),
+                   hash("\x00".join(self.tools.keys())),
+                   sum(len(t.get("keywords") or [])
+                       + len(t.get("strong_keywords") or [])
+                       for t in self.tools.values()))
+            cache = getattr(self, "_slip_kw_cache", None)
+            if cache is None or cache[0] != key:
+                qs, seen = [], set()
+                for t in self.tools.values():
+                    pool = [wn.lower()
+                            for wn in ((t.get("nouns") or {}).get("specific") or [])
+                            if " " not in wn and len(wn) >= 4]
+                    pool += [k for k in (t.get("strong_keywords") or [])
+                             if len(k) >= 4 and " " not in k]
+                    for q in pool:
+                        if q not in seen:
+                            seen.add(q)
+                            qs.append(q)
+                q_data, q_lens = array("I"), []
+                for q in qs:
+                    a = array("I")
+                    a.frombytes(q.encode("utf-32-le"))
+                    q_data.extend(a)
+                    q_lens.append(len(a))
+                cache = (key, qs,
+                         (ctypes.c_uint32 * len(q_data))(*q_data),
+                         (ctypes.c_uint32 * len(q_lens))(*q_lens))
+                self._slip_kw_cache = cache
+            _key, qs, q_data_arr, q_lens_arr = cache
+            t_data, t_lens = array("I"), []
+            for w in toks:
+                a = array("I")
+                a.frombytes(w.encode("utf-32-le"))
+                t_data.extend(a)
+                t_lens.append(len(a))
+            t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
+            tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
+            ptr = ctypes.POINTER(ctypes.c_uint8)()
+            out_len = ctypes.c_size_t(0)
+            rc = lib.rb_slip_batch(
+                t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr, len(qs),
+                ctypes.byref(ptr), ctypes.byref(out_len))
+            if rc != 0:
+                return None
+            try:
+                buf = ctypes.cast(
+                    ptr, ctypes.POINTER(ctypes.c_uint8 * out_len.value))
+                hits = [buf.contents[i] for i in range(out_len.value)]
+            finally:
+                lib.rb_free_u8(ptr, out_len.value)
+            return {qs[i] for i, h in enumerate(hits) if h}
+        except Exception:
+            return None
+
     def route(self, text):
         low = text.lower()
         toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
@@ -333,9 +422,12 @@ class RoutingMixin:
         self._turn_text = low
         hits = {}
         _matched = self._rust_kw_matches(low)
+        _slip = self._rust_slip(toks)
+        _plain = getattr(self, "_route_plain_set", ()) \
+            if _matched is not None else ()
 
         def _hit(k):
-            if _matched is not None and _PLAIN_KW.match(k):
+            if _matched is not None and k in _plain:
                 return k in _matched
             return bool(_kw_rx(k).search(low))
 
@@ -360,7 +452,7 @@ class RoutingMixin:
             # implies spending, and the topic word used to win; a tool that
             # cannot answer the shape then says what it can do instead of
             # letting a different tool guess at what was meant.
-            for form in _name_forms(name):
+            for form in _name_forms_cached(name):
                 if _hit(form):
                     n += 2.5 * len(form)
             # A slip only counts where the tool is otherwise named, by an
@@ -373,11 +465,25 @@ class RoutingMixin:
             # a slipped specific noun ("dniner", "amoxiillin") also opens
             # the gate: with every content word mistyped, no exact hit
             # survives to let the fuzzy scan run at all
-            _named = self._named_by_noun(t, low) or any(
-                len(w) >= 3 and _one_slip(w, wn.lower())
-                for wn in ((t.get("nouns") or {}).get("specific") or [])
-                if " " not in wn and len(wn) >= 4
-                for w in toks)
+            _spec_nouns = ((t.get("nouns") or {}).get("specific") or [])
+            if _matched is not None:
+                _named = any(wn.lower() in _matched for wn in _spec_nouns
+                             if _PLAIN_KW.match(wn.lower()))
+                if not _named:
+                    _named = any(_noun_rx(wn).search(low)
+                                 for wn in _spec_nouns
+                                 if not _PLAIN_KW.match(wn.lower()))
+            else:
+                _named = self._named_by_noun(t, low)
+            _named = _named or (
+                any(wn.lower() in _slip
+                    for wn in ((t.get("nouns") or {}).get("specific") or [])
+                    if " " not in wn and len(wn) >= 4)
+                if _slip is not None else
+                any(len(w) >= 3 and _one_slip(w, wn.lower())
+                    for wn in ((t.get("nouns") or {}).get("specific") or [])
+                    if " " not in wn and len(wn) >= 4
+                    for w in toks))
             if not n and not _named:
                 # A tool whose contract says its topics come from the store is
                 # named by the titles it actually holds. This was spelled
@@ -406,8 +512,9 @@ class RoutingMixin:
                 # question. Exactly one edit, never two - two slips reach
                 # ordinary words ("eating" is two from "meeting") - and weak
                 # keywords get no tolerance at all.
-                if len(k) >= 4 and " " not in k and any(
-                        _one_slip(w, k) for w in toks):
+                if len(k) >= 4 and " " not in k and (
+                        (k in _slip) if _slip is not None
+                        else any(_one_slip(w, k) for w in toks)):
                     # a slipped VERB is the action signal itself, so it
                     # weighs what its exact form weighs; a slipped noun
                     # stays at half, where topic words shared across
