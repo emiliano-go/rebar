@@ -53,6 +53,7 @@ def align(prop, templates):
     risk rewriting template words as if they were values.
     """
     from .grammar import _segments
+    best = None
     for tmpl in templates:
         segs = _segments(tmpl)
         vals, cur, ok = [], 0, True
@@ -73,9 +74,15 @@ def align(prop, templates):
             vals.append(prop[slot_at:])
         elif cur != len(prop):
             continue
-        if len(vals) == sum(1 for k, _ in segs if k == "slot"):
-            return segs, vals
-    return None
+        if len(vals) != sum(1 for k, _ in segs if k == "slot"):
+            continue
+        # Most literal coverage wins: a lead-only variant otherwise shadows
+        # its anchored siblings, swallowing "amount 999 dollars" into the
+        # first slot instead of aligning the amount slot it declares.
+        cover = sum(len(v) for k, v in segs if k == "lit")
+        if best is None or cover > best[0]:
+            best = (cover, segs, vals)
+    return (best[1], best[2]) if best else None
 
 
 def _boundary(source, suffix):
@@ -124,6 +131,45 @@ def _gate_passes(value, slot, low, toks):
 def _tokens(low):
     import re
     return re.findall(r"[a-z0-9:/]+", low)
+
+
+def templates_from_specs(specs):
+    """Alignment templates derived from registry specs' phrasing tables.
+
+    Each phrasing entry is [lead, {field: anchor}]: the lead carries
+    {field} slots, anchors carry {v}. Variants per entry: the lead alone,
+    lead + every anchor in dict order (the order decoder_data renders
+    canonical sentences), and lead + each single anchor. Rows whose
+    fills omit a middle anchor align only when they filled exactly the
+    anchored subset a variant names - subset coverage is partial by
+    construction, and a miss passes through safely (the copy gate still
+    decides). This is what extends slot repair beyond the battery
+    canonicals to every registered tool (plans/rebar-benchmarks.md
+    step 2).
+    """
+    out = []
+    for spec in specs or []:
+        for entry in (spec.get("phrasing") or []):
+            if not entry:
+                continue
+            lead = entry[0]
+            anchors = entry[1] if len(entry) > 1 \
+                and isinstance(entry[1], dict) else {}
+            variants = [lead]
+            keys = list(anchors)
+            if keys:
+                variants.append(lead + " " + " ".join(
+                    anchors[k].replace("{v}", "{%s}" % k) for k in keys))
+                for k in keys:
+                    variants.append(
+                        lead + " " + anchors[k].replace("{v}", "{%s}" % k))
+            out.extend(variants)
+    seen, uniq = set(), []
+    for t in out:
+        if t not in seen:
+            seen.add(t)
+            uniq.append(t)
+    return uniq
 
 
 def repair(source, prop, templates):
