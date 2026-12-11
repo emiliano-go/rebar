@@ -261,6 +261,8 @@ def set_geometry(model, window, carry=None, tile=0,
         hd = int(getattr(model, "d", 0)) // heads
         conv = SummaryConv(hd, int(rate or 2), rates=rates) \
             if int(summary) > 0 and hd > 0 else None
+        if conv is not None and getattr(model, "summary_conv", None) is not None:
+            conv = model.summary_conv  # built + loaded by load_model: keep weights
         model.summary_rates = sorted({int(r) for r in (rates or [])}) \
             if conv is not None else []
         if conv is not None:
@@ -714,7 +716,16 @@ def _prepare(a, ap, carry):
     print("device: %s, deterministic: %s, seed: %d"
           % (dev, a.deterministic, a.seed))
 
-    model, ck, kw, pidx = load_model(a.ckpt, dev, use_index=a.use_index)
+    # Build grafts BEFORE the state load so warm checkpoints keep their
+    # trained graft weights. Loading without them (the old call) made
+    # set_geometry attach fresh modules and the load report them as
+    # "unexpected, dropped" - every warm restart silently retrained
+    # the pointer/compressor from init (found 11/12/26 on s2r8k4 ph2).
+    model, ck, kw, pidx = load_model(
+        a.ckpt, dev, use_index=a.use_index,
+        summary=int(a.summary_tiles or 0), rate=a.summary_rate,
+        rates=a.summary_rates, copy_ngram=a.copy_ngram,
+        pointer_head=1 if a.pointer_head else 0)
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
                  a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp,
                  rates=a.summary_rates, copy=a.copy_ngram or None,
