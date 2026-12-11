@@ -309,7 +309,9 @@ class FallbackMixin:
                 from organ.hybrid import templates_from_specs as _tfs0
                 from organ.decoder import battery_templates as _bt0
                 _specs0 = (getattr(self, "registry", {}) or {}).get("tools") or []
-                _key0 = tuple((s.get("name"), s.get("version"))
+                _key0 = tuple((s.get("name"), s.get("version"),
+                               hash(str(s.get("phrasing"))),
+                               hash(str(sorted((s.get("fields") or {}).items()))))
                               for s in _specs0 if isinstance(s, dict))
                 _cache0 = getattr(self, "_hybrid_tmpl_cache", None)
                 if _cache0 is None or _cache0[0] != _key0:
