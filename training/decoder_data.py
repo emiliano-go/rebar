@@ -148,7 +148,11 @@ def synthetic_specs(rng, count, taken):
         if name in taken:
             continue
         taken.add(name)
-        headline = rng.choice(["title", "item"] + [_syllable_word(rng)])
+        # The headline stays title/item: the registry validator requires
+        # keyword-type fields to carry one of those names (extraction
+        # keys on them). Invention lives in the tool name and the typed
+        # anchor field names, which is where identity is learned anyway.
+        headline = rng.choice(["title", "item"])
         fields = {headline: "keyword"}
         anchors = {}
         for names, ftype in rng.sample(pool, rng.randrange(1, 4)):
@@ -167,6 +171,12 @@ def synthetic_specs(rng, count, taken):
         lead = (rng.choice(leads) % headline).replace("{sing}", sing)
         made.append({
             "name": name,
+            # The validator's required keys, filled plausibly: a synthetic
+            # spec must survive ToolCtl(registry=...) construction (the
+            # negative-row filter builds one), not just render.
+            "keywords": [sing],
+            "archive": "%s.json" % name,
+            "id_prefix": sing[:8],
             "fields": fields,
             "phrasing": [[lead, anchors]],
             "actions": ["create", "edit", "delete", "query"],
