@@ -75,6 +75,13 @@ def _segments(template):
     return segs
 
 
+def battery_templates():
+    """Compat: the shipped model's templates live with the decoder now
+    (organ.decoder.battery_templates); grammar itself is template-fed."""
+    from .decoder import battery_templates as _bt
+    return _bt()
+
+
 class Grammar:
     """One instance per decode (it carries the live NFA state).
 

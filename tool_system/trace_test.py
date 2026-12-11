@@ -36,8 +36,10 @@ ROOT = "/tmp/rebar_suites/trace_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(os.path.join(ROOT, "data", "users", "default"), exist_ok=True)
 REG = os.path.join(ROOT, "registry.json")
-with open(REG, "w") as fh:
-    json.dump({"tools": []}, fh)
+# Seed a copy of the shipped registry: the replay step needs the real
+# shopping tool to land on. (An empty registry here relied on the old
+# eager REG binding ignoring the redirect entirely - accidental PASS.)
+shutil.copy(tool_ctl.BUNDLED, REG)
 os.environ["REBAR_REGISTRY_FILE"] = REG
 DATA = os.path.join(ROOT, "data")
 
