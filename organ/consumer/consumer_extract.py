@@ -35,7 +35,8 @@ try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
                                  _answer_ident, _answer_list, _answer_money,
-                                 _answer_name, _answer_sum, _answer_verify,
+                                 _answer_count, _answer_name, _answer_sum,
+                                 _answer_verify,
                                  _answer_whatis, q_list, resolve_bare_number)
     from .consumer_arch import *  # noqa: F401,F403
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
@@ -45,7 +46,8 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
                                  _answer_ident, _answer_list, _answer_money,
-                                 _answer_name, _answer_sum, _answer_verify,
+                                 _answer_count, _answer_name, _answer_sum,
+                                 _answer_verify,
                                  _answer_whatis, q_list, resolve_bare_number)
     from consumer_arch import *  # noqa: F401,F403
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
@@ -94,7 +96,7 @@ def answer(q, L, ctx, depth=False):
     if missing:
         return ("abstain", "subject not in archive: %s"
                 % ", ".join(sorted(missing)), None)
-    if len(stems) > 1 and t not in ("diff", "sum", "verify") \
+    if len(stems) > 1 and t not in ("diff", "sum", "verify", "count") \
             and not join_on_record(stems, ctx):
         return ("abstain", "subject combination not on record: %s"
                 % ", ".join(sorted(stems)), None)
@@ -104,6 +106,8 @@ def answer(q, L, ctx, depth=False):
         return _answer_date(q, ctx, depth, stems, spans)
     if t == "money":
         return _answer_money(q, ctx, depth, stems, spans)
+    if t == "count":
+        return _answer_count(q, ctx, depth, stems, spans)
     if t == "sum":
         return _answer_sum(q, ctx, depth, stems, spans)
     if t == "expire":

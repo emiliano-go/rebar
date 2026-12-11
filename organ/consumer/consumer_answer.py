@@ -665,6 +665,26 @@ def _answer_money(q, ctx, depth, stems, spans):
     return None
 
 
+def _answer_count(q, ctx, depth, stems, spans):
+    """'How many times…' over the WHOLE archive, not the retrieved top-10:
+    a count over a BM25 subset would silently undercount. Counts spans
+    (sessions/documents) containing every stem; empty stems (bare
+    'how many times in total') count spans containing any amount/dated
+    fact is ill-defined, so abstain - aggregation needs a subject."""
+    if not stems:
+        return ("abstain", "no anchor term", None)
+    doc = ctx["doc"]
+    n = 0
+    for s0, s1, _hdr in ctx["spans"]:
+        tx = doc[s0:s1].decode("latin-1") if isinstance(doc[s0:s1], (bytes, bytearray)) else doc[s0:s1]
+        have = {stem5(m.group(0)) for m in re.finditer(r"[A-Za-z]{2,}", tx)}
+        if stems <= have:
+            n += 1
+    if not n:
+        return ("abstain", "no mentions found near the topic", None)
+    return ("answer", "%d mentions" % n, spans)
+
+
 def _answer_sum(q, ctx, depth, stems, spans):
     moneys = set()
     if not stems:

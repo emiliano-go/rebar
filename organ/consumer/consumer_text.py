@@ -85,6 +85,15 @@ STRIP = {"meeting", "appointment", "date", "time", "name", "last", "week",
          # contains, and abstained sum questions before aggregation ran
          "everyone", "everybody", "everything", "everywhere", "altogether",
          "combined", "all",
+         # count-question structure: 'how many times did X mention Y' -
+         # times/mention stems ('tim', 'menti') are in no archive and
+         # abstained every count question at the missing-stem gate
+         "times", "mention", "mentioned", "mentions", "many", "often",
+         # count-question structure ('how many times is X mentioned'):
+         # 'times'/'mentioned' became required anchors no archive carries
+         # ('subject not in archive: menti, plumb, tim' - the question's
+         # own syntax refusing itself, 11/12/26)
+         "times", "mention", "mentions", "mentioned", "often", "many",
          "discussed", "find", "supported", "expire", "expires", "expiry",
          "preferred", "delivery", "deliver",
          # question-syntax words: never the thing asked about, so never anchors. Measured
@@ -324,6 +333,12 @@ def qtype(q):
         return "diff"
     if _has(ql, _L.EXPIRE):
         return "expire"
+    # Mention counting ('how many times did X mention Y'): multi-document
+    # by design like sum, and outranks money/date above it in phrasing
+    # ("how many times did Marta pay" is a count, not an amount).
+    if re.search(r"\bhow many times\b|\bnumber of times\b|\bhow often\b"
+                 r"|\btimes did\b|\bmentions? of\b", ql):
+        return "count"
     # interrogative priority: a "when" question is asking for a time, and must not be
     # rerouted by a content keyword. Measured (battery C): "When is the plumber charge?"
     # answered the price - a type mismatch. Money questions never contain "when".
