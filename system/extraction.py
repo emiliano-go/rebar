@@ -62,8 +62,8 @@ class ExtractionMixin:
         low = text.lower()
         # per-call week: the import-time WEEK goes stale after midnight
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
-        from system.shared_words import _base_week
-        base, week = _base_week()
+        from system.shared_words import _base_week, base_date
+        base, week = base_date(), _base_week()[1]
         m_next = re.search(r"\bnext\s+(monday|tuesday|wednesday|thursday|"
                            r"friday|saturday|sunday)\b", low)
         if m_next:

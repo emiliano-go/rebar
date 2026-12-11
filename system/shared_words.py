@@ -276,6 +276,13 @@ def _base_week():
 BASE_DATE, WEEK = _base_week()
 
 
+def base_date():
+    """Today as a date (REBAR_BASE_DATE-pinned in suites), computed per
+    call so a long-lived server does not freeze the calendar at import."""
+    import datetime as _dt
+    return _dt.date.fromisoformat(_base_week()[0])
+
+
 DATE_WORDS = set(WEEK) | set(DAY_PARTS) | {
     "january", "february", "march", "april", "may", "june", "july",
     "august", "september", "october", "november", "december",
