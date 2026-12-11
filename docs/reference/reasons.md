@@ -6,18 +6,18 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `system/handle_core.py:194` | 11 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `system/handle_core.py:199` | 11 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `system/handle_exec.py:178` | 1 | The tool exists but does not declare that action. |
 | `ambiguous` | `system/handle_exec.py:761` | 1 | More than one record matches and none wins. |
 | `comparison` | `system/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:359` | 3 | A condition attached to the request could not be evaluated. |
-| `failed` | `tools/crud.py:726` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
+| `failed` | `tools/crud.py:728` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `no_action` | `system/handle_exec.py:139` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:29` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
 | `no_dimension` | `tools/db_tool.py:539` | 2 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `system/shared_words.py:165` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `system/handle_exec.py:697` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `system/handle_core.py:161` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `system/handle_core.py:166` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:412` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `system/handle_gates.py:33` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `system/handle_exec.py:393` | 3 | A verb said what to do, but the thing to do it to was not stated. |
@@ -25,7 +25,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_value` | `system/handle_exec.py:215` | 4 | The field the verb needs was not given a value. |
 | `nonexistent` | `system/handle_exec.py:678` | 3 | The record the action points at is not in the archive. |
 | `nothing_pending` | `system/handle_gates.py:197` | 1 | Confirm arrived with no question outstanding. |
-| `off` | `tools/crud.py:711` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
+| `off` | `tools/crud.py:713` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:136` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `read_only` | `tools/db_tool.py:489` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `secret_refused` | `system/handle_exec.py:187` | 1 | The request looked like it wanted a secret printed, so it was refused. |

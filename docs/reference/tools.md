@@ -17,22 +17,52 @@ Two lists decide what a request must say before a record can exist:
 
 | Tool | Archive | Contract | Actions | Fields | Required on create |
 |---|---|---|---|---|---|
+| [assets](#assets) | `assets.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [books](#books) | `books.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [campaigns](#campaigns) | `campaigns.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [contacts](#contacts) | `contacts.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [contracts](#contracts) | `contracts.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
 | [crm](#crm) | `crm.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [employees](#employees) | `employees.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
 | [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | `amount` |
 | [facts](#facts) | `facts.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [goals](#goals) | `goals.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [inventory](#inventory) | `inventory.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [issues](#issues) | `issues.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
 | [jobs](#jobs) | `jobs.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [leave](#leave) | `leave.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [meds](#meds) | `meds.json` | `store` / `stored` / `record` | create, edit, query | 3 | `time` |
 | [meetings](#meetings) | `meetings.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `date`, `time` |
 | [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
+| [orders](#orders) | `orders.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [procedures](#procedures) | `procedures.json` | `store` / `stored` / `record` | create, edit, delete, query | 2 | none |
+| [projects](#projects) | `projects.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [quotes](#quotes) | `quotes.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
+| [shipments](#shipments) | `shipments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [travel](#travel) | `travel.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+
+## assets
+
+`assets.json`, ids prefixed `x`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `location` | `place` | no | no |
+| `qty` | `number` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `asset`*, `assets`*, `equipment`*
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `laptop`, `monitor`
+
+Generic nouns, which name the tool but not a record: `asset`
 
 ## books
 
@@ -52,6 +82,25 @@ Specific nouns: `dune`, `iliad`, `odyssey`, `quixote`, `martian`, `siren`, `neur
 
 Generic nouns, which name the tool but not a record: `novel`, `reading`
 
+## campaigns
+
+`campaigns.json`, ids prefixed `z`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `audience` | `value` | no | no |
+| `date` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `campaign`*, `campaigns`*, `marketing`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `spring`, `launch`
+
+Generic nouns, which name the tool but not a record: `campaign`
+
 ## contacts
 
 `contacts.json`, ids prefixed `c`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
@@ -67,6 +116,26 @@ Keywords that name this tool: `contact`, `contacts`, `birthday`
 Specific nouns: `pablo`, `lucia`, `ana`, `pedro`, `marta`
 
 Generic nouns, which name the tool but not a record: `contact`
+
+## contracts
+
+`contracts.json`, ids prefixed `k`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `party` | `person` | no | no |
+| `amount` | `money` | no | no |
+| `due` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `contract`*, `contracts`*, `agreement`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `acme`, `umbrella`
+
+Generic nouns, which name the tool but not a record: `contract`
 
 ## crm
 
@@ -85,6 +154,25 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `globex`, `initech`, `hooli`
 
 Generic nouns, which name the tool but not a record: `account`, `deal`
+
+## employees
+
+`employees.json`, ids prefixed `n`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `role` | `value` | no | no |
+| `start` | `date` | no | no |
+| `city` | `place` | no | no |
+
+Keywords that name this tool: `employee`*, `employees`*, `staff`, `hire`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `ana`, `luis`
+
+Generic nouns, which name the tool but not a record: `employee`
 
 ## expenses
 
@@ -121,6 +209,25 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `sister`, `brother`, `mother`, `father`, `wife`, `husband`, `partner`, `daughter`, `son`, `name`, `wifi`, `allergy`, `allergies`, `diet`, `favorite`, `favourite`, `motto`, `plate`, `quote`, `address`, `email`, `phone`, `doctor`, `dentist`, `vet`, `teacher`, `neighbor`, `boss`, `car`, `laptop`, `computer`, `birthday`, `anniversary`, `office`
 
 Generic nouns, which name the tool but not a record: `fact`, `preference`, `note`, `detail`
+
+## goals
+
+`goals.json`, ids prefixed `g2`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `owner` | `person` | no | no |
+| `due` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `goal`*, `goals`*, `objective`*, `objectives`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `revenue`, `growth`
+
+Generic nouns, which name the tool but not a record: `goal`
 
 ## inventory
 
@@ -196,6 +303,25 @@ Specific nouns: `backend`, `frontend`, `designer`, `engineer`
 
 Generic nouns, which name the tool but not a record: `role`, `application`
 
+## leave
+
+`leave.json`, ids prefixed `l`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `date` | `date` | no | no |
+| `days` | `number` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `leave`*, `holidays`*, `pto`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `ana`, `luis`
+
+Generic nouns, which name the tool but not a record: `leave`
+
 ## meds
 
 `meds.json`, ids prefixed `d`. Actions: `create`, `edit`, `query`. Contract: `store`, topics `stored`, evidence `record`.
@@ -250,6 +376,44 @@ Specific nouns: `quarterly`, `weekly`, `status`, `release`
 
 Generic nouns, which name the tool but not a record: `memo`, `message`
 
+## orders
+
+`orders.json`, ids prefixed `o`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `amount` | `money` | no | no |
+| `due` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `order`*, `orders`*, `purchased`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `laptop`, `monitor`
+
+Generic nouns, which name the tool but not a record: `order`
+
+## payments
+
+`payments.json`, ids prefixed `y`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `amount` | `money` | no | no |
+| `date` | `date` | no | no |
+| `category` | `value` | no | no |
+
+Keywords that name this tool: `payment`*, `payments`*, `received`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `invoice`, `retainer`
+
+Generic nouns, which name the tool but not a record: `payment`
+
 ## procedures
 
 `procedures.json`, ids prefixed `p`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
@@ -266,6 +430,64 @@ A star marks a strong keyword, which counts double and survives one typing slip.
 Specific nouns: `backup`, `restore`, `reset`, `setup`, `install`, `upgrade`, `routine`
 
 Generic nouns, which name the tool but not a record: `procedure`, `recipe`, `checklist`
+
+## projects
+
+`projects.json`, ids prefixed `h`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `owner` | `person` | no | no |
+| `due` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `project`*, `projects`*, `milestone`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `website`, `launch`
+
+Generic nouns, which name the tool but not a record: `project`
+
+## quotes
+
+`quotes.json`, ids prefixed `q`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `contact` | `person` | no | no |
+| `amount` | `money` | no | no |
+| `due` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `quote`*, `quotes`*, `estimate`*, `quotation`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `website`, `roof`
+
+Generic nouns, which name the tool but not a record: `quote`
+
+## shipments
+
+`shipments.json`, ids prefixed `u`. Actions: `create`, `edit`, `delete`, `query`. Contract: `store`, topics `stored`, evidence `record`.
+
+| Field | Type | Required on create | Hard |
+|---|---|---|---|
+| `title` | `keyword` | no | no |
+| `carrier` | `value` | no | no |
+| `date` | `date` | no | no |
+| `done` | `boolean` | no | no |
+
+Keywords that name this tool: `shipment`*, `shipments`*, `parcel`
+
+A star marks a strong keyword, which counts double and survives one typing slip.
+
+Specific nouns: `laptop`, `monitor`
+
+Generic nouns, which name the tool but not a record: `shipment`
 
 ## shopping
 
