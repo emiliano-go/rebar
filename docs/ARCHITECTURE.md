@@ -13,6 +13,20 @@ proposes must echo the user's own words; and every proposal replays through the
 same doorman before it counts. The network has no trusted path. (Prose
 shorthand: RAR, Repair-Augmented Rules, the RAG inversion.)
 
+**Layers** (10/12/26): `model/` is the base architecture only.
+`organ/` is the serving organ between architecture and tools -
+decoder, grammar FSMs, KV stepper, span selection, dense routing,
+the document consumer - and imports no tool implementations.
+`system/` is the tool-agnostic engine core (registry contract,
+routing, handle pipeline, fallback/repair, storage, policy, MCP
+surface; contract in `system/protocol.py`). `tools/` holds the
+capability implementations (docs, plans, databases, research, CRUD,
+learning, routines, jobs) composed onto the core by the composition
+root `tool_system/rebartools/tool_ctl.py`. `tool_system/` is the
+shipped deployment: HTTP API, benches, suites, and compatibility
+shims at every pre-split module path. Retargeting the engine at a
+new tool set means replacing `tools/` (and its registry), not the layers below it.
+
 ## 1. The network (`model/v6.py`)
 
 Byte-level transformer, 3,079,826 parameters (3,096,340 with the optional
@@ -41,7 +55,7 @@ Training: cross-entropy on `logits[:, :-1]` vs `ids[:, 1:]` over
 EOT-delimited packed streams (seq 1024). The base checkpoint is
 `/data/ornith-byte/rebar8_v6_clean.pt`.
 
-## 2. The rules layer (`rebartools/tool_ctl.py`)
+## 2. The rules layer (`system/` core + `tools/` capabilities, composed at `tool_system/rebartools/tool_ctl.py`)
 
 A deterministic controller. `ToolCtl(user, data)` where `data` is the
 users ROOT, the engine appends `/users/<user>`. One instance never
@@ -87,7 +101,7 @@ gate, citations, and conflict-of-definition abstention. Possessive
 answers them (a typo'd personal query must not become a document
 citation).
 
-## 3. The intent decoder (`intent_decoder.py` + `grammar.py`)
+## 3. The intent decoder (`organ/decoder.py` + `organ/grammar.py`)
 
 The byte model as a repair loop, never as an authority:
 
@@ -146,7 +160,7 @@ exactly.
   auth), production on 127.0.0.1:8791 via `launch_rebar.sh`
   (venv python: torch + sklearn live there).
 - `rebar_mcp.py`, MCP server over the model.
-- `rebar_access.py`, access control; `rebar_plan.py`, plan model;
+- `system/rebar_access.py`, access control; `rebar_plan.py`, plan model;
   `rebar_pr.py`, PR review; `rebar_code.py`, code mode;
   `rebar_dev.py`, dev tooling; `rebar_hunt.py`, knowledge hunt.
 
