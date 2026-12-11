@@ -10,7 +10,7 @@ from system.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, WEEK)
 from system.shared import _noun_rx
 
-from tools.plan_layer import COND_STOP, COND_TAIL_RE
+from system.shared_words import COND_STOP, COND_TAIL_RE
 from system.shared import RE_ISO, _one_edit, _one_slip
 from system.shared_words import _kw_rx, _name_forms
 

@@ -6,8 +6,7 @@ import re
 import sys
 import time
 
-from tools.docs_layer import DOCS_NO, DOCS_YES
-from tools.plan_layer import PLAN_CMD
+from system.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
 from system.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      _ABSENT, _depth_followup, _now_iso, pure_confirm,

@@ -450,3 +450,19 @@ def corrected_statement(text):
 
 
 __all__ = ['ASPECT_WORDS', 'BASE_DATE', 'COMPARE_Q', 'CONFIRM_WORDS', 'COUNT_Q', 'DATE_WORDS', 'FUNCTION_WORDS', 'GROUP_Q', 'MAX_Q', 'MIN_Q', 'NOT_ON_HAND_WORDS', 'ON_HAND_Q', 'PARENT', 'POSSESSIVE_STOP_WORDS', 'QUALIFIER_Q', 'SHAPE_WORDS', 'SHAPING_WORDS', 'SUM_Q', 'TOPIC_TAIL_WORDS', 'WEEK', '_CORRECTION_NO', '_CORRECTION_NO_MINE', '_CORRECTION_SOFT', '_base_week', '_kw_rx', '_name_forms', '_slip', '_vocabulary', 'aggregate_plan', 'asks_on_hand', 'corrected_statement', 'declares_stock', 'misspells_the_store', 'names_the_store', 'possessive_tail', 'qualifier_word', 'store_forms', 'subject_word']
+
+
+# Confirm/decline vocabularies and plan-command shapes, shared by the
+# gates (system/handle_gates) and routing (system/routing) with the
+# docs/plan capabilities (tools/) that also read them. They live here
+# so the core never imports a capability module for a word set.
+DOCS_YES = {"yes", "yeah", "yep", "yes please", "sure", "ok", "okay",
+            "go ahead", "go on", "go for it", "do it", "please do",
+            "tell me", "show me", "sounds good", "interested", "why not"}
+DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass"}
+COND_TAIL_RE = re.compile(r"\b(?:is|are|was|were)\s+(.+)$", re.IGNORECASE)
+COND_STOP = {"the", "my", "a", "an", "on", "at", "in", "to", "of", "not"}
+PLAN_CMD = {"plan status", "whats the plan", "what is the plan",
+            "status of the plan", "cancel the plan", "drop the plan",
+            "skip this step", "skip the step", "skip it",
+            "continue the plan", "continue", "go on with the plan"}

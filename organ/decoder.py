@@ -70,6 +70,7 @@ _STATS = {"hits": 0, "misses": 0}
 # forward ran) or a batched decode (which does not pick byte by byte here).
 _LOGPROBS = []
 _LAST_CONF = None
+window_provider = None  # deployment hook: fn(trained_window) -> window
 _LOAD_LOCK = threading.Lock()
 _DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
 
@@ -82,12 +83,14 @@ def _pointer_path():
     env = os.environ.get("REBAR_DATA_ROOT", "").strip()
     if env:
         return os.path.join(env, "intent_ckpt.json")
-    try:
-        import rebartools.tool_ctl as tool_ctl
-        return os.path.join(tool_ctl.DATA, "intent_ckpt.json")
-    except Exception:
-        return os.path.join(os.path.expanduser("~"), ".rebar", "data",
-                            "intent_ckpt.json")
+    td = os.environ.get("REBAR_TOOL_DATA", "").strip()
+    if td:
+        return os.path.join(td, "intent_ckpt.json")
+    repo_data = os.path.join(PARENT, "tool_system", "rebartools", "tool_data")
+    if os.path.isdir(repo_data):
+        return os.path.join(repo_data, "intent_ckpt.json")
+    return os.path.join(os.path.expanduser("~"), ".rebar", "data",
+                        "intent_ckpt.json")
 
 
 def _pointer_ckpt():
@@ -285,14 +288,12 @@ def _load_now():
     # The window is built in, not tuned later: it sizes the carried keys and
     # the mask. An arm records what it was trained with in arm_kw; the user's
     # setting may ask for more, which is extrapolation and is logged as such.
-    try:
-        import rebartools.rebar_window as rebar_window
-    except Exception:                      # imported from a different cwd
-        rebar_window = None
     arm_kw = ck.get("arm_kw") if isinstance(ck.get("arm_kw"), dict) else {}
     trained = int(arm_kw.get("window", 128))
-    window = (rebar_window.configured(default=trained)
-              if rebar_window is not None else trained)
+    # The deployment may inject a window provider (the shipped one wraps
+    # system.rebar_window.configured: env + user settings file); the organ
+    # itself only knows the trained default.
+    window = window_provider(trained) if window_provider else trained
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True, window=window)
     m = Rebar6(d=128, layers=8, **kw)
