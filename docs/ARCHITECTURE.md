@@ -110,10 +110,13 @@ The byte model as a repair loop, never as an authority:
    "action_not_allowed", "ambiguous", "unsupported_field")` the
    fallback fires (`REBAR_DECODER=1`).
 2. The model decodes a canonical rephrasing, **constrained by an FSM**
-   (`grammar.py`): battery templates for personal tools, a bench
+   (`organ/grammar.py`): battery templates for personal tools, a bench
    grammar for cross-tool canonicals (`verb handle anchor value, ...`
    pairs). Strict UTF-8 continuation tracking; broken sequences are
-   unrepresentable.
+   unrepresentable. The decode carries a confidence score (mean token
+   probability); proposals below the floor (default 0.98) are treated
+   as no proposal. Serving may also render candidate tool specs into
+   the prompt (schema-conditioned v2, env-gated).
 3. The proposal passes the **copy gate**: numeric tokens must be
    exact; alpha tokens within edit distance 1 (len<6) / 2 (len>=6);
    registry grammar tokens are exempt.
@@ -134,7 +137,7 @@ The byte model as a repair loop, never as an authority:
 
 **The slot extractor (args wall)** (`slot_extractor.py`, `REBAR_SLOT=1`):
 a copy-only span tagger (same byte model class, no generation) that
-marks value spans in the request text. `_slot_fill` in `tool_ctl.py`
+marks value spans in the request text. `_slot_fill` in the composition root
 fills only the fields the deterministic extractor missed, in two
 passes: anchor-proximity first (a span binds to the nearest missing
 field whose anchor word precedes it within 40 bytes, "base 10,
