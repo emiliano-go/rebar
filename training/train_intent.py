@@ -851,12 +851,16 @@ def _prepare(a, ap, carry):
         ce0, ex0, long0 = float("nan"), float("nan"), float("nan")
         print("val: skipped (--no-val)")
     return (model, dev, opt, tr_streams, long_rows, val_pass,
-            report, checkpoint, (ce0, ex0))
+            report, checkpoint, (ce0, ex0), pidx, step_path, val_on,
+            opt_sched)
 
 
 def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
-                val_pass, report, checkpoint):
+                val_pass, report, checkpoint, dev, opt_sched, step_path,
+                val_on):
     t0 = time.time()
+    ce = ex = float("nan")
+    last = 0.0
     order = torch.randperm(len(tr_streams)).tolist()
     ptr = 0
     pick = random.Random(a.seed + 2)
@@ -906,6 +910,7 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
         opt.step()
         if opt_sched is not None:
             opt_sched.step()
+        last = float(loss.detach())
         if step % 50 == 0:
             # The reconstruction term's own magnitude, because a weight cannot be
             # tuned against a number nobody printed: 0.1 times a term of 1e-4 is a
@@ -924,6 +929,7 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
         if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex, long_ce = val_pass()
             report(step, ce, ex, long_ce)
+    return last, ce, ex, time.time() - t0
 
 
 
@@ -933,7 +939,7 @@ def main():
     if prep[0] == "error":
         ap.error(prep[1])
     (model, dev, opt, tr_streams, long_rows, val_pass, report,
-     checkpoint, _base) = prep
+     checkpoint, _base, pidx, step_path, val_on, opt_sched) = prep
     ce0, ex0 = _base
     # The memory figure the record carries has to be the training loop's own, so
     # the counter is reset after the model and the first validation pass have
@@ -947,8 +953,9 @@ def main():
     # the very end, so the curve could not be drawn for the run it was written to watch.
     record_run(a, run_record(a, model, carry, dev, long_rows, "start",
                              base=(ce0, ex0)))
-    _train_loop(a, model, opt, tr_streams, long_rows, pidx,
-                val_pass, report, checkpoint)
+    last_loss, ce, ex, elapsed = _train_loop(
+        a, model, opt, tr_streams, long_rows, pidx, val_pass, report,
+        checkpoint, dev, opt_sched, step_path, val_on)
     digest = checkpoint(a.steps, a.out)
     record_run(a, run_record(a, model, carry, dev, long_rows, "end",
                              base=(ce0, ex0),
@@ -956,8 +963,8 @@ def main():
                                  "peak_gb": (round(torch.cuda.max_memory_allocated()
                                                    / 1e9, 2)
                                              if dev == "cuda" else None),
-                                 "seconds": round(time.time() - t0, 1),
-                                 "last_loss": round(float(loss.detach()), 6),
+                                 "seconds": round(elapsed, 1),
+                                 "last_loss": round(last_loss, 6),
                                  "val_ce": (None if a.no_val
                                             else round(float(ce), 4)),
                                  "val_exact": (None if a.no_val
