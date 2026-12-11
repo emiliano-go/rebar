@@ -66,9 +66,10 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hardening_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
 | `tool_system/help_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
+| `tool_system/hooks_test.py` | not recorded | Turn hooks: observe or shape every decision (browser-use#1028 shape, |
 | `tool_system/hunt_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/if_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
-| `tool_system/injection_test.py` | changed since it was recorded (model/lexical_index.py, system/extraction.py): INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
+| `tool_system/injection_test.py` | changed since it was recorded (model/lexical_index.py, organ/consumer/consumer_extract.py): INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): SKIP issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
@@ -90,7 +91,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/api_views.py, tool_system/rebar_api.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
-| `tool_system/mixins_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
+| `tool_system/mixins_test.py` | changed since it was recorded: MIXINS-DONE fails=0 | The engine decomposition contract. |
 | `tool_system/multiarg_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
@@ -146,18 +147,18 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/trace_test.py` | changed since it was recorded (organ/decoder.py, system/extraction.py): TRACE-TEST PASS | Decision-trace regression tests. |
 | `tool_system/verify_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/websearch_test.py` | changed since it was recorded (system/extraction.py, system/fallback.py): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
-| `model/ingest_test.py` | changed since it was recorded (organ/consumer/ingest.py): INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
+| `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (organ/decoder.py, organ/kvcache.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
-| `model/lang_test.py` | LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
+| `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/lexical_parity_test.py` | changed since it was recorded (model/lexical_index.py, model/lexical_index_sk.py): SKIP parity: scikit-learn is not installed | Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
 | `calc/business_test.py` | ASK-DONE 23/23 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-140 files: 35 clean, 0 not clean, 0 skipped, 104 changed since recorded, 0 never recorded, 1 recorded by the sibling package.
+141 files: 34 clean, 0 not clean, 0 skipped, 105 changed since recorded, 1 never recorded, 1 recorded by the sibling package.
 
-4 of the 35 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 34 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

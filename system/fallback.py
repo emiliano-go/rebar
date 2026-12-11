@@ -287,6 +287,16 @@ class FallbackMixin:
                 return gp
             r["fallback_trace"] = trace
             return r
+        _ctx = getattr(self, "_active_ctx", None)
+        if _ctx is not None and self._hooks_snapshot():
+            _ctx.proposal = prop
+            _ctx.confidence = _conf
+            self._fire("on_repair", _ctx)
+            if _ctx.proposal and _ctx.proposal != prop:
+                prop = _ctx.proposal
+                trace.append({"step": "intent decoder",
+                              "verdict": "proposal rewritten by hook",
+                              "proposal": prop})
         _shown = {"step": "intent decoder", "verdict": "proposed",
                   "proposal": prop}
         if _conf is not None:

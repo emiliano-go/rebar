@@ -44,7 +44,8 @@ class HandleCoreMixin:
             "note": "%d requests in one turn, %d served"
                     % (len(parts), len(served)),
         }
-    def handle(self, text, files=None, on_event=None):
+    def handle(self, text, files=None, on_event=None, hooks=None,
+               on_turn_start=None, on_turn_end=None, hooks_raise=None):
         """One choke point, so no answer reaches a caller bare.
 
         Everything a turn can answer goes through here. The answer is
@@ -53,11 +54,21 @@ class HandleCoreMixin:
         an answer that failed its own check would be a citation for something
         refused.
         """
-        clauses = self._split_commands(text)
-        if len(clauses) > 1:
-            return self._handle_parts(clauses, files=files, on_event=on_event)
-        r = self._with_evidence(self._verify(
-            self._handle_turn(text, files=files, on_event=on_event)))
+        _prev_call_hooks = getattr(self, "_call_hooks", None)
+        if hooks is not None or on_turn_start is not None \
+                or on_turn_end is not None or hooks_raise is not None:
+            from system.hooks import normalise_hooks as _norm_hooks
+            self._call_hooks = (_norm_hooks(hooks, on_turn_start,
+                                            on_turn_end), hooks_raise)
+        try:
+            clauses = self._split_commands(text)
+            if len(clauses) > 1:
+                return self._handle_parts(clauses, files=files,
+                                          on_event=on_event)
+            r = self._with_evidence(self._verify(
+                self._handle_turn(text, files=files, on_event=on_event)))
+        finally:
+            self._call_hooks = _prev_call_hooks
         # a question the owner has already corrected says so, wherever it was
         # answered from. Some paths never reach the router (a possessive
         # question is answered from the facts store first), and a correction
@@ -188,6 +199,38 @@ class HandleCoreMixin:
 
 
     def _handle(self, text):
+        """One clause/step through the pipeline, wrapped in turn hooks.
+
+        Unset hooks (the default) take the fast path straight into
+        _handle_inner, byte-identical to the unwrapped pipeline.
+        Fallback replay never re-fires (the repair turn already did).
+        """
+        if getattr(self, "_in_fallback", False) or not self._hooks_snapshot():
+            return self._handle_inner(text)
+        from system.hooks import TurnContext
+        ctx = TurnContext(text=text, user=getattr(self, "user", "default"),
+                          engine=self)
+        self._active_ctx = ctx
+        import time as _time
+        _t0 = _time.perf_counter()
+        try:
+            self._fire("on_turn_start", ctx)
+            if ctx._skipped:
+                result = ctx._skip_result
+            else:
+                result = self._handle_inner(ctx.text, ctx)
+        except BaseException as exc:
+            ctx.error = exc
+            ctx.elapsed_ms = (_time.perf_counter() - _t0) * 1000
+            self._fire("on_error", ctx, raise_errors=False)
+            self._fire("on_turn_end", ctx, raise_errors=False)
+            raise
+        ctx.result = result
+        ctx.elapsed_ms = (_time.perf_counter() - _t0) * 1000
+        self._fire("on_turn_end", ctx)
+        return ctx.result
+
+    def _handle_inner(self, text, ctx=None):
         # a correction announces itself first, and the announcement is stripped
         # before anything reads the sentence: every detector that decides what the
         # sentence IS anchors on where it starts
@@ -237,6 +280,19 @@ class HandleCoreMixin:
         if r is not None:
             return r
         tool, t, action, text, low, _stmt = self._route_state
+        if ctx is not None and self._hooks_snapshot():
+            ctx.tool, ctx.action = tool, action
+            self._fire("on_route", ctx)
+            if ctx.tool and ctx.tool != tool and ctx.tool in self.tools:
+                tool = ctx.tool
+                t = self.tools[tool]
+                if ctx.action in t.get("actions", []):
+                    action = ctx.action
+                self._route_state = (tool, t, action, text, low, _stmt)
+            elif ctx.action and ctx.action != action \
+                    and ctx.action in t.get("actions", []):
+                action = ctx.action
+                self._route_state = (tool, t, action, text, low, _stmt)
         r = self._handle_extract(text, low, tool, t, action)
         if r is not None:
             return r

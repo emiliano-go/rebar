@@ -87,6 +87,7 @@ as dd/mm/yy.
 - [QUICKSTART.md](QUICKSTART.md): install, first answer, the suites, removal.
 - [MODEL.md](MODEL.md): the network, its settings, and what it refuses to do.
 - [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
+- [hooks.md](hooks.md): observe or shape every turn with lifecycle hooks.
 - [Tiers of inference, and what each one costs](TIERS.md): the ladder, the
   switch, and the measured figures on this machine.
 - [Why the parts are shaped as they are](why.md): the processor before the
