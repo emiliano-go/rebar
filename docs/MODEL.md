@@ -85,7 +85,7 @@ print(int(logits[0, -1].argmax()))   # the next byte
 ```
 
 That is the raw model: next-byte prediction. For anything useful, go through
-`tool_system/intent_decoder.py`, which adds the grammar, the copy gate and the
+`organ/decoder.py` (via the `tool_system/intent_decoder.py` shim), which adds the grammar, the copy gate and the
 replay, and is what the service actually calls.
 
 ```python

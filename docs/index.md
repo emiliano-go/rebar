@@ -62,11 +62,11 @@ rather than repeating the promise.
 
 | Fact | Owner |
 |---|---|
-| Tools, fields, routing, records, labels, repairs, policy, routines | `rebartools/tool_ctl.py` |
+| Tools, fields, routing, records, labels, repairs, policy, routines | `system/` core + `tools/` capabilities (composed at `tool_system/rebartools/tool_ctl.py`) |
 | What a harness tool call may do | `rebartools/mcp_client.py` |
 | The HTTP surface and the turn path | `tool_system/rebar_api.py` |
 | The operator command | `tool_system/rebar_cli.py` |
-| The decoder and its checkpoint | `tool_system/intent_decoder.py` |
+| The decoder and its checkpoint | `organ/decoder.py` (via the `tool_system/intent_decoder.py` shim) |
 | Training pairs, the promotion gate and the pointer | `tool_system/distill.py` |
 | The journal and its verdicts | `rebartools/capture.py` |
 | How production runs | the systemd unit for `rebar-api` |

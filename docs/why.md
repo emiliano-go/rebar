@@ -120,8 +120,8 @@ network has no trusted path through it:
 
 | Gate | What it makes impossible | Where |
 |---|---|---|
-| Abstain first | The network replaces the rules. It is only asked after the doorman abstains, for reasons it names | `tool_system/intent_decoder.py` |
-| Grammar | A proposal with a shape the pipeline cannot read | `tool_system/grammar.py`, an FSM with strict UTF-8 continuation |
+| Abstain first | The network replaces the rules. It is only asked after the doorman abstains, for reasons it names | `organ/decoder.py` |
+| Grammar | A proposal with a shape the pipeline cannot read | `organ/grammar.py`, an FSM with strict UTF-8 continuation |
 | Copy | A value the user did not say: numbers must be exact, words within an edit distance | intent decoder, copy gate |
 | Replay | A proposal that could not pass the same validators, confirm gates, access rules and journal as a typed request | intent decoder, replay |
 | Evidence | An answer with nothing behind it: a stored answer names its archive, record and window, and an abstention cites nothing | `hallucination_test.py` |
