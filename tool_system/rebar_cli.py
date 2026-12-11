@@ -371,8 +371,8 @@ def cmd_check(args):
 
 
 def cmd_serve(args):
-    import rebar_api
-    rebar_api.main()
+    from api_runtime import main
+    main()
     return 0
 
 

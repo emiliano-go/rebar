@@ -473,6 +473,8 @@ class RoutinesMixin:
             self._jobs_cache = []
             if os.path.exists(self._jobs_path()):
                 self._jobs_cache = json.load(open(self._jobs_path()))
+            self._jobs_seen_ids = {j.get("id") for j in self._jobs_cache
+                                    if isinstance(j, dict) and "schedule" in j}
         return self._jobs_cache
 
     def _jobs_standing(self):
@@ -491,10 +493,34 @@ class RoutinesMixin:
                 if isinstance(j, dict) and "schedule" in j]
 
     def _jobs_save(self):
+        # Merge with whatever the file holds now: CRUD creates append
+        # job-application records through _load/_save, bypassing this
+        # cache, and dumping the cache wholesale silently deleted them
+        # on the next tick save. Standing jobs deleted from the cache
+        # stay deleted (their ids are in _jobs_seen_ids); standing
+        # records created outside the cache since the load are kept.
+        if getattr(self, "_jobs_cache", None) is None:
+            self._jobs_get()
+        fresh = []
+        if os.path.exists(self._jobs_path()):
+            try:
+                fresh = json.load(open(self._jobs_path()))
+            except Exception:
+                fresh = []
+        cache = self._jobs_cache or []
+        cache_ids = {j.get("id") for j in cache if isinstance(j, dict)}
+        seen = getattr(self, "_jobs_seen_ids", set())
+        keep = [r for r in fresh
+                if not (isinstance(r, dict) and "schedule" in r)
+                or (r.get("id") not in seen and r.get("id") not in cache_ids)]
+        merged = keep + list(cache)
         tmp = self._jobs_path() + ".tmp"
         with open(tmp, "w") as f:
-            json.dump(self._jobs_cache or [], f, indent=1)
+            json.dump(merged, f, indent=1)
         os.replace(tmp, self._jobs_path())
+        self._jobs_cache = merged
+        self._jobs_seen_ids = {j.get("id") for j in merged
+                                if isinstance(j, dict) and "schedule" in j}
 
     def _jobs_next_id(self):
         n = 0

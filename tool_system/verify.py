@@ -55,7 +55,10 @@ def _verify_one_figure(shape, rows, field, claimed):
             return _fail("%s needs the field it is about, and the receipt names "
                          "none" % shape, shape)
         values = [_number(r.get(field)) for r in rows]
-        numbers = [v for v in values if v is not None]
+        if any(v is None for v in values):
+            return _fail("some rows have no number in %r, so the figure "
+                         "would rest on a subset" % field, shape)
+        numbers = values
         if not numbers:
             return _fail("no row has a number in %r, so the figure rests on "
                          "nothing" % field, shape)
@@ -95,6 +98,12 @@ def _verify_breakdown(receipt, rows):
             n = _number(row.get(money))
             if n is not None:
                 cell["sum"] += n
+    _claimed_keys = {str(g.get("key") or "") for g in claimed
+                     if isinstance(g, dict)}
+    _omitted = sorted(set(tally) - _claimed_keys)
+    if _omitted:
+        return _fail("the answer omits group(s) %s the rows contain"
+                     % ", ".join(_omitted), "group")
     for group in claimed:
         if not isinstance(group, dict):
             return _fail("a stated group is not a group", "group")

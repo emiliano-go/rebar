@@ -239,10 +239,12 @@ class PlanMixin:
         if head:
             steps.extend({"text": h, "status": "pending", "result": None}
                          for h in (self._plan_split(head) or [head]))
+        cond_idx = len(steps)
         steps.append({"text": "if " + cond, "status": "pending",
                       "result": None, "kind": "condition", "cond": cond})
         for a in (self._plan_split(action) or [action]):
-            steps.append({"text": a, "status": "pending", "result": None})
+            steps.append({"text": a, "status": "pending", "result": None,
+                          "if_idx": cond_idx})
         return steps
 
     def _plan_split(self, text):
@@ -559,12 +561,19 @@ class PlanMixin:
                                "action": "condition", "note": why,
                                "met": bool(verdict)}
                 if not verdict:
-                    # a false condition means its consequence does not run:
-                    # skip it visibly rather than executing it anyway
-                    j = idx + 1
-                    if j < len(p["steps"]):
-                        p["steps"][j]["status"] = "skipped"
-                        p["steps"][j]["note"] = why
+                    # a false condition means its consequences do not run:
+                    # skip every step tagged to this condition (legacy
+                    # plans without tags skip only the next step)
+                    tagged = [s2 for s2 in p["steps"][idx + 1:]
+                              if s2.get("if_idx") == idx
+                              and s2["status"] == "pending"]
+                    if tagged:
+                        for s2 in tagged:
+                            s2["status"] = "skipped"
+                            s2["note"] = why
+                    elif idx + 1 < len(p["steps"]):
+                        p["steps"][idx + 1]["status"] = "skipped"
+                        p["steps"][idx + 1]["note"] = why
                 self._plan_save()
                 continue
             text = self._plan_prepare(s["text"], p, idx)

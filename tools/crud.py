@@ -8,7 +8,7 @@ import sys
 import time
 
 from system.shared import (ASK_STOP, DELETE_VERBS, EDIT_VERBS, LEARN_STOP,
-                     NONAME_GEN, _ABSENT, _verb_hit,
+                     NONAME_GEN, ReadOnlyWrite, _ABSENT, _verb_hit,
                      QUANTITY_RX, possessive_tail)
 
 SET_TOOLS = {"shopping", "books", "facts"}
@@ -129,6 +129,8 @@ class CrudMixin:
     def do_create(self, tool, fields):
         # THE write choke point: every create - chat dispatch, confirmed
         # pending, intent-decoder replay, plan step - passes this gate
+        if getattr(self, "_read_only", False):
+            raise ReadOnlyWrite(tool)
         self._authorize(tool, "create")
         records = self._load(tool)
         nouns = fields.pop("_nouns", None)
@@ -242,6 +244,8 @@ class CrudMixin:
         return None
 
     def do_edit(self, tool, rec, changes):
+        if getattr(self, "_read_only", False):
+            raise ReadOnlyWrite(tool)
         self._authorize(tool, "edit")
         # a day the correcting sentence named is an edge, not a field. It is not
         # declared, so leaving it in `changes` would write a date into the record
@@ -294,6 +298,8 @@ class CrudMixin:
         return None
 
     def do_delete(self, tool, rec):
+        if getattr(self, "_read_only", False):
+            raise ReadOnlyWrite(tool)
         self._authorize(tool, "delete")
         records = self._load(tool)
         gone = next((r for r in records if r["id"] == rec["id"]), None)
@@ -703,33 +709,46 @@ class CrudMixin:
         c = self._totem()
         if c is None:
             return {"forgotten": 0, "reason": "off"}
-        try:
-            items = c.memory_search(query="", limit=1000,
-                                    tags=["rebar", "memory:documentary"],
-                                    require_all_tags=True) or []
-        except Exception as e:
-            sys.stderr.write("rebar totem docs forget failed: %s\n" % e)
-            return {"forgotten": 0, "reason": "failed"}
         wanted = {str(n).strip().lower() for n in (names or []) if str(n).strip()}
         gone, failed = 0, 0
-        for it in items:
-            if not isinstance(it, dict):
-                continue
-            meta = it.get("metadata") or {}
-            if meta.get("rebar_user") != self.user:
-                continue
-            if wanted and str(meta.get("file") or "").strip().lower() not in wanted:
-                continue
-            mid = it.get("id")
-            if not mid:
-                continue
+        # Drain page by page: search has no offset, but deleting this
+        # owner's items shrinks the owned set, so each fresh page slides
+        # forward until a page holds none of them. One page of 1000 over
+        # a 4492-section corpus used to report done with most kept.
+        for _round in range(64):
             try:
-                c.memory_delete(mid, reason="rebar docs forget by user:%s"
-                                % self.user)
-                gone += 1
+                items = c.memory_search(query="", limit=1000,
+                                        tags=["rebar", "memory:documentary"],
+                                        require_all_tags=True) or []
             except Exception as e:
-                sys.stderr.write("rebar totem docs forget item failed: %s\n" % e)
+                sys.stderr.write("rebar totem docs forget failed: %s\n" % e)
+                if _round == 0 and not gone:
+                    return {"forgotten": 0, "reason": "failed"}
                 failed += 1
+                break
+            owned = []
+            for it in items:
+                if not isinstance(it, dict):
+                    continue
+                meta = it.get("metadata") or {}
+                if meta.get("rebar_user") != self.user:
+                    continue
+                if wanted and str(meta.get("file") or "").strip().lower() not in wanted:
+                    continue
+                if it.get("id"):
+                    owned.append(it["id"])
+            if not owned:
+                break
+            for mid in owned:
+                try:
+                    c.memory_delete(mid, reason="rebar docs forget by user:%s"
+                                    % self.user)
+                    gone += 1
+                except Exception as e:
+                    sys.stderr.write("rebar totem docs forget item failed: %s\n" % e)
+                    failed += 1
+        else:
+            failed += 1  # rounds exhausted with owned items possibly left
         out = {"forgotten": gone}
         if failed:
             out["failed"] = failed
