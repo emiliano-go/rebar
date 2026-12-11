@@ -35,7 +35,7 @@ silently repair a request into a different one.
 
 - **A record**, in the archive of the tool that owns it, with the fields that
   tool declares and nothing invented.
-- **Or an abstain**, carrying one of sixteen reasons that name the step that
+- **Or an abstain**, carrying one of the reasons that name the step that
   stopped it. An abstain is never a refusal: `access_denied` is policy,
   `no_value` is a missing word, and they are different facts.
 - **Or a question**, when two answers are plausible and only you can choose.
