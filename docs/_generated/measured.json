@@ -2042,12 +2042,12 @@
   "long_train_test": {
    "file": "training/long_train_test.py",
    "imports": {
-    "model/v6.py": "2b587cf649be5fe6fa2a55999728d2d01fbf85d65d82c246f63c2d89d7e1e54e",
+    "model/v6.py": "f0c22a9f59d822a4eb506effb79bde331e2cb03d1d6bb22f44a1df708943b41d",
     "training/intent_build.py": "43484a387182c2ee80162b1a02f945eaed01e1c5c7ed63b30577f16be07a3df3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
     "training/long_train_test.py": "2612a341441c5bec355acd58a87ff6e8f7e3eef3583fe36d258c0a4478a2e2bb",
     "training/run_record.py": "809b6be11abcda456ba12d9531642591954b3ff5bde7af2a387d52053d44895c",
-    "training/train_intent.py": "d1e698fdf07048199f70a4538f1b3fc436474f06e2f64a72dafa1f10de82e667"
+    "training/train_intent.py": "e184b4ef9fe6f46ba4cc122674540d23ac24bcc2821924fe64822cee85f0c077"
    },
    "rc": 0,
    "recorded": "11/12/26",
@@ -3711,13 +3711,13 @@
    "file": "training/stepper_window_test.py",
    "imports": {
     "model/kvcache.py": "9c51bc5cb3bdfd7b319ffb08eb1abf654ba22de03c1bf23e2f452e2e3a4c4008",
-    "model/v6.py": "f58fed24829d167474e6bd1ded71624a4ddfcb0a479a884b016bcf6a548e317c",
-    "organ/kvcache.py": "205f5d87525470e8f7823cc4424a6a471981b1f45499a3f3aa2413c11ad36515",
+    "model/v6.py": "f0c22a9f59d822a4eb506effb79bde331e2cb03d1d6bb22f44a1df708943b41d",
+    "organ/kvcache.py": "0fbabade0dd68bc29f5f3ba1a31a1f8ff77fcaf949b665dc77eee9706eb67417",
     "training/intent_build.py": "43484a387182c2ee80162b1a02f945eaed01e1c5c7ed63b30577f16be07a3df3",
     "training/ledger.py": "97fa8bb5eef3f3356568c3428924633e57f3e8d279120c2790c786e3201d45f6",
-    "training/run_record.py": "44bbbcfa735c4afbeff55f1fbf5ca84cde17ae0b6a1fe5ed0389781b0e3e6409",
+    "training/run_record.py": "809b6be11abcda456ba12d9531642591954b3ff5bde7af2a387d52053d44895c",
     "training/stepper_window_test.py": "d07af52f96a7dbf9c834daa1f262b7901a6738cc6ba59a3827819eb968c0c296",
-    "training/train_intent.py": "8e17fe6fabb090fc5f07e919fa4b649b9058bd06cf38cfa6cd06e1c9b90d0032"
+    "training/train_intent.py": "e184b4ef9fe6f46ba4cc122674540d23ac24bcc2821924fe64822cee85f0c077"
    },
    "rc": 0,
    "recorded": "11/12/26",

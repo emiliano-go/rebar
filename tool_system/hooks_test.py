@@ -295,5 +295,31 @@ fresh_ctl(hooks=[ClauseCounter()]).handle(
     "add milk to my shopping list, and add eggs to my shopping list")
 gate("compound turn fires per clause", len(clause_hits) >= 2, clause_hits)
 
+# 12. env-loaded hooks (REBAR_HOOKS=module:factory, the service path)
+import tempfile as _tf2
+_mod_dir = _tf2.mkdtemp(prefix="hookmod_")
+with open(os.path.join(_mod_dir, "myhooks.py"), "w") as _fh:
+    _fh.write("from system.hooks import BaseHook\n"
+              "class Audit(BaseHook):\n"
+              "    def on_turn_end(self, ctx):\n"
+              "        ctx.result['audited'] = True\n"
+              "def make():\n"
+              "    return Audit()\n")
+sys.path.insert(0, _mod_dir)
+sys.path.insert(0, os.path.dirname(HERE))
+from system.hooks import load_hooks  # noqa: E402
+_env_hooks = load_hooks("myhooks:make")
+gate("load_hooks builds the factory's hook",
+     len(_env_hooks) == 1 and type(_env_hooks[0]).__name__ == "Audit",
+     _env_hooks)
+r = fresh_ctl(hooks=_env_hooks).handle("add milk to my shopping list")
+gate("env-loaded hook fires in a turn", r.get("audited") is True, r.get("status"))
+gate("load_hooks unset env is empty", load_hooks("") == [])
+try:
+    load_hooks("nope")
+    gate("load_hooks malformed spec raises", False, "no exception")
+except ValueError:
+    gate("load_hooks malformed spec raises", True)
+
 print("HOOKS-%s fails=%d" % ("OK" if not fails else "FAILED", fails))
 sys.exit(1 if fails else 0)

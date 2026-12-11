@@ -168,6 +168,26 @@ def dispatch(hooks, event, ctx, raise_errors=True):
                           RuntimeWarning, stacklevel=2)
 
 
+def load_hooks(env=None):
+    """REBAR_HOOKS='module:factory' -> the hooks that factory returns.
+
+    Mirrors rebar_access.load_policy: unset means no hooks (the default
+    path). A configured factory that cannot load PROPAGATES - a redaction
+    or audit hook that silently never installed is worse than a boot
+    failure, because every turn looks protected while it is not."""
+    import os
+    env = env if env is not None else os.environ.get("REBAR_HOOKS")
+    if not env:
+        return []
+    mod, _, attr = env.rpartition(":")
+    if not mod or not attr:
+        raise ValueError("REBAR_HOOKS must be 'module:factory', got %r"
+                         % env)
+    import importlib
+    made = getattr(importlib.import_module(mod), attr)()
+    return normalise_hooks(made)
+
+
 class HookRegistryMixin:
     """Runtime-mutable hook list for ToolCtl (snapshot reads, mutexed adds)."""
 
