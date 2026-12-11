@@ -1,0 +1,135 @@
+"""E1c: typed extraction for consumer questions, measured against consumer_bench. v5.
+
+v4 held-out lesson (consumer_fresh.py, second archive, prototype untouched): 2/10 ok, 0 wrong,
+8 safe gaps. The gaps decompose into four measured classes:
+- the ANCHOR TABLE was corpus-1 knowledge ('flight', 'insurance', 'book club' were absent), so
+  v5 derives the anchor from the QUESTION's own subject words via 5-byte stem prefixes
+  (delivery -> deliv, matching 'deliver' and 'delivery') instead of a lookup table;
+- question-document vocabulary differs ('appointment' vs 'check-up', 'meeting' vs 'meets');
+  the stem-prefix anchor plus OR over subject words covers the surviving cases;
+- the ROUTER keywords were too narrow ('cost', 'spend...total', 'which file talks about');
+- the verify CLAIM SHAPE was hardcoded to 'the warranty covers'; v5 splits generic claims
+  after ':' and checks each verbatim against the retrieved text.
+
+Other v5 changes, each fixing a measured corpus-2 gap:
+- date and conflict are ONE type: dates are gathered across all anchor-matching documents, one
+  value -> answer, several -> conflict report (a moved flight is a conflict, not a top-span pick);
+- closest(): each anchor match contributes its NEAREST date only - a document mentioning
+  'runs out on X, decision by Y' answers X, not a conflict between X and Y;
+- money/sum anchor on the FULL text (headers included): the topic word can live in the header
+  ('pharmacy note') while the fact lives in the body; dates stay body-only (header dates are
+  note-timestamps, not facts);
+- expire falls back to a stated expiry ('expires on 22/08/27') when no start+duration exists.
+
+Protocol: corpus-1 must stay 9/9 (regression); corpus-2 is the set the fixes were designed
+AFTER, so it measures fix-of-known-gaps; a third archive (consumer_third.py) is the
+generalization check - authored with knowledge of the machinery, so it validates consistency
+and content transfer, not phrasing independence.
+"""
+
+import math, os, re, sys
+
+from lexical_index import LexicalIndex
+
+from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
+                             _answer_diagram, _answer_doc, _answer_expire,
+                             _answer_ident, _answer_list, _answer_money,
+                             _answer_name, _answer_sum, _answer_verify,
+                             _answer_whatis, q_list, resolve_bare_number)
+from consumer_arch import *  # noqa: F401,F403
+from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
+from consumer_text import *  # noqa: F401,F403
+from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+
+def answer(q, L, ctx, depth=False):
+    q = " ".join(q.split())
+    q = _fold(q)
+    q = re.sub(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b", r"\1\2", q)
+    q = " ".join(TYPO_Q.get(w, w) for w in q.split())
+    if _arith_only(q):
+        return ("abstain",
+                "arithmetic is not something the archive can do; it needs a calculator tool",
+                None)
+    t = qtype(q)
+    if t == "whatis":
+        rq, rerr = resolve_bare_number(q, ctx)
+        if rerr:
+            return ("abstain", rerr, None)
+        q = rq
+    stems = anchor_stems(q)
+    # a named ident (H064, R116) IS the subject for a retrieval question:
+    # the span whose heading defines it outranks any topical retrieval -
+    # "H064 architecture" must answer from H064's own page, not from the
+    # system architecture page that matches the topic word alone. The
+    # what-is machinery (renames, dispositions, ask-backs) keeps its own
+    # ident flow; idents here compare zero-padding-free (q12 == q012).
+    if t in ("doc", "diagram"):
+        r = _answer_ident(q, L, ctx, depth, t)
+        if r is not None:
+            return r
+    if t == "doc":
+        return _answer_doc(q, L, ctx)
+    r = _answer_list(q, ctx, depth)
+    if r is not None:
+        return r
+    if t == "diagram":
+        return _answer_diagram(q, L, ctx, depth, stems, ())
+    spans = ranked_spans(q, L, ctx)
+    if not spans:
+        return ("abstain", "no document retrieved", None)
+    if t == "verify":
+        return _answer_verify(q, ctx, depth, stems, spans)
+    missing = stems - stemvocab(ctx)
+    if missing:
+        return ("abstain", "subject not in archive: %s"
+                % ", ".join(sorted(missing)), None)
+    if len(stems) > 1 and t not in ("diff", "sum", "verify") \
+            and not join_on_record(stems, ctx):
+        return ("abstain", "subject combination not on record: %s"
+                % ", ".join(sorted(stems)), None)
+    if t == "diff":
+        return _answer_diff(q, ctx, depth, stems, spans)
+    if t == "date":
+        return _answer_date(q, ctx, depth, stems, spans)
+    if t == "money":
+        return _answer_money(q, ctx, depth, stems, spans)
+    if t == "sum":
+        return _answer_sum(q, ctx, depth, stems, spans)
+    if t == "expire":
+        return _answer_expire(q, ctx, depth, stems, spans)
+    if t == "name":
+        return _answer_name(q, ctx, depth, stems, spans)
+    if t == "whatis":
+        return _answer_whatis(q, ctx, depth, stems, spans)
+    return ("abstain", "unknown question type", None)
+
+if __name__ == "__main__":
+    L = LexicalIndex(TILE, method="bm25", expand=True).build(doc)
+    ok = wrong = abst = na = 0
+    print("%-58s %-9s %s" % ("question", "outcome", "value"))
+    print("-" * 110)
+    for it in BENCH:
+        if it.get("needs_model"):
+            na += 1
+            print("%-58s %-9s %s" % (it["q"][:58], "MODEL", it["gold"]))
+            continue
+        kind, val, span = answer(it["q"], L, {"doc": doc, "tile": TILE, "spans": SPANS})
+        g = it["gold"] or ""
+        gpart = g.split("=")[-1] if it["type"] == "inference" else g
+        keys = re.findall(r"\d{2}/\d{2}/\d{2}|\d+", gpart)
+        if kind in ("abstain", "conflict"):
+            good = (it["type"] == "unanswerable" and kind == "abstain") or \
+                   (it["type"].endswith("(conflict)") and kind == "conflict")
+            if good: ok += 1
+            else: abst += 1
+        else:
+            # containment is symmetric: the verification gold stores a claim's key part
+            # ('motor failures'), a generic verifier answers the full claim that contains it
+            good = all(k in str(val) for k in keys) if keys else (str(val) in g or g in str(val))
+            if good: ok += 1
+            else: wrong += 1
+        print("%-58s %-9s %s" % (it["q"][:58], kind, str(val)[:46]))
+    print("-" * 110)
+    print("ok %d | wrong %d | abstained %d | model-only %d | total %d" % (ok, wrong, abst, na, len(BENCH)))
+    print("REGRESSION: %s" % ("9/9" if (ok == 9 and wrong == 0) else "BROKEN - investigate before any claim"))
+    print("EXTRACT-DONE")

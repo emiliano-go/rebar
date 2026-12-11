@@ -62,6 +62,7 @@ import threading
 import time
 
 from . import capture
+from . import shared as _shared
 from . import db_tool
 from . import jsonl
 from . import rebar_access
@@ -96,11 +97,19 @@ from .shared import (WEB_RE, _lesson_subject_phrase,
                      _RX_CACHE, _noun_rx, _one_slip, possessive_tail,
                      BASE_DATE, WEEK, _one_edit,
                      _now_iso, HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE,
-                     REG, REQ_FIELDS, _slip, store_forms, validate_tool,
+                     REQ_FIELDS, _slip, store_forms, validate_tool,
                      SECRET_RE, _vocabulary, aggregate_plan, names_the_store,
                      qualifier_word, subject_word)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def __getattr__(name):
+    # tool_ctl.REG for benches/tests: resolve through shared at access
+    # time so REBAR_REGISTRY_FILE redirection after import still lands
+    if name == "REG":
+        return _shared.REG
+    raise AttributeError(name)
 
 if _MODEL_DIR and _MODEL_DIR not in sys.path:
     sys.path.insert(0, _MODEL_DIR)
@@ -489,7 +498,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
             # registry file, so runtime registration must refuse there
             self._injected = True
         else:
-            with open(REG) as fh:
+            with open(_shared.REG) as fh:
                 self.registry = json.load(fh)
             self._injected = False
         # auto-provision: a new user starts with empty archives for every

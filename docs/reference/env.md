@@ -18,21 +18,21 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BOOKS` | `-` | `tool_system/gen_docs.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CAPTURE` | `-` | `tool_system/capture_test.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
-| `REBAR_CONSTRAIN` | `0` | `tool_system/intent_decoder.py` | 1 decodes under the grammar templates instead of free form. |
-| `REBAR_DATA_ROOT` | `-` | `tool_system/intent_decoder.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
+| `REBAR_CONSTRAIN` | `-` | `tool_system/bfcl_run.py` | 1 decodes under the grammar templates instead of free form. |
+| `REBAR_DATA_ROOT` | `-` | `tool_system/distill.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
 | `REBAR_DEBUG_IRREL` | `-` | `tool_system/bfcl_run.py` | Prints the irrelevant routing trace when set. |
 | `REBAR_DECODER` | `-` | `tool_system/access_test.py` | 1 enables the intent decoder on the abstain path. |
-| `REBAR_DECODER_BACKEND` | `-` | `tool_system/intent_decoder.py` | `rust` or `torch`: which arithmetic serves the model. Unset selects `rust` when a dump matches the checkpoint, `torch` otherwise. |
-| `REBAR_DECODER_DEVICE` | `-` | `tool_system/intent_decoder.py` | Device `decode_many` batches on: `cpu` (the default) or `cuda`. Only the batched path moves the model, and it takes a private copy, because the model `_load()` hands out is shared with the single-row loop whose tensors are cpu tensors - moving it would turn a speedup into a device mismatch. |
-| `REBAR_DECODER_MAX_TEXT` | `-` | `tool_system/intent_decoder.py` | Bytes of request the decoder will accept. Unset is 120, which is what the served tier offers: a request longer than the model's window is not its business. A measurement raises it, because a window that can never be presented cannot be scored. |
-| `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/gen_docs.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. 0 (default) disables the floor. |
-| `REBAR_DECODER_RS_LIB` | `-` | `tool_system/decoder_rs.py` | Path to the Rust decoder library, when it is not in `decoder-rs/target/release`. |
-| `REBAR_DECODE_CACHE` | `512` | `tool_system/intent_decoder.py` | How many decodes are remembered in process. |
+| `REBAR_DECODER_BACKEND` | `-` | `tool_system/decoder_rs_test.py` | `rust` or `torch`: which arithmetic serves the model. Unset selects `rust` when a dump matches the checkpoint, `torch` otherwise. |
+| `REBAR_DECODER_DEVICE` | `-` | `tool_system/gen_docs.py` | Device `decode_many` batches on: `cpu` (the default) or `cuda`. Only the batched path moves the model, and it takes a private copy, because the model `_load()` hands out is shared with the single-row loop whose tensors are cpu tensors - moving it would turn a speedup into a device mismatch. |
+| `REBAR_DECODER_MAX_TEXT` | `-` | `tool_system/decoder_ceiling_test.py` | Bytes of request the decoder will accept. Unset is 120, which is what the served tier offers: a request longer than the model's window is not its business. A measurement raises it, because a window that can never be presented cannot be scored. |
+| `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/gen_docs.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. |
+| `REBAR_DECODER_RS_LIB` | `-` | `tool_system/gen_docs.py` | Path to the Rust decoder library, when it is not in `decoder-rs/target/release`. |
+| `REBAR_DECODE_CACHE` | `-` | `tool_system/decoder_rs_test.py` | How many decodes are remembered in process. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point for the code gate's level four run; unset means no entry is assumed. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
-| `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/intent_decoder.py` | Grammar template file the constrained decoder uses. |
-| `REBAR_INTENT_CKPT` | `-` | `tool_system/intent_decoder.py` | Checkpoint the intent decoder loads. |
+| `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
+| `REBAR_INTENT_CKPT` | `-` | `tool_system/distill.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `rebartools/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `"en"` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
