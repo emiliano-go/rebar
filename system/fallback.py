@@ -13,6 +13,19 @@ from system.shared import _without_date
 
 
 class FallbackMixin:
+    def _funnel(self, kind, n=1):
+        """Adoption-funnel counters (plans/rebar-benchmarks.md step 1):
+        where decoder proposals die between attempt and adoption, counted
+        on the controller so benches can print the funnel instead of
+        inferring Tier1==Tier0 from equal scores."""
+        d = getattr(self, "_funnel_d", None)
+        if d is None:
+            self._funnel_d = d = {}
+        d[kind] = d.get(kind, 0) + n
+
+    def funnel_counts(self):
+        return dict(getattr(self, "_funnel_d", {}) or {})
+
     def _handle_extract(self, text, low, tool, t, action):
         changes = None
         ident_text = text
@@ -285,6 +298,7 @@ class FallbackMixin:
                                                      "from"}]
                     return gp
                 return r
+            self._funnel("attempted")
             if os.environ.get("REBAR_DECODER_V2") == "1" \
                     and hasattr(intent_decoder, "decode_prompt"):
                 from organ.render import build_prompt as _bp
@@ -293,6 +307,8 @@ class FallbackMixin:
                         facts=self._v2_facts()))
             else:
                 prop = intent_decoder.decode(text)
+            if prop:
+                self._funnel("proposed")
         except Exception as e:
             sys.stderr.write("rebar intent decoder failed: %s\n" % e)
             r["fallback_trace"] = trace + [
@@ -306,6 +322,7 @@ class FallbackMixin:
             _floor = 0.0
         _low = _conf is not None and _conf < _floor
         if not prop or prop.strip().lower() == text.strip().lower() or _low:
+            self._funnel("low_conf" if _low else "no_proposal")
             self._capture_event(text, r.get("reason"), "no_proposal")
             trace.append({"step": "intent decoder",
                           "verdict": ("proposal scored %.2f, below the "
@@ -346,10 +363,21 @@ class FallbackMixin:
             # passes the proposal through untouched.
             try:
                 from organ.hybrid import repair as _hybrid_repair
+                from organ.hybrid import templates_from_specs as _tfs
                 from organ.decoder import battery_templates as _bt
-                _new, _fixes = _hybrid_repair(text, prop, _bt())
+                _specs = (getattr(self, "registry", {}) or {}).get("tools") or []
+                _key = tuple((s.get("name"), s.get("version"))
+                             for s in _specs if isinstance(s, dict))
+                _cache = getattr(self, "_hybrid_tmpl_cache", None)
+                if _cache is None or _cache[0] != _key:
+                    _tmpls = _bt() + _tfs(_specs)
+                    self._hybrid_tmpl_cache = (_key, _tmpls)
+                else:
+                    _tmpls = _cache[1]
+                _new, _fixes = _hybrid_repair(text, prop, _tmpls)
                 if _fixes:
                     prop = _new
+                    self._funnel("hybrid_repaired", len(_fixes))
                     trace.append({"step": "hybrid slots",
                                   "verdict": "re-picked %d value(s) verbatim "
                                              "from your words" % len(_fixes),
@@ -357,6 +385,7 @@ class FallbackMixin:
             except Exception:
                 pass
         if not self._copy_ok(text, prop):
+            self._funnel("gate_rejected")
             self._capture_event(text, r.get("reason"), "copy_rejected", prop)
             trace.append({"step": "copy gate",
                           "verdict": "rejected - the proposal invents, drops "
@@ -372,6 +401,7 @@ class FallbackMixin:
                 return gp
             r["fallback_trace"] = trace
             return r
+        self._funnel("adopted")
         trace.append({"step": "copy gate",
                       "verdict": "ok - the proposal only echoes your words"})
         # before replaying: when these words are one slip from exactly one name

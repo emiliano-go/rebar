@@ -341,6 +341,10 @@ def main():
           % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
     print("irrelevance violations: %s"
           % dict(sorted(ir_viol.items(), key=lambda x: -x[1])[:5]))
+    try:
+        print("FUNNEL %s" % (ctl.funnel_counts(),))
+    except Exception:
+        pass
     print("BFCL-RUN-DONE")
 
 

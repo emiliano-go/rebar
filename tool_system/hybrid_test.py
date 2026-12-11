@@ -102,5 +102,22 @@ new, fixes = repair("", "add milk to my shopping list", TMPLS)
 gate("an empty source passes through untouched",
      new == "add milk to my shopping list" and fixes == [], (new, fixes))
 
+# ---- registry-derived templates (step 2) --------------------------------
+from organ.hybrid import templates_from_specs  # noqa: E402
+
+_orders = [{"name": "orders", "version": 1,
+            "phrasing": [["create an order for {item}",
+                          {"amount": "amount {v} dollars"}]]}]
+_derived = templates_from_specs(_orders)
+gate("registry phrasing derives lead and anchored variants",
+     "create an order for {item}" in _derived
+     and "create an order for {item} amount {amount} dollars" in _derived,
+     _derived)
+new, fixes = repair("create an order for tuna amount 2400 dollars",
+                    "create an order for tuna amount 999 dollars", _derived)
+gate("an invented registry amount is re-picked verbatim",
+     new == "create an order for tuna amount 2400 dollars"
+     and fixes == [("999", "2400")], (new, fixes))
+
 print("HYBRID-DONE %d pass, %d fail" % (passed, failed))
 sys.exit(1 if failed else 0)
