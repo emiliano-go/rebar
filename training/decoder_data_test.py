@@ -1,0 +1,87 @@
+"""Decoder v2 corpus gates: refusal share, span grounding, size budget,
+prompt-shape identity with organ.render.build_prompt."""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, HERE)
+sys.path.insert(0, ROOT)
+
+import decoder_data  # noqa: E402
+from organ.render import build_prompt, render_specs  # noqa: E402
+from training.intent_build import enc  # noqa: E402
+
+fails = 0
+
+
+def gate(name, cond, note=""):
+    global fails
+    print("%s %s %s" % ("PASS" if cond else "FAIL", name, str(note)[:150]))
+    if not cond:
+        fails += 1
+
+
+specs, _ = decoder_data.registry_specs()
+rows, skipped = decoder_data.make_rows(400, 99, specs)
+negs = decoder_data.negative_rows(57, 99, specs)
+all_rows = rows + negs
+
+pos = [r for r in rows if r["target"] != "none"]
+share = len(negs) / len(all_rows)
+gate("refusal share ~1/8", 0.08 <= share <= 0.18, round(share, 3))
+gate("positives carry tool+derivation+canonical",
+     all(r["target"].startswith("tool ") and " >> " in r["target"]
+         for r in pos))
+gate("every row fits seq1024 with terminators",
+     all(len(enc(r)) <= 1024 for r in all_rows),
+     max(len(enc(r)) for r in all_rows))
+gate("specs render within budget",
+     all(len(line) <= 220 for r in all_rows
+         for line in r["text"].split("\n") if line.startswith("@")))
+
+def _grounded(r):
+    import datetime as _dt
+    clean = r["target"].split(" >> ", 1)[1]
+    deriv = r["target"].split(" >> ", 1)[0]
+    for part in deriv.split(" | ")[2:]:
+        _f, _, v = part.partition(" ")
+        if v and v not in clean:
+            # relative-date derivation: ISO value, weekday/relative surface
+            try:
+                d = _dt.date.fromisoformat(v)
+            except ValueError:
+                return False
+            words = {d.strftime("%A").lower(), "today", "tomorrow"}
+            if not (words & set(clean.lower().split())):
+                return False
+    return True
+
+
+bad = [r for r in pos if not _grounded(r)]
+gate("derivation values grounded (or relative-date ISO)", len(bad) == 0,
+     len(bad))
+
+# prompt identity: enc(row) must equal build_prompt(query, cand_specs, facts)
+# for a row whose text we can decompose: last line is the query.
+r0 = pos[0]
+lines = r0["text"].split("\n")
+query = lines[-1]
+spec_lines = [l for l in lines[:-1] if l.startswith("@")]
+facts = lines[0] if not lines[0].startswith("@") else None
+# rebuild candidate spec dicts by matching rendered lines to registry specs
+by_render = {}
+for s in specs:
+    from organ.render import render_spec
+    by_render[render_spec(s)] = s
+cand = [by_render[l] for l in spec_lines]
+built = build_prompt(query, cand, facts=facts)
+plain = enc(r0)
+gate("enc(row) == build_prompt(...) byte-for-byte (minus leading EOT, "
+     "which build_streams adds)",
+     plain[:len(built) - 1] == built[1:],
+     (plain[:12], built[:12]))
+
+print("DECODER-DATA-%s" % ("OK" if not fails else "FAILED"))
+sys.exit(1 if fails else 0)
