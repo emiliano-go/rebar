@@ -61,32 +61,32 @@ import sys
 import threading
 import time
 
-from . import capture
-from . import shared as _shared
-from . import db_tool
-from . import jsonl
-from . import rebar_access
-from . import rebar_window
-from .crud import CrudMixin
-from .db_cmd import DbMixin
-from .routines import JOBS_MAX_PER_USER, RoutinesMixin  # noqa: F401
-from .docs_layer import DOCS_MAX_FILES  # noqa: F401
-from .handle_core import HandleCoreMixin
-from .handle_exec import HandleExecMixin
-from .handle_gates import HandleGatesMixin
-from .wordbanks import WordbanksMixin
-from .learn_cmd import LearnCmdMixin
-from .fallback import FallbackMixin
-from .registry_api import RegistryApiMixin
-from .jobs import JobsMixin
-from .learning import LearningMixin
-from .routing import RoutingMixin
-from .extraction import ExtractionMixin
-from .docs_layer import DOCS_NO, DOCS_YES, DocsMixin
-from .plan_layer import COND_STOP, COND_TAIL_RE, PLAN_CMD, PlanMixin
-from .research_cmd import ResearchMixin
-from .shared_words import _kw_rx, _name_forms, asks_on_hand, corrected_statement, declares_stock  # noqa: F401
-from .shared import (WEB_RE, _lesson_subject_phrase,
+from system import capture
+from system import shared as _shared
+from tools import db_tool
+from system import jsonl
+from system import rebar_access
+from system import rebar_window
+from tools.crud import CrudMixin
+from tools.db_cmd import DbMixin
+from tools.routines import JOBS_MAX_PER_USER, RoutinesMixin  # noqa: F401
+from tools.docs_layer import DOCS_MAX_FILES  # noqa: F401
+from system.handle_core import HandleCoreMixin
+from system.handle_exec import HandleExecMixin
+from system.handle_gates import HandleGatesMixin
+from tools.wordbanks import WordbanksMixin
+from tools.learn_cmd import LearnCmdMixin
+from system.fallback import FallbackMixin
+from system.registry_api import RegistryApiMixin
+from tools.jobs import JobsMixin
+from tools.learning import LearningMixin
+from system.routing import RoutingMixin
+from system.extraction import ExtractionMixin
+from tools.docs_layer import DOCS_NO, DOCS_YES, DocsMixin
+from tools.plan_layer import COND_STOP, COND_TAIL_RE, PLAN_CMD, PlanMixin
+from tools.research_cmd import ResearchMixin
+from system.shared_words import _kw_rx, _name_forms, asks_on_hand, corrected_statement, declares_stock  # noqa: F401
+from system.shared import (WEB_RE, _lesson_subject_phrase,
                      BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, QUESTION_SHAPE, RE_ISO, RE_TIME, _MODEL_DIR,
                      _ABSENT, _cond_writes, _verb_hit, _verb_tokens,
@@ -114,7 +114,7 @@ def __getattr__(name):
 if _MODEL_DIR and _MODEL_DIR not in sys.path:
     sys.path.insert(0, _MODEL_DIR)
 
-from .paths import BUNDLED  # noqa: E402
+from system.paths import BUNDLED  # noqa: E402
 # tests, benches and isolated deployments point the engine at another
 # registry with REBAR_REGISTRY_FILE; production leaves the default and
 # every mutation (register/unregister) lands in the shared file. Reads that
