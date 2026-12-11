@@ -39,7 +39,7 @@ gate("ToolCtl is composed of the surface mixins",
                "LearningMixin", "RoutinesMixin", "JobsMixin",
                "LearnCmdMixin", "HandleCoreMixin", "RegistryApiMixin",
                "FallbackMixin", "HandleGatesMixin", "HandleExecMixin",
-               "WordbanksMixin"], bases)
+               "WordbanksMixin", "HookRegistryMixin"], bases)
 for mixin, meth in ((DocsMixin, "_docs_answer"), (PlanMixin, "_plan_turn"),
                     (DbMixin, "_database_command"),
                     (ResearchMixin, "_research_command")):

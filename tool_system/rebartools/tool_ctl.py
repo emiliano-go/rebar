@@ -75,6 +75,7 @@ from system.handle_core import HandleCoreMixin
 from system.handle_exec import HandleExecMixin
 from system.handle_gates import HandleGatesMixin
 from tools.wordbanks import WordbanksMixin
+from system.hooks import HookRegistryMixin, normalise_hooks
 from tools.learn_cmd import LearnCmdMixin
 from system.fallback import FallbackMixin
 from system.registry_api import RegistryApiMixin
@@ -474,9 +475,10 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
               CrudMixin, ExtractionMixin, RoutingMixin, LearningMixin,
               RoutinesMixin, JobsMixin, LearnCmdMixin, HandleCoreMixin,
               RegistryApiMixin, FallbackMixin, HandleGatesMixin,
-              HandleExecMixin, WordbanksMixin):
+              HandleExecMixin, WordbanksMixin, HookRegistryMixin):
     def __init__(self, user="default", data=None, registry=None,
-                 policy=None):
+                 policy=None, hooks=(), on_turn_start=None,
+                 on_turn_end=None, hooks_raise=True):
         # registry: benches inject a generated registry (enterprise scale
         # tests); production passes None and loads tools_registry.json
         # multi-user: every user gets an isolated workspace under
@@ -529,6 +531,12 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         # transition (pendings, journals, archives) is serialized so two
         # parallel requests can never interleave a read-modify-write
         self._lock = threading.RLock()
+        self._hooks = tuple(normalise_hooks(hooks, on_turn_start,
+                                            on_turn_end))
+        self._hooks_raise = bool(hooks_raise)
+        self._hooks_lock = threading.Lock()
+        self._call_hooks = None
+        self._active_ctx = None
         self.docs = None        # loaded document archive (see docs layer)
         self.databases = db_tool.DatabaseLayer(self.data)
         self._research_run = None  # tests inject a fake research loop

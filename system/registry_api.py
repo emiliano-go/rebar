@@ -16,6 +16,7 @@ from system import rebar_window# noqa: F401
 from system.shared import BASE_DATE, BUILTIN_SPECS
 from system.shared import validate_tool
 from system import shared as _shared
+from system.hooks import TurnContext
 
 
 _TURN_STATE = threading.local()
@@ -395,6 +396,9 @@ class RegistryApiMixin:
         self._save_registry()
         self.tools[spec["name"]] = spec
         self._journal_registry("register", spec)
+        _rctx = TurnContext(text="", user=self.user, engine=self,
+                            spec=spec, name=spec.get("name"))
+        self._fire("on_register", _rctx, raise_errors=False)
         return {"status": "done", "tool": spec["name"], "action": "register",
                 "keywords": spec["keywords"], "nouns": spec.get("nouns", {}),
                 "archive": spec["archive"]}
@@ -431,6 +435,9 @@ class RegistryApiMixin:
         self._save_registry()
         del self.tools[name]
         self._journal_registry("unregister", spec)
+        _rctx = TurnContext(text="", user=self.user, engine=self,
+                            spec=spec, name=name)
+        self._fire("on_unregister", _rctx, raise_errors=False)
         return {"status": "done", "tool": name, "action": "unregister",
                 "archive": spec["archive"],
                 "note": "records and journal stay on disk in %s" % self.data}

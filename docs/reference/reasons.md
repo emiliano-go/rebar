@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `system/handle_core.py:183` | 11 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `system/handle_core.py:194` | 11 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `system/handle_exec.py:178` | 1 | The tool exists but does not declare that action. |
 | `ambiguous` | `system/handle_exec.py:761` | 1 | More than one record matches and none wins. |
 | `comparison` | `system/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
@@ -17,7 +17,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_dimension` | `tools/db_tool.py:539` | 2 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `system/shared_words.py:165` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `system/handle_exec.py:697` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `system/handle_core.py:150` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `system/handle_core.py:161` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:412` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `system/handle_gates.py:33` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `system/handle_exec.py:393` | 3 | A verb said what to do, but the thing to do it to was not stated. |
