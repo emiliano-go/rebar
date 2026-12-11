@@ -38,8 +38,10 @@ _TYPE_SCHEMA = {
 }
 
 def _controller(data=None):
+    from system.hooks import load_hooks
     return tool_ctl.ToolCtl(user=os.environ.get("REBAR_MCP_USER", "default"),
-                            data=data or os.environ.get("REBAR_MCP_DATA"))
+                            data=data or os.environ.get("REBAR_MCP_DATA"),
+                            hooks=load_hooks())
 
 
 def mcp_tools(ctrl):
