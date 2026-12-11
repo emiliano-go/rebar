@@ -17,12 +17,19 @@ def parse_time(t):
     m = re.match(r"^(\d{1,2})(?::(\d{2}))?\s*(am|pm)?$", t)
     if not m:
         return None
-    h, mi, ap = int(m.group(1)), m.group(2) or "00", m.group(3)
-    if ap == "pm" and h < 12:
-        h += 12
-    if ap == "am" and h == 12:
-        h = 0
-    return "%02d:%s" % (h, mi)
+    h, mi, ap = int(m.group(1)), int(m.group(2) or "00"), m.group(3)
+    if not 0 <= mi <= 59:
+        return None
+    if ap:
+        if not 1 <= h <= 12:
+            return None
+        if ap == "pm" and h < 12:
+            h += 12
+        if ap == "am" and h == 12:
+            h = 0
+    elif not 0 <= h <= 23:
+        return None
+    return "%02d:%02d" % (h, mi)
 
 
 
@@ -35,7 +42,11 @@ class ExtractionMixin:
     def ex_date(self, text):
         m = RE_ISO.search(text)
         if m:
-            return m.group(1)
+            try:
+                import datetime as _dt
+                return _dt.date.fromisoformat(m.group(1)).isoformat()
+            except ValueError:
+                return None
         # numeric dd/mm/yy (project convention, day-first) - previously
         # silently dropped, leaving dateless meeting records
         m2 = re.search(r"\b(\d{1,2})/(\d{1,2})/(\d{2}|\d{4})\b", text)
@@ -43,10 +54,27 @@ class ExtractionMixin:
             dd, mm, yy = (int(m2.group(1)), int(m2.group(2)),
                           int(m2.group(3)))
             yy += 2000 if yy < 100 else 0
-            if 1 <= mm <= 12 and 1 <= dd <= 31:
-                return "%04d-%02d-%02d" % (yy, mm, dd)
+            try:
+                import datetime as _dt
+                return _dt.date(yy, mm, dd).isoformat()
+            except ValueError:
+                return None
         low = text.lower()
-        for w, d in WEEK.items():
+        # per-call week: the import-time WEEK goes stale after midnight
+        # in a long-lived server (and ignores a later REBAR_BASE_DATE)
+        from system.shared_words import _base_week
+        base, week = _base_week()
+        m_next = re.search(r"\bnext\s+(monday|tuesday|wednesday|thursday|"
+                           r"friday|saturday|sunday)\b", low)
+        if m_next:
+            names = ("monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday")
+            import datetime as _dt
+            delta = (names.index(m_next.group(1)) - base.weekday()) % 7
+            if delta == 0:
+                delta = 7
+            return (base + _dt.timedelta(days=delta)).isoformat()
+        for w, d in week.items():
             if re.search(r"\b%s\b" % w, low):
                 return d
         return None
@@ -150,8 +178,12 @@ class ExtractionMixin:
 
     def ex_boolean(self, text):
         low = text.lower()
-        for w in ("bought", "done", "paid", "complete", "finished"):
-            if w in low:
+        _words = ("bought", "done", "paid", "complete", "finished")
+        if re.search(r"\b(?:not|never|n't|no longer)\b[^.]{0,24}?\b(?:%s)\b"
+                     % "|".join(_words), low):
+            return False
+        for w in _words:
+            if re.search(r"\b%s\b" % w, low):
                 return True
         return None
 

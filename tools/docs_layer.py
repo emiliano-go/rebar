@@ -174,9 +174,13 @@ class DocsMixin:
             for root, dirs, files in os.walk(path):
                 dirs[:] = sorted(d for d in dirs
                                   if not d.startswith(".")
-                                  and d not in DOCS_SKIP_DIRS)
+                                  and d not in DOCS_SKIP_DIRS
+                                  and not os.path.islink(os.path.join(root, d)))
                 for f in sorted(files):
-                    if not f.startswith("."):
+                    # a symlinked file can point outside the approved root
+                    # (a downloaded repo's link into /etc or a home dir)
+                    if not f.startswith(".") and \
+                            not os.path.islink(os.path.join(root, f)):
                         out.append(os.path.join(root, f))
             # whole-repo mode: every file in the tree, docs-only heuristic off
             if everything:
@@ -244,6 +248,13 @@ class DocsMixin:
         kept, skipped, total = [], [], 0
         for f in files:
             try:
+                if os.path.getsize(f) > DOCS_MAX_BYTES:
+                    skipped.append({"file": os.path.basename(f),
+                                    "error": "larger than the archive cap"})
+                    continue
+            except OSError:
+                pass
+            try:
                 blob, _kind = ingest.read_file(f)
             except Exception as e:
                 skipped.append({"file": os.path.basename(f), "error": str(e)[:120]})
@@ -264,10 +275,36 @@ class DocsMixin:
         doc, L, ctx = ingest.ingest_files(kept)
         self.docs = {"doc": doc, "L": L, "ctx": ctx, "files": kept,
                      "skipped": skipped, "source": src}
-        # manifest: a fresh instance lazily re-ingests the same folder, so the
-        # archive survives restarts (files are re-read, so edits are picked up)
-        json.dump({"paths": [src], "everything": bool(everything)},
-                  open(self._docs_manifest_path(), "w"))
+        # manifest: a fresh instance lazily re-ingests the same folders, so
+        # the archive survives restarts (files are re-read, so edits are
+        # picked up). Entries merge per path with their own mode and the
+        # forgotten list survives (overwriting it resurrected forgotten
+        # files on the next ingest of their folder).
+        _mp = self._docs_manifest_path()
+        _man = {}
+        try:
+            _old = json.load(open(_mp))
+            if isinstance(_old, dict):
+                _man = _old
+        except Exception:
+            pass
+        _entries = []
+        _seen_src = set()
+        for _e in (_man.get("paths") or []):
+            if isinstance(_e, (list, tuple)) and len(_e) == 2:
+                _p, _ev = str(_e[0]), bool(_e[1])
+            else:
+                _p, _ev = str(_e), bool(_man.get("everything"))
+            if _p not in _seen_src:
+                _seen_src.add(_p)
+                _entries.append([_p, _ev])
+        if src not in _seen_src:
+            _entries.append([src, bool(everything)])
+        _tmp = _mp + ".tmp"
+        with open(_tmp, "w") as _fh:
+            json.dump({"paths": _entries,
+                       "forgotten": _man.get("forgotten") or []}, _fh)
+        os.replace(_tmp, _mp)
         try:
             remembered = self._documentary_memory(doc, ctx.get("sections"),
                                                  kept)
@@ -287,8 +324,11 @@ class DocsMixin:
             return
         try:
             man = json.load(open(self._docs_manifest_path()))
-            ev = bool(man.get("everything"))
-            for p in man.get("paths", []):
+            for entry in man.get("paths", []):
+                if isinstance(entry, (list, tuple)) and len(entry) == 2:
+                    p, ev = str(entry[0]), bool(entry[1])
+                else:  # legacy flat paths + one global mode
+                    p, ev = str(entry), bool(man.get("everything"))
                 self._docs_ingest(p, ev)
         except Exception as e:
             sys.stderr.write("rebar docs reload failed: %s\n" % e)

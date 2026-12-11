@@ -22,10 +22,17 @@ import json
 import os
 import re
 import sqlite3
+import urllib.parse
 import zipfile
 
 WRITE_RE = re.compile(r"\b(delete|drop|update|insert|alter|truncate|"
                       r"create\s+table|replace\s+into)\b", re.I)
+
+
+def _ro_uri(path):
+    """Read-only sqlite URI with the path percent-quoted: an unquoted
+    ? or # in a filename silently pointed the URI at another file."""
+    return "file:%s?mode=ro" % urllib.parse.quote(path, safe="/:")
 QUARTER_RE = re.compile(
     r"\b(first|second|third|fourth|1st|2nd|3rd|4th)\s+quarter\b|\bq([1-4])\b")
 MONTHS = {m: i + 1 for i, m in enumerate(
@@ -65,7 +72,7 @@ def guess_role(colname, decl):
 
 
 def introspect(path):
-    conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+    conn = sqlite3.connect(_ro_uri(path), uri=True)
     try:
         tables = {}
         rows = conn.execute(
@@ -125,6 +132,13 @@ class DatabaseLayer:
             return None, "%s has no data rows" % path
         header = [re.sub(r"[^a-z0-9_]+", "_", h.strip().lower()).strip("_")
                   or "col%d" % i for i, h in enumerate(rows[0])]
+        _seen = {}
+        for _i, _h in enumerate(header):
+            if _h in _seen:
+                _seen[_h] += 1
+                header[_i] = "%s_%d" % (_h, _seen[_h])
+            else:
+                _seen[_h] = 1
         body = rows[1:]
         roles, types = {}, {}
         for j, col in enumerate(header):
@@ -137,12 +151,13 @@ class DatabaseLayer:
                 types[col] = "REAL" if any("." in v for v in vals) else "INTEGER"
             else:
                 roles[col] = "dimension"; types[col] = "TEXT"
+        tmppath = dbpath + ".tmp%d" % os.getpid()
         for suffix in ("", "-wal", "-shm"):
             try:
-                os.remove(dbpath + suffix)
+                os.remove(tmppath + suffix)
             except OSError:
                 pass
-        conn = sqlite3.connect(dbpath)
+        conn = sqlite3.connect(tmppath)
         try:
             conn.execute("CREATE TABLE %s (%s)" % (
                 _qident(safe),
@@ -162,8 +177,22 @@ class DatabaseLayer:
             conn.executemany("INSERT INTO %s VALUES (%s)"
                              % (_qident(safe), ph), conv)
             conn.commit()
+        except sqlite3.Error as exc:
+            conn.close()
+            for suffix in ("", "-wal", "-shm"):
+                try:
+                    os.remove(tmppath + suffix)
+                except OSError:
+                    pass
+            return None, "cannot import %s (%s)" % (path, exc)
         finally:
             conn.close()
+        for suffix in ("-wal", "-shm"):
+            try:
+                os.remove(dbpath + suffix)
+            except OSError:
+                pass
+        os.replace(tmppath, dbpath)
         self.dbs[safe] = {"path": dbpath,
                           "tables": {safe: {"columns": roles}},
                           "source_csv": path}
@@ -404,7 +433,7 @@ class DatabaseLayer:
                     # column: the dimension is the declared one holding it.
                     try:
                         conn = sqlite3.connect(
-                            "file:%s?mode=ro" % db["path"], uri=True)
+                            _ro_uri(db["path"]), uri=True)
                         try:
                             for col, role in table["columns"].items():
                                 if role != "dimension":
@@ -426,7 +455,7 @@ class DatabaseLayer:
                     names = {compare.group(1).strip(), compare.group(2).strip()}
                     try:
                         conn = sqlite3.connect(
-                            "file:%s?mode=ro" % db["path"], uri=True)
+                            _ro_uri(db["path"]), uri=True)
                         try:
                             for col, role in table["columns"].items():
                                 if role != "dimension":
@@ -521,7 +550,7 @@ class DatabaseLayer:
         if where:
             where_sql = " WHERE " + " AND ".join(
                 w.replace("{c}", _qident(datecol)) for w in where)
-        conn = sqlite3.connect("file:%s?mode=ro" % db["path"], uri=True)
+        conn = sqlite3.connect(_ro_uri(db["path"]), uri=True)
         try:
             if compare and compare.group(2):
                 return self._ask_compare(conn, dbname, tname, dim, measure, label, where_sql, params, compare, measure_word)
@@ -554,7 +583,16 @@ class DatabaseLayer:
         wa = measure_word or measure
         if share:
             total = sum(v for _k, v in rows)
-            named = next((k for k, _v in rows if k.lower() in low), rows[0][0])
+            named, _best = None, -1
+            for k, _v in rows:
+                if k and len(k) > _best and re.search(
+                        r"\b%s\b" % re.escape(k.lower()), low):
+                    named, _best = k, len(k)
+            if named is None:
+                return {"status": "abstain", "reason": "no_dimension",
+                        "detail": "no %s named in the question; the groups "
+                                  "are %s" % (dim, ", ".join(
+                                      k for k, _v in rows[:5]))}
             val = dict(rows)[named]
             pct = (val / total * 100.0) if total else 0.0
             answer = "%s had %.1f%% of %s%s (%s of %s)" % (
