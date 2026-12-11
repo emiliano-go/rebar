@@ -48,7 +48,12 @@ were dominated by exactly those two: spans that ran across the template boundary
 `is`). Neither is a scoring failure, so neither is fixed by a better score.
 """
 
+import re
+from bisect import bisect_left, bisect_right
 from collections import namedtuple
+
+_DIGITS = re.compile(r"\d+")
+_DIGITS_B = re.compile(rb"\d+")
 
 # A slot's declared width, in bytes, and what kind of thing fills it: the two things a
 # grammar can afford to say and that a search over lengths was measured to need. `kind`
@@ -151,20 +156,27 @@ def candidates(source, slot):
     of digits that the page writes, not every prefix of it: `404` is one candidate and
     `4` and `40` are not, because a receipt that says 404 never says 4.
     """
-    spans = set()
-    for n in range(slot.lo, slot.hi + 1):
-        for at in range(len(source) - n + 1):
-            end = at + n
-            if slot.kind == "word" and not _aligned(source, at, end):
-                continue
-            piece = source[at:end]
-            if slot.kind == "digits":
-                if not all(_digit(unit) for unit in piece):
-                    continue
-                if not _whole_run(source, at, end):
-                    continue
-            spans.add(piece)
-    return spans
+    if slot.kind == "digits":
+        # _whole_run forces the span to be the entire digit run, so the runs are the
+        # candidates - enumerated by regex (C speed) instead of per position.
+        pat = _DIGITS_B if isinstance(source, bytes) else _DIGITS
+        return {m.group() for m in pat.finditer(source)
+                if slot.lo <= len(m.group()) <= slot.hi}
+    if slot.kind == "word":
+        # _aligned admits only spans whose ends sit on word boundaries, so starts and
+        # ends come from the boundary lists, not from every position.
+        n = len(source)
+        starts = [at for at in range(n) if at == 0 or not _alnum(source[at - 1])]
+        ends = [e for e in range(n + 1) if e == n or not _alnum(source[e])]
+        spans = set()
+        for at in starts:
+            lo_i = bisect_left(ends, at + slot.lo)
+            hi_i = bisect_right(ends, at + slot.hi)
+            for end in ends[lo_i:hi_i]:
+                spans.add(source[at:end])
+        return spans
+    return {source[at:at + n] for n in range(slot.lo, slot.hi + 1)
+            for at in range(len(source) - n + 1)}
 
 
 def rank(source, slot, score):
