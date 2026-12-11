@@ -585,8 +585,9 @@ class RoutinesMixin:
                                          md.group(5))
             else:
                 hh, mm = (20, 0) if day == "tonight" else (9, 0)
-            from system.shared_words import _base_week
-            _base, _week = _base_week()
+            from system.shared_words import _base_week, base_date
+            _base = base_date()
+            _week = _base_week()[1]
             t = datetime.strptime(
                 "%s %02d:%02d" % (_week.get("today" if day == "tonight"
                                             else day, _base.isoformat()),

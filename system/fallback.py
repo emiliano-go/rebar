@@ -172,6 +172,34 @@ class FallbackMixin:
         return None
 
 
+    def _v2_candidates(self, text, r):
+        """Routed tool (if any) + nearest dense siblings, for the v2 prompt."""
+        from organ import dense_route as _dr
+        names = tuple(sorted(self.tools))
+        if getattr(self, "_v2_idx_key", None) != names:
+            self._v2_idx = _dr.build_index(self.tools)
+            self._v2_idx_key = names
+        q = _dr.embed_text((text or "").lower())
+        ranked = sorted((( _dr.cosine(q, emb), name)
+                         for name, emb in self._v2_idx.items()),
+                        reverse=True)
+        cand = []
+        routed = r.get("tool") if isinstance(r, dict) else None
+        if routed in self.tools:
+            cand.append(self.tools[routed])
+        for _score, name in ranked:
+            if len(cand) >= 5:
+                break
+            if name not in {c["name"] for c in cand}:
+                cand.append(self.tools[name])
+        return cand
+
+    def _v2_facts(self):
+        from system.shared_words import base_date
+        base = base_date()
+        return "date: %s %s; locale: en-US" % (base.isoformat(),
+                                               base.strftime("%a"))
+
     def _intent_fallback(self, text, r):
         # decision events ride on the response as "fallback_trace"; the
         # API keeps the last one so "why" can show the full path: what
@@ -257,7 +285,14 @@ class FallbackMixin:
                                                      "from"}]
                     return gp
                 return r
-            prop = intent_decoder.decode(text)
+            if os.environ.get("REBAR_DECODER_V2") == "1" \
+                    and hasattr(intent_decoder, "decode_prompt"):
+                from organ.render import build_prompt as _bp
+                prop = intent_decoder.decode_prompt(
+                    _bp(text, self._v2_candidates(text, r),
+                        facts=self._v2_facts()))
+            else:
+                prop = intent_decoder.decode(text)
         except Exception as e:
             sys.stderr.write("rebar intent decoder failed: %s\n" % e)
             r["fallback_trace"] = trace + [

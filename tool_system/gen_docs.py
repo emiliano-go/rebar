@@ -588,6 +588,10 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_DECODER_V2": "1 decodes fallback proposals from a "
+                        "schema-rendered prompt (candidate specs + facts "
+                        "line) instead of the bare query. Needs a "
+                        "v2-trained checkpoint; unset = v1 prompt.",
     "REBAR_HOOKS": "'module:factory' whose return value (one hook or a "
                     "sequence) is installed on the serving ToolCtl. Unset = "
                     "no hooks. A factory that fails to load refuses to boot.",
