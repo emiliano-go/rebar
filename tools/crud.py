@@ -11,7 +11,8 @@ from system.shared import (ASK_STOP, DELETE_VERBS, EDIT_VERBS, LEARN_STOP,
                      NONAME_GEN, ReadOnlyWrite, _ABSENT, _verb_hit,
                      QUANTITY_RX, possessive_tail)
 
-SET_TOOLS = {"shopping", "books", "facts"}
+# set-like tools (declared per spec as "set_like": true) fold a create
+# onto the existing same-name record instead of duplicating it.
 
 
 def _aware(stamp):
@@ -166,7 +167,8 @@ class CrudMixin:
             # "since 2019" names a window that opened before this conversation,
             # and the mirror needs that edge to answer a question about 2019
             rec["stated_since"] = stated
-        if tool in SET_TOOLS and name_field and rec.get(name_field):
+        if (self.tools.get(tool) or {}).get("set_like") \
+                and name_field and rec.get(name_field):
             folded = self._fold_set(tool, records, rec, name_field)
             if folded is not None:
                 return folded

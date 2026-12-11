@@ -64,7 +64,7 @@ touches another user's directory.
 **Registry contract** (`tools_registry.json`): each tool declares its
 name, archive filename, actions, fields (with types and anchored
 `value@slot` patterns), nouns, and confirm-gate policy. The shipped
-registry has 24 tools plus a smalltalk section. New tools are
+registry has 27 tools plus a smalltalk section. New tools are
 registered through the model's `register_tool` API (see `TOOL_API.md`);
 registrations are validated and never silently trusted.
 
