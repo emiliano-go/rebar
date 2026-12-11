@@ -29,7 +29,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "tool_system"))
 
-import tool_ctl
+try:
+    from rebartools import tool_ctl
+except ImportError:  # flat layout (pre-split)
+    import tool_ctl
 import intent_data
 from snips_run import (INTENT_VERBS, field_of, load as snips_load,
                        utt_and_slots, distinctive_tokens)
