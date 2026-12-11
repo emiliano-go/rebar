@@ -260,9 +260,9 @@ class RegistryApiMixin:
         engine must not try to take the same file lock twice, which would
         deadlock against itself.
         """
-        depth = getattr(_TURN_STATE, "depth", 0)
-        if depth:
-            _TURN_STATE.depth = depth + 1
+        held = getattr(_TURN_STATE, "held", None)
+        if held is not None and held == os.path.abspath(self.data):
+            _TURN_STATE.depth = getattr(_TURN_STATE, "depth", 1) + 1
             try:
                 yield
             finally:
@@ -275,14 +275,18 @@ class RegistryApiMixin:
                 import fcntl
                 fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
                 locked = True
-            except Exception:
+            except Exception as _e:
                 # no fcntl (not POSIX): the in-process lock still holds, so
-                # degrade rather than refuse to serve
-                pass
+                # degrade rather than refuse to serve - but say so, because
+                # cross-process exclusion is silently gone without it
+                sys.stderr.write("rebar: turn file lock unavailable (%s); "
+                                 "falling back to the in-process lock\n" % _e)
             _TURN_STATE.depth = 1
+            _TURN_STATE.held = os.path.abspath(self.data)
             yield
         finally:
             _TURN_STATE.depth = 0
+            _TURN_STATE.held = None
             if locked:
                 try:
                     import fcntl

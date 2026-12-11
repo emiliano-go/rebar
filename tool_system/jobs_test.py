@@ -237,7 +237,43 @@ check("and the limit still stops a standing job at the limit",
       json.dumps(r)[:120])
 shutil.rmtree(ROOT4, ignore_errors=True)
 
+# --- merge-on-save regression (10/12/26 jobs.json doubling) ---
+def _merge_gate():
+    c = ctl()
+    jp = c._jobs_path()
+    os.makedirs(os.path.dirname(jp), exist_ok=True)
+    seed = [{"id": "j1", "title": "backend"},
+            {"id": "s1", "kind": "remind", "note": "x",
+             "schedule": {"kind": "daily", "hh": 9, "mm": 0}}]
+    json.dump(seed, open(jp, "w"))
+    c._jobs_get()                      # load cache (seen = {s1})
+    # an external CRUD-style append lands on disk after the load
+    on_disk = json.load(open(jp))
+    on_disk.append({"id": "j2", "title": "frontend"})
+    json.dump(on_disk, open(jp, "w"))
+    for _ in range(3):                 # three tick saves: no duplication
+        c._jobs_save()
+    got = json.load(open(jp))
+    ids = [r.get("id") for r in got]
+    check("merge: external application survives", "j2" in ids, ids)
+    check("merge: no duplicates after repeated saves",
+          sorted(ids) == ["j1", "j2", "s1"], ids)
+    # deletion honored: drop the standing job from cache, save, stays gone
+    c._jobs_cache = [j for j in c._jobs_cache if j.get("id") != "s1"]
+    c._jobs_save()
+    got = json.load(open(jp))
+    check("merge: standing deletion stays deleted",
+          [r.get("id") for r in got] == ["j1", "j2"],
+          [r.get("id") for r in got])
+
+
+try:
+    _merge_gate()
+except Exception as _e:
+    check("merge gate raised", False, repr(_e))
+
 print("JOBS-TEST-DONE fails=%d" % len(FAILS))
 shutil.rmtree(ROOT, ignore_errors=True)
 shutil.rmtree(ROOT2, ignore_errors=True)
 sys.exit(1 if FAILS else 0)
+
