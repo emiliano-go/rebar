@@ -73,5 +73,11 @@ bad = [(f, sorted(modules_of(os.path.join(ROOT, f)) & {"tools"}))
 bad = [(f, m) for f, m in bad if m]
 gate("system core does not import tools", not bad, bad[:3])
 
+bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
+                 & {"tool_system", "rebar_api", "api_views", "api_runtime"}))
+       for f in py_files("training")]
+bad = [(f, m) for f, m in bad if m]
+gate("training imports no deployment surface", not bad, bad[:3])
+
 print("LAYERING-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
