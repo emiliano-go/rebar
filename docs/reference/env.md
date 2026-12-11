@@ -11,7 +11,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
 | `REBAR_API_PORT` | `8791` | `tool_system/rebar_api.py` | Port the API binds. |
-| `REBAR_AUTO_WEB` | `0` | `rebartools/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
+| `REBAR_AUTO_WEB` | `0` | `system/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/gen_docs.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `tool_system/gen_docs.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
@@ -33,7 +33,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_INTENT_CKPT` | `-` | `tool_system/distill.py` | Checkpoint the intent decoder loads. |
-| `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `rebartools/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
+| `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `system/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `"en"` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
@@ -66,7 +66,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_TOOL_DATA` | `-` | `tool_system/facts_subject_test.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/access_test.py` | Totem memory integration; 0 disables it. |
 | `REBAR_TOTEM_CMD` | `"totem-mcp"` | `tool_system/totem_client.py` | Command used to reach totem. |
-| `REBAR_TOTEM_EPISODIC` | `1` | `rebartools/crud.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
+| `REBAR_TOTEM_EPISODIC` | `1` | `tools/crud.py` | 1 writes journal events into memory as episodes; 0 keeps them out of memory. |
 | `REBAR_TOTEM_PROJECT` | `-` | `tool_system/totem_client.py` | Project path handed to totem. |
 | `REBAR_VENV` | `-` | `tool_system/gen_docs.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
