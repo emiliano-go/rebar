@@ -836,18 +836,27 @@ class Rebar6(Rebar5):
             past_ids = torch.cat([hi for _hk, hi in hist] + [ids], dim=1) \
                 if hist else ids
             off = past_ids.shape[1] - T
-            scores = self.ptr_temp * torch.matmul(q, keys.transpose(1, 2))
-            spos = torch.arange(keys.shape[1], device=ids.device)
-            tpos = off + torch.arange(T, device=ids.device)
-            allowed = spos.view(1, 1, -1) < tpos.view(1, -1, 1)
-            scores = scores.masked_fill(~allowed, float("-inf"))
-            attn = torch.softmax(scores, dim=-1)
-            attn = torch.where(allowed, attn, torch.zeros_like(attn))
             cand = torch.zeros_like(past_ids)
             cand[:, :-1] = past_ids[:, 1:]
             copy_dist = torch.zeros_like(logits)
-            copy_dist.scatter_add_(
-                2, cand.unsqueeze(1).expand(B, T, -1).clamp(min=0), attn)
+            # Blocked over query positions: the full (T x S) score tensor at
+            # seq 8192 is 256MB per copy and OOM'd a weak GPU alongside the
+            # eval follower (11/12/26). Row-wise softmax/scatter are exact
+            # per row, so blocking changes nothing but peak memory.
+            _spos = torch.arange(keys.shape[1], device=ids.device)
+            for _qs in range(0, T, 1024):
+                _qe = min(T, _qs + 1024)
+                _scores = self.ptr_temp * torch.matmul(
+                    q[:, _qs:_qe], keys.transpose(1, 2))
+                _tpos = off + torch.arange(_qs, _qe, device=ids.device)
+                _allowed = _spos.view(1, 1, -1) < _tpos.view(1, -1, 1)
+                _scores = _scores.masked_fill(~_allowed, float("-inf"))
+                _attn = torch.softmax(_scores, dim=-1)
+                _attn = torch.where(_allowed, _attn,
+                                    torch.zeros_like(_attn))
+                copy_dist[:, _qs:_qe].scatter_add_(
+                    2, cand.unsqueeze(1).expand(B, _qe - _qs, -1).clamp(min=0),
+                    _attn)
             g = torch.sigmoid(self.ptr_gate(hn))
             p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
             logits = torch.log(p + 1e-9)
