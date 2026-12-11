@@ -130,5 +130,19 @@ gate("the battery-only grammar refuses that same canonical",
      _decoder_fsm(True).feed("create an order for tuna amount 2400 dollars")
      is False)
 
+# ---- replay trust: hybrid values survive _novel_noun -----------------------
+os.environ.setdefault("REBAR_TOTEM", "0")
+import tempfile  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
+
+_ctl = ToolCtl(user="hyb-unit", data=tempfile.mkdtemp(prefix="hybunit_"))
+_spec = _ctl.tools.get("shopping") or {}
+gate("an unmarked near-miss noun is still refused as a typo",
+     _ctl._novel_noun("add miel to my shopping list", "shopping", _spec) is None)
+_ctl._hybrid_values = {"miel"}
+gate("a hybrid-re-picked value is a named novel noun on replay",
+     _ctl._novel_noun("add miel to my shopping list", "shopping", _spec)
+     == "miel")
+
 print("HYBRID-DONE %d pass, %d fail" % (passed, failed))
 sys.exit(1 if failed else 0)
