@@ -50,7 +50,7 @@ def registry_specs(exclude=()):
 def _slot_value(rng, spec, field, ftype, facts_date):
     """(surface_in_query, derivation_value) for one field."""
     nouns = (spec.get("nouns") or {})
-    if field in ("title", "item"):
+    if field in ("title", "item") or ftype == "keyword":
         pool = (list(nouns.get("specific") or [])
                 + list(nouns.get("generic") or [])
                 + intent_data.SHOPPING_ITEMS)
@@ -109,6 +109,71 @@ def _derivation(spec, fills):
         if f in fills:
             parts.append("%s %s" % (f, fills[f][1]))
     return " | ".join(parts)
+
+
+def _syllable_word(rng):
+    cons = "bcdfgklmnprstvz"
+    vows = "aeiou"
+    return "".join(rng.choice(cons) + rng.choice(vows)
+                   for _ in range(rng.choice([2, 2, 3])))
+
+
+def synthetic_specs(rng, count, taken):
+    """Invented tool families (decv3 data, plans/rebar-benchmarks.md
+    step 4): tool names, field sets and field names that exist nowhere
+    in the real registry, so tool identity and field names exist only
+    in the rendered spec in the prompt and must be copied from it.
+    This is the cure for the M3 negative: with only real tools, the
+    model memorized identities and ignored specs (decv2h routed
+    projects->goals). Shapes mirror the real registry: plural tool
+    name, a keyword headline field in the lead, typed anchor fields.
+    """
+    taken = set(taken)
+    made = []
+    leads = ["create a {sing} called {%s}", "create a {sing} for {%s}",
+             "record a {sing} for {%s}", "log a {sing} called {%s}",
+             "add a {sing} named {%s}"]
+    pool = [(["owner", "contact", "person"], "person"),
+            (["amount", "cost", "price", "fee"], "money"),
+            (["due", "deadline"], "date"),
+            (["at"], "time"),
+            (["count", "qty"], "number"),
+            (["place", "venue"], "place"),
+            (["category", "kind"], "value")]
+    tries = 0
+    while len(made) < count and tries < count * 40:
+        tries += 1
+        sing = _syllable_word(rng)
+        name = sing + "s"
+        if name in taken:
+            continue
+        taken.add(name)
+        headline = rng.choice(["title", "item"] + [_syllable_word(rng)])
+        fields = {headline: "keyword"}
+        anchors = {}
+        for names, ftype in rng.sample(pool, rng.randrange(1, 4)):
+            fname = rng.choice(names)
+            if rng.random() < 0.25:
+                fname = _syllable_word(rng)
+            if fname in fields:
+                continue
+            fields[fname] = ftype
+            if ftype == "time":
+                anchors[fname] = "at {v}"
+            elif ftype == "place":
+                anchors[fname] = "%s {v}" % fname
+            else:
+                anchors[fname] = "%s {v}" % fname
+        lead = (rng.choice(leads) % headline).replace("{sing}", sing)
+        made.append({
+            "name": name,
+            "fields": fields,
+            "phrasing": [[lead, anchors]],
+            "actions": ["create", "edit", "delete", "query"],
+            "nouns": {"specific": [], "generic": [sing]},
+            "synthetic": True,
+        })
+    return made
 
 
 def make_rows(count, seed, specs, include=None):
@@ -194,9 +259,16 @@ def main():
                     help="comma-separated tool names held out of training "
                          "(the M3 generalisation split)")
     ap.add_argument("--refusal-share", type=float, default=0.125)
+    ap.add_argument("--synthetic", type=int, default=0,
+                    help="invented tool families to add (decv3 spec-copy "
+                         "training; names/fields exist only in prompts)")
     a = ap.parse_args()
     exclude = {x.strip() for x in a.exclude_tools.split(",") if x.strip()}
     specs, reg_path = registry_specs(exclude)
+    if a.synthetic:
+        specs = specs + synthetic_specs(
+            random.Random(a.seed + 5), a.synthetic,
+            {s["name"] for s in specs})
     n_neg = int(a.docs * a.refusal_share)
     rows, skipped = make_rows(a.docs - n_neg, a.seed, specs)
     import tempfile as _tf

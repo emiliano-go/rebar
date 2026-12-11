@@ -94,5 +94,23 @@ gate("excluded tools are never rendered as candidates",
      all("@orders(" not in r["text"] and "@quotes(" not in r["text"]
          for r in hrows))
 
+# ---- synthetic invented families (decv3 spec-copy data) -------------------
+import random as _random  # noqa: E402
+
+_syn = decoder_data.synthetic_specs(
+    _random.Random(7), 12, {s["name"] for s in specs})
+_real_names = {s["name"] for s in specs}
+gate("synthetic tool names collide with nothing real or each other",
+     len(_syn) == 12
+     and all(s["name"] not in _real_names for s in _syn)
+     and len({s["name"] for s in _syn}) == 12,
+     [s["name"] for s in _syn][:6])
+_srows, _sskipped = decoder_data.make_rows(120, 7, _syn)
+gate("rows generate from invented specs alone",
+     len(_srows) == 120 and _sskipped < 12, (len(_srows), _sskipped))
+gate("the derivation names the invented tool from the prompt spec",
+     all(("@%s(" % r["tool"]) in r["text"]
+         and r["target"].startswith("tool %s |" % r["tool"]) for r in _srows))
+
 print("DECODER-DATA-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
