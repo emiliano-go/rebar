@@ -18,7 +18,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BOOKS` | `-` | `tool_system/gen_docs.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CAPTURE` | `-` | `tool_system/capture_test.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
-| `REBAR_CONSTRAIN` | `-` | `tool_system/bfcl_run.py` | 1 decodes under the grammar templates instead of free form. |
+| `REBAR_CONSTRAIN` | `-` | `tool_system/bfcl_run.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
 | `REBAR_DATA_ROOT` | `-` | `tool_system/distill.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
 | `REBAR_DEBUG_IRREL` | `-` | `tool_system/bfcl_run.py` | Prints the irrelevant routing trace when set. |
 | `REBAR_DECODER` | `-` | `tool_system/access_test.py` | 1 enables the intent decoder on the abstain path. |

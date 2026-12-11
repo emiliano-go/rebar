@@ -578,8 +578,11 @@ ENV_MEANING = {
     "REBAR_CAPTURE": "Journal file that records decoder encounters; unset writes "
                      "no journal, so the moment check has nothing to score.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
-    "REBAR_CONSTRAIN": "1 decodes under the grammar templates instead of free "
-                       "form.",
+    "REBAR_CONSTRAIN": "0 decodes free-form; anything else (default 1) decodes "
+                               "under the grammar templates: every byte masked to "
+                               "template-legal continuations (plain-target checkpoints only). "
+                               "Measured neutral on BFCL (10/12/26): identical ladder, "
+                               "guaranteed-parseable proposals.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
