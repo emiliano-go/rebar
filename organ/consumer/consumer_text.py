@@ -66,6 +66,12 @@ STOPQ = {"when", "what", "did", "do", "does", "i", "my", "is", "the", "a", "an",
          "fue", "era", "hay", "muy", "ya"}
 STRIP = {"meeting", "appointment", "date", "time", "name", "last", "week",
          "total", "cost", "charge", "spend", "file", "talks", "document",
+         # transaction verbs: structure, never the topic. pay/paid stem
+         # apart (stem5 strips nothing from either), so as anchors they
+         # abstained LongMem-shaped questions on a morphology technicality
+         # ('subject not in archive: pay') - measured 11/12/26
+         "pay", "paid", "pays", "buy", "bought", "buys", "owe", "owed",
+         "sell", "sold", "sells", "earn", "earned", "receive", "received",
          "discussed", "find", "supported", "expire", "expires", "expiry",
          "preferred", "delivery", "deliver",
          # question-syntax words: never the thing asked about, so never anchors. Measured
@@ -91,13 +97,34 @@ def subject_words(q):
     subj = [w for w in cw if w not in STRIP]
     return subj or cw
 
+# Irregular and e-drop verb forms stem5's suffix rules cannot reach:
+# 'paid' (4 letters) survives the strip guard whole, so 'pay' never
+# matches a corpus that only writes 'paid' - the LongMem-shaped eval
+# abstained "subject not in archive: pay" on exactly this. Applied
+# before the suffix rules on BOTH sides (question and corpus stem
+# through the same function), so the map only has to agree with itself.
+_VERB_BASE = {
+    "paid": "pay", "spent": "spend", "bought": "buy", "lent": "lend",
+    "won": "win", "met": "meet", "sent": "send", "told": "tell",
+    "gave": "give", "took": "take", "wrote": "write", "found": "find",
+    "kept": "keep", "held": "hold", "left": "leave", "sold": "sell",
+    "moved": "move", "lived": "live", "loved": "love", "hated": "hate",
+    "used": "use", "became": "become", "began": "begin", "chose": "choose",
+    "drank": "drink", "ate": "eat", "fell": "fall", "felt": "feel",
+    "grew": "grow", "knew": "know", "lost": "lose", "paid": "pay",
+    "ran": "run", "said": "say", "saw": "see", "spoke": "speak",
+    "stood": "stand", "taught": "teach", "thought": "think",
+    "understood": "understand",
+}
+
+
 def stem5(w):
     """Light stem then 5-byte prefix: 'meeting'->'meet', 'charging'->'charg',
     'delivery'->'deliv'. Applied at WORD level on BOTH sides, so 'book' does NOT match
     'booklet' - the raw substring anchor manufactured a false conflict (corpus-2: the vet
     card's 'vaccination booklet' matched the book-club question's 'book' and its date
     18/12/26 clashed with the real answer 09/12/26)."""
-    w = w.lower()
+    w = _VERB_BASE.get(w.lower(), w.lower())
     for suf in ("ing", "ed", "es", "s"):
         if len(w) > len(suf) + 2 and w.endswith(suf):
             w = w[:-len(suf)]
