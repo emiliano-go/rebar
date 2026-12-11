@@ -585,6 +585,9 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_DECODER_MIN_CONFIDENCE": "Decode-score floor for decoder proposals: "
+                             "a proposal scoring below it is treated as no "
+                             "proposal. 0 (default) disables the floor.",
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
                              "model. Unset selects `rust` when a dump matches "
                              "the checkpoint, `torch` otherwise.",
