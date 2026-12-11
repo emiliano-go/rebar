@@ -27,6 +27,7 @@ Environment:
 """
 import json
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -115,6 +116,10 @@ TOOLS = [
 
 def controller(user):
     user = (user or "default").strip().lower().replace(" ", "_") or "default"
+    if not re.fullmatch(r"[a-z0-9_-]{1,64}", user):
+        # the harness supplies this string; a traversal here would escape
+        # the per-user workspace join in ToolCtl.__init__
+        raise ValueError("invalid user id %r" % user)
     if user not in _CONTROLLERS:
         data = os.environ.get("REBAR_DATA_ROOT") or None
         # REBAR_POLICY='module:factory' - the harness's access policy,

@@ -52,7 +52,7 @@ class LexicalIndex:
     def build(self, doc: bytes):
         self.text = doc
         t = self.tile
-        n = max(1, len(doc) // t)
+        n = max(1, -(-len(doc) // t))  # ceil: the tail tile is indexed too
         chunks = [doc[i * t:(i + 1) * t].decode("latin-1", "ignore")
                   for i in range(n)] or [""]
         self._tf = [Counter(_tokens(c)) for c in chunks]

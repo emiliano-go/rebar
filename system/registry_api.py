@@ -175,7 +175,12 @@ class RegistryApiMixin:
     def _path(self, tool, kind="archive"):
         t = self.tools[tool]
         if kind == "archive":
-            return os.path.join(self.data, t["archive"])
+            p = os.path.join(self.data, t["archive"])
+            if os.path.dirname(os.path.abspath(p)) != \
+                    os.path.abspath(self.data):
+                raise ValueError("archive %r escapes the user data dir"
+                                 % t["archive"])
+            return p
         return os.path.join(self.data, "journal_%s.jsonl" % tool)
 
     def _load(self, tool):

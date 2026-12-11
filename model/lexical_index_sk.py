@@ -39,7 +39,7 @@ class LexicalIndex:
 
     def build(self, doc: bytes):
         self.text = doc
-        n = max(1, len(doc) // self.tile)      # a short document still needs one chunk
+        n = max(1, -(-len(doc) // self.tile))  # ceil; short docs still get one chunk
         chunks = [doc[i * self.tile:(i + 1) * self.tile].decode("latin-1", "ignore")
                   for i in range(n)] or [""]
         self.mat = self.vec.fit_transform(chunks)          # sparse [n_tiles, vocab]
