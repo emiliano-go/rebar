@@ -592,6 +592,9 @@ ENV_MEANING = {
                         "schema-rendered prompt (candidate specs + facts "
                         "line) instead of the bare query. Needs a "
                         "v2-trained checkpoint; unset = v1 prompt.",
+    "REBAR_HYBRID": "0 disables hybrid slot filling on the decoder path "
+                    "(organ/hybrid.py: gate-failing slot values re-picked "
+                    "as verbatim source spans). Default on.",
     "REBAR_HOOKS": "'module:factory' whose return value (one hook or a "
                     "sequence) is installed on the serving ToolCtl. Unset = "
                     "no hooks. A factory that fails to load refuses to boot.",
@@ -600,6 +603,11 @@ ENV_MEANING = {
                              "proposal. Default 0.98 (measured on intent val: "
                              "catches 2/3 of wrong proposals at ~5% of right "
                              "ones); 0 disables the floor.",
+    "REBAR_HYBRID": "0 disables hybrid slot repair (organ/hybrid.py): "
+                    "decoder proposals with a gate-failing slot value are "
+                    "re-picked as verbatim spans of the person's words "
+                    "before the copy gate. Default on. Hook-rewritten "
+                    "proposals are never hybrid-repaired.",
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
                              "model. Unset selects `rust` when a dump matches "
                              "the checkpoint, `torch` otherwise.",

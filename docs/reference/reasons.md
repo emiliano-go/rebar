@@ -21,7 +21,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_rows` | `tools/db_tool.py:412` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `system/handle_gates.py:33` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `system/handle_exec.py:393` | 3 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `system/fallback.py:59` | 29 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_tool` | `system/fallback.py:72` | 29 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `system/handle_exec.py:215` | 4 | The field the verb needs was not given a value. |
 | `nonexistent` | `system/handle_exec.py:678` | 3 | The record the action points at is not in the archive. |
 | `nothing_pending` | `system/handle_gates.py:197` | 1 | Confirm arrived with no question outstanding. |
@@ -32,7 +32,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `teach_refused` | `tools/learn_cmd.py:255` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `system/handle_exec.py:76` | 1 | More than one tool claims the request and none wins. |
 | `unsupported` | `system/handle_exec.py:26` | 6 | The request asks for something the tool set has no tool for. |
-| `unsupported_field` | `system/fallback.py:33` | 1 | A field was named that this tool does not declare. |
+| `unsupported_field` | `system/fallback.py:46` | 1 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/learn_cmd.py:486` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 28 reasons.
