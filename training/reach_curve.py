@@ -133,9 +133,10 @@ def decode_for(record):
         return "repfill", ("carries a hardwired copy bias, which needs the whole "
                            "prompt in one forward; the stepper feeds one byte "
                            "at a time and the bias cannot see its antecedent")
-    if int((record or {}).get("pointer_head") or 0):
-        return "repfill", ("carries a learned pointer head, which matches over "
-                           "the whole prompt in one forward")
+    # A pointer head scores under the stepper: SlowStepper accumulates ptr_k
+    # keys across byte calls and mixes the copy distribution exactly as the
+    # full forward does (parity-gated in model/kvcache_test.py). It used to
+    # force repfill here because the stepper refused the model outright.
     slots = int((record or {}).get("summary_tiles") or 0)
     if slots:
         return "repfill", ("carries %d summarised slots at the join, which the ring "

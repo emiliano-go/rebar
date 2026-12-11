@@ -555,8 +555,10 @@ def _part1(S):
     S["ap"].add_argument("--summary-rate", type=int, default=2, dest="summary_rate",
                     help="evicted keys per summary slot, as the run recorded it")
     S["ap"].add_argument("--pointer-head", action="store_true", dest="pointer_head",
-                    help="score with the learned pointer head (same repfill "
-                         "caveat as --copy-ngram)")
+                    help="score with the learned pointer head; the stepper "
+                         "carries it (SlowStepper accumulates ptr_k keys, "
+                         "parity-gated), so no repfill caveat applies - "
+                         "unlike --copy-ngram below")
     S["ap"].add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="score with the hardwired induction bias over this many "
                          "trailing bytes (0 off). Only meaningful with "
