@@ -742,12 +742,47 @@ pub extern "C" fn rb_route_core(
     for t in &toks {
         by_len[t.len().min(64)].push(t);
     }
-    let slipped = |q: &[u32]| {
+    // Delete-variant hash index over text tokens (SymSpell-style):
+    // damerau<=1(q, tok) iff deletes(q)+{q} meets deletes(tok)+{tok},
+    // so one hash probe per delete-variant replaces a DP per pair.
+    // Hash hits are always verified with the exact DP below.
+    let mut dt: std::collections::HashSet<u64> = std::collections::HashSet::new();
+    let mut vbuf = [0u32; 64];
+    for t in &toks {
+        dt.insert(gram_hash(t));
+        if t.len() <= 64 {
+            for i in 0..t.len() {
+                let (a, b) = t.split_at(i);
+                vbuf[..a.len()].copy_from_slice(a);
+                vbuf[a.len()..a.len() + b.len() - 1].copy_from_slice(&b[1..]);
+                dt.insert(gram_hash(&vbuf[..t.len() - 1]));
+            }
+        }
+    }
+    let bucketed = |q: &[u32], min_len: usize| -> bool {
         let l = q.len();
         let lo = l.saturating_sub(1);
         let hi = (l + 1).min(64);
-        (lo..=hi).any(|b| by_len[b].iter().any(|t| damerau_le1(t, q)))
+        (lo..=hi).any(|b| by_len[b].iter().any(|t| t.len() >= min_len && damerau_le1(t, q)))
     };
+    let mut hit = |q: &[u32], min_len: usize| -> bool {
+        if q.len() > 64 {
+            return bucketed(q, min_len);
+        }
+        if dt.contains(&gram_hash(q)) {
+            return bucketed(q, min_len);
+        }
+        for i in 0..q.len() {
+            let (a, b) = q.split_at(i);
+            vbuf[..a.len()].copy_from_slice(a);
+            vbuf[a.len()..a.len() + b.len() - 1].copy_from_slice(&b[1..]);
+            if dt.contains(&gram_hash(&vbuf[..q.len() - 1])) {
+                return bucketed(q, min_len);
+            }
+        }
+        false
+    };
+    let mut slipped = |q: &[u32]| hit(q, 0);
     let mut fuzzy: Vec<f32> = vec![0.0; n_tools];
     let mut soff = 0usize;
     let mut stoff = 0usize;
@@ -797,8 +832,7 @@ pub extern "C" fn rb_route_core(
         let cp = &d_cp_all[doff..doff + clen];
         doff += clen;
         let tool = d_tool[i] as usize;
-        if distinct[tool] == 0
-            && toks.iter().any(|t| t.len() >= 5 && damerau_le1(t, cp))
+        if distinct[tool] == 0 && hit(cp, 5)
         {
             distinct[tool] = d_wlen[i];
         }
