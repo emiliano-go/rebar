@@ -544,6 +544,216 @@ pub extern "C" fn rb_free_f32(ptr: *mut f32, len: usize) {
     }
 }
 
+/// Whole-route evidence core: per-tool plain exact score, slipped
+/// strong score, named-exact flag, slipped-noun named flag, longest
+/// slipped noun length, and first slipped distinctive keyword length
+/// - every per-tool quantity route()'s loop derives from the matched
+/// set + slip set, computed in one pass. Punctuated keywords, regex
+/// noun paths and stored-title lookup stay with the caller.
+/// All outputs have length n_tools.
+#[no_mangle]
+pub extern "C" fn rb_route_core(
+    text_ids: *const u32,
+    text_len: usize,
+    t_cp: *const u32,
+    t_cp_len: usize,
+    t_lens: *const u32,
+    n_tok: usize,
+    sd: *const u32,
+    sd_len: usize,
+    sl: *const u32,
+    sw: *const f32,
+    st: *const u32,
+    n_exact: usize,
+    s_cp: *const u32,
+    s_cp_len: usize,
+    s_lens: *const u32,
+    s_tok: *const u32,
+    s_tok_lens: *const u32,
+    s_tool: *const u32,
+    s_wlen: *const u32,
+    s_verb: *const u8,
+    n_s: usize,
+    n_tokd: *const u32,
+    n_tokd_len: usize,
+    n_tok_lens: *const u32,
+    n_cp: *const u32,
+    n_cp_len: usize,
+    n_tool: *const u32,
+    n_wlen: *const u32,
+    n_slipok: *const u8,
+    n_n: usize,
+    d_cp: *const u32,
+    d_cp_len: usize,
+    d_lens: *const u32,
+    d_tool: *const u32,
+    d_wlen: *const u32,
+    n_d: usize,
+    n_tools: usize,
+    out_exact: *mut *mut f32,
+    out_fuzzy: *mut *mut f32,
+    out_named: *mut *mut u8,
+    out_namedslip: *mut *mut u8,
+    out_bestnoun: *mut *mut u32,
+    out_distinct: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if text_ids.is_null() || t_cp.is_null() || t_lens.is_null() || sd.is_null()
+        || sl.is_null() || sw.is_null() || st.is_null() || s_cp.is_null()
+        || s_lens.is_null() || s_tok.is_null() || s_tok_lens.is_null()
+        || s_tool.is_null() || s_wlen.is_null() || s_verb.is_null()
+        || n_tokd.is_null() || n_tok_lens.is_null() || n_cp.is_null()
+        || n_tool.is_null() || n_wlen.is_null() || n_slipok.is_null()
+        || d_cp.is_null() || d_lens.is_null() || d_tool.is_null()
+        || d_wlen.is_null() || out_exact.is_null() || out_fuzzy.is_null()
+        || out_named.is_null() || out_namedslip.is_null()
+        || out_bestnoun.is_null() || out_distinct.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text_ids, text_len) };
+    let t_lens = unsafe { std::slice::from_raw_parts(t_lens, n_tok) };
+    let t_cp = unsafe { std::slice::from_raw_parts(t_cp, t_cp_len) };
+    let sl = unsafe { std::slice::from_raw_parts(sl, n_exact) };
+    let sw = unsafe { std::slice::from_raw_parts(sw, n_exact) };
+    let st = unsafe { std::slice::from_raw_parts(st, n_exact) };
+    let sd_all = unsafe { std::slice::from_raw_parts(sd, sd_len) };
+    let s_lens = unsafe { std::slice::from_raw_parts(s_lens, n_s) };
+    let s_tok_lens = unsafe { std::slice::from_raw_parts(s_tok_lens, n_s) };
+    let s_tool = unsafe { std::slice::from_raw_parts(s_tool, n_s) };
+    let s_wlen = unsafe { std::slice::from_raw_parts(s_wlen, n_s) };
+    let s_verb = unsafe { std::slice::from_raw_parts(s_verb, n_s) };
+    let s_cp_all = unsafe { std::slice::from_raw_parts(s_cp, s_cp_len) };
+    let s_tok_all = unsafe { std::slice::from_raw_parts(s_tok, s_tok_lens.iter().map(|&l| l as usize).sum()) };
+    let n_tok_lens = unsafe { std::slice::from_raw_parts(n_tok_lens, n_n) };
+    let n_tool = unsafe { std::slice::from_raw_parts(n_tool, n_n) };
+    let n_wlen = unsafe { std::slice::from_raw_parts(n_wlen, n_n) };
+    let n_slipok = unsafe { std::slice::from_raw_parts(n_slipok, n_n) };
+    let n_cp_all = unsafe { std::slice::from_raw_parts(n_cp, n_cp_len) };
+    let n_tok_all = unsafe { std::slice::from_raw_parts(n_tokd, n_tokd_len) };
+    let d_lens = unsafe { std::slice::from_raw_parts(d_lens, n_d) };
+    let d_tool = unsafe { std::slice::from_raw_parts(d_tool, n_d) };
+    let d_wlen = unsafe { std::slice::from_raw_parts(d_wlen, n_d) };
+    let d_cp_all = unsafe { std::slice::from_raw_parts(d_cp, d_cp_len) };
+    use std::collections::HashSet;
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    let max_n = sl.iter().copied().max().unwrap_or(0)
+        .max(s_tok_lens.iter().copied().max().unwrap_or(0))
+        .max(n_tok_lens.iter().copied().max().unwrap_or(0)) as usize;
+    let mut grams: HashSet<u64> = HashSet::new();
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let occurs = |seq: &[u32]| -> bool {
+        !seq.is_empty() && seq.len() <= text_len
+            && grams.contains(&gram_hash(seq))
+            && text.windows(seq.len()).any(|w| w == seq)
+    };
+    let mut exact_sc: Vec<f32> = vec![0.0; n_tools];
+    let mut off = 0usize;
+    for (i, &klen) in sl.iter().enumerate() {
+        let klen = klen as usize;
+        let seq = &sd_all[off..off + klen];
+        off += klen;
+        if occurs(seq) {
+            exact_sc[st[i] as usize] += sw[i];
+        }
+    }
+    let mut toks: Vec<&[u32]> = Vec::with_capacity(n_tok);
+    let mut toff = 0usize;
+    for &l in t_lens {
+        toks.push(&t_cp[toff..toff + l as usize]);
+        toff += l as usize;
+    }
+    let slipped = |q: &[u32]| toks.iter().any(|t| damerau_le1(t, q));
+    let mut fuzzy: Vec<f32> = vec![0.0; n_tools];
+    let mut soff = 0usize;
+    let mut stoff = 0usize;
+    for i in 0..n_s {
+        let slen = s_lens[i] as usize;
+        let tlen = s_tok_lens[i] as usize;
+        let cp = &s_cp_all[soff..soff + slen];
+        let tk = &s_tok_all[stoff..stoff + tlen];
+        soff += slen;
+        stoff += tlen;
+        if occurs(tk) {
+            continue;
+        }
+        if slipped(cp) {
+            let wgt = if s_verb[i] != 0 { 2.0 } else { 1.0 };
+            fuzzy[s_tool[i] as usize] += wgt * s_wlen[i] as f32;
+        }
+    }
+    let mut named: Vec<u8> = vec![0u8; n_tools];
+    let mut namedslip: Vec<u8> = vec![0u8; n_tools];
+    let mut bestnoun: Vec<u32> = vec![0u32; n_tools];
+    let mut noff = 0usize;
+    let mut ncoff = 0usize;
+    for i in 0..n_n {
+        let tlen = n_tok_lens[i] as usize;
+        let clen = n_wlen[i] as usize;
+        let tk = &n_tok_all[noff..noff + tlen];
+        let cp = &n_cp_all[ncoff..ncoff + clen];
+        noff += tlen;
+        ncoff += clen;
+        let tool = n_tool[i] as usize;
+        let ex = occurs(tk);
+        if ex {
+            named[tool] = 1;
+        }
+        if n_slipok[i] != 0 && slipped(cp) {
+            namedslip[tool] = 1;
+            if !ex && n_wlen[i] > bestnoun[tool] {
+                bestnoun[tool] = n_wlen[i];
+            }
+        }
+    }
+    let mut distinct: Vec<u32> = vec![0u32; n_tools];
+    let mut doff = 0usize;
+    for i in 0..n_d {
+        let clen = d_lens[i] as usize;
+        let cp = &d_cp_all[doff..doff + clen];
+        doff += clen;
+        let tool = d_tool[i] as usize;
+        if distinct[tool] == 0
+            && toks.iter().any(|t| t.len() >= 5 && damerau_le1(t, cp))
+        {
+            distinct[tool] = d_wlen[i];
+        }
+    }
+    macro_rules! leak {
+        ($v:expr, $p:expr) => {{
+            let mut boxed = $v.into_boxed_slice();
+            let ptr = boxed.as_mut_ptr();
+            let n = boxed.len();
+            std::mem::forget(boxed);
+            unsafe { *$p = ptr; }
+            n
+        }};
+    }
+    leak!(exact_sc, out_exact);
+    leak!(fuzzy, out_fuzzy);
+    leak!(named, out_named);
+    leak!(namedslip, out_namedslip);
+    leak!(bestnoun, out_bestnoun);
+    let n = leak!(distinct, out_distinct);
+    unsafe { *out_len = n; }
+    0
+}
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
