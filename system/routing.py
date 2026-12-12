@@ -405,10 +405,12 @@ class RoutingMixin:
             cache = getattr(self, "_slip_kw_cache", None)
             if cache is None or cache[0] != key:
                 qs, seen = [], set()
-                for t in self.tools.values():
+                noun_sets = {}
+                for _nm, t in self.tools.items():
                     pool = [wn.lower()
                             for wn in ((t.get("nouns") or {}).get("specific") or [])
                             if " " not in wn and len(wn) >= 4]
+                    noun_sets[_nm] = frozenset(pool)
                     pool += [k for k in (t.get("strong_keywords") or [])
                              if len(k) >= 4 and " " not in k]
                     for q in pool:
@@ -425,6 +427,7 @@ class RoutingMixin:
                          (ctypes.c_uint32 * len(q_data))(*q_data),
                          (ctypes.c_uint32 * len(q_lens))(*q_lens))
                 self._slip_kw_cache = cache
+                self._slip_noun_sets = noun_sets
             _key, qs, q_data_arr, q_lens_arr = cache
             t_data, t_lens = array("I"), []
             for w in toks:
@@ -436,6 +439,18 @@ class RoutingMixin:
             tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
             ptr = ctypes.POINTER(ctypes.c_uint8)()
             out_len = ctypes.c_size_t(0)
+            if getattr(lib, "rb_slip_strings", None) is not None:
+                rc = lib.rb_slip_strings(
+                    t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr,
+                    len(qs), ctypes.byref(ptr), ctypes.byref(out_len))
+                if rc != 0:
+                    return None
+                try:
+                    raw = ctypes.string_at(ptr, out_len.value) \
+                        if out_len.value else b""
+                finally:
+                    lib.rb_free_u8(ptr, out_len.value)
+                return {p.decode("utf-8") for p in raw.split(b"\x00") if p}
             rc = lib.rb_slip_batch(
                 t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr, len(qs),
                 ctypes.byref(ptr), ctypes.byref(out_len))
@@ -566,15 +581,19 @@ class RoutingMixin:
                                  if not _PLAIN_KW.match(wn.lower()))
             else:
                 _named = self._named_by_noun(t, low)
-            _named = _named or (
-                any(wn.lower() in _slip
-                    for wn in ((t.get("nouns") or {}).get("specific") or [])
-                    if " " not in wn and len(wn) >= 4)
-                if _slip is not None else
-                any(len(w) >= 3 and _one_slip(w, wn.lower())
-                    for wn in ((t.get("nouns") or {}).get("specific") or [])
+            if _slip is not None:
+                _nsets = getattr(self, "_slip_noun_sets", None)
+                _nset = _nsets.get(name) if _nsets else None
+                _named = _named or (
+                    bool(_nset & _slip) if _nset is not None else
+                    any(wn.lower() in _slip for wn in _spec_nouns
+                        if " " not in wn and len(wn) >= 4))
+            else:
+                _named = _named or any(
+                    len(w) >= 3 and _one_slip(w, wn.lower())
+                    for wn in _spec_nouns
                     if " " not in wn and len(wn) >= 4
-                    for w in toks))
+                    for w in toks)
             if not n and not _named:
                 # A tool whose contract says its topics come from the store is
                 # named by the titles it actually holds. This was spelled
