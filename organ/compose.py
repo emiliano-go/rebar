@@ -1,0 +1,170 @@
+"""Hierarchical document composition (small-to-big), Rust core.
+
+The compose core (sentence splitting, conclusion lift, merge
+grounding, assembly) lives in fastpath-rs (rb_compose_plan /
+rb_compose_assemble). This module only marshals the outline
+(sections -> titles/paragraphs with topic starts), calls the model
+once per topic boundary to draft a merge paragraph, and hands the
+results back for grounded assembly. Without the Rust library it
+degrades to extractive juxtaposition (titles + paragraphs).
+"""
+import os
+from array import array
+
+_EOT = 256
+_LIB = None
+_LIB_TRIED = False
+
+
+def _fastpath_lib():
+    global _LIB, _LIB_TRIED
+    if _LIB_TRIED:
+        return _LIB
+    _LIB_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1") == "0":
+        return None
+    import ctypes
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
+                          "release", "libfastpath.so"),
+             os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            _U32 = ctypes.POINTER(ctypes.c_uint32)
+            _SZ = ctypes.c_size_t
+            lib.rb_compose_plan.restype = ctypes.c_int
+            lib.rb_compose_plan.argtypes = [
+                _U32, _SZ, _U32, _SZ, _U32, _SZ, _U32, _SZ,
+                ctypes.POINTER(ctypes.c_uint8),
+                ctypes.POINTER(_U32), ctypes.POINTER(_U32),
+                ctypes.POINTER(_SZ)]
+            lib.rb_compose_assemble.restype = ctypes.c_int
+            lib.rb_compose_assemble.argtypes = [
+                _U32, _SZ, _U32, _SZ, _U32, _SZ, _U32, _SZ,
+                ctypes.POINTER(ctypes.c_uint8),
+                _U32, _SZ, _U32, _SZ,
+                ctypes.POINTER(_U32), ctypes.POINTER(_SZ)]
+            lib.rb_free_u32.restype = None
+            lib.rb_free_u32.argtypes = [_U32, _SZ]
+            _LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def _pack(strings):
+    import ctypes
+    data = array("I")
+    lens = []
+    for s in strings:
+        a = array("I")
+        a.frombytes(s.encode("utf-32-le"))
+        data.extend(a)
+        lens.append(len(a))
+    return ((ctypes.c_uint32 * len(data))(*data),
+            (ctypes.c_uint32 * len(lens))(*lens))
+
+
+def _unpack(lib, buf_ptr, offs_ptr, n_strings):
+    import ctypes
+    total = 0
+    try:
+        offs = ctypes.cast(
+            offs_ptr, ctypes.POINTER(ctypes.c_uint32 * (n_strings + 1))).contents
+        total = offs[-1] if n_strings else 0
+        cps = ctypes.cast(
+            buf_ptr, ctypes.POINTER(ctypes.c_uint32 * total)).contents \
+            if total else ()
+        return [array("I", cps[offs[i]:offs[i + 1]]).tobytes()
+                .decode("utf-32-le") for i in range(n_strings)]
+    finally:
+        lib.rb_free_u32(buf_ptr, total)
+        lib.rb_free_u32(offs_ptr, n_strings + 1)
+
+
+def _default_generate(prompt_text):
+    try:
+        from .decoder import available, decode_prompt, runnable
+        if not available() or not runnable():
+            return None
+        ids = [_EOT] + list(bytes(prompt_text, "utf-8"))
+        return decode_prompt(ids, max_new=220)
+    except Exception:
+        return None
+
+
+def _fallback(topics):
+    parts = []
+    for heading, paras in topics:
+        if heading:
+            parts.append(heading)
+        parts.extend(paras)
+    return "\n\n".join(parts)
+
+
+def compose_sections(sections, generate=None):
+    """[(heading, [paragraph, ...]), ...] -> composed document.
+
+    `generate(prompt_text) -> str | None` drafts each merge paragraph;
+    defaults to the intent decoder when runnable."""
+    topics = []
+    for heading, paras in sections:
+        keep = [p for p in paras if p and p.strip()]
+        if keep:
+            topics.append((heading or "", keep))
+    if not topics:
+        return ""
+    lib = _fastpath_lib()
+    if lib is None:
+        return _fallback(topics)
+    import ctypes
+    titles = [h for h, _ in topics]
+    paras = [p for _, ps in topics for p in ps]
+    starts = bytearray()
+    for _, ps in topics:
+        starts += b"\x01" + b"\x00" * (len(ps) - 1)
+    t_cp, t_lens = _pack(titles)
+    p_cp, p_lens = _pack(paras)
+    st_arr = (ctypes.c_uint8 * len(starts))(*starts)
+    out_buf = ctypes.POINTER(ctypes.c_uint32)()
+    out_offs = ctypes.POINTER(ctypes.c_uint32)()
+    out_len = ctypes.c_size_t(0)
+    rc = lib.rb_compose_plan(
+        t_cp, len(t_cp), t_lens, len(titles),
+        p_cp, len(p_cp), p_lens, len(paras), st_arr,
+        ctypes.byref(out_buf), ctypes.byref(out_offs), ctypes.byref(out_len))
+    if rc != 0:
+        return _fallback(topics)
+    nt = len(topics)
+    strings = _unpack(lib, out_buf, out_offs, out_len.value)
+    prompts = strings[2 * nt:]
+    if generate is None:
+        generate = _default_generate
+    merges = []
+    for prompt in prompts:
+        try:
+            merges.append(generate(prompt) or "")
+        except Exception:
+            merges.append("")
+    m_cp, m_lens = _pack(merges)
+    doc_buf = ctypes.POINTER(ctypes.c_uint32)()
+    doc_len = ctypes.c_size_t(0)
+    rc = lib.rb_compose_assemble(
+        t_cp, len(t_cp), t_lens, len(titles),
+        p_cp, len(p_cp), p_lens, len(paras), st_arr,
+        m_cp, len(m_cp), m_lens, len(merges),
+        ctypes.byref(doc_buf), ctypes.byref(doc_len))
+    if rc != 0:
+        return _fallback(topics)
+    try:
+        cps = ctypes.cast(
+            doc_buf, ctypes.POINTER(ctypes.c_uint32 * doc_len.value)).contents \
+            if doc_len.value else ()
+        return array("I", cps).tobytes().decode("utf-32-le")
+    finally:
+        lib.rb_free_u32(doc_buf, doc_len.value)
+

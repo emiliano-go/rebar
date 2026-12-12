@@ -875,6 +875,323 @@ pub extern "C" fn rb_route_core(
     0
 }
 
+// ---- hierarchical compose core ----
+
+fn cp_ws(cp: u32) -> bool {
+    char::from_u32(cp).map_or(false, |c| c.is_whitespace())
+}
+
+fn sentence_ranges(s: &[u32]) -> Vec<(usize, usize)> {
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    while start < s.len() && cp_ws(s[start]) {
+        start += 1;
+    }
+    if start >= s.len() {
+        return out;
+    }
+    let mut i = start;
+    while i < s.len() {
+        let c = s[i];
+        if (c == 46 || c == 33 || c == 63) && (i + 1 == s.len() || cp_ws(s[i + 1])) {
+            out.push((start, i + 1));
+            i += 1;
+            while i < s.len() && cp_ws(s[i]) {
+                i += 1;
+            }
+            start = i;
+            continue;
+        }
+        i += 1;
+    }
+    if start < s.len() {
+        out.push((start, s.len()));
+    }
+    out
+}
+
+fn first_sentence(s: &[u32]) -> &[u32] {
+    match sentence_ranges(s).first() {
+        Some(&(a, b)) => &s[a..b],
+        None => s,
+    }
+}
+
+fn last_sentence(s: &[u32]) -> &[u32] {
+    match sentence_ranges(s).last() {
+        Some(&(a, b)) => &s[a..b],
+        None => s,
+    }
+}
+
+fn split_cp<'a>(buf: &'a [u32], lens: &[u32]) -> Vec<&'a [u32]> {
+    let mut out = Vec::with_capacity(lens.len());
+    let mut off = 0usize;
+    for &l in lens {
+        let l = l as usize;
+        out.push(&buf[off..off + l]);
+        off += l;
+    }
+    out
+}
+
+fn topic_groups(n_paras: usize, starts: &[u8]) -> Vec<Vec<usize>> {
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    for i in 0..n_paras {
+        if starts.get(i).copied().unwrap_or(0) != 0 || groups.is_empty() {
+            groups.push(Vec::new());
+        }
+        groups.last_mut().unwrap().push(i);
+    }
+    groups
+}
+
+fn facts(s: &[u32]) -> std::collections::HashSet<Vec<u32>> {
+    let mut out = std::collections::HashSet::new();
+    let mut i = 0usize;
+    while i < s.len() {
+        let cp = s[i];
+        let ch = char::from_u32(cp);
+        if ch.map_or(false, |c| c.to_digit(10).is_some()) {
+            let st = i;
+            while i < s.len()
+                && char::from_u32(s[i]).map_or(false, |c| c.to_digit(10).is_some())
+            {
+                i += 1;
+            }
+            if i < s.len()
+                && (s[i] == 46 || s[i] == 44)
+                && i + 1 < s.len()
+                && char::from_u32(s[i + 1]).map_or(false, |c| c.to_digit(10).is_some())
+            {
+                i += 1;
+                while i < s.len()
+                    && char::from_u32(s[i]).map_or(false, |c| c.to_digit(10).is_some())
+                {
+                    i += 1;
+                }
+            }
+            out.insert(s[st..i].to_vec());
+            continue;
+        }
+        if (65..=90).contains(&cp) {
+            let mut j = i + 1;
+            while j < s.len() && (97..=122).contains(&s[j]) {
+                j += 1;
+            }
+            if j - i >= 3 {
+                out.insert(s[i..j].to_vec());
+                i = j;
+                continue;
+            }
+        }
+        i += 1;
+    }
+    out
+}
+
+fn normalize_ws(s: &[u32]) -> Vec<u32> {
+    let mut out: Vec<u32> = Vec::new();
+    let mut pending_space = false;
+    for &cp in s {
+        if cp_ws(cp) {
+            pending_space = !out.is_empty();
+        } else {
+            if pending_space {
+                out.push(32);
+                pending_space = false;
+            }
+            out.push(cp);
+        }
+    }
+    out
+}
+
+fn intro_b(title: &[u32], intro: &[u32]) -> Vec<u32> {
+    let mut b: Vec<u32> = Vec::new();
+    if !title.is_empty() {
+        b.extend_from_slice(title);
+        b.extend_from_slice(&[46, 32]);
+    }
+    b.extend_from_slice(intro);
+    b
+}
+
+fn leak_cp(v: Vec<u32>, out_ptr: *mut *mut u32) -> usize {
+    let mut boxed = v.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe { *out_ptr = ptr; }
+    n
+}
+
+/// Compose plan: per topic [intro, conclusion] string pairs (2*nt),
+/// then one merge prompt per topic boundary. Strings returned as one
+/// codepoint buffer + offsets (n_out + 1 entries).
+#[no_mangle]
+pub extern "C" fn rb_compose_plan(
+    titles_cp: *const u32,
+    titles_cp_len: usize,
+    title_lens: *const u32,
+    n_titles: usize,
+    paras_cp: *const u32,
+    paras_cp_len: usize,
+    para_lens: *const u32,
+    n_paras: usize,
+    starts: *const u8,
+    out_buf: *mut *mut u32,
+    out_offs: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if titles_cp.is_null() || title_lens.is_null() || paras_cp.is_null()
+        || para_lens.is_null() || starts.is_null() || out_buf.is_null()
+        || out_offs.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let titles = split_cp(
+        unsafe { std::slice::from_raw_parts(titles_cp, titles_cp_len) },
+        unsafe { std::slice::from_raw_parts(title_lens, n_titles) },
+    );
+    let paras = split_cp(
+        unsafe { std::slice::from_raw_parts(paras_cp, paras_cp_len) },
+        unsafe { std::slice::from_raw_parts(para_lens, n_paras) },
+    );
+    let starts = unsafe { std::slice::from_raw_parts(starts, n_paras) };
+    let groups = topic_groups(n_paras, starts);
+    let nt = groups.len().min(titles.len());
+    let mut strings: Vec<Vec<u32>> = Vec::new();
+    for g in groups.iter().take(nt) {
+        strings.push(first_sentence(paras[g[0]]).to_vec());
+    }
+    for g in groups.iter().take(nt) {
+        strings.push(last_sentence(paras[*g.last().unwrap()]).to_vec());
+    }
+    let prompt_head: Vec<u32> = "Write one short transition paragraph \
+        connecting these two passages. Use only facts stated in \
+        them.\n\nPassage A: "
+        .chars().map(|c| c as u32).collect();
+    let prompt_mid: Vec<u32> = "\nPassage B: ".chars().map(|c| c as u32).collect();
+    let prompt_tail: Vec<u32> = "\nTransition:".chars().map(|c| c as u32).collect();
+    for gi in 1..nt {
+        let mut p = prompt_head.clone();
+        p.extend_from_slice(&strings[nt + gi - 1]);
+        p.extend_from_slice(&prompt_mid);
+        p.extend_from_slice(&intro_b(titles[gi], &strings[gi]));
+        p.extend_from_slice(&prompt_tail);
+        strings.push(p);
+    }
+    let mut buf: Vec<u32> = Vec::new();
+    let mut offs: Vec<u32> = vec![0];
+    for s in &strings {
+        buf.extend_from_slice(s);
+        offs.push(buf.len() as u32);
+    }
+    leak_cp(buf, out_buf);
+    let n = leak_cp(offs.clone(), out_offs);
+    let _ = n;
+    unsafe { *out_len = strings.len(); }
+    0
+}
+
+/// Compose assemble: titles, extractive paragraph parts (last leaf's
+/// final sentence lifted as the topic conclusion), and grounded
+/// merge paragraphs between topics. Output: one codepoint buffer.
+#[no_mangle]
+pub extern "C" fn rb_compose_assemble(
+    titles_cp: *const u32,
+    titles_cp_len: usize,
+    title_lens: *const u32,
+    n_titles: usize,
+    paras_cp: *const u32,
+    paras_cp_len: usize,
+    para_lens: *const u32,
+    n_paras: usize,
+    starts: *const u8,
+    merges_cp: *const u32,
+    merges_cp_len: usize,
+    merge_lens: *const u32,
+    n_merges: usize,
+    out_buf: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if titles_cp.is_null() || title_lens.is_null() || paras_cp.is_null()
+        || para_lens.is_null() || starts.is_null() || merges_cp.is_null()
+        || merge_lens.is_null() || out_buf.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let titles = split_cp(
+        unsafe { std::slice::from_raw_parts(titles_cp, titles_cp_len) },
+        unsafe { std::slice::from_raw_parts(title_lens, n_titles) },
+    );
+    let paras = split_cp(
+        unsafe { std::slice::from_raw_parts(paras_cp, paras_cp_len) },
+        unsafe { std::slice::from_raw_parts(para_lens, n_paras) },
+    );
+    let starts = unsafe { std::slice::from_raw_parts(starts, n_paras) };
+    let merges = split_cp(
+        unsafe { std::slice::from_raw_parts(merges_cp, merges_cp_len) },
+        unsafe { std::slice::from_raw_parts(merge_lens, n_merges) },
+    );
+    let groups = topic_groups(n_paras, starts);
+    let nt = groups.len().min(titles.len());
+    let mut parts: Vec<Vec<u32>> = Vec::new();
+    let mut prev_conclusion: Vec<u32> = Vec::new();
+    for gi in 0..nt {
+        let g = &groups[gi];
+        let concl: Vec<u32> = last_sentence(paras[*g.last().unwrap()]).to_vec();
+        if gi > 0 {
+            if let Some(m) = merges.get(gi - 1) {
+                let norm = normalize_ws(m);
+                if !norm.is_empty() {
+                    let b = intro_b(titles[gi], first_sentence(paras[g[0]]));
+                    let mut allowed = facts(&prev_conclusion);
+                    allowed.extend(facts(&b));
+                    if facts(&norm).is_subset(&allowed) {
+                        parts.push(norm);
+                    }
+                }
+            }
+        }
+        if !titles[gi].is_empty() {
+            parts.push(titles[gi].to_vec());
+        }
+        for (k, &pi) in g.iter().enumerate() {
+            let text = paras[pi];
+            if k + 1 == g.len() {
+                let sents = sentence_ranges(text);
+                if sents.len() > 1 {
+                    let keep_end = sents[sents.len() - 2].1;
+                    let keep = &text[..keep_end];
+                    let mut e = keep.len();
+                    while e > 0 && cp_ws(keep[e - 1]) {
+                        e -= 1;
+                    }
+                    if e > 0 {
+                        parts.push(keep[..e].to_vec());
+                    }
+                    parts.push(concl.clone());
+                    continue;
+                }
+            }
+            parts.push(text.to_vec());
+        }
+        prev_conclusion = concl;
+    }
+    let mut out: Vec<u32> = Vec::new();
+    for (i, p) in parts.iter().enumerate() {
+        if i > 0 {
+            out.extend_from_slice(&[10, 10]);
+        }
+        out.extend_from_slice(p);
+    }
+    let n = leak_cp(out, out_buf);
+    unsafe { *out_len = n; }
+    0
+}
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
