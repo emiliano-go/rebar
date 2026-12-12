@@ -223,10 +223,10 @@ class RoutingMixin(RouteRsMixin):
         # could not tell the records apart, and only the text knows that
         self._turn_text = low
         hits = {}
-        _matched = self._rust_kw_matches(low)
         _core = self._rust_route_core(low, toks)
         if _core is not None:
             return self._route_finish(toks, self._route_core_hits(low, _core), low)
+        _matched = self._rust_kw_matches(low)
         _slip = self._rust_slip(toks)
         _rs = self._rust_route_scores(low)
         _score_map, _punct = _rs if _rs else (None, {})
@@ -385,42 +385,35 @@ class RoutingMixin(RouteRsMixin):
                 hits[name] = n
         return self._route_finish(toks, hits, low)
     def _route_core_hits(self, low, core):
-        """Hits assembly over rb_route_core evidence: punctuated regex
-        add-back, regex noun path for non-plain nouns, and the
-        stored-title path stay Python-side; everything else is array
-        lookups. Mirrors the per-tool loop in route() exactly."""
+        """Sparse hits assembly over rb_route_core candidates: the
+        Rust core already applied the exact/fuzzy/distinctive/
+        slipped-noun gate per tool. Python adds punctuated-keyword
+        regex scores and the stored-title path (stored-flag tools
+        with no exact/punctuated/named evidence), mirroring the
+        per-tool loop in route() exactly."""
         hits = {}
-        _ex, _fz = core["exact"], core["fuzzy"]
-        _named, _nslip = core["named"], core["namedslip"]
-        _best, _dist = core["bestnoun"], core["distinct"]
-        _punct = core["punct"]
-        _stored, _nonplain = core["stored"], core["nonplain"]
-        for _i, _name in enumerate(core["snames"]):
-            n = _ex[_i]
-            for _kw, _w, _kind in _punct.get(_name, ()):
+        _snames = core["snames"]
+        for _i, _n in zip(core["cand_idx"], core["cand_score"]):
+            hits[_snames[_i]] = _n
+        _punct_hits = set()
+        for _name, _entries in core["punct"].items():
+            for _kw, _w, _kind in _entries:
                 if _kw_rx(_kw).search(low):
-                    n += _w
-            named_exact = bool(_named[_i])
-            if not named_exact:
-                _npl = _nonplain.get(_name)
-                if _npl:
-                    named_exact = any(_noun_rx(w).search(low) for w in _npl)
-            named = named_exact or bool(_nslip[_i])
-            if not n and not named:
-                if not _stored[_i]:
-                    continue
-                stored = self._stored_title(_name, low)
-                if not stored:
-                    continue
+                    hits[_name] = hits.get(_name, 0.0) + _w
+                    _punct_hits.add(_name)
+        _ex, _fz, _best = core["exact"], core["fuzzy"], core["bestnoun"]
+        _named, _nslip = core["named"], core["namedslip"]
+        for _i in core["stored_idx"]:
+            _name = _snames[_i]
+            if _name in _punct_hits or _ex[_i] or _named[_i] or _nslip[_i]:
+                continue
+            _npl = core["nonplain"].get(_name)
+            if _npl and any(_noun_rx(w).search(low) for w in _npl):
+                continue
+            stored = self._stored_title(_name, low)
+            if stored:
                 self._turn_titles[_name] = stored
-                n += 2.0 * len(stored)
-            n += _fz[_i]
-            if not n and _dist[_i]:
-                n += 1.0 * _dist[_i]
-            if n or named_exact or _best[_i] >= 7:
-                n += _best[_i]
-            if n:
-                hits[_name] = n
+                hits[_name] = 2.0 * len(stored) + _fz[_i] + _best[_i]
         return hits
 
     def _route_finish(self, toks, hits, low):

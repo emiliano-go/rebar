@@ -233,7 +233,8 @@ class RouteRsMixin:
                          (ctypes.c_uint8 * len(_nslip))(*_nslip),
                          _arr(_dcpd, ctypes.c_uint32), _arr(_dcpl, ctypes.c_uint32),
                          _arr(_dtool, ctypes.c_uint32), _arr(_dwlen, ctypes.c_uint32),
-                         _stored, _nonplain)
+                         _stored, _nonplain,
+                         [i for i, f in enumerate(_stored) if f])
                 cache = (key, vocab, kw_strs,
                          (ctypes.c_uint32 * len(kw_data))(*kw_data),
                          (ctypes.c_uint32 * len(kw_lens))(*kw_lens),
@@ -442,7 +443,8 @@ class RouteRsMixin:
              punct) = cache[:11]
             (_scpd, _scpl, _stokd, _stokl, _stool, _swlen, _sverb,
              _ntokd, _ntokl, _ncpd, _ntool, _nwlen, _nslip,
-             _dcpd, _dcpl, _dtool, _dwlen, _stored, _nonplain) = cache[13]
+             _dcpd, _dcpl, _dtool, _dwlen, _stored, _nonplain,
+             _stored_idx) = cache[13]
             text_ids = [vocab.get(w, 0)
                         for w in re.findall(r"[a-z0-9]+", low)]
             text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
@@ -470,6 +472,8 @@ class RouteRsMixin:
                        ctypes.POINTER(_F32), ctypes.POINTER(_F32),
                        ctypes.POINTER(_U8), ctypes.POINTER(_U8),
                        ctypes.POINTER(_U32), ctypes.POINTER(_U32),
+                       ctypes.POINTER(_SZ),
+                       ctypes.POINTER(_U32), ctypes.POINTER(_F32),
                        ctypes.POINTER(_SZ)])
                 _fn.restype = ctypes.c_int
                 lib._core_sig = True
@@ -479,6 +483,9 @@ class RouteRsMixin:
             _pns = ctypes.POINTER(ctypes.c_uint8)()
             _pb = ctypes.POINTER(ctypes.c_uint32)()
             _pd = ctypes.POINTER(ctypes.c_uint32)()
+            _pci = ctypes.POINTER(ctypes.c_uint32)()
+            _pcf = ctypes.POINTER(ctypes.c_float)()
+            _clen = ctypes.c_size_t(0)
             _olen = ctypes.c_size_t(0)
             rc = _fn(
                 text_arr, len(text_ids), t_arr, len(t_data), tl_arr, len(t_lens),
@@ -491,7 +498,8 @@ class RouteRsMixin:
                 len(snames),
                 ctypes.byref(_pe), ctypes.byref(_pf), ctypes.byref(_pn),
                 ctypes.byref(_pns), ctypes.byref(_pb), ctypes.byref(_pd),
-                ctypes.byref(_olen))
+                ctypes.byref(_olen),
+                ctypes.byref(_pci), ctypes.byref(_pcf), ctypes.byref(_clen))
             if rc != 0:
                 return None
             _n = _olen.value
@@ -509,7 +517,17 @@ class RouteRsMixin:
             _best.frombytes(_take(_pb, ctypes.c_uint32, lib.rb_free_u32))
             _dist = array("I")
             _dist.frombytes(_take(_pd, ctypes.c_uint32, lib.rb_free_u32))
-            return {"exact": _ex, "fuzzy": _fz,
+            _ci = array("I")
+            _cs = array("f")
+            try:
+                if _clen.value:
+                    _ci.frombytes(ctypes.string_at(_pci, _clen.value * 4))
+                    _cs.frombytes(ctypes.string_at(_pcf, _clen.value * 4))
+            finally:
+                lib.rb_free_u32(_pci, _clen.value)
+                lib.rb_free_f32(_pcf, _clen.value)
+            return {"exact": _ex, "fuzzy": _fz, "cand_idx": _ci,
+                    "cand_score": _cs, "stored_idx": _stored_idx,
                     "named": _take(_pn, ctypes.c_uint8, lib.rb_free_u8),
                     "namedslip": _take(_pns, ctypes.c_uint8, lib.rb_free_u8),
                     "bestnoun": _best, "distinct": _dist,
