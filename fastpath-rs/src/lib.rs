@@ -600,6 +600,9 @@ pub extern "C" fn rb_route_core(
     out_cand_idx: *mut *mut u32,
     out_cand_score: *mut *mut f32,
     out_cand_len: *mut usize,
+    eh: *const u64,
+    ei: *const u32,
+    n_eh: usize,
 ) -> i32 {
     if text_ids.is_null() || t_cp.is_null() || t_lens.is_null() || sd.is_null()
         || sl.is_null() || sw.is_null() || st.is_null() || s_cp.is_null()
@@ -612,7 +615,7 @@ pub extern "C" fn rb_route_core(
         || out_named.is_null() || out_namedslip.is_null()
         || out_bestnoun.is_null() || out_distinct.is_null() || out_len.is_null()
         || out_cand_idx.is_null() || out_cand_score.is_null()
-        || out_cand_len.is_null()
+        || out_cand_len.is_null() || eh.is_null() || ei.is_null()
     {
         return -1;
     }
@@ -623,6 +626,8 @@ pub extern "C" fn rb_route_core(
     let sw = unsafe { std::slice::from_raw_parts(sw, n_exact) };
     let st = unsafe { std::slice::from_raw_parts(st, n_exact) };
     let sd_all = unsafe { std::slice::from_raw_parts(sd, sd_len) };
+    let eh = unsafe { std::slice::from_raw_parts(eh, n_eh) };
+    let ei = unsafe { std::slice::from_raw_parts(ei, n_eh) };
     let s_lens = unsafe { std::slice::from_raw_parts(s_lens, n_s) };
     let s_tok_lens = unsafe { std::slice::from_raw_parts(s_tok_lens, n_s) };
     let s_tool = unsafe { std::slice::from_raw_parts(s_tool, n_s) };
@@ -668,13 +673,31 @@ pub extern "C" fn rb_route_core(
             && text.windows(seq.len()).any(|w| w == seq)
     };
     let mut exact_sc: Vec<f32> = vec![0.0; n_tools];
-    let mut off = 0usize;
-    for (i, &klen) in sl.iter().enumerate() {
-        let klen = klen as usize;
-        let seq = &sd_all[off..off + klen];
-        off += klen;
+    let mut ecand: Vec<u32> = Vec::new();
+    for g in &grams {
+        let mut i = eh.partition_point(|&h| h < *g);
+        while i < n_eh && eh[i] == *g {
+            ecand.push(ei[i]);
+            i += 1;
+        }
+    }
+    ecand.sort_unstable();
+    ecand.dedup();
+    let mut eoff: Vec<usize> = Vec::with_capacity(n_exact + 1);
+    let mut eoff0 = 0usize;
+    eoff.push(0);
+    for &l in sl {
+        eoff0 += l as usize;
+        eoff.push(eoff0);
+    }
+    for &e in &ecand {
+        let e = e as usize;
+        if e >= n_exact {
+            continue;
+        }
+        let seq = &sd_all[eoff[e]..eoff[e + 1]];
         if occurs(seq) {
-            exact_sc[st[i] as usize] += sw[i];
+            exact_sc[st[e] as usize] += sw[e];
         }
     }
     let mut toks: Vec<&[u32]> = Vec::with_capacity(n_tok);
@@ -683,7 +706,16 @@ pub extern "C" fn rb_route_core(
         toks.push(&t_cp[toff..toff + l as usize]);
         toff += l as usize;
     }
-    let slipped = |q: &[u32]| toks.iter().any(|t| damerau_le1(t, q));
+    let mut by_len: Vec<Vec<&[u32]>> = vec![Vec::new(); 65];
+    for t in &toks {
+        by_len[t.len().min(64)].push(t);
+    }
+    let slipped = |q: &[u32]| {
+        let l = q.len();
+        let lo = l.saturating_sub(1);
+        let hi = (l + 1).min(64);
+        (lo..=hi).any(|b| by_len[b].iter().any(|t| damerau_le1(t, q)))
+    };
     let mut fuzzy: Vec<f32> = vec![0.0; n_tools];
     let mut soff = 0usize;
     let mut stoff = 0usize;
