@@ -54,6 +54,75 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_text import *  # noqa: F401,F403
     from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
 
+def _choice_candidates(q):
+    out, seen = [], set()
+    for m in re.finditer(r"[\"“]([^\"”]{2,60})[\"”]", q):
+        c = m.group(1).strip()
+        if c.lower() not in seen:
+            seen.add(c.lower())
+            out.append(c)
+    _skip = {"which", "what", "when", "where", "who", "how", "first",
+             "last", "earliest", "latest", "earlier", "later", "the",
+             "i", "a", "an", "it", "its", "this", "that", "did", "got"}
+    for m in re.finditer(
+            r"\b[A-Z][A-Za-z0-9]*(?:\s+(?:[A-Z][A-Za-z0-9]*|\d+(?:/\d+)?|of|the|de|van|von))*\b", q):
+        c = m.group(0).strip()
+        if c.lower() in seen or c.lower() in _skip or len(c) < 2:
+            continue
+        seen.add(c.lower())
+        out.append(c)
+    return out
+
+
+def _section_date(tx):
+    for ln in tx.split("\n")[:3]:
+        ymd = None
+        m = re.search(r"(\d{4})[-/](\d{1,2})[-/](\d{1,2})", ln)
+        if m:
+            ymd = tuple(int(x) for x in m.groups())
+        else:
+            m2 = re.search(r"\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b", ln)
+            if m2:
+                a, b, y = (int(x) for x in m2.groups())
+                if y < 100:
+                    y += 2000
+                ymd = (y, a, b)
+        if ymd:
+            tm = re.search(r"(\d{1,2}):(\d{2})", ln)
+            hm = (int(tm.group(1)), int(tm.group(2))) if tm else (0, 0)
+            return ymd + hm
+    return None
+
+
+def _answer_choice(q, ctx, depth, stems, spans):
+    cands = _choice_candidates(q)
+    if len(cands) < 2:
+        return ("abstain", "no dated candidates named in the question", None)
+    doc = ctx["doc"]
+    if isinstance(doc, (bytes, bytearray)):
+        doc = doc.decode("latin-1")
+    want_first = bool(re.search(r"\b(first|earliest|earlier|oldest)\b", q.lower()))
+    dated = []
+    for c in cands:
+        ds = []
+        for s0, s1, _hdr in ctx["spans"]:
+            tx = doc[s0:s1]
+            _at = tx.lower().find(c.lower())
+            if _at >= 0:
+                d0 = _section_date(tx)
+                if d0:
+                    ds.append((d0, s0 + _at))
+        if not ds:
+            return ("abstain", "no dated mention of %s in the archive" % c, None)
+        dated.append(((min(ds) if want_first else max(ds)), c))
+    dated.sort(key=lambda x: x[0])
+    pick = dated[0] if want_first else dated[-1]
+    other = dated[1] if want_first else dated[-2]
+    if pick[0] == other[0]:
+        return ("conflict", "both named on the same date: %s" % pick[1], spans[:1])
+    return ("answer", pick[1], spans[:1])
+
+
 def answer(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
@@ -92,6 +161,8 @@ def answer(q, L, ctx, depth=False):
         return ("abstain", "no document retrieved", None)
     if t == "verify":
         return _answer_verify(q, ctx, depth, stems, spans)
+    if t == "choice":
+        return _answer_choice(q, ctx, depth, stems, spans)
     missing = stems - stemvocab(ctx)
     if missing:
         return ("abstain", "subject not in archive: %s"

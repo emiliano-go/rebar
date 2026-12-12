@@ -339,6 +339,9 @@ def qtype(q):
     if re.search(r"\bhow many times\b|\bnumber of times\b|\bhow often\b"
                  r"|\btimes did\b|\bmentions? of\b", ql):
         return "count"
+    if re.search(r"\b(first|earliest|oldest|earlier|last|latest|newest|later|most recent)\b", ql) \
+            and re.search(r"^\s*(which|what)\b", ql):
+        return "choice"
     # interrogative priority: a "when" question is asking for a time, and must not be
     # rerouted by a content keyword. Measured (battery C): "When is the plumber charge?"
     # answered the price - a type mismatch. Money questions never contain "when".
