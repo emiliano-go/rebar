@@ -363,8 +363,8 @@ fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
         if row_min > 1 {
             return false;
         }
-        pprev = prev;
-        prev = cur;
+        std::mem::swap(&mut pprev, &mut prev);
+        std::mem::swap(&mut prev, &mut cur);
     }
     prev[nb] <= 1
 }
@@ -676,7 +676,6 @@ pub extern "C" fn rb_route_core(
     let d_tool = unsafe { std::slice::from_raw_parts(d_tool, n_d) };
     let d_wlen = unsafe { std::slice::from_raw_parts(d_wlen, n_d) };
     let d_cp_all = unsafe { std::slice::from_raw_parts(d_cp, d_cp_len) };
-    use std::collections::HashSet;
     let gram_hash = |w: &[u32]| -> u64 {
         let n = w.len();
         let mut h: u64 = 0;
