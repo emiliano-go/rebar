@@ -299,6 +299,17 @@ class RoutingMixin:
             return None
         try:
             import ctypes
+            def _gram_h(ids):
+                _M = (1 << 64) - 1
+                _n = len(ids)
+                _h = 0
+                for _j, _i in enumerate(ids):
+                    _x = ((_i + 1) * 0x9E3779B97F4A7C15) & _M
+                    _s = ((_n - 1 - _j) * 8) % 64
+                    if _s:
+                        _x = ((_x << _s) | (_x >> (64 - _s))) & _M
+                    _h = (_h + _x) & _M
+                return _h
             # Cheap fingerprint: hashing every keyword list per turn
             # cost more than the Rust match saved (bench: 1.04x). Names
             # join is ~4KB of str - microseconds.
@@ -310,6 +321,7 @@ class RoutingMixin:
             cache = getattr(self, "_route_kw_cache", None)
             if cache is None or cache[0] != key:
                 vocab, kw_strs, kw_data, kw_lens = {}, [], [], []
+                kw_hashes = []
                 seen = set()
                 for name, t in self.tools.items():
                     pool = (list(t.get("keywords") or [])
@@ -331,6 +343,10 @@ class RoutingMixin:
                         kw_strs.append(kw)
                         kw_data.extend(ids)
                         kw_lens.append(len(ids))
+                        kw_hashes.append(_gram_h(ids))
+                _ent = sorted(zip(kw_hashes, range(len(kw_strs))))
+                kh_arr = (ctypes.c_uint64 * len(_ent))(*[h_ for h_, _i in _ent])
+                ki_arr = (ctypes.c_uint32 * len(_ent))(*[_i for _h, _i in _ent])
                 _snames = list(self.tools.keys())
                 _tidx = {n: i for i, n in enumerate(_snames)}
                 _uniq = self._distinctive_kws()
@@ -360,15 +376,44 @@ class RoutingMixin:
                          (ctypes.c_uint32 * len(_sl))(*_sl),
                          (ctypes.c_float * len(_sw))(*_sw),
                          (ctypes.c_uint32 * len(_st))(*_st),
-                         _snames, _punct)
+                         _snames, _punct, kh_arr, ki_arr)
                 self._route_kw_cache = cache
                 self._route_plain_set = set(kw_strs)
             _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache[:5]
+            _kh = cache[11] if len(cache) > 11 else None
+            _ki = cache[12] if len(cache) > 12 else None
             text_ids = [vocab.get(w, 0)
                         for w in re.findall(r"[a-z0-9]+", low)]
             text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
             ptr = ctypes.POINTER(ctypes.c_uint8)()
             out_len = ctypes.c_size_t(0)
+            if _kh is not None and getattr(lib, "rb_route_match_idx", None) is not None:
+                # argtypes are load-bearing: without them ctypes passes
+                # Python ints as c_int and stack-passed size_t params
+                # (n_kw here) arrive with garbage upper bits.
+                lib.rb_route_match_idx.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint64),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                    ctypes.POINTER(ctypes.c_size_t)]
+                lib.rb_route_match_idx.restype = ctypes.c_int
+                _p32 = ctypes.POINTER(ctypes.c_uint32)()
+                _olen = ctypes.c_size_t(0)
+                rc = lib.rb_route_match_idx(
+                    text_arr, len(text_ids), _kh, _ki, len(_kh),
+                    kw_data_arr, kw_lens_arr,
+                    len(kw_strs), ctypes.byref(_p32), ctypes.byref(_olen))
+                if rc != 0:
+                    return None
+                try:
+                    _buf = ctypes.cast(
+                        _p32, ctypes.POINTER(ctypes.c_uint32 * _olen.value))
+                    return {kw_strs[i] for i in _buf.contents}
+                finally:
+                    lib.rb_free_u32(_p32, _olen.value)
             rc = lib.rb_route_match(
                 text_arr, len(text_ids), kw_data_arr, len(kw_data_arr),
                 kw_lens_arr, len(kw_strs),
@@ -481,12 +526,21 @@ class RoutingMixin:
             cache = getattr(self, "_route_kw_cache", None)
             if cache is None or len(cache) < 10:
                 return None
-            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames, punct) = cache
+            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames, punct) = cache[:11]
             text_ids = [vocab.get(w, 0)
                         for w in re.findall(r"[a-z0-9]+", low)]
             t_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
             ptr = ctypes.POINTER(ctypes.c_float)()
             out_len = ctypes.c_size_t(0)
+            lib.rb_route_score.argtypes = [
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
+                ctypes.POINTER(ctypes.c_size_t)]
+            lib.rb_route_score.restype = ctypes.c_int
             rc = lib.rb_route_score(
                 t_arr, len(text_ids), sd, len(sd), sl, len(sl), sw, st,
                 len(snames), ctypes.byref(ptr), ctypes.byref(out_len))
