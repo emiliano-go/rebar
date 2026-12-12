@@ -301,6 +301,62 @@ pub extern "C" fn rb_slip_batch(
     0
 }
 
+/// Same matching as rb_slip_batch, but returns the matched queries
+/// themselves as UTF-8 bytes joined by NUL (trailing NUL included),
+/// so the Python side splits one buffer instead of indexing a
+/// per-query hit array in ctypes.
+#[no_mangle]
+pub extern "C" fn rb_slip_strings(
+    text_data: *const u32,
+    text_lens: *const u32,
+    n_text: usize,
+    q_data: *const u32,
+    q_lens: *const u32,
+    n_q: usize,
+    out_ptr: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
+    if text_data.is_null() || text_lens.is_null() || q_data.is_null()
+        || q_lens.is_null() || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text_data = unsafe { std::slice::from_raw_parts(text_data, text_lens_to_total(text_lens, n_text)) };
+    let text_lens = unsafe { std::slice::from_raw_parts(text_lens, n_text) };
+    let q_lens = unsafe { std::slice::from_raw_parts(q_lens, n_q) };
+    let mut toks: Vec<&[u32]> = Vec::with_capacity(n_text);
+    let mut off = 0usize;
+    for &l in text_lens {
+        toks.push(&text_data[off..off + l as usize]);
+        off += l as usize;
+    }
+    let total_q: usize = q_lens.iter().map(|&l| l as usize).sum();
+    let q_data = unsafe { std::slice::from_raw_parts(q_data, total_q) };
+    let mut out: Vec<u8> = Vec::new();
+    let mut qoff = 0usize;
+    let mut buf = [0u8; 4];
+    for &qlen in q_lens.iter() {
+        let q = &q_data[qoff..qoff + qlen as usize];
+        qoff += qlen as usize;
+        if toks.iter().any(|t| damerau_le1(t, q)) {
+            for &cp in q {
+                let c = char::from_u32(cp).unwrap_or('\u{FFFD}');
+                out.extend_from_slice(c.encode_utf8(&mut buf).as_bytes());
+            }
+            out.push(0);
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
 fn text_lens_to_total(lens: *const u32, n: usize) -> usize {
     if lens.is_null() || n == 0 {
         return 0;
