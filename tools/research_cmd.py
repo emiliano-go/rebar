@@ -206,18 +206,44 @@ class ResearchMixin:
                  "%d words from your documents, %d from research.*"
                  % (words_total, target, round(target / 500.0, 1),
                     local_total, web_total), ""]
-        for topic, picked, blocked in sections:
-            lines.append("## %s" % topic.capitalize())
+        composed = None
+        picked_sections = [(topic.capitalize(),
+                            ["%s [%s]" % (c["text"], c["cited"]) for c in picked])
+                           for topic, picked, blocked in sections if picked]
+        if len(picked_sections) >= 2:
+            try:
+                from organ.compose import compose_sections
+                from organ.decoder import runnable
+                if runnable():
+                    composed = compose_sections(picked_sections) or None
+            except Exception:
+                composed = None
+        if composed:
+            lines.append(composed)
             lines.append("")
-            if picked:
-                lines.append(" ".join("%s [%s]" % (c["text"], c["cited"])
-                                      for c in picked))
-            else:
+            for topic, picked, blocked in sections:
+                if picked:
+                    continue
+                lines.append("## %s" % topic.capitalize())
+                lines.append("")
                 lines.append("Nothing usable was found locally"
                              + ((" and research was unavailable (%s)."
                                  % blocked) if blocked
                                 else "."))
-            lines.append("")
+                lines.append("")
+        else:
+            for topic, picked, blocked in sections:
+                lines.append("## %s" % topic.capitalize())
+                lines.append("")
+                if picked:
+                    lines.append(" ".join("%s [%s]" % (c["text"], c["cited"])
+                                          for c in picked))
+                else:
+                    lines.append("Nothing usable was found locally"
+                                 + ((" and research was unavailable (%s)."
+                                     % blocked) if blocked
+                                    else "."))
+                lines.append("")
         if gaps:
             lines.append("## Gaps")
             lines.append("")
