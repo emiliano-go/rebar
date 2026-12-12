@@ -330,9 +330,15 @@ class RoutinesMixin:
             return None
         _hits = []
         for r in self._read("facts"):
-            _tw = set(re.findall(r"[a-z0-9]+", str(r.get("title", "")).lower()))
+            _title = str(r.get("title", "")).lower()
+            _tw = set(re.findall(r"[a-z0-9]+", _title))
             _vw = set(re.findall(r"[a-z0-9]+", str(r.get("value", "")).lower()))
-            if (_qw & _tw) or (_qw & _vw):
+            _vstrong = {w.lower()
+                        for w in re.findall(r"[A-Za-z0-9]+", str(r.get("value", "")))
+                        if w[:1].isupper() or any(ch.isdigit() for ch in w)}
+            _head = re.findall(r"[a-z0-9]+", _title)
+            if ((_head and _head[-1] in _qw) or len(_qw & _tw) >= 2
+                    or len(_qw & _vw) >= 2 or (_qw & _vstrong)):
                 _hits.append(r)
         return _done(_hits) if _hits else None
 
