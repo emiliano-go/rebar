@@ -11,4 +11,5 @@ tool_system/paraphrase_results.json
 models/
 .DS_Store
 decoder-rs/target/
+fastpath-rs/target/
 *.rs.bin

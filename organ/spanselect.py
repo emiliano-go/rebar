@@ -48,6 +48,7 @@ were dominated by exactly those two: spans that ran across the template boundary
 `is`). Neither is a scoring failure, so neither is fixed by a better score.
 """
 
+import os
 import re
 from bisect import bisect_left, bisect_right
 from collections import namedtuple
@@ -143,7 +144,7 @@ def _whole_run(source, at, end):
     return True
 
 
-def candidates(source, slot):
+def _candidates_py(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 
     Distinct rather than positional: the same word twice is one candidate, and the
@@ -177,6 +178,89 @@ def candidates(source, slot):
         return spans
     return {source[at:at + n] for n in range(slot.lo, slot.hi + 1)
             for at in range(len(source) - n + 1)}
+
+
+_FASTPATH = None
+_FASTPATH_TRIED = False
+
+
+def _fastpath_lib():
+    global _FASTPATH, _FASTPATH_TRIED
+    if _FASTPATH_TRIED:
+        return _FASTPATH
+    _FASTPATH_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1") == "0":
+        return None
+    import ctypes
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
+                          "release", "libfastpath.so"),
+             os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            lib.rb_candidates.restype = ctypes.c_int
+            lib.rb_candidates.argtypes = [
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.c_uint32, ctypes.c_uint32, ctypes.c_uint32,
+                ctypes.c_int,
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.c_size_t)]
+            lib.rb_free_u32.restype = None
+            lib.rb_free_u32.argtypes = [ctypes.POINTER(ctypes.c_uint32),
+                                        ctypes.c_size_t]
+            _FASTPATH = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def candidates(source, slot):
+    """Every distinct span of `source` inside the declared width and kind.
+
+    Rust fast path (fastpath-rs) when the library is built; the Python
+    enumeration below is the fallback and the parity reference.
+    """
+    lib = _fastpath_lib()
+    if lib is None or slot.kind != "word":
+        # any/digits stay Python: the regex/comprehension versions are
+        # already C-speed there and beat the FFI marshaling (measured
+        # 11/12/26: any 0.3x, digits 0.2x, word 1.4x).
+        return _candidates_py(source, slot)
+    try:
+        import ctypes
+        from array import array
+        if isinstance(source, bytes):
+            cps = (ctypes.c_uint32 * len(source))(*source)
+            n = len(source)
+            ascii_only = 1
+        else:
+            raw = array("I")
+            raw.frombytes(source.encode("utf-32-le"))
+            if raw.itemsize != 4:
+                return _candidates_py(source, slot)
+            cps = (ctypes.c_uint32 * len(raw))(*raw)
+            n = len(raw)
+            ascii_only = 0
+        kind = {"any": 0, "word": 1, "digits": 2}[slot.kind]
+        ptr = ctypes.POINTER(ctypes.c_uint32)()
+        out_len = ctypes.c_size_t(0)
+        rc = lib.rb_candidates(cps, n, slot.lo, slot.hi, kind, ascii_only,
+                               ctypes.byref(ptr), ctypes.byref(out_len))
+        if rc != 0:
+            return _candidates_py(source, slot)
+        try:
+            buf = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32 * out_len.value))
+            pairs = [buf.contents[i] for i in range(out_len.value)]
+        finally:
+            lib.rb_free_u32(ptr, out_len.value)
+        return {source[pairs[i]:pairs[i + 1]]
+                for i in range(0, len(pairs), 2)}
+    except Exception:
+        return _candidates_py(source, slot)
 
 
 def rank(source, slot, score):
