@@ -267,48 +267,74 @@ class RoutinesMixin:
     def _facts_first(self, text):
         """Possessive what-is questions about a topic the user has TAUGHT
         answer from personal facts before the document archive gets a
-        chance: taught ground truth outranks retrieved documents. Fires
-        only on "what is/are ... my ..." with an existing matching fact;
+        chance: taught ground         truth outranks retrieved documents. Fires on possessive
+        what-is questions with a matching fact, and as a fallback on
+        any interrogative naming a taught topic or value word;
         everything else falls through to the archive unchanged."""
         if "facts" not in self.tools:
             return None
-        if not WHAT_IS_RE.search(text):
-            return None
-        low = " %s " % text.lower()
-        if " my " not in low:
-            return None
-        # the topic phrase is what follows "my"; its LAST word must appear
-        # in the record title, so "what is my office kitchen" cannot
-        # nominate a taught "office" fact through a shared first noun
-        m = re.search(r"\bmy\s+(.+?)\s*(?:\?|$)", text.lower().strip())
-        if not m:
-            return None
-        words = re.findall(r"[a-z0-9]+", m.group(1))
-        if not words:
-            return None
-        last_w = words[-1]
-        nouns = (self.ex_keyword(text, "facts").get("specific") or [])
-        # A taught topic is the user's ground truth even when the shared
-        # registry has never heard of it. This used to require one of the
-        # facts tool's REGISTERED nouns to match the title as well, so a fact
-        # taught as "my probe marker is ..." could be recalled only if
-        # "marker" happened to be in that list; otherwise the question fell
-        # through and an unrelated tool answered it. The stored title is the
-        # evidence. A registered noun in the question still matches on its
-        # own, which is how the long-standing topics keep their answers.
+        low_t = text.lower()
+
+        def _ordered(hits):
+            hits = sorted(hits, key=lambda r: str(r.get("valid_from", "")))
+            if not re.search(r"\b(first|earliest|oldest)\b", low_t):
+                hits.reverse()
+            return hits
+
+        def _done(hits):
+            return {"status": "done", "tool": "facts", "action": "query",
+                    "records": _ordered(hits)}
+
+        _pref = re.search(
+            r"what (?:do|did) i (like|love|prefer|enjoy|hate|dislike)", low_t)
+        if _pref:
+            _want = ("dislike" if _pref.group(1) in ("hate", "dislike")
+                     else "preference")
+            _hits = [r for r in self._read("facts")
+                     if _want in str(r.get("title", "")).lower()]
+            return _done(_hits) if _hits else None
+        _loc = re.search(r"where do i (live|work)", low_t)
+        if _loc:
+            _want = "city" if _loc.group(1) == "live" else "workplace"
+            _hits = [r for r in self._read("facts")
+                     if _want in str(r.get("title", "")).lower()]
+            return _done(_hits) if _hits else None
         hits = []
-        for r in self._read("facts"):
-            title = str(r.get("title", "")).lower()
-            if last_w not in title:
-                continue
-            if nouns and any(_noun_rx(n).search(title) for n in nouns):
-                hits.append(r)
-            elif set(words) == set(re.findall(r"[a-z0-9]+", title)):
-                hits.append(r)
-        if not hits:
+        if WHAT_IS_RE.search(text) and " my " in " %s " % low_t:
+            m = re.search(r"\bmy\s+(.+?)\s*(?:\?|$)", low_t.strip())
+            if m:
+                words = re.findall(r"[a-z0-9]+", m.group(1))
+                if words:
+                    last_w = words[-1]
+                    nouns = (self.ex_keyword(text, "facts").get("specific") or [])
+                    for r in self._read("facts"):
+                        title = str(r.get("title", "")).lower()
+                        if last_w not in title:
+                            continue
+                        if nouns and any(_noun_rx(n).search(title) for n in nouns):
+                            hits.append(r)
+                        elif set(words) == set(re.findall(r"[a-z0-9]+", title)):
+                            hits.append(r)
+        if hits:
+            return _done(hits)
+        if not re.search(r"\b(what|which|who|where|when|how)\b", low_t):
             return None
-        return {"status": "done", "tool": "facts", "action": "query",
-                "records": hits}
+        _stop = {"what", "which", "who", "where", "when", "how", "many",
+                 "much", "did", "got", "get", "was", "were", "are", "have",
+                 "has", "had", "with", "from", "that", "this", "about",
+                 "into", "over", "under", "first", "last", "new", "the",
+                 "your", "you"}
+        _qw = {w for w in re.findall(r"[a-z0-9]+", low_t)
+               if len(w) >= 4 and w not in _stop}
+        if not _qw:
+            return None
+        _hits = []
+        for r in self._read("facts"):
+            _tw = set(re.findall(r"[a-z0-9]+", str(r.get("title", "")).lower()))
+            _vw = set(re.findall(r"[a-z0-9]+", str(r.get("value", "")).lower()))
+            if (_qw & _tw) or (_qw & _vw):
+                _hits.append(r)
+        return _done(_hits) if _hits else None
 
     def _named_subject(self, text, t):
         """The person a lesson names, when the lesson is about someone else.
