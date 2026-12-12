@@ -627,6 +627,12 @@ ENV_MEANING = {
                             "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "
                                "uses.",
+    "REBAR_FASTPATH": "Rust fastpath for routing and span candidates; "
+                      "0 disables it and every bridge falls back to the "
+                      "pure-Python loops.",
+    "REBAR_FASTPATH_LIB": "Explicit path to `libfastpath.so`, tried after "
+                          "the built-in `fastpath-rs/target/release` "
+                          "location.",
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
                               "decoder probe under, so a lighter build is "
                               "compared rather than described.",
