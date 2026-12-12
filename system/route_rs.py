@@ -235,6 +235,14 @@ class RouteRsMixin:
                          _arr(_dtool, ctypes.c_uint32), _arr(_dwlen, ctypes.c_uint32),
                          _stored, _nonplain,
                          [i for i, f in enumerate(_stored) if f])
+                _ehash = []
+                _eoff = 0
+                for _l in _sl:
+                    _ehash.append(_gram_h(_sd[_eoff:_eoff + _l]))
+                    _eoff += _l
+                _ent2 = sorted(zip(_ehash, range(len(_sl))))
+                eh_arr = (ctypes.c_uint64 * len(_ent2))(*[h_ for h_, _i in _ent2])
+                ei_arr = (ctypes.c_uint32 * len(_ent2))(*[_i for _h, _i in _ent2])
                 cache = (key, vocab, kw_strs,
                          (ctypes.c_uint32 * len(kw_data))(*kw_data),
                          (ctypes.c_uint32 * len(kw_lens))(*kw_lens),
@@ -242,7 +250,8 @@ class RouteRsMixin:
                          (ctypes.c_uint32 * len(_sl))(*_sl),
                          (ctypes.c_float * len(_sw))(*_sw),
                          (ctypes.c_uint32 * len(_st))(*_st),
-                         _snames, _punct, kh_arr, ki_arr, _core)
+                         _snames, _punct, kh_arr, ki_arr, _core,
+                         eh_arr, ei_arr)
                 self._route_kw_cache = cache
                 self._route_plain_set = set(kw_strs)
             _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache[:5]
@@ -434,11 +443,12 @@ class RouteRsMixin:
             import ctypes
             from array import array
             cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 14:
+            if cache is None or len(cache) < 16:
                 self._rust_kw_matches(low)
                 cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 14:
+            if cache is None or len(cache) < 16:
                 return None
+            _eh, _ei = cache[14], cache[15]
             (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames,
              punct) = cache[:11]
             (_scpd, _scpl, _stokd, _stokl, _stool, _swlen, _sverb,
@@ -474,7 +484,9 @@ class RouteRsMixin:
                        ctypes.POINTER(_U32), ctypes.POINTER(_U32),
                        ctypes.POINTER(_SZ),
                        ctypes.POINTER(_U32), ctypes.POINTER(_F32),
-                       ctypes.POINTER(_SZ)])
+                       ctypes.POINTER(_SZ),
+                       ctypes.POINTER(ctypes.c_uint64), _U32,
+                       ctypes.c_size_t])
                 _fn.restype = ctypes.c_int
                 lib._core_sig = True
             _pe = ctypes.POINTER(ctypes.c_float)()
@@ -499,7 +511,8 @@ class RouteRsMixin:
                 ctypes.byref(_pe), ctypes.byref(_pf), ctypes.byref(_pn),
                 ctypes.byref(_pns), ctypes.byref(_pb), ctypes.byref(_pd),
                 ctypes.byref(_olen),
-                ctypes.byref(_pci), ctypes.byref(_pcf), ctypes.byref(_clen))
+                ctypes.byref(_pci), ctypes.byref(_pcf), ctypes.byref(_clen),
+                _eh, _ei, len(_eh))
             if rc != 0:
                 return None
             _n = _olen.value
