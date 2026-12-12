@@ -635,6 +635,7 @@ class RoutingMixin:
                                  if not _PLAIN_KW.match(wn.lower()))
             else:
                 _named = self._named_by_noun(t, low)
+            _named_exact = _named
             if _slip is not None:
                 _nsets = getattr(self, "_slip_noun_sets", None)
                 _nset = _nsets.get(name) if _nsets else None
@@ -705,17 +706,24 @@ class RoutingMixin:
                         n += 1.0 * len(k)
                         break
             # A slipped specific noun ("amoxiillin", "txi") is evidence
-            # like a slipped strong keyword, whether or not the tool had
-            # other exact hits: one slip, the longest such noun only, and
-            # never for a noun that already matched exactly.
+            # like a slipped strong keyword: one slip, the longest such
+            # noun only, and never for a noun that already matched
+            # exactly. On its own it speaks only when the noun is long
+            # (>=7, where one slip rarely collides: "tax"~"taxi" must
+            # not name expenses for an unheld "tax return" title) or
+            # the tool already has exact evidence (_named_exact/n).
             best_noun = 0
-            for wn in ((t.get("nouns") or {}).get("specific") or []):
+            for wn in _spec_nouns:
                 if " " in wn or len(wn) < 4 or _noun_rx(wn).search(low):
                     continue
-                if any(len(w) >= 3 and _one_slip(w, wn.lower())
-                       for w in toks):
+                if _slip is not None:
+                    if wn.lower() in _slip:
+                        best_noun = max(best_noun, len(wn))
+                elif any(len(w) >= 3 and _one_slip(w, wn.lower())
+                         for w in toks):
                     best_noun = max(best_noun, len(wn))
-            n += 1.0 * best_noun
+            if n or _named_exact or best_noun >= 7:
+                n += 1.0 * best_noun
             if n:
                 hits[name] = n
         if not hits:
