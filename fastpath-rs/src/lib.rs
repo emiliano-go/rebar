@@ -690,17 +690,19 @@ pub extern "C" fn rb_route_core(
     let max_n = sl.iter().copied().max().unwrap_or(0)
         .max(s_tok_lens.iter().copied().max().unwrap_or(0))
         .max(n_tok_lens.iter().copied().max().unwrap_or(0)) as usize;
-    let mut grams: HashSet<u64> = HashSet::new();
+    let mut grams: Vec<u64> = Vec::new();
     if max_n > 0 && text_len >= 1 {
         for n in 1..=max_n.min(text_len) {
             for w in text.windows(n) {
-                grams.insert(gram_hash(w));
+                grams.push(gram_hash(w));
             }
         }
     }
+    grams.sort_unstable();
+    grams.dedup();
     let occurs = |seq: &[u32]| -> bool {
         !seq.is_empty() && seq.len() <= text_len
-            && grams.contains(&gram_hash(seq))
+            && grams.binary_search(&gram_hash(seq)).is_ok()
             && text.windows(seq.len()).any(|w| w == seq)
     };
     let mut exact_sc: Vec<f32> = vec![0.0; n_tools];
