@@ -61,6 +61,12 @@ def fresh():
         os.remove(path)
     ctl._repairs_cache = None
 
+# The rigidity snap (61fa408) fills "mlik" -> "milk" at Tier0, so the
+# doorman refusal -> decoder repair path this suite traces never runs.
+# Disable the snap for this suite only; snap behavior itself is
+# covered by the rigidity/oov suites.
+ctl._fuzzy_unique = lambda w, ns: None
+
 # 1. repair path: doorman refuses the typo, decoder proposes, gates pass
 intent_decoder.available = lambda: True
 intent_decoder.decode = lambda t: "add milk to my shopping list"
