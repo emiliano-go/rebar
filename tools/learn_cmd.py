@@ -415,7 +415,7 @@ class LearnCmdMixin:
             return [text]
         with self._lock:
             want = self.route(text)
-            if want is None or isinstance(want, dict):
+            if want is None:
                 return [text]
             right_tool = self.route(right)
             if isinstance(right_tool, dict):
