@@ -201,6 +201,96 @@ pub extern "C" fn rb_route_match(
     0
 }
 
+/// Indexed variant: `hashes`/`kw_idx` is a sorted (gram_hash,
+/// keyword_index) table built once per registry by the caller.
+/// Text grams are binary-searched in the table; only candidate
+/// keywords are exact-verified. Returns matched keyword indices as
+/// a leaked u32 array (caller frees with rb_free_u32). Same results
+/// as rb_route_match without rehashing every keyword per call.
+#[no_mangle]
+pub extern "C" fn rb_route_match_idx(
+    text: *const u32,
+    text_len: usize,
+    hashes: *const u64,
+    kw_idx: *const u32,
+    n_ent: usize,
+    kw_data: *const u32,
+    kw_lens: *const u32,
+    n_kw: usize,
+    out_ptr: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || hashes.is_null() || kw_idx.is_null()
+        || kw_data.is_null() || kw_lens.is_null() || out_ptr.is_null()
+        || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let hashes = unsafe { std::slice::from_raw_parts(hashes, n_ent) };
+    let kw_idx = unsafe { std::slice::from_raw_parts(kw_idx, n_ent) };
+    let kw_lens = unsafe { std::slice::from_raw_parts(kw_lens, n_kw) };
+    use std::collections::HashSet;
+    let max_n = kw_lens.iter().copied().max().unwrap_or(0) as usize;
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    let mut grams: HashSet<u64> = HashSet::new();
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let mut cand: Vec<u32> = Vec::new();
+    for g in &grams {
+        let mut i = hashes.partition_point(|&h| h < *g);
+        while i < n_ent && hashes[i] == *g {
+            cand.push(kw_idx[i]);
+            i += 1;
+        }
+    }
+    cand.sort_unstable();
+    cand.dedup();
+    let kw_data_len: usize = kw_lens.iter().map(|&l| l as usize).sum();
+    let kw_data = unsafe { std::slice::from_raw_parts(kw_data, kw_data_len) };
+    let mut offs: Vec<usize> = Vec::with_capacity(n_kw + 1);
+    let mut off = 0usize;
+    offs.push(0);
+    for &l in kw_lens {
+        off += l as usize;
+        offs.push(off);
+    }
+    let mut out: Vec<u32> = Vec::new();
+    for &ki in &cand {
+        let ki = ki as usize;
+        if ki >= n_kw {
+            continue;
+        }
+        let kw = &kw_data[offs[ki]..offs[ki + 1]];
+        if !kw.is_empty() && text.windows(kw.len()).any(|w| w == kw) {
+            out.push(ki as u32);
+        }
+    }
+    let mut boxed = out.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
 #[no_mangle]
 pub extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
     if ptr.is_null() {
