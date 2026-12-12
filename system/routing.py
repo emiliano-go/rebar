@@ -13,86 +13,9 @@ from system.shared import _noun_rx
 from system.shared_words import COND_STOP, COND_TAIL_RE
 from system.shared import RE_ISO, _one_edit, _one_slip
 from system.shared_words import _kw_rx, _name_forms
+from system.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
 
-_NAME_FORMS_CACHE = {}
-
-
-def _name_forms_cached(name):
-    hit = _NAME_FORMS_CACHE.get(name)
-    if hit is None:
-        hit = _NAME_FORMS_CACHE[name] = _name_forms(name)
-    return hit
-
-_PLAIN_KW = re.compile(r"[a-z0-9 ]+\Z")
-
-_ROUTE_LIB = None
-_ROUTE_LIB_TRIED = False
-
-
-def _route_lib():
-    """The fastpath Rust library (rb_route_match), or None. Same loading
-    contract as organ.spanselect: built libfastpath.so, REBAR_FASTPATH=0
-    disables, any failure falls back to the Python regex loops."""
-    global _ROUTE_LIB, _ROUTE_LIB_TRIED
-    if _ROUTE_LIB_TRIED:
-        return _ROUTE_LIB
-    _ROUTE_LIB_TRIED = True
-    if os.environ.get("REBAR_FASTPATH", "1") == "0":
-        return None
-    import ctypes
-    here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
-                          "release", "libfastpath.so"),
-             os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
-    for cand in cands:
-        if not cand or not os.path.exists(cand):
-            continue
-        try:
-            lib = ctypes.CDLL(cand)
-            lib.rb_route_match.restype = ctypes.c_int
-            lib.rb_route_match.argtypes = [
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
-                ctypes.POINTER(ctypes.c_size_t)]
-            lib.rb_free_u8.restype = None
-            lib.rb_free_u8.argtypes = [ctypes.POINTER(ctypes.c_uint8),
-                                       ctypes.c_size_t]
-            try:
-                lib.rb_slip_batch.restype = ctypes.c_int
-                lib.rb_slip_batch.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-            except Exception:
-                pass
-            try:
-                lib.rb_route_score.restype = ctypes.c_int
-                lib.rb_route_score.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_float),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-                lib.rb_free_f32.restype = None
-                lib.rb_free_f32.argtypes = [ctypes.POINTER(ctypes.c_float),
-                                            ctypes.c_size_t]
-            except Exception:
-                lib.rb_route_score = None
-            _ROUTE_LIB = lib
-            return lib
-        except Exception:
-            continue
-    return None
-
-
-class RoutingMixin:
+class RoutingMixin(RouteRsMixin):
     def _distinctive_kws(self):
         """Keywords owned by exactly one tool registry-wide - a hit on one
         is stronger evidence than a hit on a shared token. Cached until the
@@ -288,275 +211,6 @@ class RoutingMixin:
         return None
 
 
-    def _rust_kw_matches(self, low):
-        """Plain keywords ([a-z0-9 ]+) present in `low`, via the Rust
-        token n-gram matcher (rb_route_match), or None when unavailable.
-        The returned set is exactly the keywords whose _kw_rx regex
-        would match for plain keywords; punctuated keywords stay on the
-        Python regex path in route(). Accumulation logic is unchanged."""
-        lib = _route_lib()
-        if lib is None:
-            return None
-        try:
-            import ctypes
-            def _gram_h(ids):
-                _M = (1 << 64) - 1
-                _n = len(ids)
-                _h = 0
-                for _j, _i in enumerate(ids):
-                    _x = ((_i + 1) * 0x9E3779B97F4A7C15) & _M
-                    _s = ((_n - 1 - _j) * 8) % 64
-                    if _s:
-                        _x = ((_x << _s) | (_x >> (64 - _s))) & _M
-                    _h = (_h + _x) & _M
-                return _h
-            # Cheap fingerprint: hashing every keyword list per turn
-            # cost more than the Rust match saved (bench: 1.04x). Names
-            # join is ~4KB of str - microseconds.
-            key = (len(self.tools),
-                   hash("\x00".join(self.tools.keys())),
-                   sum(len(t.get("keywords") or [])
-                       + len(t.get("strong_keywords") or [])
-                       for t in self.tools.values()))
-            cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or cache[0] != key:
-                vocab, kw_strs, kw_data, kw_lens = {}, [], [], []
-                kw_hashes = []
-                seen = set()
-                for name, t in self.tools.items():
-                    pool = (list(t.get("keywords") or [])
-                            + list(t.get("strong_keywords") or [])
-                            + list(_name_forms_cached(name))
-                            + [wn.lower() for wn in
-                               ((t.get("nouns") or {}).get("specific") or [])])
-                    for kw in pool:
-                        if kw in seen or not _PLAIN_KW.match(kw):
-                            continue
-                        seen.add(kw)
-                        toks = re.findall(r"[a-z0-9]+", kw)
-                        if not toks:
-                            continue
-                        ids = []
-                        for w in toks:
-                            wid = vocab.setdefault(w, len(vocab) + 1)
-                            ids.append(wid)
-                        kw_strs.append(kw)
-                        kw_data.extend(ids)
-                        kw_lens.append(len(ids))
-                        kw_hashes.append(_gram_h(ids))
-                _ent = sorted(zip(kw_hashes, range(len(kw_strs))))
-                kh_arr = (ctypes.c_uint64 * len(_ent))(*[h_ for h_, _i in _ent])
-                ki_arr = (ctypes.c_uint32 * len(_ent))(*[_i for _h, _i in _ent])
-                _snames = list(self.tools.keys())
-                _tidx = {n: i for i, n in enumerate(_snames)}
-                _uniq = self._distinctive_kws()
-                _sd, _sl, _sw, _st, _punct = [], [], [], [], {}
-                for _name in _snames:
-                    _t = self.tools[_name]
-                    _occ = [(k, (1.5 if k in _uniq else 1.0) * len(k), "b")
-                            for k in (_t.get("keywords") or [])]
-                    _occ += [(k, 2.0 * len(k), "s")
-                             for k in (_t.get("strong_keywords") or [])]
-                    _occ += [(f, 2.5 * len(f), "f")
-                             for f in _name_forms_cached(_name)]
-                    for _kw, _w, _kind in _occ:
-                        if _PLAIN_KW.match(_kw):
-                            _ids = [vocab.get(w_, 0) for w_ in
-                                    re.findall(r"[a-z0-9]+", _kw)]
-                            _sd.extend(_ids)
-                            _sl.append(len(_ids))
-                            _sw.append(_w)
-                            _st.append(_tidx[_name])
-                        else:
-                            _punct.setdefault(_name, []).append((_kw, _w, _kind))
-                cache = (key, vocab, kw_strs,
-                         (ctypes.c_uint32 * len(kw_data))(*kw_data),
-                         (ctypes.c_uint32 * len(kw_lens))(*kw_lens),
-                         (ctypes.c_uint32 * len(_sd))(*_sd),
-                         (ctypes.c_uint32 * len(_sl))(*_sl),
-                         (ctypes.c_float * len(_sw))(*_sw),
-                         (ctypes.c_uint32 * len(_st))(*_st),
-                         _snames, _punct, kh_arr, ki_arr)
-                self._route_kw_cache = cache
-                self._route_plain_set = set(kw_strs)
-            _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache[:5]
-            _kh = cache[11] if len(cache) > 11 else None
-            _ki = cache[12] if len(cache) > 12 else None
-            text_ids = [vocab.get(w, 0)
-                        for w in re.findall(r"[a-z0-9]+", low)]
-            text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
-            ptr = ctypes.POINTER(ctypes.c_uint8)()
-            out_len = ctypes.c_size_t(0)
-            if _kh is not None and getattr(lib, "rb_route_match_idx", None) is not None:
-                # argtypes are load-bearing: without them ctypes passes
-                # Python ints as c_int and stack-passed size_t params
-                # (n_kw here) arrive with garbage upper bits.
-                lib.rb_route_match_idx.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint64),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-                lib.rb_route_match_idx.restype = ctypes.c_int
-                _p32 = ctypes.POINTER(ctypes.c_uint32)()
-                _olen = ctypes.c_size_t(0)
-                rc = lib.rb_route_match_idx(
-                    text_arr, len(text_ids), _kh, _ki, len(_kh),
-                    kw_data_arr, kw_lens_arr,
-                    len(kw_strs), ctypes.byref(_p32), ctypes.byref(_olen))
-                if rc != 0:
-                    return None
-                try:
-                    _buf = ctypes.cast(
-                        _p32, ctypes.POINTER(ctypes.c_uint32 * _olen.value))
-                    return {kw_strs[i] for i in _buf.contents}
-                finally:
-                    lib.rb_free_u32(_p32, _olen.value)
-            rc = lib.rb_route_match(
-                text_arr, len(text_ids), kw_data_arr, len(kw_data_arr),
-                kw_lens_arr, len(kw_strs),
-                ctypes.byref(ptr), ctypes.byref(out_len))
-            if rc != 0:
-                return None
-            try:
-                buf = ctypes.cast(
-                    ptr, ctypes.POINTER(ctypes.c_uint8 * out_len.value))
-                hits = [buf.contents[i] for i in range(out_len.value)]
-            finally:
-                lib.rb_free_u8(ptr, out_len.value)
-            return {kw_strs[i] for i, h in enumerate(hits) if h}
-        except Exception:
-            return None
-
-    def _rust_slip(self, toks):
-        """Query strings within one Damerau slip of any text token, via
-        rb_slip_batch, or None when unavailable. Covers both slip scans
-        in route(): the _named specific-noun scan and the strong-keyword
-        fuzzy scan (73% of route time at 396 tools, profiled 11/12/26 -
-        356k _one_slip calls per 171 routes)."""
-        lib = _route_lib()
-        if lib is None or not toks:
-            return None
-        try:
-            import ctypes
-            from array import array
-            key = (len(self.tools),
-                   hash("\x00".join(self.tools.keys())),
-                   sum(len(t.get("keywords") or [])
-                       + len(t.get("strong_keywords") or [])
-                       for t in self.tools.values()))
-            cache = getattr(self, "_slip_kw_cache", None)
-            if cache is None or cache[0] != key:
-                qs, seen = [], set()
-                noun_sets = {}
-                for _nm, t in self.tools.items():
-                    pool = [wn.lower()
-                            for wn in ((t.get("nouns") or {}).get("specific") or [])
-                            if " " not in wn and len(wn) >= 4]
-                    noun_sets[_nm] = frozenset(pool)
-                    pool += [k for k in (t.get("strong_keywords") or [])
-                             if len(k) >= 4 and " " not in k]
-                    for q in pool:
-                        if q not in seen:
-                            seen.add(q)
-                            qs.append(q)
-                q_data, q_lens = array("I"), []
-                for q in qs:
-                    a = array("I")
-                    a.frombytes(q.encode("utf-32-le"))
-                    q_data.extend(a)
-                    q_lens.append(len(a))
-                cache = (key, qs,
-                         (ctypes.c_uint32 * len(q_data))(*q_data),
-                         (ctypes.c_uint32 * len(q_lens))(*q_lens))
-                self._slip_kw_cache = cache
-                self._slip_noun_sets = noun_sets
-            _key, qs, q_data_arr, q_lens_arr = cache
-            t_data, t_lens = array("I"), []
-            for w in toks:
-                a = array("I")
-                a.frombytes(w.encode("utf-32-le"))
-                t_data.extend(a)
-                t_lens.append(len(a))
-            t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
-            tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
-            ptr = ctypes.POINTER(ctypes.c_uint8)()
-            out_len = ctypes.c_size_t(0)
-            if getattr(lib, "rb_slip_strings", None) is not None:
-                rc = lib.rb_slip_strings(
-                    t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr,
-                    len(qs), ctypes.byref(ptr), ctypes.byref(out_len))
-                if rc != 0:
-                    return None
-                try:
-                    raw = ctypes.string_at(ptr, out_len.value) \
-                        if out_len.value else b""
-                finally:
-                    lib.rb_free_u8(ptr, out_len.value)
-                return {p.decode("utf-8") for p in raw.split(b"\x00") if p}
-            rc = lib.rb_slip_batch(
-                t_arr, tl_arr, len(t_lens), q_data_arr, q_lens_arr, len(qs),
-                ctypes.byref(ptr), ctypes.byref(out_len))
-            if rc != 0:
-                return None
-            try:
-                buf = ctypes.cast(
-                    ptr, ctypes.POINTER(ctypes.c_uint8 * out_len.value))
-                hits = [buf.contents[i] for i in range(out_len.value)]
-            finally:
-                lib.rb_free_u8(ptr, out_len.value)
-            return {qs[i] for i, h in enumerate(hits) if h}
-        except Exception:
-            return None
-
-    def _rust_route_scores(self, low):
-        """Per-tool exact-stage scores from Rust (rb_route_score), as
-        (scores_by_name, punctuated_entries) or None. Punctuated
-        keywords are not in the Rust arrays; the caller adds those by
-        regex (few per tool)."""
-        lib = _route_lib()
-        if lib is None or getattr(lib, "rb_route_score", None) is None:
-            return None
-        try:
-            import ctypes
-            if getattr(self, "_route_kw_cache", None) is None:
-                self._rust_kw_matches(low)  # populates _route_kw_cache
-            cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 10:
-                return None
-            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames, punct) = cache[:11]
-            text_ids = [vocab.get(w, 0)
-                        for w in re.findall(r"[a-z0-9]+", low)]
-            t_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
-            ptr = ctypes.POINTER(ctypes.c_float)()
-            out_len = ctypes.c_size_t(0)
-            lib.rb_route_score.argtypes = [
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_float),
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
-                ctypes.POINTER(ctypes.c_size_t)]
-            lib.rb_route_score.restype = ctypes.c_int
-            rc = lib.rb_route_score(
-                t_arr, len(text_ids), sd, len(sd), sl, len(sl), sw, st,
-                len(snames), ctypes.byref(ptr), ctypes.byref(out_len))
-            if rc != 0:
-                return None
-            try:
-                buf = ctypes.cast(
-                    ptr, ctypes.POINTER(ctypes.c_float * out_len.value))
-                scores = [buf.contents[i] for i in range(out_len.value)]
-            finally:
-                lib.rb_free_f32(ptr, out_len.value)
-            return ({snames[i]: scores[i] for i in range(len(snames))
-                     if scores[i] > 0}, punct)
-        except Exception:
-            return None
-
     def route(self, text):
         low = text.lower()
         toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
@@ -570,6 +224,9 @@ class RoutingMixin:
         self._turn_text = low
         hits = {}
         _matched = self._rust_kw_matches(low)
+        _core = self._rust_route_core(low, toks)
+        if _core is not None:
+            return self._route_finish(toks, self._route_core_hits(low, _core), low)
         _slip = self._rust_slip(toks)
         _rs = self._rust_route_scores(low)
         _score_map, _punct = _rs if _rs else (None, {})
@@ -726,6 +383,47 @@ class RoutingMixin:
                 n += 1.0 * best_noun
             if n:
                 hits[name] = n
+        return self._route_finish(toks, hits, low)
+    def _route_core_hits(self, low, core):
+        """Hits assembly over rb_route_core evidence: punctuated regex
+        add-back, regex noun path for non-plain nouns, and the
+        stored-title path stay Python-side; everything else is array
+        lookups. Mirrors the per-tool loop in route() exactly."""
+        hits = {}
+        _ex, _fz = core["exact"], core["fuzzy"]
+        _named, _nslip = core["named"], core["namedslip"]
+        _best, _dist = core["bestnoun"], core["distinct"]
+        _punct = core["punct"]
+        _stored, _nonplain = core["stored"], core["nonplain"]
+        for _i, _name in enumerate(core["snames"]):
+            n = _ex[_i]
+            for _kw, _w, _kind in _punct.get(_name, ()):
+                if _kw_rx(_kw).search(low):
+                    n += _w
+            named_exact = bool(_named[_i])
+            if not named_exact:
+                _npl = _nonplain.get(_name)
+                if _npl:
+                    named_exact = any(_noun_rx(w).search(low) for w in _npl)
+            named = named_exact or bool(_nslip[_i])
+            if not n and not named:
+                if not _stored[_i]:
+                    continue
+                stored = self._stored_title(_name, low)
+                if not stored:
+                    continue
+                self._turn_titles[_name] = stored
+                n += 2.0 * len(stored)
+            n += _fz[_i]
+            if not n and _dist[_i]:
+                n += 1.0 * _dist[_i]
+            if n or named_exact or _best[_i] >= 7:
+                n += _best[_i]
+            if n:
+                hits[_name] = n
+        return hits
+
+    def _route_finish(self, toks, hits, low):
         if not hits:
             # Nothing matched exactly, which is the only place fuzz may speak
             # about WEAK keywords: when a tool is already named, its real
@@ -786,6 +484,7 @@ class RoutingMixin:
                 return pick
             return {"ambiguous_tools": best}
         return best[0]
+
 
     def _bm25_pick(self, toks, candidates):
         """The tied tool whose spec text best matches the turn, or None
