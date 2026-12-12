@@ -70,6 +70,21 @@ def _route_lib():
                     ctypes.POINTER(ctypes.c_size_t)]
             except Exception:
                 pass
+            try:
+                lib.rb_route_score.restype = ctypes.c_int
+                lib.rb_route_score.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_float),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
+                    ctypes.POINTER(ctypes.c_size_t)]
+                lib.rb_free_f32.restype = None
+                lib.rb_free_f32.argtypes = [ctypes.POINTER(ctypes.c_float),
+                                            ctypes.c_size_t]
+            except Exception:
+                lib.rb_route_score = None
             _ROUTE_LIB = lib
             return lib
         except Exception:
@@ -316,12 +331,39 @@ class RoutingMixin:
                         kw_strs.append(kw)
                         kw_data.extend(ids)
                         kw_lens.append(len(ids))
+                _snames = list(self.tools.keys())
+                _tidx = {n: i for i, n in enumerate(_snames)}
+                _uniq = self._distinctive_kws()
+                _sd, _sl, _sw, _st, _punct = [], [], [], [], {}
+                for _name in _snames:
+                    _t = self.tools[_name]
+                    _occ = [(k, (1.5 if k in _uniq else 1.0) * len(k), "b")
+                            for k in (_t.get("keywords") or [])]
+                    _occ += [(k, 2.0 * len(k), "s")
+                             for k in (_t.get("strong_keywords") or [])]
+                    _occ += [(f, 2.5 * len(f), "f")
+                             for f in _name_forms_cached(_name)]
+                    for _kw, _w, _kind in _occ:
+                        if _PLAIN_KW.match(_kw):
+                            _ids = [vocab.get(w_, 0) for w_ in
+                                    re.findall(r"[a-z0-9]+", _kw)]
+                            _sd.extend(_ids)
+                            _sl.append(len(_ids))
+                            _sw.append(_w)
+                            _st.append(_tidx[_name])
+                        else:
+                            _punct.setdefault(_name, []).append((_kw, _w, _kind))
                 cache = (key, vocab, kw_strs,
                          (ctypes.c_uint32 * len(kw_data))(*kw_data),
-                         (ctypes.c_uint32 * len(kw_lens))(*kw_lens))
+                         (ctypes.c_uint32 * len(kw_lens))(*kw_lens),
+                         (ctypes.c_uint32 * len(_sd))(*_sd),
+                         (ctypes.c_uint32 * len(_sl))(*_sl),
+                         (ctypes.c_float * len(_sw))(*_sw),
+                         (ctypes.c_uint32 * len(_st))(*_st),
+                         _snames, _punct)
                 self._route_kw_cache = cache
                 self._route_plain_set = set(kw_strs)
-            _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache
+            _key, vocab, kw_strs, kw_data_arr, kw_lens_arr = cache[:5]
             text_ids = [vocab.get(w, 0)
                         for w in re.findall(r"[a-z0-9]+", low)]
             text_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
@@ -409,6 +451,42 @@ class RoutingMixin:
         except Exception:
             return None
 
+    def _rust_route_scores(self, low):
+        """Per-tool exact-stage scores from Rust (rb_route_score), as
+        (scores_by_name, punctuated_entries) or None. Punctuated
+        keywords are not in the Rust arrays; the caller adds those by
+        regex (few per tool)."""
+        lib = _route_lib()
+        if lib is None or getattr(lib, "rb_route_score", None) is None:
+            return None
+        try:
+            import ctypes
+            self._rust_kw_matches(low)  # populates _route_kw_cache
+            cache = getattr(self, "_route_kw_cache", None)
+            if cache is None or len(cache) < 10:
+                return None
+            (_key, vocab, _ks, _kd, _kl, sd, sl, sw, st, snames, punct) = cache
+            text_ids = [vocab.get(w, 0)
+                        for w in re.findall(r"[a-z0-9]+", low)]
+            t_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
+            ptr = ctypes.POINTER(ctypes.c_float)()
+            out_len = ctypes.c_size_t(0)
+            rc = lib.rb_route_score(
+                t_arr, len(text_ids), sd, len(sd), sl, len(sl), sw, st,
+                len(snames), ctypes.byref(ptr), ctypes.byref(out_len))
+            if rc != 0:
+                return None
+            try:
+                buf = ctypes.cast(
+                    ptr, ctypes.POINTER(ctypes.c_float * out_len.value))
+                scores = [buf.contents[i] for i in range(out_len.value)]
+            finally:
+                lib.rb_free_f32(ptr, out_len.value)
+            return ({snames[i]: scores[i] for i in range(len(snames))
+                     if scores[i] > 0}, punct)
+        except Exception:
+            return None
+
     def route(self, text):
         low = text.lower()
         toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
@@ -423,6 +501,8 @@ class RoutingMixin:
         hits = {}
         _matched = self._rust_kw_matches(low)
         _slip = self._rust_slip(toks)
+        _rs = self._rust_route_scores(low)
+        _score_map, _punct = _rs if _rs else (None, {})
         _plain = getattr(self, "_route_plain_set", ()) \
             if _matched is not None else ()
 
@@ -438,23 +518,33 @@ class RoutingMixin:
             # hits still weigh 2x base, distinctive-token 1.5x, shared 1x
             n = 0.0
             strong = t.get("strong_keywords", [])
-            for k in t["keywords"]:
-                if _hit(k):
-                    n += (1.5 if k in uniq else 1.0) * len(k)
-            exact = set()
-            for k in strong:
-                if _hit(k):
-                    n += 2.0 * len(k)
-                    exact.add(k)
-            # A tool's own name outranks a strong keyword, because a name is as
-            # close as a sentence gets to an instruction about where to look.
-            # "how much did i spend in my ledger" names the ledger and only
-            # implies spending, and the topic word used to win; a tool that
-            # cannot answer the shape then says what it can do instead of
-            # letting a different tool guess at what was meant.
-            for form in _name_forms_cached(name):
-                if _hit(form):
-                    n += 2.5 * len(form)
+            if _score_map is not None:
+                n = _score_map.get(name, 0.0)
+                exact = ({k for k in strong if k in _matched}
+                         if _matched is not None else set())
+                for _kw, _w, _kind in _punct.get(name, ()):
+                    if _kw_rx(_kw).search(low):
+                        n += _w
+                        if _kind == "s":
+                            exact.add(_kw)
+            else:
+                for k in t["keywords"]:
+                    if _hit(k):
+                        n += (1.5 if k in uniq else 1.0) * len(k)
+                exact = set()
+                for k in strong:
+                    if _hit(k):
+                        n += 2.0 * len(k)
+                        exact.add(k)
+                # A tool's own name outranks a strong keyword, because a name is as
+                # close as a sentence gets to an instruction about where to look.
+                # "how much did i spend in my ledger" names the ledger and only
+                # implies spending, and the topic word used to win; a tool that
+                # cannot answer the shape then says what it can do instead of
+                # letting a different tool guess at what was meant.
+                for form in _name_forms_cached(name):
+                    if _hit(form):
+                        n += 2.5 * len(form)
             # A slip only counts where the tool is otherwise named, by an
             # exact keyword or by one of its own nouns: "does" is one slip
             # from "dose", and a question about giraffes must not reach the
