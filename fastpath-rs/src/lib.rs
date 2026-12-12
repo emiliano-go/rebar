@@ -597,6 +597,9 @@ pub extern "C" fn rb_route_core(
     out_bestnoun: *mut *mut u32,
     out_distinct: *mut *mut u32,
     out_len: *mut usize,
+    out_cand_idx: *mut *mut u32,
+    out_cand_score: *mut *mut f32,
+    out_cand_len: *mut usize,
 ) -> i32 {
     if text_ids.is_null() || t_cp.is_null() || t_lens.is_null() || sd.is_null()
         || sl.is_null() || sw.is_null() || st.is_null() || s_cp.is_null()
@@ -608,6 +611,8 @@ pub extern "C" fn rb_route_core(
         || d_wlen.is_null() || out_exact.is_null() || out_fuzzy.is_null()
         || out_named.is_null() || out_namedslip.is_null()
         || out_bestnoun.is_null() || out_distinct.is_null() || out_len.is_null()
+        || out_cand_idx.is_null() || out_cand_score.is_null()
+        || out_cand_len.is_null()
     {
         return -1;
     }
@@ -744,6 +749,21 @@ pub extern "C" fn rb_route_core(
             n
         }};
     }
+    let mut cand_idx: Vec<u32> = Vec::new();
+    let mut cand_score: Vec<f32> = Vec::new();
+    for i in 0..n_tools {
+        let mut sc = exact_sc[i] + fuzzy[i];
+        if sc == 0.0 && distinct[i] > 0 {
+            sc += distinct[i] as f32;
+        }
+        if sc > 0.0 || named[i] != 0 || bestnoun[i] >= 7 {
+            sc += bestnoun[i] as f32;
+        }
+        if sc > 0.0 {
+            cand_idx.push(i as u32);
+            cand_score.push(sc);
+        }
+    }
     leak!(exact_sc, out_exact);
     leak!(fuzzy, out_fuzzy);
     leak!(named, out_named);
@@ -751,6 +771,9 @@ pub extern "C" fn rb_route_core(
     leak!(bestnoun, out_bestnoun);
     let n = leak!(distinct, out_distinct);
     unsafe { *out_len = n; }
+    leak!(cand_idx, out_cand_idx);
+    let cn = leak!(cand_score, out_cand_score);
+    unsafe { *out_cand_len = cn; }
     0
 }
 
