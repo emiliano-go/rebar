@@ -360,6 +360,8 @@ class LearnCmdMixin:
         drifts away from it, and a tool that declares no phrasing gets an empty
         set, which means "never split for this tool" rather than "split freely".
         """
+        if not isinstance(name, str):
+            return set()
         out = set()
         for template, _slots in (self.tools.get(name) or {}).get("phrasing") or ():
             first = (template or "").strip().split()
@@ -413,9 +415,11 @@ class LearnCmdMixin:
             return [text]
         with self._lock:
             want = self.route(text)
-            if want is None:
+            if want is None or isinstance(want, dict):
                 return [text]
             right_tool = self.route(right)
+            if isinstance(right_tool, dict):
+                right_tool = None
             # genuinely different intents compose into a PLAN downstream
             # (confirm pauses, bindings, per-step status) - yielding to
             # that composition keeps one semantics for multi-intent turns

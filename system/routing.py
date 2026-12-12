@@ -461,7 +461,8 @@ class RoutingMixin:
             return None
         try:
             import ctypes
-            self._rust_kw_matches(low)  # populates _route_kw_cache
+            if getattr(self, "_route_kw_cache", None) is None:
+                self._rust_kw_matches(low)  # populates _route_kw_cache
             cache = getattr(self, "_route_kw_cache", None)
             if cache is None or len(cache) < 10:
                 return None
