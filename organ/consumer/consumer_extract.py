@@ -163,14 +163,16 @@ def answer(q, L, ctx, depth=False):
         return _answer_verify(q, ctx, depth, stems, spans)
     if t == "choice":
         return _answer_choice(q, ctx, depth, stems, spans)
-    missing = stems - stemvocab(ctx)
-    if missing:
+    present = stems & stemvocab(ctx)
+    missing = stems - present
+    if missing and not (len(present) * 2 >= len(stems) and present):
         return ("abstain", "subject not in archive: %s"
                 % ", ".join(sorted(missing)), None)
     if len(stems) > 1 and t not in ("diff", "sum", "verify", "count") \
             and not join_on_record(stems, ctx):
-        return ("abstain", "subject combination not on record: %s"
-                % ", ".join(sorted(stems)), None)
+        if not join_on_record(present, ctx):
+            return ("abstain", "subject combination not on record: %s"
+                    % ", ".join(sorted(stems)), None)
     if t == "diff":
         return _answer_diff(q, ctx, depth, stems, spans)
     if t == "date":
