@@ -309,6 +309,95 @@ fn text_lens_to_total(lens: *const u32, n: usize) -> usize {
     s.iter().map(|&l| l as usize).sum()
 }
 
+/// Full exact-stage route scoring: sum matched plain-keyword weights
+/// per tool in Rust, returning one f32 score per tool. Same n-gram
+/// matching as rb_route_match (rolling hash + exact verify); the
+/// caller keeps the matched set for strong-exact bookkeeping.
+#[no_mangle]
+pub extern "C" fn rb_route_score(
+    text: *const u32,
+    text_len: usize,
+    kw_data: *const u32,
+    kw_data_len: usize,
+    kw_lens: *const u32,
+    n_kw: usize,
+    kw_weights: *const f32,
+    kw_tool: *const u32,
+    n_tools: usize,
+    out_ptr: *mut *mut f32,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || kw_data.is_null() || kw_lens.is_null()
+        || kw_weights.is_null() || kw_tool.is_null()
+        || out_ptr.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let text = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let kw_data = unsafe { std::slice::from_raw_parts(kw_data, kw_data_len) };
+    let kw_lens = unsafe { std::slice::from_raw_parts(kw_lens, n_kw) };
+    let kw_weights = unsafe { std::slice::from_raw_parts(kw_weights, n_kw) };
+    let kw_tool = unsafe { std::slice::from_raw_parts(kw_tool, n_kw) };
+    let max_n = kw_lens.iter().copied().max().unwrap_or(0) as usize;
+    use std::collections::HashSet;
+    let gram_hash = |w: &[u32]| -> u64 {
+        let n = w.len();
+        let mut h: u64 = 0;
+        for (j, &id) in w.iter().enumerate() {
+            h = h.wrapping_add((id as u64).wrapping_add(1)
+                .wrapping_mul(0x9E3779B97F4A7C15)
+                .rotate_left(((n - 1 - j) * 8) as u32));
+        }
+        h
+    };
+    let mut grams: HashSet<u64> = HashSet::new();
+    if max_n > 0 && text_len >= 1 {
+        for n in 1..=max_n.min(text_len) {
+            for w in text.windows(n) {
+                grams.insert(gram_hash(w));
+            }
+        }
+    }
+    let mut scores: Vec<f32> = vec![0.0f32; n_tools];
+    let mut off = 0usize;
+    for ki in 0..n_kw {
+        let klen = kw_lens[ki] as usize;
+        if klen == 0 || off + klen > kw_data.len() {
+            continue;
+        }
+        let kw = &kw_data[off..off + klen];
+        off += klen;
+        if klen > text_len || !grams.contains(&gram_hash(kw)) {
+            continue;
+        }
+        if text.windows(klen).any(|w| w == kw) {
+            let t = kw_tool[ki] as usize;
+            if t < n_tools {
+                scores[t] += kw_weights[ki];
+            }
+        }
+    }
+    let mut boxed = scores.into_boxed_slice();
+    let ptr = boxed.as_mut_ptr();
+    let n = boxed.len();
+    std::mem::forget(boxed);
+    unsafe {
+        *out_ptr = ptr;
+        *out_len = n;
+    }
+    0
+}
+
+#[no_mangle]
+pub extern "C" fn rb_free_f32(ptr: *mut f32, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
