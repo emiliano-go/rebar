@@ -53,6 +53,31 @@ PATS = [
     (re.compile(r"\bi (?:have|got|adopted) an? ([a-z ]{2,30}?) named ([A-Za-z][^.,;!?\"']{1,30})", re.I),
      lambda m: (m.group(1).strip(), m.group(2).strip())),
     # my name is X is covered by pattern 1
+    # preferences: I like/love/prefer/enjoy X -> preference X
+    (re.compile(r"\bi (?:like|love|prefer|enjoy) ([^.,;!?\"']{2,50})", re.I),
+     lambda m: ("preference", m.group(1).strip())),
+    (re.compile(r"\bi (?:don't like|dont like|hate|dislike) ([^.,;!?\"']{2,50})", re.I),
+     lambda m: ("dislike", m.group(1).strip())),
+    # possessions and roles stated flatly
+    (re.compile(r"\bi am (?:a|an) ([a-z][a-z ]{2,40})", re.I),
+     lambda m: ("profession", m.group(1).strip())),
+    (re.compile(r"\b(\d+(?:\.\d+)?%)\s*(?:discount|off)\b", re.I),
+     lambda m: ("discount", m.group(1).strip())),
+    (re.compile(r"\bi (?:got|bought|purchased) (?:a|an|the) ([^.,;!?\"']{2,50})", re.I),
+     lambda m: ("owned item", m.group(1).strip())),
+    (re.compile(r"\bi (?:moved|relocated) to ([^.,;!?\"']{2,50})", re.I),
+     lambda m: ("city", m.group(1).strip())),
+]
+
+# Assistant turns teach only restatements of the user's own facts
+# ("your X is Y", "you live in Z"): the assistant's own claims must
+# never become the user's memory.
+PATS_ASST = [
+    (re.compile(r"\byour ([a-z][a-z0-9' ]{2,40}?) (?:is|are|was) ([^.,;!?\"']{1,60})", re.I),
+     lambda m: (m.group(1).strip(), m.group(2).strip())),
+    (re.compile(r"\byou (?:live|work|working) (?:in|at|for) ([^.,;!?\"']{2,50})", re.I),
+     lambda m: ("city" if "live" in m.group(0).lower() else "workplace",
+                m.group(1).strip())),
 ]
 
 
@@ -60,11 +85,12 @@ def sentences(text):
     return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.strip()) > 8]
 
 
-def teach_from_text(ctl, text, taught):
+def teach_from_text(ctl, text, taught, role="user"):
     """Mine a turn; teach mined facts through the full pipeline."""
+    pats = PATS_ASST if role == "assistant" else PATS
     n = 0
     for sent in sentences(text):
-        for pat, fn in PATS:
+        for pat, fn in pats:
             for m in pat.finditer(sent):
                 topic, value = fn(m)
                 topic = re.sub(r"\s+", " ", topic.lower())
@@ -83,7 +109,7 @@ def teach_from_text(ctl, text, taught):
 
 
 def norm(s):
-    s = s.lower()
+    s = str(s).lower()
     s = re.sub(r"\b(a|an|the)\b", " ", s)
     s = re.sub(r"[^a-z0-9 ]", " ", s)
     return re.sub(r"\s+", " ", s).strip()
@@ -126,10 +152,16 @@ def main():
         ctl = fresh(i)
         taught = set()
         n_facts = 0
-        for sess in q["haystack_sessions"]:
+        _dates = q.get("haystack_dates") or []
+        for _si, sess in enumerate(q["haystack_sessions"]):
+            _m = re.match(r"(\d{4})/(\d{2})/(\d{2})",
+                          _dates[_si] if _si < len(_dates) else "")
+            if _m:
+                os.environ["REBAR_BASE_DATE"] = "%s-%s-%s" % _m.groups()
             for turn in sess:
-                if turn["role"] == "user":
-                    n_facts += teach_from_text(ctl, turn["content"], taught)
+                n_facts += teach_from_text(ctl, turn["content"], taught,
+                                           turn["role"])
+        os.environ.pop("REBAR_BASE_DATE", None)
         abst = q["question_id"].endswith("_abs")
         r = ctl.handle(q["question"])
         st = r.get("status")
@@ -137,6 +169,8 @@ def main():
         if st == "done" and r.get("tool") == "facts":
             recs = r.get("records") or []
             pred = " ".join(str(rec.get("value", "")) for rec in recs[:1]).strip()
+            if not pred and r.get("answer"):
+                pred = str(r["answer"])
         row = {"qid": q["question_id"], "type": q["question_type"],
               "abst": abst, "status": st, "pred": pred,
               "gold": q["answer"], "taught": n_facts}
