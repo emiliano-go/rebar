@@ -305,6 +305,8 @@ fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
     // Exact port of ToolCtl._edit_le(a, b, 1): banded Damerau-Levenshtein
     // with adjacent transposition costing one edit (the Python loop with
     // row-min early exit; k=1 specialization kept faithful row by row).
+    // Stack rows for the common short-token case (no per-call heap
+    // allocation); long inputs keep the allocating DP below.
     if a == b {
         return true;
     }
@@ -312,11 +314,40 @@ fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
         return false;
     }
     let nb = b.len();
-    let mut prev: Vec<usize> = (0..=nb).collect();
-    let mut pprev: Vec<usize> = vec![0; nb + 1];
+    if nb > 32 {
+        let mut prev: Vec<usize> = (0..=nb).collect();
+        let mut pprev: Vec<usize> = vec![0; nb + 1];
+        for i in 1..=a.len() {
+            let mut cur: Vec<usize> = Vec::with_capacity(nb + 1);
+            cur.push(i);
+            let mut row_min = i;
+            for j in 1..=nb {
+                let cost = if a[i - 1] != b[j - 1] { 1 } else { 0 };
+                let mut v = (prev[j] + 1).min(cur[j - 1] + 1).min(prev[j - 1] + cost);
+                if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                    v = v.min(pprev[j - 2] + 1);
+                }
+                cur.push(v);
+                if v < row_min {
+                    row_min = v;
+                }
+            }
+            if row_min > 1 {
+                return false;
+            }
+            pprev = prev;
+            prev = cur;
+        }
+        return prev[nb] <= 1;
+    }
+    let mut prev = [0usize; 33];
+    let mut pprev = [0usize; 33];
+    let mut cur = [0usize; 33];
+    for j in 0..=nb {
+        prev[j] = j;
+    }
     for i in 1..=a.len() {
-        let mut cur: Vec<usize> = Vec::with_capacity(nb + 1);
-        cur.push(i);
+        cur[0] = i;
         let mut row_min = i;
         for j in 1..=nb {
             let cost = if a[i - 1] != b[j - 1] { 1 } else { 0 };
@@ -324,7 +355,7 @@ fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
             if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
                 v = v.min(pprev[j - 2] + 1);
             }
-            cur.push(v);
+            cur[j] = v;
             if v < row_min {
                 row_min = v;
             }
