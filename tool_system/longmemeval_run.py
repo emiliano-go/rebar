@@ -95,6 +95,13 @@ def teach_from_text(ctl, text, taught, role="user"):
                 topic, value = fn(m)
                 topic = re.sub(r"\s+", " ", topic.lower())
                 value = re.sub(r"\s+", " ", value).strip()
+                _vw = value.split()
+                _VTOP = ("favorite", "preference", "color", "colour", "food",
+                         "name", "city", "workplace", "profession", "allergy",
+                         "birthday", "discount", "dislike")
+                if len(_vw) == 1 and _vw[0].islower() and _vw[0].isalpha() \
+                        and not any(t in topic for t in _VTOP):
+                    continue
                 if not topic or not value or "'" in topic:
                     continue
                 cmd = "remember that my %s is %s" % (topic, value)
