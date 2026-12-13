@@ -850,8 +850,17 @@ pub extern "C" fn rb_route_core(
     let mut cand_idx: Vec<u32> = Vec::new();
     let mut cand_score: Vec<f32> = Vec::new();
     for i in 0..n_tools {
-        let mut sc = exact_sc[i] + fuzzy[i];
-        if sc == 0.0 && distinct[i] > 0 {
+        // Mirror the Python loop's gate: slipped-strong evidence only
+        // counts where the tool is otherwise named (exact keyword
+        // evidence or a slipped/exact specific noun). Ungated fuzzy
+        // routed nonsense ("does" -> meds via dose, "stok" alone ->
+        // inventory) that the Python loop correctly refuses.
+        let named_any = named[i] != 0 || namedslip[i] != 0;
+        let mut sc = exact_sc[i];
+        if exact_sc[i] > 0.0 || named_any {
+            sc += fuzzy[i];
+        }
+        if sc == 0.0 && named_any && distinct[i] > 0 {
             sc += distinct[i] as f32;
         }
         if sc > 0.0 || named[i] != 0 || bestnoun[i] >= 7 {

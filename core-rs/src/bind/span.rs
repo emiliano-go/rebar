@@ -623,14 +623,17 @@ pub(super) fn split_clauses(text: &str) -> Vec<(String, (usize, usize))> {
             flush(&mut segs, start, i, text);
             start = i + 1;
             i += 1;
-        } else if text[i..].starts_with(" and ")
+        } else if text.is_char_boundary(i)
+            && text[i..].starts_with(" and ")
             && (i == 0 || !bytes[i - 1].is_ascii_alphanumeric())
         {
             flush(&mut segs, start, i, text);
             start = i + 5;
             i += 5;
         } else {
-            i += 1;
+            // Advance by one char, not one byte: slicing at a
+            // non-boundary byte index panics on multibyte text.
+            i += text[i..].chars().next().map(|ch| ch.len_utf8()).unwrap_or(1);
         }
     }
     flush(&mut segs, start, text.len(), text);

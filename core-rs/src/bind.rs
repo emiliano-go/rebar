@@ -1023,6 +1023,19 @@ mod bind_tests {
     }
 
     #[test]
+    fn clause_split_survives_multibyte_text() {
+        // En-dash (3-byte UTF-8) before the separator: byte-wise
+        // iteration must not slice inside the character.
+        let s = spec(json!({"tags": {"type": "array",
+                                     "items": {"type": "string"}}}), &[]);
+        let ir = bind(&s, "tags alpha – beta, gamma", &[], false);
+        let vals = arg(&ir, "tags")["value"].as_array().expect("array");
+        let texts: Vec<String> = vals.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect();
+        assert!(texts.iter().any(|t| t.contains("alpha")), "{:?}", texts);
+        assert!(texts.iter().any(|t| t.contains("gamma")), "{:?}", texts);
+    }
+
+    #[test]
     fn empty_schema_is_valid() {
         let s = spec(json!({}), &[]);
         let ir = bind(&s, "anything at all", &[], false);
