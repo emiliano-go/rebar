@@ -299,6 +299,25 @@ sampling. Ordered by expected gain per unit of work here:
    — deferred: beam over SlowStepper needs per-beam state cloning;
    sampled voting approximates it at a fraction of the plumbing.
 
+**Final gate configuration (arm4b/arm5, measured):** split confidence
+floors (singles 0.99 / compounds 0.5 — the uniform 0.99 cost 9 compound
+cases, 27→18/55 at identical precision) plus a lexical intent-evidence
+gate for unrouted singles (cue, ambiguous route, or a token within one
+slip of a canonical-template literal — fluent no-intent prose has
+none). With both: battery 169/170 precision 18/18, composed eval
+87/133 (compound 26/55, dependent 18/18, negation 20/20, single
+23/40) — recovering the ungated gains (83/133) past them, at full
+precision. Self-consistency voting adds ~+0–2 on top (arm4b 85/133
+voted vs 83 argmax ungated; arm2 81 vs 79) and stays opt-in.
+
+Round summary (133-case probe, argmax unless noted): rules 26 →
+frozen plain 35 → decoder-split only (frozen) 37 → trace SFT-2 arm2
+79 (81 voted) → retrain-from-base arm3 77 (78 voted) → continue-train
+arm4b 83 (85 voted) ungated / 65 fully-gated → arm5 + intent-evidence
+gate **87**. Remaining ceiling is compound decode quality (messy
+query-compounds, hallucinated second clauses correctly rejected by
+echo guard), not gating.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
