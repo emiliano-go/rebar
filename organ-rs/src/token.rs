@@ -56,45 +56,60 @@ fn is_bigram_script(c: char) -> bool {
         || (0x31F0..=0x31FF).contains(&u)
 }
 
-fn flush(cur_lower: &mut String, cur_case: &mut String, chars: &mut Vec<char>,
-         low: &mut Vec<String>, case: &mut Vec<String>) {
-    if chars.len() < 2 {
-        cur_lower.clear(); cur_case.clear(); chars.clear();
+fn flush(cur_lower: &mut String, cur_case: &mut String, cur_len: usize,
+           cur_all_bigram: bool, low: &mut Vec<String>, case: &mut Vec<String>) {
+    if cur_len < 2 {
+        cur_lower.clear(); cur_case.clear();
         return;
     }
-    if chars.len() > 2 && chars.iter().all(|&c| is_bigram_script(c)) {
-        for w in chars.windows(2) {
-            low.push(w.iter().collect());
-            case.push(w.iter().collect());
-        }
+    if cur_len > 2 && cur_all_bigram {
+        let lc: Vec<char> = cur_lower.chars().collect();
+        for w in lc.windows(2) { low.push(w.iter().collect()); }
+        let cc: Vec<char> = cur_case.chars().collect();
+        for w in cc.windows(2) { case.push(w.iter().collect()); }
+        cur_lower.clear(); cur_case.clear();
     } else {
         low.push(std::mem::take(cur_lower));
         case.push(std::mem::take(cur_case));
-        chars.clear();
-        return;
     }
-    cur_lower.clear(); cur_case.clear(); chars.clear();
 }
 
-/// One-pass (lower, case-preserved) tokenization.
+/// One-pass (lower, case-preserved) tokenization with streaming
+/// combining-mark composition (no whole-text char buffer).
 pub fn tokenize_both(text: &str) -> (Vec<String>, Vec<String>) {
-    let mut chars_all = Vec::with_capacity(text.len());
-    normalize_chars(text, &mut chars_all);
     let mut low = Vec::new();
     let mut case = Vec::new();
     let mut cur_lower = String::new();
     let mut cur_case = String::new();
-    let mut cur_chars: Vec<char> = Vec::new();
-    for c in chars_all {
+    let mut cur_len: usize = 0;
+    let mut cur_all_bigram = true;
+    for c in text.chars() {
+        let u = c as u32;
+        if (0x300..=0x36F).contains(&u) {
+            if cur_len > 0 {
+                if let Some(last) = cur_case.chars().last() {
+                    if let Some(comp) = compose(last, u) {
+                        cur_case.pop();
+                        cur_case.push(comp);
+                        cur_lower.pop();
+                        for lc in comp.to_lowercase() { cur_lower.push(lc); }
+                    }
+                }
+            }
+            continue;
+        }
         if c.is_alphanumeric() || c == '_' {
             for lc in c.to_lowercase() { cur_lower.push(lc); }
             cur_case.push(c);
-            cur_chars.push(c);
+            cur_len += 1;
+            cur_all_bigram = cur_all_bigram && is_bigram_script(c);
         } else {
-            flush(&mut cur_lower, &mut cur_case, &mut cur_chars, &mut low, &mut case);
+            flush(&mut cur_lower, &mut cur_case, cur_len, cur_all_bigram, &mut low, &mut case);
+            cur_len = 0;
+            cur_all_bigram = true;
         }
     }
-    flush(&mut cur_lower, &mut cur_case, &mut cur_chars, &mut low, &mut case);
+    flush(&mut cur_lower, &mut cur_case, cur_len, cur_all_bigram, &mut low, &mut case);
     (low, case)
 }
 
@@ -138,41 +153,37 @@ pub fn stem(word: &str) -> String {
 /// Extract dates as normalized `YYYYMMDD` strings:
 /// `YYYY-MM-DD`, `YYYY/MM/DD`, `DD.MM.YYYY`, compact `YYYYMMDD`.
 pub fn extract_dates(text: &str) -> Vec<String> {
-    let cs: Vec<char> = text.chars().collect();
+    // byte scan: date patterns are pure ASCII; bytes >= 0x80 of multibyte
+    // chars never match digit/separator, matching the char version.
+    let cs = text.as_bytes();
     let mut out = Vec::new();
     let dig = |i: usize| cs.get(i).map(|c| c.is_ascii_digit()).unwrap_or(false);
-    let num = |a: usize, b: usize| -> String { cs[a..b].iter().collect() };
+    let num = |a: usize, b: usize| -> u32 {
+        std::str::from_utf8(&cs[a..b]).ok().and_then(|s| s.parse().ok()).unwrap_or(0)
+    };
     let valid = |m: u32, d: u32| (1..=12).contains(&m) && (1..=31).contains(&d);
+    let sep = |i: usize| matches!(cs.get(i), Some(b'-') | Some(b'/'));
     let mut i = 0;
     while i < cs.len() {
-        // YYYY s MM s DD
-        if i + 10 <= cs.len() && (0..4).all(|k| dig(i+k)) && matches!(cs[i+4], '-'|'/')
-            && dig(i+5) && dig(i+6) && matches!(cs[i+7], '-'|'/') && dig(i+8) && dig(i+9) {
-            let y: u32 = num(i, i+4).parse().unwrap_or(0);
-            let m: u32 = num(i+5, i+7).parse().unwrap_or(0);
-            let d: u32 = num(i+8, i+10).parse().unwrap_or(0);
+        if i + 10 <= cs.len() && (0..4).all(|k| dig(i+k)) && sep(i+4)
+            && dig(i+5) && dig(i+6) && sep(i+7) && dig(i+8) && dig(i+9) {
+            let (y, m, d) = (num(i, i+4), num(i+5, i+7), num(i+8, i+10));
             if (1900..=2999).contains(&y) && valid(m, d) {
                 out.push(format!("{y:04}{m:02}{d:02}"));
                 i += 10; continue;
             }
         }
-        // DD.MM.YYYY
-        if i + 10 <= cs.len() && dig(i) && dig(i+1) && cs[i+2] == '.' && dig(i+3) && dig(i+4)
-            && cs[i+5] == '.' && (0..4).all(|k| dig(i+6+k)) {
-            let d: u32 = num(i, i+2).parse().unwrap_or(0);
-            let m: u32 = num(i+3, i+5).parse().unwrap_or(0);
-            let y: u32 = num(i+6, i+10).parse().unwrap_or(0);
+        if i + 10 <= cs.len() && dig(i) && dig(i+1) && cs[i+2] == b'.' && dig(i+3) && dig(i+4)
+            && cs[i+5] == b'.' && (0..4).all(|k| dig(i+6+k)) {
+            let (d, m, y) = (num(i, i+2), num(i+3, i+5), num(i+6, i+10));
             if (1900..=2999).contains(&y) && valid(m, d) {
                 out.push(format!("{y:04}{m:02}{d:02}"));
                 i += 10; continue;
             }
         }
-        // compact YYYYMMDD as standalone token
         if i + 8 <= cs.len() && (0..8).all(|k| dig(i+k))
             && (i == 0 || !cs[i-1].is_ascii_digit()) && (i+8 == cs.len() || !cs[i+8].is_ascii_digit()) {
-            let y: u32 = num(i, i+4).parse().unwrap_or(0);
-            let m: u32 = num(i+4, i+6).parse().unwrap_or(0);
-            let d: u32 = num(i+6, i+8).parse().unwrap_or(0);
+            let (y, m, d) = (num(i, i+4), num(i+4, i+6), num(i+6, i+8));
             if (1900..=2999).contains(&y) && valid(m, d) {
                 out.push(format!("{y:04}{m:02}{d:02}"));
                 i += 8; continue;
@@ -209,4 +220,49 @@ mod tests {
         let d = extract_dates("paid 2026-01-15 and 15.01.2026 and 20260115 x13.13.2026");
         assert_eq!(d, vec!["20260115".to_string(), "20260115".to_string(), "20260115".to_string()]);
     }
+}
+
+/// Python-compatible token stem (consumer_text.token_stem/stem5):
+/// id tokens keep letters + zero-stripped digits; words map through
+/// the verb-base table, strip one suffix, truncate to 5 chars.
+pub fn py_token_stem(w: &str) -> String {
+    let low = w.to_lowercase();
+    // id token: ^[a-z]+[0-9][a-z0-9]*$
+    let bytes = low.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() && bytes[i].is_ascii_lowercase() { i += 1; }
+    if i > 0 && i < bytes.len() && bytes[i].is_ascii_digit()
+        && bytes[i..].iter().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit()) {
+        let digits = &low[i..];
+        let stripped = digits.trim_start_matches('0');
+        return format!("{}{}", &low[..i], stripped);
+    }
+    py_stem5(&low)
+}
+
+fn py_stem5(w: &str) -> String {
+    let mut w = match w {
+        "paid" => "pay".to_string(), "spent" => "spend".into(), "bought" => "buy".into(),
+        "lent" => "lend".into(), "won" => "win".into(), "met" => "meet".into(),
+        "sent" => "send".into(), "told" => "tell".into(), "gave" => "give".into(),
+        "took" => "take".into(), "wrote" => "write".into(), "found" => "find".into(),
+        "kept" => "keep".into(), "held" => "hold".into(), "left" => "leave".into(),
+        "sold" => "sell".into(), "moved" => "move".into(), "lived" => "live".into(),
+        "loved" => "love".into(), "hated" => "hate".into(), "used" => "use".into(),
+        "became" => "become".into(), "began" => "begin".into(), "chose" => "choose".into(),
+        "drank" => "drink".into(), "ate" => "eat".into(), "fell" => "fall".into(),
+        "felt" => "feel".into(), "grew" => "grow".into(), "knew" => "know".into(),
+        "lost" => "lose".into(), "ran" => "run".into(), "said" => "say".into(),
+        "saw" => "see".into(), "spoke" => "speak".into(), "stood" => "stand".into(),
+        "taught" => "teach".into(), "thought" => "think".into(),
+        "understood" => "understand".into(),
+        _ => w.to_string(),
+    };
+    for suf in ["ing", "ed", "es", "s"] {
+        if w.len() > suf.len() + 2 && w.ends_with(suf) {
+            w.truncate(w.len() - suf.len());
+            break;
+        }
+    }
+    w.chars().take(5).collect()
 }

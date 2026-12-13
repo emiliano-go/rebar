@@ -138,8 +138,9 @@ pub fn trigram_vec(bytes: &[u8]) -> [f32; DIM] {
     let mut v = [0f32; DIM];
     if bytes.len() >= 3 {
         for w in bytes.windows(3) {
-            let h = ((w[0] as u32) * 1_000_003 + (w[1] as u32) * 1009 + w[2] as u32) % (1 << 31);
-            v[(h % DIM as u32) as usize] += 1.0;
+            // (h % 2^31) % 256 == h & 255 since 256 divides 2^31
+            let h = ((w[0] as u32) * 1_000_003 + (w[1] as u32) * 1009 + w[2] as u32) & 0xff;
+            v[h as usize] += 1.0;
         }
         let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
         if n > 0.0 { for x in &mut v { *x /= n; } }
@@ -422,6 +423,15 @@ impl Shard {
                 for (t, c) in surf {
                     let st = stem(&t);
                     if st != t { *tf2.entry(st).or_insert(0) += c; }
+                    // underscore sub-tokens: queries often split identifiers
+                    // ("compile data" for compile_data) - index parts too
+                    if t.contains('_') {
+                        for part in t.split('_') {
+                            if part.chars().count() >= 2 {
+                                *tf2.entry(part.to_string()).or_insert(0) += c;
+                            }
+                        }
+                    }
                 }
             }
             for (t, c) in tf2 { self.postings.entry(t).or_default().push((seg_id, c)); }
@@ -537,15 +547,40 @@ impl Archive {
                 Err(e) => return Err(msg(format!("archive document {} missing/unreadable ({}): {e}", p.display(), meta.id))),
             }
         }
-        let mfp = arch.manifest_fp();
+        let _ = arch.manifest_fp();
+        let exp_fps: Vec<u64> = (0..nshards).map(|si| docset_fp(&arch.expected_shard_docs(si))).collect();
+        let root_ref = &arch.root;
+        let try_load = |si: usize| -> Option<Shard> {
+            let (sh, _m, d) = load_shard(root_ref, si).ok()?;
+            if d == exp_fps[si] && docset_fp(&sh.docs) == exp_fps[si] { Some(sh) } else { None }
+        };
+        let workers = par_workers(4);
+        let mut loaded: Vec<Option<Shard>> = Vec::new();
+        loaded.resize_with(nshards, || None);
+        if workers > 1 && nshards > 1 {
+            // parallel sidecar parse; rebuilds (rare) stay serial below
+            std::thread::scope(|scope_h| {
+                let mut handles = Vec::new();
+                let chunk = nshards.div_ceil(workers);
+                let idx: Vec<usize> = (0..nshards).collect();
+                for grp in idx.chunks(chunk) {
+                    let grp = grp.to_vec();
+                    handles.push(scope_h.spawn(move || {
+                        grp.iter().map(|&si| (si, try_load(si))).collect::<Vec<_>>()
+                    }));
+                }
+                for h in handles {
+                    if let Ok(pairs) = h.join() {
+                        for (si, sh) in pairs { loaded[si] = sh; }
+                    }
+                }
+            });
+        } else {
+            for (si, slot) in loaded.iter_mut().enumerate() { *slot = try_load(si); }
+        }
         for si in 0..nshards {
-            let expected = arch.expected_shard_docs(si);
-            let exp_fp = docset_fp(&expected);
-            let loaded = load_shard(&arch.root, si).ok()
-                .filter(|(sh, _m, d)| *d == exp_fp && docset_fp(&sh.docs) == exp_fp);
-            let _ = mfp;
-            match loaded {
-                Some((mut sh, _, _)) => { sh.compute_norms(); arch.shards[si] = sh; }
+            match loaded[si].take() {
+                Some(mut sh) => { sh.compute_norms(); arch.shards[si] = sh; }
                 None => { arch.rebuild_shard(si)?; }
             }
         }
@@ -738,21 +773,7 @@ impl Archive {
 
     fn copy_in(&mut self, src: &Path, id: &str, version: u32) -> Result<(u64, u64)> {
         std::fs::create_dir_all(self.root.join(DOCS_DIR))?;
-        let dest = self.doc_path(id, version);
-        let mut input = File::open(src)?;
-        let mut output = File::create(&dest)?;
-        let mut fp = fnv_init();
-        let mut len: u64 = 0;
-        let mut buf = [0u8; 8192];
-        loop {
-            let n = input.read(&mut buf)?;
-            if n == 0 { break; }
-            output.write_all(&buf[..n])?;
-            fnv_update(&mut fp, &buf[..n]);
-            len += n as u64;
-        }
-        output.flush()?;
-        Ok((len, fp))
+        copy_stream(src, &self.doc_path(id, version))
     }
 
     fn next_version(&self, id: &str) -> u32 {
@@ -773,16 +794,7 @@ impl Archive {
         // it unchanged (repeated consumer ingest of the same paths must not
         // pile up versions)
         {
-            let mut f = File::open(src)?;
-            let mut h = fnv_init();
-            let mut n: u64 = 0;
-            let mut buf = [0u8; 8192];
-            loop {
-                let r = f.read(&mut buf)?;
-                if r == 0 { break; }
-                fnv_update(&mut h, &buf[..r]);
-                n += r as u64;
-            }
+            let (n, h) = fingerprint_of(src)?;
             if let Some(latest) = self.latest_docs().iter().find(|m| m.id == id) {
                 if latest.len == n && latest.fingerprint == h && latest.kind == KIND_TEXT
                     && latest.collection == sanitize_field(&opts.collection)
@@ -819,6 +831,173 @@ impl Archive {
             self.persist_shard(si)?;
         }
         Ok(meta)
+    }
+
+    fn merge_fragment(&mut self, meta: DocMeta, frag: Shard,
+                      affected: &mut Vec<(usize, usize, usize)>) {
+        let si = self.shard_of(&meta.id);
+        if !affected.iter().any(|(s, _, _)| *s == si) {
+            affected.push((si, self.shards[si].tiles.len(), self.shards[si].sections.len()));
+        }
+        let sec_off = self.shards[si].sections.len() as u32;
+        let seg_off = self.shards[si].segs.len() as u32;
+        let doc_idx = self.shards[si].docs.len();
+        self.shards[si].docs.push(meta);
+        let sh = &mut self.shards[si];
+        for mut sec in frag.sections { sec.doc = doc_idx; sh.sections.push(sec); }
+        for t_ in &frag.tiles { sh.tiles.push(TileMeta { section: t_.section + sec_off as usize }); }
+        for s_ in &frag.segs { sh.segs.push(SegMeta { section: s_.section + sec_off as usize }); }
+        sh.seg_len.extend(&frag.seg_len);
+        sh.seg_norm.extend(&frag.seg_norm);
+        sh.tile_keys.extend(&frag.tile_keys);
+        fn remap(dst: &mut FastMap<String, Vec<(u32, u32)>>,
+                 src: FastMap<String, Vec<(u32, u32)>>, off: u32) {
+            for (term, list) in src {
+                dst.entry(term).or_default()
+                    .extend(list.into_iter().map(|(id, tf)| (id + off, tf)));
+            }
+        }
+        remap(&mut sh.postings, frag.postings, seg_off);
+        remap(&mut sh.case_postings, frag.case_postings, seg_off);
+        remap(&mut sh.date_postings, frag.date_postings, seg_off);
+        remap(&mut sh.field_postings, frag.field_postings, sec_off);
+    }
+
+    fn finalize_affected(&mut self, affected: Vec<(usize, usize, usize)>) -> Result<()> {
+        self.write_manifest()?;
+        for (si, tiles_before, sections_before) in affected {
+            self.shards[si].compute_avgdl();
+            self.shards[si].compute_norms();
+            self.shards[si].add_tiles_to_centroid(tiles_before);
+            if self.learned.is_some() {
+                self.compute_learned_keys_range(si, sections_before)?;
+            }
+            self.persist_shard(si)?;
+        }
+        Ok(())
+    }
+
+    /// Bulk-ingest text files. Brand-new doc ids are indexed in parallel
+    /// (per-doc fragments built on worker threads, merged serially in
+    /// input order); replacements, duplicate ids in the batch, or a
+    /// single item fall back to the serial ingest_with path.
+    pub fn ingest_many(&mut self, items: &[IngestItem]) -> Result<Vec<DocMeta>> {
+        if items.len() <= 1 {
+            let mut out = Vec::new();
+            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
+            return Ok(out);
+        }
+        struct Prep { idx: usize, id: String, version: u32, meta_opts: IngestOptions, src: PathBuf }
+        let mut results: Vec<Option<DocMeta>> = vec![None; items.len()];
+        let mut preps: Vec<Prep> = Vec::new();
+        let mut seen_ids: HashSet<String> = HashSet::new();
+        let mut fallback_serial = false;
+        for (idx, it) in items.iter().enumerate() {
+            let raw = it.doc_id.clone().unwrap_or_else(|| {
+                it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
+            });
+            let id = slugify(&raw);
+            let (n, h) = fingerprint_of(&it.path)?;
+            let dedup = self.latest_docs().iter().find(|m| m.id == id)
+                .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
+                    && m.collection == sanitize_field(&it.opts.collection)
+                    && m.owner == sanitize_field(&it.opts.owner)
+                    && m.tags == sanitize_tags(&it.opts.tags))
+                .cloned();
+            if let Some(meta) = dedup {
+                results[idx] = Some(meta);
+                continue;
+            }
+            if self.versions.keys().any(|(i, _)| *i == id) {
+                fallback_serial = true;
+            }
+            if !seen_ids.insert(id.clone()) {
+                fallback_serial = true;
+            }
+            let version = self.next_version(&id);
+            preps.push(Prep { idx, id, version, meta_opts: it.opts.clone(), src: it.path.clone() });
+        }
+        if fallback_serial {
+            let mut out: Vec<DocMeta> = Vec::with_capacity(items.len());
+            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
+            return Ok(out);
+        }
+        if preps.is_empty() {
+            return Ok(results.into_iter().map(|r| r.unwrap()).collect());
+        }
+        std::fs::create_dir_all(self.root.join(DOCS_DIR))?;
+        let workers = par_workers(16).min(preps.len());
+        let mut affected: Vec<(usize, usize, usize)> = Vec::new();
+        let mut failed: Option<String> = None;
+        if workers > 1 {
+            // merge fragments as they complete (bounded memory: at most
+            // one fragment per worker in flight beyond the merged index)
+            let groups: Vec<Vec<usize>> = (0..workers).map(|w| {
+                (0..preps.len()).filter(|i| i % workers == w).collect::<Vec<usize>>()
+            }).filter(|g| !g.is_empty()).collect();
+            let (tx, rx) = std::sync::mpsc::channel::<std::result::Result<(usize, DocMeta, Shard), String>>();
+            std::thread::scope(|scope_h| {
+                for g in &groups {
+                    let txc = tx.clone();
+                    let preps_ref = &preps;
+                    let docs_dir = self.root.join(DOCS_DIR);
+                    scope_h.spawn(move || {
+                        for &pi in g {
+                            let built: std::result::Result<(usize, DocMeta, Shard), String> = (|| {
+                                let pr = &preps_ref[pi];
+                                let dest = docs_dir.join(format!("{}.v{}.bin", pr.id, pr.version));
+                                let (len, fp) = copy_stream(&pr.src, &dest).map_err(|e| e.to_string())?;
+                                let mut meta = DocMeta::new(pr.id.clone(), pr.version, len, fp);
+                                meta.collection = sanitize_field(&pr.meta_opts.collection);
+                                meta.owner = sanitize_field(&pr.meta_opts.owner);
+                                meta.tags = sanitize_tags(&pr.meta_opts.tags);
+                                let mut frag = Shard::default();
+                                frag.docs.push(meta.clone());
+                                let mut f = File::open(&dest).map_err(|e| e.to_string())?;
+                                frag.index_stream(0, &mut f).map_err(|e| e.to_string())?;
+                                Ok((pi, meta, frag))
+                            })();
+                            if txc.send(built).is_err() { break; }
+                        }
+                    });
+                }
+                let mut received = 0usize;
+                while received < preps.len() {
+                    match rx.recv() {
+                        Ok(Ok((pi, meta, frag))) => {
+                            received += 1;
+                            self.versions.insert((meta.id.clone(), meta.version), meta.clone());
+                            results[preps[pi].idx] = Some(meta.clone());
+                            self.merge_fragment(meta, frag, &mut affected);
+                        }
+                        Ok(Err(e)) => {
+                            received += 1;
+                            if failed.is_none() { failed = Some(e); }
+                        }
+                        Err(_) => break,
+                    }
+                }
+            });
+        } else {
+            for pr in preps.iter() {
+                let dest = self.doc_path(&pr.id, pr.version);
+                let (len, fp) = copy_stream(&pr.src, &dest)?;
+                let mut meta = DocMeta::new(pr.id.clone(), pr.version, len, fp);
+                meta.collection = sanitize_field(&pr.meta_opts.collection);
+                meta.owner = sanitize_field(&pr.meta_opts.owner);
+                meta.tags = sanitize_tags(&pr.meta_opts.tags);
+                let mut frag = Shard::default();
+                frag.docs.push(meta.clone());
+                let mut f = File::open(&dest)?;
+                frag.index_stream(0, &mut f)?;
+                self.versions.insert((meta.id.clone(), meta.version), meta.clone());
+                results[pr.idx] = Some(meta.clone());
+                self.merge_fragment(meta, frag, &mut affected);
+            }
+        }
+        self.finalize_affected(affected)?;
+        if let Some(e) = failed { return Err(msg(e)); }
+        Ok(results.into_iter().map(|r| r.expect("ingest_many slot filled")).collect())
     }
 
     pub fn ingest_sheet(&mut self, src: &Path, doc_id: Option<&str>, opts: &IngestOptions) -> Result<DocMeta> {
@@ -1136,11 +1315,7 @@ impl Archive {
         const PAR_MIN_WORK: usize = 3000;
         let work: usize = shard_ids.iter().map(|&si| self.shards[si].tiles.len() + self.shards[si].segs.len()).sum();
         let mut outs: Vec<ShardSearchOut> = Vec::with_capacity(shard_ids.len());
-        // cached: available_parallelism() re-reads cgroup files per call
-        static PAR_WORKERS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-        let workers = *PAR_WORKERS.get_or_init(|| {
-            std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(8)
-        });
+        let workers = par_workers(4);
         if work >= PAR_MIN_WORK && workers > 1 && shard_ids.len() > 1 {
             // stride partition for balance across uneven shards
             let groups: Vec<Vec<usize>> = (0..workers).map(|w: usize| {
@@ -1290,6 +1465,73 @@ impl Archive {
         None
     }
 
+    /// Python-compatible stem vocabulary over all indexed tokens
+    /// (postings + case + field keys), for consumer stemvocab checks.
+    pub fn stem_vocab_py(&self) -> Vec<String> {
+        let mut set = std::collections::BTreeSet::new();
+        for sh in &self.shards {
+            for k in sh.postings.keys().chain(sh.case_postings.keys()).chain(sh.field_postings.keys()) {
+                set.insert(token::py_token_stem(k));
+            }
+        }
+        set.into_iter().collect()
+    }
+
+    fn text_defines(bytes: &[u8], name_lower: &str) -> bool {
+        let hay: Vec<u8> = bytes.iter().map(|b| b.to_ascii_lowercase()).collect();
+        let word = |b: u8| b.is_ascii_alphanumeric() || b == b'_';
+        for kw in [&b"def "[..], &b"class "[..]] {
+            let mut start = 0usize;
+            while start + kw.len() + name_lower.len() <= hay.len() {
+                match hay[start..].windows(kw.len()).position(|w| w == kw) {
+                    None => break,
+                    Some(pos) => {
+                        let i = start + pos;
+                        let name_at = i + kw.len();
+                        let before_ok = i == 0 || !word(hay[i - 1]);
+                        let after_ok = name_at + name_lower.len() >= hay.len()
+                            || !word(hay[name_at + name_lower.len()]);
+                        if before_ok
+                            && hay[name_at..name_at + name_lower.len()].eq(name_lower.as_bytes())
+                            && after_ok {
+                            return true;
+                        }
+                        start = i + 1;
+                    }
+                }
+            }
+        }
+        false
+    }
+
+    /// Find a section defining `name` (`def name(` / `class name` in
+    /// lowercased text, mirroring consumer_answer._answer_doc).
+    /// BM25 candidates first, then a full section scan fallback.
+    pub fn find_definition(&self, name: &str) -> Option<(SourceRef, Vec<u8>)> {
+        let lname = name.to_lowercase();
+        for hit in self.search(name, 20) {
+            if let Ok(bytes) = self.fetch(&hit.source) {
+                if Self::text_defines(&bytes, &lname) {
+                    return Some((hit.source, bytes));
+                }
+            }
+        }
+        for sh in &self.shards {
+            for sec in &sh.sections {
+                let doc = &sh.docs[sec.doc];
+                if doc.kind != KIND_TEXT { continue; }
+                let r = SourceRef { doc_id: doc.id.clone(), version: doc.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() };
+                if let Ok(bytes) = self.fetch(&r) {
+                    if Self::text_defines(&bytes, &lname) {
+                        return Some((r, bytes));
+                    }
+                }
+            }
+        }
+        None
+    }
+
     pub fn stats(&self) -> (usize, usize, usize, usize) {
         let docs = self.latest_docs().len();
         let sections: usize = self.shards.iter().map(|s| s.sections.len()).sum();
@@ -1326,6 +1568,51 @@ fn docset_fp(docs: &[DocMeta]) -> u64 {
     h
 }
 
+fn fingerprint_of(src: &Path) -> Result<(u64, u64)> {
+    let mut f = File::open(src)?;
+    let mut h = fnv_init();
+    let mut n: u64 = 0;
+    let mut buf = [0u8; 8192];
+    loop {
+        let r = f.read(&mut buf)?;
+        if r == 0 { break; }
+        fnv_update(&mut h, &buf[..r]);
+        n += r as u64;
+    }
+    Ok((n, h))
+}
+
+fn copy_stream(src: &Path, dest: &Path) -> Result<(u64, u64)> {
+    std::fs::create_dir_all(dest.parent().unwrap_or(Path::new(".")))?;
+    let mut input = File::open(src)?;
+    let mut output = File::create(dest)?;
+    let mut fp = fnv_init();
+    let mut len: u64 = 0;
+    let mut buf = [0u8; 8192];
+    loop {
+        let n = input.read(&mut buf)?;
+        if n == 0 { break; }
+        output.write_all(&buf[..n])?;
+        fnv_update(&mut fp, &buf[..n]);
+        len += n as u64;
+    }
+    output.flush()?;
+    Ok((len, fp))
+}
+
+/// One text file to ingest in bulk (see Archive::ingest_many).
+#[derive(Clone, Debug)]
+pub struct IngestItem {
+    pub path: PathBuf,
+    pub doc_id: Option<String>,
+    pub opts: IngestOptions,
+}
+impl IngestItem {
+    pub fn new(path: impl Into<PathBuf>, doc_id: Option<String>, opts: IngestOptions) -> Self {
+        IngestItem { path: path.into(), doc_id, opts }
+    }
+}
+
 fn slugify(s: &str) -> String {
     let mut out = String::new();
     for c in s.chars() {
@@ -1345,6 +1632,11 @@ fn expand_terms(lower_raw: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(lower_raw.len() * 2);
     for tok in lower_raw {
         if seen.insert(tok.as_str()) { out.push(tok.clone()); }
+        if tok.contains('_') {
+            for part in tok.split('_') {
+                if part.chars().count() >= 2 && seen.insert(part) { out.push(part.to_string()); }
+            }
+        }
         let st = stem(tok);
         if st != *tok && !seen.contains(st.as_str()) && stem_seen.insert(st.clone()) { out.push(st); }
     }
@@ -1505,6 +1797,13 @@ unsafe fn trigram_dot_avx2(qd: &[u8; DIM], key: &[u8]) -> u32 {
     tmp.iter().sum::<i32>() as u32
 }
 
+pub fn par_workers(cap: usize) -> usize {
+    // cached: available_parallelism() re-reads cgroup files per call
+    static W: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    let total = *W.get_or_init(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
+    total.min(cap).max(1)
+}
+
 fn has_avx2() -> bool {
     #[cfg(target_arch = "x86_64")]
     {
@@ -1583,7 +1882,7 @@ fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(
 // ---------------------------------------------------------------- shard persistence
 
 const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
-const SHARD_VERSION: u32 = 2;
+const SHARD_VERSION: u32 = 3; // v3: underscore sub-token BM25 entries
 
 struct BinWriter { buf: Vec<u8> }
 impl BinWriter {
@@ -1689,8 +1988,12 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
         for _ in 0..n {
             let k = r.strv()?;
             let cnt = r.u32v()? as usize;
+            let raw = r.take(cnt * 8)?;
             let mut v = Vec::with_capacity(cnt);
-            for _ in 0..cnt { let a = r.u32v()?; let b = r.u32v()?; v.push((a, b)); }
+            v.extend(raw.as_chunks::<8>().0.iter().map(|c| (
+                u32::from_le_bytes(c[0..4].try_into().unwrap()),
+                u32::from_le_bytes(c[4..8].try_into().unwrap()),
+            )));
             m.insert(k, v);
         }
         Ok(m)

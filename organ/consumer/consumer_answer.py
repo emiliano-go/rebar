@@ -534,6 +534,19 @@ def _answer_doc(q, L, ctx):
     # score_text answered by a helper that imports it). Prose archives
     # contain no "def x(" lines, so document corpora never enter here.
     for w in [x for x in ids_ if "_" in x]:
+        # Rust organ: definition lookup over the persistent archive
+        # (exact candidates first, full scan fallback) instead of
+        # decoding every Python span in memory.
+        _rust = ctx.get("rust") if isinstance(ctx, dict) else None
+        if _rust is not None:
+            try:
+                _fd = _rust.find_definition(w)
+            except Exception:
+                _fd = None
+            if _fd:
+                _fname = (ctx.get("rust_filemap") or {}).get(_fd["doc_id"], _fd["doc_id"])
+                _text = "### %s (text)\n" % _fname + _fd["text"]
+                return ("answer", _fname, (_text, _fname))
         pat = re.compile(r"\b(?:def|class) %s\b" % re.escape(w))
         for a, b, hdr in ctx["spans"]:
             tx = ctx["doc"][a:b].decode("latin-1").lower()
