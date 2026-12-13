@@ -191,7 +191,10 @@ def generate():
 
 
 def words(text):
-    stop = tool_ctl.JOIN_STOP
+    try:
+        stop = tool_ctl.JOIN_STOP
+    except AttributeError:
+        from tools.docs_layer import JOIN_STOP as stop
     return set(w for w in
                 (__import__("re").findall(r"[a-z0-9]{4,}", text.lower()))
                 if w not in stop)

@@ -34,6 +34,11 @@ if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
 import mcp_client as mc
 from rebartools.tool_ctl import ToolCtl
 
+# The gates below stub mc._phrase, which only the Python extractor
+# consults; the Rust binder binds spans by construction and is
+# covered by its own IR tests in mcp_client_test.py.
+os.environ["REBAR_RUST_BIND"] = "0"
+
 CHECKED = []
 FAILS = []
 ctl = ToolCtl(user="default", data="/tmp/copygate_test_data")

@@ -193,8 +193,8 @@ def _fastpath_lib():
         return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
-                          "release", "libfastpath.so"),
+    cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
+                          "release", "librebar_core.so"),
              os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
     for cand in cands:
         if not cand or not os.path.exists(cand):
@@ -221,7 +221,7 @@ def _fastpath_lib():
 def candidates(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 
-    Rust fast path (fastpath-rs) when the library is built; the Python
+    Rust fast path (core-rs) when the library is built; the Python
     enumeration below is the fallback and the parity reference.
     """
     lib = _fastpath_lib()

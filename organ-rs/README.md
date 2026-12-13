@@ -1,0 +1,131 @@
+# rebar-organ (Rust)
+
+Out-of-core document archive + hybrid retrieval for the Rebar organ.
+Std-only Rust, no dependencies.
+
+## Why
+
+The Python consumer (`organ/consumer/ingest.py`) joins the whole corpus
+into one in-memory byte string (`doc = b"".join(parts)`) and keeps it
+resident beside the indexes. This crate is the replacement shape:
+
+- **Layer 1 (source of truth on disk):** every document version is an
+  immutable file; a TSV manifest v2 maps `(doc_id, version)` → byte
+  length, FNV-1a fingerprint, collection, owner, tags, kind (text/sheet).
+  Evidence is fetched by byte range — `fetch` seeks and reads only
+  `[start, end)`; `verify_ref` additionally rechecks the fingerprint
+  and that the range is an indexed section.
+- **Layer 2 (retrieval):** six channels fused with reciprocal rank
+  fusion (`1 / (60 + rank)`), returned as sections with provenance
+  (`SourceRef`) and the channels that fired:
+  1. BM25 (K1=1.5, B=0.75) over unicode tokens, surface + light stems.
+  2. Byte-trigram tile keys (256-dim hashed bag, L2-normalised, u8
+     quantised flat keys, sparse integer dot) with an abstention gate:
+     trigram-only hits must clear cosine 0.35, else the organ abstains.
+  3. Exact case-sensitive channel (ids, numbers, dates-as-digits).
+  4. Field channel: doc-id/filename tokens (×3) + section headers (×2).
+  5. Date channel: `YYYY-MM-DD` / `YYYY/MM/DD` / `DD.MM.YYYY` normalized.
+  6. Learned selector (optional): hashed two-tower token embeddings
+     trained on question→evidence pairs (see below); absent until trained.
+
+  BM25/exact/date index *segments* (tile ∩ heading-section runs),
+  trigram indexes whole tiles, field/learned index sections.
+
+- **Sharding + routing:** documents are assigned to shards by id hash
+  (default 16, `--shards N` at init). Each shard's index persists in
+  `index/shard-<nn>.bin`, validated against the shard doc-set
+  fingerprint; a missing/stale sidecar rebuilds by streaming only that
+  shard. `search_routed(q, k, max_shards)` scores shards by trigram
+  centroid + term presence and searches only the best shards.
+- **Structured sheet organ:** CSV/TSV and XLSX (zip + DEFLATE + XML-lite
+  parser, shared strings, styles/number formats, formulas, named
+  ranges) ingest as kind=sheet documents with geometry preserved.
+  `find_tables` locates tables; deterministic whole-table ops
+  (filter/group/sum/compare/missing/reconcile, formula evaluation)
+  report `complete_population` with rows considered — aggregates never
+  silently sample.
+- **Typed context package:** `context::ContextPackage` carries task,
+  evidence (exact excerpts + SourceRefs, budget-bounded, deduped),
+  computed values kept separate, and verification flags (versions
+  valid, arithmetic reconciled, conflicts, abstention). Unverified
+  computed values are labelled, not promoted to facts.
+- **Engram + sparse-attention logic:** Rust analogs of
+  `EngramStepper` (fixed-slot 8-gram PersistentIndex, admission
+  all/first/needle, topk + recency tail) and masked block selection
+  (recent + anchors always in, top-k by score; `kv_bytes` sizing).
+  These are CPU reference logic, not SM100 kernels; 32K-window model
+  training remains a separate experiment (master's window above the
+  trained 128 is extrapolated).
+
+## Usage
+
+```bash
+cargo build --release
+B=target/release/rebar-organ
+$B init archive/ --shards 16
+$B ingest archive/ notes.md contract.txt --collection finance --tag q1
+$B ingest archive/ sales.xlsx quarterly.csv        # sheet organ (auto-detected)
+$B stats archive/
+$B search archive/ "supplier late delivery penalty" --k 5
+$B search archive/ "collection:finance supplier penalty" --k 5
+$B search archive/ "請求書の合計" --json
+$B search archive/ "timetable" --shards 2           # routed search
+$B fetch archive/ contract@1 103 161               # exact stored bytes
+$B delete archive/contract
+$B train-learned archive/ pairs.tsv --epochs 80     # query<TAB>pos_doc<TAB>pos_section<TAB>neg_doc<TAB>neg_section<TAB>grade
+$B sheet-info archive/ quarterly-sales
+$B context archive/ compare_supplier "supplier penalty" --budget 8192
+```
+
+Library use: `Archive::create/open`, `ingest_with`, `ingest_sheet`,
+`delete`, `search` / `search_query` / `search_routed`, `fetch`,
+`verify_ref`, `find_tables`, `load_sheet`, `train_learned`, `stats()`.
+
+Archive layout:
+
+```
+archive/
+  manifest.tsv                 # 1<TAB>id<TAB>version<TAB>len<TAB>fp<TAB>collection<TAB>owner<TAB>tags<TAB>kind
+  archive.cfg                  # shards=N
+  documents/<id>.v<n>.bin      # immutable source bytes per version
+  index/shard-<nn>.bin         # persisted per-shard indexes (validated, rebuildable)
+  sheets/<id>.v<n>.sheet       # parsed workbooks for sheet documents
+  learned.bin                  # learned selector weights (when trained)
+```
+
+Bulk ingest of new ids appends into the doc's shard and rewrites only
+that shard's sidecar on flush; replacing a version or deleting rebuilds
+only the affected shard. Opening an archive loads sidecars (stat-only
+validation per document) — no corpus streaming on the fast path.
+
+## Verified behavior (cargo test, 48 tests)
+
+- Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
+- Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
+- Exact number/date disambiguation; filename field channel; stemming.
+- Scope filters (collection/owner/tag/date); shard routing finds needle.
+- Versioning: search sees latest only; old versions stay fetchable; delete removes.
+- Abstention: absent-token queries return no hits (also at 11k-tile scale).
+- Persisted sidecars: reopen loads them; deleting them rebuilds identical hits.
+- Sheet organ: CSV/XLSX geometry, formats, named ranges, formulas,
+  group/compare/reconcile ops with completeness, persistence round-trip.
+- Learned selector: abstains untrained; after training ranks synonym
+  evidence (automobile→car) first; persists across reopen.
+- Engram admission/selection, sparse masked attention ≡ dense restricted,
+  KV sizing (32768×8×2×128×2 B = 128 MiB).
+
+## Limits
+
+- Fingerprint is FNV-1a (damage detection), not a cryptographic hash;
+  identity is `(doc_id, version)`.
+- Sections are `#`-heading delimited; tokens crossing a 1024-byte tile
+  boundary are lost (same floor as the Python tile index). Sheet
+  documents are served by the sheet organ (`find_tables`/`load_sheet`),
+  not the text channels.
+- XLSX parser is XML-lite: rich-text shared strings, array formulas,
+  and chart parts are not fully supported. Sheet files are capped at
+  256 MiB (parsed in memory).
+- Learned selector false positives are possible on tiny corpora; it is
+  one RRF channel — exact-byte fetch/verify remains the authority.
+- Deleted documents' files stay orphaned on disk (unfetchable);
+  garbage collection of orphans is future work.

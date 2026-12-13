@@ -6,12 +6,12 @@ import re
 import sys
 import time
 
-from system.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
-from system.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
+from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
+from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
                      _ABSENT, _depth_followup, _now_iso, pure_confirm,
                      pure_decline, session_title, stock_statement)
-from system.shared_words import asks_on_hand, declares_stock
+from core_py.shared_words import asks_on_hand, declares_stock
 
 class HandleGatesMixin:
     def _handle_machine(self, text, low):

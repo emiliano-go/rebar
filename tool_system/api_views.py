@@ -858,7 +858,7 @@ def ctl():
         # never silently downgrades to open.
         import rebartools.rebar_access as _ra
         from rebartools import tool_ctl as _tc
-        from system.hooks import load_hooks
+        from core_py.hooks import load_hooks
         pol = _ra.load_policy()
         _CTL = _tc.ToolCtl(
             user=_api().CHAT_USER, data=os.environ.get("REBAR_DATA_ROOT") or None,

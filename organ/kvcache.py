@@ -552,7 +552,10 @@ class EngramStepper(SlowStepper):
             g = 0
             for v in win:
                 g = g * 257 + v          # base 257: EOT (256) is safe
-            keys.append(g)
+            # 257**8 exceeds int64; mask to 63 bits so keys fit the
+            # index's long storage. Collisions only add candidate
+            # tiles to an approximate retrieval slice - harmless.
+            keys.append(g & ((1 << 63) - 1))
             wins.append(win)
         return keys, wins
 

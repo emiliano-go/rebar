@@ -1,0 +1,1962 @@
+//! Rebar organ context store: out-of-core archive + hybrid retrieval.
+//!
+//! Layer 1 (source of truth): immutable versioned files
+//! `documents/<id>.v<n>.bin` + TSV manifest v2 (id, version, len, FNV
+//! fingerprint, collection, owner, tags, kind). `fetch` reads exact
+//! byte ranges only; the corpus is never assembled in memory.
+//! Layer 2 (retrieval): BM25 (surface+stem tokens), exact case channel,
+//! field channel (doc-id/header), date channel, byte-trigram tile keys,
+//! and an optional learned-selector channel, fused with RRF
+//! `1/(60+rank)` into heading sections carrying `SourceRef`s.
+//! Indexes persist per shard in `index/shard-<nn>.bin` (validated
+//! against manifest + doc-set fingerprints); a missing/stale sidecar is
+//! rebuilt by streaming only that shard's documents. Text docs and
+//! sheet docs (kind=1) share the manifest; sheet docs carry no text
+//! sections and are served by the structured sheet organ instead.
+
+pub mod context;
+pub mod engram;
+pub mod learned;
+pub mod sheet;
+pub mod sparse;
+pub mod token;
+
+pub use token::{extract_dates, stem, tokenize, tokenize_case};
+
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::fmt;
+use std::fs::File;
+use std::io::{self, Read, Seek, SeekFrom, Write};
+use std::path::{Path, PathBuf};
+
+pub const TILE: usize = 1024;
+pub const DIM: usize = 256;
+const MANIFEST: &str = "manifest.tsv";
+const DOCS_DIR: &str = "documents";
+const INDEX_DIR: &str = "index";
+const SHEETS_DIR: &str = "sheets";
+const LEARNED_FILE: &str = "learned.bin";
+const CFG_FILE: &str = "archive.cfg";
+const DEFAULT_SHARDS: usize = 16;
+/// Cosine floor for trigram hits (integer-dot threshold is derived).
+const TRIGRAM_MIN: f32 = 0.15;
+const KIND_TEXT: u8 = 0;
+pub const KIND_SHEET: u8 = 1;
+
+#[derive(Debug)]
+pub enum Error {
+    Io(io::Error),
+    Msg(String),
+}
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Io(e) => write!(f, "{e}"),
+            Error::Msg(m) => write!(f, "{m}"),
+        }
+    }
+}
+impl std::error::Error for Error {}
+impl From<io::Error> for Error {
+    fn from(e: io::Error) -> Self { Error::Io(e) }
+}
+impl From<String> for Error {
+    fn from(s: String) -> Self { Error::Msg(s) }
+}
+pub type Result<T> = std::result::Result<T, Error>;
+fn msg(s: impl Into<String>) -> Error { Error::Msg(s.into()) }
+
+pub fn fnv_update(state: &mut u64, bytes: &[u8]) {
+    const PRIME: u64 = 0x100_0000_01b3;
+    for &b in bytes {
+        *state ^= b as u64;
+        *state = state.wrapping_mul(PRIME);
+    }
+}
+fn fnv_init() -> u64 { 0xcbf2_9ce4_8422_2325 }
+pub fn fnv_hash(bytes: &[u8]) -> u64 {
+    let mut h = fnv_init();
+    fnv_update(&mut h, bytes);
+    h
+}
+
+pub fn json_str(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
+            c => out.push(c),
+        }
+    }
+    out.push('"');
+    out
+}
+
+// ---------------------------------------------------------------- trigram
+
+pub fn trigram_vec(bytes: &[u8]) -> [f32; DIM] {
+    let mut v = [0f32; DIM];
+    if bytes.len() >= 3 {
+        for w in bytes.windows(3) {
+            let h = ((w[0] as u32) * 1_000_003 + (w[1] as u32) * 1009 + w[2] as u32) % (1 << 31);
+            v[(h % DIM as u32) as usize] += 1.0;
+        }
+        let n = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if n > 0.0 { for x in &mut v { *x /= n; } }
+    }
+    v
+}
+
+fn quantize_into(v: &[f32; DIM], out: &mut Vec<u8>) {
+    for &x in v.iter() {
+        out.push((x * 127.0).round().clamp(0.0, 127.0) as u8);
+    }
+}
+
+/// Sparse integer query: (bucket, u8-scaled value). Dot with a tile key
+/// divided by 127*127 approximates cosine of the normalized vectors.
+fn sparse_query(bytes: &[u8]) -> Vec<(usize, u32)> {
+    let v = trigram_vec(bytes);
+    let mut out = Vec::new();
+    for (i, &x) in v.iter().enumerate() {
+        let q = (x * 127.0).round();
+        if q >= 1.0 { out.push((i, q as u32)); }
+    }
+    out
+}
+fn trigram_dot_int(sparse: &[(usize, u32)], tile_key: &[u8]) -> u32 {
+    let mut s = 0u32;
+    for &(i, q) in sparse { s += q * tile_key[i] as u32; }
+    s
+}
+
+// ---------------------------------------------------------------- types
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct SourceRef {
+    pub doc_id: String,
+    pub version: u32,
+    pub start: u64,
+    pub end: u64,
+    pub section: String,
+}
+
+#[derive(Clone, Debug)]
+pub struct Hit {
+    pub source: SourceRef,
+    pub score: f64,
+    pub channels: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct DocMeta {
+    pub id: String,
+    pub version: u32,
+    pub len: u64,
+    pub fingerprint: u64,
+    pub collection: String,
+    pub owner: String,
+    pub tags: Vec<String>,
+    pub kind: u8,
+}
+impl DocMeta {
+    fn new(id: String, version: u32, len: u64, fingerprint: u64) -> Self {
+        DocMeta { id, version, len, fingerprint, collection: String::new(),
+            owner: String::new(), tags: Vec::new(), kind: KIND_TEXT }
+    }
+}
+
+#[derive(Clone, Debug, Default)]
+pub struct QueryScope {
+    pub collections: Vec<String>,
+    pub tags_any: Vec<String>,
+    pub owners: Vec<String>,
+    pub after: Option<String>,
+    pub before: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct Query {
+    pub text: String,
+    pub scope: QueryScope,
+}
+impl Query {
+    pub fn parse(input: &str) -> Query {
+        let mut q = Query { text: String::new(), scope: QueryScope::default() };
+        let mut rest: Vec<&str> = Vec::new();
+        for tok in input.split_whitespace() {
+            if let Some(v) = tok.strip_prefix("collection:") { q.scope.collections.push(v.into()); }
+            else if let Some(v) = tok.strip_prefix("tag:") { q.scope.tags_any.push(v.into()); }
+            else if let Some(v) = tok.strip_prefix("owner:") { q.scope.owners.push(v.into()); }
+            else if let Some(v) = tok.strip_prefix("after:") { q.scope.after = Some(v.into()); }
+            else if let Some(v) = tok.strip_prefix("before:") { q.scope.before = Some(v.into()); }
+            else { rest.push(tok); }
+        }
+        q.text = rest.join(" ");
+        q
+    }
+}
+
+#[derive(Clone, Debug)]
+#[derive(Default)]
+pub struct IngestOptions {
+    pub collection: String,
+    pub owner: String,
+    pub tags: Vec<String>,
+}
+
+fn parse_date_int(s: &str) -> Option<u64> {
+    extract_dates(s).first().and_then(|d| d.parse().ok())
+}
+
+#[derive(Clone, Debug)]
+struct Section {
+    doc: usize,
+    start: u64,
+    end: u64,
+    header: String,
+    date_min: u64,
+    date_max: u64,
+}
+#[derive(Clone, Debug)]
+struct TileMeta { section: usize }
+#[derive(Clone, Debug)]
+struct SegMeta { section: usize }
+
+struct Shard {
+    docs: Vec<DocMeta>,
+    sections: Vec<Section>,
+    tiles: Vec<TileMeta>,
+    segs: Vec<SegMeta>,
+    seg_len: Vec<u32>,
+    tile_keys: Vec<u8>, // tiles * DIM, flat
+    postings: HashMap<String, Vec<(u32, u32)>>,
+    case_postings: HashMap<String, Vec<(u32, u32)>>,
+    field_postings: HashMap<String, Vec<(u32, u32)>>, // term -> (section, tf)
+    date_postings: HashMap<String, Vec<(u32, u32)>>,  // YYYYMMDD -> (seg, tf)
+    learned_keys: Vec<[f32; learned::LDIM]>,
+    avgdl: f64,
+    centroid_sum: [f32; DIM],
+}
+impl Default for Shard {
+    fn default() -> Self {
+        Shard { docs: Vec::new(), sections: Vec::new(), tiles: Vec::new(), segs: Vec::new(),
+            seg_len: Vec::new(), tile_keys: Vec::new(), postings: HashMap::new(),
+            case_postings: HashMap::new(), field_postings: HashMap::new(),
+            date_postings: HashMap::new(), learned_keys: Vec::new(), avgdl: 1.0,
+            centroid_sum: [0f32; DIM] }
+    }
+}
+impl Shard {
+    fn compute_avgdl(&mut self) {
+        let n = self.segs.len() as f64;
+        self.avgdl = if n > 0.0 {
+            (self.seg_len.iter().map(|&l| l as u64).sum::<u64>() as f64 / n).max(1.0)
+        } else { 1.0 };
+    }
+    fn compute_centroid_sum(&mut self) {
+        self.centroid_sum = [0f32; DIM];
+        self.add_tiles_to_centroid(0);
+    }
+    fn add_tiles_to_centroid(&mut self, from_tile: usize) {
+        for t in from_tile..self.tiles.len() {
+            let base = t * DIM;
+            for i in 0..DIM {
+                self.centroid_sum[i] += self.tile_keys[base + i] as f32 / 127.0;
+            }
+        }
+    }
+    fn centroid_cos(&self, sparse: &[(usize, u32)]) -> f32 {
+        let norm: f32 = self.centroid_sum.iter().map(|x| x * x).sum::<f32>().sqrt();
+        if norm <= 0.0 { return 0.0; }
+        let mut s = 0f32;
+        for &(d, q) in sparse { s += (q as f32 / 127.0) * (self.centroid_sum[d] / norm); }
+        s
+    }
+    fn apply_heading(&mut self, doc_idx: usize, abs: u64, header: &str, cur: &mut usize) {
+        let c = &mut self.sections[*cur];
+        if c.start == abs && c.header.is_empty() && c.end == 0 {
+            c.header = header.to_string();
+            return;
+        }
+        c.end = abs;
+        self.sections.push(Section { doc: doc_idx, start: abs, end: 0,
+            header: header.to_string(), date_min: 0, date_max: 0 });
+        *cur = self.sections.len() - 1;
+    }
+    fn index_stream(&mut self, doc_idx: usize, reader: &mut dyn Read) -> std::result::Result<(), Error> {
+        let doc_id = self.docs[doc_idx].id.clone();
+        let sec_start = self.sections.len();
+        self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(), date_min: 0, date_max: 0 });
+        let mut cur_section = self.sections.len() - 1;
+        let mut at_line_start = true;
+        let mut base: u64 = 0;
+        let mut tilebuf: Vec<u8> = Vec::with_capacity(TILE);
+        let mut chunk = [0u8; 8192];
+        loop {
+            let n = reader.read(&mut chunk)?;
+            if n == 0 { break; }
+            let mut rest = &chunk[..n];
+            while !rest.is_empty() {
+                let take = (TILE - tilebuf.len()).min(rest.len());
+                tilebuf.extend_from_slice(&rest[..take]);
+                rest = &rest[take..];
+                if tilebuf.len() == TILE {
+                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section);
+                    base += TILE as u64;
+                    tilebuf.clear();
+                }
+            }
+        }
+        if !tilebuf.is_empty() {
+            let len = tilebuf.len() as u64;
+            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section);
+            base += len;
+        }
+        self.sections[cur_section].end = base;
+        // field postings: doc-id tokens (x3, all sections) + header tokens (x2)
+        let id_toks = tokenize(&doc_id);
+        for si in sec_start..self.sections.len() {
+            let mut tf: BTreeMap<String, u32> = BTreeMap::new();
+            for t in &id_toks { *tf.entry(t.clone()).or_insert(0) += 3; }
+            for t in tokenize(&self.sections[si].header.clone()) {
+                *tf.entry(t).or_insert(0) += 2;
+            }
+            // also stemmed header/id tokens at same weight
+            let extra: Vec<(String, u32)> = tf.iter().map(|(t, c)| (stem(t), *c)).collect();
+            for (t, c) in extra { tf.entry(t).or_insert(c); }
+            for (t, c) in tf {
+                self.field_postings.entry(t).or_default().push((si as u32, c));
+            }
+        }
+        Ok(())
+    }
+    fn index_tile(&mut self, doc_idx: usize, bytes: &[u8], base: u64,
+                  at_line_start: &mut bool, cur_section: &mut usize) {
+        let mut headings: Vec<(usize, String)> = Vec::new();
+        let mut i = 0usize;
+        while i < bytes.len() {
+            let line_start = (i == 0 && *at_line_start) || (i > 0 && bytes[i - 1] == b'\n');
+            if line_start && bytes[i] == b'#' && (i + 1 == bytes.len() || bytes[i + 1] == b' ') {
+                let mut j = i;
+                while j < bytes.len() && bytes[j] != b'\n' { j += 1; }
+                let header = String::from_utf8_lossy(&bytes[i..j]).trim()
+                    .trim_start_matches('#').trim().chars().take(120).collect();
+                headings.push((i, header));
+                i = j;
+            } else { i += 1; }
+        }
+        let mut bounds: Vec<usize> = vec![0];
+        for &(pos, _) in &headings { if pos > 0 { bounds.push(pos); } }
+        bounds.push(bytes.len());
+        if let Some((0, header)) = headings.first() {
+            self.apply_heading(doc_idx, base, header, cur_section);
+        }
+        let tile_section = *cur_section;
+        for w in bounds.windows(2) {
+            let (a, b) = (w[0], w[1]);
+            if a > 0 {
+                if let Some((_, header)) = headings.iter().find(|&&(p, _)| p == a) {
+                    self.apply_heading(doc_idx, base + a as u64, header, cur_section);
+                }
+            }
+            if b <= a { continue; }
+            let seg_section = *cur_section;
+            let seg_id = self.segs.len() as u32;
+            let seg_bytes = &bytes[a..b];
+            let text_cow;
+            let text: &str = match std::str::from_utf8(seg_bytes) {
+                Ok(s) => s,
+                Err(_) => { text_cow = String::from_utf8_lossy(seg_bytes).into_owned(); &text_cow }
+            };
+            let (toks, ctoks) = token::tokenize_both(text);
+            let ntoks = toks.len() as u32;
+            // lower postings with stems folded in per segment: each distinct
+            // surface term also contributes its tf to its stem key (merged,
+            // so no duplicate (seg) entries inflate df).
+            let mut tf2: BTreeMap<String, u32> = BTreeMap::new();
+            for t in &toks { *tf2.entry(t.clone()).or_insert(0) += 1; }
+            {
+                let surf: Vec<(String, u32)> = tf2.iter().map(|(k, v)| (k.clone(), *v)).collect();
+                for (t, c) in surf {
+                    let st = stem(&t);
+                    if st != t { *tf2.entry(st).or_insert(0) += c; }
+                }
+            }
+            for (t, c) in tf2 { self.postings.entry(t).or_default().push((seg_id, c)); }
+            // case postings
+            let mut ctf: BTreeMap<String, u32> = BTreeMap::new();
+            for t in &ctoks { *ctf.entry(t.clone()).or_insert(0) += 1; }
+            for (t, c) in ctf { self.case_postings.entry(t).or_default().push((seg_id, c)); }
+            // date postings (cheap gate: only when a date-ish separator digit exists)
+            if seg_bytes.iter().any(|&b| b == b'-' || b == b'/' || b == b'.') {
+                let dates = extract_dates(text);
+                if !dates.is_empty() {
+                    let mut dtf: BTreeMap<String, u32> = BTreeMap::new();
+                    let mut dmin = u64::MAX; let mut dmax = 0u64;
+                    for d in &dates {
+                        *dtf.entry(d.clone()).or_insert(0) += 1;
+                        if let Ok(v) = d.parse::<u64>() { dmin = dmin.min(v); dmax = dmax.max(v); }
+                    }
+                    for (t, c) in dtf { self.date_postings.entry(t).or_default().push((seg_id, c)); }
+                    if dmax > 0 {
+                        let sec = &mut self.sections[seg_section];
+                        if sec.date_min == 0 || dmin < sec.date_min { sec.date_min = dmin; }
+                        if dmax > sec.date_max { sec.date_max = dmax; }
+                    }
+                }
+            }
+            self.seg_len.push(ntoks);
+            self.segs.push(SegMeta { section: seg_section });
+        }
+        quantize_into(&trigram_vec(bytes), &mut self.tile_keys);
+        self.tiles.push(TileMeta { section: tile_section });
+        *at_line_start = bytes.last() == Some(&b'\n');
+    }
+}
+
+// ---------------------------------------------------------------- archive
+
+pub struct Archive {
+    root: PathBuf,
+    nshards: usize,
+    versions: HashMap<(String, u32), DocMeta>,
+    shards: Vec<Shard>,
+    learned: Option<learned::LearnedModel>,
+    sheets: Vec<sheet::Workbook>,
+    defer_save: bool,
+    dirty_shards: HashSet<usize>,
+}
+
+pub struct SheetStoredInfo {
+    pub doc_id: String,
+    pub version: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct TableHit {
+    pub doc_id: String,
+    pub version: u32,
+    pub sheet_name: String,
+    pub table_name: String,
+    pub range: String,
+    pub score: f64,
+}
+
+fn sanitize_field(s: &str) -> String {
+    s.chars().map(|c| if c == '\t' || c == '\r' || c == '\n' { ' ' } else { c }).collect::<String>().trim().to_string()
+}
+fn sanitize_tags(tags: &[String]) -> Vec<String> {
+    tags.iter().map(|t| t.replace(',', " ").trim().to_string()).filter(|t| !t.is_empty()).collect()
+}
+
+impl Archive {
+    pub fn create(root: &Path) -> Result<Archive> { Archive::create_with_shards(root, DEFAULT_SHARDS) }
+
+    pub fn create_with_shards(root: &Path, nshards: usize) -> Result<Archive> {
+        std::fs::create_dir_all(root.join(DOCS_DIR))?;
+        std::fs::create_dir_all(root.join(INDEX_DIR))?;
+        std::fs::create_dir_all(root.join(SHEETS_DIR))?;
+        let cfg = root.join(CFG_FILE);
+        if !cfg.exists() {
+            std::fs::write(&cfg, format!("shards={}\n", nshards.max(1)))?;
+        }
+        let m = root.join(MANIFEST);
+        if !m.exists() { File::create(&m)?; }
+        Archive::open(root)
+    }
+
+    pub fn open(root: &Path) -> Result<Archive> {
+        let nshards = read_cfg(root).unwrap_or(DEFAULT_SHARDS).max(1);
+        let mut arch = Archive {
+            root: root.to_path_buf(), nshards, versions: HashMap::new(),
+            shards: (0..nshards).map(|_| Shard::default()).collect(),
+            learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
+        };
+        arch.read_manifest()?;
+        let lp = root.join(LEARNED_FILE);
+        if lp.exists() {
+            arch.learned = Some(learned::LearnedModel::load(&lp).map_err(msg)?);
+        }
+        // validate doc files exist with right length (cheap stat per doc)
+        for meta in arch.latest_docs() {
+            let p = arch.doc_path(&meta.id, meta.version);
+            match std::fs::metadata(&p) {
+                Ok(md) if md.len() == meta.len => {}
+                Ok(md) => return Err(msg(format!("archive document {} size {} != manifest {}", p.display(), md.len(), meta.len))),
+                Err(e) => return Err(msg(format!("archive document {} missing/unreadable ({}): {e}", p.display(), meta.id))),
+            }
+        }
+        let mfp = arch.manifest_fp();
+        for si in 0..nshards {
+            let expected = arch.expected_shard_docs(si);
+            let exp_fp = docset_fp(&expected);
+            let loaded = load_shard(&arch.root, si).ok()
+                .filter(|(sh, _m, d)| *d == exp_fp && docset_fp(&sh.docs) == exp_fp);
+            let _ = mfp;
+            match loaded {
+                Some((sh, _, _)) => { arch.shards[si] = sh; }
+                None => { arch.rebuild_shard(si)?; }
+            }
+        }
+        arch.load_sheets()?;
+        Ok(arch)
+    }
+
+    pub fn shard_count(&self) -> usize { self.nshards }
+    pub fn shard_of(&self, id: &str) -> usize { (fnv_hash(id.as_bytes()) % self.nshards.max(1) as u64) as usize }
+
+    fn doc_path(&self, id: &str, version: u32) -> PathBuf {
+        self.root.join(DOCS_DIR).join(format!("{id}.v{version}.bin"))
+    }
+    fn shard_path(&self, si: usize) -> PathBuf {
+        self.root.join(INDEX_DIR).join(format!("shard-{si:02}.bin"))
+    }
+
+    fn manifest_content(&self) -> String {
+        let mut metas: Vec<&DocMeta> = self.versions.values().collect();
+        metas.sort_by(|a, b| a.id.cmp(&b.id).then(a.version.cmp(&b.version)));
+        let mut buf = String::new();
+        for m in metas {
+            buf.push_str(&format!("1\t{}\t{}\t{}\t{:016x}\t{}\t{}\t{}\t{}\n",
+                m.id, m.version, m.len, m.fingerprint,
+                sanitize_field(&m.collection), sanitize_field(&m.owner),
+                m.tags.join(","), m.kind));
+        }
+        buf
+    }
+    fn manifest_fp(&self) -> u64 { fnv_hash(self.manifest_content().as_bytes()) }
+
+    fn write_manifest(&self) -> Result<()> {
+        let tmp = self.root.join("manifest.tsv.tmp");
+        std::fs::write(&tmp, self.manifest_content())?;
+        std::fs::rename(&tmp, self.root.join(MANIFEST))?;
+        Ok(())
+    }
+    fn read_manifest(&mut self) -> Result<()> {
+        let path = self.root.join(MANIFEST);
+        let text = match std::fs::read_to_string(&path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(e) => return Err(e.into()),
+        };
+        self.versions.clear();
+        for (ln, line) in text.lines().enumerate() {
+            if line.is_empty() { continue; }
+            let f: Vec<&str> = line.split('\t').collect();
+            if f.len() < 5 || f.len() > 9 {
+                return Err(msg(format!("manifest line {}: expected 5-9 fields, got {}", ln + 1, f.len())));
+            }
+            let version: u32 = f[2].parse().map_err(|_| msg(format!("manifest line {}: bad version", ln + 1)))?;
+            let len: u64 = f[3].parse().map_err(|_| msg(format!("manifest line {}: bad length", ln + 1)))?;
+            let fingerprint = u64::from_str_radix(f[4], 16)
+                .map_err(|_| msg(format!("manifest line {}: bad fingerprint", ln + 1)))?;
+            let mut meta = DocMeta::new(f[1].to_string(), version, len, fingerprint);
+            if f.len() >= 6 { meta.collection = f[5].to_string(); }
+            if f.len() >= 7 { meta.owner = f[6].to_string(); }
+            if f.len() >= 8 && !f[7].is_empty() { meta.tags = f[7].split(',').map(|s| s.to_string()).collect(); }
+            if f.len() >= 9 { meta.kind = f[8].parse().unwrap_or(KIND_TEXT); }
+            self.versions.insert((meta.id.clone(), version), meta);
+        }
+        Ok(())
+    }
+
+    fn latest_docs(&self) -> Vec<DocMeta> {
+        let mut latest: HashMap<String, DocMeta> = HashMap::new();
+        // deterministic: iterate versions map (order irrelevant, sorted after)
+        let mut all: Vec<&DocMeta> = self.versions.values().collect();
+        all.sort_by(|a, b| a.id.cmp(&b.id).then(a.version.cmp(&b.version)));
+        for m in all {
+            let e = latest.entry(m.id.clone()).or_insert_with(|| m.clone());
+            if m.version > e.version { *e = m.clone(); }
+        }
+        let mut docs: Vec<DocMeta> = latest.into_values().collect();
+        docs.sort_by(|a, b| a.id.cmp(&b.id));
+        docs
+    }
+    pub fn docs(&self) -> Vec<DocMeta> { self.latest_docs() }
+
+    fn expected_shard_docs(&self, si: usize) -> Vec<DocMeta> {
+        self.latest_docs().into_iter().filter(|m| self.shard_of(&m.id) == si).collect()
+    }
+
+    fn rebuild_shard(&mut self, si: usize) -> Result<()> {
+        let expected = self.expected_shard_docs(si);
+        let mut shard = Shard { docs: expected, ..Shard::default() };
+        for di in 0..shard.docs.len() {
+            if shard.docs[di].kind != KIND_TEXT { continue; }
+            let meta = shard.docs[di].clone();
+            let path = self.doc_path(&meta.id, meta.version);
+            let mut file = File::open(&path).map_err(|e| msg(format!(
+                "archive document {} missing/unreadable ({}): {e}", path.display(), meta.id)))?;
+            shard.index_stream(di, &mut file)?;
+        }
+        shard.compute_avgdl();
+        shard.compute_centroid_sum();
+        self.shards[si] = shard;
+        if self.learned.is_some() { self.compute_learned_keys(si)?; }
+        self.persist_shard(si)
+    }
+
+    fn save_shard(&self, si: usize) -> Result<()> {
+        std::fs::create_dir_all(self.root.join(INDEX_DIR))?;
+        let buf = serialize_shard(&self.shards[si], self.manifest_fp(), docset_fp(&self.shards[si].docs));
+        let tmp = self.shard_path(si).with_extension("tmp");
+        std::fs::write(&tmp, &buf)?;
+        std::fs::rename(&tmp, self.shard_path(si))?;
+        Ok(())
+    }
+
+    fn persist_shard(&mut self, si: usize) -> Result<()> {
+        if self.defer_save {
+            self.dirty_shards.insert(si);
+            Ok(())
+        } else {
+            self.dirty_shards.remove(&si);
+            self.save_shard(si)
+        }
+    }
+    pub fn set_defer_save(&mut self, v: bool) { self.defer_save = v; }
+    pub fn flush(&mut self) -> Result<()> {
+        let dirty: Vec<usize> = self.dirty_shards.drain().collect();
+        for si in dirty { self.save_shard(si)?; }
+        Ok(())
+    }
+
+    fn compute_learned_keys(&mut self, si: usize) -> Result<()> {
+        let model = match &self.learned { None => {
+            self.shards[si].learned_keys.clear();
+            return Ok(());
+        } Some(m) => m.clone() };
+        let refs: Vec<SourceRef> = {
+            let sh = &self.shards[si];
+            sh.sections.iter().map(|sec| {
+                let d = &sh.docs[sec.doc];
+                SourceRef { doc_id: d.id.clone(), version: d.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() }
+            }).collect()
+        };
+        let mut keys = Vec::with_capacity(refs.len());
+        for r in &refs {
+            let bytes = self.fetch(r)?;
+            let text = String::from_utf8_lossy(&bytes);
+            keys.push(model.embed(&tokenize(&text)));
+        }
+        self.shards[si].learned_keys = keys;
+        Ok(())
+    }
+
+    fn compute_learned_keys_range(&mut self, si: usize, from_sec: usize) -> Result<()> {
+        let model = match &self.learned { None => return Ok(()), Some(m) => m.clone() };
+        let refs: Vec<SourceRef> = {
+            let sh = &self.shards[si];
+            sh.sections.iter().skip(from_sec).map(|sec| {
+                let d = &sh.docs[sec.doc];
+                SourceRef { doc_id: d.id.clone(), version: d.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() }
+            }).collect()
+        };
+        let mut keys = Vec::with_capacity(refs.len());
+        for r in &refs {
+            let bytes = self.fetch(r)?;
+            keys.push(model.embed(&tokenize(&String::from_utf8_lossy(&bytes))));
+        }
+        let sh = &mut self.shards[si];
+        if sh.learned_keys.len() < from_sec { sh.learned_keys.resize(from_sec, [0f32; learned::LDIM]); }
+        sh.learned_keys.truncate(from_sec);
+        sh.learned_keys.extend(keys);
+        Ok(())
+    }
+
+    fn load_sheets(&mut self) -> Result<()> {
+        let dir = self.root.join(SHEETS_DIR);
+        self.sheets.clear();
+        if !dir.exists() { return Ok(()); }
+        let mut paths: Vec<PathBuf> = Vec::new();
+        for e in std::fs::read_dir(&dir)? {
+            let p = e?.path();
+            if p.extension().map(|x| x == "sheet").unwrap_or(false) { paths.push(p); }
+        }
+        paths.sort();
+        for p in paths {
+            let wb = sheet::load_workbook(&p).map_err(msg)?;
+            self.sheets.push(wb);
+        }
+        Ok(())
+    }
+
+    fn copy_in(&mut self, src: &Path, id: &str, version: u32) -> Result<(u64, u64)> {
+        std::fs::create_dir_all(self.root.join(DOCS_DIR))?;
+        let dest = self.doc_path(id, version);
+        let mut input = File::open(src)?;
+        let mut output = File::create(&dest)?;
+        let mut fp = fnv_init();
+        let mut len: u64 = 0;
+        let mut buf = [0u8; 8192];
+        loop {
+            let n = input.read(&mut buf)?;
+            if n == 0 { break; }
+            output.write_all(&buf[..n])?;
+            fnv_update(&mut fp, &buf[..n]);
+            len += n as u64;
+        }
+        output.flush()?;
+        Ok((len, fp))
+    }
+
+    fn next_version(&self, id: &str) -> u32 {
+        self.versions.keys().filter(|(i, _)| i == id).map(|(_, v)| *v).max().map(|v| v + 1).unwrap_or(1)
+    }
+
+    pub fn ingest(&mut self, src: &Path, doc_id: Option<&str>) -> Result<DocMeta> {
+        self.ingest_with(src, doc_id, &IngestOptions::default())
+    }
+
+    pub fn ingest_with(&mut self, src: &Path, doc_id: Option<&str>, opts: &IngestOptions) -> Result<DocMeta> {
+        let raw_id = doc_id.map(|d| d.to_string()).unwrap_or_else(|| {
+            src.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
+        });
+        let id = slugify(&raw_id);
+        let existed = self.versions.keys().any(|(i, _)| *i == id);
+        // dedup: identical content + metadata to the latest version returns
+        // it unchanged (repeated consumer ingest of the same paths must not
+        // pile up versions)
+        {
+            let mut f = File::open(src)?;
+            let mut h = fnv_init();
+            let mut n: u64 = 0;
+            let mut buf = [0u8; 8192];
+            loop {
+                let r = f.read(&mut buf)?;
+                if r == 0 { break; }
+                fnv_update(&mut h, &buf[..r]);
+                n += r as u64;
+            }
+            if let Some(latest) = self.latest_docs().iter().find(|m| m.id == id) {
+                if latest.len == n && latest.fingerprint == h && latest.kind == KIND_TEXT
+                    && latest.collection == sanitize_field(&opts.collection)
+                    && latest.owner == sanitize_field(&opts.owner)
+                    && latest.tags == sanitize_tags(&opts.tags) {
+                    return Ok(latest.clone());
+                }
+            }
+        }
+        let version = self.next_version(&id);
+        let (len, fp) = self.copy_in(src, &id, version)?;
+        let mut meta = DocMeta::new(id.clone(), version, len, fp);
+        meta.collection = sanitize_field(&opts.collection);
+        meta.owner = sanitize_field(&opts.owner);
+        meta.tags = sanitize_tags(&opts.tags);
+        self.versions.insert((id.clone(), version), meta.clone());
+        self.write_manifest()?;
+        let si = self.shard_of(&id);
+        if existed {
+            self.rebuild_shard(si)?;
+        } else {
+            let sec_start = self.shards[si].sections.len();
+            let tile_start = self.shards[si].tiles.len();
+            self.shards[si].docs.push(meta.clone());
+            let di = self.shards[si].docs.len() - 1;
+            let mut f = File::open(self.doc_path(&id, version))?;
+            self.shards[si].index_stream(di, &mut f)?;
+            self.shards[si].compute_avgdl();
+            self.shards[si].add_tiles_to_centroid(tile_start);
+            if self.learned.is_some() {
+                self.compute_learned_keys_range(si, sec_start)?;
+            }
+            self.persist_shard(si)?;
+        }
+        Ok(meta)
+    }
+
+    pub fn ingest_sheet(&mut self, src: &Path, doc_id: Option<&str>, opts: &IngestOptions) -> Result<DocMeta> {
+        let raw_id = doc_id.map(|d| d.to_string()).unwrap_or_else(|| {
+            src.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "sheet".into())
+        });
+        let id = slugify(&raw_id);
+        const MAX_SHEET_BYTES: u64 = 256 * 1024 * 1024;
+        let md = std::fs::metadata(src)?;
+        if md.len() > MAX_SHEET_BYTES { return Err(msg(format!("sheet file {} exceeds {} bytes", src.display(), MAX_SHEET_BYTES))); }
+        let bytes = std::fs::read(src)?;
+        {
+            let h = fnv_hash(&bytes);
+            if let Some(latest) = self.latest_docs().iter().find(|m| m.id == id) {
+                if latest.len == bytes.len() as u64 && latest.fingerprint == h && latest.kind == KIND_SHEET {
+                    return Ok(latest.clone());
+                }
+            }
+        }
+        let version = self.next_version(&id);
+        let mut wb = sheet::parse_workbook_bytes(&bytes, &id, version,
+            src.to_string_lossy().as_ref())?;
+        wb.id = id.clone();
+        wb.version = version;
+        // store original bytes as a document version (kind=sheet)
+        std::fs::create_dir_all(self.root.join(DOCS_DIR))?;
+        let dest = self.doc_path(&id, version);
+        std::fs::write(&dest, &bytes)?;
+        let fp = fnv_hash(&bytes);
+        let mut meta = DocMeta::new(id.clone(), version, bytes.len() as u64, fp);
+        meta.kind = KIND_SHEET;
+        meta.collection = sanitize_field(&opts.collection);
+        meta.owner = sanitize_field(&opts.owner);
+        meta.tags = sanitize_tags(&opts.tags);
+        self.versions.insert((id.clone(), version), meta.clone());
+        self.write_manifest()?;
+        // persist parsed workbook
+        std::fs::create_dir_all(self.root.join(SHEETS_DIR))?;
+        let spath = self.root.join(SHEETS_DIR).join(format!("{id}.v{version}.sheet"));
+        sheet::save_workbook(&wb, &spath).map_err(msg)?;
+        self.sheets.retain(|w| !(w.id == id));
+        self.sheets.push(wb);
+        let si = self.shard_of(&id);
+        self.rebuild_shard(si)?;
+        Ok(meta)
+    }
+
+    /// Delete all versions of a doc: manifest + shard updated, sheets removed.
+    /// Original files remain orphaned on disk but unfetchable (versions gone).
+    pub fn delete(&mut self, doc_id: &str) -> Result<usize> {
+        let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
+        let before = self.versions.len();
+        self.versions.retain(|(i, _), _| *i != id);
+        let removed = before - self.versions.len();
+        if removed == 0 { return Err(msg(format!("no such document: {doc_id}"))); }
+        self.write_manifest()?;
+        self.sheets.retain(|w| w.id != id);
+        if let Ok(rd) = std::fs::read_dir(self.root.join(SHEETS_DIR)) {
+            for e in rd.flatten() {
+                let p = e.path();
+                if p.file_name().map(|n| n.to_string_lossy().starts_with(&format!("{id}."))).unwrap_or(false) {
+                    let _ = std::fs::remove_file(&p);
+                }
+            }
+        }
+        let si = self.shard_of(&id);
+        self.rebuild_shard(si)?;
+        Ok(removed)
+    }
+
+    pub fn fetch(&self, r: &SourceRef) -> Result<Vec<u8>> {
+        let meta = self.versions.get(&(r.doc_id.clone(), r.version))
+            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?;
+        if r.end > meta.len || r.start > r.end {
+            return Err(msg(format!("range {}..{} outside {}@v{} ({} bytes)",
+                r.start, r.end, r.doc_id, r.version, meta.len)));
+        }
+        let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
+        f.seek(SeekFrom::Start(r.start))?;
+        let mut out = vec![0u8; (r.end - r.start) as usize];
+        f.read_exact(&mut out)?;
+        Ok(out)
+    }
+
+    /// Verify a ref: version exists, range in bounds, file fingerprint
+    /// matches the manifest, and (for the latest version) the range
+    /// corresponds to an indexed section.
+    pub fn verify_ref(&self, r: &SourceRef) -> Result<DocMeta> {
+        let meta = self.versions.get(&(r.doc_id.clone(), r.version))
+            .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?.clone();
+        if r.end > meta.len || r.start > r.end {
+            return Err(msg(format!("range {}..{} outside {}@v{}", r.start, r.end, r.doc_id, r.version)));
+        }
+        let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
+        let mut fp = fnv_init();
+        let mut buf = [0u8; 8192];
+        loop {
+            let n = f.read(&mut buf)?;
+            if n == 0 { break; }
+            fnv_update(&mut fp, &buf[..n]);
+        }
+        if fp != meta.fingerprint {
+            return Err(msg(format!("fingerprint mismatch for {}@v{}", r.doc_id, r.version)));
+        }
+        let is_latest = self.latest_docs().iter().any(|d| d.id == r.doc_id && d.version == r.version);
+        if is_latest && meta.kind == KIND_TEXT {
+            let si = self.shard_of(&r.doc_id);
+            let sh = &self.shards[si];
+            let ok = sh.sections.iter().any(|s| {
+                let d = &sh.docs[s.doc];
+                d.id == r.doc_id && s.start == r.start && s.end == r.end
+            });
+            if !ok {
+                return Err(msg(format!("range {}..{} is not an indexed section of {}@v{}", r.start, r.end, r.doc_id, r.version)));
+            }
+        }
+        Ok(meta)
+    }
+
+    pub fn load_sheet(&self, doc_id: &str) -> Option<&sheet::Workbook> {
+        let id = slugify(doc_id);
+        self.sheets.iter().filter(|w| w.id == id || w.id == doc_id)
+            .max_by_key(|w| w.version)
+    }
+
+    pub fn find_tables(&self, query: &str, k: usize) -> Vec<TableHit> {
+        let qtoks: HashSet<String> = tokenize(query).into_iter().collect();
+        if qtoks.is_empty() || k == 0 { return Vec::new(); }
+        let mut latest: HashMap<String, &sheet::Workbook> = HashMap::new();
+        for w in &self.sheets {
+            let e = latest.entry(w.id.clone()).or_insert(w);
+            if w.version > e.version { *e = w; }
+        }
+        let mut out: Vec<TableHit> = Vec::new();
+        for wb in latest.values() {
+            for sh in &wb.sheets {
+                let table = sheet::infer_table(sh, &sh.name);
+                let mut bag: HashSet<String> = HashSet::new();
+                for t in tokenize(&sh.name) { bag.insert(t); }
+                for c in &table.columns { for t in tokenize(&c.name) { bag.insert(t); } }
+                for (n, r) in &wb.named_ranges {
+                    if r.contains(&sh.name) { for t in tokenize(n) { bag.insert(t); } }
+                }
+                for cell in sh.cells.values() {
+                    for t in tokenize(&cell.value.to_display()) { bag.insert(t); }
+                }
+                let hits = qtoks.iter().filter(|t| bag.contains(*t)).count();
+                if hits > 0 {
+                    out.push(TableHit { doc_id: wb.id.clone(), version: wb.version,
+                        sheet_name: sh.name.clone(), table_name: table.name.clone(),
+                        range: table.range(), score: hits as f64 });
+                }
+            }
+        }
+        out.sort_by(|a, b| b.score.total_cmp(&a.score).then(a.doc_id.cmp(&b.doc_id)).then(a.sheet_name.cmp(&b.sheet_name)));
+        out.truncate(k);
+        out
+    }
+
+    fn expand_query(&self, query: &str) -> Vec<String> {
+        let (low, _) = token::tokenize_both(query);
+        let mut seen = HashSet::new();
+        let mut out = Vec::new();
+        for t in low {
+            if seen.insert(t.clone()) { out.push(t.clone()); }
+            let st = stem(&t);
+            if st != t && seen.insert(st.clone()) { out.push(st); }
+        }
+        out
+    }
+
+    fn scope_matches(&self, scope: &QueryScope, doc: &DocMeta, sec: &Section) -> bool {
+        if !scope.collections.is_empty() && !scope.collections.iter().any(|c| c == &doc.collection) { return false; }
+        if !scope.owners.is_empty() && !scope.owners.iter().any(|o| o == &doc.owner) { return false; }
+        if !scope.tags_any.is_empty() && !scope.tags_any.iter().any(|t| doc.tags.iter().any(|x| x == t)) { return false; }
+        if let Some(a) = &scope.after {
+            let av = parse_date_int(a).unwrap_or(0);
+            if sec.date_max == 0 || sec.date_max < av { return false; }
+        }
+        if let Some(b) = &scope.before {
+            let bv = parse_date_int(b).unwrap_or(u64::MAX);
+            if sec.date_min == 0 || sec.date_min > bv { return false; }
+        }
+        true
+    }
+
+    fn router_select(&self, query: &str, max_shards: usize) -> Vec<usize> {
+        if max_shards >= self.nshards { return (0..self.nshards).collect(); }
+        let sparse = sparse_query(query.as_bytes());
+        let expanded = self.expand_query(query);
+        let (_, case_toks) = token::tokenize_both(query);
+        let dates = extract_dates(query);
+        let mut scored: Vec<(usize, f64)> = Vec::new();
+        for (si, sh) in self.shards.iter().enumerate() {
+            let cos = sh.centroid_cos(&sparse);
+            let mut s = cos as f64 * 2.0;
+            if expanded.iter().any(|t| sh.postings.contains_key(t)) { s += 1.0; }
+            if case_toks.iter().any(|t| sh.case_postings.contains_key(t)) { s += 0.5; }
+            if expanded.iter().any(|t| sh.field_postings.contains_key(t)) { s += 0.5; }
+            if dates.iter().any(|t| sh.date_postings.contains_key(t)) { s += 0.5; }
+            if self.learned.is_some() { s += 0.0; }
+            scored.push((si, s));
+        }
+        scored.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        scored.truncate(max_shards.max(1));
+        scored.into_iter().map(|(si, _)| si).collect()
+    }
+
+    pub fn search(&self, query: &str, k: usize) -> Vec<Hit> {
+        self.search_scoped(query, k, &QueryScope::default(), self.nshards)
+    }
+    pub fn search_query(&self, q: &Query, k: usize) -> Vec<Hit> {
+        self.search_scoped(&q.text, k, &q.scope, self.nshards)
+    }
+    pub fn search_routed(&self, query: &str, k: usize, max_shards: usize) -> Vec<Hit> {
+        self.search_scoped(query, k, &QueryScope::default(), max_shards)
+    }
+
+    pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
+        if k == 0 || query.trim().is_empty() { return Vec::new(); }
+        let shard_ids = self.router_select(query, max_shards);
+        let expanded = self.expand_query(query);
+        let (_, case_toks) = token::tokenize_both(query);
+        let case_unique: Vec<String> = {
+            let mut seen = HashSet::new(); let mut v = Vec::new();
+            for t in case_toks { if seen.insert(t.clone()) { v.push(t); } }
+            v
+        };
+        let dates = extract_dates(query);
+        let sparse = sparse_query(query.as_bytes());
+        let learned_q = self.learned.as_ref().map(|m| m.embed(&tokenize(query)));
+        let mut scores: HashMap<(usize, usize), f64> = HashMap::new();
+        let mut channels: HashMap<(usize, usize), Vec<String>> = HashMap::new();
+        // trigram hits are held back until we know whether any lexical
+        // (or learned) channel fired: trigram-only results must clear a
+        // higher bar, else hash collisions at scale produce false hits.
+        let mut pending_trigram: Vec<((usize, usize), usize, u32)> = Vec::new();
+        let mut lexical_any = false;
+        let mut learned_any = false;
+        let add = |scores: &mut HashMap<(usize, usize), f64>,
+                       channels: &mut HashMap<(usize, usize), Vec<String>>,
+                       key: (usize, usize), rank: usize, ch: &str| {
+            *scores.entry(key).or_insert(0.0) += 1.0 / (60.0 + rank as f64);
+            let v = channels.entry(key).or_default();
+            if !v.iter().any(|x| x == ch) { v.push(ch.to_string()); }
+        };
+        for &si in &shard_ids {
+            let sh = &self.shards[si];
+            if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { continue; }
+            let matches = |sec_idx: usize| -> bool {
+                let sec = &sh.sections[sec_idx];
+                self.scope_matches(scope, &sh.docs[sec.doc], sec)
+            };
+            // BM25 (best seg per section)
+            let bm = bm25_rank(sh, &expanded, 30);
+            let mut best: HashMap<usize, usize> = HashMap::new();
+            for (rank, sid) in bm.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                let e = best.entry(sec).or_insert(rank);
+                if rank < *e { *e = rank; }
+            }
+            for (sec, rank) in best {
+                if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "bm25"); }
+            }
+            // trigram (pending; see abstention gate below)
+            let th = trigram_rank_scores(sh, &sparse, 20);
+            for (rank, (tid, dot)) in th.iter().enumerate() {
+                let sec = sh.tiles[*tid as usize].section;
+                if matches(sec) { pending_trigram.push(((si, sec), rank, *dot)); }
+            }
+            // exact
+            let ex = exact_rank(sh, &case_unique, 20);
+            for (rank, sid) in ex.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "exact"); }
+            }
+            // field
+            let fr = field_rank(sh, &expanded, 20);
+            for (rank, sec) in fr.iter().enumerate() {
+                if matches(*sec as usize) { lexical_any = true; add(&mut scores, &mut channels, (si, *sec as usize), rank, "field"); }
+            }
+            // dates
+            if !dates.is_empty() {
+                let dr = date_rank(sh, &dates, 20);
+                for (rank, sid) in dr.iter().enumerate() {
+                    let sec = sh.segs[*sid as usize].section;
+                    if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "date"); }
+                }
+            }
+            // learned
+            if let (Some(model), Some(q)) = (&self.learned, &learned_q) {
+                if sh.learned_keys.len() == sh.sections.len() && !sh.learned_keys.is_empty() {
+                    let mut sc: Vec<(usize, f32)> = Vec::new();
+                    for (sec_idx, key) in sh.learned_keys.iter().enumerate() {
+                        let s = model.score_vec(q, key);
+                        if s >= model.threshold { sc.push((sec_idx, s)); }
+                    }
+                    sc.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                    sc.truncate(20);
+                    for (rank, (sec, _)) in sc.iter().enumerate() {
+                        if matches(*sec) { learned_any = true; add(&mut scores, &mut channels, (si, *sec), rank, "learned"); }
+                    }
+                }
+            }
+        }
+        {
+            let tri_threshold = (0.35f32 * 127.0 * 127.0).ceil() as u32;
+            let max_dot = pending_trigram.iter().map(|x| x.2).max().unwrap_or(0);
+            if lexical_any || learned_any || max_dot >= tri_threshold {
+                for (key, rank, _) in pending_trigram {
+                    add(&mut scores, &mut channels, key, rank, "trigram");
+                }
+            }
+        }
+        let mut order: Vec<((usize, usize), f64)> = scores.into_iter().collect();
+        order.sort_by(|a, b| {
+            b.1.total_cmp(&a.1).then_with(|| {
+                let (sa, sb) = (&self.shards[a.0.0].sections[a.0.1], &self.shards[b.0.0].sections[b.0.1]);
+                let da = &self.shards[a.0.0].docs[sa.doc];
+                let db = &self.shards[b.0.0].docs[sb.doc];
+                (da.id.clone(), sa.start).cmp(&(db.id.clone(), sb.start))
+            })
+        });
+        order.truncate(k);
+        order.into_iter().map(|((si, sec_idx), score)| {
+            let sec = &self.shards[si].sections[sec_idx];
+            let doc = &self.shards[si].docs[sec.doc];
+            Hit {
+                source: SourceRef { doc_id: doc.id.clone(), version: doc.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() },
+                score,
+                channels: channels.get(&(si, sec_idx)).cloned().unwrap_or_default(),
+            }
+        }).collect()
+    }
+
+    pub fn train_learned(&mut self, pairs_path: &Path, epochs: usize, lr: f32) -> Result<learned::TrainReport> {
+        let text = std::fs::read_to_string(pairs_path)?;
+        let mut pairs: Vec<learned::Pair> = Vec::new();
+        for (ln, line) in text.lines().enumerate() {
+            let line = line.trim();
+            if line.is_empty() || line.starts_with('#') { continue; }
+            let f: Vec<&str> = line.split('\t').collect();
+            if f.len() < 6 {
+                return Err(msg(format!("{}:{} expected 6 tab fields (query,pos_doc,pos_section,neg_doc,neg_section,grade)", pairs_path.display(), ln + 1)));
+            }
+            let grade: i32 = f[5].parse().map_err(|_| msg(format!("{}:{} bad grade", pairs_path.display(), ln + 1)))?;
+            let resolve = |doc: &str, sec: &str| -> Result<Vec<String>> {
+                if doc == "*" || doc.is_empty() { return Ok(Vec::new()); }
+                let toks = self.section_tokens(doc, sec)
+                    .ok_or_else(|| msg(format!("{}:{} section {doc}#{sec} not found", pairs_path.display(), ln + 1)))?;
+                Ok(toks)
+            };
+            let pos_tokens = resolve(f[1], f[2])?;
+            let neg_tokens = resolve(f[3], f[4])?;
+            pairs.push(learned::Pair {
+                query: f[0].to_string(), pos_doc: f[1].into(), pos_section: f[2].into(),
+                neg_doc: f[3].into(), neg_section: f[4].into(), grade,
+                q_tokens: tokenize(f[0]), pos_tokens, neg_tokens,
+            });
+        }
+        if pairs.is_empty() { return Err(msg("no training pairs")); }
+        let mut model = self.learned.clone().unwrap_or_else(|| learned::LearnedModel::new_seeded(42));
+        let report = learned::train(&mut model, &pairs, epochs, lr);
+        self.learned = Some(model);
+        if let Some(m) = &self.learned {
+            m.save(&self.root.join(LEARNED_FILE)).map_err(msg)?;
+        }
+        for si in 0..self.nshards {
+            self.compute_learned_keys(si)?;
+            self.persist_shard(si)?;
+        }
+        self.flush()?;
+        Ok(report)
+    }
+
+    fn section_tokens(&self, doc_id: &str, section: &str) -> Option<Vec<String>> {
+        let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
+        for sh in &self.shards {
+            for (di, d) in sh.docs.iter().enumerate() {
+                if d.id != id { continue; }
+                for sec in &sh.sections {
+                    if sec.doc != di { continue; }
+                    if section == "*" || section.is_empty() || sec.header == section {
+                        let r = SourceRef { doc_id: d.id.clone(), version: d.version,
+                            start: sec.start, end: sec.end, section: sec.header.clone() };
+                        let bytes = self.fetch(&r).ok()?;
+                        return Some(tokenize(&String::from_utf8_lossy(&bytes)));
+                    }
+                }
+                // fallback: first section of doc when header given but unmatched handled by caller error;
+                // here exact-or-*: no section matched
+                return None;
+            }
+        }
+        None
+    }
+
+    pub fn stats(&self) -> (usize, usize, usize, usize) {
+        let docs = self.latest_docs().len();
+        let sections: usize = self.shards.iter().map(|s| s.sections.len()).sum();
+        let tiles: usize = self.shards.iter().map(|s| s.tiles.len()).sum();
+        let key_bytes: usize = self.shards.iter().map(|s| s.tile_keys.len()).sum();
+        (docs, sections, tiles, key_bytes)
+    }
+}
+
+fn read_cfg(root: &Path) -> Option<usize> {
+    let text = std::fs::read_to_string(root.join(CFG_FILE)).ok()?;
+    for line in text.lines() {
+        if let Some(v) = line.strip_prefix("shards=") {
+            if let Ok(n) = v.trim().parse::<usize>() { return Some(n); }
+        }
+    }
+    None
+}
+
+fn docset_fp(docs: &[DocMeta]) -> u64 {
+    let mut sorted: Vec<&DocMeta> = docs.iter().collect();
+    sorted.sort_by(|a, b| a.id.cmp(&b.id).then(a.version.cmp(&b.version)));
+    let mut h = fnv_init();
+    for d in sorted {
+        fnv_update(&mut h, d.id.as_bytes());
+        fnv_update(&mut h, &d.version.to_le_bytes());
+        fnv_update(&mut h, &d.len.to_le_bytes());
+        fnv_update(&mut h, &d.fingerprint.to_le_bytes());
+        fnv_update(&mut h, d.collection.as_bytes());
+        fnv_update(&mut h, d.owner.as_bytes());
+        fnv_update(&mut h, d.tags.join(",").as_bytes());
+        fnv_update(&mut h, &[d.kind]);
+    }
+    h
+}
+
+fn slugify(s: &str) -> String {
+    let mut out = String::new();
+    for c in s.chars() {
+        if c.is_alphanumeric() || c == '-' || c == '_' {
+            out.extend(c.to_lowercase());
+        } else if !out.ends_with('-') { out.push('-'); }
+    }
+    let out = out.trim_matches('-').to_string();
+    if out.is_empty() { "doc".to_string() } else { out.chars().take(64).collect() }
+}
+
+// ---------------------------------------------------------------- channels
+
+fn top_ranked(scores: Vec<f64>, touched: &[u32], top: usize) -> Vec<u32> {
+    let mut v: Vec<(u32, f64)> = touched.iter().map(|&t| (t, scores[t as usize])).collect();
+    if v.len() > top.saturating_mul(4).max(64) {
+        let nth = v.len() - top;
+        v.select_nth_unstable_by(nth, |a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)));
+        v.truncate(v.len().saturating_sub(0));
+        // keep top `top` by re-sorting the tail segment
+        let tail = &mut v[nth..];
+        tail.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+        return tail.iter().take(top).map(|x| x.0).collect();
+    }
+    v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    v.truncate(top);
+    v.into_iter().map(|x| x.0).collect()
+}
+
+fn bm25_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
+    const K1: f64 = 1.5;
+    const B: f64 = 0.75;
+    let n = sh.segs.len() as f64;
+    if n == 0.0 { return Vec::new(); }
+    let mut scores = vec![0f64; sh.segs.len()];
+    let mut seen = vec![false; sh.segs.len()];
+    let mut touched: Vec<u32> = Vec::new();
+    for tok in terms {
+        if let Some(post) = sh.postings.get(tok) {
+            let df = post.len() as f64;
+            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            for &(sid, tf) in post {
+                let dl = sh.seg_len[sid as usize] as f64;
+                let norm = 1.0 - B + B * dl / sh.avgdl;
+                let s = idf * (tf as f64) * (K1 + 1.0) / (tf as f64 + K1 * norm);
+                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                scores[sid as usize] += s;
+            }
+        }
+    }
+    top_ranked(scores, &touched, top)
+}
+
+fn exact_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
+    let n = sh.segs.len() as f64;
+    if n == 0.0 { return Vec::new(); }
+    let mut scores = vec![0f64; sh.segs.len()];
+    let mut seen = vec![false; sh.segs.len()];
+    let mut touched: Vec<u32> = Vec::new();
+    for tok in terms {
+        if let Some(post) = sh.case_postings.get(tok) {
+            let df = post.len() as f64;
+            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            for &(sid, _) in post {
+                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                scores[sid as usize] += idf;
+            }
+        }
+    }
+    top_ranked(scores, &touched, top)
+}
+
+fn field_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
+    let n = sh.sections.len() as f64;
+    if n == 0.0 { return Vec::new(); }
+    let mut scores = vec![0f64; sh.sections.len()];
+    let mut seen = vec![false; sh.sections.len()];
+    let mut touched: Vec<u32> = Vec::new();
+    for tok in terms {
+        if let Some(post) = sh.field_postings.get(tok) {
+            let df = {
+                let mut u = HashSet::new();
+                for &(sec, _) in post { u.insert(sec); }
+                u.len() as f64
+            };
+            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            for &(sec, tf) in post {
+                if !seen[sec as usize] { seen[sec as usize] = true; touched.push(sec); }
+                scores[sec as usize] += idf * tf as f64;
+            }
+        }
+    }
+    top_ranked(scores, &touched, top)
+}
+
+fn date_rank(sh: &Shard, dates: &[String], top: usize) -> Vec<u32> {
+    if sh.segs.is_empty() { return Vec::new(); }
+    let mut scores = vec![0f64; sh.segs.len()];
+    let mut seen = vec![false; sh.segs.len()];
+    let mut touched: Vec<u32> = Vec::new();
+    for d in dates {
+        if let Some(post) = sh.date_postings.get(d) {
+            for &(sid, _) in post {
+                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                scores[sid as usize] += 1.0;
+            }
+        }
+    }
+    top_ranked(scores, &touched, top)
+}
+
+fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(u32, u32)> {
+    if sparse.is_empty() { return Vec::new(); }
+    let threshold = (TRIGRAM_MIN * 127.0f32 * 127.0).ceil() as u32;
+    let mut cand: Vec<(u32, u32)> = Vec::new();
+    for t in 0..sh.tiles.len() {
+        let key = &sh.tile_keys[t * DIM..(t + 1) * DIM];
+        let s = trigram_dot_int(sparse, key);
+        if s >= threshold { cand.push((t as u32, s)); }
+    }
+    if cand.len() > top {
+        let nth = cand.len() - top;
+        cand.select_nth_unstable_by(nth, |a, b| a.1.cmp(&b.1).then(b.0.cmp(&a.0)));
+        let tail = &mut cand[nth..];
+        tail.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        return tail.iter().take(top).copied().collect();
+    }
+    cand.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    cand.into_iter().take(top).collect()
+}
+
+// ---------------------------------------------------------------- shard persistence
+
+const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
+const SHARD_VERSION: u32 = 2;
+
+struct BinWriter { buf: Vec<u8> }
+impl BinWriter {
+    fn u8v(&mut self, v: u8) { self.buf.push(v); }
+    fn u32v(&mut self, v: u32) { self.buf.extend_from_slice(&v.to_le_bytes()); }
+    fn u64v(&mut self, v: u64) { self.buf.extend_from_slice(&v.to_le_bytes()); }
+    fn f32v(&mut self, v: f32) { self.buf.extend_from_slice(&v.to_le_bytes()); }
+    fn f64v(&mut self, v: f64) { self.buf.extend_from_slice(&v.to_le_bytes()); }
+    fn strv(&mut self, s: &str) { let b = s.as_bytes(); self.u32v(b.len() as u32); self.buf.extend_from_slice(b); }
+    fn bytes(&mut self, b: &[u8]) { self.buf.extend_from_slice(b); }
+}
+
+struct BinReader<'a> { buf: &'a [u8], pos: usize }
+impl<'a> BinReader<'a> {
+    fn take(&mut self, n: usize) -> std::result::Result<&'a [u8], String> {
+        if self.pos + n > self.buf.len() { return Err("shard file truncated".into()); }
+        let s = &self.buf[self.pos..self.pos + n];
+        self.pos += n;
+        Ok(s)
+    }
+    fn u8v(&mut self) -> std::result::Result<u8, String> { Ok(self.take(1)?[0]) }
+    fn u32v(&mut self) -> std::result::Result<u32, String> {
+        let b = self.take(4)?; Ok(u32::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn u64v(&mut self) -> std::result::Result<u64, String> {
+        let b = self.take(8)?; Ok(u64::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn f32v(&mut self) -> std::result::Result<f32, String> {
+        let b = self.take(4)?; Ok(f32::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn f64v(&mut self) -> std::result::Result<f64, String> {
+        let b = self.take(8)?; Ok(f64::from_le_bytes(b.try_into().unwrap()))
+    }
+    fn strv(&mut self) -> std::result::Result<String, String> {
+        let n = self.u32v()? as usize;
+        Ok(String::from_utf8_lossy(self.take(n)?).into_owned())
+    }
+}
+
+fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
+    let mut w = BinWriter { buf: Vec::new() };
+    w.bytes(SHARD_MAGIC);
+    w.u32v(SHARD_VERSION);
+    w.u64v(manifest_fp);
+    w.u64v(docset_fp);
+    w.u64v(sh.docs.len() as u64);
+    for d in &sh.docs {
+        w.strv(&d.id); w.u32v(d.version); w.u64v(d.len); w.u64v(d.fingerprint);
+        w.strv(&d.collection); w.strv(&d.owner); w.strv(&d.tags.join(",")); w.u8v(d.kind);
+    }
+    w.u64v(sh.sections.len() as u64);
+    for s in &sh.sections {
+        w.u32v(s.doc as u32); w.u64v(s.start); w.u64v(s.end);
+        w.u64v(s.date_min); w.u64v(s.date_max); w.strv(&s.header);
+    }
+    w.u64v(sh.tiles.len() as u64);
+    for t in &sh.tiles { w.u32v(t.section as u32); }
+    w.u64v(sh.segs.len() as u64);
+    for s in &sh.segs { w.u32v(s.section as u32); }
+    for l in &sh.seg_len { w.u32v(*l); }
+    w.u64v(sh.tile_keys.len() as u64);
+    w.bytes(&sh.tile_keys);
+    w.f64v(sh.avgdl);
+    let write_map = |w: &mut BinWriter, m: &HashMap<String, Vec<(u32, u32)>>| {
+        w.u64v(m.len() as u64);
+        let mut keys: Vec<&String> = m.keys().collect();
+        keys.sort();
+        for k in keys {
+            w.strv(k);
+            let v = &m[k];
+            w.u32v(v.len() as u32);
+            for &(a, b) in v { w.u32v(a); w.u32v(b); }
+        }
+    };
+    write_map(&mut w, &sh.postings);
+    write_map(&mut w, &sh.case_postings);
+    write_map(&mut w, &sh.field_postings);
+    write_map(&mut w, &sh.date_postings);
+    w.u64v(sh.learned_keys.len() as u64);
+    for key in &sh.learned_keys { for x in key { w.f32v(*x); } }
+    for x in &sh.centroid_sum { w.f32v(*x); }
+    let checksum = fnv_hash(&w.buf);
+    w.u64v(checksum);
+    w.buf
+}
+
+fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), String> {
+    let path = root.join(INDEX_DIR).join(format!("shard-{si:02}.bin"));
+    let buf = std::fs::read(&path).map_err(|e| format!("{e}"))?;
+    if buf.len() < 8 { return Err("shard file too small".into()); }
+    let (body, trailer) = buf.split_at(buf.len() - 8);
+    let stored = u64::from_le_bytes(trailer.try_into().unwrap());
+    if fnv_hash(body) != stored { return Err("shard checksum mismatch".into()); }
+    let mut r = BinReader { buf: body, pos: 0 };
+    if r.take(8)? != SHARD_MAGIC { return Err("bad shard magic".into()); }
+    let ver = r.u32v()?;
+    if ver != SHARD_VERSION { return Err(format!("shard version {ver}")); }
+    let mfp = r.u64v()?;
+    let dfp = r.u64v()?;
+    let read_map = |r: &mut BinReader| -> std::result::Result<HashMap<String, Vec<(u32, u32)>>, String> {
+        let n = r.u64v()? as usize;
+        let mut m = HashMap::with_capacity(n);
+        for _ in 0..n {
+            let k = r.strv()?;
+            let cnt = r.u32v()? as usize;
+            let mut v = Vec::with_capacity(cnt);
+            for _ in 0..cnt { let a = r.u32v()?; let b = r.u32v()?; v.push((a, b)); }
+            m.insert(k, v);
+        }
+        Ok(m)
+    };
+    let ndocs = r.u64v()? as usize;
+    let mut docs = Vec::with_capacity(ndocs);
+    for _ in 0..ndocs {
+        let id = r.strv();
+        let version = r.u32v()?;
+        let len = r.u64v()?;
+        let fingerprint = r.u64v()?;
+        let collection = r.strv()?;
+        let owner = r.strv()?;
+        let tags_s = r.strv()?;
+        let kind = r.u8v()?;
+        let id = id?;
+        let tags = if tags_s.is_empty() { Vec::new() } else { tags_s.split(',').map(|s| s.to_string()).collect() };
+        docs.push(DocMeta { id, version, len, fingerprint, collection, owner, tags, kind });
+    }
+    let nsec = r.u64v()? as usize;
+    let mut sections = Vec::with_capacity(nsec);
+    for _ in 0..nsec {
+        let doc = r.u32v()? as usize;
+        let start = r.u64v()?;
+        let end = r.u64v()?;
+        let date_min = r.u64v()?;
+        let date_max = r.u64v()?;
+        let header = r.strv()?;
+        sections.push(Section { doc, start, end, header, date_min, date_max });
+    }
+    let ntile = r.u64v()? as usize;
+    let mut tiles = Vec::with_capacity(ntile);
+    for _ in 0..ntile { tiles.push(TileMeta { section: r.u32v()? as usize }); }
+    let nseg = r.u64v()? as usize;
+    let mut segs = Vec::with_capacity(nseg);
+    for _ in 0..nseg { segs.push(SegMeta { section: r.u32v()? as usize }); }
+    let mut seg_len = Vec::with_capacity(nseg);
+    for _ in 0..nseg { seg_len.push(r.u32v()?); }
+    let nkeys = r.u64v()? as usize;
+    let tile_keys = r.take(nkeys)?.to_vec();
+    if tile_keys.len() != ntile * DIM { return Err("shard tile_keys length mismatch".into()); }
+    let avgdl = r.f64v()?;
+    let postings = read_map(&mut r)?;
+    let case_postings = read_map(&mut r)?;
+    let field_postings = read_map(&mut r)?;
+    let date_postings = read_map(&mut r)?;
+    let nlearn = r.u64v()? as usize;
+    let mut learned_keys = Vec::with_capacity(nlearn);
+    for _ in 0..nlearn {
+        let mut key = [0f32; learned::LDIM];
+        for slot in key.iter_mut() { *slot = r.f32v()?; }
+        learned_keys.push(key);
+    }
+    let mut centroid_sum = [0f32; DIM];
+    for slot in centroid_sum.iter_mut() { *slot = r.f32v()?; }
+    Ok((Shard { docs, sections, tiles, segs, seg_len, tile_keys, postings,
+        case_postings, field_postings, date_postings, learned_keys, avgdl, centroid_sum }, mfp, dfp))
+}
+
+// ---------------------------------------------------------------- tests
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmpdir(name: &str) -> PathBuf {
+        let p = std::env::temp_dir().join(format!(
+            "rebar-organ-test-{}-{}-{}",
+            std::process::id(), name,
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().subsec_nanos()
+        ));
+        let _ = std::fs::remove_dir_all(&p);
+        std::fs::create_dir_all(&p).unwrap();
+        p
+    }
+    fn put(dir: &Path, name: &str, content: &str) -> PathBuf {
+        let p = dir.join(name);
+        std::fs::write(&p, content).unwrap();
+        p
+    }
+
+    #[test]
+    fn tokenize_unicode_and_ids() {
+        let t = tokenize("Café_2026 — Привет, мир! invoice-0042");
+        assert!(t.iter().any(|x| x == "café_2026"), "{t:?}");
+        assert!(t.iter().any(|x| x == "привет"), "{t:?}");
+        assert!(t.iter().any(|x| x == "мир"), "{t:?}");
+        assert!(t.iter().any(|x| x == "0042"), "{t:?}");
+        let c = tokenize_case("Invoice-0042 ACME");
+        assert!(c.iter().any(|x| x == "Invoice"), "{c:?}");
+        assert!(c.iter().any(|x| x == "ACME"), "{c:?}");
+    }
+    #[test]
+    fn tokenize_cjk_bigrams() {
+        let t = tokenize("日本語のテキストです");
+        assert!(t.len() > 2, "{t:?}");
+        assert!(t.iter().all(|x| x.chars().count() == 2), "{t:?}");
+    }
+    #[test]
+    fn search_then_fetch_exact_span() {
+        let base = tmpdir("fetch");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "guide.md", "# Alpha\nplain intro text here\n# Beta\nthe plumber charge is 42 dollars\n# Gamma\nunrelated closing words\n");
+        let root = base.join("archive");
+        let mut arch = Archive::create(&root).unwrap();
+        arch.ingest(&src.join("guide.md"), None).unwrap();
+        let hits = arch.search("plumber charge dollars", 5);
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].source.section, "Beta", "{hits:?}");
+        let bytes = arch.fetch(&hits[0].source).unwrap();
+        let text = String::from_utf8_lossy(&bytes);
+        assert!(text.contains("plumber charge is 42 dollars"), "{text}");
+        let stored = std::fs::read(root.join("documents/guide.v1.bin")).unwrap();
+        assert_eq!(&stored[hits[0].source.start as usize..hits[0].source.end as usize], &bytes[..]);
+    }
+    #[test]
+    fn exact_number_disambiguates() {
+        let base = tmpdir("exact");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "a.md", "# Invoices\ninvoice 0042 total 100 dollars for paper\n");
+        put(&src, "b.md", "# Invoices\ninvoice 0043 total 100 dollars for paper\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["a.md", "b.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("invoice 0042", 5);
+        assert_eq!(hits[0].source.doc_id, "a");
+    }
+    #[test]
+    fn paraphrase_shared_terms_rank_first() {
+        let base = tmpdir("para");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "supplier.md", "# Supplier terms\nwhen a supplier delivers late, the contract penalty applies per day of delay in delivery\n");
+        put(&src, "cooking.md", "# Cooking\nsimmer the sauce for twenty minutes and season with thyme\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["supplier.md", "cooking.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("supplier late delivery penalty", 5);
+        assert_eq!(hits[0].source.doc_id, "supplier");
+    }
+    #[test]
+    fn versioning_keeps_old_bytes_fetchable() {
+        let base = tmpdir("version");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let f = put(&src, "note.md", "# Note\noriginal walnut shelf plan\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let m1 = arch.ingest(&f, None).unwrap();
+        assert_eq!(m1.version, 1);
+        std::fs::write(&f, "# Note\nrevised oak shelf plan\n").unwrap();
+        let m2 = arch.ingest(&f, None).unwrap();
+        assert_eq!(m2.version, 2);
+        let hits = arch.search("oak shelf", 5);
+        assert_eq!(hits[0].source.version, 2);
+        let old = SourceRef { doc_id: "note".into(), version: 1, start: 0, end: m1.len, section: String::new() };
+        let bytes = arch.fetch(&old).unwrap();
+        assert!(String::from_utf8_lossy(&bytes).contains("walnut"));
+        assert!(arch.fetch(&SourceRef { version: 99, ..old }).is_err());
+    }
+    #[test]
+    fn abstains_when_nothing_matches() {
+        let base = tmpdir("abstain");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "plain.md", "# Plain\nordinary gardening notes about tomato seedlings\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("plain.md"), None).unwrap();
+        assert!(arch.search("zxqwv blorp", 5).is_empty());
+        assert!(arch.search("", 5).is_empty());
+        assert!(arch.search("gardening", 0).is_empty());
+    }
+    #[test]
+    fn japanese_query_finds_japanese_doc() {
+        let base = tmpdir("jp");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "jp.md", "# 手順\n請求書の合計金額は四十二ドルです\n");
+        put(&src, "en.md", "# Steps\nthe invoice total is forty two dollars\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["jp.md", "en.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("請求書の合計", 5);
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].source.doc_id, "jp");
+    }
+    #[test]
+    fn segment_tokens_do_not_leak_across_sections_in_one_tile() {
+        let base = tmpdir("segment");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "d.md", "# Alpha\ncommon shared words here\n# Beta\nquixotic zebra lantern\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("d.md"), None).unwrap();
+        let hits = arch.search("quixotic zebra lantern", 5);
+        assert_eq!(hits[0].source.section, "Beta", "{hits:?}");
+        let beta_score = hits[0].score;
+        let alpha_score = hits.iter().find(|h| h.source.section == "Alpha").map(|h| h.score);
+        assert!(alpha_score.map_or(true, |s| s < beta_score), "{hits:?}");
+    }
+    #[test]
+    fn replaced_version_drops_stale_tokens() {
+        let base = tmpdir("stale");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let f = put(&src, "n.md", "# N\nwalnut shelf plan\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&f, None).unwrap();
+        assert!(!arch.search("walnut", 5).is_empty());
+        std::fs::write(&f, "# N\noak shelf plan\n").unwrap();
+        arch.ingest(&f, None).unwrap();
+        assert!(arch.search("walnut", 5).is_empty(), "v1 token leaked");
+        assert!(!arch.search("oak", 5).is_empty());
+    }
+    #[test]
+    fn fetch_bounds_are_checked() {
+        let base = tmpdir("bounds");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "b.md", "# B\nshort body\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let m = arch.ingest(&src.join("b.md"), None).unwrap();
+        let r = SourceRef { doc_id: "b".into(), version: 1, start: 0, end: m.len, section: String::new() };
+        assert!(arch.fetch(&r).is_ok());
+        assert!(arch.fetch(&SourceRef { start: 5, end: 2, ..r.clone() }).is_err());
+        assert!(arch.fetch(&SourceRef { end: m.len + 1, ..r.clone() }).is_err());
+        assert!(arch.fetch(&SourceRef { doc_id: "nope".into(), ..r }).is_err());
+    }
+    #[test]
+    fn empty_and_headingless_docs() {
+        let base = tmpdir("empty");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "empty.md", "");
+        put(&src, "plain.md", "just some plain words without headings at all\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let me = arch.ingest(&src.join("empty.md"), None).unwrap();
+        assert_eq!(me.len, 0);
+        arch.ingest(&src.join("plain.md"), None).unwrap();
+        let hits = arch.search("plain words headings", 5);
+        assert_eq!(hits[0].source.doc_id, "plain");
+        assert_eq!(hits[0].source.section, "");
+        assert_eq!(hits[0].source.start, 0);
+        let r = SourceRef { doc_id: "empty".into(), version: 1, start: 0, end: 0, section: String::new() };
+        assert_eq!(arch.fetch(&r).unwrap().len(), 0);
+    }
+    #[test]
+    fn binary_bytes_survive_and_ascii_still_indexes() {
+        let base = tmpdir("binary");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let mut bytes = vec![0xff, 0xfe, 0x00, 0x01];
+        bytes.extend_from_slice(b"# Bin\nneedleword in binary company\n");
+        bytes.extend_from_slice(&[0x80, 0x81, 0xff]);
+        let p = src.join("bin.md");
+        std::fs::write(&p, &bytes).unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&p, None).unwrap();
+        let hits = arch.search("needleword binary", 5);
+        assert_eq!(hits[0].source.doc_id, "bin");
+        let fetched = arch.fetch(&hits[0].source).unwrap();
+        assert_eq!(&fetched[..], &bytes[hits[0].source.start as usize..hits[0].source.end as usize][..]);
+    }
+    #[test]
+    fn corrupt_manifest_and_missing_file_fail_loudly() {
+        let base = tmpdir("corrupt");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "ok.md", "# Ok\nsome words here\n");
+        let root = base.join("archive");
+        {
+            let mut arch = Archive::create(&root).unwrap();
+            arch.ingest(&src.join("ok.md"), None).unwrap();
+        }
+        std::fs::remove_file(root.join("documents/ok.v1.bin")).unwrap();
+        let e = Archive::open(&root).err().expect("open must fail");
+        assert!(e.to_string().contains("ok.v1.bin"), "{e}");
+        std::fs::write(root.join("documents/ok.v1.bin"), b"# Ok\nsome words here\n").unwrap();
+        std::fs::write(root.join("manifest.tsv"), "garbage line\n").unwrap();
+        assert!(Archive::open(&root).is_err());
+    }
+    #[test]
+    fn duplicate_docs_both_retrievable() {
+        let base = tmpdir("dup");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "one.md", "# Same\nidentical lantern harbour text\n");
+        put(&src, "two.md", "# Same\nidentical lantern harbour text\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["one.md", "two.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("identical lantern harbour", 5);
+        let ids: Vec<&str> = hits.iter().map(|h| h.source.doc_id.as_str()).collect();
+        assert!(ids.contains(&"one") && ids.contains(&"two"), "{hits:?}");
+    }
+    #[test]
+    fn decomposed_unicode_unifies() {
+        let nfd = "cafe\u{301}";
+        assert_eq!(tokenize(nfd), tokenize("café"));
+        assert!(tokenize("café").contains(&"café".to_string()));
+    }
+    #[test]
+    fn reopen_rebuilds_indexes_from_disk() {
+        let base = tmpdir("reopen");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "keep.md", "# Keep\npersistent harbour ferry timetable\n");
+        let root = base.join("archive");
+        {
+            let mut arch = Archive::create(&root).unwrap();
+            arch.ingest(&src.join("keep.md"), None).unwrap();
+        }
+        let arch = Archive::open(&root).unwrap();
+        let hits = arch.search("harbour ferry timetable", 5);
+        assert_eq!(hits[0].source.doc_id, "keep");
+        let (docs, sections, tiles, key_bytes) = arch.stats();
+        assert_eq!(docs, 1);
+        assert!(sections >= 1 && tiles >= 1);
+        assert_eq!(key_bytes, tiles * DIM);
+    }
+    #[test]
+    fn persisted_sidecar_reopen_and_rebuild_equality() {
+        let base = tmpdir("sidecar");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "keep.md", "# Keep\npersistent harbour ferry timetable departs dawn\n");
+        let root = base.join("archive");
+        let first_top;
+        {
+            let mut arch = Archive::create(&root).unwrap();
+            arch.ingest(&src.join("keep.md"), None).unwrap();
+            first_top = arch.search("harbour ferry timetable", 5)[0].source.clone();
+            assert!(root.join("index").read_dir().unwrap().count() > 0);
+        }
+        // sidecar fast path
+        let arch2 = Archive::open(&root).unwrap();
+        assert_eq!(arch2.search("harbour ferry timetable", 5)[0].source, first_top);
+        drop(arch2);
+        // delete sidecars: rebuild must reproduce identical hits
+        std::fs::remove_dir_all(root.join("index")).unwrap();
+        let arch3 = Archive::open(&root).unwrap();
+        assert_eq!(arch3.search("harbour ferry timetable", 5)[0].source, first_top);
+    }
+    #[test]
+    fn delete_removes_search_and_fetch() {
+        let base = tmpdir("delete");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "gone.md", "# G\nuniquewalnutgone content here\n");
+        put(&src, "stay.md", "# S\nother ordinary content here\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("gone.md"), None).unwrap();
+        arch.ingest(&src.join("stay.md"), None).unwrap();
+        assert!(!arch.search("uniquewalnutgone", 5).is_empty());
+        assert_eq!(arch.delete("gone").unwrap(), 1);
+        assert!(arch.search("uniquewalnutgone", 5).is_empty());
+        let r = SourceRef { doc_id: "gone".into(), version: 1, start: 0, end: 10, section: String::new() };
+        assert!(arch.fetch(&r).is_err());
+        assert!(arch.delete("gone").is_err());
+        // persists across reopen
+        let arch2 = Archive::open(arch.root.as_path()).unwrap();
+        assert!(arch2.search("uniquewalnutgone", 5).is_empty());
+    }
+    #[test]
+    fn scope_collection_owner_tag_filters() {
+        let base = tmpdir("scope");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "a.md", "# A\nshared lantern words everywhere\n");
+        put(&src, "b.md", "# B\nshared lantern words everywhere\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest_with(&src.join("a.md"), None, &IngestOptions { collection: "finance".into(), owner: "alice".into(), tags: vec!["q1".into()] }).unwrap();
+        arch.ingest_with(&src.join("b.md"), None, &IngestOptions { collection: "ops".into(), owner: "bob".into(), tags: vec!["q2".into()] }).unwrap();
+        let q = Query::parse("collection:finance lantern");
+        let hits = arch.search_query(&q, 5);
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].source.doc_id, "a");
+        let q2 = Query::parse("owner:bob lantern");
+        assert_eq!(arch.search_query(&q2, 5)[0].source.doc_id, "b");
+        let q3 = Query::parse("tag:q1 lantern");
+        assert_eq!(arch.search_query(&q3, 5)[0].source.doc_id, "a");
+        let q4 = Query::parse("collection:nope lantern");
+        assert!(arch.search_query(&q4, 5).is_empty());
+    }
+    #[test]
+    fn filename_field_channel_finds_doc() {
+        let base = tmpdir("field");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "harbour.md", "# Tides\nferries leave at dawn from north pier\n");
+        put(&src, "plain.md", "# Notes\nordinary gardening remarks about seedlings\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["harbour.md", "plain.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("harbour", 5);
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].source.doc_id, "harbour", "{hits:?}");
+        assert!(hits[0].channels.contains(&"field".to_string()), "{hits:?}");
+    }
+    #[test]
+    fn stemming_search_finds_inflection() {
+        let base = tmpdir("stemsearch");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "fix.md", "# Jobs\npaint the fence and fix the gate hinge\n");
+        put(&src, "cook.md", "# Food\nsimmer sauce gently with herbs and thyme\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["fix.md", "cook.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("painting fence", 5);
+        assert_eq!(hits[0].source.doc_id, "fix", "{hits:?}");
+    }
+    #[test]
+    fn date_channel_disambiguates() {
+        let base = tmpdir("dates");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "old.md", "# Invoice\ninvoice total 100 dollars issued 2025-03-04 for paper\n");
+        put(&src, "new.md", "# Invoice\ninvoice total 100 dollars issued 2026-03-04 for paper\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["old.md", "new.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let hits = arch.search("invoice 2026-03-04", 5);
+        assert_eq!(hits[0].source.doc_id, "new", "{hits:?}");
+        assert!(hits[0].channels.contains(&"date".to_string()), "{hits:?}");
+        let q = Query::parse("after:2026-01-01 invoice total");
+        let hits2 = arch.search_query(&q, 5);
+        assert!(hits2.iter().all(|h| h.source.doc_id == "new"), "{hits2:?}");
+    }
+    #[test]
+    fn router_finds_needle_shard() {
+        let base = tmpdir("router");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let mut arch = Archive::create_with_shards(&base.join("archive"), 4).unwrap();
+        for i in 0..12 {
+            let needle = if i == 7 { "\n# Needle\nthe timetable departs at dawn from pier nine\n" } else { "" };
+            let p = put(&src, &format!("doc{i:02}.md"),
+                &format!("# Doc {i}\nordinary shared words alpha beta gamma delta epsilon zeta{needle}\n"));
+            arch.ingest(&p, None).unwrap();
+        }
+        let routed = arch.search_routed("timetable dawn pier", 3, 2);
+        assert!(!routed.is_empty(), "router missed needle");
+        assert_eq!(routed[0].source.doc_id, "doc07", "{routed:?}");
+    }
+    #[test]
+    fn query_parse_prefixes() {
+        let q = Query::parse("collection:finance tag:q1 owner:alice after:2026-01-01 supplier penalty");
+        assert_eq!(q.text, "supplier penalty");
+        assert_eq!(q.scope.collections, vec!["finance".to_string()]);
+        assert_eq!(q.scope.tags_any, vec!["q1".to_string()]);
+        assert_eq!(q.scope.after.as_deref(), Some("2026-01-01"));
+    }
+    #[test]
+    fn ingest_same_content_dedups_version() {
+        let base = tmpdir("dedup");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let f = put(&src, "d.md", "# D
+same content every time here\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let m1 = arch.ingest(&f, None).unwrap();
+        let m2 = arch.ingest(&f, None).unwrap();
+        assert_eq!(m1.version, 1);
+        assert_eq!(m2.version, 1, "identical re-ingest must not bump version");
+        std::fs::write(&f, "# D\nchanged content now here ok\n").unwrap();
+        let m3 = arch.ingest(&f, None).unwrap();
+        assert_eq!(m3.version, 2);
+    }
+    #[test]
+    fn sheet_ingest_find_and_ops_via_archive() {
+        let base = tmpdir("sheetarch");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "sales.csv", "Region,Revenue\nNorth,100\nSouth,50\nNorth,25\n");
+        put(&src, "notes.md", "# Notes\nquarterly sales discussion meeting\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest_sheet(&src.join("sales.csv"), None, &IngestOptions::default()).unwrap();
+        arch.ingest(&src.join("notes.md"), None).unwrap();
+        let tabs = arch.find_tables("Revenue Region North", 5);
+        assert!(!tabs.is_empty(), "find_tables empty");
+        assert_eq!(tabs[0].doc_id, "sales");
+        let wb = arch.load_sheet("sales").unwrap();
+        let table = sheet::infer_table(&wb.sheets[0], "sales");
+        let data = sheet::TableData::from_sheet(&wb.sheets[0], &table);
+        let (total, meta) = sheet::sum_col(&data, "Revenue");
+        assert_eq!(total, 175.0);
+        assert!(meta.complete_population);
+        assert!(arch.verify_ref(&SourceRef { doc_id: "sales".into(), version: 1, start: 0, end: 10, section: String::new() }).is_ok());
+        // reopen: sheets reload from sidecar files
+        let arch2 = Archive::open(arch.root.as_path()).unwrap();
+        assert!(arch2.load_sheet("sales").is_some());
+        assert!(!arch2.find_tables("Revenue", 5).is_empty());
+    }
+    #[test]
+    fn learned_selector_channel_after_training() {
+        let base = tmpdir("learned");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "cars.md", "# Vehicles\nthe car cost value is high this year\n");
+        put(&src, "bikes.md", "# Cycles\nthe bicycle wheel spokes are thin\n");
+        put(&src, "fees.md", "# Billing\nthe charge total sum is due now\n");
+        put(&src, "recipes.md", "# Food\nthe recipe flour sugar needs mixing\n");
+        let root = base.join("archive");
+        let mut arch = Archive::create(&root).unwrap();
+        for n in ["cars.md", "bikes.md", "fees.md", "recipes.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        assert!(arch.search("automobile fee", 5).iter().all(|h| !h.channels.contains(&"learned".to_string())));
+        let pairs = base.join("pairs.tsv");
+        std::fs::write(&pairs,
+            "automobile price\tcars\tVehicles\tbikes\tCycles\t2\n\
+             automobile rental\tcars\tVehicles\tbikes\tCycles\t2\n\
+             fee amount\tfees\tBilling\trecipes\tFood\t2\n\
+             fee payment\tfees\tBilling\trecipes\tFood\t2\n\
+             car automobile\tcars\tVehicles\tbikes\tCycles\t2\n\
+             charge fee\tfees\tBilling\trecipes\tFood\t2\n\
+             zxqwv blorp\tbikes\tCycles\t*\t*\t-1\n").unwrap();
+        let rep = arch.train_learned(&pairs, 80, 0.08).unwrap();
+        assert!(rep.train_acc_after >= 0.99, "{:?}", rep.train_acc_after);
+        let hits = arch.search("automobile", 5);
+        assert!(hits.iter().any(|h| h.channels.contains(&"learned".to_string())), "{hits:?}");
+        assert!(hits.iter().take(2).any(|h| h.source.doc_id == "cars"), "{hits:?}");
+        // persists
+        let arch2 = Archive::open(&root).unwrap();
+        let hits2 = arch2.search("automobile", 5);
+        assert!(hits2.iter().any(|h| h.channels.contains(&"learned".to_string())));
+        assert!(hits2.iter().any(|h| h.source.doc_id == "cars"));
+    }
+    #[test]
+    fn verify_ref_catches_tampering() {
+        let base = tmpdir("verify");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "d.md", "# A\nalpha beta gamma words\n");
+        let root = base.join("archive");
+        let mut arch = Archive::create(&root).unwrap();
+        arch.ingest(&src.join("d.md"), None).unwrap();
+        let hit = arch.search("alpha beta", 1)[0].clone();
+        assert!(arch.verify_ref(&hit.source).is_ok());
+        std::fs::write(root.join("documents/d.v1.bin"), b"# A\ntampered text here!!!\n").unwrap();
+        assert!(arch.verify_ref(&hit.source).is_err());
+    }
+}

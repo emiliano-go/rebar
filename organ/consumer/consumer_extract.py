@@ -71,6 +71,21 @@ def _choice_candidates(q):
             continue
         seen.add(c.lower())
         out.append(c)
+    if len(out) < 2:
+        # Lowercase alternatives ("the bike or the car?"): each side of
+        # an "or" contributes its last content-word run as a candidate.
+        _qstop = _skip | {"me", "my", "you", "your", "take", "care",
+                          "took", "had", "have", "was", "were", "did",
+                          "does", "done", "make", "made", "get", "got"}
+        for part in re.split(r"\bor\b", q):
+            toks = [w for w in re.findall(r"[A-Za-z0-9']+", part)
+                    if w.lower() not in _qstop]
+            if not toks:
+                continue
+            c = toks[-1].strip(".,?")
+            if len(c) >= 3 and c.lower() not in seen and c.lower() not in _skip:
+                seen.add(c.lower())
+                out.append(c)
     return out
 
 
@@ -156,7 +171,7 @@ def answer(q, L, ctx, depth=False):
         return r
     if t == "diagram":
         return _answer_diagram(q, L, ctx, depth, stems, ())
-    spans = ranked_spans(q, L, ctx)
+    spans = ranked_spans(q, L, ctx, k=20)
     if not spans:
         return ("abstain", "no document retrieved", None)
     if t == "verify":

@@ -1,0 +1,194 @@
+#!/usr/bin/env python3
+"""Pipeline tests (roadmap Phase 5): recorder hook, build with data
+dependencies, validation, editor ops, host/harness execution,
+scheduling, and pattern suggestions. Hermetic."""
+import datetime
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, ".."))
+os.environ.setdefault("REBAR_TOTEM", "0")
+
+fails = 0
+
+
+def check(name, cond, extra=""):
+    global fails
+    print(("ok   " if cond else "FAIL ") + name
+          + ("" if cond else " :: " + str(extra)[:200]))
+    if not cond:
+        fails += 1
+
+
+import mcp_host  # noqa: E402
+import pipeline as pl  # noqa: E402
+from core_py.hooks import TurnContext  # noqa: E402
+from rebartools.tool_ctl import ToolCtl  # noqa: E402
+
+ctl = ToolCtl(user="pipetest", data=tempfile.mkdtemp())
+
+# --- recorder hook ---
+ctl._settings_load = lambda: {"rebar_record": True}
+hook = pl.record_hook(ctl)
+ctx = TurnContext(text="add milk", tool="shopping", action="create",
+                  result={"status": "done", "args": {"item": "milk"},
+                          "value": "added milk"})
+hook.on_turn_end(ctx)
+entries = pl.load_journal(ctl)
+check("recorder journals executed turn",
+      len(entries) == 1 and entries[0]["tool"] == "shopping"
+      and entries[0]["args"] == {"item": "milk"}, entries)
+ctl._settings_load = lambda: {}
+hook.on_turn_end(ctx)
+check("recorder off by default settings",
+      len(pl.load_journal(ctl)) == 1, pl.load_journal(ctl))
+
+# --- build with data dependencies ---
+pipe = pl.build_pipeline([
+    {"tool": "lookup", "action": "search", "args": {"q": "code"},
+     "result": "result code: ZX42"},
+    {"tool": "fetch", "action": "get", "args": {"code": "ZX42"},
+     "result": "done"},
+], name="demo")
+check("build templates previous-result args",
+      pipe["steps"][1]["args"]["code"] == "${s1}"
+      and pipe["steps"][1]["depends_on"] == ["s1"], pipe)
+
+# --- validation ---
+cycle = {"name": "c", "steps": [
+    {"id": "s1", "tool": "a", "args": {}, "depends_on": ["s2"]},
+    {"id": "s2", "tool": "b", "args": {}, "depends_on": ["s1"]}]}
+v = pl.validate_pipeline(cycle)
+check("validate catches dependency cycle", not v["valid"]
+      and any("cycle" in x for x in v["violations"]), v)
+v = pl.validate_pipeline(pipe, specs={
+    "fetch": {"parameters": {"properties": {"code": {"type": "string"}},
+                             "required": ["code"]}}})
+check("validate passes a sound pipeline", v["valid"], v)
+v = pl.validate_pipeline(pipe, permitted={"lookup"})
+check("validate enforces permissions",
+      any("not permitted" in x for x in v["violations"]), v)
+
+# --- editor ops ---
+p2 = pl.build_pipeline([], name="ed")
+pl.add_step(p2, {"tool": "a", "action": "x", "args": {"k": 1, "depends_on": []}})
+pl.add_step(p2, {"tool": "b", "action": "y", "args": {}})
+pl.move_step(p2, "s2", 0)
+check("editor move reorders", p2["steps"][0]["id"] == "s2", p2)
+pl.update_step(p2, "s2", args={"k": 2})
+check("editor update edits fields", p2["steps"][0]["args"] == {"k": 2}, p2)
+pl.remove_step(p2, "s1")
+check("editor remove drops step and deps",
+      [s["id"] for s in p2["steps"]] == ["s2"], p2)
+check("editor html renders steps",
+      "data-step-id=" in pl.render_editor_html(p2)
+      and "b" in pl.render_editor_html(p2))
+
+# --- scheduling ---
+after = datetime.datetime(2026, 12, 13, 10, 0,
+                          tzinfo=datetime.timezone.utc)
+nr = pl.next_run({"every": "day", "at": "09:00"}, after)
+check("daily next_run rolls to tomorrow 09:00",
+      nr is not None and nr.day == 14 and nr.hour == 9, nr)
+nr = pl.next_run({"cron": "0 9 * * 1"}, after)
+check("cron weekly Monday 09:00",
+      nr is not None and nr.weekday() == 0 and nr.hour == 9, nr)
+nr = pl.next_run({"every": "interval_hours", "hours": 6}, after)
+check("interval next_run", nr is not None and nr.hour == 16, nr)
+
+# --- suggestions ---
+seq = []
+for _ in range(3):
+    seq.append({"tool": "lookup", "action": "search", "status": "done"})
+    seq.append({"tool": "fetch", "action": "get", "status": "done"})
+sug = pl.suggest_pipelines(seq, min_count=3)
+check("suggest finds repeated sequence",
+      any(s["count"] >= 3 and s["steps"][0]["tool"] == "lookup"
+          for s in sug), sug[:2])
+
+# --- execution via host fixture ---
+FIXTURE = r'''
+import json, sys
+TOOLS = [
+  {"name": "add_numbers", "description": "Add two numbers",
+   "inputSchema": {"type": "object", "properties": {
+       "a": {"type": "integer"}, "b": {"type": "integer"}},
+       "required": ["a", "b"]}},
+  {"name": "text_echo", "description": "Echo text back",
+   "inputSchema": {"type": "object", "properties": {
+       "text": {"type": "string"}}, "required": ["text"]}},
+]
+for line in sys.stdin:
+    try: msg = json.loads(line)
+    except Exception: continue
+    method, mid = msg.get("method"), msg.get("id")
+    if method == "initialize":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {
+            "protocolVersion": "2025-03-26", "capabilities": {}}}
+    elif method == "notifications/initialized":
+        continue
+    elif method == "tools/list":
+        resp = {"jsonrpc": "2.0", "id": mid, "result": {"tools": TOOLS}}
+    elif method == "tools/call":
+        p = msg.get("params") or {}
+        name, args = p.get("name"), p.get("arguments") or {}
+        if name == "add_numbers":
+            total = int(args.get("a", 0)) + int(args.get("b", 0))
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {
+                "content": [{"type": "text", "text": str(total)}],
+                "structuredContent": {"sum": total}}}
+        elif name == "text_echo":
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {
+                "content": [{"type": "text", "text": str(args.get("text", ""))}]}}
+        else:
+            resp = {"jsonrpc": "2.0", "id": mid,
+                    "error": {"code": -32601, "message": "unknown"}}
+    else:
+        continue
+    sys.stdout.write(json.dumps(resp) + "\n"); sys.stdout.flush()
+'''
+_tmp = tempfile.mkdtemp()
+_fx = os.path.join(_tmp, "fixture.py")
+with open(_fx, "w") as fh:
+    fh.write(FIXTURE)
+host = mcp_host.Host([{"name": "fix", "command": [sys.executable, _fx]}],
+                     pins_path=os.path.join(_tmp, "pins.json"))
+host.connect_all()
+ctl._mcp_host = host
+try:
+    pipe = {"name": "calc", "version": 1, "schedule": None, "steps": [
+        {"id": "s1", "tool": "text_echo", "args": {"text": "6"},
+         "depends_on": []},
+        {"id": "s2", "tool": "add_numbers", "args": {"a": "${s1}", "b": 4},
+         "depends_on": ["s1"]}]}
+    r = pl.run_pipeline(ctl, pipe)
+    check("host pipeline runs with substitution",
+          r["status"] == "done" and "10" in r["results"]["s2"], r)
+    # awaiting_harness pause + resume
+    pipe2 = {"name": "ext", "version": 1, "schedule": None, "steps": [
+        {"id": "s1", "tool": "external_tool", "args": {"x": "1"},
+         "depends_on": []},
+        {"id": "s2", "tool": "text_echo", "args": {"text": "${s1}"},
+         "depends_on": ["s1"]}]}
+    specs = {"external_tool": {"parameters": {
+        "type": "object", "properties": {"x": {"type": "string"}},
+        "required": ["x"]}}}
+    r = pl.run_pipeline(ctl, pipe2, specs=specs)
+    check("harness step pauses with pending call",
+          r["status"] == "awaiting_harness" and r["pending"] == "s1", r)
+    r = pl.run_pipeline(ctl, pipe2, specs=specs, results={"s1": "done text"})
+    check("resume completes after harness result",
+          r["status"] == "done" and r["results"]["s2"] == "done text", r)
+    # save / load roundtrip
+    path = pl.save_pipeline(ctl, pipe, "calc")
+    check("save/load roundtrip",
+          pl.load_pipeline(ctl, "calc")["steps"][1]["args"]["b"] == 4, path)
+finally:
+    host.close()
+
+print("\n%d fail(s)" % fails)
+sys.exit(1 if fails else 0)

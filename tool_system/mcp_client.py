@@ -429,6 +429,10 @@ def _stem_tokens(s):
 #: same word family (one typo in a six-letter word scores ~0.44).
 _FUZZY_DICE_MIN = 0.4
 
+#: Weight of the corpus-semantic (LSI cosine) bonus relative to the
+#: winner's lexical score. Dimensionless by construction.
+_SEMANTIC_ALPHA = 0.25
+
 
 def _trigrams(w):
     return {w[i:i + 3] for i in range(len(w) - 2)} if len(w) >= 3 else {w}
@@ -480,6 +484,22 @@ def _prepare_entry(f):
     for ex in (params.get("examples") or []):
         examples |= _field_tokens(str(ex))
     name = _field_tokens(f.get("name"))
+    # Tool-specific aliases: synonyms a spec declares about itself
+    # (title/aliases/annotations) index at name weight. Derived from
+    # the spec, never from a hand-written word list.
+    alias_src = [f.get("title")]
+    for _k in ("aliases", "x-aliases", "x_aliases"):
+        _v = f.get(_k)
+        if isinstance(_v, (list, tuple)):
+            alias_src += list(_v)
+        elif _v:
+            alias_src.append(_v)
+    _ann = f.get("annotations")
+    if isinstance(_ann, dict):
+        alias_src += [str(_x) for _x in _ann.values() if isinstance(_x, str)]
+    for _s in alias_src:
+        if _s:
+            name |= _field_tokens(str(_s))
     desc = _field_tokens(f.get("description"))
     entry = {
         "fn": f,
@@ -498,12 +518,13 @@ _CAT_LIB = None
 _CAT_LIB_TRIED = False
 
 
-def _catalogue_lib():
-    """libfastpath loaded directly (this module stays import-light by
-    design), or None when unavailable/disabled. Argtypes are declared
-    at load, here, before any call. REBAR_RUST_CATALOGUE=0 forces the
-    Python scoring path for ablation; REBAR_FASTPATH=0 disables the
-    fastpath library entirely, as everywhere else."""
+def _core_lib():
+    """librebar_core loaded directly (this module stays import-light by
+    design), or None when unavailable/disabled. Argtypes for every
+    entry point used here are declared at load, before any call.
+    REBAR_RUST_CATALOGUE=0 / REBAR_RUST_BIND=0 force the respective
+    Python paths for ablation; REBAR_FASTPATH=0 disables the library
+    entirely, as everywhere else."""
     global _CAT_LIB, _CAT_LIB_TRIED
     if _CAT_LIB_TRIED:
         return _CAT_LIB
@@ -514,8 +535,8 @@ def _catalogue_lib():
         return None
     import ctypes
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cands = [os.path.join(root, "fastpath-rs", "target", "release",
-                          "libfastpath.so"),
+    cands = [os.path.join(root, "core-rs", "target", "release",
+                          "librebar_core.so"),
              os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
     for cand in cands:
         if not cand or not os.path.exists(cand):
@@ -527,7 +548,7 @@ def _catalogue_lib():
             fn.argtypes = [
                 ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_int32),
                 ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
@@ -535,6 +556,23 @@ def _catalogue_lib():
                 ctypes.POINTER(ctypes.c_float),
                 ctypes.POINTER(ctypes.c_uint32),
                 ctypes.POINTER(ctypes.c_uint8)]
+            try:
+                bfn = lib.rb_bind_arguments
+                bfn.restype = ctypes.c_int
+                bfn.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.c_uint8,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
+                    ctypes.POINTER(ctypes.c_size_t)]
+                lib.rb_free_u8.restype = None
+                lib.rb_free_u8.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+            except Exception:
+                lib.rb_bind_arguments = None
             _CAT_LIB = lib
             return lib
         except Exception:
@@ -542,11 +580,46 @@ def _catalogue_lib():
     return None
 
 
-def _finish_ranked(scored, text, max_k, weights):
-    """Phrase bonus, name evidence, evidence floor, adaptive depth.
+def _catalogue_lib():
+    return _core_lib()
+
+
+_EXPANSIONS = None
+_EXP_TRIED = False
+
+
+def _load_expansions():
+    """Supervised query expansions (tool_system/expansions.json),
+    trained by train_retrieval.py from gold trajectories. Opt-out
+    with REBAR_MCP_EXPANSIONS=0; absent/rejected files are inert."""
+    global _EXPANSIONS, _EXP_TRIED
+    if _EXP_TRIED:
+        return _EXPANSIONS
+    _EXP_TRIED = True
+    if os.environ.get("REBAR_MCP_EXPANSIONS", "1").strip() == "0":
+        return None
+    path = os.environ.get("REBAR_EXPANSIONS_FILE", "").strip() or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "expansions.json")
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+        if data.get("enabled"):
+            _EXPANSIONS = {k: list(v) for k, v in
+                           (data.get("expansions") or {}).items()}
+    except Exception:
+        _EXPANSIONS = None
+    return _EXPANSIONS
+
+
+def _finish_ranked(scored, text, max_k, weights, semantic=None):
+    """Phrase bonus, semantic bonus, name evidence, evidence floor,
+    adaptive depth.
 
     Shared by the Rust and Python scoring paths so ranking policy
-    lives in exactly one place.
+    lives in exactly one place. ``semantic`` is an optional
+    (query_unit_vector, {tool_name: doc_unit_vector}) pair from the
+    catalogue's LSI index; its bonus scales with the winner's
+    lexical score, so it can only reorder plausible candidates.
     """
     low = (text or "").lower()
     ranked = []
@@ -556,7 +629,32 @@ def _finish_ranked(scored, text, max_k, weights):
         if score > 0:
             f = entry["fn"]
             name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
-            ranked.append((score, name_hits, f["name"], f, hits))
+            ranked.append([score, name_hits, f["name"], f, hits])
+    sig = {}
+    if semantic is not None:
+        qunit, docs = semantic
+        for r in ranked:
+            doc = docs.get(r[2])
+            if doc is not None:
+                sig[r[2]] = float(qunit @ doc)
+    if sig and ranked:
+        top_score = max(r[0] for r in ranked)
+        # Within an exact lexical tie, semantics may break the tie
+        # only on a clear signal margin; a noise-level spread keeps
+        # the tie (and the abstention it triggers) intact.
+        groups = {}
+        for r in ranked:
+            groups.setdefault(r[0], []).append(r[2])
+        for r in ranked:
+            names = groups[r[0]]
+            if len(names) > 1:
+                cs = sorted((sig.get(n, 0.0) for n in names), reverse=True)
+                cos = (sig.get(r[2], 0.0) if cs[0] - cs[1] >= 0.1
+                       else cs[0])
+            else:
+                cos = sig.get(r[2], 0.0)
+            if cos > 0:
+                r[0] += _SEMANTIC_ALPHA * cos * top_score
     ranked.sort(key=lambda r: (-r[0], -r[1], r[2]))
     # Evidence floor: a candidate needs name evidence (including a
     # fuzzy name match) or at least two matched query tokens. One
@@ -569,7 +667,7 @@ def _finish_ranked(scored, text, max_k, weights):
     top = ranked[0][0]
     # Adaptive depth: every candidate within 60% of the winner is
     # plausible; a clear winner needs no audience. Capped at max_k.
-    return [r for r in ranked if r[0] >= 0.6 * top][:max_k]
+    return [tuple(r) for r in ranked if r[0] >= 0.6 * top][:max_k]
 
 
 class _Catalogue:
@@ -587,6 +685,7 @@ class _Catalogue:
         self.idf = {}
         self.weights = {}
         self._flat = None
+        self._lsi = None
         self.lock = threading.Lock()
 
     def update(self, fns):
@@ -633,6 +732,72 @@ class _Catalogue:
         self.weights = {fld: (math.sqrt(base / avg[fld])
                               if avg[fld] > 0 else 0.0)
                         for fld in avg}
+        self._rebuild_lsi()
+
+    def _rebuild_lsi(self):
+        """Corpus-derived semantics: truncated SVD over the catalogue's
+        own term-document matrix. Built from the offered tools alone -
+        no external embeddings, no word lists - and rebuilt only when
+        the catalogue changes. Tokens absent from the catalogue
+        contribute nothing; this captures within-corpus relatedness
+        (terms sharing tools' contexts), not world knowledge.
+        """
+        self._lsi = None
+        if os.environ.get("REBAR_MCP_SEMANTIC", "1").strip() == "0":
+            return
+        entries = [e for _, e in self.entries.values()]
+        if len(entries) < 8:
+            return
+        try:
+            import numpy as np
+            vocab = {}
+            rows = []
+            for e in entries:
+                toks = sorted(e["all"])
+                rows.append(toks)
+                for t in toks:
+                    if t not in vocab:
+                        vocab[t] = len(vocab)
+            if len(vocab) < 16:
+                return
+            m = np.zeros((len(entries), len(vocab)), dtype=np.float32)
+            for i, toks in enumerate(rows):
+                for t in toks:
+                    m[i, vocab[t]] = 1.0
+            u, s, vt = np.linalg.svd(m, full_matrices=False)
+            k = int(min(32, min(m.shape) - 1))
+            if k < 2:
+                return
+            docs = u[:, :k] * s[:k]
+            norms = np.linalg.norm(docs, axis=1, keepdims=True)
+            norms[norms == 0] = 1.0
+            docs = (docs / norms).astype(np.float32)
+            self._lsi = {
+                "vocab": vocab,
+                "vt": vt[:k].astype(np.float32),
+                "docs": {entries[i]["fn"]["name"]: docs[i]
+                         for i in range(len(entries))},
+            }
+        except Exception:
+            self._lsi = None
+
+    def _semantic_query(self, want):
+        """Project the stemmed query into the catalogue's latent space."""
+        lsi = self._lsi
+        if not lsi:
+            return None
+        vocab = lsi["vocab"]
+        idx = [vocab[t] for t in want if t in vocab]
+        if not idx:
+            return None
+        import numpy as np
+        q = np.zeros(len(vocab), dtype=np.float32)
+        q[idx] = 1.0
+        lat = lsi["vt"] @ q
+        nrm = float(np.linalg.norm(lat))
+        if nrm == 0:
+            return None
+        return (lat / nrm, lsi["docs"])
 
     def _flatten_locked(self):
         """Flatten prepared entries into the Rust kernel's layout.
@@ -677,6 +842,7 @@ class _Catalogue:
             "off": arr(ctypes.c_uint32, off),
             "off_len": len(off) - 1,
             "fields": arr(ctypes.c_uint32, toks),
+            "fields_len": len(toks),
             "field_off": arr(ctypes.c_uint32, field_off),
         }
         return self._flat
@@ -710,7 +876,8 @@ class _Catalogue:
         try:
             rc = lib.rb_catalogue_score(
                 flat["blob"], flat["blob_len"], flat["off"],
-                flat["off_len"], flat["fields"], flat["field_off"], n,
+                flat["off_len"], flat["fields"], flat["fields_len"],
+                flat["field_off"], n,
                 arr(ctypes.c_int32, qids),
                 arr(ctypes.c_uint8, list(qblob)), len(qblob),
                 arr(ctypes.c_uint32, qoff), len(qtoks),
@@ -760,7 +927,7 @@ class _Catalogue:
                 scored.append((score, fuzzy_name, entry, hits))
         return scored
 
-    def search(self, text, max_k=10):
+    def search(self, text, max_k=10, only_names=None):
         """Adaptive-depth ranked candidates: [(score, name_hits, name, f, hits)]."""
         want = _stem_tokens(text)
         if not want:
@@ -771,23 +938,156 @@ class _Catalogue:
             weights = dict(self.weights)
             idf_default = getattr(self, "_idf_default", 1.0)
             flat = self._flatten_locked()
+            _exp = _load_expansions()
+            if _exp:
+                _extra = set()
+                for _t in list(want):
+                    for _s in _exp.get(_t, ())[:3]:
+                        if _s in flat["vocab"] and _s != _t:
+                            _extra.add(_s)
+                want = want | _extra
+            semantic = self._semantic_query(want)
+        if only_names is not None:
+            entries = [e for e in entries
+                       if e["fn"]["name"] in only_names]
         scored = self._score_rust(want, flat)
         if scored is None:
             scored = self._score_python(want, entries, idf, weights,
                                          idf_default)
-        return _finish_ranked(scored, text, max_k, weights)
+        if only_names is not None:
+            scored = [s for s in scored
+                      if s[2]["fn"]["name"] in only_names]
+        return _finish_ranked(scored, text, max_k, weights,
+                              semantic=semantic,
+                              )
 
 
 _CATALOGUE = _Catalogue()
 
 
-def discover(text, tools, max_k=10):
+def _rerank_features(r, entry, top_score):
+    """Fixed feature vector for one ranked candidate.
+
+    Shared verbatim by train_reranker.py (training) and
+    _apply_reranker (serving) so the two can never drift. Deliberately
+    excludes rank position: tied candidates must keep identical
+    features so exact ties stay ties.
+    """
+    score, name_hits, _name, f, hits = r
+
+    def elen(field):
+        return len(entry[field]) if entry else 0
+
+    params = f.get("parameters")
+    if not isinstance(params, dict):
+        params = {}
+    required = params.get("required") or []
+    # Relevance features only: read/write policy class is deliberately
+    # excluded - it made constructed exact ties separable by class
+    # prior instead of evidence, breaking tie abstention.
+    return [
+        (score / top_score) if top_score else 0.0,
+        math.log1p(max(score, 0.0)),
+        min(name_hits, 5) / 5.0,
+        min(hits, 10) / 10.0,
+        min(elen("name"), 10) / 10.0,
+        min(elen("desc"), 50) / 50.0,
+        min(elen("params"), 50) / 50.0,
+        min(len(required), 10) / 10.0,
+    ]
+
+
+_RERANKER = None
+_RERANKER_TRIED = False
+
+
+def _load_reranker():
+    """Learned reranker weights, or None (missing/disabled/rejected)."""
+    global _RERANKER, _RERANKER_TRIED
+    if _RERANKER_TRIED:
+        return _RERANKER
+    _RERANKER_TRIED = True
+    if os.environ.get("REBAR_RERANKER", "1").strip() == "0":
+        return None
+    path = os.environ.get("REBAR_RERANKER_WEIGHTS", "").strip() or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "reranker_weights.json")
+    try:
+        with open(path) as fh:
+            w = json.load(fh)
+        if w.get("enabled", True) and len(w.get("coef") or []) == 8:
+            _RERANKER = w
+    except Exception:
+        _RERANKER = None
+    return _RERANKER
+
+
+def _apply_reranker(ranked):
+    """Rescore discover() candidates with the learned model.
+
+    The logistic probability replaces the lexical score (so turn()'s
+    tie logic sees calibrated equality: identical features keep
+    identical probabilities and stay tied). Absent a shipped model
+    this is a no-op and ranking stays purely lexical.
+    """
+    w = _load_reranker()
+    if not w or len(ranked) < 2:
+        return ranked
+    top = max(r[0] for r in ranked) or 1.0
+    coef, mean, std = w["coef"], w["mean"], w["std"]
+    out = []
+    for idx, r in enumerate(ranked):
+        ent = _CATALOGUE.entries.get(r[2], (None, None))[1]
+        x = _rerank_features(r, ent, top)
+        z = w["intercept"] + sum(
+            c * ((xi - m) / s if s else 0.0)
+            for c, xi, m, s in zip(coef, x, mean, std))
+        p = 1.0 / (1.0 + math.exp(-z)) if z >= 0 else math.exp(z) / (1.0 + math.exp(z))
+        out.append((p, r[1], r[2], r[3], r[4], idx))
+    out.sort(key=lambda t: (-t[0], t[5]))
+    return [(p, nh, n, f, h) for p, nh, n, f, h, _i in out]
+
+
+def _capability_ok(f, required):
+    """Does this function satisfy every requested capability?
+
+    ``read`` reuses the shipped policy classification (a reader-shaped
+    name with no write-shaped required argument); ``write`` requires
+    positive mutating evidence (a write-shaped required argument or a
+    mutating name word). Any other capability is a verbatim stemmed
+    token that must appear in the tool's own name or description -
+    derived from the spec, never from a word list.
+    """
+    if not required:
+        return True
+    hay = None
+    for req in required:
+        r = str(req).strip().lower()
+        if r in ("read", "readonly", "read_only", "reads"):
+            if not (_reads_only(f) and not _writes_by_schema(f)):
+                return False
+        elif r in ("write", "writer", "mutate", "mutating"):
+            name_words = set(re.split(r"[^a-z]+", (f.get("name") or "").lower()))
+            if not (_writes_by_schema(f) or (name_words & MUTATING_WORDS)):
+                return False
+        else:
+            if hay is None:
+                hay = (_stem_tokens(f.get("name"))
+                       | _stem_tokens(f.get("description")))
+            rt = _stem_tokens(r)
+            if rt and not rt <= hay:
+                return False
+    return True
+
+
+def discover(text, tools, max_k=10, required_capabilities=None):
     """Progressive discovery over the offered catalogue.
 
     Returns (ranked, delta): ranked is an adaptive-depth list of
-    (score, name_hits, name, fn) tuples with score > 0, delta reports
-    catalogue changes since the previous call (added/removed/changed
-    tool names) so callers can surface tool-list notifications.
+    (score, name_hits, name, fn, hits) tuples with score > 0, delta
+    reports catalogue changes since the previous call
+    (added/removed/changed tool names) so callers can surface
+    tool-list notifications. ``required_capabilities`` filters the
+    catalogue before ranking (standalone search_tools operation).
     REBAR_MCP_CATALOGUE=0 restores the legacy fixed-depth behaviour.
     """
     fns = []
@@ -797,14 +1097,39 @@ def discover(text, tools, max_k=10):
             fns.append(f)
     if not _catalogue_on():
         low = (text or "").lower()
-        cands = _shortlist_legacy(text, fns, k=5)
+        pool = [f for f in fns if _capability_ok(f, required_capabilities)]
+        cands = _shortlist_legacy(text, pool, k=5)
         ranked = sorted(((_score(f, text, low), _name_hits(f, low),
                           f["name"], f, 99) for f in cands),
                         key=lambda r: (-r[0], -r[1], r[2]))
         return [r for r in ranked if r[0] > 0], {"added": [], "removed": [],
                                                   "changed": []}
     delta = _CATALOGUE.update(fns)
-    return _CATALOGUE.search(text, max_k=max_k), delta
+    only = None
+    if required_capabilities:
+        only = {f["name"] for f in fns
+                if _capability_ok(f, required_capabilities)}
+    ranked = _CATALOGUE.search(text, max_k=max_k, only_names=only)
+    return _apply_reranker(ranked), delta
+
+
+def search_tools(query, tools, required_capabilities=None, limit=10):
+    """The internal discovery operation from the roadmap design.
+
+    JSON-shaped in, JSON-shaped out: ranked candidate names with
+    scores, plus the catalogue delta since the previous call.
+    """
+    ranked, delta = discover(query, tools, max_k=limit,
+                             required_capabilities=required_capabilities)
+    return {
+        "operation": "search_tools",
+        "query": query,
+        "required_capabilities": list(required_capabilities or []),
+        "limit": limit,
+        "results": [{"name": r[2], "score": r[0], "name_hits": r[1]}
+                    for r in ranked],
+        "delta": delta,
+    }
 
 
 def shortlist(text, tools, k=10):
@@ -877,7 +1202,7 @@ def _money(text):
     return None
 
 
-def extract(ctl, text, f, refused=None):
+def _extract_python(ctl, text, f, refused=None):
     """Schema-typed arguments, every one a substring of what the user said.
 
     Returns (args, missing). When a required argument cannot be found, the
@@ -973,6 +1298,100 @@ def extract(ctl, text, f, refused=None):
     return args, missing
 
 
+def bind_arguments(ctl, text, f, previous_results=None,
+                   allow_defaults=False):
+    """Rust schema binder: typed IR with per-argument provenance.
+
+    Returns the IR dict, or None when the kernel is unavailable or
+    rejects the spec - callers fall back to _extract_python.
+    `previous_results` are prior tool-result texts an argument may
+    legitimately be copied from (provenance: previous_result);
+    schema defaults bind only when allow_defaults is set.
+    """
+    lib = _core_lib()
+    if lib is None or getattr(lib, "rb_bind_arguments", None) is None:
+        return None
+    import ctypes
+    import datetime
+
+    def arr(t, vals):
+        a = (t * max(1, len(vals)))()
+        for i, v in enumerate(vals):
+            a[i] = v
+        return a
+
+    try:
+        spec = json.dumps(f).encode("utf-8")
+        body = (text or "").encode("utf-8")
+        prevs = [str(p).encode("utf-8") for p in (previous_results or [])]
+        blob = b"".join(prevs)
+        off = [0]
+        for p in prevs:
+            off.append(off[-1] + len(p))
+        today = datetime.date.today().isoformat().encode("utf-8")
+        out_buf = ctypes.POINTER(ctypes.c_uint8)()
+        out_len = ctypes.c_size_t(0)
+        rc = lib.rb_bind_arguments(
+            arr(ctypes.c_uint8, spec), len(spec),
+            arr(ctypes.c_uint8, body), len(body),
+            arr(ctypes.c_uint8, blob), len(blob),
+            arr(ctypes.c_uint32, off), len(prevs),
+            1 if allow_defaults else 0,
+            arr(ctypes.c_uint8, today), len(today),
+            ctypes.byref(out_buf), ctypes.byref(out_len))
+        if rc != 0:
+            return None
+        if out_len.value > 16_777_216:
+            lib.rb_free_u8(out_buf, out_len.value)
+            return None
+        data = ctypes.string_at(out_buf, out_len.value)
+        lib.rb_free_u8(out_buf, out_len.value)
+        return json.loads(data.decode("utf-8"))
+    except Exception:
+        return None
+
+
+def extract(ctl, text, f, refused=None):
+    """Rust binder first (REBAR_RUST_BIND=0 forces the Python path)."""
+    if os.environ.get("REBAR_RUST_BIND", "1").strip() != "0":
+        ir = bind_arguments(ctl, text, f)
+        if ir is not None:
+            if refused is not None:
+                for d in ir.get("diagnostics", []):
+                    refused.append({"argument": d.get("property"),
+                                    "value": None,
+                                    "why": d.get("reason")})
+            invalid = set(ir.get("invalid") or [])
+            args = {k: v["value"] for k, v in ir["arguments"].items()
+                    if k not in invalid}
+            missing = list(ir["missing_required"]) + [
+                p for p in ir.get("invalid", [])
+                if p not in ir["missing_required"]]
+            return args, missing
+    return _extract_python(ctl, text, f, refused)
+
+
+def _previous_results(messages):
+    out = []
+    for m in messages or []:
+        if isinstance(m, dict) and m.get("role") == "tool":
+            c = m.get("content")
+            out.append(c if isinstance(c, str)
+                       else json.dumps(c, default=str))
+    return out
+
+
+def _approved_defaults(ctl):
+    if os.environ.get("REBAR_MCP_APPROVED_DEFAULTS", "").strip().lower() \
+            in ("1", "true", "on", "yes"):
+        return True
+    try:
+        d = ctl._settings_load() or {}
+        return d.get("mcp_approved_defaults") is True
+    except Exception:
+        return False
+
+
 def _last_tool_message(messages):
     for m in reversed(messages or []):
         if isinstance(m, dict) and m.get("role") == "tool":
@@ -982,12 +1401,154 @@ def _last_tool_message(messages):
     return None
 
 
-def _summarise(msg):
-    body = str(msg.get("content") or "").strip()
+def _result_text(msg):
+    """Full structured text of a tool result (no 500-char truncation).
+
+    structuredContent is preserved verbatim as JSON; plain content
+    passes through whole up to a generous cap, with any cut counted.
+    This text is also what later steps bind from (previous_result),
+    so truncating it would silently change what can be bound.
+    """
+    c = msg.get("content") if isinstance(msg, dict) else msg
+    if isinstance(c, dict) and "structuredContent" in c:
+        body = json.dumps(c["structuredContent"], ensure_ascii=False,
+                          default=str)
+    elif isinstance(c, str):
+        body = c.strip()
+    elif c is None:
+        body = ""
+    else:
+        body = json.dumps(c, ensure_ascii=False, default=str).strip()
     if not body:
         return "The tool came back empty."
-    head = body if len(body) <= 500 else body[:500].rstrip() + " ..."
-    return head
+    if len(body) <= 8000:
+        return body
+    return body[:8000].rstrip() + " ... (truncated %d chars)" % (
+        len(body) - 8000)
+
+
+def _summarise(msg):
+    return _result_text(msg)
+
+
+def _make_call(f, args, text):
+    digest = hashlib.sha1(("%s:%s" % (f["name"], text)).encode("utf-8")).hexdigest()
+    return {"id": "call_rebar_%s" % digest[:12],
+            "type": "function",
+            "function": {"name": f["name"],
+                         "arguments": json.dumps(args, ensure_ascii=False)}}
+
+
+def _bind_call(ctl, text, f, messages):
+    """Bind arguments for the chosen tool. Returns
+    (args, missing, sources, refused); shared by turn() and the
+    multi-step planner (mcp_plan)."""
+    refused = []
+    sources = {}
+    ir = None
+    if os.environ.get("REBAR_RUST_BIND", "1").strip() != "0":
+        ir = bind_arguments(ctl, text, f,
+                            previous_results=_previous_results(messages),
+                            allow_defaults=_approved_defaults(ctl))
+    if ir is not None:
+        for d in ir.get("diagnostics", []):
+            refused.append({"argument": d.get("property"), "value": None,
+                            "why": d.get("reason")})
+        _invalid = set(ir.get("invalid") or [])
+        args = {k: v["value"] for k, v in ir["arguments"].items()
+                if k not in _invalid}
+        missing = list(ir["missing_required"]) + [
+            p for p in ir.get("invalid", [])
+            if p not in ir["missing_required"]]
+        sources = {k: v.get("source") for k, v in ir["arguments"].items()}
+        return args, missing, sources, refused
+    args, missing = _extract_python(ctl, text, f, refused=refused)
+    return args, missing, sources, refused
+
+
+def _host_for(ctl):
+    """Configured MCP host for this controller, or None.
+
+    Built once from settings (`mcp_servers`) and cached on the
+    controller; connect failures are cached as a sentinel so a dead
+    server is not respawned every turn. The pin delta from connect
+    is stashed for the next turn trace to surface.
+    """
+    host = getattr(ctl, "_mcp_host", None)
+    if host is False:
+        return None
+    if host is not None:
+        return host
+    try:
+        settings = ctl._settings_load() or {}
+    except Exception:
+        return None
+    servers = settings.get("mcp_servers") or []
+    if not servers:
+        return None
+    try:
+        import mcp_host
+        data_root = getattr(ctl, "data", None) or "."
+        host = mcp_host.Host(
+            servers, pins_path=os.path.join(data_root, "mcp_pins.json"))
+        host.connect_all()
+    except Exception:
+        ctl._mcp_host = False
+        return None
+    ctl._mcp_host = host
+    if any(host.last_delta.values()):
+        ctl._mcp_host_delta = host.last_delta
+    return host
+
+
+def _host_execute(ctl, call):
+    """Execute a proposed call on a routed MCP host server, if any.
+
+    Returns a synthetic tool message dict, or None when the tool is
+    not host-routed (the harness executes it as before).
+    """
+    host = _host_for(ctl)
+    if host is None:
+        return None
+    fn = (call or {}).get("function") or {}
+    name = fn.get("name") or ""
+    if name not in host.routes:
+        return None
+    try:
+        args = json.loads(fn.get("arguments") or "{}")
+    except Exception:
+        args = {}
+    try:
+        result = host.call(name, args)
+    except Exception as e:
+        return {"role": "tool", "content": "Error: %s" % e, "isError": True}
+    content = result.get("structuredContent")
+    if content is None:
+        content = result.get("content") or ""
+    msg = {"role": "tool", "content": content}
+    if result.get("isError"):
+        msg["isError"] = True
+    return msg
+
+
+def _host_drive(ctl, res, tools, messages, allow=None, harmless=None):
+    """Execute host-routed calls in-process, advancing plans inline."""
+    for _ in range(10):
+        calls = (res or {}).get("tool_calls") or []
+        if not calls:
+            return res
+        executed = _host_execute(ctl, calls[0])
+        if executed is None:
+            return res
+        if getattr(ctl, "_mcp_plan", None) is not None:
+            import mcp_plan as _mp
+            res = _mp.plan_advance(ctl, executed, tools, messages,
+                                   allow=allow, harmless=harmless)
+            continue
+        return {"content": _result_text(executed), "tool_calls": None,
+                "trace": (res.get("trace") or "")
+                         + " Executed via MCP host."}
+    return res
 
 
 def turn(ctl, text, tools, messages, allow=None, harmless=None):
@@ -998,6 +1559,13 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     own declarations of functions that cannot change anything, which is how a
     reader with a write-shaped argument gets past a screen that fails closed.
     """
+    if getattr(ctl, "_mcp_plan", None) is not None:
+        _back = _last_tool_message(messages)
+        if _back is not None:
+            import mcp_plan as _mp
+            _res = _mp.plan_advance(ctl, _back, tools, messages,
+                                    allow=allow, harmless=harmless)
+            return _host_drive(ctl, _res, tools, messages, allow, harmless)
     back = _last_tool_message(messages)
     if back is not None:
         # a tool result is evidence to report, never a request to route again;
@@ -1006,9 +1574,19 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "A tool result came back, so this turn reports it "
                          "instead of deciding again."}
     text = (text or "").strip()
-    if not text or not tools:
+    if not text:
         return None
-    offered = allowed(tools, allow, harmless)
+    offered = allowed(tools, allow, harmless) if tools else []
+    _host = _host_for(ctl)
+    if _host is not None:
+        _hspecs = _host.catalogue()
+        if allow is not None:
+            _hspecs = allowed(_hspecs, allow, harmless)
+        _have = {(_fn(t) or {}).get("name") for t in offered}
+        offered = list(offered) + [
+            s for s in _hspecs if s["function"]["name"] not in _have]
+    if not offered:
+        return None
     if allow is not None and not offered:
         # configured and nothing matched: say so rather than silently behaving
         # as if the harness had offered nothing
@@ -1016,6 +1594,14 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "The harness offered %d tools, but the allowlist (%s) "
                          "permits none of them." % (len(tools),
                                                     ", ".join(allow) or "empty")}
+    if os.environ.get("REBAR_MCP_PLAN", "1").strip() != "0":
+        import mcp_plan as _mp
+        _clauses = _mp.decompose(text)
+        if len(_clauses) > 1:
+            _started = _mp.start_plan(ctl, _clauses, offered)
+            if _started is not None:
+                return _host_drive(ctl, _started, tools, messages,
+                                   allow, harmless)
     ranked, delta = discover(text, offered)
     if not ranked:
         return None
@@ -1028,38 +1614,49 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "Two offered tools scored the same (%s); abstained "
                          "rather than pick one." % ", ".join(r[2] for r in best)}
     f = top[3]
-    refused = []
-    args, missing = extract(ctl, text, f, refused=refused)
+    args, missing, sources, refused = _bind_call(ctl, text, f, messages)
     if missing:
         return {"content": "", "tool_calls": None,
                 "trace": "%s was the best match but %s could not be found in "
                          "your words; refused rather than guessed."
                          % (f["name"], ", ".join(missing))}
-    # a stable id: hash() is salted per process, so the same turn would carry a
-    # different id on the next request and the harness could not match results
-    digest = hashlib.sha1(("%s:%s" % (f["name"], text)).encode("utf-8")).hexdigest()
-    call = {"id": "call_rebar_%s" % digest[:12],
-            "type": "function",
-            "function": {"name": f["name"],
-                         "arguments": json.dumps(args, ensure_ascii=False)}}
+    call = _make_call(f, args, text)
     # the trace is the only account the person is given, so it may not claim more than
     # the gate enforced. A dropped value used to be covered by "every argument came from
     # your words", which was true of the arguments and false of the turn: a required
     # field that never landed is in `missing` and refuses the call, but an optional one
     # silently narrowed it (plan section 2.29)
-    trace = ("Offered %d harness tools; %s won the shortlist and every argument "
-             "came from your words." % (len(offered), f["name"]))
+    if any(s in ("previous_result", "approved_default")
+           for s in sources.values()):
+        trace = ("Offered %d harness tools; %s won the shortlist; "
+                 "arguments are bound with provenance."
+                 % (len(offered), f["name"]))
+    else:
+        trace = ("Offered %d harness tools; %s won the shortlist and every "
+                 "argument came from your words."
+                 % (len(offered), f["name"]))
     if refused:
         trace = ("Offered %d harness tools; %s won the shortlist, but %s could not "
                  "be passed on, so the call goes out narrower than what you said."
                  % (len(offered), f["name"],
                     ", ".join("%s (%r: %s)" % (r["argument"], r["value"], r["why"])
                               for r in refused)))
+    if any(s == "previous_result" for s in sources.values()):
+        trace += " One argument came from a previous tool result."
+    if any(s == "approved_default" for s in sources.values()):
+        trace += " One argument used an approved default."
     if delta["added"] or delta["removed"] or delta["changed"]:
         trace += (" Tool catalogue changed (+%d -%d ~%d); index and "
                   "schemas refreshed."
                   % (len(delta["added"]), len(delta["removed"]),
                      len(delta["changed"])))
-    return {"content": "",
-            "tool_calls": [call],
-            "trace": trace}
+    _hd = getattr(ctl, "_mcp_host_delta", None)
+    if _hd:
+        trace += (" MCP host catalogue changed (+%d -%d ~%d); pin " 
+                  "diff reviewed." % (len(_hd["added"]),
+                                       len(_hd["removed"]),
+                                       len(_hd["changed"])))
+        ctl._mcp_host_delta = None
+    return _host_drive(ctl, {"content": "", "tool_calls": [call],
+                             "trace": trace},
+                       tools, messages, allow, harmless)

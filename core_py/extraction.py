@@ -4,7 +4,7 @@ import math
 import os
 import re
 
-from system.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, WEEK,
+from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, WEEK,
                      _one_slip,
                      RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
@@ -62,7 +62,7 @@ class ExtractionMixin:
         low = text.lower()
         # per-call week: the import-time WEEK goes stale after midnight
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
-        from system.shared_words import _base_week, base_date
+        from core_py.shared_words import _base_week, base_date
         base, week = base_date(), _base_week()[1]
         m_next = re.search(r"\bnext\s+(monday|tuesday|wednesday|thursday|"
                            r"friday|saturday|sunday)\b", low)

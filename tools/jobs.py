@@ -5,7 +5,7 @@ import re
 import sys
 import time
 
-from system import jsonl# noqa: F401
+from core_py import jsonl# noqa: F401
 
 
 class JobsMixin:

@@ -11,13 +11,13 @@ import contextlib
 import hashlib
 import threading
 
-from system import jsonl
-from system import rebar_access
-from system import rebar_window# noqa: F401
-from system.shared import BASE_DATE, BUILTIN_SPECS
-from system.shared import validate_tool
-from system import shared as _shared
-from system.hooks import TurnContext
+from core_py import jsonl
+from core_py import rebar_access
+from core_py import rebar_window# noqa: F401
+from core_py.shared import BASE_DATE, BUILTIN_SPECS
+from core_py.shared import validate_tool
+from core_py import shared as _shared
+from core_py.hooks import TurnContext
 
 
 _TURN_STATE = threading.local()

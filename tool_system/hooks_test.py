@@ -22,7 +22,7 @@ os.environ["REBAR_DECODER"] = "1"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import intent_decoder  # noqa: E402
-from system.hooks import BaseHook  # noqa: E402
+from core_py.hooks import BaseHook  # noqa: E402
 
 fails = 0
 
@@ -311,7 +311,7 @@ gate("compound turn fires per clause", len(clause_hits) >= 2, clause_hits)
 import tempfile as _tf2
 _mod_dir = _tf2.mkdtemp(prefix="hookmod_")
 with open(os.path.join(_mod_dir, "myhooks.py"), "w") as _fh:
-    _fh.write("from system.hooks import BaseHook\n"
+    _fh.write("from core_py.hooks import BaseHook\n"
               "class Audit(BaseHook):\n"
               "    def on_turn_end(self, ctx):\n"
               "        ctx.result['audited'] = True\n"
@@ -319,7 +319,7 @@ with open(os.path.join(_mod_dir, "myhooks.py"), "w") as _fh:
               "    return Audit()\n")
 sys.path.insert(0, _mod_dir)
 sys.path.insert(0, os.path.dirname(HERE))
-from system.hooks import load_hooks  # noqa: E402
+from core_py.hooks import load_hooks  # noqa: E402
 _env_hooks = load_hooks("myhooks:make")
 gate("load_hooks builds the factory's hook",
      len(_env_hooks) == 1 and type(_env_hooks[0]).__name__ == "Audit",

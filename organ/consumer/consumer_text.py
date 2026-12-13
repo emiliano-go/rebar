@@ -381,11 +381,28 @@ def ranked_spans(query, L, ctx, k=10):
     byte-trigram channel (top-20, when the corpus carries one).
     ctx carries the corpus (doc, tile, spans, tiles) so the same
     answering machinery can run on any archive."""
+    # Rust organ fast path (opt-in via ingest_files; see rust_organ.py):
+    # ctx["rust"] is a RustOrgan built over a persistent archive. Hits
+    # are re-wrapped in the Python span shape ("### name (text)" header
+    # line inside the text, filename as the header) so downstream
+    # body_of/_file_header handling is unchanged. Any Rust failure
+    # falls through to the Python indexes below.
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    if rust is not None:
+        try:
+            filemap = ctx.get("rust_filemap") or {}
+            out = []
+            for h in rust.search_hits(query, k=k):
+                fname = filemap.get(h["doc_id"], h["doc_id"])
+                out.append(("### %s (text)\n" % fname + h["text"], fname))
+            return out
+        except Exception:
+            pass
     doc, TILE, SPANS = ctx["doc"], ctx["tile"], ctx["spans"]
     scores = {}
 
-    def _add(rank, si):
-        scores[si] = scores.get(si, 0.0) + 1.0 / (60 + rank)
+    def _add(rank, si, weight=1.0):
+        scores[si] = scores.get(si, 0.0) + weight / (60 + rank)
 
     res = L.search(query, k=30)
     rank_of = {t: r for r, (t, _) in enumerate(res)}
@@ -394,7 +411,10 @@ def ranked_spans(query, L, ctx, k=10):
         lo = s0 // TILE
         hi = max(lo + 1, math.ceil(s1 / TILE))
         for t in range(lo, hi):
-            span_of_tile.setdefault(t, si)
+            # A tile can carry several small sections (tiny files in
+            # one 1KB tile); crediting only the first span starved
+            # the rest (plan-v1 invisible beside plan-v2).
+            span_of_tile.setdefault(t, []).append(si)
         best = min((rank_of.get(t, 999) for t in range(lo, hi)), default=999)
         if best < 999:
             _add(best, si)
@@ -402,9 +422,13 @@ def ranked_spans(query, L, ctx, k=10):
     if tiles_idx is not None and len(getattr(tiles_idx, "keys", ())) > 0:
         try:
             for rank, (ti, _sc) in enumerate(tiles_idx.search(query, k=20)):
-                si = span_of_tile.get(ti)
-                if si is not None:
-                    _add(rank, si)
+                for si in span_of_tile.get(ti, ()):
+                    # Half weight: the tile channel bridges vocabulary
+                    # gaps, but at equal weight its trigram noise
+                    # (every doc shares "the"-trigrams) buries exact
+                    # BM25 hits - plan-v1 fell out of the top-10 and
+                    # vet.md out of the name handler's reach.
+                    _add(rank, si, weight=0.1)
         except Exception:
             pass
     if not scores:

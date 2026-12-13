@@ -56,9 +56,9 @@ TOOLS = [
 # (label, text, allow, expected) where expected is one of
 # "call:<name fragment>", "none" (nothing offered matches) or "abstain"
 CASES = [
-    ("catalogue: no synonym folding (falls through)",
+    ("synonym: meeting -> event tool (supervised expansions)",
      "schedule a meeting with Ana on friday at 3pm", ["*"],
-     "none"),
+     "call:create_event"),
     ("args: title + assignee from their own cues",
      "open an issue titled login bug, assign to sam", ["*"], "call:issue"),
     ("path", "read the file /etc/hostname", ["*"],
@@ -270,6 +270,137 @@ _cat_check("fuzzy typo discovery",
 _ranked, _ = mc.discover("what is the capital of France", CAT_TOOLS)
 _cat_check("no-evidence query abstains", _ranked == [], _ranked[:2])
 
+_sr = mc.search_tools("calendar event weather", CAT_TOOLS,
+                      required_capabilities=["read"], limit=10)
+_snames = [r["name"] for r in _sr["results"]]
+_cat_check("search_tools read capability excludes writers",
+           _sr["operation"] == "search_tools"
+           and "create_calendar_event" not in _snames
+           and "get_weather" in _snames, _sr)
+_sr = mc.search_tools("weather city", CAT_TOOLS,
+                      required_capabilities=["weather"], limit=10)
+_cat_check("search_tools token capability is spec-derived",
+           [r["name"] for r in _sr["results"]] == ["get_weather"], _sr)
+_sr = mc.search_tools("calendar event", CAT_TOOLS, limit=1)
+_cat_check("search_tools limit respected",
+           len(_sr["results"]) <= 1, _sr["results"])
+
+_ALIAS_TOOL = {"type": "function", "function": {
+    "name": "tx_weather", "description": "Sky condition report",
+    "aliases": ["climate"],
+    "parameters": {"type": "object", "properties": {}, "required": []}}}
+_ranked, _ = mc.discover("climate report", [_ALIAS_TOOL])
+_cat_check("tool-declared alias indexes at name weight",
+           bool(_ranked) and _ranked[0][2] == "tx_weather",
+           [r[2] for r in _ranked[:2]])
+
+# LSI semantics: relatedness derived from the catalogue corpus itself
+_LSI_TOOLS = [fn("tool_alpha", "alpha beta handles", {}),
+              fn("tool_beta", "beta gamma handles", {}),
+              fn("tool_gamma", "gamma delta handles", {}),
+              fn("tool_zeta", "zeta eta theta", {}),
+              fn("tool_iota", "iota kappa lambda", {}),
+              fn("tool_mu", "mu nu xi", {}),
+              fn("tool_omicron", "omicron pi rho", {}),
+              fn("tool_sigma", "sigma tau upsilon", {})]
+_cat2 = mc._Catalogue()
+_cat2.update([t["function"] for t in _LSI_TOOLS])
+_cat_check("lsi builds on a small catalogue", _cat2._lsi is not None)
+_sem = _cat2._semantic_query({"alpha"})
+_cat_check("lsi query vector built", _sem is not None)
+if _sem:
+    _q, _docs = _sem
+    _cos = {n: float(_q @ v) for n, v in _docs.items()}
+    _cat_check("lsi chain: beta nearer than unrelated",
+               _cos["tool_beta"] > _cos["tool_zeta"], _cos)
+os.environ["REBAR_MCP_SEMANTIC"] = "0"
+_cat3 = mc._Catalogue()
+_cat3.update([t["function"] for t in _LSI_TOOLS])
+_cat_check("lsi env kill-switch", _cat3._lsi is None)
+os.environ.pop("REBAR_MCP_SEMANTIC", None)
+
+# Rust binder (Phase 2): IR shape, provenance, previous_result source
+_ir = mc.bind_arguments(
+    ctl, "send a message to Marco saying the meeting moved to 3pm",
+    {"name": "send_message", "description": "Send a message",
+     "parameters": {"type": "object", "properties": {
+         "to": {"type": "string", "description": "Recipient contact name"},
+         "body": {"type": "string", "description": "Message body text"}},
+                    "required": ["to", "body"]}})
+_cat_check("rust bind: message to/body with provenance",
+           bool(_ir and _ir["schema_valid"]
+                and "Marco" in _ir["arguments"]["to"]["value"]
+                and "meeting moved" in _ir["arguments"]["body"]["value"]
+                and _ir["arguments"]["to"]["source"] == "user_text"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "send Ana a message saying lunch is ready",
+    {"name": "send_message", "description": "Send a message",
+     "parameters": {"type": "object", "properties": {
+         "to": {"type": "string", "description": "Recipient contact name"},
+         "body": {"type": "string", "description": "Message body text"}},
+                    "required": ["to", "body"]}})
+_cat_check("rust bind: proper-name recipient",
+           bool(_ir and _ir["arguments"].get("to", {}).get("value") == "Ana"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "calculate 12 * 7",
+    {"name": "calculate", "description": "Evaluate an arithmetic expression",
+     "parameters": {"type": "object", "properties": {
+         "expression": {"type": "string",
+                        "description": "Arithmetic expression"}},
+                    "required": ["expression"]}})
+_cat_check("rust bind: expression span",
+           bool(_ir and _ir["arguments"].get("expression", {}).get("value") == "12 * 7"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "what is the code",
+    {"name": "lookup", "description": "Look up a code",
+     "parameters": {"type": "object", "properties": {
+         "code": {"type": "string"}}, "required": ["code"]}},
+    previous_results=["result code: ZX42"])
+_cat_check("rust bind: previous_result provenance",
+           bool(_ir and _ir["arguments"].get("code", {}).get("value") == "ZX42"
+                and _ir["arguments"]["code"]["source"] == "previous_result"),
+           _ir)
+
+_ir = mc.bind_arguments(
+    ctl, "nothing here",
+    {"name": "d", "description": "d",
+     "parameters": {"type": "object", "properties": {
+         "x": {"type": "string", "default": "fallback"}},
+                    "required": ["x"]}},
+    allow_defaults=True)
+_cat_check("rust bind: approved default source",
+           bool(_ir and _ir["arguments"].get("x", {}).get("value") == "fallback"
+                and _ir["arguments"]["x"]["source"] == "approved_default"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "x" * 300000,
+    {"name": "d", "description": "d",
+     "parameters": {"type": "object", "properties": {
+         "x": {"type": "string"}}, "required": ["x"]}})
+_cat_check("rust bind: oversize text falls back (None)", _ir is None, None)
+
+_sr = mc.search_tools("create calendar event", CAT_TOOLS,
+                      required_capabilities=["write"], limit=10)
+_cat_check("search_tools write capability",
+           [r["name"] for r in _sr["results"]] == ["create_calendar_event"],
+           _sr)
+
+_prev_tools = [fn("lookup_code", "Look up a code by name",
+                  {"code": {"type": "string", "description": "Code name"}},
+                  ["code"])]
+_msgs = [{"role": "tool", "content": "result code: ZX42"},
+         {"role": "user", "content": "now fetch the code"}]
+_got = mc.turn(ctl, "now fetch the code", _prev_tools, _msgs, allow=["*"])
+_calls = (_got or {}).get("tool_calls") or []
+_cat_check("turn: previous_result argument proposed",
+           bool(_calls)
+           and "ZX42" in _calls[0]["function"]["arguments"]
+           and "previous tool result" in ((_got or {}).get("trace") or ""),
+           _got)
+
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
                [{"role": "user", "content": "x"}], allow=["*"])
@@ -279,5 +410,60 @@ _cat_check("legacy synonym folding retained behind env",
            bool(_calls)
            and "create_event" in _calls[0]["function"]["name"],
            _calls[0]["function"]["name"] if _calls else _got)
+
+# --- Phase 3: multi-step orchestration ---
+import mcp_plan as _mp  # noqa: E402
+
+_cat_check("plan decompose splits then-clauses",
+           _mp.decompose("read the file /etc/hostname. then add an expense of 25")
+           == ["read the file /etc/hostname", "add an expense of 25"],
+           _mp.decompose("read the file /etc/hostname. then add an expense of 25"))
+
+_PTEXT = "read the file /etc/hostname. then what is the current time"
+_got = mc.turn(ctl, _PTEXT, TOOLS, [{"role": "user", "content": "x"}],
+               allow=["*"])
+_c1 = (_got or {}).get("tool_calls") or []
+_cat_check("plan step 1 proposed",
+           bool(_c1) and "filesystem_read_file" in _c1[0]["function"]["name"],
+           _got)
+_m2 = [{"role": "user", "content": "x"},
+       {"role": "assistant", "content": "", "tool_calls": _c1},
+       {"role": "tool", "content": "laptop"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _m2, allow=["*"])
+_c2 = (_got or {}).get("tool_calls") or []
+_cat_check("plan step 2 proposed after result",
+           bool(_c2) and "get_current_time" in _c2[0]["function"]["name"],
+           _got)
+_m3 = _m2 + [{"role": "assistant", "content": "", "tool_calls": _c2},
+             {"role": "tool", "content": "2026-12-13"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _m3, allow=["*"])
+_content = (_got or {}).get("content") or ""
+_cat_check("plan completes with structured report",
+           not (_got or {}).get("tool_calls")
+           and "laptop" in _content and "2026-12-13" in _content, _got)
+
+_got = mc.turn(ctl, _PTEXT, TOOLS, [{"role": "user", "content": "x"}],
+               allow=["*"])
+_c1 = (_got or {}).get("tool_calls") or []
+_fm = [{"role": "user", "content": "x"},
+       {"role": "assistant", "content": "", "tool_calls": _c1},
+       {"role": "tool", "content": "Error: permission denied"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _fm, allow=["*"])
+_cat_check("plan retries failed step once",
+           bool((_got or {}).get("tool_calls")), _got)
+_fm2 = _fm + [{"role": "assistant", "content": "",
+               "tool_calls": (_got or {}).get("tool_calls") or []},
+              {"role": "tool", "content": "Error: permission denied"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _fm2, allow=["*"])
+_cat_check("plan stops after second failure",
+           not ((_got or {}).get("tool_calls"))
+           and "stopped" in ((_got or {}).get("content") or ""), _got)
+
+_long = "x" * 2000
+_got = mc.turn(ctl, "anything", TOOLS,
+               [{"role": "tool", "content": _long}], allow=["*"])
+_cat_check("tool result not truncated at 500",
+           len((_got or {}).get("content") or "") > 500,
+           len((_got or {}).get("content") or ""))
 
 print("\n%d case(s) failed" % fails)
