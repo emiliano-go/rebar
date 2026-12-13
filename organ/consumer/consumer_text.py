@@ -381,6 +381,23 @@ def ranked_spans(query, L, ctx, k=10):
     byte-trigram channel (top-20, when the corpus carries one).
     ctx carries the corpus (doc, tile, spans, tiles) so the same
     answering machinery can run on any archive."""
+    # Rust organ fast path (opt-in via ingest_files; see rust_organ.py):
+    # ctx["rust"] is a RustOrgan built over a persistent archive. Hits
+    # are re-wrapped in the Python span shape ("### name (text)" header
+    # line inside the text, filename as the header) so downstream
+    # body_of/_file_header handling is unchanged. Any Rust failure
+    # falls through to the Python indexes below.
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    if rust is not None:
+        try:
+            filemap = ctx.get("rust_filemap") or {}
+            out = []
+            for h in rust.search_hits(query, k=k):
+                fname = filemap.get(h["doc_id"], h["doc_id"])
+                out.append(("### %s (text)\n" % fname + h["text"], fname))
+            return out
+        except Exception:
+            pass
     doc, TILE, SPANS = ctx["doc"], ctx["tile"], ctx["spans"]
     scores = {}
 

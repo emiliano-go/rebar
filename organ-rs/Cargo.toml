@@ -1,0 +1,13 @@
+[package]
+name = "rebar-organ"
+version = "0.1.0"
+edition = "2021"
+description = "Out-of-core document archive + hybrid retrieval for the Rebar organ (BM25 + byte-trigram + exact channels, RRF fusion, exact-span evidence fetch)."
+license = "MIT"
+
+[[bin]]
+name = "rebar-organ"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = 3
