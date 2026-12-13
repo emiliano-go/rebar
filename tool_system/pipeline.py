@@ -1,0 +1,533 @@
+#!/usr/bin/env python3
+"""Pipeline recording, editing, validation, execution, scheduling.
+
+Roadmap Phase 5. A pipeline is a typed, ordered list of steps
+{tool, action, args, depends_on, condition?, retries?} compiled
+from the turn journal: with recording on (settings
+`rebar_record: true`), every executed turn appends one journal
+entry through a hook. Argument values that came from a previous
+step's result are captured as ${stepId} templates at build time
+(data dependencies), never as frozen copies.
+
+Execution is sequential with stop-on-failure: host-routed steps
+execute in-process via the Phase 4 host; harness steps pause the
+run with an awaiting_harness call the caller executes and feeds
+back through `results`. Scheduling is daily/weekly/interval/cron
+(next-run computed, due checked by the proactive tick).
+"""
+import datetime
+import html
+import json
+import os
+import re
+import time
+
+JOURNAL_NAME = "pipeline_journal.jsonl"
+PIPELINES_DIR = "pipelines"
+
+
+def _now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
+
+
+def journal_path(ctl):
+    return os.path.join(getattr(ctl, "data", ".") or ".", JOURNAL_NAME)
+
+
+def pipelines_dir(ctl):
+    return os.path.join(getattr(ctl, "data", ".") or ".", PIPELINES_DIR)
+
+
+def _recording_on(ctl):
+    try:
+        settings = ctl._settings_load() or {}
+    except Exception:
+        return False
+    return settings.get("rebar_record") is True
+
+
+def record_entry(ctl, entry):
+    """Append one executed-operation entry to the pipeline journal."""
+    e = dict(entry)
+    e.setdefault("ts", _now_iso())
+    try:
+        with open(journal_path(ctl), "a") as fh:
+            fh.write(json.dumps(e, default=str) + "\n")
+    except Exception:
+        pass
+    return e
+
+
+def load_journal(ctl):
+    path = journal_path(ctl)
+    if not os.path.exists(path):
+        return []
+    out = []
+    with open(path) as fh:
+        for line in fh:
+            line = line.strip()
+            if line:
+                try:
+                    out.append(json.loads(line))
+                except Exception:
+                    pass
+    return out
+
+
+def record_hook(ctl):
+    """Hook factory: journal every turn while recording is on."""
+    from core_py.hooks import BaseHook
+
+    class _Recorder(BaseHook):
+        def on_turn_end(self, ctx):
+            if not _recording_on(ctl) or ctx.tool is None:
+                return
+            result = ctx.result if isinstance(ctx.result, dict) else {}
+            args = result.get("args") or result.get("arguments") or {}
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except Exception:
+                    args = {}
+            record_entry(ctl, {
+                "text": ctx.text,
+                "tool": ctx.tool,
+                "action": ctx.action,
+                "args": args if isinstance(args, dict) else {},
+                "status": result.get("status") or "done",
+                "result": str(result.get("value")
+                              or result.get("answer") or "")[:2000],
+            })
+
+    return _Recorder()
+
+
+def _template_args(args, prev_results):
+    """Replace arg values found in a previous result with ${stepId}."""
+    out = {}
+    deps = []
+    for k, v in (args or {}).items():
+        replaced = v
+        if isinstance(v, str) and len(v) >= 4:
+            for pid, ptext in prev_results:
+                if v in ptext:
+                    replaced = v.replace(v, "${%s}" % pid)
+                    deps.append(pid)
+                    break
+        out[k] = replaced
+    return out, deps
+
+
+def build_pipeline(entries, name="recorded"):
+    """Compile journal entries into a pipeline dict.
+
+    Steps chain sequentially; a step whose argument value occurs in
+    the immediately previous step's result depends on it and carries
+    a ${prev} template instead of the frozen copy.
+    """
+    steps = []
+    prev_results = []  # (step_id, result_text) for dependency capture
+    executed = [e for e in entries if e.get("tool")]
+    for i, e in enumerate(executed):
+        sid = "s%d" % (i + 1)
+        args, deps = _template_args(e.get("args") or {}, prev_results)
+        if not deps and i > 0:
+            deps = ["s%d" % i]
+        steps.append({"id": sid, "tool": e["tool"],
+                      "action": e.get("action"),
+                      "args": args, "depends_on": deps,
+                      "on_result": "stop"})
+        prev_results.append((sid, str(e.get("result") or "")))
+    return {"name": name, "version": 1, "steps": steps, "schedule": None}
+
+
+def _topo_order(steps):
+    """Stable topological order; None when the graph has a cycle."""
+    by_id = {s["id"]: s for s in steps}
+    done = []
+    seen = set()
+    temp = set()
+
+    def visit(sid):
+        if sid in seen:
+            return True
+        if sid in temp or sid not in by_id:
+            return False
+        temp.add(sid)
+        for dep in by_id[sid].get("depends_on") or []:
+            if not visit(dep):
+                return False
+        temp.discard(sid)
+        seen.add(sid)
+        done.append(by_id[sid])
+        return True
+
+    for s in steps:
+        if not visit(s["id"]):
+            return None
+    return done
+
+
+def validate_pipeline(pipeline, specs=None, permitted=None):
+    """Structural + dependency + schema + permission validation.
+
+    specs: {tool_name: inner function spec} for required-arg and
+    basic type/enum checks. permitted: set of tool names the caller
+    may run (from mcp_client.allowed); None skips the policy check.
+    """
+    violations = []
+    steps = pipeline.get("steps") or []
+    if not steps:
+        violations.append("pipeline has no steps")
+    ids = [s.get("id") for s in steps]
+    if len(set(ids)) != len(ids):
+        violations.append("duplicate step ids")
+    idset = set(ids)
+    for s in steps:
+        for dep in s.get("depends_on") or []:
+            if dep not in idset:
+                violations.append("%s: unknown dependency %s" % (s.get("id"), dep))
+        if not s.get("tool"):
+            violations.append("%s: missing tool" % s.get("id"))
+        if permitted is not None and s.get("tool") not in permitted:
+            violations.append("%s: tool %s not permitted"
+                              % (s.get("id"), s.get("tool")))
+        if specs and s.get("tool") in specs:
+            spec = specs[s["tool"]]
+            params = spec.get("parameters") or {}
+            args = s.get("args") or {}
+            for req in params.get("required") or []:
+                if req not in args:
+                    violations.append("%s: missing required arg %s"
+                                      % (s.get("id"), req))
+            props = params.get("properties") or {}
+            for k, v in args.items():
+                ps = props.get(k)
+                if not isinstance(ps, dict) or "${" in str(v):
+                    continue
+                t = ps.get("type")
+                ok = {"string": isinstance(v, str),
+                      "integer": isinstance(v, int) and not isinstance(v, bool),
+                      "number": isinstance(v, (int, float)) and not isinstance(v, bool),
+                      "boolean": isinstance(v, bool),
+                      "array": isinstance(v, list),
+                      "object": isinstance(v, dict)}.get(t, True)
+                if t and not ok:
+                    violations.append("%s.%s: expected %s" % (s.get("id"), k, t))
+                enum = ps.get("enum")
+                if enum is not None and v not in enum:
+                    violations.append("%s.%s: not in enum" % (s.get("id"), k))
+    if _topo_order(steps) is None:
+        violations.append("dependency cycle")
+    return {"valid": not violations, "violations": violations}
+
+
+def _substitute(value, results):
+    if isinstance(value, str) and "${" in value:
+        def repl(m):
+            ref = m.group(1)
+            if "." in ref:
+                sid, field = ref.split(".", 1)
+                raw = results.get(sid, "")
+                try:
+                    parsed = json.loads(raw)
+                    if isinstance(parsed, dict) and field in parsed:
+                        return str(parsed[field])
+                except Exception:
+                    pass
+                return raw
+            return results.get(ref, m.group(0))
+        return re.sub(r"\$\{([^}]+)\}", repl, value)
+    if isinstance(value, dict):
+        return {k: _substitute(v, results) for k, v in value.items()}
+    if isinstance(value, list):
+        return [_substitute(v, results) for v in value]
+    return value
+
+
+def _condition_ok(cond, results):
+    if not cond:
+        return True
+    if cond.get("result_ok"):
+        return bool(results.get(cond.get("step")))
+    sid = cond.get("step")
+    if "contains" in cond:
+        return str(cond["contains"]) in str(results.get(sid, ""))
+    return True
+
+
+def run_pipeline(ctl, pipeline, specs=None, results=None):
+    """Execute steps in dependency order.
+
+    Host-routed steps execute in-process; harness steps pause with
+    awaiting_harness + the pending call (feed its result back via
+    `results` to resume). Returns {status, results, ...}.
+    """
+    import mcp_client as mc
+    import mcp_plan as mp
+    specs = specs or {}
+    results = dict(results or {})
+    order = _topo_order(pipeline.get("steps") or [])
+    if order is None:
+        return {"status": "failed", "reason": "dependency cycle",
+                "results": results}
+    skipped = []
+    for step in order:
+        sid = step["id"]
+        if sid in results:
+            continue
+        if not _condition_ok(step.get("condition"), results):
+            skipped.append(sid)
+            results[sid] = ""
+            continue
+        args = _substitute(step.get("args") or {}, results)
+        spec = specs.get(step["tool"])
+        call = {"id": "pipe_%s" % sid, "type": "function",
+                "function": {"name": step["tool"],
+                             "arguments": json.dumps(args, default=str)}}
+        executed = mc._host_execute(ctl, call)
+        if executed is None:
+            if spec is None:
+                return {"status": "failed",
+                        "reason": "unknown or unrouted tool %s" % step["tool"],
+                        "results": results, "failed_step": sid}
+            return {"status": "awaiting_harness", "pending": sid,
+                    "call": call["function"], "results": results,
+                    "skipped": skipped}
+        attempts = 0
+        retries = int(step.get("retries") or 0)
+        while mp._result_failed(executed) and attempts < retries:
+            attempts += 1
+            executed = mc._host_execute(ctl, call)
+        if mp._result_failed(executed):
+            return {"status": "failed", "failed_step": sid,
+                    "results": results, "skipped": skipped}
+        text = mc._result_text(executed)
+        results[sid] = text
+        record_entry(ctl, {"tool": step["tool"],
+                           "action": step.get("action"), "args": args,
+                           "status": "done", "result": text[:2000],
+                           "pipeline": pipeline.get("name")})
+    return {"status": "done", "results": results, "skipped": skipped}
+
+
+def save_pipeline(ctl, pipeline, name=None):
+    name = name or pipeline.get("name") or "pipeline"
+    path = os.path.join(pipelines_dir(ctl), "%s.yaml" % name)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    try:
+        import yaml
+        with open(path, "w") as fh:
+            yaml.dump(pipeline, fh, sort_keys=False)
+    except ImportError:
+        with open(path, "w") as fh:
+            json.dump(pipeline, fh, indent=1)
+    return path
+
+
+def load_pipeline(ctl, name):
+    path = os.path.join(pipelines_dir(ctl), "%s.yaml" % name)
+    with open(path) as fh:
+        text = fh.read()
+    try:
+        import yaml
+        data = yaml.safe_load(text)
+    except ImportError:
+        data = json.loads(text)
+    return data
+
+
+def list_pipelines(ctl):
+    d = pipelines_dir(ctl)
+    if not os.path.isdir(d):
+        return []
+    return sorted(f[:-5] for f in os.listdir(d) if f.endswith(".yaml"))
+
+
+# --- editor operations (pure transforms over the pipeline dict) ---
+
+def add_step(pipeline, step, index=None):
+    steps = pipeline.setdefault("steps", [])
+    step = dict(step)
+    if not step.get("id"):
+        n = len(steps) + 1
+        existing = {s.get("id") for s in steps}
+        while "s%d" % n in existing:
+            n += 1
+        step["id"] = "s%d" % n
+    if index is None:
+        steps.append(step)
+    else:
+        steps.insert(index, step)
+    return pipeline
+
+
+def remove_step(pipeline, step_id):
+    pipeline["steps"] = [s for s in pipeline.get("steps") or []
+                         if s.get("id") != step_id]
+    for s in pipeline["steps"]:
+        if step_id in (s.get("depends_on") or []):
+            s["depends_on"] = [d for d in s["depends_on"] if d != step_id]
+    return pipeline
+
+
+def move_step(pipeline, step_id, new_index):
+    steps = pipeline.get("steps") or []
+    for i, s in enumerate(steps):
+        if s.get("id") == step_id:
+            step = steps.pop(i)
+            steps.insert(max(0, min(new_index, len(steps))), step)
+            break
+    return pipeline
+
+
+def update_step(pipeline, step_id, **fields):
+    for s in pipeline.get("steps") or []:
+        if s.get("id") == step_id:
+            s.update(fields)
+            break
+    return pipeline
+
+
+def render_editor_html(pipeline):
+    """Static editor surface: ordered step rows with tool/args.
+
+    A host GUI wires the move/remove/update controls to the editor
+    operations above; this rendering is the model-independent view.
+    """
+    rows = []
+    for i, s in enumerate(pipeline.get("steps") or [], 1):
+        args = html.escape(json.dumps(s.get("args") or {}, default=str))
+        rows.append(
+            '<li data-step-id="%s"><span class="pos">%d</span> '
+            '<span class="tool">%s</span> <span class="action">%s</span>'
+            '<code>%s</code></li>'
+            % (html.escape(str(s.get("id"))), i,
+               html.escape(str(s.get("tool"))),
+               html.escape(str(s.get("action") or "")), args))
+    return ('<ol class="pipeline" data-name="%s">%s</ol>'
+            % (html.escape(str(pipeline.get("name") or "")), "".join(rows)))
+
+
+# --- scheduling ---
+
+def _parse_field(expr, lo, hi):
+    out = set()
+    for part in str(expr).split(","):
+        part = part.strip()
+        if not part:
+            continue
+        step = 1
+        if "/" in part:
+            part, step_s = part.split("/", 1)
+            step = max(1, int(step_s))
+        if part == "*":
+            start, end = lo, hi
+        elif "-" in part:
+            a, b = part.split("-", 1)
+            start, end = int(a), int(b)
+        else:
+            start = end = int(part)
+        out.update(range(start, end + 1, step))
+    return {v for v in out if lo <= v <= hi}
+
+
+def _cron_next(expr, after):
+    fields = expr.split()
+    if len(fields) != 5:
+        return None
+    minutes = sorted(_parse_field(fields[0], 0, 59))
+    hours = sorted(_parse_field(fields[1], 0, 23))
+    doms = _parse_field(fields[2], 1, 31)
+    months = _parse_field(fields[3], 1, 12)
+    dows = _parse_field(fields[4], 0, 7)  # 0 and 7 both Sunday
+    dows = {0 if d == 7 else d for d in dows}
+    day = after.date()
+    for _offset in range(367):
+        py_wd = (day.weekday() + 1) % 7  # cron dow: Sunday=0
+        dom_ok = day.day in doms
+        dow_ok = py_wd in dows
+        # cron rule: if both dom and dow are restricted, either may match
+        dom_restricted = fields[2] != "*"
+        dow_restricted = fields[4] != "*"
+        day_ok = (dom_ok and dow_ok) if (dom_restricted and dow_restricted) \
+            else (dom_ok if dom_restricted else dow_ok if dow_restricted else True)
+        if day_ok and day.month in months:
+            for h in hours:
+                for mi in minutes:
+                    cand = datetime.datetime(
+                        day.year, day.month, day.day, h, mi,
+                        tzinfo=after.tzinfo)
+                    if cand > after:
+                        return cand
+        day = day + datetime.timedelta(days=1)
+    return None
+
+
+def next_run(schedule, after):
+    """Next run datetime strictly after `after` (aware), or None."""
+    if not schedule:
+        return None
+    if schedule.get("cron"):
+        return _cron_next(str(schedule["cron"]), after)
+    every = schedule.get("every")
+    at = schedule.get("at") or "00:00"
+    try:
+        hh, mm = (int(x) for x in str(at).split(":")[:2])
+    except Exception:
+        hh, mm = 0, 0
+    if every == "day":
+        cand = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if cand <= after:
+            cand += datetime.timedelta(days=1)
+        return cand
+    if every == "week":
+        wd = schedule.get("weekday", 0)
+        if isinstance(wd, str):
+            names = ["monday", "tuesday", "wednesday", "thursday",
+                     "friday", "saturday", "sunday"]
+            wd = names.index(wd.lower()) if wd.lower() in names else 0
+        cand = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        delta = (int(wd) - after.weekday()) % 7
+        cand += datetime.timedelta(days=delta)
+        if cand <= after:
+            cand += datetime.timedelta(days=7)
+        return cand
+    if every == "interval_hours":
+        hours = float(schedule.get("hours") or 24)
+        return after + datetime.timedelta(hours=hours)
+    return None
+
+
+def is_due(pipeline, last_run_iso, now=None):
+    """True when the pipeline's schedule is due at `now`."""
+    sched = pipeline.get("schedule")
+    if not sched:
+        return False
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    if last_run_iso:
+        last = datetime.datetime.fromisoformat(last_run_iso)
+        if last.tzinfo is None:
+            last = last.replace(tzinfo=datetime.timezone.utc)
+    else:
+        return True
+    nr = next_run(sched, last)
+    return nr is not None and nr <= now
+
+
+def suggest_pipelines(entries, min_count=3):
+    """Frequent consecutive (tool, action) sequences in the journal."""
+    seq = [(e.get("tool"), e.get("action")) for e in entries if e.get("tool")]
+    found = []
+    for n in (3, 2):
+        counts = {}
+        for i in range(len(seq) - n + 1):
+            key = tuple(seq[i:i + n])
+            counts[key] = counts.get(key, 0) + 1
+        for key, count in sorted(counts.items(), key=lambda kv: -kv[1]):
+            if count >= min_count:
+                found.append({
+                    "name": "suggested_%d" % (len(found) + 1),
+                    "steps": [{"tool": t, "action": a} for t, a in key],
+                    "count": count})
+    return found[:10]

@@ -11,7 +11,7 @@ import os
 import re
 import sys
 
-from system.paths import BUNDLED  # noqa: F401  (REG below resolves through it)
+from core_py.paths import BUNDLED  # noqa: F401  (REG below resolves through it)
 
 class ReadOnlyWrite(Exception):
     """A write was attempted under a read-only guard (condition lookup).
@@ -1021,6 +1021,6 @@ def slips_apart(a, b):
 
 
 
-from system.shared_words import *  # noqa: E402,F401
-from system.shared_words import _slip, _vocabulary, store_forms  # noqa: E402,F401
+from core_py.shared_words import *  # noqa: E402,F401
+from core_py.shared_words import _slip, _vocabulary, store_forms  # noqa: E402,F401
 

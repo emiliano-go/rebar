@@ -7,7 +7,7 @@ import re
 import sys
 import time
 
-from system.shared import (ASK_STOP, DELETE_VERBS, EDIT_VERBS, LEARN_STOP,
+from core_py.shared import (ASK_STOP, DELETE_VERBS, EDIT_VERBS, LEARN_STOP,
                      NONAME_GEN, ReadOnlyWrite, _ABSENT, _verb_hit,
                      QUANTITY_RX, possessive_tail)
 

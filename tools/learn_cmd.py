@@ -5,11 +5,11 @@ import re
 import sys
 import time
 
-from system.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
+from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUANTITY_RX, QUERY_VERBS, _ABSENT, _noun_rx, _now_iso)
-from system import rebar_access# noqa: F401
+from core_py import rebar_access# noqa: F401
 
-from system.shared import (HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE, SECRET_RE, _vocabulary, aggregate_plan, names_the_store, qualifier_word, subject_word)
+from core_py.shared import (HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE, SECRET_RE, _vocabulary, aggregate_plan, names_the_store, qualifier_word, subject_word)
 
 
 LEARN_TEACH_QUOTED_RE = re.compile(

@@ -3,7 +3,7 @@ import os
 import re
 
 from tools import db_tool
-from system.shared import BUILTIN_SPECS
+from core_py.shared import BUILTIN_SPECS
 
 
 class DbMixin:

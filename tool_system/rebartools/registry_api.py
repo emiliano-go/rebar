@@ -4,5 +4,5 @@ itself, so patches and state stay single-sourced. New code
 should import from system directly.
 """
 import sys as _sys
-from system import registry_api as _real
+from core_py import registry_api as _real
 _sys.modules[__name__] = _real

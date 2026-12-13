@@ -588,14 +588,13 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
-    "REBAR_THINK": "Inference-time thinking for the decoder: "
-                   "`naive:K`, `damped:K[:anchor]` or "
-                   "`damped_layer:K[:anchor[:lo:hi]]` sub-steps per tile "
-                   "(model/v6.py). Unset uses the checkpoint's recorded "
-                   "arm_kw.think, else off; empty/off disables even on a "
-                   "think-trained arm. Malformed values fail loudly. "
-                   "Thinking multiplies decode latency by ~K on the "
-                   "looped layers.",
+    "REBAR_REASON": "1 lets a trace-trained decoder arm reason over the "
+                    "whole turn before splitting (tools/learn_cmd.py "
+                    "_reason_split/_reason_single): compound tails split "
+                    "into canonical parts, same-tool tails stay whole for "
+                    "the plan layer, singles intercept only when unrouted "
+                    "or negation-cued, echo-guarded. Needs "
+                    "REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md).",
     "REBAR_THINK": "Inference-time thinking for the decoder: "
                    "`naive:K`, `damped:K[:anchor]` or "
                    "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
@@ -651,8 +650,8 @@ ENV_MEANING = {
     "REBAR_FASTPATH": "Rust fastpath for routing and span candidates; "
                       "0 disables it and every bridge falls back to the "
                       "pure-Python loops.",
-    "REBAR_FASTPATH_LIB": "Explicit path to `libfastpath.so`, tried after "
-                          "the built-in `fastpath-rs/target/release` "
+    "REBAR_FASTPATH_LIB": "Explicit path to `librebar_core.so`, tried after "
+                          "the built-in `core-rs/target/release` "
                           "location.",
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
                               "decoder probe under, so a lighter build is "
@@ -678,6 +677,21 @@ ENV_MEANING = {
                            "0 restores the legacy fixed-5 shortlist.",
     "REBAR_RUST_CATALOGUE": "0 forces the Python catalogue scoring loop "
                             "instead of the libfastpath Rust kernel.",
+    "REBAR_MCP_SEMANTIC": "0 disables the corpus LSI semantic bonus in "
+                         "catalogue ranking.",
+    "REBAR_RERANKER": "0 disables the learned catalogue reranker.",
+    "REBAR_RERANKER_WEIGHTS": "Path to reranker weights JSON (default "
+                              "tool_system/reranker_weights.json).",
+    "REBAR_RUST_BIND": "0 forces the Python argument extractor instead "
+                       "of the Rust binding kernel.",
+    "REBAR_MCP_APPROVED_DEFAULTS": "1 permits schema defaults to bind "
+                                  "as approved_default arguments.",
+    "REBAR_MCP_EXPANSIONS": "0 disables supervised query expansions "
+                            "in catalogue ranking.",
+    "REBAR_EXPANSIONS_FILE": "Path to expansions.json (default "
+                             "tool_system/expansions.json).",
+    "REBAR_MCP_PLAN": "0 disables multi-step plan decomposition in "
+                      "harness-tool turns.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "
@@ -765,7 +779,7 @@ def _package_roots():
     root = os.path.dirname(HERE)
     return [(HERE, "tool_system"),
             (_rebartools(), "rebartools"),
-            (os.path.join(root, "system"), "system"),
+            (os.path.join(root, "core_py"), "core_py"),
             (os.path.join(root, "tools"), "tools"),
             (os.path.join(model, "rebar_lang"), "model/rebar_lang")]
 
@@ -838,7 +852,7 @@ def page_settings():
     src = ""
     try:
         _root = os.path.dirname(os.path.dirname(_rebartools()))
-        for _d in (_rebartools(), os.path.join(_root, "system"),
+        for _d in (_rebartools(), os.path.join(_root, "core_py"),
                    os.path.join(_root, "tools")):
             for _f in sorted(os.listdir(_d)):
                 if _f.endswith(".py"):
@@ -908,7 +922,7 @@ def build(out_dir, measured_path):
     _root = os.path.dirname(os.path.dirname(_pkg))
     _reason_files = [(os.path.join(_pkg, fn), "rebartools/" + fn)
                      for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")]
-    for _layer in ("system", "tools"):
+    for _layer in ("core_py", "tools"):
         _ld = os.path.join(_root, _layer)
         _reason_files += [(os.path.join(_ld, fn), _layer + "/" + fn)
                           for fn in sorted(os.listdir(_ld)) if fn.endswith(".py")]

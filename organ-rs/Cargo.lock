@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "fastpath"
+name = "rebar-organ"
 version = "0.1.0"

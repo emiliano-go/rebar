@@ -4,7 +4,7 @@ import os
 import re
 import sys
 
-from system.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
+from core_py.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
@@ -85,7 +85,7 @@ JOIN_STOP = set("what which where when why how who whose does did doing is "
                 "him her them us please tell explain describe show list "
                 "mean means work works working".split())
 
-from system.shared_words import DOCS_NO, DOCS_YES  # noqa: F401  (vocab lives in system/)
+from core_py.shared_words import DOCS_NO, DOCS_YES  # noqa: F401  (vocab lives in system/)
 
 
 
@@ -764,8 +764,13 @@ class DocsMixin:
                 if pair_scorer.available():
                     # the scorer's doc side is the answer's definitional
                     # first sentence - the battery's span shape - not the
-                    # whole rendered answer
-                    span = re.split(r"(?<=[.!?])\s", value.strip())[0]
+                    # whole rendered answer (markdown headers stripped:
+                    # the scorer was trained on clean sentences)
+                    _body = "\n".join(
+                        ln for ln in value.strip().splitlines()
+                        if not ln.startswith("#")
+                        and not ln.startswith("*from"))
+                    span = re.split(r"(?<=[.!?])\s", _body.strip())[0]
                     for r in self._read("facts"):
                         title = str(r.get("title", ""))
                         if not title or title in attached:

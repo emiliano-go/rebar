@@ -850,8 +850,17 @@ pub extern "C" fn rb_route_core(
     let mut cand_idx: Vec<u32> = Vec::new();
     let mut cand_score: Vec<f32> = Vec::new();
     for i in 0..n_tools {
-        let mut sc = exact_sc[i] + fuzzy[i];
-        if sc == 0.0 && distinct[i] > 0 {
+        // Mirror the Python loop's gate: slipped-strong evidence only
+        // counts where the tool is otherwise named (exact keyword
+        // evidence or a slipped/exact specific noun). Ungated fuzzy
+        // routed nonsense ("does" -> meds via dose, "stok" alone ->
+        // inventory) that the Python loop correctly refuses.
+        let named_any = named[i] != 0 || namedslip[i] != 0;
+        let mut sc = exact_sc[i];
+        if exact_sc[i] > 0.0 || named_any {
+            sc += fuzzy[i];
+        }
+        if sc == 0.0 && named_any && distinct[i] > 0 {
             sc += distinct[i] as f32;
         }
         if sc > 0.0 || named[i] != 0 || bestnoun[i] >= 7 {
@@ -1192,6 +1201,8 @@ pub extern "C" fn rb_compose_assemble(
     0
 }
 
+mod bind;
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
@@ -1240,6 +1251,7 @@ pub extern "C" fn rb_catalogue_score(
     vocab_off: *const u32,
     n_vocab: usize,
     fields: *const u32,
+    fields_len: usize,
     field_off: *const u32,
     n_entries: usize,
     query_ids: *const i32,
@@ -1251,6 +1263,45 @@ pub extern "C" fn rb_catalogue_score(
     out_hits: *mut u32,
     out_fuzzy_name: *mut u8,
 ) -> i32 {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rb_catalogue_inner(
+            vocab_blob, vocab_blob_len, vocab_off, n_vocab, fields, fields_len,
+            field_off, n_entries, query_ids, query_blob, query_blob_len,
+            query_off, n_query, out_scores, out_hits, out_fuzzy_name,
+        )
+    })) {
+        Ok(rc) => rc,
+        Err(_) => -5,
+    }
+}
+
+fn rb_catalogue_inner(
+    vocab_blob: *const u8,
+    vocab_blob_len: usize,
+    vocab_off: *const u32,
+    n_vocab: usize,
+    fields: *const u32,
+    fields_len: usize,
+    field_off: *const u32,
+    n_entries: usize,
+    query_ids: *const i32,
+    query_blob: *const u8,
+    query_blob_len: usize,
+    query_off: *const u32,
+    n_query: usize,
+    out_scores: *mut f32,
+    out_hits: *mut u32,
+    out_fuzzy_name: *mut u8,
+) -> i32 {
+    if n_entries > 8192
+        || n_vocab > 1_000_000
+        || fields_len > 4_000_000
+        || n_query > 1024
+        || vocab_blob_len > 16_777_216
+        || query_blob_len > 1_048_576
+    {
+        return -4;
+    }
     if vocab_blob.is_null()
         || vocab_off.is_null()
         || fields.is_null()
@@ -1275,6 +1326,19 @@ pub extern "C" fn rb_catalogue_score(
     let foff: &[u32] =
         unsafe { std::slice::from_raw_parts(field_off, 4 * n_entries + 1) };
     let total: usize = *foff.last().unwrap_or(&0) as usize;
+    // Offset-table sanity: monotonic, anchored at 0, ending exactly
+    // at the blob/field lengths the caller declared.
+    let offs_ok = |off: &[u32], blob_len: usize| {
+        off.first() == Some(&0)
+            && *off.last().unwrap_or(&0) as usize == blob_len
+            && off.windows(2).all(|w| w[0] <= w[1])
+    };
+    if !offs_ok(voff, vocab_blob_len)
+        || !offs_ok(qoff, query_blob_len)
+        || !offs_ok(foff, fields_len)
+    {
+        return -4;
+    }
     let flds: &[u32] = unsafe { std::slice::from_raw_parts(fields, total) };
     let qids: &[i32] =
         unsafe { std::slice::from_raw_parts(query_ids, n_query) };
@@ -1424,6 +1488,7 @@ mod cat_tests {
             voff.as_ptr(),
             vocab.len(),
             fields.as_ptr(),
+            fields.len(),
             field_off.as_ptr(),
             n_entries,
             qids.as_ptr(),
@@ -1473,4 +1538,49 @@ mod cat_tests {
         assert_eq!(fuzzy[0], 1);
         assert!(scores[1].abs() < 1e-6, "{}", scores[1]);
     }
+
+    #[test]
+    fn catalogue_caps_reject_oversize_entry_count() {
+        // Caps are checked before any buffer is read.
+        let blob = [0u8; 4];
+        let off = [0u32; 2];
+        let fields = [0u32; 1];
+        let foff = [0u32; 2];
+        let qids = [0i32; 1];
+        let qblob = [0u8; 1];
+        let qoff = [0u32; 2];
+        let mut scores = [0f32; 1];
+        let mut hits = [0u32; 1];
+        let mut fuzzy = [0u8; 1];
+        let rc = rb_catalogue_score(
+            blob.as_ptr(), blob.len(), off.as_ptr(), 1,
+            fields.as_ptr(), fields.len(), foff.as_ptr(), 8193,
+            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+        );
+        assert_eq!(rc, -4);
+    }
+
+    #[test]
+    fn catalogue_rejects_corrupt_offsets() {
+        let blob = b"weather";
+        let off = [0u32, 7, 3]; // non-monotonic
+        let fields = [0u32; 1];
+        let foff = [0u32, 1, 1, 1, 1];
+        let qids = [0i32; 1];
+        let qblob = b"weather";
+        let qoff = [0u32, 7];
+        let mut scores = [0f32; 1];
+        let mut hits = [0u32; 1];
+        let mut fuzzy = [0u8; 1];
+        let rc = rb_catalogue_score(
+            blob.as_ptr(), blob.len(), off.as_ptr(), 2,
+            fields.as_ptr(), fields.len(), foff.as_ptr(), 1,
+            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+        );
+        assert_eq!(rc, -4);
+    }
+
+
 }

@@ -6,10 +6,10 @@ import sys
 import time
 
 
-from system.shared import _ABSENT
+from core_py.shared import _ABSENT
 
 from trace_render import _LiveTrace  # noqa: E402,F401
-from system.shared import _without_date
+from core_py.shared import _without_date
 
 
 class FallbackMixin:
@@ -208,7 +208,7 @@ class FallbackMixin:
         return cand
 
     def _v2_facts(self):
-        from system.shared_words import base_date
+        from core_py.shared_words import base_date
         base = base_date()
         return "date: %s %s; locale: en-US" % (base.isoformat(),
                                                base.strftime("%a"))

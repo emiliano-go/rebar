@@ -2,12 +2,12 @@
 
 Split out of shared.py so each file stays under the size cap;
 shared.py re-exports these names at its end, so existing
-`from system.shared import ...` paths in the mixins are unchanged.
+`from core_py.shared import ...` paths in the mixins are unchanged.
 """
 import os
 import re
 
-from system.shared import DAY_PARTS, _MODEL_DIR, _RX_CACHE, field_named, transposed
+from core_py.shared import DAY_PARTS, _MODEL_DIR, _RX_CACHE, field_named, transposed
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 

@@ -341,13 +341,54 @@ def _gold_tools(value):
     return out
 
 
-def run_mcp_atlas_subset(limit=100):
-    """Name-only MCP-Atlas discovery/first-pick over fetched tasks.
+_RICH_SPECS = None
+_RICH_TRIED = False
 
-    The public parquet exposes tool names, not schemas. The real
-    schemas/descriptions are served by MCP-Atlas's Docker sandbox;
-    running that sandbox (and any API-keyed servers) is deliberately
-    out of scope for this offline baseline.
+
+def _load_rich_specs():
+    """Harvested sandbox tool specs ({name: {description, inputSchema}})
+    when tools_list.json is present (see harvest_atlas_specs.py);
+    {} otherwise (name-only mode)."""
+    global _RICH_SPECS, _RICH_TRIED
+    if _RICH_TRIED:
+        return _RICH_SPECS or {}
+    _RICH_TRIED = True
+    path = os.environ.get("MCP_ATLAS_TOOLS", "").strip() or os.path.join(
+        os.path.dirname(MCP_ATLAS_DEFAULT), "tools_list.json")
+    try:
+        with open(path) as fh:
+            raw = json.load(fh)
+        tools = raw.get("tools") if isinstance(raw, dict) else raw
+        _RICH_SPECS = {t.get("name"): t for t in (tools or [])
+                       if isinstance(t, dict) and t.get("name")}
+    except Exception:
+        _RICH_SPECS = {}
+    return _RICH_SPECS or {}
+
+
+def _atlas_tools(enabled):
+    """Wrapped specs for enabled tool names (rich when harvested)."""
+    rich = _load_rich_specs()
+    out = []
+    for name in enabled:
+        spec = rich.get(name)
+        if spec:
+            out.append({"type": "function", "function": {
+                "name": name,
+                "description": spec.get("description") or "",
+                "parameters": spec.get("inputSchema") or {
+                    "type": "object", "properties": {}}}})
+        else:
+            out.append(_tool(name, "", {}, []))
+    return out
+
+
+def run_mcp_atlas_subset(limit=100):
+    """MCP-Atlas discovery/first-pick over fetched tasks.
+
+    Name-only when no harvested sandbox specs are present; rich
+    (real descriptions/schemas from tools_list.json) when they are.
+    The summary records which mode ran ("rich_specs").
     """
     import mcp_client
     from rebartools.tool_ctl import ToolCtl
@@ -369,7 +410,7 @@ def run_mcp_atlas_subset(limit=100):
         gold = _gold_tools(row.get("TRAJECTORY"))
         if not enabled or not gold:
             continue
-        tools = [_tool(name, "", {}, []) for name in enabled]
+        tools = _atlas_tools(enabled)
         t0 = time.perf_counter()
         try:
             cands = mcp_client.shortlist(prompt, tools)
@@ -399,6 +440,7 @@ def run_mcp_atlas_subset(limit=100):
 
     return {
         "source": path,
+        "rich_specs": bool(_load_rich_specs()),
         "n": len(rows),
         "errors": errors,
         "error_sample": error_sample,

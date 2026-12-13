@@ -5,11 +5,11 @@ import re
 import sys
 import time
 
-from system import capture# noqa: F401
+from core_py import capture# noqa: F401
 
 
 from tools import db_tool# noqa: F401
-from system.shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
+from core_py.shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
                      _lesson_subject_phrase, _noun_rx)
 
 
@@ -319,6 +319,19 @@ class RoutinesMixin:
             return _done(hits)
         if not re.search(r"\b(what|which|who|where|when|how)\b", low_t):
             return None
+        # Bare what-is questions belong to the archive (with the facts
+        # join attached downstream); this fallback exists for
+        # temporal/comparative questions the archive cannot order.
+        if self.docs is not None and not re.search(
+                r"\b(first|earliest|oldest|earlier|later|before|after|when|how many|how long)\b",
+                low_t):
+            return None
+        # Bare subjects belong to the archive (which appends any joined
+        # fact itself); this broad fallback only speaks for temporal /
+        # comparative questions, or when no archive is loaded at all.
+        if not re.search(r"\b(first|earliest|latest|earlier|later|before|after|when|how many|how long)\b", low_t) \
+                and getattr(self, "docs", None) is not None:
+            return None
         _stop = {"what", "which", "who", "where", "when", "how", "many",
                  "much", "did", "got", "get", "was", "were", "are", "have",
                  "has", "had", "with", "from", "that", "this", "about",
@@ -336,9 +349,15 @@ class RoutinesMixin:
             _vstrong = {w.lower()
                         for w in re.findall(r"[A-Za-z0-9]+", str(r.get("value", "")))
                         if w[:1].isupper() or any(ch.isdigit() for ch in w)}
-            _head = re.findall(r"[a-z0-9]+", _title)
-            if ((_head and _head[-1] in _qw) or len(_qw & _tw) >= 2
-                    or len(_qw & _vw) >= 2 or (_qw & _vstrong)):
+            # A single head-word overlap is not evidence: bare subjects
+            # ("what is the office") and different subjects ("my office
+            # kitchen") must fall through to the archive / refusal, not
+            # be answered with a stored fact about a neighbour topic.
+            # Two title tokens, two value tokens, or one strong
+            # (proper/digit, len>=4) value token are required.
+            _vstrong4 = {w for w in (_qw & _vstrong) if len(w) >= 4}
+            if (len(_qw & _tw) >= 2 or len(_qw & _vw) >= 2
+                    or _vstrong4):
                 _hits.append(r)
         return _done(_hits) if _hits else None
 
@@ -617,7 +636,7 @@ class RoutinesMixin:
                                          md.group(5))
             else:
                 hh, mm = (20, 0) if day == "tonight" else (9, 0)
-            from system.shared_words import _base_week, base_date
+            from core_py.shared_words import _base_week, base_date
             _base = base_date()
             _week = _base_week()[1]
             t = datetime.strptime(

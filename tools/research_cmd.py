@@ -2,7 +2,7 @@
 import os
 import re
 
-from system.shared import BUILTIN_SPECS
+from core_py.shared import BUILTIN_SPECS
 
 
 class ResearchMixin:
