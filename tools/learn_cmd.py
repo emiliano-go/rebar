@@ -413,7 +413,7 @@ class LearnCmdMixin:
         "delete", "query", "shopping", "expenses", "meetings", "meds",
         "books", "facts"})
 
-    def _conf_ok(self, default=0.99):
+    def _conf_ok(self, env_name="REBAR_REASON_MINCONF", default=0.99):
         """Confidence floor for reason intercepts (argmax path).
 
         Measured separation on arm4b (2026-12-13): legitimate repairs
@@ -426,8 +426,7 @@ class LearnCmdMixin:
         (compound 27/55 -> 18/55) while precision stayed clean.
         """
         try:
-            floor = float(os.environ.get("REBAR_REASON_MINCONF",
-                                         str(default)))
+            floor = float(os.environ.get(env_name, str(default)))
         except ValueError:
             floor = default
         if floor <= 0:
