@@ -675,7 +675,12 @@ class LearnCmdMixin:
             return None
         try:
             prop = intent_decoder.decode(text, constrain=False)
-            if prop and not self._conf_ok():
+            # compound tails (incl. question compounds, which enter via
+            # compound_only) use the split floor; singles use 0.99
+            if prop and " and " in prop:
+                if not self._conf_ok("REBAR_REASON_SPLIT_MINCONF", 0.5):
+                    return None
+            elif prop and not self._conf_ok():
                 return None
             voted = self._reason_vote(text)
             if voted is not None:
