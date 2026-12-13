@@ -33,6 +33,6 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `tool_ambiguous` | `core_py/handle_exec.py:77` | 1 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:79` | 9 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:46` | 1 | A field was named that this tool does not declare. |
-| `verify_failed` | `tools/learn_cmd.py:736` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
+| `verify_failed` | `tools/learn_cmd.py:851` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 28 reasons.

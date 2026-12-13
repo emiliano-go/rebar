@@ -407,6 +407,102 @@ class LearnCmdMixin:
             return [left, right]
         return [whole]
 
+    _TRACE_WORDS = frozenset({
+        "tool", "action", "step", "item", "who", "date", "time",
+        "amount", "title", "value", "exclude", "create", "edit",
+        "delete", "query", "shopping", "expenses", "meetings", "meds",
+        "books", "facts"})
+
+    def _trace_echo_ok(self, raw, text):
+        """Process verifier: every field value IN the trace copies the
+        user's words. A tail can execute correctly off a hallucinated
+        trace field ("who Ravi" for user "Ana"); such traces lose the
+        vote even when their tail survives the tail echo guard."""
+        trace = raw.rsplit(" >> ", 1)[0] if " >> " in raw else raw
+        # step numbers are structure, not values: "step 2" must not
+        # fail the numeric echo rule against the user's text
+        trace_clean = re.sub(r"step\s*\d+", "step", trace)
+        if not self._echo_ok(trace_clean, text, extra=self._TRACE_WORDS):
+            return False
+        # cross-check: every field value the trace commits to must be
+        # the value its own tail carries in the SAME clause (catches
+        # swapped/stitched clauses that echo the text but bind the
+        # wrong slot); falls back to whole-tail containment when the
+        # step/clause counts do not line up
+        if " >> " not in raw:
+            return True
+        tail = raw.rsplit(" >> ", 1)[1].lower()
+        steps = trace.split(";")
+        clauses = tail.split(" and ")
+        for i, step in enumerate(steps):
+            scope = clauses[i] if len(clauses) == len(steps) else tail
+            for v in re.findall(r"\| (?:item|who|title|value) ([^|;]+)",
+                                step):
+                v = v.strip().lower()
+                if v and v not in scope:
+                    return False
+        return True
+
+    def _reason_vote(self, text):
+        """Self-consistency (Wang et al. 2022): sample k traces, drop
+        echo/routing failures, majority-vote the tail. Enabled by
+        REBAR_REASON_SAMPLES>=2; None (argmax decode) otherwise."""
+        try:
+            k = int(os.environ.get("REBAR_REASON_SAMPLES", "0") or 0)
+        except ValueError:
+            return None
+        if k < 2:
+            return None
+        k = min(k, 16)  # latency bound: voting is a fallback path, not a stall
+        try:
+            import intent_decoder
+        except Exception:
+            return None
+        if not intent_decoder.available():
+            return None
+        try:
+            temp = float(os.environ.get("REBAR_REASON_TEMP", "0.7"))
+        except ValueError:
+            temp = 0.7
+        from collections import Counter
+        tails = []
+
+        def _collect(raws):
+            for raw in raws:
+                if " >> " not in raw:
+                    continue
+                tail = raw.rsplit(" >> ", 1)[1].strip()
+                if not tail or tail == "none":
+                    continue
+                if not self._echo_ok(tail, text):
+                    continue
+                if not self._trace_echo_ok(raw, text):
+                    continue
+                tails.append(tail)
+
+        # adaptive allocation (Snell et al.): sample in pairs until the
+        # majority is decisive, cap at k - easy turns cost 3 samples,
+        # contested ones spend the whole budget
+        attempts = 0
+        try:
+            while attempts < k:
+                _collect(intent_decoder.sample_decode(
+                    text, k=min(2, k - attempts), temp=temp))
+                attempts += 2
+                if len(tails) >= 3:
+                    top = Counter(tails).most_common(2)
+                    if len(top) == 1 or top[0][1] - top[1][1] >= 2:
+                        break
+            if not tails and attempts < k:
+                _collect(intent_decoder.sample_decode(
+                    text, k=min(2, k - attempts), temp=temp + 0.2))
+                attempts += 2
+        except Exception:
+            return None
+        if not tails:
+            return None
+        return Counter(tails).most_common(1)[0][0]
+
     def _reason_split(self, text):
         """Whole-text reasoning attempt for compound turns (REBAR_REASON=1).
 
@@ -430,7 +526,9 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = intent_decoder.decode(text, constrain=False)
+            prop = self._reason_vote(text)
+            if prop is None:
+                prop = intent_decoder.decode(text, constrain=False)
         except Exception:
             return None
         if not prop or prop == "none" or " and " not in prop:
@@ -457,18 +555,32 @@ class LearnCmdMixin:
 
     @staticmethod
     def _lev_le(a, b, limit):
+        """Damerau-Levenshtein (optimal string alignment) <= limit.
+
+        Matches the production slip gates (core_py/shared.py,
+        organ/hybrid.py): an adjacent transposition is ONE slip
+        ("mlik" -> "milk"), where classic Levenshtein counts it two
+        and would reject the commonest typo shape at the echo gate.
+        """
         if abs(len(a) - len(b)) > limit:
             return False
-        prev = list(range(len(b) + 1))
-        for i, ca in enumerate(a, 1):
-            cur = [i]
-            for j, cb in enumerate(b, 1):
-                cur.append(min(prev[j] + 1, cur[j - 1] + 1,
-                               prev[j - 1] + (ca != cb)))
-            prev = cur
-        return prev[-1] <= limit
+        la, lb = len(a), len(b)
+        d = [[0] * (lb + 1) for _ in range(la + 1)]
+        for i in range(la + 1):
+            d[i][0] = i
+        for j in range(lb + 1):
+            d[0][j] = j
+        for i in range(1, la + 1):
+            for j in range(1, lb + 1):
+                cost = 0 if a[i - 1] == b[j - 1] else 1
+                d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1,
+                              d[i - 1][j - 1] + cost)
+                if (i > 1 and j > 1 and a[i - 1] == b[j - 2]
+                        and a[i - 2] == b[j - 1]):
+                    d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+        return d[la][lb] <= limit
 
-    def _echo_ok(self, tail, text):
+    def _echo_ok(self, tail, text, extra=frozenset()):
         """Every value token in a reasoned tail copies the user's words.
 
         Mirrors the fallback copy gate (numbers exact; alpha within
@@ -487,6 +599,7 @@ class LearnCmdMixin:
             literals.update(w for w in re.findall(r"[a-z]+", t.lower())
                             if w not in slots)
         literals.add("none")
+        literals.update(extra)
         text_words = re.findall(r"[a-zà-ÿ]+", text.lower())
         text_nums = set(re.findall(r"\d+(?:\.\d+)?", text))
         for tok in re.findall(r"[A-Za-zÀ-ÿ]+|\d+(?:\.\d+)?", tail):
@@ -529,7 +642,9 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = intent_decoder.decode(text, constrain=False)
+            prop = self._reason_vote(text)
+            if prop is None:
+                prop = intent_decoder.decode(text, constrain=False)
         except Exception:
             return None
         if not prop or prop == "none" or not self._echo_ok(prop, text):

@@ -643,6 +643,46 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
         return raw
 
 
+def sample_decode(text, k=5, temp=0.7, max_new=320):
+    """k sampled RAW decodes (trace + tail) at temperature, stepper path.
+
+    The reasoning path's self-consistency pool: callers filter and vote.
+    Stepper-only by design - a copy-gate (v7) or index checkpoint needs
+    machinery the sampler does not carry, and returns [] rather than a
+    silently different distribution. Honors the same 120-byte ceiling
+    as decode(); holds _DECODE_LOCK like every other decode.
+    """
+    text = text.strip()
+    if not accepts(text):
+        return []
+    temp = max(0.05, float(temp))
+    with _DECODE_LOCK:
+        m, torch, _pidx, base_state = _load()
+        if base_state is not None or hasattr(m, "copy_gate"):
+            return []
+        from .kvcache import SlowStepper
+        prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+        outs = []
+        with torch.no_grad():
+            for _ in range(max(1, int(k))):
+                st = SlowStepper(m, window=int(getattr(m, "window", 128)))
+                row = st.chunk(torch.tensor([prompt],
+                                            dtype=torch.long))[0, -1].float()
+                body = []
+                for _step in range(max_new):
+                    p = torch.softmax(row / float(temp), dim=-1)
+                    p[256:] = 0
+                    p = p / p.sum()
+                    nxt = int(torch.multinomial(p, 1))
+                    if nxt in (EOT, 10):
+                        break
+                    body.append(nxt)
+                    row = st.byte(torch.tensor([[nxt]],
+                                               dtype=torch.long))[0, -1].float()
+                outs.append(bytes(body).decode("utf-8", "replace"))
+    return outs
+
+
 def last_confidence():
     """Decode score of the most recent decode() in this process: the
     geometric mean of its picked bytes' probabilities (restored from the

@@ -234,6 +234,43 @@ was smoke-tested and deferred: 1/12 verified from the SFT-1 checkpoint
 (weak sampler, lax query signatures); it becomes viable now that SFT-2
 decodes most training rows correctly, and is the natural next round.
 
+## Next levers for reasoning quality (researched, not yet built)
+
+Test-time compute literature converges on one point for small models:
+**selection, not generation, is the bottleneck** — Pass@k runs far
+ahead of Maj@k at small scale (Hybrid TTS, arXiv:2507.15512), so a
+verifier that picks among sampled traces is worth more than more
+sampling. Ordered by expected gain per unit of work here:
+
+1. **Verifier-filtered self-consistency at serving — implemented**
+   (`organ/decoder.py: sample_decode`, `tools/learn_cmd.py:
+   _reason_vote`, gate `REBAR_REASON_SAMPLES`). Sample traces adaptively
+   in pairs (temp 0.7, Wang et al. 2022), stop when the majority is
+   decisive (Snell et al. ICLR'25 allocation), drop tails that fail
+   echo/routing (the program-as-verifier analog, PROVE
+   arXiv:2410.12608 — execution itself is side-effectful and stays out
+   of serving), hotter retry once if nothing survives, majority-vote
+   the rest. Default off (argmax) until measured on `reason_eval.py`.
+2. **Process verifier on the trace itself — implemented**
+   (`_trace_echo_ok`). Tail checks miss hallucinated *field values*
+   inside the trace (observed: "who Ravi" for user "Ana"). Every field
+   value must echo the user's words, and must appear in the trace's
+   own tail (catches swapped/stitched clauses that echo the text but
+   bind the wrong slot).
+3. **RFT round 2 (STaR loop).** After this round's arm3 evaluates,
+   re-mine failures with arm3, resample, retrain from base v3d on
+   programmatic + verified-self traces. STaR retrains from pretrain
+   each round to avoid overfitting the sampler's distribution.
+4. **Longer chains in data — generator ready** (`reason_data3.py`:
+   verified 3-clause compounds incl. dependent triples whose third
+   clause binds by pronoun, within the 120-byte serving cap; folded
+   into the RFT build when the file exists). Wider value lists remain
+   open — value substitution (quixote→martian) is a copy-capacity
+   error that more varied values in training target directly.
+5. **Beam search** for trace decode (best at low budgets, Snell et al.)
+   — deferred: beam over SlowStepper needs per-beam state cloning;
+   sampled voting approximates it at a fraction of the plumbing.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
