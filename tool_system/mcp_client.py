@@ -1365,52 +1365,48 @@ def _last_tool_message(messages):
     return None
 
 
-def _summarise(msg):
-    body = str(msg.get("content") or "").strip()
+def _result_text(msg):
+    """Full structured text of a tool result (no 500-char truncation).
+
+    structuredContent is preserved verbatim as JSON; plain content
+    passes through whole up to a generous cap, with any cut counted.
+    This text is also what later steps bind from (previous_result),
+    so truncating it would silently change what can be bound.
+    """
+    c = msg.get("content") if isinstance(msg, dict) else msg
+    if isinstance(c, dict) and "structuredContent" in c:
+        body = json.dumps(c["structuredContent"], ensure_ascii=False,
+                          default=str)
+    elif isinstance(c, str):
+        body = c.strip()
+    elif c is None:
+        body = ""
+    else:
+        body = json.dumps(c, ensure_ascii=False, default=str).strip()
     if not body:
         return "The tool came back empty."
-    head = body if len(body) <= 500 else body[:500].rstrip() + " ..."
-    return head
+    if len(body) <= 8000:
+        return body
+    return body[:8000].rstrip() + " ... (truncated %d chars)" % (
+        len(body) - 8000)
 
 
-def turn(ctl, text, tools, messages, allow=None, harmless=None):
-    """Decide one turn over the harness's own tool list.
+def _summarise(msg):
+    return _result_text(msg)
 
-    Returns None to leave the turn to the record tools, or a dict with
-    `content`, `tool_calls` and `trace`. `harmless` carries the operator's
-    own declarations of functions that cannot change anything, which is how a
-    reader with a write-shaped argument gets past a screen that fails closed.
-    """
-    back = _last_tool_message(messages)
-    if back is not None:
-        # a tool result is evidence to report, never a request to route again;
-        # without this the model would re-decide the same user text forever
-        return {"content": _summarise(back), "tool_calls": None,
-                "trace": "A tool result came back, so this turn reports it "
-                         "instead of deciding again."}
-    text = (text or "").strip()
-    if not text or not tools:
-        return None
-    offered = allowed(tools, allow, harmless)
-    if allow is not None and not offered:
-        # configured and nothing matched: say so rather than silently behaving
-        # as if the harness had offered nothing
-        return {"content": "", "tool_calls": None,
-                "trace": "The harness offered %d tools, but the allowlist (%s) "
-                         "permits none of them." % (len(tools),
-                                                    ", ".join(allow) or "empty")}
-    ranked, delta = discover(text, offered)
-    if not ranked:
-        return None
-    top = ranked[0]
-    # a tie only counts as a tie when the name evidence matches too: two tools
-    # sharing description words is not the same as two plausible answers
-    best = [r for r in ranked if r[0] == top[0] and r[1] == top[1]]
-    if len(best) > 1:
-        return {"content": "", "tool_calls": None,
-                "trace": "Two offered tools scored the same (%s); abstained "
-                         "rather than pick one." % ", ".join(r[2] for r in best)}
-    f = top[3]
+
+def _make_call(f, args, text):
+    digest = hashlib.sha1(("%s:%s" % (f["name"], text)).encode("utf-8")).hexdigest()
+    return {"id": "call_rebar_%s" % digest[:12],
+            "type": "function",
+            "function": {"name": f["name"],
+                         "arguments": json.dumps(args, ensure_ascii=False)}}
+
+
+def _bind_call(ctl, text, f, messages):
+    """Bind arguments for the chosen tool. Returns
+    (args, missing, sources, refused); shared by turn() and the
+    multi-step planner (mcp_plan)."""
     refused = []
     sources = {}
     ir = None
@@ -1429,20 +1425,69 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
             p for p in ir.get("invalid", [])
             if p not in ir["missing_required"]]
         sources = {k: v.get("source") for k, v in ir["arguments"].items()}
-    else:
-        args, missing = _extract_python(ctl, text, f, refused=refused)
+        return args, missing, sources, refused
+    args, missing = _extract_python(ctl, text, f, refused=refused)
+    return args, missing, sources, refused
+
+
+def turn(ctl, text, tools, messages, allow=None, harmless=None):
+    """Decide one turn over the harness's own tool list.
+
+    Returns None to leave the turn to the record tools, or a dict with
+    `content`, `tool_calls` and `trace`. `harmless` carries the operator's
+    own declarations of functions that cannot change anything, which is how a
+    reader with a write-shaped argument gets past a screen that fails closed.
+    """
+    if getattr(ctl, "_mcp_plan", None) is not None:
+        _back = _last_tool_message(messages)
+        if _back is not None:
+            import mcp_plan as _mp
+            return _mp.plan_advance(ctl, _back, tools, messages,
+                                    allow=allow, harmless=harmless)
+    back = _last_tool_message(messages)
+    if back is not None:
+        # a tool result is evidence to report, never a request to route again;
+        # without this the model would re-decide the same user text forever
+        return {"content": _summarise(back), "tool_calls": None,
+                "trace": "A tool result came back, so this turn reports it "
+                         "instead of deciding again."}
+    text = (text or "").strip()
+    if not text or not tools:
+        return None
+    offered = allowed(tools, allow, harmless)
+    if allow is not None and not offered:
+        # configured and nothing matched: say so rather than silently behaving
+        # as if the harness had offered nothing
+        return {"content": "", "tool_calls": None,
+                "trace": "The harness offered %d tools, but the allowlist (%s) "
+                         "permits none of them." % (len(tools),
+                                                    ", ".join(allow) or "empty")}
+    if os.environ.get("REBAR_MCP_PLAN", "1").strip() != "0":
+        import mcp_plan as _mp
+        _clauses = _mp.decompose(text)
+        if len(_clauses) > 1:
+            _started = _mp.start_plan(ctl, _clauses, offered)
+            if _started is not None:
+                return _started
+    ranked, delta = discover(text, offered)
+    if not ranked:
+        return None
+    top = ranked[0]
+    # a tie only counts as a tie when the name evidence matches too: two tools
+    # sharing description words is not the same as two plausible answers
+    best = [r for r in ranked if r[0] == top[0] and r[1] == top[1]]
+    if len(best) > 1:
+        return {"content": "", "tool_calls": None,
+                "trace": "Two offered tools scored the same (%s); abstained "
+                         "rather than pick one." % ", ".join(r[2] for r in best)}
+    f = top[3]
+    args, missing, sources, refused = _bind_call(ctl, text, f, messages)
     if missing:
         return {"content": "", "tool_calls": None,
                 "trace": "%s was the best match but %s could not be found in "
                          "your words; refused rather than guessed."
                          % (f["name"], ", ".join(missing))}
-    # a stable id: hash() is salted per process, so the same turn would carry a
-    # different id on the next request and the harness could not match results
-    digest = hashlib.sha1(("%s:%s" % (f["name"], text)).encode("utf-8")).hexdigest()
-    call = {"id": "call_rebar_%s" % digest[:12],
-            "type": "function",
-            "function": {"name": f["name"],
-                         "arguments": json.dumps(args, ensure_ascii=False)}}
+    call = _make_call(f, args, text)
     # the trace is the only account the person is given, so it may not claim more than
     # the gate enforced. A dropped value used to be covered by "every argument came from
     # your words", which was true of the arguments and false of the turn: a required
