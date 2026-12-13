@@ -125,7 +125,7 @@ def controller(user):
         # REBAR_POLICY='module:factory' - the harness's access policy,
         # same injection point as the HTTP model
         pol = rebar_access.load_policy()
-        from system.hooks import load_hooks
+        from core_py.hooks import load_hooks
         _CONTROLLERS[user] = tool_ctl.ToolCtl(user=user, data=data,
                                              policy=pol, hooks=load_hooks())
     return _CONTROLLERS[user]

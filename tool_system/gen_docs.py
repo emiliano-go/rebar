@@ -636,8 +636,8 @@ ENV_MEANING = {
     "REBAR_FASTPATH": "Rust fastpath for routing and span candidates; "
                       "0 disables it and every bridge falls back to the "
                       "pure-Python loops.",
-    "REBAR_FASTPATH_LIB": "Explicit path to `libfastpath.so`, tried after "
-                          "the built-in `fastpath-rs/target/release` "
+    "REBAR_FASTPATH_LIB": "Explicit path to `librebar_core.so`, tried after "
+                          "the built-in `core-rs/target/release` "
                           "location.",
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
                               "decoder probe under, so a lighter build is "
@@ -755,7 +755,7 @@ def _package_roots():
     root = os.path.dirname(HERE)
     return [(HERE, "tool_system"),
             (_rebartools(), "rebartools"),
-            (os.path.join(root, "system"), "system"),
+            (os.path.join(root, "core_py"), "core_py"),
             (os.path.join(root, "tools"), "tools"),
             (os.path.join(model, "rebar_lang"), "model/rebar_lang")]
 
@@ -828,7 +828,7 @@ def page_settings():
     src = ""
     try:
         _root = os.path.dirname(os.path.dirname(_rebartools()))
-        for _d in (_rebartools(), os.path.join(_root, "system"),
+        for _d in (_rebartools(), os.path.join(_root, "core_py"),
                    os.path.join(_root, "tools")):
             for _f in sorted(os.listdir(_d)):
                 if _f.endswith(".py"):
@@ -898,7 +898,7 @@ def build(out_dir, measured_path):
     _root = os.path.dirname(os.path.dirname(_pkg))
     _reason_files = [(os.path.join(_pkg, fn), "rebartools/" + fn)
                      for fn in sorted(os.listdir(_pkg)) if fn.endswith(".py")]
-    for _layer in ("system", "tools"):
+    for _layer in ("core_py", "tools"):
         _ld = os.path.join(_root, _layer)
         _reason_files += [(os.path.join(_ld, fn), _layer + "/" + fn)
                           for fn in sorted(os.listdir(_ld)) if fn.endswith(".py")]

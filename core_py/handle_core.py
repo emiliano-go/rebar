@@ -6,14 +6,14 @@ file stays under the size cap; behaviour unchanged.
 import os
 import re
 
-from system.shared_words import corrected_statement
+from core_py.shared_words import corrected_statement
 
-from system.shared import (CREATE_VERBS, DELETE_VERBS,
+from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
                            QUERY_VERBS)
 
 
-from system import rebar_access# noqa: F401
+from core_py import rebar_access# noqa: F401
 
 class HandleCoreMixin:
     def _handle_parts(self, clauses, files=None, on_event=None):
@@ -134,7 +134,7 @@ class HandleCoreMixin:
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         if hooks is not None or on_turn_start is not None \
                 or on_turn_end is not None or hooks_raise is not None:
-            from system.hooks import normalise_hooks as _norm_hooks
+            from core_py.hooks import normalise_hooks as _norm_hooks
             self._call_hooks = (_norm_hooks(hooks, on_turn_start,
                                             on_turn_end), hooks_raise)
         try:
@@ -293,7 +293,7 @@ class HandleCoreMixin:
         """
         if getattr(self, "_in_fallback", False) or not self._hooks_snapshot():
             return self._handle_inner(text)
-        from system.hooks import TurnContext
+        from core_py.hooks import TurnContext
         ctx = TurnContext(text=text, user=getattr(self, "user", "default"),
                           engine=self)
         self._active_ctx = ctx

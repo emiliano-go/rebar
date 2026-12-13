@@ -5,11 +5,11 @@ import re
 import sys
 import time
 
-from system import capture# noqa: F401
+from core_py import capture# noqa: F401
 
 
 from tools import db_tool# noqa: F401
-from system.shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
+from core_py.shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
                      _lesson_subject_phrase, _noun_rx)
 
 
@@ -617,7 +617,7 @@ class RoutinesMixin:
                                          md.group(5))
             else:
                 hh, mm = (20, 0) if day == "tonight" else (9, 0)
-            from system.shared_words import _base_week, base_date
+            from core_py.shared_words import _base_week, base_date
             _base = base_date()
             _week = _base_week()[1]
             t = datetime.strptime(

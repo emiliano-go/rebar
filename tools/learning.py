@@ -6,8 +6,8 @@ import sys
 import time
 
 
-from system import capture# noqa: F401
-from system.shared import REQ_FIELDS, _now_iso
+from core_py import capture# noqa: F401
+from core_py.shared import REQ_FIELDS, _now_iso
 
 
 class LearningMixin:

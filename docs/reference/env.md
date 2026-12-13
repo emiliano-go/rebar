@@ -11,7 +11,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
 | `REBAR_API_PORT` | `8791` | `tool_system/rebar_api.py` | Port the API binds. |
-| `REBAR_AUTO_WEB` | `0` | `system/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
+| `REBAR_AUTO_WEB` | `0` | `core_py/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/gen_docs.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `tool_system/gen_docs.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
@@ -31,15 +31,15 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_V2` | `-` | `tool_system/decoder_v2_test.py` | 1 decodes fallback proposals from a schema-rendered prompt (candidate specs + facts line) instead of the bare query. Needs a v2-trained checkpoint; unset = v1 prompt. |
 | `REBAR_DECODE_CACHE` | `-` | `tool_system/decoder_rs_test.py` | How many decodes are remembered in process. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point for the code gate's level four run; unset means no entry is assumed. |
-| `REBAR_FASTPATH` | `1` | `system/route_rs.py` | Rust fastpath for routing and span candidates; 0 disables it and every bridge falls back to the pure-Python loops. |
-| `REBAR_FASTPATH_LIB` | `-` | `system/route_rs.py` | Explicit path to `libfastpath.so`, tried after the built-in `fastpath-rs/target/release` location. |
+| `REBAR_FASTPATH` | `1` | `core_py/route_rs.py` | Rust fastpath for routing and span candidates; 0 disables it and every bridge falls back to the pure-Python loops. |
+| `REBAR_FASTPATH_LIB` | `-` | `core_py/route_rs.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_HOOKS` | `-` | `tool_system/gen_docs.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
-| `REBAR_HYBRID` | `1` | `system/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
+| `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
 | `REBAR_INTENT_CKPT` | `-` | `tool_system/distill.py` | Checkpoint the intent decoder loads. |
-| `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `system/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
+| `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `"en"` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_LONG_CKPT` | `-` | `tool_system/copygate_test.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |

@@ -27,7 +27,7 @@ on repair turns), `elapsed_ms`, `error`, `trace` and `engine`.
 ## Wiring
 
 ```python
-from system.hooks import BaseHook
+from core_py.hooks import BaseHook
 
 class Audit(BaseHook):
     def on_turn_end(self, ctx):

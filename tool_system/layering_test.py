@@ -1,9 +1,9 @@
 """Layering gate: imports flow downward only.
 
 model/ (architecture) imports nothing above it. organ/ (serving)
-imports model/ only - never system/, tools/, tool_system/ or
-training/. system/ (engine core) imports organ/ and model/ but not
-tools/. tools/ (capabilities) may import system/, organ/, model/.
+imports model/ only - never core_py/, tools/, tool_system/ or
+training/. core_py/ (engine core) imports organ/ and model/ but not
+tools/. tools/ (capabilities) may import core_py/, organ/, model/.
 Compatibility shims at old locations are exempt by filename (they
 exist to re-export the layers below them).
 
@@ -56,20 +56,20 @@ SHIMS = {"consumer_answer.py", "consumer_arch.py", "consumer_bench.py",
 
 arch = [f for f in py_files("model") if os.path.basename(f) not in SHIMS]
 bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
-                 & {"organ", "system", "tools", "training"}))
+                 & {"organ", "core_py", "tools", "training"}))
        for f in arch]
 bad = [(f, m) for f, m in bad if m]
 gate("model architecture imports nothing above it", not bad, bad[:3])
 
 organ_files = py_files("organ") + py_files("organ/consumer")
 bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
-                 & {"system", "tools", "training", "tool_system", "rebartools"}))
+                 & {"core_py", "tools", "training", "tool_system", "rebartools"}))
        for f in organ_files]
 bad = [(f, m) for f, m in bad if m]
 gate("organ imports no tool implementations", not bad, bad[:3])
 
 bad = [(f, sorted(modules_of(os.path.join(ROOT, f)) & {"tools"}))
-       for f in py_files("system")]
+       for f in py_files("core_py")]
 bad = [(f, m) for f, m in bad if m]
 gate("system core does not import tools", not bad, bad[:3])
 

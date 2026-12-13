@@ -24,7 +24,7 @@ import sys
 import time
 
 try:
-    from system import jsonl
+    from core_py import jsonl
 except ImportError:                   # run as a script, not as a package
     import jsonl
 

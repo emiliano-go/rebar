@@ -6,7 +6,7 @@ import re
 import sys
 import time
 
-from system.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
+from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
                      LEARN_WITH_RE, NONAME_GEN, PUT_OFF_RE, QUERY_VERBS,
                      QUESTION_SHAPE, REQ_FIELDS, RE_MONEY, SECRET_RE,

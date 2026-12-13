@@ -5,8 +5,8 @@ import os
 import re
 
 
-from system.shared_words import _name_forms
-from system.shared import CREATE_VERBS, DELETE_VERBS, EDIT_VERBS
+from core_py.shared_words import _name_forms
+from core_py.shared import CREATE_VERBS, DELETE_VERBS, EDIT_VERBS
 
 
 _NAME_FORMS_CACHE = {}
@@ -27,7 +27,7 @@ _ROUTE_LIB_TRIED = False
 
 def _route_lib():
     """The fastpath Rust library (rb_route_match), or None. Same loading
-    contract as organ.spanselect: built libfastpath.so, REBAR_FASTPATH=0
+    contract as organ.spanselect: built librebar_core.so, REBAR_FASTPATH=0
     disables, any failure falls back to the Python regex loops."""
     global _ROUTE_LIB, _ROUTE_LIB_TRIED
     if _ROUTE_LIB_TRIED:
@@ -37,8 +37,8 @@ def _route_lib():
         return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
-                          "release", "libfastpath.so"),
+    cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
+                          "release", "librebar_core.so"),
              os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
     for cand in cands:
         if not cand or not os.path.exists(cand):

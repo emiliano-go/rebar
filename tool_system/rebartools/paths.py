@@ -4,5 +4,5 @@ itself, so patches and state stay single-sourced. New code
 should import from system directly.
 """
 import sys as _sys
-from system import paths as _real
+from core_py import paths as _real
 _sys.modules[__name__] = _real
