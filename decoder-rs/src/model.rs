@@ -93,6 +93,78 @@ pub struct State {
     tile_n: usize,
 }
 
+/// Persistent worker pool for tile-parallel kernels (prefill GEMM
+/// and attention items). Workers block on a shared receiver; jobs
+/// are fire-and-wait via a completion channel. One pool per Decoder;
+/// dropped with it (closing the channel lets workers exit).
+pub struct WorkerPool {
+    tx: Option<std::sync::mpsc::SyncSender<(Box<dyn FnOnce() + Send>, std::sync::mpsc::Sender<()>)>>,
+    handles: Vec<std::thread::JoinHandle<()>>,
+    workers: usize,
+}
+
+impl WorkerPool {
+    fn new_capped() -> Option<WorkerPool> {
+        let n = std::thread::available_parallelism()
+            .map(|v| v.get())
+            .unwrap_or(1)
+            .min(16);
+        if n <= 1 {
+            return None;
+        }
+        let (tx, rx) = std::sync::mpsc::sync_channel::<(
+            Box<dyn FnOnce() + Send>,
+            std::sync::mpsc::Sender<()>,
+        )>(64);
+        let rx = std::sync::Arc::new(std::sync::Mutex::new(rx));
+        let mut handles = Vec::new();
+        for _ in 0..n {
+            let rx = rx.clone();
+            handles.push(std::thread::spawn(move || loop {
+                let job = { let lock = rx.lock().unwrap(); lock.recv() };
+                match job {
+                    Ok((job, done)) => {
+                        job();
+                        let _ = done.send(());
+                    }
+                    Err(_) => break,
+                }
+            }));
+        }
+        Some(WorkerPool {
+            tx: Some(tx),
+            handles,
+            workers: n,
+        })
+    }
+
+    fn run(&self, jobs: Vec<Box<dyn FnOnce() + Send>>) {
+        let Some(tx) = &self.tx else { return };
+        let (done_tx, done_rx) = std::sync::mpsc::channel::<()>();
+        let n = jobs.len();
+        for job in jobs {
+            let _ = tx.send((job, done_tx.clone()));
+        }
+        drop(done_tx);
+        for _ in 0..n {
+            let _ = done_rx.recv();
+        }
+    }
+
+    fn workers(&self) -> usize {
+        self.workers
+    }
+}
+
+impl Drop for WorkerPool {
+    fn drop(&mut self) {
+        self.tx.take();
+        for h in self.handles.drain(..) {
+            let _ = h.join();
+        }
+    }
+}
+
 pub struct Decoder {
     pub cfg: Cfg,
     emb: Vec<f32>,
@@ -111,6 +183,7 @@ pub struct Decoder {
     pub debug: bool,
     pub trace: Vec<(String, Vec<f32>)>,
     pub st: State,
+    exec: Option<WorkerPool>,
 }
 
 /// Whether this processor can do this arithmetic eight lanes at a time. Asked
@@ -269,6 +342,147 @@ unsafe fn matvec_avx2(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut
     }
 }
 
+/// out[t * out_n + o] = sum_k x[t * in_n + k] * w[o * in_n + k] for a
+/// tile of nt tokens. Weights stream once per tile (not per token):
+/// activations transpose to (in_n, nt) so the inner loop runs over
+/// tokens with a broadcast weight scalar. nt == 1 keeps the matvec
+/// path (decode steps are single-token; the transpose would only
+/// add overhead). nt >= 16 splits output rows across the pool.
+fn matmat_rows(
+    x: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out: &mut [f32],
+    pool: Option<&WorkerPool>,
+) {
+    if nt == 1 {
+        matvec(x, w, out_n, in_n, out);
+        return;
+    }
+    let mut xt = vec![0f32; in_n * nt];
+    for t in 0..nt {
+        for k in 0..in_n {
+            xt[k * nt + t] = x[t * in_n + k];
+        }
+    }
+    if let Some(pool) = pool {
+        if nt >= 16 && out_n >= 32 && pool.workers() > 1 {
+            let xt = std::sync::Arc::new(xt);
+            let w_ptr = w.as_ptr() as usize;
+            let w_len = w.len();
+            let out_ptr = out.as_mut_ptr() as usize;
+            let nw = pool.workers();
+            let span = (out_n + nw - 1) / nw;
+            let mut jobs: Vec<Box<dyn FnOnce() + Send>> = Vec::new();
+            let mut o = 0usize;
+            while o < out_n {
+                let hi = (o + span).min(out_n);
+                let xtc = xt.clone();
+                jobs.push(Box::new(move || {
+                    let w = unsafe {
+                        std::slice::from_raw_parts(w_ptr as *const f32, w_len)
+                    };
+                    unsafe {
+                        matmat_range(&xtc, nt, w, out_n, in_n,
+                                     out_ptr as *mut f32, o, hi)
+                    };
+                }));
+                o = hi;
+            }
+            pool.run(jobs);
+            return;
+        }
+    }
+    unsafe {
+        matmat_range(&xt, nt, w, out_n, in_n, out.as_mut_ptr(), 0, out_n)
+    };
+}
+
+unsafe fn matmat_range(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) {
+    #[cfg(target_arch = "x86_64")]
+    if lanes() {
+        matmat_range_avx2(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi);
+        return;
+    }
+    matmat_range_scalar(xt, nt, w, out_n, in_n, out_ptr, o_lo, o_hi);
+}
+
+unsafe fn matmat_range_scalar(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) {
+    let mut acc = [0f32; 64];
+    for o in o_lo..o_hi {
+        acc[..nt].fill(0.0);
+        let wrow = &w[o * in_n..o * in_n + in_n];
+        for k in 0..in_n {
+            let wv = wrow[k];
+            let xcol = &xt[k * nt..k * nt + nt];
+            for t in 0..nt {
+                acc[t] += wv * xcol[t];
+            }
+        }
+        for t in 0..nt {
+            *out_ptr.add(t * out_n + o) = acc[t];
+        }
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
+unsafe fn matmat_range_avx2(
+    xt: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out_ptr: *mut f32,
+    o_lo: usize,
+    o_hi: usize,
+) {
+    use std::arch::x86_64::*;
+    let mut acc = [0f32; 64];
+    for o in o_lo..o_hi {
+        acc[..nt].fill(0.0);
+        let wrow = &w[o * in_n..o * in_n + in_n];
+        for k in 0..in_n {
+            let wv = _mm256_set1_ps(wrow[k]);
+            let xcol = xt.as_ptr().add(k * nt);
+            let mut t = 0usize;
+            while t + 8 <= nt {
+                let xv = _mm256_loadu_ps(xcol.add(t));
+                let av = _mm256_loadu_ps(acc.as_ptr().add(t));
+                _mm256_storeu_ps(acc.as_mut_ptr().add(t), _mm256_fmadd_ps(wv, xv, av));
+                t += 8;
+            }
+            while t < nt {
+                acc[t] += wrow[k] * xt[k * nt + t];
+                t += 1;
+            }
+        }
+        for t in 0..nt {
+            *out_ptr.add(t * out_n + o) = acc[t];
+        }
+    }
+}
+
 fn rmsnorm_row(x: &[f32], w: &[f32], out: &mut [f32], n: usize, eps: f32) {
     let mut ss = 0f64;
     for i in 0..n {
@@ -321,6 +535,61 @@ fn rope(x: &mut [f32], pos: f32, inv: &[f32], hd: usize) {
         x[i] = x1[i] * cos - x2[i] * sin;
         x[half + i] = x1[i] * sin + x2[i] * cos;
     }
+}
+
+#[allow(clippy::too_many_arguments)]
+fn attend_one(
+    q_row: &[f32],
+    kk: &[f32],
+    vv: &[f32],
+    sink_k: &[f32],
+    sink_v: &[f32],
+    bank_k: &[f32],
+    bank_v: &[f32],
+    cut: usize,
+    nbank: usize,
+    sinks: usize,
+    hd: usize,
+    h: usize,
+    hh: usize,
+    qi: usize,
+    scale: f32,
+    sc: &mut Vec<f32>,
+    acc: &mut [f32],
+    out: &mut [f32],
+) {
+    sc.clear();
+    for s in 0..sinks {
+        let base = s * hd;
+        sc.push(dot(q_row, &sink_k[base..base + hd], hd) * scale);
+    }
+    for slot in cut..nbank {
+        let base = slot * hd;
+        sc.push(dot(q_row, &bank_k[base..base + hd], hd) * scale);
+    }
+    for j in 0..=qi {
+        let base = (j * h + hh) * hd;
+        sc.push(dot(q_row, &kk[base..base + hd], hd) * scale);
+    }
+    softmax_inplace(sc);
+    acc.iter_mut().for_each(|v| *v = 0.0);
+    let mut at = 0usize;
+    for s in 0..sinks {
+        let w = sc[at];
+        at += 1;
+        axpy(w, &sink_v[s * hd..s * hd + hd], acc);
+    }
+    for slot in cut..nbank {
+        let w = sc[at];
+        at += 1;
+        axpy(w, &bank_v[slot * hd..slot * hd + hd], acc);
+    }
+    for j in 0..=qi {
+        let w = sc[at];
+        at += 1;
+        axpy(w, &vv[(j * h + hh) * hd..(j * h + hh) * hd + hd], acc);
+    }
+    out.copy_from_slice(acc);
 }
 
 impl Decoder {
@@ -484,6 +753,7 @@ impl Decoder {
             debug: std::env::var("RB_DEBUG").is_ok(),
             trace: Vec::new(),
             st,
+            exec: WorkerPool::new_capped(),
         };
         dec.reset();
         Ok(dec)
@@ -571,7 +841,6 @@ impl Decoder {
         let mut kk = vec![0f32; n * h * hd];
         let mut vv = vec![0f32; n * h * hd];
         let mut att = vec![0f32; n * h * hd];
-        let mut row = vec![0f32; 3 * d];
         let scale = 1.0f32 / (hd as f32).sqrt();
 
         for li in 0..cfg.layers {
@@ -582,10 +851,7 @@ impl Decoder {
             if dbg && li == 0 {
                 trace.push(("l0.xn".to_string(), xn[..d].to_vec()));
             }
-            for i in 0..n {
-                matvec(&xn[i * d..i * d + d], &blk.qkv, 3 * d, d, &mut row);
-                qkv[i * 3 * d..i * 3 * d + 3 * d].copy_from_slice(&row);
-            }
+            matmat_rows(&xn, n, &blk.qkv, 3 * d, d, &mut qkv, self.exec.as_ref());
             for i in 0..n {
                 let pos = (t0 + i) as f32;
                 for hh in 0..h {
@@ -609,53 +875,113 @@ impl Decoder {
                 trace.push(("l0.k0".to_string(), kk[..hd].to_vec()));
             }
             let carried = self.st.n - cut;
-            for i in 0..n {
-                for hh in 0..h {
-                    let qd = (i * h + hh) * hd;
-                    let mut sc: Vec<f32> = Vec::with_capacity(cfg.sinks + carried + i + 1);
-                    for s in 0..cfg.sinks {
-                        let base = (hh * cfg.sinks + s) * hd;
-                        sc.push(dot(&q[qd..qd + hd], &blk.sink_k[base..base + hd], hd) * scale);
+            let mut sc: Vec<f32> = Vec::with_capacity(cfg.sinks + carried + n);
+            let mut acc = vec![0f32; hd];
+            if n >= 16 {
+                if let Some(pool) = self.exec.as_ref() {
+                    let q_ptr = q.as_ptr() as usize;
+                    let kk_ptr = kk.as_ptr() as usize;
+                    let vv_ptr = vv.as_ptr() as usize;
+                    let sk_ptr = blk.sink_k.as_ptr() as usize;
+                    let sv_ptr = blk.sink_v.as_ptr() as usize;
+                    let bk_ptr = self.st.k[li].as_ptr() as usize;
+                    let bv_ptr = self.st.v[li].as_ptr() as usize;
+                    let att_ptr = att.as_mut_ptr() as usize;
+                    let (sinks_, hd_, h_, cap_, cut_, nbank_, scale_) =
+                        (cfg.sinks, hd, h, cfg.cap, cut, self.st.n, scale);
+                    let mut jobs: Vec<Box<dyn FnOnce() + Send>> =
+                        Vec::with_capacity(n * h);
+                    for i in 0..n {
+                        for hh in 0..h {
+                            jobs.push(Box::new(move || {
+                                let q = unsafe {
+                                    std::slice::from_raw_parts(
+                                        q_ptr as *const f32, n * h_ * hd_)
+                                };
+                                let kk = unsafe {
+                                    std::slice::from_raw_parts(
+                                        kk_ptr as *const f32, n * h_ * hd_)
+                                };
+                                let vv = unsafe {
+                                    std::slice::from_raw_parts(
+                                        vv_ptr as *const f32, n * h_ * hd_)
+                                };
+                                let sk = unsafe {
+                                    std::slice::from_raw_parts(
+                                        sk_ptr as *const f32, h_ * sinks_ * hd_)
+                                };
+                                let sv = unsafe {
+                                    std::slice::from_raw_parts(
+                                        sv_ptr as *const f32, h_ * sinks_ * hd_)
+                                };
+                                let bk = unsafe {
+                                    std::slice::from_raw_parts(
+                                        bk_ptr as *const f32, h_ * cap_ * hd_)
+                                };
+                                let bv = unsafe {
+                                    std::slice::from_raw_parts(
+                                        bv_ptr as *const f32, h_ * cap_ * hd_)
+                                };
+                                let out = unsafe {
+                                    std::slice::from_raw_parts_mut(
+                                        att_ptr as *mut f32, n * h_ * hd_)
+                                };
+                                let qd = (i * h_ + hh) * hd_;
+                                let mut sc = Vec::with_capacity(
+                                    sinks_ + (nbank_ - cut_) + i + 1);
+                                let mut accv = vec![0f32; hd_];
+                                attend_one(
+                                    &q[qd..qd + hd_], kk, vv,
+                                    &sk[hh * sinks_ * hd_..(hh + 1) * sinks_ * hd_],
+                                    &sv[hh * sinks_ * hd_..(hh + 1) * sinks_ * hd_],
+                                    &bk[hh * cap_ * hd_..(hh + 1) * cap_ * hd_],
+                                    &bv[hh * cap_ * hd_..(hh + 1) * cap_ * hd_],
+                                    cut_, nbank_, sinks_, hd_, h_, hh, i, scale_,
+                                    &mut sc, &mut accv, &mut out[qd..qd + hd_],
+                                );
+                            }));
+                        }
                     }
-                    for slot in cut..self.st.n {
-                        let base = (hh * cfg.cap + slot) * hd;
-                        sc.push(dot(&q[qd..qd + hd], &self.st.k[li][base..base + hd], hd) * scale);
+                    pool.run(jobs);
+                } else {
+                    for i in 0..n {
+                        for hh in 0..h {
+                            let qd = (i * h + hh) * hd;
+                            attend_one(
+                                &q[qd..qd + hd], &kk, &vv,
+                                &blk.sink_k[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                                &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                                &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                                &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                                cut, self.st.n, cfg.sinks, hd, h, hh, i, scale,
+                                &mut sc, &mut acc, &mut att[qd..qd + hd],
+                            );
+                        }
                     }
-                    for j in 0..=i {
-                        let base = (j * h + hh) * hd;
-                        sc.push(dot(&q[qd..qd + hd], &kk[base..base + hd], hd) * scale);
+                }
+            } else {
+                for i in 0..n {
+                    for hh in 0..h {
+                        let qd = (i * h + hh) * hd;
+                        attend_one(
+                            &q[qd..qd + hd], &kk, &vv,
+                            &blk.sink_k[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                            &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
+                            &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                            &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
+                            cut, self.st.n, cfg.sinks, hd, h, hh, i, scale,
+                            &mut sc, &mut acc, &mut att[qd..qd + hd],
+                        );
                     }
-                    softmax_inplace(&mut sc);
-                    let mut acc = vec![0f32; hd];
-                    let mut at = 0usize;
-                    for s in 0..cfg.sinks {
-                        let w = sc[at];
-                        at += 1;
-                        let base = (hh * cfg.sinks + s) * hd;
-                        axpy(w, &blk.sink_v[base..base + hd], &mut acc);
-                    }
-                    for slot in cut..self.st.n {
-                        let w = sc[at];
-                        at += 1;
-                        let base = (hh * cfg.cap + slot) * hd;
-                        axpy(w, &self.st.v[li][base..base + hd], &mut acc);
-                    }
-                    for j in 0..=i {
-                        let w = sc[at];
-                        at += 1;
-                        let base = (j * h + hh) * hd;
-                        axpy(w, &vv[base..base + hd], &mut acc);
-                    }
-                    att[qd..qd + hd].copy_from_slice(&acc);
                 }
             }
             if dbg && li == 0 {
                 trace.push(("l0.att0".to_string(), att[..hd].to_vec()));
             }
-            let mut o = vec![0f32; d];
+            let mut oall = vec![0f32; n * d];
+            matmat_rows(&att, n, &blk.out, d, h * hd, &mut oall, self.exec.as_ref());
             for i in 0..n {
-                matvec(&att[i * h * hd..i * h * hd + h * hd], &blk.out, d, h * hd, &mut o);
-                axpy(1.0, &o, &mut x[i * d..i * d + d]);
+                axpy(1.0, &oall[i * d..i * d + d], &mut x[i * d..i * d + d]);
             }
 
             if dbg && li == 0 {
@@ -664,12 +990,13 @@ impl Decoder {
             if let Some(sq) = if self.skip & 4 == 0 { blk.sq.as_ref() } else { None } {
                 let nbank = self.st.bank.len() / d;
                 if nbank > 0 {
+                    let mut qs_all = vec![0f32; n * d];
+                    matmat_rows(&x, n, sq, d, d, &mut qs_all, self.exec.as_ref());
                     for i in 0..n {
-                        let mut qs = vec![0f32; d];
-                        matvec(&x[i * d..i * d + d], sq, d, d, &mut qs);
+                        let qs = &qs_all[i * d..i * d + d];
                         let mut sc = vec![0f32; nbank];
                         for s in 0..nbank {
-                            sc[s] = dot(&qs, &self.st.bank[s * d..s * d + d], d);
+                            sc[s] = dot(qs, &self.st.bank[s * d..s * d + d], d);
                         }
                         softmax_inplace(&mut sc);
                         let sgv = dot(&x[i * d..i * d + d], blk.sg_w.as_ref().unwrap(), d) + blk.sg_b;
@@ -687,20 +1014,26 @@ impl Decoder {
             }
 
             let ff = cfg.ffn;
-            let mut h1 = vec![0f32; ff];
-            let mut h3 = vec![0f32; ff];
             // skipped in place rather than duplicated behind an `if`: the mask is
             // only ever used to bisect a parity difference
-            for i in 0..if self.skip & 2 == 0 { n } else { 0 } {
-                let mut xm = vec![0f32; d];
-                rmsnorm_row(&x[i * d..i * d + d], &blk.n2, &mut xm, d, RMS_EPS);
-                matvec(&xm, &blk.w1, ff, d, &mut h1);
-                matvec(&xm, &blk.w3, ff, d, &mut h3);
-                for j in 0..ff {
-                    h1[j] = silu(h1[j]) * h3[j];
+            if self.skip & 2 == 0 {
+                let mut xm_all = vec![0f32; n * d];
+                for i in 0..n {
+                    rmsnorm_row(&x[i * d..i * d + d], &blk.n2,
+                                &mut xm_all[i * d..i * d + d], d, RMS_EPS);
                 }
-                matvec(&h1, &blk.w2, d, ff, &mut o);
-                axpy(1.0, &o, &mut x[i * d..i * d + d]);
+                let mut h1_all = vec![0f32; n * ff];
+                let mut h3_all = vec![0f32; n * ff];
+                matmat_rows(&xm_all, n, &blk.w1, ff, d, &mut h1_all, self.exec.as_ref());
+                matmat_rows(&xm_all, n, &blk.w3, ff, d, &mut h3_all, self.exec.as_ref());
+                for v in h1_all.iter_mut().zip(h3_all.iter()) {
+                    *v.0 = silu(*v.0) * v.1;
+                }
+                let mut o_all = vec![0f32; n * d];
+                matmat_rows(&h1_all, n, &blk.w2, d, ff, &mut o_all, self.exec.as_ref());
+                for i in 0..n {
+                    axpy(1.0, &o_all[i * d..i * d + d], &mut x[i * d..i * d + d]);
+                }
             }
 
             if dbg && li == 0 {
