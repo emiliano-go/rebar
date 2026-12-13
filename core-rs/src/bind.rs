@@ -38,6 +38,9 @@ struct Ctx {
     used: HashSet<(usize, usize, usize)>,
     diags: Vec<(String, String)>,
     sources: HashMap<String, Source>,
+    /// Total bind_value entries across all combinator trials: bounds
+    /// work when nested oneOf/anyOf branches multiply attempts.
+    visits: usize,
 }
 
 impl Ctx {
@@ -65,7 +68,7 @@ use span::*;
 
 fn enum_value(schema: &Value, text: &str) -> Option<(Value, (usize, usize))> {
     let en = schema.get("enum")?.as_array()?;
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     for e in en {
         let rendered = match e {
             Value::String(s) => s.clone(),
@@ -74,7 +77,7 @@ fn enum_value(schema: &Value, text: &str) -> Option<(Value, (usize, usize))> {
             Value::Null => "null".to_string(),
             _ => continue,
         };
-        let needle = rendered.to_lowercase();
+        let needle = ascii_lower(&rendered);
         if let Some((s, en2)) = find_word(&low, &needle).first() {
             return Some((e.clone(), (*s, *en2)));
         }
@@ -96,7 +99,7 @@ fn bind_scalar(
     required: bool,
 ) -> Option<Value> {
     let desc = schema.get("description").and_then(|v| v.as_str()).unwrap_or("");
-    let hint = format!("{} {}", prop_name, desc).to_lowercase();
+    let hint = ascii_lower(&format!("{} {}", prop_name, desc));
     let typ = schema.get("type").and_then(|v| v.as_str()).unwrap_or("string");
 
     if let Some((v, span)) = enum_value(schema, text) {
@@ -113,7 +116,7 @@ fn bind_scalar(
         });
     }
     if typ == "boolean" {
-        let low = text.to_lowercase();
+        let low = ascii_lower(text);
         if ["no", "false", "not", "don't", "never"].iter().any(|w| !find_word(&low, w).is_empty()) {
             return Some(json!(false));
         }
@@ -245,7 +248,7 @@ fn bind_scalar(
     // Free-text gate (mirrors extract): required-or-named text fields
     // may take a quoted/path/repo span or a discourse-cue phrase.
     let text_like = hint_contains(&hint, &["title", "name", "summar", "label", "subject", "body", "content", "message", "query", "text", "note", "desc"]);
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     let name_present = !find_word(&low, &prop_name.replace('_', " ")).is_empty();
     if required || name_present {
         if text_like {
@@ -310,6 +313,11 @@ fn bind_value(
 ) -> Option<Value> {
     if depth > MAX_DEPTH {
         ctx.diag(path, "schema depth exceeded");
+        return None;
+    }
+    ctx.visits += 1;
+    if ctx.visits > 20_000 {
+        ctx.diag(path, "bind visit budget exceeded");
         return None;
     }
     let eff = effective(schema, root, depth);
@@ -388,7 +396,7 @@ fn bind_object(
             let mut max_prop: Option<String> = None;
             for (pname, ps) in props {
                 let desc = ps.get("description").and_then(|v| v.as_str()).unwrap_or("");
-                let hay = format!("{} {}", pname, desc).to_lowercase();
+                let hay = ascii_lower(&format!("{} {}", pname, desc));
                 if min_prop.is_none()
                     && hint_contains(&hay, &["minimum", "at least", "from", "start", "low"])
                     && !hint_contains(&hay, &["maximum", "at most"])
@@ -575,8 +583,45 @@ pub extern "C" fn rb_bind_arguments(
     out_buf: *mut *mut u8,
     out_len: *mut usize,
 ) -> i32 {
+    // A panic across FFI is process UB; contain it and report failure
+    // so the Python side falls back to its own extractor.
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rb_bind_inner(
+            spec, spec_len, text, text_len, prevs, prevs_len, prev_off,
+            n_prevs, allow_defaults, today, today_len, out_buf, out_len,
+        )
+    })) {
+        Ok(rc) => rc,
+        Err(_) => -5,
+    }
+}
+
+fn rb_bind_inner(
+    spec: *const u8,
+    spec_len: usize,
+    text: *const u8,
+    text_len: usize,
+    prevs: *const u8,
+    prevs_len: usize,
+    prev_off: *const u32,
+    n_prevs: usize,
+    allow_defaults: u8,
+    today: *const u8,
+    today_len: usize,
+    out_buf: *mut *mut u8,
+    out_len: *mut usize,
+) -> i32 {
     if spec.is_null() || text.is_null() || out_buf.is_null() || out_len.is_null() {
         return -1;
+    }
+    // Hard caps: beyond these the caller falls back to Python.
+    if spec_len > 1_048_576
+        || text_len > 262_144
+        || prevs_len > 1_048_576
+        || n_prevs > 64
+        || today_len > 32
+    {
+        return -4;
     }
     let spec_bytes: &[u8] = unsafe { std::slice::from_raw_parts(spec, spec_len) };
     let text_bytes: &[u8] = unsafe { std::slice::from_raw_parts(text, text_len) };
@@ -592,6 +637,12 @@ pub extern "C" fn rb_bind_arguments(
         }
         let pblob: &[u8] = unsafe { std::slice::from_raw_parts(prevs, prevs_len) };
         let poff: &[u32] = unsafe { std::slice::from_raw_parts(prev_off, n_prevs + 1) };
+        if poff[0] != 0
+            || *poff.last().unwrap_or(&0) as usize != prevs_len
+            || poff.windows(2).any(|w| w[0] > w[1])
+        {
+            return -4;
+        }
         for i in 0..n_prevs {
             let (s, e) = (poff[i] as usize, poff[i + 1] as usize);
             prev_strs.push(String::from_utf8_lossy(&pblob[s..e]).into_owned());
@@ -620,6 +671,7 @@ pub extern "C" fn rb_bind_arguments(
         used: HashSet::new(),
         diags: Vec::new(),
         sources: HashMap::new(),
+        visits: 0,
     };
     let eff = effective(&params_schema, &root, 0);
     let (bound_obj, missing) = if eff.get("properties").is_some() || eff.get("type").and_then(|v| v.as_str()) == Some("object") {
@@ -814,6 +866,42 @@ mod bind_tests {
         let ir3 = bind(&s2, "nothing here", &[], true);
         assert_eq!(arg(&ir3, "x")["value"], json!("fallback"));
         assert_eq!(arg(&ir3, "x")["source"], json!("approved_default"));
+    }
+
+    #[test]
+    fn ffi_caps_reject_oversize_before_reading() {
+        let spec = b"{}";
+        let text = b"hi";
+        let today = b"2026-12-13";
+        let mut out_buf: *mut u8 = std::ptr::null_mut();
+        let mut out_len: usize = 0;
+        let rc = rb_bind_arguments(
+            spec.as_ptr(), spec.len(),
+            text.as_ptr(), 300_000,
+            std::ptr::null(), 0, std::ptr::null(), 0,
+            0,
+            today.as_ptr(), today.len(),
+            &mut out_buf, &mut out_len,
+        );
+        assert_eq!(rc, -4);
+    }
+
+    #[test]
+    fn unicode_text_binds_without_panic() {
+        let s = spec(json!({"city": {"type": "string"}}), &["city"]);
+        let ir = bind(&s, "café in Berlin for 3 days", &[], false);
+        assert_eq!(arg(&ir, "city")["value"], json!("Berlin"));
+    }
+
+    #[test]
+    fn ref_cycle_terminates() {
+        let s = json!({"name": "t",
+                       "$defs": {"a": {"$ref": "#/$defs/b"}, "b": {"$ref": "#/$defs/a"}},
+                       "parameters": {"type": "object", "properties": {
+                           "x": {"$ref": "#/$defs/a"}}, "required": ["x"]}});
+        let ir = bind(&s, "x is 1", &[], false);
+        // Terminates with a refusal (missing/invalid), never hangs.
+        assert_eq!(ir["schema_valid"], json!(false));
     }
 
     #[test]

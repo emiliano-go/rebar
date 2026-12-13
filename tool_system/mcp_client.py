@@ -548,7 +548,7 @@ def _core_lib():
             fn.argtypes = [
                 ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
                 ctypes.POINTER(ctypes.c_int32),
                 ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
@@ -813,6 +813,7 @@ class _Catalogue:
             "off": arr(ctypes.c_uint32, off),
             "off_len": len(off) - 1,
             "fields": arr(ctypes.c_uint32, toks),
+            "fields_len": len(toks),
             "field_off": arr(ctypes.c_uint32, field_off),
         }
         return self._flat
@@ -846,7 +847,8 @@ class _Catalogue:
         try:
             rc = lib.rb_catalogue_score(
                 flat["blob"], flat["blob_len"], flat["off"],
-                flat["off_len"], flat["fields"], flat["field_off"], n,
+                flat["off_len"], flat["fields"], flat["fields_len"],
+                flat["field_off"], n,
                 arr(ctypes.c_int32, qids),
                 arr(ctypes.c_uint8, list(qblob)), len(qblob),
                 arr(ctypes.c_uint32, qoff), len(qtoks),
@@ -1299,6 +1301,9 @@ def bind_arguments(ctl, text, f, previous_results=None,
             arr(ctypes.c_uint8, today), len(today),
             ctypes.byref(out_buf), ctypes.byref(out_len))
         if rc != 0:
+            return None
+        if out_len.value > 16_777_216:
+            lib.rb_free_u8(out_buf, out_len.value)
             return None
         data = ctypes.string_at(out_buf, out_len.value)
         lib.rb_free_u8(out_buf, out_len.value)
