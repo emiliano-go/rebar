@@ -61,6 +61,10 @@ struct Pool {
     routers: Vec<Vec<f32>>,
     w1: Vec<f32>,
     w2: Vec<f32>,
+    // transposes built at load for the grouped GEMM path:
+    // w1t[e] is (2*half, d), w2t[e] is (d, half), row-major for matmat_rows.
+    w1t: Vec<f32>,
+    w2t: Vec<f32>,
     experts: usize,
     top_k: usize,
     half: usize,
@@ -97,6 +101,9 @@ pub struct State {
 /// and attention items). Workers block on a shared receiver; jobs
 /// are fire-and-wait via a completion channel. One pool per Decoder;
 /// dropped with it (closing the channel lets workers exit).
+/// NOTE: a spin-wake replacement was tried and measured slower
+/// (spinners steal cores during serial sections); do not retry
+/// without parking idle workers.
 pub struct WorkerPool {
     tx: Option<std::sync::mpsc::SyncSender<(Box<dyn FnOnce() + Send>, std::sync::mpsc::Sender<()>)>>,
     handles: Vec<std::thread::JoinHandle<()>>,
@@ -364,17 +371,117 @@ fn matmat_rows(
         matvec(x, w, out_n, in_n, out);
         return;
     }
-    let mut xt = vec![0f32; in_n * nt];
-    for t in 0..nt {
-        for k in 0..in_n {
-            xt[k * nt + t] = x[t * in_n + k];
+    if std::env::var("RB_GEMM").map(|v| v != "0").unwrap_or(true) {
+        gemm_rows(x, nt, w, out_n, in_n, out, pool);
+        return;
+    }
+    // Reused transpose scratch: allocating + zeroing per call cost more
+    // than the transpose itself at these sizes.
+    thread_local! {
+        static XT_SCRATCH: std::cell::RefCell<Vec<f32>> =
+            const { std::cell::RefCell::new(Vec::new()) };
+    }
+    XT_SCRATCH.with(|c| {
+        let mut buf = c.borrow_mut();
+        buf.clear();
+        buf.resize(in_n * nt, 0.0);
+        for t in 0..nt {
+            for k in 0..in_n {
+                buf[k * nt + t] = x[t * in_n + k];
+            }
         }
+        if let Some(pool) = pool {
+            if nt >= 16 && out_n >= 32 && pool.workers() > 1 {
+                let xt = std::sync::Arc::new(std::mem::take(&mut *buf));
+                let w_ptr = w.as_ptr() as usize;
+                let w_len = w.len();
+                let out_ptr = out.as_mut_ptr() as usize;
+                let nw = pool.workers();
+                let span = (out_n + nw - 1) / nw;
+                let mut jobs: Vec<Box<dyn FnOnce() + Send>> = Vec::new();
+                let mut o = 0usize;
+                while o < out_n {
+                    let hi = (o + span).min(out_n);
+                    let xtc = xt.clone();
+                    jobs.push(Box::new(move || {
+                        let w = unsafe {
+                            std::slice::from_raw_parts(w_ptr as *const f32, w_len)
+                        };
+                        unsafe {
+                            matmat_range(&xtc, nt, w, out_n, in_n,
+                                         out_ptr as *mut f32, o, hi)
+                        };
+                    }));
+                    o = hi;
+                }
+                pool.run(jobs);
+                if let Ok(mut v) = std::sync::Arc::try_unwrap(xt) {
+                    buf.append(&mut v);
+                }
+                return;
+            }
+        }
+        unsafe {
+            matmat_range(&buf, nt, w, out_n, in_n, out.as_mut_ptr(), 0, out_n)
+        };
+    });
+}
+
+/// GEMM-backed matmat via the `gemm` crate (packed, cache-blocked
+/// kernels): C[t][o] = sum_k x[t*in_n+k] * w[o*in_n+k]. The hand
+/// kernel below re-reads the transposed activations once per 4-row
+/// block and measured bandwidth-bound (flat scaling 4->16 cores);
+/// gemm packs panels under its own blocking. RB_GEMM=0 falls back.
+fn gemm_rows(
+    x: &[f32],
+    nt: usize,
+    w: &[f32],
+    out_n: usize,
+    in_n: usize,
+    out: &mut [f32],
+    pool: Option<&WorkerPool>,
+) {
+    unsafe fn call(
+        dst: *mut f32,
+        out_n: usize,
+        lo: usize,
+        cn: usize,
+        x: &[f32],
+        nt: usize,
+        w: &[f32],
+        in_n: usize,
+    ) {
+        // dst (nt x out_n) row-major submatrix cols [lo, lo+cn): cs=1, rs=out_n
+        // lhs A = x (nt x in_n) row-major: cs=1, rs=in_n
+        // rhs B[k][o] = w[o][k]: row (k) stride 1, col (o) stride in_n
+        gemm::gemm(
+            nt,
+            cn,
+            in_n,
+            dst.add(lo),
+            1,
+            out_n as isize,
+            false,
+            x.as_ptr(),
+            1,
+            in_n as isize,
+            w.as_ptr().add(lo * in_n),
+            in_n as isize,
+            1,
+            // gemm 0.19: alpha scales the old dst (zeroed when
+            // read_dst=false), beta scales A*B. Not BLAS order.
+            0.0,
+            1.0,
+            false,
+            false,
+            false,
+            gemm::Parallelism::None,
+        );
     }
     if let Some(pool) = pool {
         if nt >= 16 && out_n >= 32 && pool.workers() > 1 {
-            let xt = std::sync::Arc::new(xt);
+            let x_ptr = x.as_ptr() as usize;
             let w_ptr = w.as_ptr() as usize;
-            let w_len = w.len();
             let out_ptr = out.as_mut_ptr() as usize;
             let nw = pool.workers();
             let span = (out_n + nw - 1) / nw;
@@ -382,14 +489,15 @@ fn matmat_rows(
             let mut o = 0usize;
             while o < out_n {
                 let hi = (o + span).min(out_n);
-                let xtc = xt.clone();
                 jobs.push(Box::new(move || {
+                    let x = unsafe {
+                        std::slice::from_raw_parts(x_ptr as *const f32, nt * in_n)
+                    };
                     let w = unsafe {
-                        std::slice::from_raw_parts(w_ptr as *const f32, w_len)
+                        std::slice::from_raw_parts(w_ptr as *const f32, out_n * in_n)
                     };
                     unsafe {
-                        matmat_range(&xtc, nt, w, out_n, in_n,
-                                     out_ptr as *mut f32, o, hi)
+                        call(out_ptr as *mut f32, out_n, o, hi - o, &x, nt, &w, in_n)
                     };
                 }));
                 o = hi;
@@ -398,9 +506,7 @@ fn matmat_rows(
             return;
         }
     }
-    unsafe {
-        matmat_range(&xt, nt, w, out_n, in_n, out.as_mut_ptr(), 0, out_n)
-    };
+    unsafe { call(out.as_mut_ptr(), out_n, 0, out_n, x, nt, w, in_n) };
 }
 
 unsafe fn matmat_range(
@@ -450,6 +556,45 @@ unsafe fn matmat_range_scalar(
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
+unsafe fn matmat_row_tail(
+    xt: &[f32],
+    nt: usize,
+    wrow: &[f32],
+    out_n: usize,
+    out_ptr: *mut f32,
+    o: usize,
+    t_lo: usize,
+) {
+    use std::arch::x86_64::*;
+    let in_n = wrow.len();
+    let mut acc = [0f32; 64];
+    acc[t_lo..nt].fill(0.0);
+    for k in 0..in_n {
+        let wv = _mm256_set1_ps(wrow[k]);
+        let xcol = xt.as_ptr().add(k * nt);
+        let mut t = t_lo;
+        while t + 8 <= nt {
+            let xv = _mm256_loadu_ps(xcol.add(t));
+            let av = _mm256_loadu_ps(acc.as_ptr().add(t));
+            _mm256_storeu_ps(acc.as_mut_ptr().add(t), _mm256_fmadd_ps(wv, xv, av));
+            t += 8;
+        }
+        while t < nt {
+            acc[t] += wrow[k] * xt[k * nt + t];
+            t += 1;
+        }
+    }
+    for t in t_lo..nt {
+        *out_ptr.add(t * out_n + o) = acc[t];
+    }
+}
+
+/// Register-blocked kernel: 4 output rows x 16 tokens with eight ymm
+/// accumulators held across the whole k loop (the memory-resident
+/// accumulator version spent a load+store per FMA). Tails fall back
+/// to the per-row loop.
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma")]
 unsafe fn matmat_range_avx2(
     xt: &[f32],
     nt: usize,
@@ -461,28 +606,58 @@ unsafe fn matmat_range_avx2(
     o_hi: usize,
 ) {
     use std::arch::x86_64::*;
-    let mut acc = [0f32; 64];
-    for o in o_lo..o_hi {
-        acc[..nt].fill(0.0);
-        let wrow = &w[o * in_n..o * in_n + in_n];
-        for k in 0..in_n {
-            let wv = _mm256_set1_ps(wrow[k]);
-            let xcol = xt.as_ptr().add(k * nt);
-            let mut t = 0usize;
-            while t + 8 <= nt {
-                let xv = _mm256_loadu_ps(xcol.add(t));
-                let av = _mm256_loadu_ps(acc.as_ptr().add(t));
-                _mm256_storeu_ps(acc.as_mut_ptr().add(t), _mm256_fmadd_ps(wv, xv, av));
-                t += 8;
+    let mut o = o_lo;
+    while o + 4 <= o_hi {
+        let mut t = 0usize;
+        while t + 16 <= nt {
+            let mut a00 = _mm256_setzero_ps();
+            let mut a01 = a00;
+            let mut a10 = a00;
+            let mut a11 = a00;
+            let mut a20 = a00;
+            let mut a21 = a00;
+            let mut a30 = a00;
+            let mut a31 = a00;
+            for k in 0..in_n {
+                let xp = xt.as_ptr().add(k * nt + t);
+                let x0 = _mm256_loadu_ps(xp);
+                let x1 = _mm256_loadu_ps(xp.add(8));
+                let w0 = _mm256_set1_ps(*w.as_ptr().add(o * in_n + k));
+                let w1 = _mm256_set1_ps(*w.as_ptr().add((o + 1) * in_n + k));
+                let w2 = _mm256_set1_ps(*w.as_ptr().add((o + 2) * in_n + k));
+                let w3 = _mm256_set1_ps(*w.as_ptr().add((o + 3) * in_n + k));
+                a00 = _mm256_fmadd_ps(w0, x0, a00);
+                a01 = _mm256_fmadd_ps(w0, x1, a01);
+                a10 = _mm256_fmadd_ps(w1, x0, a10);
+                a11 = _mm256_fmadd_ps(w1, x1, a11);
+                a20 = _mm256_fmadd_ps(w2, x0, a20);
+                a21 = _mm256_fmadd_ps(w2, x1, a21);
+                a30 = _mm256_fmadd_ps(w3, x0, a30);
+                a31 = _mm256_fmadd_ps(w3, x1, a31);
             }
-            while t < nt {
-                acc[t] += wrow[k] * xt[k * nt + t];
-                t += 1;
+            let mut tmp = [0f32; 16];
+            for (r, accs) in [(a00, a01), (a10, a11), (a20, a21), (a30, a31)]
+                .into_iter()
+                .enumerate()
+            {
+                _mm256_storeu_ps(tmp.as_mut_ptr(), accs.0);
+                _mm256_storeu_ps(tmp.as_mut_ptr().add(8), accs.1);
+                for tt in 0..16 {
+                    *out_ptr.add((t + tt) * out_n + o + r) = tmp[tt];
+                }
             }
+            t += 16;
         }
-        for t in 0..nt {
-            *out_ptr.add(t * out_n + o) = acc[t];
+        for r in 0..4 {
+            matmat_row_tail(
+                xt, nt, &w[(o + r) * in_n..(o + r + 1) * in_n], out_n, out_ptr, o + r, t,
+            );
         }
+        o += 4;
+    }
+    while o < o_hi {
+        matmat_row_tail(xt, nt, &w[o * in_n..(o + 1) * in_n], out_n, out_ptr, o, 0);
+        o += 1;
     }
 }
 
@@ -536,6 +711,50 @@ unsafe fn softmax_exp_avx2(s: &mut [f32], m: f32) {
     }
     while i < s.len() {
         s[i] = (s[i] - m).exp();
+        i += 1;
+    }
+}
+
+/// a[i] = silu(a[i]) * y[i] in place. Scalar libm exp per element
+/// dominated the expert/FFN sections (~100M calls at 8K tokens);
+/// the AVX2 path reuses the softmax polynomial exp.
+fn silu_mul(a: &mut [f32], y: &[f32]) {
+    #[cfg(target_arch = "x86_64")]
+    if lanes() && !exp_disabled() {
+        unsafe { silu_mul_avx2(a, y) };
+        return;
+    }
+    for i in 0..a.len() {
+        a[i] = silu(a[i]) * y[i];
+    }
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,sse4.1")]
+unsafe fn silu_mul_avx2(a: &mut [f32], y: &[f32]) {
+    use std::arch::x86_64::*;
+    let one = _mm256_set1_ps(1.0);
+    let lo = _mm256_set1_ps(-87.0);
+    let hi = _mm256_set1_ps(87.0);
+    let zero = _mm256_setzero_ps();
+    let mut i = 0usize;
+    while i + 8 <= a.len() {
+        let xv = _mm256_loadu_ps(a.as_ptr().add(i));
+        let neg = _mm256_min_ps(
+            _mm256_max_ps(_mm256_sub_ps(zero, xv), lo),
+            hi,
+        );
+        let e = exp256_ps(neg);
+        let sig = _mm256_div_ps(one, _mm256_add_ps(one, e));
+        let r = _mm256_mul_ps(
+            _mm256_mul_ps(xv, sig),
+            _mm256_loadu_ps(y.as_ptr().add(i)),
+        );
+        _mm256_storeu_ps(a.as_mut_ptr().add(i), r);
+        i += 8;
+    }
+    while i < a.len() {
+        a[i] = silu(a[i]) * y[i];
         i += 1;
     }
 }
@@ -763,10 +982,32 @@ impl Decoder {
             for l in 0..layers {
                 routers.push(w.need(&format!("pool.routers.{l}.weight")).to_vec());
             }
+            let d_in = pw1.dims[1];
+            let mut w1t = vec![0f32; pw1.data.len()];
+            for e in 0..experts {
+                for k in 0..d_in {
+                    for o in 0..2 * half {
+                        w1t[e * d_in * 2 * half + o * d_in + k] =
+                            pw1.data[e * d_in * 2 * half + k * 2 * half + o];
+                    }
+                }
+            }
+            let d_out = pw2.dims[2];
+            let mut w2t = vec![0f32; pw2.data.len()];
+            for e in 0..experts {
+                for ii in 0..half {
+                    for j in 0..d_out {
+                        w2t[e * half * d_out + j * half + ii] =
+                            pw2.data[e * half * d_out + ii * d_out + j];
+                    }
+                }
+            }
             Some(Pool {
                 routers,
                 w1: pw1.data.clone(),
                 w2: pw2.data.clone(),
+                w1t,
+                w2t,
                 experts,
                 top_k: 2,
                 half,
@@ -956,6 +1197,12 @@ impl Decoder {
         let mut att = vec![0f32; n * h * hd];
         let scale = 1.0f32 / (hd as f32).sqrt();
 
+        let prof_on = std::env::var_os("RB_PROFILE").is_some();
+        let (mut p_pre, mut p_attn, mut p_out, mut p_bank, mut p_ffn, mut p_pool) =
+            (std::time::Duration::ZERO, std::time::Duration::ZERO, std::time::Duration::ZERO,
+             std::time::Duration::ZERO, std::time::Duration::ZERO, std::time::Duration::ZERO);
+        let mut tseg = std::time::Instant::now();
+
         for li in 0..cfg.layers {
             let blk = &self.blocks[li];
             for i in 0..n {
@@ -997,6 +1244,7 @@ impl Decoder {
                 trace.push(("l0.q0".to_string(), q[..hd].to_vec()));
                 trace.push(("l0.k0".to_string(), kk[..hd].to_vec()));
             }
+            p_pre += tseg.elapsed(); tseg = std::time::Instant::now();
             let carried = self.st.n - cut;
             let mut sc: Vec<f32> = Vec::with_capacity(cfg.sinks + carried + n);
             let mut acc = vec![0f32; hd];
@@ -1012,47 +1260,51 @@ impl Decoder {
                     let att_ptr = att.as_mut_ptr() as usize;
                     let (sinks_, hd_, h_, cap_, cut_, nbank_, scale_) =
                         (cfg.sinks, hd, h, cfg.cap, cut, self.st.n, scale);
+                    let items = n * h_;
+                    let nw = (pool.workers() * 2).min(items).max(1);
                     let mut jobs: Vec<Box<dyn FnOnce() + Send>> =
-                        Vec::with_capacity(n * h);
-                    for i in 0..n {
-                        for hh in 0..h {
-                            jobs.push(Box::new(move || {
-                                let q = unsafe {
-                                    std::slice::from_raw_parts(
-                                        q_ptr as *const f32, n * h_ * hd_)
-                                };
-                                let kk = unsafe {
-                                    std::slice::from_raw_parts(
-                                        kk_ptr as *const f32, n * h_ * hd_)
-                                };
-                                let vv = unsafe {
-                                    std::slice::from_raw_parts(
-                                        vv_ptr as *const f32, n * h_ * hd_)
-                                };
-                                let sk = unsafe {
-                                    std::slice::from_raw_parts(
-                                        sk_ptr as *const f32, h_ * sinks_ * hd_)
-                                };
-                                let sv = unsafe {
-                                    std::slice::from_raw_parts(
-                                        sv_ptr as *const f32, h_ * sinks_ * hd_)
-                                };
-                                let bk = unsafe {
-                                    std::slice::from_raw_parts(
-                                        bk_ptr as *const f32, h_ * cap_ * hd_)
-                                };
-                                let bv = unsafe {
-                                    std::slice::from_raw_parts(
-                                        bv_ptr as *const f32, h_ * cap_ * hd_)
-                                };
-                                let out = unsafe {
-                                    std::slice::from_raw_parts_mut(
-                                        att_ptr as *mut f32, n * h_ * hd_)
-                                };
+                        Vec::with_capacity(nw);
+                    for j0 in 0..nw {
+                        jobs.push(Box::new(move || {
+                            let q = unsafe {
+                                std::slice::from_raw_parts(
+                                    q_ptr as *const f32, n * h_ * hd_)
+                            };
+                            let kk = unsafe {
+                                std::slice::from_raw_parts(
+                                    kk_ptr as *const f32, n * h_ * hd_)
+                            };
+                            let vv = unsafe {
+                                std::slice::from_raw_parts(
+                                    vv_ptr as *const f32, n * h_ * hd_)
+                            };
+                            let sk = unsafe {
+                                std::slice::from_raw_parts(
+                                    sk_ptr as *const f32, h_ * sinks_ * hd_)
+                            };
+                            let sv = unsafe {
+                                std::slice::from_raw_parts(
+                                    sv_ptr as *const f32, h_ * sinks_ * hd_)
+                            };
+                            let bk = unsafe {
+                                std::slice::from_raw_parts(
+                                    bk_ptr as *const f32, h_ * cap_ * hd_)
+                            };
+                            let bv = unsafe {
+                                std::slice::from_raw_parts(
+                                    bv_ptr as *const f32, h_ * cap_ * hd_)
+                            };
+                            let out = unsafe {
+                                std::slice::from_raw_parts_mut(
+                                    att_ptr as *mut f32, n * h_ * hd_)
+                            };
+                            let mut sc: Vec<f32> = Vec::new();
+                            let mut accv = vec![0f32; hd_];
+                            let mut idx = j0;
+                            while idx < items {
+                                let i = idx / h_;
+                                let hh = idx % h_;
                                 let qd = (i * h_ + hh) * hd_;
-                                let mut sc = Vec::with_capacity(
-                                    sinks_ + (nbank_ - cut_) + i + 1);
-                                let mut accv = vec![0f32; hd_];
                                 attend_one(
                                     &q[qd..qd + hd_], kk, vv,
                                     &sk[hh * sinks_ * hd_..(hh + 1) * sinks_ * hd_],
@@ -1062,8 +1314,9 @@ impl Decoder {
                                     cut_, nbank_, sinks_, hd_, h_, hh, i, scale_,
                                     &mut sc, &mut accv, &mut out[qd..qd + hd_],
                                 );
-                            }));
-                        }
+                                idx += nw;
+                            }
+                        }));
                     }
                     pool.run(jobs);
                 } else {
@@ -1101,6 +1354,7 @@ impl Decoder {
             if dbg && li == 0 {
                 trace.push(("l0.att0".to_string(), att[..hd].to_vec()));
             }
+            p_attn += tseg.elapsed(); tseg = std::time::Instant::now();
             let mut oall = vec![0f32; n * d];
             matmat_rows(&att, n, &blk.out, d, h * hd, &mut oall, self.exec.as_ref());
             for i in 0..n {
@@ -1110,6 +1364,7 @@ impl Decoder {
             if dbg && li == 0 {
                 trace.push(("l0.out".to_string(), x[..d].to_vec()));
             }
+            p_out += tseg.elapsed(); tseg = std::time::Instant::now();
             if let Some(sq) = if self.skip & 4 == 0 { blk.sq.as_ref() } else { None } {
                 let nbank = self.st.bank.len() / d;
                 if nbank > 0 {
@@ -1136,6 +1391,7 @@ impl Decoder {
                 }
             }
 
+            p_bank += tseg.elapsed(); tseg = std::time::Instant::now();
             let ff = cfg.ffn;
             // skipped in place rather than duplicated behind an `if`: the mask is
             // only ever used to bisect a parity difference
@@ -1149,9 +1405,7 @@ impl Decoder {
                 let mut h3_all = vec![0f32; n * ff];
                 matmat_rows(&xm_all, n, &blk.w1, ff, d, &mut h1_all, self.exec.as_ref());
                 matmat_rows(&xm_all, n, &blk.w3, ff, d, &mut h3_all, self.exec.as_ref());
-                for v in h1_all.iter_mut().zip(h3_all.iter()) {
-                    *v.0 = silu(*v.0) * v.1;
-                }
+                silu_mul(&mut h1_all, &h3_all);
                 let mut o_all = vec![0f32; n * d];
                 matmat_rows(&h1_all, n, &blk.w2, d, ff, &mut o_all, self.exec.as_ref());
                 for i in 0..n {
@@ -1162,9 +1416,68 @@ impl Decoder {
             if dbg && li == 0 {
                 trace.push(("l0.mlp".to_string(), x[..d].to_vec()));
             }
+            p_ffn += tseg.elapsed(); tseg = std::time::Instant::now();
             if let Some(pool) = if self.skip & 1 == 0 { self.pool.as_ref() } else { None } {
                 let half = pool.half;
                 let e_n = pool.experts;
+                // Grouped path: router scores for all tokens in one GEMM,
+                // then one GEMM per expert over its tokens (weights stream
+                // once per group instead of once per token). The per-token
+                // path remains for dbg traces and single-token steps.
+                let grouped = !dbg && n > 1
+                    && std::env::var("RB_POOL_GROUP").map(|v| v != "0").unwrap_or(true);
+                if grouped {
+                    let mut sc_all = vec![0f32; n * e_n];
+                    matmat_rows(&x, n, &pool.routers[li], e_n, d, &mut sc_all, self.exec.as_ref());
+                    let mut groups: Vec<Vec<(usize, f32)>> = vec![Vec::new(); e_n];
+                    let mut probs = vec![0f32; e_n];
+                    let mut order: Vec<usize> = (0..e_n).collect();
+                    for i in 0..n {
+                        probs.copy_from_slice(&sc_all[i * e_n..(i + 1) * e_n]);
+                        softmax_inplace(&mut probs);
+                        order.sort_by(|a, b| probs[*b].partial_cmp(&probs[*a]).unwrap());
+                        let sel = &order[..pool.top_k.min(e_n)];
+                        let tot: f32 = sel.iter().map(|e| probs[*e]).sum();
+                        for e in sel {
+                            groups[*e].push((i, probs[*e] / tot));
+                        }
+                    }
+                    let g = self.g_moe;
+                    let (mut xg, mut h_all, mut a_all, mut o_grp) =
+                        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+                    for e in 0..e_n {
+                        let grp = &groups[e];
+                        if grp.is_empty() {
+                            continue;
+                        }
+                        let m = grp.len();
+                        xg.clear();
+                        xg.resize(m * d, 0.0);
+                        for (r, &(tok, _)) in grp.iter().enumerate() {
+                            xg[r * d..(r + 1) * d].copy_from_slice(&x[tok * d..(tok + 1) * d]);
+                        }
+                        let w1t = &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half];
+                        h_all.clear();
+                        h_all.resize(m * 2 * half, 0.0);
+                        matmat_rows(&xg, m, w1t, 2 * half, d, &mut h_all, self.exec.as_ref());
+                        a_all.clear();
+                        a_all.resize(m * half, 0.0);
+                        for r in 0..m {
+                            let hh = &h_all[r * 2 * half..(r + 1) * 2 * half];
+                            let act = &mut a_all[r * half..(r + 1) * half];
+                            act.copy_from_slice(&hh[..half]);
+                            silu_mul(act, &hh[half..]);
+                        }
+                        let w2t = &pool.w2t[e * half * d..(e + 1) * half * d];
+                        o_grp.clear();
+                        o_grp.resize(m * d, 0.0);
+                        matmat_rows(&a_all, m, w2t, d, half, &mut o_grp, self.exec.as_ref());
+                        for (r, &(tok, wgt)) in grp.iter().enumerate() {
+                            let src = &o_grp[r * d..(r + 1) * d];
+                            axpy(g * wgt, src, &mut x[tok * d..(tok + 1) * d]);
+                        }
+                    }
+                } else {
                 for i in 0..n {
                     let mut sc = vec![0f32; e_n];
                     for e in 0..e_n {
@@ -1231,8 +1544,10 @@ impl Decoder {
                     let g = self.g_moe;
                     axpy(g, &out_i, &mut x[i * d..i * d + d]);
                 }
+                }
             }
 
+            p_pool += tseg.elapsed(); tseg = std::time::Instant::now();
             if dbg && li == 0 {
                 trace.push(("l0.pool".to_string(), x[..d].to_vec()));
             }
@@ -1289,6 +1604,12 @@ impl Decoder {
         if self.st.tile_n >= cfg.tile {
             assert_eq!(self.st.tile_n, cfg.tile, "a call crossed a tile edge");
             self.close_tile();
+        }
+        if prof_on {
+            eprintln!("PROFILE {} {} {} {} {} {} {} {} {}", t0, n,
+                p_pre.as_micros(), p_attn.as_micros(), p_out.as_micros(),
+                p_bank.as_micros(), p_ffn.as_micros(), p_pool.as_micros(),
+                tseg.elapsed().as_micros());
         }
         logits
     }
@@ -1443,5 +1764,37 @@ mod tests {
             }
         }
         assert!(worst < 1e-4, "worst rel err {worst} at x={worst_x}");
+    }
+
+    #[test]
+    fn gemm_rows_matches_reference() {
+        fn fill(n: usize, seed: u32) -> Vec<f32> {
+            let mut s = seed;
+            (0..n)
+                .map(|_| {
+                    s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+                    ((s >> 9) as f32) / 8388608.0 - 1.0
+                })
+                .collect()
+        }
+        for (nt, out_n, in_n) in [(64usize, 384usize, 128usize), (32, 1024, 128), (5, 37, 29), (16, 32, 32), (2, 3, 7)] {
+            let x = fill(nt * in_n, 7);
+            let w = fill(out_n * in_n, 13);
+            let mut got = vec![0f32; nt * out_n];
+            gemm_rows(&x, nt, &w, out_n, in_n, &mut got, None);
+            for t in 0..nt {
+                for o in 0..out_n {
+                    let mut s = 0f32;
+                    for k in 0..in_n {
+                        s += x[t * in_n + k] * w[o * in_n + k];
+                    }
+                    let g = got[t * out_n + o];
+                    assert!(
+                        (s - g).abs() <= 1e-3 * (1.0 + s.abs()),
+                        "shape {nt}x{out_n}x{in_n} at {t},{o}: ref {s} got {g}"
+                    );
+                }
+            }
+        }
     }
 }
