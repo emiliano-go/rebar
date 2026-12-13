@@ -573,20 +573,6 @@ def _core_lib():
                     ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
             except Exception:
                 lib.rb_bind_arguments = None
-            try:
-                efn = lib.rb_embedding_credit
-                efn.restype = ctypes.c_int
-                efn.argtypes = [
-                    ctypes.POINTER(ctypes.c_float), ctypes.c_size_t,
-                    ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_float)]
-            except Exception:
-                lib.rb_embedding_credit = None
             _CAT_LIB = lib
             return lib
         except Exception:
@@ -598,43 +584,7 @@ def _catalogue_lib():
     return _core_lib()
 
 
-_EMB = None
-_EMB_TRIED = False
-
-
-def _load_embeddings():
-    """Frozen byte-embedding table (tool_system/byte_embeddings.bin),
-    exported by dump_embeddings.py from the intent checkpoint."""
-    global _EMB, _EMB_TRIED
-    if _EMB_TRIED:
-        return _EMB
-    _EMB_TRIED = True
-    # Opt-in only: measured default-on, embedding neighbour credit
-    # flooded admissions with spurious high cosines (short tokens:
-    # ana/list/capital all exceed 0.75 against unrelated catalogue
-    # tokens) and broke abstention on the fake bench. The kernel and
-    # plumbing stay for a future calibrated use; default is lexical.
-    if os.environ.get("REBAR_MCP_EMBEDDINGS", "").strip().lower() \
-            not in ("1", "true", "on", "yes"):
-        return None
-    path = os.environ.get("REBAR_BYTE_EMBEDDINGS", "").strip() or os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "byte_embeddings.bin")
-    try:
-        import numpy as np
-        a = np.fromfile(path, dtype="<f4")
-        if a.size == 0 or a.size % 128:
-            return None
-        a = a.reshape(-1, 128)
-        if a.shape[0] <= 256:
-            return None
-        _EMB = np.ascontiguousarray(a, dtype=np.float32)
-    except Exception:
-        _EMB = None
-    return _EMB
-
-
-def _finish_ranked(scored, text, max_k, weights, semantic=None,
-                   emb_credits=None):
+def _finish_ranked(scored, text, max_k, weights, semantic=None):
     """Phrase bonus, semantic bonus, name evidence, evidence floor,
     adaptive depth.
 
@@ -660,10 +610,6 @@ def _finish_ranked(scored, text, max_k, weights, semantic=None,
             doc = docs.get(r[2])
             if doc is not None:
                 sig[r[2]] = float(qunit @ doc)
-    if emb_credits:
-        for name, c in emb_credits.items():
-            if c > sig.get(name, 0.0):
-                sig[name] = c
     if sig and ranked:
         top_score = max(r[0] for r in ranked)
         # Within an exact lexical tie, semantics may break the tie
@@ -954,62 +900,6 @@ class _Catalogue:
                 scored.append((score, fuzzy_name, entry, hits))
         return scored
 
-    def _embedding_credit(self, want, entries_list):
-        """Per-entry frozen-embedding neighbour credit {name: cosine}.
-
-        Rust kernel: each entry earns the cosine of its token that is
-        a query token's nearest catalogue neighbour (when >= 0.75).
-        Entries earning credit become candidates even with zero
-        lexical score - that is how meeting reaches event.
-        """
-        emb = _load_embeddings()
-        if emb is None or not entries_list:
-            return {}
-        lib = _core_lib()
-        if lib is None or getattr(lib, "rb_embedding_credit", None) is None:
-            return {}
-        import ctypes
-
-        def arr(t, vals):
-            a = (t * max(1, len(vals)))()
-            for i, v in enumerate(vals):
-                a[i] = v
-            return a
-
-        qtoks = sorted(want)
-        qblob = bytearray()
-        qoff = [0]
-        for t in qtoks:
-            b = t.encode("utf-8")
-            qblob += b
-            qoff.append(len(qblob))
-        eblob = bytearray()
-        eoff = [0]
-        entry_off = [0]
-        for entry in entries_list:
-            for tok in sorted(entry["all"]):
-                b = tok.encode("utf-8")
-                eblob += b
-                eoff.append(len(eblob))
-            entry_off.append(len(eoff) - 1)
-        out = (ctypes.c_float * len(entries_list))()
-        try:
-            rc = lib.rb_embedding_credit(
-                emb.ctypes.data_as(ctypes.POINTER(ctypes.c_float)),
-                emb.shape[0], emb.shape[1],
-                arr(ctypes.c_uint8, list(qblob)), len(qblob),
-                arr(ctypes.c_uint32, qoff), len(qtoks),
-                arr(ctypes.c_uint8, list(eblob)), len(eblob),
-                arr(ctypes.c_uint32, eoff), len(eoff) - 1,
-                arr(ctypes.c_uint32, entry_off), len(entries_list),
-                out)
-        except Exception:
-            return {}
-        if rc != 0:
-            return {}
-        return {entries_list[i]["fn"]["name"]: float(out[i])
-                for i in range(len(entries_list)) if out[i] > 0}
-
     def search(self, text, max_k=10, only_names=None):
         """Adaptive-depth ranked candidates: [(score, name_hits, name, f, hits)]."""
         want = _stem_tokens(text)
@@ -1032,17 +922,9 @@ class _Catalogue:
         if only_names is not None:
             scored = [s for s in scored
                       if s[2]["fn"]["name"] in only_names]
-        credits = self._embedding_credit(want, entries)
-        if credits:
-            have = {s[2]["fn"]["name"] for s in scored}
-            for e in entries:
-                nm = e["fn"]["name"]
-                c = credits.get(nm, 0.0)
-                if c >= 0.75 and nm not in have:
-                    scored.append((c, True, e, 1))
         return _finish_ranked(scored, text, max_k, weights,
                               semantic=semantic,
-                              emb_credits=credits or None)
+                              )
 
 
 _CATALOGUE = _Catalogue()

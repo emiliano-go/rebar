@@ -665,11 +665,6 @@ ENV_MEANING = {
                             "instead of the libfastpath Rust kernel.",
     "REBAR_MCP_SEMANTIC": "0 disables the corpus LSI semantic bonus in "
                          "catalogue ranking.",
-    "REBAR_MCP_EMBEDDINGS": "1 enables frozen byte-embedding neighbour "
-                           "credit in catalogue ranking (default off: "
-                           "measured abstention regressions).",
-    "REBAR_BYTE_EMBEDDINGS": "Path to the byte_embeddings.bin table "
-                             "(default tool_system/byte_embeddings.bin).",
     "REBAR_RERANKER": "0 disables the learned catalogue reranker.",
     "REBAR_RERANKER_WEIGHTS": "Path to reranker weights JSON (default "
                               "tool_system/reranker_weights.json).",
