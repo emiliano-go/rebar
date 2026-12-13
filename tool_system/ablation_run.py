@@ -33,7 +33,9 @@ VARIANTS = [
 
 
 def _headline(report):
-    mcp = (report.get("subsets") or {}).get("mcp") or {}
+    subsets = report.get("subsets") or {}
+    mcp = subsets.get("mcp") or {}
+    atlas = subsets.get("mcp_atlas") or {}
     return {
         "discovery": mcp.get("discovery"),
         "pick": mcp.get("pick"),
@@ -41,6 +43,8 @@ def _headline(report):
         "exec": mcp.get("exec"),
         "refuse_ok": mcp.get("refuse_ok"),
         "latency_med_ms": mcp.get("latency_med_ms"),
+        "atlas_discovery_any": atlas.get("discovery_any"),
+        "atlas_pick_first": atlas.get("pick_first"),
     }
 
 

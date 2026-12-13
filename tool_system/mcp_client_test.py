@@ -176,3 +176,98 @@ back = [{"role": "user", "content": "read the file /etc/hostname"},
 got = mc.turn(ctl, "read the file /etc/hostname", TOOLS, back)
 print("%-42s -> content=%r calls=%r" % ("tool result turn", got["content"],
                                         got["tool_calls"]))
+
+
+# --- catalogue discovery (Phase 1): token splits, schema cache deltas,
+# adaptive depth, schema-parameter matching, fuzzy typos, abstention ---
+def _cat_check(label, cond, seen=""):
+    global fails
+    if not cond:
+        fails += 1
+    print("%-4s %-42s -> %s" % ("ok" if cond else "FAIL", label, seen))
+
+
+_cat_check("underscored name splits",
+           {"github", "search"} <= mc._tokens("github_search_repositories"))
+_cat_check("camelCase name splits",
+           {"get", "weather"} <= mc._tokens("getWeather forecast"))
+_cat_check("ies-stem reaches singular",
+           bool(mc._tokens("repositories") & mc._tokens("repository")))
+
+WEATHER = {"name": "get_weather",
+           "description": "Get the current weather forecast for a city",
+           "parameters": {"type": "object",
+                          "properties": {"city": {"type": "string",
+                                                  "description": "City name"}},
+                          "required": ["city"]}}
+STOCK = {"name": "quote_lookup", "description": "Finance quote service",
+         "parameters": {"type": "object",
+                        "properties": {"symbol": {"type": "string",
+                                                  "description": "Ticker symbol to look up"}},
+                        "required": ["symbol"]}}
+CREATE_EV = {"name": "create_calendar_event",
+             "description": "Create a calendar event",
+             "parameters": {"type": "object",
+                            "properties": {"title": {"type": "string",
+                                                     "description": "Event title"}},
+                            "required": ["title"]}}
+LIST_EV = {"name": "list_calendar_events",
+           "description": "List calendar events",
+           "parameters": {"type": "object",
+                          "properties": {"date": {"type": "string",
+                                                  "description": "Event date"}},
+                          "required": ["date"]}}
+CAT_TOOLS = [fn(WEATHER["name"], WEATHER["description"],
+                WEATHER["parameters"]["properties"], ["city"]),
+             fn(STOCK["name"], STOCK["description"],
+                STOCK["parameters"]["properties"], ["symbol"]),
+             fn(CREATE_EV["name"], CREATE_EV["description"],
+                CREATE_EV["parameters"]["properties"], ["title"]),
+             fn(LIST_EV["name"], LIST_EV["description"],
+                LIST_EV["parameters"]["properties"], ["date"])]
+
+_cat = mc._Catalogue()
+_d = _cat.update([WEATHER])
+_cat_check("catalogue add delta", _d["added"] == ["get_weather"], _d)
+_d = _cat.update([WEATHER])
+_cat_check("catalogue stable spec no-op delta",
+           _d == {"added": [], "removed": [], "changed": []}, _d)
+_d = _cat.update([dict(WEATHER, description="Weather forecast, updated")])
+_cat_check("catalogue change delta", _d["changed"] == ["get_weather"], _d)
+_d = _cat.update([])
+_cat_check("catalogue removal delta", _d["removed"] == ["get_weather"], _d)
+
+_ranked, _ = mc.discover("what is the price for ticker symbol AAPL",
+                         CAT_TOOLS)
+_cat_check("schema params drive discovery",
+           bool(_ranked) and _ranked[0][2] == "quote_lookup",
+           [r[2] for r in _ranked[:2]])
+
+_ranked, _ = mc.discover("calendar event", CAT_TOOLS)
+_names = [r[2] for r in _ranked]
+_cat_check("adaptive depth keeps close contenders",
+           "create_calendar_event" in _names
+           and "list_calendar_events" in _names, _names)
+
+_ranked, _ = mc.discover("create a calendar event titled dentist",
+                         CAT_TOOLS)
+_cat_check("clear winner identified by verb",
+           bool(_ranked) and _ranked[0][2] == "create_calendar_event",
+           [r[2] for r in _ranked[:2]])
+
+_ranked, _ = mc.discover("search open source repositories",
+                         [fn("github_search_repositories", "", {}),
+                          fn("whois_whois_domain", "", {})])
+_cat_check("name-only discovery splits server_tool names",
+           bool(_ranked) and _ranked[0][2] == "github_search_repositories",
+           [r[2] for r in _ranked[:2]])
+
+_ranked, _ = mc.discover("what is the wether in Berlin", CAT_TOOLS)
+_cat_check("fuzzy typo discovery",
+           any(r[2] == "get_weather" for r in _ranked),
+           [r[2] for r in _ranked[:2]])
+
+_ranked, _ = mc.discover("what is the capital of France", CAT_TOOLS)
+_cat_check("no-evidence query abstains", _ranked == [], _ranked[:2])
+
+print("\n%d case(s) failed" % fails)

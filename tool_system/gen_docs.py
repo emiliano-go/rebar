@@ -588,6 +588,12 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_COPYGATE": "0 disables the Rebar7 copy-gate mixed decode "
+                      "(default on for v7 checkpoints).",
+    "REBAR_LONG_CKPT": "Explicit long-context checkpoint path; overrides "
+                       "long_ckpt.json and the built-in 8k default.",
+    "REBAR_ROUTE_DEBUG": "1 re-raises Rust route-core load failures "
+                         "instead of falling back silently.",
     "REBAR_DECODER_V2": "1 decodes fallback proposals from a "
                         "schema-rendered prompt (candidate specs + facts "
                         "line) instead of the bare query. Needs a "
@@ -652,6 +658,9 @@ ENV_MEANING = {
     "REBAR_MCP_PATH": "Where the harness tool package lives, when it is not "
                       "beside rebar.",
     "REBAR_MCP_TOOLS": "Catalogue of harness tools offered to a turn.",
+    "REBAR_MCP_CATALOGUE": "BM25 catalogue discovery for harness tools "
+                           "(names/descriptions/schemas/examples); "
+                           "0 restores the legacy fixed-5 shortlist.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "

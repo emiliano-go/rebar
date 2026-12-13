@@ -24,11 +24,14 @@ canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
 exercise, which measured 24.1% action accuracy. This module makes that
 catalogue reachable; it does not make the decoder better at it.
 """
+import difflib
 import fnmatch
 import hashlib
 import json
+import math
 import os
 import re
+import threading
 
 STOP = set("""a an the and or of to for with about on in at by from is are be
 been was were do does did please can could would should will you your my me i
@@ -125,7 +128,10 @@ def _canon(w):
 
 
 def _stem(w):
-    """Crude plural folding: "expenses" has to reach a tool named "expense"."""
+    """Crude plural folding: "expenses" has to reach a tool named "expense",
+    and "repositories" a query that only says "repository"."""
+    if len(w) >= 5 and w.endswith("ies"):
+        return w[:-3] + "y"
     if len(w) >= 5 and w.endswith("s") and not w.endswith("ss"):
         return w[:-1]
     return w
@@ -135,8 +141,20 @@ def _word(w):
     return _canon(_stem(w))
 
 
+def _split_words(s):
+    """Lowercase word tokens: underscores, hyphens and camelCase all split.
+
+    Tool names arrive as ``github_search_repositories`` or
+    ``getWeather``; keeping the underscore/camel form as one token made
+    the name invisible to a query that says the same words separately.
+    """
+    s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", s or "")
+    s = re.sub(r"(?<=[A-Z])(?=[A-Z][a-z])", " ", s)
+    return re.findall(r"[a-z0-9]+", s.lower())
+
+
 def _tokens(s):
-    return {_word(w) for w in re.findall(r"[a-z0-9_]+", (s or "").lower())
+    return {_word(w) for w in _split_words(s)
             if len(w) >= 3 and w not in STOP}
 
 
@@ -342,14 +360,10 @@ def read_allow(controller):
     return list(DEFAULT_ALLOW)
 
 
-def shortlist(text, tools, k=5):
-    """The few offered functions this turn could plausibly mean.
-
-    Lexical over the folded vocabulary, and deliberately conservative: a
-    function that shares no word with the request is not a candidate, so an
-    unrecognised request yields an empty shortlist and the model abstains
-    instead of calling something wild.
-    """
+def _shortlist_legacy(text, tools, k=5):
+    """Pre-catalogue lexical shortlist, kept behind REBAR_MCP_CATALOGUE=0
+    so ablations can price the catalogue against it. Deliberately
+    conservative: no shared word, no candidate."""
     want = _tokens(text)
     if not want:
         return []
@@ -397,6 +411,228 @@ def _score(f, text, low):
         if re.search(r"\b%s\b" % re.escape(w), low):
             n += 1.0 * len(w)
     return n
+
+
+#: Capability vocabulary: the verbs a catalogue name/description uses to
+#: say what kind of operation it is. Indexed separately so "fetch the
+#: weather" can reach a tool whose name only says "forecast".
+CAP_WORDS = READ_ONLY_WORDS | MUTATING_WORDS
+
+
+def _catalogue_on():
+    return os.environ.get("REBAR_MCP_CATALOGUE", "").strip() != "0"
+
+
+def _fingerprint(f):
+    blob = json.dumps(f, sort_keys=True, default=str)
+    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
+
+
+def _field_tokens(s):
+    return _tokens(s)
+
+
+def _prepare_entry(f):
+    """Tokenise one function spec into searchable fields (cached)."""
+    params = f.get("parameters")
+    if not isinstance(params, dict):
+        params = {}
+    props = params.get("properties")
+    if not isinstance(props, dict):
+        props = {}
+    param_tokens = set()
+    examples = set()
+    for pname, ps in props.items():
+        param_tokens |= _field_tokens(pname)
+        if isinstance(ps, dict):
+            param_tokens |= _field_tokens(ps.get("description"))
+            param_tokens |= _field_tokens(ps.get("type"))
+            for e in ps.get("enum") or []:
+                param_tokens |= _field_tokens(str(e))
+            for ex in (ps.get("examples") or []):
+                examples |= _field_tokens(str(ex))
+    for ex in (f.get("examples") or []):
+        examples |= _field_tokens(str(ex))
+    for ex in (params.get("examples") or []):
+        examples |= _field_tokens(str(ex))
+    name = _field_tokens(f.get("name"))
+    desc = _field_tokens(f.get("description"))
+    entry = {
+        "fn": f,
+        "name": name,
+        "desc": desc,
+        "params": param_tokens,
+        "examples": examples,
+        "cap": (name | desc) & CAP_WORDS,
+    }
+    entry["all"] = (entry["name"] | entry["desc"] | entry["params"]
+                    | entry["examples"] | entry["cap"])
+    entry["phrase"] = " ".join(_split_words(f.get("name")))
+    return entry
+
+
+class _Catalogue:
+    """Searchable tool index with schema caching and change deltas.
+
+    ``update`` diffs the offered functions against the cached ones by
+    content fingerprint: added/removed/changed names are reported (the
+    tool-list change notification), and only changed specs are
+    re-tokenised. ``search`` ranks by field-weighted BM25-style overlap
+    and adapts its depth to score closeness instead of a fixed k.
+    """
+
+    def __init__(self):
+        self.entries = {}   # name -> (fingerprint, prepared entry)
+        self.idf = {}
+        self.lock = threading.Lock()
+
+    def update(self, fns):
+        with self.lock:
+            seen = {}
+            for f in fns:
+                seen[f["name"]] = f
+            added, removed, changed = [], [], []
+            for name, f in seen.items():
+                fp = _fingerprint(f)
+                cur = self.entries.get(name)
+                if cur is None:
+                    self.entries[name] = (fp, _prepare_entry(f))
+                    added.append(name)
+                elif cur[0] != fp:
+                    self.entries[name] = (fp, _prepare_entry(f))
+                    changed.append(name)
+            for name in list(self.entries):
+                if name not in seen:
+                    del self.entries[name]
+                    removed.append(name)
+            if added or removed or changed:
+                self._rebuild_idf()
+            return {"added": sorted(added), "removed": sorted(removed),
+                    "changed": sorted(changed)}
+
+    def _rebuild_idf(self):
+        n = max(len(self.entries), 1)
+        df = {}
+        for _, entry in self.entries.values():
+            for tok in entry["all"]:
+                df[tok] = df.get(tok, 0) + 1
+        self.idf = {tok: math.log(1.0 + (n - c + 0.5) / (c + 0.5))
+                    for tok, c in df.items()}
+        self._idf_default = math.log(1.0 + n)
+
+    def search(self, text, max_k=10):
+        """Adaptive-depth ranked candidates: [(score, name_hits, f)]."""
+        want = _tokens(text)
+        if not want:
+            return []
+        low = (text or "").lower()
+        with self.lock:
+            entries = [e for _, e in self.entries.values()]
+            idf = self.idf
+            idf_default = getattr(self, "_idf_default", 1.0)
+        ranked = []
+        for entry in entries:
+            f = entry["fn"]
+            score = 0.0
+            hits = 0
+            fuzzy_name = False
+            for q in want:
+                w = idf.get(q, idf_default)
+                exact = False
+                if q in entry["name"]:
+                    score += 3.0 * w
+                    exact = True
+                if q in entry["params"]:
+                    score += 2.0 * w
+                    exact = True
+                if q in entry["examples"]:
+                    score += 1.5 * w
+                    exact = True
+                if q in entry["desc"]:
+                    score += 1.0 * w
+                    exact = True
+                if q in entry["cap"]:
+                    score += 0.5 * w
+                    exact = True
+                if not exact and len(q) >= 5:
+                    best = 0.0
+                    best_tok = None
+                    for tok in entry["all"]:
+                        if len(tok) >= 5 and tok[0] == q[0]:
+                            r = difflib.SequenceMatcher(None, q, tok).ratio()
+                            if r > best:
+                                best = r
+                                best_tok = tok
+                    if best >= 0.82:
+                        score += 0.6 * w * best
+                        hits += 1
+                        if best_tok in entry["name"]:
+                            fuzzy_name = True
+                        continue
+                if q in entry["all"]:
+                    hits += 1
+            if entry["phrase"] and entry["phrase"] in low:
+                score += 2.0 * len(entry["name"])
+            if score > 0:
+                name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
+                ranked.append((score, name_hits, f["name"], f, hits))
+        ranked.sort(key=lambda r: (-r[0], -r[1], r[2]))
+        # Evidence floor: a candidate needs name evidence (including a
+        # fuzzy name match) or at least two matched query tokens. One
+        # generic synonym-folded verb ("add" -> write) matching a
+        # description is not evidence — filtering here (not in turn())
+        # keeps real ties abstaining and no-evidence turns falling
+        # through to the record tools.
+        ranked = [r for r in ranked if r[1] >= 1 or r[4] >= 2]
+        if not ranked:
+            return []
+        top = ranked[0][0]
+        # Adaptive depth: every candidate within 60% of the winner is
+        # plausible; a clear winner needs no audience. Capped at max_k.
+        return [r for r in ranked if r[0] >= 0.6 * top][:max_k]
+
+
+_CATALOGUE = _Catalogue()
+
+
+def discover(text, tools, max_k=10):
+    """Progressive discovery over the offered catalogue.
+
+    Returns (ranked, delta): ranked is an adaptive-depth list of
+    (score, name_hits, name, fn) tuples with score > 0, delta reports
+    catalogue changes since the previous call (added/removed/changed
+    tool names) so callers can surface tool-list notifications.
+    REBAR_MCP_CATALOGUE=0 restores the legacy fixed-depth behaviour.
+    """
+    fns = []
+    for t in tools or []:
+        f = _fn(t)
+        if f is not None:
+            fns.append(f)
+    if not _catalogue_on():
+        low = (text or "").lower()
+        cands = _shortlist_legacy(text, fns, k=5)
+        ranked = sorted(((_score(f, text, low), _name_hits(f, low),
+                          f["name"], f, 99) for f in cands),
+                        key=lambda r: (-r[0], -r[1], r[2]))
+        return [r for r in ranked if r[0] > 0], {"added": [], "removed": [],
+                                                  "changed": []}
+    delta = _CATALOGUE.update(fns)
+    return _CATALOGUE.search(text, max_k=max_k), delta
+
+
+def shortlist(text, tools, k=10):
+    """The few offered functions this turn could plausibly mean.
+
+    Catalogue-backed (see discover()): field-weighted lexical/BM25
+    scoring over names, descriptions, schema parameters, examples and
+    capabilities, with adaptive depth instead of a fixed five. A
+    request sharing no evidence with any tool still yields an empty
+    shortlist, so the turn abstains instead of calling something wild.
+    ``k`` caps the adaptive depth for legacy callers.
+    """
+    ranked, _delta = discover(text, tools, max_k=k)
+    return [r[3] for r in ranked]
 
 
 def _after(text, cues, limit=70):
@@ -594,13 +830,7 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "The harness offered %d tools, but the allowlist (%s) "
                          "permits none of them." % (len(tools),
                                                     ", ".join(allow) or "empty")}
-    cands = shortlist(text, offered)
-    if not cands:
-        return None
-    low = text.lower()
-    ranked = sorted(((_score(f, text, low), _name_hits(f, low), f["name"], f)
-                     for f in cands), key=lambda r: (-r[0], -r[1], r[2]))
-    ranked = [r for r in ranked if r[0] > 0]
+    ranked, delta = discover(text, offered)
     if not ranked:
         return None
     top = ranked[0]
@@ -639,6 +869,11 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                  % (len(offered), f["name"],
                     ", ".join("%s (%r: %s)" % (r["argument"], r["value"], r["why"])
                               for r in refused)))
+    if delta["added"] or delta["removed"] or delta["changed"]:
+        trace += (" Tool catalogue changed (+%d -%d ~%d); index and "
+                  "schemas refreshed."
+                  % (len(delta["added"]), len(delta["removed"]),
+                     len(delta["changed"])))
     return {"content": "",
             "tool_calls": [call],
             "trace": trace}
