@@ -369,6 +369,186 @@ class LearnCmdMixin:
                 out.add(first[0].lower())
         return out
 
+    def _decoder_split(self, left, right, whole):
+        """Compound split the rules router could not see (typo'd halves).
+
+        The rules splitter routes on keywords; a misspelt verb routes
+        nowhere, the turn stays whole, and the stronger half silently
+        absorbs the weaker (measured: "scheduule a meting with Ana"
+        routed to nothing, so a shopping+meeting turn wrote only the
+        shopping half). The decoder repairs each half on its own, so
+        decode both and split only when both proposals are real
+        commands for DIFFERENT tools (canonical proposals route
+        cleanly). Anything else - a half the decoder also refuses, or
+        same-tool halves - keeps the one-turn reading. Runs under
+        _split_commands' lock: a rare abstain path, two cached decodes.
+        """
+        if os.environ.get("REBAR_DECODER") != "1":
+            return [whole]
+        try:
+            import intent_decoder
+        except Exception:
+            return [whole]
+        if not intent_decoder.available():
+            return [whole]
+        try:
+            p1 = intent_decoder.decode(left)
+            p2 = intent_decoder.decode(right)
+        except Exception:
+            return [whole]
+        if not p1 or not p2 or p1 == "none" or p2 == "none":
+            return [whole]
+        t1, t2 = self.route(p1), self.route(p2)
+        if isinstance(t1, dict):
+            t1 = None
+        if isinstance(t2, dict):
+            t2 = None
+        if t1 and t2 and t1 != t2:
+            return [left, right]
+        return [whole]
+
+    def _reason_split(self, text):
+        """Whole-text reasoning attempt for compound turns (REBAR_REASON=1).
+
+        The rules splitter cuts a compound into halves before the decoder
+        sees it, which destroys exactly the context multi-step traces
+        need: a dependent second clause ("mark it as bought") loses its
+        binding, and a typo'd half routes nowhere. A trace-trained arm
+        resolves all of that in one decode - its proposal tail is the
+        compound canonical, already bound and corrected. When that tail
+        is two routed commands for different tools, split INTO the
+        canonical halves (the parts path then executes clean text);
+        anything less falls through to the rules splitter unchanged.
+        """
+        if os.environ.get("REBAR_REASON") != "1" \
+                or os.environ.get("REBAR_DECODER") != "1":
+            return None
+        try:
+            import intent_decoder
+        except Exception:
+            return None
+        if not intent_decoder.available():
+            return None
+        try:
+            prop = intent_decoder.decode(text, constrain=False)
+        except Exception:
+            return None
+        if not prop or prop == "none" or " and " not in prop:
+            return None
+        if not self._echo_ok(prop, text):
+            return None
+        left, right = prop.split(" and ", 1)
+        t1, t2 = self.route(left), self.route(right)
+        if isinstance(t1, dict):
+            t1 = None
+        if isinstance(t2, dict):
+            t2 = None
+        # both halves routed commands - same tool is fine here: the
+        # trace already resolved bindings ("mark it" -> "mark milk"),
+        # and each half is a complete canonical, unlike a fragment
+        # half of one request ("add milk" + "eggs to my shopping list"
+        # do not both route as complete commands)
+        if t1 and t2:
+            # different tools: execute the canonical halves as parts;
+            # same tool (dependent bindings): keep the whole canonical
+            # so the plan layer's confirm/binding semantics apply
+            return [left.strip(), right.strip()] if t1 != t2 else [prop]
+        return None
+
+    @staticmethod
+    def _lev_le(a, b, limit):
+        if abs(len(a) - len(b)) > limit:
+            return False
+        prev = list(range(len(b) + 1))
+        for i, ca in enumerate(a, 1):
+            cur = [i]
+            for j, cb in enumerate(b, 1):
+                cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                               prev[j - 1] + (ca != cb)))
+            prev = cur
+        return prev[-1] <= limit
+
+    def _echo_ok(self, tail, text):
+        """Every value token in a reasoned tail copies the user's words.
+
+        Mirrors the fallback copy gate (numbers exact; alpha within
+        edit distance 1 below six letters, 2 at or above; template
+        literals exempt) so a reasoned canonical executed directly as
+        a clause cannot invent values the replay path would refuse.
+        """
+        try:
+            import intent_decoder
+            tmpls = intent_decoder.battery_templates()
+        except Exception:
+            return False
+        slots = set(re.findall(r"\{(\w+)\}", " ".join(tmpls)))
+        literals = set()
+        for t in tmpls:
+            literals.update(w for w in re.findall(r"[a-z]+", t.lower())
+                            if w not in slots)
+        literals.add("none")
+        text_words = re.findall(r"[a-zà-ÿ]+", text.lower())
+        text_nums = set(re.findall(r"\d+(?:\.\d+)?", text))
+        for tok in re.findall(r"[A-Za-zÀ-ÿ]+|\d+(?:\.\d+)?", tail):
+            low = tok.lower()
+            if tok[0].isdigit():
+                if tok not in text_nums:
+                    return False
+            elif low in literals:
+                continue
+            elif not any(self._lev_le(low, w, 1 if len(low) < 6 else 2)
+                         for w in text_words):
+                return False
+        return True
+
+    def _reason_single(self, text):
+        """Whole-text reasoning attempt for a one-clause turn (REBAR_REASON=1).
+
+        Negation-shaped turns ("add milk … not eggs") never reach the
+        decoder fallback: the rules router captures a span ("milk
+        eggs") and writes it, wrong, without abstaining. When the
+        reason arm's whole-text tail is a single routed canonical
+        whose values all echo the user's words, execute that instead.
+        """
+        if os.environ.get("REBAR_REASON") != "1" \
+                or os.environ.get("REBAR_DECODER") != "1":
+            return None
+        # Only where the rules are blind: no clean route, or a negation
+        # cue (the router captures "milk eggs" as one span there). A
+        # cleanly routed turn keeps the rules' answer - measured: the
+        # unconditional intercept cost one battery case (R167) where
+        # the rules were right and the trace decode was not.
+        routed = self.route(text)
+        cue = any(w in text.lower() for w in (" not ", "n't", "never"))
+        if routed is not None and not isinstance(routed, dict) and not cue:
+            return None
+        try:
+            import intent_decoder
+        except Exception:
+            return None
+        if not intent_decoder.available():
+            return None
+        try:
+            prop = intent_decoder.decode(text, constrain=False)
+        except Exception:
+            return None
+        if not prop or prop == "none" or not self._echo_ok(prop, text):
+            return None
+        if " and " in prop:
+            left, right = prop.split(" and ", 1)
+            t1, t2 = self.route(left), self.route(right)
+            if isinstance(t1, dict):
+                t1 = None
+            if isinstance(t2, dict):
+                t2 = None
+            if t1 and t2:
+                return [left.strip(), right.strip()] if t1 != t2 else [prop]
+            return None
+        t = self.route(prop)
+        if isinstance(t, dict):
+            t = None
+        return [prop] if t else None
+
     def _split_commands(self, text):
         """Two requests in one sentence, as two sentences - or this one.
 
@@ -386,10 +566,15 @@ class LearnCmdMixin:
         """
         text = (text or "").strip()
         if not text or self._question_shaped(text):
+            if text and os.environ.get("REBAR_REASON") == "1":
+                one = self._reason_single(text)
+                if one:
+                    return one
             return [text]
         at = text.lower().find(" and ")
         if at < 0:
-            return [text]
+            one = self._reason_single(text)
+            return one if one else [text]
         left, right = text[:at].strip(), text[at + 5:].strip()
         if not left or not right:
             return [text]
@@ -414,6 +599,9 @@ class LearnCmdMixin:
         if not re.search(r"[a-z]", right.lower()):
             return [text]
         with self._lock:
+            reasoned = self._reason_split(text)
+            if reasoned:
+                return reasoned
             want = self.route(text)
             if want is None:
                 return [text]
@@ -444,7 +632,7 @@ class LearnCmdMixin:
                     or head in ("tell", "explain", "write", "give",
                                 "find", "get", "check"):
                 return [left, right]
-            return [text]
+            return self._decoder_split(left, right, text)
         if right_tool == want:
             # same tool: only a half starting with a verb this tool's own
             # phrasing declares (or one that inherited the first half's
@@ -454,6 +642,13 @@ class LearnCmdMixin:
             # milk") stays one turn so the wrapper cannot split the action
             # away from its gate
             if head not in self._tool_verbs(want):
+                # the whole turn routed on one half's keywords while the
+                # other half routes elsewhere (or nowhere): let the
+                # decoder try the split before swallowing a half. A left
+                # half that routes to the whole's own tool ("add milk
+                # and eggs to my shopping list") stays one request.
+                if self.route(left) != want:
+                    return self._decoder_split(left, right, text)
                 return [text]
         elif self._plan_split_and(text):
             # genuinely different intents compose into a plan downstream
@@ -465,7 +660,9 @@ class LearnCmdMixin:
             # A half routing to a DIFFERENT tool splits when it carries a
             # verb of its own: both halves are then served (or refused)
             # on their own, which is the compound path's reason to exist.
-            return [text]
+            # A misspelt verb carries no known verb, but the decoder may
+            # still read both halves as different tools' commands.
+            return self._decoder_split(left, right, text)
         return [left, right]
 
 

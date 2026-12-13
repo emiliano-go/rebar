@@ -140,6 +140,94 @@ def _ckpt():
     return _pointer_ckpt() or "/data/ornith-byte/rebar8_intent.pt"
 
 
+def _think_cfg():
+    """Inference-time thinking, from REBAR_THINK (default off).
+
+    Forms: ``naive:K``, ``damped:K[:anchor]``,
+    ``damped_layer:K[:anchor[:lo:hi]]``. Anything malformed raises
+    ValueError rather than silently decoding un-thought: a config the
+    operator typed wrong must not become a config nobody asked for.
+    Returns (mode, steps, anchor, lo, hi); lo/hi None outside layer mode.
+    """
+    raw = os.environ.get("REBAR_THINK", "").strip()
+    if not raw or raw == "off":
+        return None
+    parts = raw.split(":")
+    mode = parts[0]
+    if mode not in ("naive", "damped", "damped_layer") or len(parts) < 2:
+        raise ValueError("REBAR_THINK=%r: want naive:K | damped:K[:anchor] "
+                         "| damped_layer:K[:anchor[:lo:hi]]" % raw)
+    steps = int(parts[1])
+    anchor = float(parts[2]) if len(parts) > 2 and parts[2] else 0.0
+    lo = int(parts[3]) if len(parts) > 3 and parts[3] else None
+    hi = int(parts[4]) if len(parts) > 4 and parts[4] else None
+    if mode == "naive":
+        if steps < 1:
+            raise ValueError("REBAR_THINK=%r: steps must be >= 1" % raw)
+        return ("naive", steps, 0.0, None, None)
+    if steps < 1 or not 0.0 <= anchor <= 1.0:
+        raise ValueError("REBAR_THINK=%r: steps >= 1 and 0 <= anchor <= 1" % raw)
+    return (mode, steps, anchor, lo, hi)
+
+
+_ARM_THINK = {}
+
+
+def _arm_think():
+    """The think config recorded on the checkpoint's arm_kw, or None.
+
+    One weights-only load per checkpoint identity, cached: reading 12 MB
+    of tensors per decode to answer a cache-key question would cost more
+    than the decode.
+    """
+    cid = None
+    try:
+        cid = _ckpt_id()
+    except Exception:
+        return None
+    if cid in _ARM_THINK:
+        return _ARM_THINK[cid]
+    cfg = None
+    try:
+        import torch
+        ck = torch.load(_ckpt(), map_location="cpu", weights_only=True)
+    except Exception:
+        # A torch import that fails partway (e.g. model/compression.py
+        # shadowing stdlib compression on py3.14) leaves a partial module
+        # in sys.modules and poisons every later import in this process;
+        # drop it so _load_now gets its own clean attempt and error.
+        _t = sys.modules.get("torch")
+        if _t is not None and not hasattr(_t, "Tensor"):
+            del sys.modules["torch"]
+        _ARM_THINK[cid] = None
+        return None
+    try:
+        t = (ck.get("arm_kw") or {}).get("think")
+        if isinstance(t, dict) and str(t.get("mode", "off")) != "off":
+            cfg = (str(t["mode"]), int(t.get("steps", 1)),
+                   float(t.get("anchor", 0.0)), t.get("lo"), t.get("hi"))
+    except Exception:
+        cfg = None
+    _ARM_THINK[cid] = cfg
+    return cfg
+
+
+def _effective_think():
+    """Env REBAR_THINK wins; else the arm's recorded config; else None.
+
+    An explicit empty/off env value disables thinking even on a
+    think-trained arm: the operator's switch must be able to say no.
+    """
+    if "REBAR_THINK" in os.environ:
+        return _think_cfg()
+    return _arm_think()
+
+
+def _think_key():
+    cfg = _effective_think()
+    return cfg if cfg else ("off",)
+
+
 def _ckpt_id():
     """Checkpoint identity: path plus the file's mtime and size."""
     p = _ckpt()
@@ -161,6 +249,8 @@ def backend():
     want = os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower()
     if want in ("rust", "torch"):
         return want
+    if _effective_think() is not None:
+        return "torch"   # the rust stepper has no think mode; never silent
     if _RS is False:
         return "torch"
     if _copygate_on(_ckpt()):
@@ -382,6 +472,18 @@ def _load_now():
     else:
         m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
     m.load_state_dict(ck["model"], strict=False)
+    _tcfg = _effective_think()   # env, else the arm's recorded config
+    if _tcfg is not None:
+        _mode, _steps, _anchor, _lo, _hi = _tcfg
+        m.think_mode = _mode
+        m.think_steps = _steps
+        m.think_anchor = _anchor
+        if _mode == "naive":
+            m.n_passes = _steps
+        if _lo is not None:
+            m.think_lo = _lo
+        if _hi is not None:
+            m.think_hi = _hi
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
             if n in m.gates.names:
@@ -470,7 +572,7 @@ def decode(text, max_new=200, constrain=None, templates=None):
         return ""
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
-    key = (text, bool(constrain), int(max_new), _ckpt_id(),
+    key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
            id(templates) if templates else 0)
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
@@ -514,7 +616,7 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
-           _ckpt_id(), id(templates) if templates else 0)
+           _ckpt_id(), _think_key(), id(templates) if templates else 0)
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
@@ -610,7 +712,7 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     for i, t in enumerate(texts):
         if not accepts(t):
             continue
-        key = (t, bool(constrain), int(max_new), _ckpt_id())
+        key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key())
         hit = _CACHE.get(key, _MISSING)
         if hit is not _MISSING:
             _STATS["hits"] += 1
@@ -722,7 +824,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
             pidx.age.copy_(base_state[4])
     out = []
     with torch.no_grad():
-        if base_state is None:
+        if base_state is None and _effective_think() is None:
             # weights-only doctrine: constant-cost windowed decode. The
             # SlowStepper replays the tile parts (z/bank/slow) per 64-byte
             # boundary and carries the 193-key window, so each byte costs one

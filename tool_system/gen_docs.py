@@ -588,6 +588,21 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_THINK": "Inference-time thinking for the decoder: "
+                   "`naive:K`, `damped:K[:anchor]` or "
+                   "`damped_layer:K[:anchor[:lo:hi]]` sub-steps per tile "
+                   "(model/v6.py). Unset uses the checkpoint's recorded "
+                   "arm_kw.think, else off; empty/off disables even on a "
+                   "think-trained arm. Malformed values fail loudly. "
+                   "Thinking multiplies decode latency by ~K on the "
+                   "looped layers.",
+    "REBAR_THINK": "Inference-time thinking for the decoder: "
+                   "`naive:K`, `damped:K[:anchor]` or "
+                   "`damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps "
+                   "per tile, model/v6.py). Unset uses the checkpoint's "
+                   "recorded think config if any; empty/`off` disables "
+                   "even then. Malformed values fail loudly. Only helps "
+                   "on think-trained arms (research/THINK.md).",
     "REBAR_COPYGATE": "0 disables the Rebar7 copy-gate mixed decode "
                       "(default on for v7 checkpoints).",
     "REBAR_LONG_CKPT": "Explicit long-context checkpoint path; overrides "

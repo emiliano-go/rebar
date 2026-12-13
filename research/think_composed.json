@@ -1,0 +1,43 @@
+{
+ "rules": {
+  "n": 16,
+  "ok": 14,
+  "misses": [
+   {
+    "sub": "two_requests_messy",
+    "text": "add mlik to my shopping list and scheduule a meting with Ana",
+    "cls": "wrong_write",
+    "status": "done",
+    "tool": "shopping"
+   },
+   {
+    "sub": "two_requests_messy",
+    "text": "add mlik and scheduule a meting with Ana on Friday at 2pm",
+    "cls": "wrong_write",
+    "status": "done",
+    "tool": "meetings"
+   }
+  ],
+  "secs": 0.2
+ },
+ "frozen": {
+  "n": 16,
+  "ok": 16,
+  "misses": [],
+  "secs": 1.1
+ },
+ "retroK4": {
+  "n": 16,
+  "ok": 15,
+  "misses": [
+   {
+    "sub": "two_requests_messy",
+    "text": "add mlik and scheduule a meting with Ana on Friday at 2pm",
+    "cls": "wrong_write",
+    "status": "done",
+    "tool": "meetings"
+   }
+  ],
+  "secs": 3.4
+ }
+}

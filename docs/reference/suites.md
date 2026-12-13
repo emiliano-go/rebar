@@ -43,7 +43,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
-| `tool_system/decoder_rs_test.py` | changed since it was recorded (organ/decoder.py): decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
+| `tool_system/decoder_rs_test.py` | changed since it was recorded (organ/decoder.py, organ/kvcache.py): decoder-rs: OK | The Rust port is a port only if it proposes what the torch path proposes. |
 | `tool_system/decoder_v2_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): DECODER-V2-FAILED | Decoder v2 serving path (fallback): env-gated schema-rendered prompt. |
 | `tool_system/diagram_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | changed since it was recorded (organ/decoder.py): distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
@@ -52,7 +52,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
-| `tool_system/eval_interval_test.py` | changed since it was recorded (training/eval_window.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
+| `tool_system/eval_interval_test.py` | changed since it was recorded (training/eval_window.py, training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/mcp_client.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/mcp_client.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
@@ -72,7 +72,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/holes_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): P6 multi-intent partial exec -> UNEXPECTED: got {'status': 'done', 'tool': 'shopping', 'action': 'create', 'record': {'id': 's5', 'item': 'milk eggs', 'valid_from': '2026-12-12T04:32:54.716376'}} | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hooks_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): HOOKS-OK fails=0 | Turn hooks: observe or shape every decision (browser-use#1028 shape, |
 | `tool_system/hunt_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
-| `tool_system/hybrid_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): HYBRID-DONE 15 pass, 0 fail | Hybrid slot filling (organ/hybrid.py) through its own gates. |
+| `tool_system/hybrid_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): HYBRID-DONE 15 pass, 0 fail | Hybrid slot filling (organ/hybrid.py) through its own gates. |
 | `tool_system/if_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/injection_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, system/routing.py): INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
 | `tool_system/intent_correction_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
@@ -96,7 +96,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/mcp_client.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
-| `tool_system/mixins_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
+| `tool_system/mixins_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
 | `tool_system/multiarg_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multiturn_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
@@ -104,7 +104,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ops_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): 27 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
+| `tool_system/pair_join_test.py` | changed since it was recorded (model/v6.py, system/routing.py): PAIR-JOIN-TEST-DONE 11/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/personal_statement_test.py` | STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
@@ -122,7 +122,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/registry_contract_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): 1 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
 | `tool_system/registry_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
-| `tool_system/render_specs_test.py` | changed since it was recorded (organ/decoder.py): RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
+| `tool_system/render_specs_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
 | `tool_system/render_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
@@ -133,7 +133,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/routing_names_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
-| `tool_system/slot_fill_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
+| `tool_system/slot_fill_test.py` | changed since it was recorded (model/v6.py, system/routing.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
 | `tool_system/spanselect_test.py` | changed since it was recorded (organ/spanselect.py): SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/stage_gate_test.py` | GATE-OK: 0 gate(s) failed | What the stage gate must decide, and what it must refuse to decide. |
@@ -143,7 +143,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/summarize_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): SUMMARIZE-TEST-DONE | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
-| `tool_system/throughput_test.py` | changed since it was recorded (organ/decoder.py): THROUGHPUT-OK | Tokens per second, per backend, each measured in its own process. |
+| `tool_system/throughput_test.py` | changed since it was recorded (organ/decoder.py, organ/kvcache.py): THROUGHPUT-OK | Tokens per second, per backend, each measured in its own process. |
 | `tool_system/tile_retrieval_test.py` | not recorded | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
 | `tool_system/totem_containment_test.py` | FAILS: 0 | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
@@ -155,15 +155,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/verify_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/websearch_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
 | `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST PASS (18/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
-| `model/kvcache_test.py` | changed since it was recorded (organ/decoder.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
+| `model/kvcache_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
 | `model/lexical_parity_test.py` | changed since it was recorded (organ/consumer/ingest.py): SKIP parity: scikit-learn is not installed | Parity gate: lexical_index (stdlib) vs lexical_index_sk (sklearn) on real archives. |
 | `model/pool_dense_test.py` | POOL-OK: 5 gate(s), 0 failed | The conditional-capacity pool must not read the card to decide what to skip. |
+| `model/think_test.py` | not recorded | Think modes: off is bit-identical, K=1 is the identity, anchors land home. |
 | `calc/business_test.py` | ASK-DONE 23/23 | A money question, read as an operation and settled by exact arithmetic. |
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-148 files: 31 clean, 3 not clean, 0 skipped, 109 changed since recorded, 4 never recorded, 1 recorded by the sibling package.
+149 files: 31 clean, 3 not clean, 0 skipped, 109 changed since recorded, 5 never recorded, 1 recorded by the sibling package.
 
 4 of the 31 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

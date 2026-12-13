@@ -14,6 +14,8 @@ examples (the metric that matters; CE is only a proxy).
 """
 # rebar layout: the network lives in model/
 import os as _os, sys as _sys
+import torch  # before model/ goes on sys.path: model/compression.py
+import torch.nn.functional as F  # shadows stdlib compression (bz2, py>=3.14)
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import argparse
 import hashlib
@@ -23,9 +25,6 @@ import random
 import sys
 import math
 import time
-
-import torch
-import torch.nn.functional as F
 
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
 _REPO = _os.path.dirname(_HERE)
@@ -699,6 +698,32 @@ def _parse_args():
                          "what a report remembered")
     ap.add_argument("--tag", default="",
                     help="free-text label for the run record, e.g. s1-gate")
+    ap.add_argument("--think-mode", default="off", dest="think_mode",
+                    choices=["off", "naive", "damped", "damped_layer"],
+                    help="inference-time thinking to train for (model/v6.py "
+                         "_tile_blocks): off is bit-identical to every "
+                         "existing run. damped/damped_layer are the "
+                         "sub-stepped refinements of Chen et al. "
+                         "arXiv:2605.23872; naive is plain reapplication")
+    ap.add_argument("--think-steps", type=int, default=1, dest="think_steps",
+                    help="sub-steps K at serving; with --think-random this "
+                         "is the maximum sampled per step (Huginn-style: "
+                         "random r per sequence so the checkpoint serves "
+                         "every K it trained at, Geiping et al. NeurIPS'25)")
+    ap.add_argument("--think-anchor", type=float, default=0.0,
+                    dest="think_anchor",
+                    help="beta in beta*g(x0)+(1-beta)*x_K (Alg.3 eq.16); "
+                         "0 is pure damped Euler, 1 is the plain pass")
+    ap.add_argument("--think-lo", type=int, default=-1, dest="think_lo",
+                    help="first layer of the damped_layer window; -1 keeps "
+                         "the model's quarter-depth default")
+    ap.add_argument("--think-hi", type=int, default=-1, dest="think_hi",
+                    help="last layer of the damped_layer window; -1 keeps "
+                         "the model's half-depth default")
+    ap.add_argument("--think-random", action="store_true", dest="think_random",
+                    help="sample K per step from 1..--think-steps with "
+                         "weights favouring small K (1 is the identity "
+                         "path, so pre-think behaviour is trained too)")
     a = ap.parse_args()
     carry = a.carry or a.window
     return a, ap, carry
@@ -743,6 +768,18 @@ def _prepare(a, ap, carry):
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
     if a.grad_ckpt:
         model.grad_ckpt = True
+    if a.think_mode != "off":
+        model.think_mode = a.think_mode
+        model.think_steps = a.think_steps
+        model.think_anchor = a.think_anchor
+        if a.think_mode == "naive":
+            model.n_passes = a.think_steps
+        if a.think_lo >= 0:
+            model.think_lo = a.think_lo
+        if a.think_hi >= 0:
+            model.think_hi = a.think_hi
+        print("think: mode %s steps %d anchor %.2f random %s"
+              % (a.think_mode, a.think_steps, a.think_anchor, a.think_random))
     if a.window != 128 or carry != 128:
         print("window: reach %d bytes, carry %d keys (default 128/128)"
               % (a.window, carry))
@@ -799,6 +836,14 @@ def _prepare(a, ap, carry):
         training - the per-byte re-prefill decode is too slow to run over the
         whole val set on every checkpoint."""
         model.eval()
+        _saved_think = getattr(model, "think_steps", None)
+        if getattr(a, "think_mode", "off") != "off":
+            # Val at the serving K, not at whatever K the last training
+            # step sampled: a val number that moves with the sampler
+            # cannot be compared across steps.
+            model.think_steps = a.think_steps
+            if a.think_mode == "naive":
+                model.n_passes = a.think_steps
         ces, exact, n_ex = [], 0, 0
 
         def fwd(t):
@@ -835,6 +880,10 @@ def _prepare(a, ap, carry):
                     lces.append(float(F.cross_entropy(
                         logits[0, :-1][m].float(), t[0, 1:][m])))
                 long_ce = sum(lces) / len(lces)
+        if _saved_think is not None:
+            model.think_steps = _saved_think
+            if a.think_mode == "naive":
+                model.n_passes = _saved_think
         model.train()
         return sum(ces) / len(ces), exact / max(1, n_ex), long_ce
 
@@ -871,6 +920,12 @@ def _prepare(a, ap, carry):
         arm["win_kv"] = model.win_kv
         arm["tile"] = model.tile
         arm["detach_carry"] = bool(getattr(model, "detach_carry", False))
+        if getattr(a, "think_mode", "off") != "off":
+            # The trained serving config, recorded on the arm so a loader
+            # can apply it without an env var nobody remembers setting.
+            arm["think"] = {"mode": a.think_mode, "steps": a.think_steps,
+                            "anchor": a.think_anchor,
+                            "random": bool(a.think_random)}
         state = {"model": model.state_dict(), "arm_kw": arm, "steps": a.steps,
                  "base": a.ckpt, "step": step}
         if a.use_index:
@@ -952,6 +1007,17 @@ def _train_loop(a, model, opt, tr_streams, long_rows, pidx,
         # reproduce. A run that asked for no rates leaves summary_rate alone.
         if getattr(model, "summary_rates", None):
             model.summary_rate = int(pick.choice(model.summary_rates))
+        if getattr(a, "think_random", False):
+            # Huginn-style random recurrence count per step: weights
+            # favour small K, K=1 is the identity path the frozen arm
+            # already serves, so thinking is installed without
+            # un-training the plain pass.
+            mx = int(a.think_steps)
+            ks = list(range(1, mx + 1))
+            model.think_steps = int(pick.choices(
+                ks, weights=[mx + 1 - k for k in ks])[0])
+            if a.think_mode == "naive":
+                model.n_passes = model.think_steps
         opt.zero_grad()
         if a.chunk:
             # The step belongs to the chunk, not the window: see chunked_loss.
