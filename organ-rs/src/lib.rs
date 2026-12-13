@@ -80,6 +80,40 @@ pub fn fnv_hash(bytes: &[u8]) -> u64 {
     h
 }
 
+/// FxHash-style hasher (std SipHash dominates short-key lookups at
+/// small corpus scales). Determinism of results does not depend on
+/// iteration order: all rankings use explicit tie-breaks.
+#[derive(Default)]
+pub struct FastHasher(u64);
+impl std::hash::Hasher for FastHasher {
+    #[inline]
+    fn finish(&self) -> u64 { self.0 }
+    #[inline]
+    fn write(&mut self, mut bytes: &[u8]) {
+        const K: u64 = 0x517cc1b727220a95;
+        while bytes.len() >= 8 {
+            let v = u64::from_le_bytes(bytes[..8].try_into().unwrap());
+            self.0 = (self.0.rotate_left(5) ^ v).wrapping_mul(K);
+            bytes = &bytes[8..];
+        }
+        if !bytes.is_empty() {
+            let mut v = 0u64;
+            for (i, &b) in bytes.iter().enumerate() { v |= (b as u64) << (8 * i); }
+            self.0 = (self.0.rotate_left(5) ^ v).wrapping_mul(K);
+        }
+    }
+    #[inline] fn write_u8(&mut self, i: u8) { self.write(&[i]); }
+    #[inline] fn write_u16(&mut self, i: u16) { self.write(&i.to_le_bytes()); }
+    #[inline] fn write_u32(&mut self, i: u32) { self.write(&i.to_le_bytes()); }
+    #[inline] fn write_u64(&mut self, i: u64) {
+        const K: u64 = 0x517cc1b727220a95;
+        self.0 = (self.0.rotate_left(5) ^ i).wrapping_mul(K);
+    }
+    #[inline] fn write_usize(&mut self, i: usize) { self.write_u64(i as u64); }
+}
+pub type FastMap<K, V> = HashMap<K, V, std::hash::BuildHasherDefault<FastHasher>>;
+pub type FastSet<T> = HashSet<T, std::hash::BuildHasherDefault<FastHasher>>;
+
 pub fn json_str(s: &str) -> String {
     let mut out = String::with_capacity(s.len() + 2);
     out.push('"');
@@ -129,11 +163,6 @@ fn sparse_query(bytes: &[u8]) -> Vec<(usize, u32)> {
         if q >= 1.0 { out.push((i, q as u32)); }
     }
     out
-}
-fn trigram_dot_int(sparse: &[(usize, u32)], tile_key: &[u8]) -> u32 {
-    let mut s = 0u32;
-    for &(i, q) in sparse { s += q * tile_key[i] as u32; }
-    s
 }
 
 // ---------------------------------------------------------------- types
@@ -236,10 +265,11 @@ struct Shard {
     segs: Vec<SegMeta>,
     seg_len: Vec<u32>,
     tile_keys: Vec<u8>, // tiles * DIM, flat
-    postings: HashMap<String, Vec<(u32, u32)>>,
-    case_postings: HashMap<String, Vec<(u32, u32)>>,
-    field_postings: HashMap<String, Vec<(u32, u32)>>, // term -> (section, tf)
-    date_postings: HashMap<String, Vec<(u32, u32)>>,  // YYYYMMDD -> (seg, tf)
+    postings: FastMap<String, Vec<(u32, u32)>>,
+    case_postings: FastMap<String, Vec<(u32, u32)>>,
+    field_postings: FastMap<String, Vec<(u32, u32)>>, // term -> (section, tf)
+    date_postings: FastMap<String, Vec<(u32, u32)>>,  // YYYYMMDD -> (seg, tf)
+    seg_norm: Vec<f32>, // per-seg BM25 length norm, refreshed when avgdl changes
     learned_keys: Vec<[f32; learned::LDIM]>,
     avgdl: f64,
     centroid_sum: [f32; DIM],
@@ -247,13 +277,18 @@ struct Shard {
 impl Default for Shard {
     fn default() -> Self {
         Shard { docs: Vec::new(), sections: Vec::new(), tiles: Vec::new(), segs: Vec::new(),
-            seg_len: Vec::new(), tile_keys: Vec::new(), postings: HashMap::new(),
-            case_postings: HashMap::new(), field_postings: HashMap::new(),
-            date_postings: HashMap::new(), learned_keys: Vec::new(), avgdl: 1.0,
+            seg_len: Vec::new(), seg_norm: Vec::new(), tile_keys: Vec::new(), postings: FastMap::default(),
+            case_postings: FastMap::default(), field_postings: FastMap::default(),
+            date_postings: FastMap::default(), learned_keys: Vec::new(), avgdl: 1.0,
             centroid_sum: [0f32; DIM] }
     }
 }
 impl Shard {
+    fn compute_norms(&mut self) {
+        self.seg_norm = self.seg_len.iter().map(|&dl| {
+            (1.0 - 0.75 + 0.75 * dl as f32 / self.avgdl as f32).max(0.01)
+        }).collect();
+    }
     fn compute_avgdl(&mut self) {
         let n = self.segs.len() as f64;
         self.avgdl = if n > 0.0 {
@@ -413,6 +448,7 @@ impl Shard {
                 }
             }
             self.seg_len.push(ntoks);
+            self.seg_norm.push(0.0);
             self.segs.push(SegMeta { section: seg_section });
         }
         quantize_into(&trigram_vec(bytes), &mut self.tile_keys);
@@ -423,10 +459,18 @@ impl Shard {
 
 // ---------------------------------------------------------------- archive
 
+struct ShardSearchOut {
+    si: usize,
+    adds: Vec<(u64, f64, u8)>,
+    trigram: Vec<(u64, usize, u32)>,
+    lexical_any: bool,
+    learned_any: bool,
+}
+
 pub struct Archive {
     root: PathBuf,
     nshards: usize,
-    versions: HashMap<(String, u32), DocMeta>,
+    versions: FastMap<(String, u32), DocMeta>,
     shards: Vec<Shard>,
     learned: Option<learned::LearnedModel>,
     sheets: Vec<sheet::Workbook>,
@@ -475,7 +519,7 @@ impl Archive {
     pub fn open(root: &Path) -> Result<Archive> {
         let nshards = read_cfg(root).unwrap_or(DEFAULT_SHARDS).max(1);
         let mut arch = Archive {
-            root: root.to_path_buf(), nshards, versions: HashMap::new(),
+            root: root.to_path_buf(), nshards, versions: FastMap::default(),
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
         };
@@ -501,7 +545,7 @@ impl Archive {
                 .filter(|(sh, _m, d)| *d == exp_fp && docset_fp(&sh.docs) == exp_fp);
             let _ = mfp;
             match loaded {
-                Some((sh, _, _)) => { arch.shards[si] = sh; }
+                Some((mut sh, _, _)) => { sh.compute_norms(); arch.shards[si] = sh; }
                 None => { arch.rebuild_shard(si)?; }
             }
         }
@@ -598,6 +642,7 @@ impl Archive {
             shard.index_stream(di, &mut file)?;
         }
         shard.compute_avgdl();
+        shard.compute_norms();
         shard.compute_centroid_sum();
         self.shards[si] = shard;
         if self.learned.is_some() { self.compute_learned_keys(si)?; }
@@ -766,6 +811,7 @@ impl Archive {
             let mut f = File::open(self.doc_path(&id, version))?;
             self.shards[si].index_stream(di, &mut f)?;
             self.shards[si].compute_avgdl();
+            self.shards[si].compute_norms();
             self.shards[si].add_tiles_to_centroid(tile_start);
             if self.learned.is_some() {
                 self.compute_learned_keys_range(si, sec_start)?;
@@ -933,15 +979,7 @@ impl Archive {
     }
 
     fn expand_query(&self, query: &str) -> Vec<String> {
-        let (low, _) = token::tokenize_both(query);
-        let mut seen = HashSet::new();
-        let mut out = Vec::new();
-        for t in low {
-            if seen.insert(t.clone()) { out.push(t.clone()); }
-            let st = stem(&t);
-            if st != t && seen.insert(st.clone()) { out.push(st); }
-        }
-        out
+        expand_terms(&tokenize(query))
     }
 
     fn scope_matches(&self, scope: &QueryScope, doc: &DocMeta, sec: &Section) -> bool {
@@ -964,7 +1002,7 @@ impl Archive {
         let sparse = sparse_query(query.as_bytes());
         let expanded = self.expand_query(query);
         let (_, case_toks) = token::tokenize_both(query);
-        let dates = extract_dates(query);
+        let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
         let mut scored: Vec<(usize, f64)> = Vec::new();
         for (si, sh) in self.shards.iter().enumerate() {
             let cos = sh.centroid_cos(&sparse);
@@ -991,120 +1029,201 @@ impl Archive {
         self.search_scoped(query, k, &QueryScope::default(), max_shards)
     }
 
+    #[allow(clippy::too_many_arguments)]
+    fn shard_search(&self, si: usize, expanded: &[String], case_unique: &[String],
+                    dates: &[String], sparse: &[(usize, u32)],
+                    learned_q: &Option<[f32; learned::LDIM]>,
+                    scope: &QueryScope, use_scope: bool) -> ShardSearchOut {
+        let sh = &self.shards[si];
+        let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
+            lexical_any: false, learned_any: false };
+        if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { return out; }
+        macro_rules! matches {
+            ($sec:expr) => {
+                !use_scope || self.scope_matches(scope, &sh.docs[sh.sections[$sec].doc], &sh.sections[$sec])
+            };
+        }
+        macro_rules! add {
+            ($sec:expr, $rank:expr, $bit:expr) => {{
+                out.adds.push((((si as u64) << 32) | ($sec as u64),
+                                1.0 / (60.0 + $rank as f64), $bit));
+            }};
+        }
+        let mut scr = RankScratch::new();
+        // BM25 (best seg per section)
+        let bm = bm25_rank(sh, expanded, 30, &mut scr);
+        if !bm.is_empty() {
+            let mut best = vec![i32::MAX; sh.sections.len()];
+            let mut touched_secs: Vec<usize> = Vec::new();
+            for (rank, sid) in bm.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if (rank as i32) < best[sec] {
+                    if best[sec] == i32::MAX { touched_secs.push(sec); }
+                    best[sec] = rank as i32;
+                }
+            }
+            for sec in touched_secs {
+                if matches!(sec) { out.lexical_any = true; add!(sec, best[sec] as usize, 1u8); }
+            }
+        }
+        // trigram (pending; abstention gate applied by caller)
+        let th = trigram_rank_scores(sh, sparse, 20);
+        for (rank, (tid, dot)) in th.iter().enumerate() {
+            let sec = sh.tiles[*tid as usize].section;
+            if matches!(sec) { out.trigram.push((((si as u64) << 32) | sec as u64, rank, *dot)); }
+        }
+        // exact
+        if !case_unique.is_empty() {
+            let ex = exact_rank(sh, case_unique, 20, &mut scr);
+            for (rank, sid) in ex.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if matches!(sec) { out.lexical_any = true; add!(sec, rank, 4u8); }
+            }
+        }
+        // field
+        let fr = field_rank(sh, expanded, 20, &mut scr);
+        for (rank, sec) in fr.iter().enumerate() {
+            if matches!(*sec as usize) { out.lexical_any = true; add!(*sec as usize, rank, 8u8); }
+        }
+        // dates
+        if !dates.is_empty() {
+            let dr = date_rank(sh, dates, 20, &mut scr);
+            for (rank, sid) in dr.iter().enumerate() {
+                let sec = sh.segs[*sid as usize].section;
+                if matches!(sec) { out.lexical_any = true; add!(sec, rank, 16u8); }
+            }
+        }
+        // learned
+        if let (Some(model), Some(q)) = (&self.learned, learned_q) {
+            if sh.learned_keys.len() == sh.sections.len() && !sh.learned_keys.is_empty() {
+                let mut sc: Vec<(usize, f32)> = Vec::new();
+                for (sec_idx, key) in sh.learned_keys.iter().enumerate() {
+                    let s = model.score_vec(q, key);
+                    if s >= model.threshold { sc.push((sec_idx, s)); }
+                }
+                sc.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                sc.truncate(20);
+                for (rank, (sec, _)) in sc.iter().enumerate() {
+                    if matches!(*sec) { out.learned_any = true; add!(*sec, rank, 32u8); }
+                }
+            }
+        }
+        out
+    }
+
     pub fn search_scoped(&self, query: &str, k: usize, scope: &QueryScope, max_shards: usize) -> Vec<Hit> {
         if k == 0 || query.trim().is_empty() { return Vec::new(); }
         let shard_ids = self.router_select(query, max_shards);
-        let expanded = self.expand_query(query);
-        let (_, case_toks) = token::tokenize_both(query);
+        // one tokenization pass for the whole query
+        let (lower_raw, case_raw) = token::tokenize_both(query);
+        let expanded = expand_terms(&lower_raw);
         let case_unique: Vec<String> = {
-            let mut seen = HashSet::new(); let mut v = Vec::new();
-            for t in case_toks { if seen.insert(t.clone()) { v.push(t); } }
+            let mut seen = FastSet::default();
+            let mut v = Vec::new();
+            for tok in case_raw {
+                if seen.insert(tok.clone()) { v.push(tok); }
+            }
             v
         };
-        let dates = extract_dates(query);
+        let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
         let sparse = sparse_query(query.as_bytes());
-        let learned_q = self.learned.as_ref().map(|m| m.embed(&tokenize(query)));
-        let mut scores: HashMap<(usize, usize), f64> = HashMap::new();
-        let mut channels: HashMap<(usize, usize), Vec<String>> = HashMap::new();
+        let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
+        let use_scope = !scope.collections.is_empty() || !scope.owners.is_empty()
+            || !scope.tags_any.is_empty() || scope.after.is_some() || scope.before.is_some();
+        // Per-shard channel work, optionally parallel over shards with
+        // scoped threads. Small archives stay serial: thread spawn
+        // overhead would dominate the ~50us queries there.
+        const PAR_MIN_WORK: usize = 3000;
+        let work: usize = shard_ids.iter().map(|&si| self.shards[si].tiles.len() + self.shards[si].segs.len()).sum();
+        let mut outs: Vec<ShardSearchOut> = Vec::with_capacity(shard_ids.len());
+        // cached: available_parallelism() re-reads cgroup files per call
+        static PAR_WORKERS: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+        let workers = *PAR_WORKERS.get_or_init(|| {
+            std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(8)
+        });
+        if work >= PAR_MIN_WORK && workers > 1 && shard_ids.len() > 1 {
+            // stride partition for balance across uneven shards
+            let groups: Vec<Vec<usize>> = (0..workers).map(|w: usize| {
+                shard_ids.iter().copied().enumerate()
+                    .filter(|(i, _)| i % workers == w).map(|(_, si)| si).collect::<Vec<usize>>()
+            }).filter(|g: &Vec<usize>| !g.is_empty()).collect();
+            std::thread::scope(|scope_h| {
+                let mut handles = Vec::with_capacity(groups.len());
+                for g in &groups {
+                    let expanded = &expanded;
+                    let case_unique = &case_unique;
+                    let dates = &dates;
+                    let sparse = &sparse;
+                    let learned_q = &learned_q;
+                    handles.push(scope_h.spawn(move || {
+                        g.iter().map(|&si| self.shard_search(si, expanded, case_unique, dates, sparse, learned_q, scope, use_scope)).collect::<Vec<_>>()
+                    }));
+                }
+                for h in handles {
+                    match h.join() {
+                        Ok(mut v) => outs.append(&mut v),
+                        Err(_) => { /* a failed worker loses its shards; merge rest */ }
+                    }
+                }
+            });
+            outs.sort_by_key(|o| o.si);
+        } else {
+            for &si in &shard_ids {
+                outs.push(self.shard_search(si, &expanded, &case_unique, &dates, &sparse, &learned_q, scope, use_scope));
+            }
+        }
+        // fusion keys are packed (shard << 32 | section); channel bits:
+        // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned
+        let mut scores: FastMap<u64, (f64, u8)> = FastMap::default();
         // trigram hits are held back until we know whether any lexical
         // (or learned) channel fired: trigram-only results must clear a
         // higher bar, else hash collisions at scale produce false hits.
-        let mut pending_trigram: Vec<((usize, usize), usize, u32)> = Vec::new();
+        let mut pending_trigram: Vec<(u64, usize, u32)> = Vec::new();
         let mut lexical_any = false;
         let mut learned_any = false;
-        let add = |scores: &mut HashMap<(usize, usize), f64>,
-                       channels: &mut HashMap<(usize, usize), Vec<String>>,
-                       key: (usize, usize), rank: usize, ch: &str| {
-            *scores.entry(key).or_insert(0.0) += 1.0 / (60.0 + rank as f64);
-            let v = channels.entry(key).or_default();
-            if !v.iter().any(|x| x == ch) { v.push(ch.to_string()); }
-        };
-        for &si in &shard_ids {
-            let sh = &self.shards[si];
-            if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { continue; }
-            let matches = |sec_idx: usize| -> bool {
-                let sec = &sh.sections[sec_idx];
-                self.scope_matches(scope, &sh.docs[sec.doc], sec)
-            };
-            // BM25 (best seg per section)
-            let bm = bm25_rank(sh, &expanded, 30);
-            let mut best: HashMap<usize, usize> = HashMap::new();
-            for (rank, sid) in bm.iter().enumerate() {
-                let sec = sh.segs[*sid as usize].section;
-                let e = best.entry(sec).or_insert(rank);
-                if rank < *e { *e = rank; }
+        for out in &outs {
+            lexical_any |= out.lexical_any;
+            learned_any |= out.learned_any;
+            for &(key, delta, bit) in &out.adds {
+                let e = scores.entry(key).or_insert((0.0, 0));
+                e.0 += delta;
+                e.1 |= bit;
             }
-            for (sec, rank) in best {
-                if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "bm25"); }
-            }
-            // trigram (pending; see abstention gate below)
-            let th = trigram_rank_scores(sh, &sparse, 20);
-            for (rank, (tid, dot)) in th.iter().enumerate() {
-                let sec = sh.tiles[*tid as usize].section;
-                if matches(sec) { pending_trigram.push(((si, sec), rank, *dot)); }
-            }
-            // exact
-            let ex = exact_rank(sh, &case_unique, 20);
-            for (rank, sid) in ex.iter().enumerate() {
-                let sec = sh.segs[*sid as usize].section;
-                if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "exact"); }
-            }
-            // field
-            let fr = field_rank(sh, &expanded, 20);
-            for (rank, sec) in fr.iter().enumerate() {
-                if matches(*sec as usize) { lexical_any = true; add(&mut scores, &mut channels, (si, *sec as usize), rank, "field"); }
-            }
-            // dates
-            if !dates.is_empty() {
-                let dr = date_rank(sh, &dates, 20);
-                for (rank, sid) in dr.iter().enumerate() {
-                    let sec = sh.segs[*sid as usize].section;
-                    if matches(sec) { lexical_any = true; add(&mut scores, &mut channels, (si, sec), rank, "date"); }
-                }
-            }
-            // learned
-            if let (Some(model), Some(q)) = (&self.learned, &learned_q) {
-                if sh.learned_keys.len() == sh.sections.len() && !sh.learned_keys.is_empty() {
-                    let mut sc: Vec<(usize, f32)> = Vec::new();
-                    for (sec_idx, key) in sh.learned_keys.iter().enumerate() {
-                        let s = model.score_vec(q, key);
-                        if s >= model.threshold { sc.push((sec_idx, s)); }
-                    }
-                    sc.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
-                    sc.truncate(20);
-                    for (rank, (sec, _)) in sc.iter().enumerate() {
-                        if matches(*sec) { learned_any = true; add(&mut scores, &mut channels, (si, *sec), rank, "learned"); }
-                    }
-                }
-            }
+            pending_trigram.extend(out.trigram.iter().copied());
         }
         {
             let tri_threshold = (0.35f32 * 127.0 * 127.0).ceil() as u32;
             let max_dot = pending_trigram.iter().map(|x| x.2).max().unwrap_or(0);
             if lexical_any || learned_any || max_dot >= tri_threshold {
                 for (key, rank, _) in pending_trigram {
-                    add(&mut scores, &mut channels, key, rank, "trigram");
+                    let e = scores.entry(key).or_insert((0.0, 0));
+                    e.0 += 1.0 / (60.0 + rank as f64);
+                    e.1 |= 2u8;
                 }
             }
         }
-        let mut order: Vec<((usize, usize), f64)> = scores.into_iter().collect();
+        // cache tie-break keys in the sort vector (no shard/doc chasing
+        // or string clones inside the comparator)
+        let mut order: Vec<(u64, f64, u8, &str, u64)> = scores.into_iter().map(|(key, (score, bits))| {
+            let sec = &self.shards[(key >> 32) as usize].sections[(key & 0xffff_ffff) as usize];
+            let doc_id = self.shards[(key >> 32) as usize].docs[sec.doc].id.as_str();
+            (key, score, bits, doc_id, sec.start)
+        }).collect();
         order.sort_by(|a, b| {
-            b.1.total_cmp(&a.1).then_with(|| {
-                let (sa, sb) = (&self.shards[a.0.0].sections[a.0.1], &self.shards[b.0.0].sections[b.0.1]);
-                let da = &self.shards[a.0.0].docs[sa.doc];
-                let db = &self.shards[b.0.0].docs[sb.doc];
-                (da.id.clone(), sa.start).cmp(&(db.id.clone(), sb.start))
-            })
+            b.1.total_cmp(&a.1).then_with(|| (a.3, a.4).cmp(&(b.3, b.4)))
         });
         order.truncate(k);
-        order.into_iter().map(|((si, sec_idx), score)| {
+        const CHAN_NAMES: [(u8, &str); 6] = [(1, "bm25"), (2, "trigram"), (4, "exact"), (8, "field"), (16, "date"), (32, "learned")];
+        order.into_iter().map(|(key, score, bits, _doc_id, _start)| {
+            let si = (key >> 32) as usize;
+            let sec_idx = (key & 0xffff_ffff) as usize;
             let sec = &self.shards[si].sections[sec_idx];
             let doc = &self.shards[si].docs[sec.doc];
             Hit {
                 source: SourceRef { doc_id: doc.id.clone(), version: doc.version,
                     start: sec.start, end: sec.end, section: sec.header.clone() },
                 score,
-                channels: channels.get(&(si, sec_idx)).cloned().unwrap_or_default(),
+                channels: CHAN_NAMES.iter().filter(|(b, _)| bits & b != 0).map(|(_, n)| n.to_string()).collect(),
             }
         }).collect()
     }
@@ -1220,7 +1339,19 @@ fn slugify(s: &str) -> String {
 
 // ---------------------------------------------------------------- channels
 
-fn top_ranked(scores: Vec<f64>, touched: &[u32], top: usize) -> Vec<u32> {
+fn expand_terms(lower_raw: &[String]) -> Vec<String> {
+    let mut seen: FastSet<&str> = FastSet::default();
+    let mut stem_seen: FastSet<String> = FastSet::default();
+    let mut out = Vec::with_capacity(lower_raw.len() * 2);
+    for tok in lower_raw {
+        if seen.insert(tok.as_str()) { out.push(tok.clone()); }
+        let st = stem(tok);
+        if st != *tok && !seen.contains(st.as_str()) && stem_seen.insert(st.clone()) { out.push(st); }
+    }
+    out
+}
+
+fn top_ranked(scores: &[f64], touched: &[u32], top: usize) -> Vec<u32> {
     let mut v: Vec<(u32, f64)> = touched.iter().map(|&t| (t, scores[t as usize])).collect();
     if v.len() > top.saturating_mul(4).max(64) {
         let nth = v.len() - top;
@@ -1236,96 +1367,208 @@ fn top_ranked(scores: Vec<f64>, touched: &[u32], top: usize) -> Vec<u32> {
     v.into_iter().map(|x| x.0).collect()
 }
 
-fn bm25_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
-    const K1: f64 = 1.5;
-    const B: f64 = 0.75;
+pub struct RankScratch {
+    scores: Vec<f64>,
+    touched: Vec<u32>,
+}
+impl RankScratch {
+    pub fn new() -> Self { RankScratch { scores: Vec::new(), touched: Vec::new() } }
+    fn reset(&mut self) {
+        for &t in &self.touched { self.scores[t as usize] = 0.0; }
+        self.touched.clear();
+    }
+    fn ensure(&mut self, n: usize) {
+        if self.scores.len() < n { self.scores.resize(n, 0.0); }
+    }
+}
+impl Default for RankScratch {
+    fn default() -> Self { Self::new() }
+}
+
+fn bm25_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
+    const K1: f32 = 1.5;
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let mut scores = vec![0f64; sh.segs.len()];
-    let mut seen = vec![false; sh.segs.len()];
-    let mut touched: Vec<u32> = Vec::new();
-    for tok in terms {
-        if let Some(post) = sh.postings.get(tok) {
+    let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
+        sh.postings.get(tok.as_str()).map(|post| {
             let df = post.len() as f64;
-            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
+        })
+    }).collect();
+    if present.is_empty() { return Vec::new(); }
+    scr.ensure(sh.segs.len());
+    let scores = &mut scr.scores;
+    let touched = &mut scr.touched;
+    for (post, idf) in present {
             for &(sid, tf) in post {
-                let dl = sh.seg_len[sid as usize] as f64;
-                let norm = 1.0 - B + B * dl / sh.avgdl;
-                let s = idf * (tf as f64) * (K1 + 1.0) / (tf as f64 + K1 * norm);
-                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                let norm = if (sid as usize) < sh.seg_norm.len() && sh.seg_norm[sid as usize] > 0.0 {
+                    sh.seg_norm[sid as usize]
+                } else {
+                    1.0 - 0.75 + 0.75 * sh.seg_len[sid as usize] as f32 / sh.avgdl as f32
+                };
+                let tf_f = tf as f32;
+                let s = idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64;
+                if scores[sid as usize] == 0.0 { touched.push(sid); }
                 scores[sid as usize] += s;
             }
-        }
     }
-    top_ranked(scores, &touched, top)
+    let ranked = top_ranked(scores, touched, top);
+    scr.reset();
+    ranked
 }
 
-fn exact_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
+fn exact_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let mut scores = vec![0f64; sh.segs.len()];
-    let mut seen = vec![false; sh.segs.len()];
-    let mut touched: Vec<u32> = Vec::new();
-    for tok in terms {
-        if let Some(post) = sh.case_postings.get(tok) {
+    let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
+        sh.case_postings.get(tok.as_str()).map(|post| {
             let df = post.len() as f64;
-            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
+        })
+    }).collect();
+    if present.is_empty() { return Vec::new(); }
+    scr.ensure(sh.segs.len());
+    let scores = &mut scr.scores;
+    let touched = &mut scr.touched;
+    for (post, idf) in present {
             for &(sid, _) in post {
-                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                if scores[sid as usize] == 0.0 { touched.push(sid); }
                 scores[sid as usize] += idf;
             }
-        }
     }
-    top_ranked(scores, &touched, top)
+    let ranked = top_ranked(scores, touched, top);
+    scr.reset();
+    ranked
 }
 
-fn field_rank(sh: &Shard, terms: &[String], top: usize) -> Vec<u32> {
+fn field_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     let n = sh.sections.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let mut scores = vec![0f64; sh.sections.len()];
-    let mut seen = vec![false; sh.sections.len()];
-    let mut touched: Vec<u32> = Vec::new();
-    for tok in terms {
-        if let Some(post) = sh.field_postings.get(tok) {
-            let df = {
-                let mut u = HashSet::new();
-                for &(sec, _) in post { u.insert(sec); }
-                u.len() as f64
-            };
-            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+    let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
+        // one entry per (term, section) by construction, so df = len
+        sh.field_postings.get(tok.as_str()).map(|post| {
+            let df = post.len() as f64;
+            (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
+        })
+    }).collect();
+    if present.is_empty() { return Vec::new(); }
+    scr.ensure(sh.sections.len());
+    let scores = &mut scr.scores;
+    let touched = &mut scr.touched;
+    for (post, idf) in present {
             for &(sec, tf) in post {
-                if !seen[sec as usize] { seen[sec as usize] = true; touched.push(sec); }
+                if scores[sec as usize] == 0.0 { touched.push(sec); }
                 scores[sec as usize] += idf * tf as f64;
             }
-        }
     }
-    top_ranked(scores, &touched, top)
+    let ranked = top_ranked(scores, touched, top);
+    scr.reset();
+    ranked
 }
 
-fn date_rank(sh: &Shard, dates: &[String], top: usize) -> Vec<u32> {
+fn date_rank(sh: &Shard, dates: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     if sh.segs.is_empty() { return Vec::new(); }
-    let mut scores = vec![0f64; sh.segs.len()];
-    let mut seen = vec![false; sh.segs.len()];
-    let mut touched: Vec<u32> = Vec::new();
+    scr.ensure(sh.segs.len());
+    let scores = &mut scr.scores;
+    let touched = &mut scr.touched;
     for d in dates {
-        if let Some(post) = sh.date_postings.get(d) {
+        if let Some(post) = sh.date_postings.get(d.as_str()) {
             for &(sid, _) in post {
-                if !seen[sid as usize] { seen[sid as usize] = true; touched.push(sid); }
+                if scores[sid as usize] == 0.0 { touched.push(sid); }
                 scores[sid as usize] += 1.0;
             }
         }
     }
-    top_ranked(scores, &touched, top)
+    let ranked = top_ranked(scores, touched, top);
+    scr.reset();
+    ranked
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2")]
+unsafe fn trigram_dot_avx2(qd: &[u8; DIM], key: &[u8]) -> u32 {
+    use std::arch::x86_64::*;
+    // q and key bytes are quantised to <=127, so pairwise products in
+    // maddubs fit i16 (2*127*127 = 32258 < 32767).
+    let ones = _mm256_set1_epi16(1);
+    let mut acc = _mm256_setzero_si256();
+    let mut off = 0usize;
+    while off < DIM {
+        let k = _mm256_loadu_si256(key.as_ptr().add(off).cast());
+        let q = _mm256_loadu_si256(qd.as_ptr().add(off).cast());
+        let m = _mm256_maddubs_epi16(k, q);
+        acc = _mm256_add_epi32(acc, _mm256_madd_epi16(m, ones));
+        off += 32;
+    }
+    let mut tmp = [0i32; 8];
+    _mm256_storeu_si256(tmp.as_mut_ptr().cast(), acc);
+    tmp.iter().sum::<i32>() as u32
+}
+
+fn has_avx2() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        static HAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        *HAS.get_or_init(|| std::arch::is_x86_feature_detected!("avx2"))
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        false
+    }
 }
 
 fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(u32, u32)> {
     if sparse.is_empty() { return Vec::new(); }
     let threshold = (TRIGRAM_MIN * 127.0f32 * 127.0).ceil() as u32;
     let mut cand: Vec<(u32, u32)> = Vec::new();
-    for t in 0..sh.tiles.len() {
-        let key = &sh.tile_keys[t * DIM..(t + 1) * DIM];
-        let s = trigram_dot_int(sparse, key);
-        if s >= threshold { cand.push((t as u32, s)); }
+    #[cfg(target_arch = "x86_64")]
+    if has_avx2() {
+        let mut qd = [0u8; DIM];
+        for &(d, q) in sparse { qd[d] = q.min(127) as u8; }
+        for (t, key) in sh.tile_keys.as_chunks::<DIM>().0.iter().enumerate() {
+            // SAFETY: avx2 detected at runtime; key is exactly DIM bytes.
+            let s = unsafe { trigram_dot_avx2(&qd, key) };
+            if s >= threshold { cand.push((t as u32, s)); }
+        }
+    } else {
+        // scalar sparse dot with suffix-max early abandonment
+        let mut suffix = vec![0u32; sparse.len() + 1];
+        for i in (0..sparse.len()).rev() {
+            suffix[i] = suffix[i + 1] + sparse[i].1 * 127;
+        }
+        for t in 0..sh.tiles.len() {
+            let key = &sh.tile_keys[t * DIM..(t + 1) * DIM];
+            let mut s: u32 = 0;
+            let mut abandoned = false;
+            for (i, &(d, q)) in sparse.iter().enumerate() {
+                s += q * key[d] as u32;
+                if i % 8 == 7 && s + suffix[i + 1] < threshold {
+                    abandoned = true;
+                    break;
+                }
+            }
+            if !abandoned && s >= threshold { cand.push((t as u32, s)); }
+        }
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let mut suffix = vec![0u32; sparse.len() + 1];
+        for i in (0..sparse.len()).rev() {
+            suffix[i] = suffix[i + 1] + sparse[i].1 * 127;
+        }
+        for t in 0..sh.tiles.len() {
+            let key = &sh.tile_keys[t * DIM..(t + 1) * DIM];
+            let mut s: u32 = 0;
+            let mut abandoned = false;
+            for (i, &(d, q)) in sparse.iter().enumerate() {
+                s += q * key[d] as u32;
+                if i % 8 == 7 && s + suffix[i + 1] < threshold {
+                    abandoned = true;
+                    break;
+                }
+            }
+            if !abandoned && s >= threshold { cand.push((t as u32, s)); }
+        }
     }
     if cand.len() > top {
         let nth = cand.len() - top;
@@ -1337,7 +1580,6 @@ fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(
     cand.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
     cand.into_iter().take(top).collect()
 }
-
 // ---------------------------------------------------------------- shard persistence
 
 const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
@@ -1405,7 +1647,7 @@ fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
     w.u64v(sh.tile_keys.len() as u64);
     w.bytes(&sh.tile_keys);
     w.f64v(sh.avgdl);
-    let write_map = |w: &mut BinWriter, m: &HashMap<String, Vec<(u32, u32)>>| {
+    let write_map = |w: &mut BinWriter, m: &FastMap<String, Vec<(u32, u32)>>| {
         w.u64v(m.len() as u64);
         let mut keys: Vec<&String> = m.keys().collect();
         keys.sort();
@@ -1441,9 +1683,9 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     if ver != SHARD_VERSION { return Err(format!("shard version {ver}")); }
     let mfp = r.u64v()?;
     let dfp = r.u64v()?;
-    let read_map = |r: &mut BinReader| -> std::result::Result<HashMap<String, Vec<(u32, u32)>>, String> {
+    let read_map = |r: &mut BinReader| -> std::result::Result<FastMap<String, Vec<(u32, u32)>>, String> {
         let n = r.u64v()? as usize;
-        let mut m = HashMap::with_capacity(n);
+        let mut m = FastMap::default(); m.reserve(n);
         for _ in 0..n {
             let k = r.strv()?;
             let cnt = r.u32v()? as usize;
@@ -1504,7 +1746,7 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     }
     let mut centroid_sum = [0f32; DIM];
     for slot in centroid_sum.iter_mut() { *slot = r.f32v()?; }
-    Ok((Shard { docs, sections, tiles, segs, seg_len, tile_keys, postings,
+    Ok((Shard { docs, sections, tiles, segs, seg_len, seg_norm: Vec::new(), tile_keys, postings,
         case_postings, field_postings, date_postings, learned_keys, avgdl, centroid_sum }, mfp, dfp))
 }
 
