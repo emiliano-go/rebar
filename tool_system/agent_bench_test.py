@@ -35,6 +35,14 @@ check("arg match substring", agent_bench._arg_match("Berlin trip", "berlin"))
 check("arg match number-as-string", agent_bench._arg_match("84", 84.0))
 check("arg mismatch", not agent_bench._arg_match("Paris", "Berlin"))
 
+check("atlas enabled parser",
+      agent_bench._enabled_tools('["a_b", {"name": "c_d"}, "a_b"]')
+      == ["a_b", "c_d"])
+_traj = ('[{"role": "assistant", "tool_calls": [{"function": '
+         '{"name": "x_y"}}]}, {"role": "tool", "content": "ok"}]')
+check("atlas gold parser", agent_bench._gold_tools(_traj) == ["x_y"],
+      agent_bench._gold_tools(_traj))
+
 res = agent_bench.run_mcp_subset(agent_bench.MCP_CASES[:4])
 check("mcp subset shape",
       res["n"] == 4 and "pick" in res and "latency_med_ms" in res

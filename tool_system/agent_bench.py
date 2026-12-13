@@ -11,6 +11,13 @@ Subsets:
               simulated harness-side because the harness, not Rebar,
               runs MCP tools; a tool result fed back as a message is
               scored as a report case.
+  mcp_atlas   Public MCP-Atlas tasks fetched at
+              /data/mcp-atlas-dataset (500 rows). This offline subset
+              is name-only: ENABLED_TOOLS carries names, while real
+              descriptions/schemas are served by the Docker sandbox in
+              /data/mcp-atlas. It therefore measures lexical
+              discovery/first-pick against gold trajectories, not
+              argument binding or execution.
   bench       tool_system/bench.py families (unseen_tool, figures,
               personal_memory, honesty) via its --json summary.
   bfcl        BFCL v3 simple+irrelevance subset via bfcl_run.py
@@ -18,8 +25,13 @@ Subsets:
   enterprise  enterprise_bench.py --scale 15, parsed from its
               results file.
 
-Run: python3 agent_bench.py [--only mcp,bench,bfcl,enterprise]
-                            [--bfcl-limit 60] [--out report.json]
+ToolSandbox is fetched at /data/toolsandbox but is not a subset yet:
+its Python harness needs its pinned dependencies and an LLM
+user/agent loop.
+
+Run: python3 agent_bench.py [--only mcp,mcp_atlas,bench,bfcl,enterprise]
+                            [--bfcl-limit 60] [--mcp-atlas-limit 100]
+                            [--out report.json]
 Exit code 0 when a report was produced. Scores are data, not gates;
 ablation_run.py compares reports across env variants.
 """
@@ -294,6 +306,113 @@ def run_mcp_subset(cases=None):
     return summary
 
 
+MCP_ATLAS_DEFAULT = "/data/mcp-atlas-dataset/MCP-Atlas.parquet"
+
+
+def _json_list(value):
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except Exception:
+            return []
+    return value if isinstance(value, list) else []
+
+
+def _enabled_tools(value):
+    out = []
+    for item in _json_list(value):
+        name = item.get("name") if isinstance(item, dict) else item
+        if isinstance(name, str) and name and name not in out:
+            out.append(name)
+    return out
+
+
+def _gold_tools(value):
+    out = []
+    for item in _json_list(value):
+        if not isinstance(item, dict):
+            continue
+        for tc in item.get("tool_calls") or []:
+            if not isinstance(tc, dict):
+                continue
+            name = (tc.get("function") or {}).get("name")
+            if isinstance(name, str) and name and name not in out:
+                out.append(name)
+    return out
+
+
+def run_mcp_atlas_subset(limit=100):
+    """Name-only MCP-Atlas discovery/first-pick over fetched tasks.
+
+    The public parquet exposes tool names, not schemas. The real
+    schemas/descriptions are served by MCP-Atlas's Docker sandbox;
+    running that sandbox (and any API-keyed servers) is deliberately
+    out of scope for this offline baseline.
+    """
+    import mcp_client
+    from rebartools.tool_ctl import ToolCtl
+    path = os.environ.get("MCP_ATLAS_DATA", MCP_ATLAS_DEFAULT)
+    if not os.path.exists(path):
+        raise FileNotFoundError("MCP-Atlas parquet not found at %s" % path)
+    import pandas as pd
+    df = pd.read_parquet(path)
+    if limit:
+        df = df.head(limit)
+    ctl = ToolCtl(user="mcp-atlas-bench", data=tempfile.mkdtemp())
+    rows = []
+    errors = 0
+    error_sample = []
+    for _, row in df.iterrows():
+        task = str(row.get("TASK", "") or "")
+        prompt = str(row.get("PROMPT", "") or "")
+        enabled = _enabled_tools(row.get("ENABLED_TOOLS"))
+        gold = _gold_tools(row.get("TRAJECTORY"))
+        if not enabled or not gold:
+            continue
+        tools = [_tool(name, "", {}, []) for name in enabled]
+        t0 = time.perf_counter()
+        try:
+            cands = mcp_client.shortlist(prompt, tools)
+            names = [c.get("name") for c in cands if isinstance(c, dict)]
+            res = mcp_client.turn(ctl, prompt, tools, [])
+        except Exception as e:
+            errors += 1
+            if len(error_sample) < 5:
+                error_sample.append("%s: %r" % (task, e))
+            continue
+        picked = None
+        if res and res.get("tool_calls"):
+            picked = (res["tool_calls"][0].get("function") or {}).get("name")
+        rows.append({
+            "id": task,
+            "gold_first": gold[0],
+            "picked": picked,
+            "discovery_any": any(g in names for g in gold),
+            "discovery_first": gold[0] in names,
+            "pick_first": picked == gold[0],
+            "gold_recall_at5": len(set(names) & set(gold)) / len(gold),
+            "ms": round((time.perf_counter() - t0) * 1000, 2),
+        })
+
+    def hits(key):
+        return [sum(1 for r in rows if r.get(key)), len(rows)]
+
+    return {
+        "source": path,
+        "n": len(rows),
+        "errors": errors,
+        "error_sample": error_sample,
+        "discovery_any": hits("discovery_any"),
+        "discovery_first": hits("discovery_first"),
+        "pick_first": hits("pick_first"),
+        "gold_recall_at5": (round(statistics.fmean(
+            [r["gold_recall_at5"] for r in rows]), 4) if rows else 0),
+        "latency_med_ms": (round(statistics.median(
+            [r["ms"] for r in rows]), 2) if rows else 0),
+        "misses": [r for r in rows if not r["pick_first"]][:20],
+    }
+
+
 def _run_cmd(argv, env_extra=None, timeout=1200):
     env = dict(os.environ)
     env.update(env_extra or {})
@@ -340,9 +459,11 @@ def run_enterprise_subset(scale=15):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--only", default="mcp,bench,bfcl,enterprise",
-                    help="comma subset list: mcp,bench,bfcl,enterprise")
+    ap.add_argument("--only", default="mcp,mcp_atlas,bench,bfcl,enterprise",
+                    help="comma subset list: "
+                         "mcp,mcp_atlas,bench,bfcl,enterprise")
     ap.add_argument("--bfcl-limit", type=int, default=60)
+    ap.add_argument("--mcp-atlas-limit", type=int, default=100)
     ap.add_argument("--out", default="")
     args = ap.parse_args(argv)
     only = [s.strip() for s in args.only.split(",") if s.strip()]
@@ -372,6 +493,16 @@ def main(argv=None):
                    or r.get("ok") is False)
             if bad:
                 print("  MISS %-18s %s" % (r["id"], r.get("note", "")))
+    if "mcp_atlas" in only:
+        a = subset("mcp_atlas",
+                   lambda: run_mcp_atlas_subset(args.mcp_atlas_limit))
+        if a is not None:
+            print("MCP-ATLAS n=%d discovery_any=%s discovery_first=%s "
+                  "pick_first=%s recall@5=%.4f latency_med=%.2fms "
+                  "errors=%d"
+                  % (a["n"], a["discovery_any"], a["discovery_first"],
+                     a["pick_first"], a["gold_recall_at5"],
+                     a["latency_med_ms"], a["errors"]))
     if "bench" in only:
         b = subset("bench", run_bench_subset)
         if b is not None:
