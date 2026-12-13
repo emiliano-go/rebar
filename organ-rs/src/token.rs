@@ -99,7 +99,11 @@ pub fn tokenize_both(text: &str) -> (Vec<String>, Vec<String>) {
             continue;
         }
         if c.is_alphanumeric() || c == '_' {
-            for lc in c.to_lowercase() { cur_lower.push(lc); }
+            if c.is_ascii() {
+                cur_lower.push(c.to_ascii_lowercase());
+            } else {
+                for lc in c.to_lowercase() { cur_lower.push(lc); }
+            }
             cur_case.push(c);
             cur_len += 1;
             cur_all_bigram = cur_all_bigram && is_bigram_script(c);
@@ -265,4 +269,36 @@ fn py_stem5(w: &str) -> String {
         }
     }
     w.chars().take(5).collect()
+}
+
+/// ASCII-only tokenizer yielding borrowed slices (lowercased Cow when
+/// the slice contains uppercase). Byte-identical tokens to
+/// tokenize_both for ASCII input; caller must gate on is_ascii text.
+pub fn tokenize_ascii_cows(text: &str) -> (Vec<std::borrow::Cow<'_, str>>, Vec<std::borrow::Cow<'_, str>>) {
+    let b = text.as_bytes();
+    let mut low: Vec<std::borrow::Cow<'_, str>> = Vec::new();
+    let mut case: Vec<std::borrow::Cow<'_, str>> = Vec::new();
+    let mut i = 0usize;
+    while i < b.len() {
+        if b[i].is_ascii_alphanumeric() || b[i] == b'_' {
+            let start = i;
+            let mut has_upper = false;
+            while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
+                if b[i].is_ascii_uppercase() { has_upper = true; }
+                i += 1;
+            }
+            if i - start >= 2 {
+                let slice = &text[start..i];
+                if has_upper {
+                    low.push(std::borrow::Cow::Owned(slice.to_ascii_lowercase()));
+                } else {
+                    low.push(std::borrow::Cow::Borrowed(slice));
+                }
+                case.push(std::borrow::Cow::Borrowed(slice));
+            }
+        } else {
+            i += 1;
+        }
+    }
+    (low, case)
 }

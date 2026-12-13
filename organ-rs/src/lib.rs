@@ -42,6 +42,7 @@ const DEFAULT_SHARDS: usize = 16;
 const TRIGRAM_MIN: f32 = 0.15;
 const KIND_TEXT: u8 = 0;
 pub const KIND_SHEET: u8 = 1;
+const VOCAB_FILE: &str = "vocab.bin";
 
 #[derive(Debug)]
 pub enum Error {
@@ -156,6 +157,19 @@ fn quantize_into(v: &[f32; DIM], out: &mut Vec<u8>) {
 
 /// Sparse integer query: (bucket, u8-scaled value). Dot with a tile key
 /// divided by 127*127 approximates cosine of the normalized vectors.
+// BM25 posting entries pack (seg_id, tf) into one u32: 22-bit seg id
+// (4M segs/shard) + 10-bit tf (segment tf <= 512 by construction).
+const SID_BITS: u32 = 22;
+const SID_MASK: u32 = (1 << SID_BITS) - 1;
+#[inline]
+fn pack_entry(sid: u32, tf: u32) -> u32 {
+    sid.min(SID_MASK) | (tf.min(1023) << SID_BITS)
+}
+#[inline]
+fn unpack_entry(e: u32) -> (u32, u32) {
+    (e & SID_MASK, e >> SID_BITS)
+}
+
 fn sparse_query(bytes: &[u8]) -> Vec<(usize, u32)> {
     let v = trigram_vec(bytes);
     let mut out = Vec::new();
@@ -259,6 +273,66 @@ struct TileMeta { section: usize }
 #[derive(Clone, Debug)]
 struct SegMeta { section: usize }
 
+/// Global term interning: one owned string per distinct term for the
+/// whole archive; shard postings key by u32 id instead of duplicating
+/// the string in every shard and channel map.
+#[derive(Default)]
+pub struct Vocab {
+    map: FastMap<String, u32>,
+    terms: Vec<String>,
+}
+impl Vocab {
+    pub fn new() -> Self { Vocab::default() }
+    pub fn len(&self) -> usize { self.terms.len() }
+    pub fn is_empty(&self) -> bool { self.terms.is_empty() }
+    pub fn get(&self, s: &str) -> Option<u32> { self.map.get(s).copied() }
+    fn intern(&mut self, s: &str) -> u32 {
+        match self.map.get(s) {
+            Some(&id) => id,
+            None => {
+                let id = self.terms.len() as u32;
+                self.map.insert(s.to_string(), id);
+                self.terms.push(s.to_string());
+                id
+            }
+        }
+    }
+    fn save(&self, path: &Path) -> Result<()> {
+        let mut buf = Vec::new();
+        buf.extend_from_slice(&(self.terms.len() as u32).to_le_bytes());
+        for term in &self.terms {
+            buf.extend_from_slice(&(term.len() as u32).to_le_bytes());
+            buf.extend_from_slice(term.as_bytes());
+        }
+        let tmp = path.with_extension("tmp");
+        std::fs::write(&tmp, &buf)?;
+        std::fs::rename(&tmp, path)?;
+        Ok(())
+    }
+    fn load(path: &Path) -> Result<Vocab> {
+        let buf = std::fs::read(path)?;
+        let mut pos = 0usize;
+        let take = |pos: &mut usize, n: usize| -> Result<&[u8]> {
+            if *pos + n > buf.len() { return Err(msg("vocab.bin truncated")); }
+            let s = &buf[*pos..*pos + n];
+            *pos += n;
+            Ok(s)
+        };
+        let n = u32::from_le_bytes(take(&mut pos, 4)?.try_into().unwrap()) as usize;
+        let mut v = Vocab::default();
+        v.map.reserve(n);
+        v.terms.reserve(n);
+        for _ in 0..n {
+            let len = u32::from_le_bytes(take(&mut pos, 4)?.try_into().unwrap()) as usize;
+            let s = String::from_utf8_lossy(take(&mut pos, len)?).into_owned();
+            let id = v.terms.len() as u32;
+            v.map.insert(s.clone(), id);
+            v.terms.push(s);
+        }
+        Ok(v)
+    }
+}
+
 struct Shard {
     docs: Vec<DocMeta>,
     sections: Vec<Section>,
@@ -266,10 +340,10 @@ struct Shard {
     segs: Vec<SegMeta>,
     seg_len: Vec<u32>,
     tile_keys: Vec<u8>, // tiles * DIM, flat
-    postings: FastMap<String, Vec<(u32, u32)>>,
-    case_postings: FastMap<String, Vec<(u32, u32)>>,
-    field_postings: FastMap<String, Vec<(u32, u32)>>, // term -> (section, tf)
-    date_postings: FastMap<String, Vec<(u32, u32)>>,  // YYYYMMDD -> (seg, tf)
+    postings: FastMap<u32, Vec<u32>>, // packed (seg,tf) entries by term id
+    case_postings: FastMap<u32, Vec<u32>>, // exact channel: seg ids only (tf unused)
+    field_postings: FastMap<u32, Vec<(u32, u32)>>, // term id -> (section, tf)
+    date_postings: FastMap<u32, Vec<u32>>,  // YYYYMMDD term id -> seg ids (tf unused)
     seg_norm: Vec<f32>, // per-seg BM25 length norm, refreshed when avgdl changes
     learned_keys: Vec<[f32; learned::LDIM]>,
     avgdl: f64,
@@ -326,7 +400,7 @@ impl Shard {
             header: header.to_string(), date_min: 0, date_max: 0 });
         *cur = self.sections.len() - 1;
     }
-    fn index_stream(&mut self, doc_idx: usize, reader: &mut dyn Read) -> std::result::Result<(), Error> {
+    fn index_stream(&mut self, doc_idx: usize, reader: &mut dyn Read, vocab: &mut Vocab) -> std::result::Result<(), Error> {
         let doc_id = self.docs[doc_idx].id.clone();
         let sec_start = self.sections.len();
         self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(), date_min: 0, date_max: 0 });
@@ -334,7 +408,7 @@ impl Shard {
         let mut at_line_start = true;
         let mut base: u64 = 0;
         let mut tilebuf: Vec<u8> = Vec::with_capacity(TILE);
-        let mut chunk = [0u8; 8192];
+        let mut chunk = vec![0u8; 65536];
         loop {
             let n = reader.read(&mut chunk)?;
             if n == 0 { break; }
@@ -344,7 +418,7 @@ impl Shard {
                 tilebuf.extend_from_slice(&rest[..take]);
                 rest = &rest[take..];
                 if tilebuf.len() == TILE {
-                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section);
+                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, vocab);
                     base += TILE as u64;
                     tilebuf.clear();
                 }
@@ -352,7 +426,7 @@ impl Shard {
         }
         if !tilebuf.is_empty() {
             let len = tilebuf.len() as u64;
-            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section);
+            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, vocab);
             base += len;
         }
         self.sections[cur_section].end = base;
@@ -368,13 +442,14 @@ impl Shard {
             let extra: Vec<(String, u32)> = tf.iter().map(|(t, c)| (stem(t), *c)).collect();
             for (t, c) in extra { tf.entry(t).or_insert(c); }
             for (t, c) in tf {
-                self.field_postings.entry(t).or_default().push((si as u32, c));
+                let id = vocab.intern(&t);
+                self.field_postings.entry(id).or_default().push((si as u32, c));
             }
         }
         Ok(())
     }
     fn index_tile(&mut self, doc_idx: usize, bytes: &[u8], base: u64,
-                  at_line_start: &mut bool, cur_section: &mut usize) {
+                  at_line_start: &mut bool, cur_section: &mut usize, vocab: &mut Vocab) {
         let mut headings: Vec<(usize, String)> = Vec::new();
         let mut i = 0usize;
         while i < bytes.len() {
@@ -411,45 +486,99 @@ impl Shard {
                 Ok(s) => s,
                 Err(_) => { text_cow = String::from_utf8_lossy(seg_bytes).into_owned(); &text_cow }
             };
-            let (toks, ctoks) = token::tokenize_both(text);
+            let (mut toks, mut ctoks): (Vec<std::borrow::Cow<'_, str>>, Vec<std::borrow::Cow<'_, str>>) =
+                if seg_bytes.is_ascii() {
+                    token::tokenize_ascii_cows(text)
+                } else {
+                    let (l, c) = token::tokenize_both(text);
+                    (l.into_iter().map(std::borrow::Cow::Owned).collect(),
+                     c.into_iter().map(std::borrow::Cow::Owned).collect())
+                };
             let ntoks = toks.len() as u32;
-            // lower postings with stems folded in per segment: each distinct
-            // surface term also contributes its tf to its stem key (merged,
-            // so no duplicate (seg) entries inflate df).
-            let mut tf2: BTreeMap<String, u32> = BTreeMap::new();
-            for t in &toks { *tf2.entry(t.clone()).or_insert(0) += 1; }
-            {
-                let surf: Vec<(String, u32)> = tf2.iter().map(|(k, v)| (k.clone(), *v)).collect();
-                for (t, c) in surf {
-                    let st = stem(&t);
-                    if st != t { *tf2.entry(st).or_insert(0) += c; }
-                    // underscore sub-tokens: queries often split identifiers
-                    // ("compile data" for compile_data) - index parts too
-                    if t.contains('_') {
-                        for part in t.split('_') {
-                            if part.chars().count() >= 2 {
-                                *tf2.entry(part.to_string()).or_insert(0) += c;
-                            }
+            // BM25 postings by sort-count over Cow tokens (borrowed slices
+            // for known terms: zero allocation on the insert path).
+            toks.sort();
+            let mut surfaces: Vec<(std::borrow::Cow<'_, str>, u32)> = Vec::new();
+            for tok in toks {
+                match surfaces.last_mut() {
+                    Some((s, c)) if *s == tok => *c += 1,
+                    _ => surfaces.push((tok, 1)),
+                }
+            }
+            let mut extras: Vec<(String, u32)> = Vec::new();
+            for (surf, cnt) in &surfaces {
+                let st = stem(surf);
+                if st != *surf { extras.push((st, *cnt)); }
+                if surf.contains('_') {
+                    for part in surf.split('_') {
+                        if part.chars().count() >= 2 {
+                            extras.push((part.to_string(), *cnt));
                         }
                     }
                 }
             }
-            for (t, c) in tf2 { self.postings.entry(t).or_default().push((seg_id, c)); }
-            // case postings
-            let mut ctf: BTreeMap<String, u32> = BTreeMap::new();
-            for t in &ctoks { *ctf.entry(t.clone()).or_insert(0) += 1; }
-            for (t, c) in ctf { self.case_postings.entry(t).or_default().push((seg_id, c)); }
-            // date postings (cheap gate: only when a date-ish separator digit exists)
+            extras.sort_by(|a, b| a.0.cmp(&b.0));
+            {
+                fn push_posting(map: &mut FastMap<u32, Vec<u32>>, id: u32, val: u32) {
+                    match map.get_mut(&id) {
+                        Some(l) => l.push(val),
+                        None => { map.insert(id, vec![val]); }
+                    }
+                }
+                let mut si = surfaces.into_iter().peekable();
+                let mut ei = extras.into_iter().peekable();
+                while si.peek().is_some() || ei.peek().is_some() {
+                    let key_is_surf = match (si.peek(), ei.peek()) {
+                        (Some((s, _)), Some((e, _))) => s.as_ref() <= e.as_str(),
+                        (Some(_), None) => true,
+                        (None, Some(_)) => false,
+                        (None, None) => unreachable!(),
+                    };
+                    let (key_cow, mut tf) = if key_is_surf {
+                        si.next().unwrap()
+                    } else {
+                        // extras key is owned String; wrap so merge loop is uniform
+                        let (k, c) = ei.next().unwrap();
+                        (std::borrow::Cow::Owned(k), c)
+                    };
+                    while let Some((e, c)) = ei.peek() {
+                        if e.as_str() == key_cow.as_ref() { tf += *c; ei.next(); } else { break; }
+                    }
+                    let pid = vocab.intern(key_cow.as_ref());
+                    push_posting(&mut self.postings, pid, pack_entry(seg_id, tf));
+                }
+            }
+            // case postings: sort-count, seg id once per distinct term,
+            // only for case-bearing tokens (see exact_rank).
+            ctoks.sort();
+            {
+                let mut prev: Option<&str> = None;
+                for tok in &ctoks {
+                    let ts: &str = tok.as_ref();
+                    if prev != Some(ts) {
+                        if ts.chars().any(|c| c.is_uppercase()) {
+                            let cid = vocab.intern(ts);
+                            match self.case_postings.get_mut(&cid) {
+                                Some(l) => l.push(seg_id),
+                                None => { self.case_postings.insert(cid, vec![seg_id]); }
+                            }
+                        }
+                        prev = Some(ts);
+                    }
+                }
+            }
+            // date postings (cheap gate: only when a date-ish separator exists)
             if seg_bytes.iter().any(|&b| b == b'-' || b == b'/' || b == b'.') {
-                let dates = extract_dates(text);
+                let mut dates = extract_dates(text);
                 if !dates.is_empty() {
-                    let mut dtf: BTreeMap<String, u32> = BTreeMap::new();
+                    dates.sort();
+                    dates.dedup();
                     let mut dmin = u64::MAX; let mut dmax = 0u64;
                     for d in &dates {
-                        *dtf.entry(d.clone()).or_insert(0) += 1;
                         if let Ok(v) = d.parse::<u64>() { dmin = dmin.min(v); dmax = dmax.max(v); }
+                        let did = vocab.intern(d);
+                        self.date_postings.entry(did).or_default().push(seg_id);
                     }
-                    for (t, c) in dtf { self.date_postings.entry(t).or_default().push((seg_id, c)); }
                     if dmax > 0 {
                         let sec = &mut self.sections[seg_section];
                         if sec.date_min == 0 || dmin < sec.date_min { sec.date_min = dmin; }
@@ -486,6 +615,8 @@ pub struct Archive {
     sheets: Vec<sheet::Workbook>,
     defer_save: bool,
     dirty_shards: HashSet<usize>,
+    vocab: Vocab,
+    vocab_saved: std::sync::atomic::AtomicUsize,
 }
 
 pub struct SheetStoredInfo {
@@ -532,8 +663,25 @@ impl Archive {
             root: root.to_path_buf(), nshards, versions: FastMap::default(),
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
+            vocab: Vocab::default(), vocab_saved: std::sync::atomic::AtomicUsize::new(0),
         };
         arch.read_manifest()?;
+        let vocab_path = root.join(VOCAB_FILE);
+        let mut force_rebuild_all = false;
+        if vocab_path.exists() {
+            arch.vocab = Vocab::load(&vocab_path)?;
+            arch.vocab_saved.store(arch.vocab.len(), std::sync::atomic::Ordering::Relaxed);
+        } else {
+            // stale v7 sidecars without their vocab cannot be trusted
+            let idx_dir = root.join(INDEX_DIR);
+            if idx_dir.exists() {
+                if let Ok(rd) = std::fs::read_dir(&idx_dir) {
+                    if rd.flatten().any(|e| e.file_name().to_string_lossy().ends_with(".bin")) {
+                        force_rebuild_all = true;
+                    }
+                }
+            }
+        }
         let lp = root.join(LEARNED_FILE);
         if lp.exists() {
             arch.learned = Some(learned::LearnedModel::load(&lp).map_err(msg)?);
@@ -551,6 +699,7 @@ impl Archive {
         let exp_fps: Vec<u64> = (0..nshards).map(|si| docset_fp(&arch.expected_shard_docs(si))).collect();
         let root_ref = &arch.root;
         let try_load = |si: usize| -> Option<Shard> {
+            if force_rebuild_all { return None; }
             let (sh, _m, d) = load_shard(root_ref, si).ok()?;
             if d == exp_fps[si] && docset_fp(&sh.docs) == exp_fps[si] { Some(sh) } else { None }
         };
@@ -674,7 +823,7 @@ impl Archive {
             let path = self.doc_path(&meta.id, meta.version);
             let mut file = File::open(&path).map_err(|e| msg(format!(
                 "archive document {} missing/unreadable ({}): {e}", path.display(), meta.id)))?;
-            shard.index_stream(di, &mut file)?;
+            shard.index_stream(di, &mut file, &mut self.vocab)?;
         }
         shard.compute_avgdl();
         shard.compute_norms();
@@ -685,6 +834,10 @@ impl Archive {
     }
 
     fn save_shard(&self, si: usize) -> Result<()> {
+        if self.vocab.len() != self.vocab_saved.load(std::sync::atomic::Ordering::Relaxed) {
+            self.vocab.save(&self.root.join(VOCAB_FILE))?;
+            self.vocab_saved.store(self.vocab.len(), std::sync::atomic::Ordering::Relaxed);
+        }
         std::fs::create_dir_all(self.root.join(INDEX_DIR))?;
         let buf = serialize_shard(&self.shards[si], self.manifest_fp(), docset_fp(&self.shards[si].docs));
         let tmp = self.shard_path(si).with_extension("tmp");
@@ -821,7 +974,7 @@ impl Archive {
             self.shards[si].docs.push(meta.clone());
             let di = self.shards[si].docs.len() - 1;
             let mut f = File::open(self.doc_path(&id, version))?;
-            self.shards[si].index_stream(di, &mut f)?;
+            self.shards[si].index_stream(di, &mut f, &mut self.vocab)?;
             self.shards[si].compute_avgdl();
             self.shards[si].compute_norms();
             self.shards[si].add_tiles_to_centroid(tile_start);
@@ -833,7 +986,7 @@ impl Archive {
         Ok(meta)
     }
 
-    fn merge_fragment(&mut self, meta: DocMeta, frag: Shard,
+    fn merge_fragment(&mut self, meta: DocMeta, frag: Shard, frag_terms: &[String],
                       affected: &mut Vec<(usize, usize, usize)>) {
         let si = self.shard_of(&meta.id);
         if !affected.iter().any(|(s, _, _)| *s == si) {
@@ -850,17 +1003,28 @@ impl Archive {
         sh.seg_len.extend(&frag.seg_len);
         sh.seg_norm.extend(&frag.seg_norm);
         sh.tile_keys.extend(&frag.tile_keys);
-        fn remap(dst: &mut FastMap<String, Vec<(u32, u32)>>,
-                 src: FastMap<String, Vec<(u32, u32)>>, off: u32) {
-            for (term, list) in src {
-                dst.entry(term).or_default()
-                    .extend(list.into_iter().map(|(id, tf)| (id + off, tf)));
-            }
+        for (lid, list) in frag.postings {
+            let gid = self.vocab.intern(&frag_terms[lid as usize]);
+            sh.postings.entry(gid).or_default().extend(list.into_iter().map(|e| {
+                let (sid, tf) = unpack_entry(e);
+                pack_entry(sid + seg_off, tf)
+            }));
         }
-        remap(&mut sh.postings, frag.postings, seg_off);
-        remap(&mut sh.case_postings, frag.case_postings, seg_off);
-        remap(&mut sh.date_postings, frag.date_postings, seg_off);
-        remap(&mut sh.field_postings, frag.field_postings, sec_off);
+        for (lid, list) in frag.case_postings {
+            let gid = self.vocab.intern(&frag_terms[lid as usize]);
+            sh.case_postings.entry(gid).or_default()
+                .extend(list.into_iter().map(|sid| sid + seg_off));
+        }
+        for (lid, list) in frag.date_postings {
+            let gid = self.vocab.intern(&frag_terms[lid as usize]);
+            sh.date_postings.entry(gid).or_default()
+                .extend(list.into_iter().map(|sid| sid + seg_off));
+        }
+        for (lid, list) in frag.field_postings {
+            let gid = self.vocab.intern(&frag_terms[lid as usize]);
+            sh.field_postings.entry(gid).or_default()
+                .extend(list.into_iter().map(|(sec, tf)| (sec + sec_off, tf)));
+        }
     }
 
     fn finalize_affected(&mut self, affected: Vec<(usize, usize, usize)>) -> Result<()> {
@@ -935,7 +1099,7 @@ impl Archive {
             let groups: Vec<Vec<usize>> = (0..workers).map(|w| {
                 (0..preps.len()).filter(|i| i % workers == w).collect::<Vec<usize>>()
             }).filter(|g| !g.is_empty()).collect();
-            let (tx, rx) = std::sync::mpsc::channel::<std::result::Result<(usize, DocMeta, Shard), String>>();
+            let (tx, rx) = std::sync::mpsc::channel::<std::result::Result<(usize, DocMeta, Shard, Vec<String>), String>>();
             std::thread::scope(|scope_h| {
                 for g in &groups {
                     let txc = tx.clone();
@@ -943,7 +1107,7 @@ impl Archive {
                     let docs_dir = self.root.join(DOCS_DIR);
                     scope_h.spawn(move || {
                         for &pi in g {
-                            let built: std::result::Result<(usize, DocMeta, Shard), String> = (|| {
+                            let built: std::result::Result<(usize, DocMeta, Shard, Vec<String>), String> = (|| {
                                 let pr = &preps_ref[pi];
                                 let dest = docs_dir.join(format!("{}.v{}.bin", pr.id, pr.version));
                                 let (len, fp) = copy_stream(&pr.src, &dest).map_err(|e| e.to_string())?;
@@ -953,9 +1117,10 @@ impl Archive {
                                 meta.tags = sanitize_tags(&pr.meta_opts.tags);
                                 let mut frag = Shard::default();
                                 frag.docs.push(meta.clone());
+                                let mut lvocab = Vocab::default();
                                 let mut f = File::open(&dest).map_err(|e| e.to_string())?;
-                                frag.index_stream(0, &mut f).map_err(|e| e.to_string())?;
-                                Ok((pi, meta, frag))
+                                frag.index_stream(0, &mut f, &mut lvocab).map_err(|e| e.to_string())?;
+                                Ok((pi, meta, frag, lvocab.terms))
                             })();
                             if txc.send(built).is_err() { break; }
                         }
@@ -964,11 +1129,11 @@ impl Archive {
                 let mut received = 0usize;
                 while received < preps.len() {
                     match rx.recv() {
-                        Ok(Ok((pi, meta, frag))) => {
+                        Ok(Ok((pi, meta, frag, fterms))) => {
                             received += 1;
                             self.versions.insert((meta.id.clone(), meta.version), meta.clone());
                             results[preps[pi].idx] = Some(meta.clone());
-                            self.merge_fragment(meta, frag, &mut affected);
+                            self.merge_fragment(meta, frag, &fterms, &mut affected);
                         }
                         Ok(Err(e)) => {
                             received += 1;
@@ -988,11 +1153,12 @@ impl Archive {
                 meta.tags = sanitize_tags(&pr.meta_opts.tags);
                 let mut frag = Shard::default();
                 frag.docs.push(meta.clone());
+                let mut lvocab = Vocab::default();
                 let mut f = File::open(&dest)?;
-                frag.index_stream(0, &mut f)?;
+                frag.index_stream(0, &mut f, &mut lvocab)?;
                 self.versions.insert((meta.id.clone(), meta.version), meta.clone());
                 results[pr.idx] = Some(meta.clone());
-                self.merge_fragment(meta, frag, &mut affected);
+                self.merge_fragment(meta, frag, &lvocab.terms, &mut affected);
             }
         }
         self.finalize_affected(affected)?;
@@ -1093,7 +1259,7 @@ impl Archive {
         }
         let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
         let mut fp = fnv_init();
-        let mut buf = [0u8; 8192];
+        let mut buf = vec![0u8; 65536];
         loop {
             let n = f.read(&mut buf)?;
             if n == 0 { break; }
@@ -1179,15 +1345,23 @@ impl Archive {
     fn router_select(&self, query: &str, max_shards: usize) -> Vec<usize> {
         if max_shards >= self.nshards { return (0..self.nshards).collect(); }
         let sparse = sparse_query(query.as_bytes());
-        let expanded = self.expand_query(query);
+        let expanded: Vec<u32> = self.expand_query(query).iter()
+            .filter_map(|s| self.vocab.get(s)).collect();
         let (_, case_toks) = token::tokenize_both(query);
-        let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
+        let case_resolved: Vec<(u32, bool)> = case_toks.iter()
+            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
+        let dates: Vec<u32> = if query.bytes().any(|b| b.is_ascii_digit()) {
+            extract_dates(query).iter().filter_map(|d| self.vocab.get(d)).collect()
+        } else { Vec::new() };
         let mut scored: Vec<(usize, f64)> = Vec::new();
         for (si, sh) in self.shards.iter().enumerate() {
             let cos = sh.centroid_cos(&sparse);
             let mut s = cos as f64 * 2.0;
             if expanded.iter().any(|t| sh.postings.contains_key(t)) { s += 1.0; }
-            if case_toks.iter().any(|t| sh.case_postings.contains_key(t)) { s += 0.5; }
+            if case_resolved.iter().any(|(tid, up)| {
+                if *up { sh.case_postings.contains_key(tid) }
+                else { sh.postings.contains_key(tid) }
+            }) { s += 0.5; }
             if expanded.iter().any(|t| sh.field_postings.contains_key(t)) { s += 0.5; }
             if dates.iter().any(|t| sh.date_postings.contains_key(t)) { s += 0.5; }
             if self.learned.is_some() { s += 0.0; }
@@ -1209,8 +1383,8 @@ impl Archive {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn shard_search(&self, si: usize, expanded: &[String], case_unique: &[String],
-                    dates: &[String], sparse: &[(usize, u32)],
+    fn shard_search(&self, si: usize, expanded: &[u32], case_resolved: &[(u32, bool)],
+                    dates: &[u32], sparse: &[(usize, u32)],
                     learned_q: &Option<[f32; learned::LDIM]>,
                     scope: &QueryScope, use_scope: bool) -> ShardSearchOut {
         let sh = &self.shards[si];
@@ -1252,8 +1426,8 @@ impl Archive {
             if matches!(sec) { out.trigram.push((((si as u64) << 32) | sec as u64, rank, *dot)); }
         }
         // exact
-        if !case_unique.is_empty() {
-            let ex = exact_rank(sh, case_unique, 20, &mut scr);
+        if !case_resolved.is_empty() {
+            let ex = exact_rank(sh, case_resolved, 20, &mut scr);
             for (rank, sid) in ex.iter().enumerate() {
                 let sec = sh.segs[*sid as usize].section;
                 if matches!(sec) { out.lexical_any = true; add!(sec, rank, 4u8); }
@@ -1307,6 +1481,10 @@ impl Archive {
         let dates = if query.bytes().any(|b| b.is_ascii_digit()) { extract_dates(query) } else { Vec::new() };
         let sparse = sparse_query(query.as_bytes());
         let learned_q = self.learned.as_ref().map(|m| m.embed(&lower_raw));
+        let expanded_ids: Vec<u32> = expanded.iter().filter_map(|s| self.vocab.get(s)).collect();
+        let case_resolved: Vec<(u32, bool)> = case_unique.iter()
+            .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
+        let date_ids: Vec<u32> = dates.iter().filter_map(|d| self.vocab.get(d)).collect();
         let use_scope = !scope.collections.is_empty() || !scope.owners.is_empty()
             || !scope.tags_any.is_empty() || scope.after.is_some() || scope.before.is_some();
         // Per-shard channel work, optionally parallel over shards with
@@ -1325,9 +1503,9 @@ impl Archive {
             std::thread::scope(|scope_h| {
                 let mut handles = Vec::with_capacity(groups.len());
                 for g in &groups {
-                    let expanded = &expanded;
-                    let case_unique = &case_unique;
-                    let dates = &dates;
+                    let expanded = &expanded_ids;
+                    let case_unique = &case_resolved;
+                    let dates = &date_ids;
                     let sparse = &sparse;
                     let learned_q = &learned_q;
                     handles.push(scope_h.spawn(move || {
@@ -1344,7 +1522,7 @@ impl Archive {
             outs.sort_by_key(|o| o.si);
         } else {
             for &si in &shard_ids {
-                outs.push(self.shard_search(si, &expanded, &case_unique, &dates, &sparse, &learned_q, scope, use_scope));
+                outs.push(self.shard_search(si, &expanded_ids, &case_resolved, &date_ids, &sparse, &learned_q, scope, use_scope));
             }
         }
         // fusion keys are packed (shard << 32 | section); channel bits:
@@ -1469,10 +1647,8 @@ impl Archive {
     /// (postings + case + field keys), for consumer stemvocab checks.
     pub fn stem_vocab_py(&self) -> Vec<String> {
         let mut set = std::collections::BTreeSet::new();
-        for sh in &self.shards {
-            for k in sh.postings.keys().chain(sh.case_postings.keys()).chain(sh.field_postings.keys()) {
-                set.insert(token::py_token_stem(k));
-            }
+        for k in &self.vocab.terms {
+            set.insert(token::py_token_stem(k));
         }
         set.into_iter().collect()
     }
@@ -1572,7 +1748,7 @@ fn fingerprint_of(src: &Path) -> Result<(u64, u64)> {
     let mut f = File::open(src)?;
     let mut h = fnv_init();
     let mut n: u64 = 0;
-    let mut buf = [0u8; 8192];
+    let mut buf = vec![0u8; 65536];
     loop {
         let r = f.read(&mut buf)?;
         if r == 0 { break; }
@@ -1588,7 +1764,7 @@ fn copy_stream(src: &Path, dest: &Path) -> Result<(u64, u64)> {
     let mut output = File::create(dest)?;
     let mut fp = fnv_init();
     let mut len: u64 = 0;
-    let mut buf = [0u8; 8192];
+    let mut buf = vec![0u8; 65536];
     loop {
         let n = input.read(&mut buf)?;
         if n == 0 { break; }
@@ -1677,12 +1853,12 @@ impl Default for RankScratch {
     fn default() -> Self { Self::new() }
 }
 
-fn bm25_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
+fn bm25_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     const K1: f32 = 1.5;
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
-        sh.postings.get(tok.as_str()).map(|post| {
+    let present: Vec<(&Vec<u32>, f64)> = terms.iter().filter_map(|tok| {
+        sh.postings.get(tok).map(|post| {
             let df = post.len() as f64;
             (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
         })
@@ -1692,7 +1868,8 @@ fn bm25_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) ->
     let scores = &mut scr.scores;
     let touched = &mut scr.touched;
     for (post, idf) in present {
-            for &(sid, tf) in post {
+            for &ent in post.iter() {
+                let (sid, tf) = unpack_entry(ent);
                 let norm = if (sid as usize) < sh.seg_norm.len() && sh.seg_norm[sid as usize] > 0.0 {
                     sh.seg_norm[sid as usize]
                 } else {
@@ -1709,36 +1886,59 @@ fn bm25_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) ->
     ranked
 }
 
-fn exact_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
+fn token_has_upper(tok: &str) -> bool {
+    tok.chars().any(|c| c.is_uppercase())
+}
+
+fn exact_rank(sh: &Shard, terms: &[(u32, bool)], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
-        sh.case_postings.get(tok.as_str()).map(|post| {
-            let df = post.len() as f64;
-            (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
-        })
-    }).collect();
+    enum SegList<'a> { Segs(&'a [u32]), Packed(&'a [u32]) }
+    let mut present: Vec<(SegList<'_>, f64)> = Vec::new();
+    for (tid, has_upper) in terms {
+        let found: Option<(usize, SegList<'_>)> = if *has_upper {
+            sh.case_postings.get(tid).map(|v| (v.len(), SegList::Segs(v.as_slice())))
+        } else {
+            sh.postings.get(tid).map(|v| (v.len(), SegList::Packed(v.as_slice())))
+        };
+        if let Some((len, list)) = found {
+            let df = len as f64;
+            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            present.push((list, idf));
+        }
+    }
     if present.is_empty() { return Vec::new(); }
     scr.ensure(sh.segs.len());
     let scores = &mut scr.scores;
     let touched = &mut scr.touched;
-    for (post, idf) in present {
-            for &(sid, _) in post {
-                if scores[sid as usize] == 0.0 { touched.push(sid); }
-                scores[sid as usize] += idf;
+    for (list, idf) in present {
+        match list {
+            SegList::Segs(segs) => {
+                for &sid in segs.iter() {
+                    if scores[sid as usize] == 0.0 { touched.push(sid); }
+                    scores[sid as usize] += idf;
+                }
             }
+            SegList::Packed(packed) => {
+                for &ent in packed.iter() {
+                    let sid = ent & SID_MASK;
+                    if scores[sid as usize] == 0.0 { touched.push(sid); }
+                    scores[sid as usize] += idf;
+                }
+            }
+        }
     }
     let ranked = top_ranked(scores, touched, top);
     scr.reset();
     ranked
 }
 
-fn field_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
+fn field_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     let n = sh.sections.len() as f64;
     if n == 0.0 { return Vec::new(); }
     let present: Vec<(&Vec<(u32, u32)>, f64)> = terms.iter().filter_map(|tok| {
         // one entry per (term, section) by construction, so df = len
-        sh.field_postings.get(tok.as_str()).map(|post| {
+        sh.field_postings.get(tok).map(|post| {
             let df = post.len() as f64;
             (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
         })
@@ -1758,14 +1958,14 @@ fn field_rank(sh: &Shard, terms: &[String], top: usize, scr: &mut RankScratch) -
     ranked
 }
 
-fn date_rank(sh: &Shard, dates: &[String], top: usize, scr: &mut RankScratch) -> Vec<u32> {
+fn date_rank(sh: &Shard, dates: &[u32], top: usize, scr: &mut RankScratch) -> Vec<u32> {
     if sh.segs.is_empty() { return Vec::new(); }
     scr.ensure(sh.segs.len());
     let scores = &mut scr.scores;
     let touched = &mut scr.touched;
     for d in dates {
-        if let Some(post) = sh.date_postings.get(d.as_str()) {
-            for &(sid, _) in post {
+        if let Some(post) = sh.date_postings.get(d) {
+            for &sid in post.iter() {
                 if scores[sid as usize] == 0.0 { touched.push(sid); }
                 scores[sid as usize] += 1.0;
             }
@@ -1882,7 +2082,7 @@ fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(
 // ---------------------------------------------------------------- shard persistence
 
 const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
-const SHARD_VERSION: u32 = 3; // v3: underscore sub-token BM25 entries
+const SHARD_VERSION: u32 = 7; // v7: interned u32 term ids (vocab.bin)
 
 struct BinWriter { buf: Vec<u8> }
 impl BinWriter {
@@ -1946,21 +2146,48 @@ fn serialize_shard(sh: &Shard, manifest_fp: u64, docset_fp: u64) -> Vec<u8> {
     w.u64v(sh.tile_keys.len() as u64);
     w.bytes(&sh.tile_keys);
     w.f64v(sh.avgdl);
-    let write_map = |w: &mut BinWriter, m: &FastMap<String, Vec<(u32, u32)>>| {
+    let write_map = |w: &mut BinWriter, m: &FastMap<u32, Vec<(u32, u32)>>| {
         w.u64v(m.len() as u64);
-        let mut keys: Vec<&String> = m.keys().collect();
+        let mut keys: Vec<&u32> = m.keys().collect();
         keys.sort();
         for k in keys {
-            w.strv(k);
+            w.u32v(*k);
             let v = &m[k];
             w.u32v(v.len() as u32);
             for &(a, b) in v { w.u32v(a); w.u32v(b); }
         }
     };
-    write_map(&mut w, &sh.postings);
-    write_map(&mut w, &sh.case_postings);
+    {
+        // u32-list maps (bm25 packed, case/date seg ids): term -> count -> u32s
+        let write_segs = |w: &mut BinWriter, m: &FastMap<u32, Vec<u32>>| {
+            w.u64v(m.len() as u64);
+            let mut keys: Vec<&u32> = m.keys().collect();
+            keys.sort();
+            for k in keys {
+                w.u32v(*k);
+                let v = &m[k];
+                w.u32v(v.len() as u32);
+                for &x in v { w.u32v(x); }
+            }
+        };
+        write_segs(&mut w, &sh.postings);
+        write_segs(&mut w, &sh.case_postings);
+    }
     write_map(&mut w, &sh.field_postings);
-    write_map(&mut w, &sh.date_postings);
+    {
+        let write_segs = |w: &mut BinWriter, m: &FastMap<u32, Vec<u32>>| {
+            w.u64v(m.len() as u64);
+            let mut keys: Vec<&u32> = m.keys().collect();
+            keys.sort();
+            for k in keys {
+                w.u32v(*k);
+                let v = &m[k];
+                w.u32v(v.len() as u32);
+                for &sid in v { w.u32v(sid); }
+            }
+        };
+        write_segs(&mut w, &sh.date_postings);
+    }
     w.u64v(sh.learned_keys.len() as u64);
     for key in &sh.learned_keys { for x in key { w.f32v(*x); } }
     for x in &sh.centroid_sum { w.f32v(*x); }
@@ -1982,11 +2209,11 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     if ver != SHARD_VERSION { return Err(format!("shard version {ver}")); }
     let mfp = r.u64v()?;
     let dfp = r.u64v()?;
-    let read_map = |r: &mut BinReader| -> std::result::Result<FastMap<String, Vec<(u32, u32)>>, String> {
+    let read_map = |r: &mut BinReader| -> std::result::Result<FastMap<u32, Vec<(u32, u32)>>, String> {
         let n = r.u64v()? as usize;
         let mut m = FastMap::default(); m.reserve(n);
         for _ in 0..n {
-            let k = r.strv()?;
+            let k = r.u32v()?;
             let cnt = r.u32v()? as usize;
             let raw = r.take(cnt * 8)?;
             let mut v = Vec::with_capacity(cnt);
@@ -2036,10 +2263,24 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     let tile_keys = r.take(nkeys)?.to_vec();
     if tile_keys.len() != ntile * DIM { return Err("shard tile_keys length mismatch".into()); }
     let avgdl = r.f64v()?;
-    let postings = read_map(&mut r)?;
-    let case_postings = read_map(&mut r)?;
+    let read_segs = |r: &mut BinReader| -> std::result::Result<FastMap<u32, Vec<u32>>, String> {
+        let n = r.u64v()? as usize;
+        let mut m = FastMap::default();
+        m.reserve(n);
+        for _ in 0..n {
+            let k = r.u32v()?;
+            let cnt = r.u32v()? as usize;
+            let raw = r.take(cnt * 4)?;
+            let v: Vec<u32> = raw.as_chunks::<4>().0.iter()
+                .map(|c| u32::from_le_bytes(*c)).collect();
+            m.insert(k, v);
+        }
+        Ok(m)
+    };
+    let postings = read_segs(&mut r)?;
+    let case_postings = read_segs(&mut r)?;
     let field_postings = read_map(&mut r)?;
-    let date_postings = read_map(&mut r)?;
+    let date_postings = read_segs(&mut r)?;
     let nlearn = r.u64v()? as usize;
     let mut learned_keys = Vec::with_capacity(nlearn);
     for _ in 0..nlearn {
