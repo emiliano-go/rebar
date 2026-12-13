@@ -982,6 +982,9 @@ def _rerank_features(r, entry, top_score):
     if not isinstance(params, dict):
         params = {}
     required = params.get("required") or []
+    # Relevance features only: read/write policy class is deliberately
+    # excluded - it made constructed exact ties separable by class
+    # prior instead of evidence, breaking tie abstention.
     return [
         (score / top_score) if top_score else 0.0,
         math.log1p(max(score, 0.0)),
@@ -991,8 +994,6 @@ def _rerank_features(r, entry, top_score):
         min(elen("desc"), 50) / 50.0,
         min(elen("params"), 50) / 50.0,
         min(len(required), 10) / 10.0,
-        1.0 if (_reads_only(f) and not _writes_by_schema(f)) else 0.0,
-        1.0 if _writes_by_schema(f) else 0.0,
     ]
 
 
@@ -1013,7 +1014,7 @@ def _load_reranker():
     try:
         with open(path) as fh:
             w = json.load(fh)
-        if w.get("enabled", True) and len(w.get("coef") or []) == 10:
+        if w.get("enabled", True) and len(w.get("coef") or []) == 8:
             _RERANKER = w
     except Exception:
         _RERANKER = None
