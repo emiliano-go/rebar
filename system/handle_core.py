@@ -151,8 +151,12 @@ class HandleCoreMixin:
             if len(clauses) > 1:
                 return self._handle_parts(clauses, files=files,
                                           on_event=on_event)
+            # a one-clause split result may be a rewritten clause (the
+            # reasoned canonical): handle what the splitter decided,
+            # which for every ordinary turn is the text itself
             r = self._with_evidence(self._verify(
-                self._handle_turn(text, files=files, on_event=on_event)))
+                self._handle_turn(clauses[0] if clauses else text,
+                                  files=files, on_event=on_event)))
         finally:
             self._call_hooks = _prev_call_hooks
         # a question the owner has already corrected says so, wherever it was

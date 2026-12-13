@@ -72,6 +72,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SLOT_CKPT` | `/data/ornith-byte/rebar8_slot_v1.pt` | `tool_system/slot_extractor.py` | Checkpoint the span binder loads. |
 | `REBAR_STATE` | `-` | `tool_system/gen_docs.py` | Scheduler state file. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/gen_docs.py` | Scratch space `tool_system/run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
+| `REBAR_THINK` | `-` | `tool_system/gen_docs.py` | Inference-time thinking for the decoder: `naive:K`, `damped:K[:anchor]` or `damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps per tile, model/v6.py). Unset uses the checkpoint's recorded think config if any; empty/`off` disables even then. Malformed values fail loudly. Only helps on think-trained arms (research/THINK.md). |
 | `REBAR_TICK` | `1` | `tool_system/api_runtime.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
 | `REBAR_TOOL_DATA` | `-` | `tool_system/facts_subject_test.py` | Data root passed to the tool layer. |
 | `REBAR_TOTEM` | `-` | `tool_system/access_test.py` | Totem memory integration; 0 disables it. |
@@ -83,4 +84,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-74 variables.
+75 variables.

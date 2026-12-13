@@ -564,46 +564,113 @@ class Rebar6(Rebar5):
         nblk = int(getattr(self, "depth_blocks", len(self.blocks)))
         if not 1 <= nblk <= len(self.blocks):
             raise ValueError(f"depth_blocks={nblk} must be in [1, {len(self.blocks)}]")
-        for _pass in range(npass):
-            hs = []
-            newkv = []
+
+        def _run_block(li, blk, x_in):
+            x = x_in
+            m = None
+            if valid is not None:
+                # keys are [sinks][carried][in-tile]; sinks and carried
+                # keys are real bytes of this stream, only in-tile pad
+                # columns are excluded. Sinks stay visible so a pad
+                # query row never softmaxes over an all-False row.
+                kc = 0 if wbufs[li][0] is None else wbufs[li][0].shape[2]
+                ns = blk.sinks
+                base = blk._attn_mask(t1 - t0, ns + kc + (t1 - t0), dev)
+                keep = torch.cat(
+                    [torch.ones(B, ns + kc, dtype=torch.bool,
+                                device=dev), vt], dim=1)
+                if base.dim() == 2:      # the v2 builder indexes (T, K)
+                    base = base[None, None]
+                m = base & keep[:, None, None, :]
+            call = partial(blk, bank=bank, pool=self.pool, layer=li,
+                           g_bank=g.get("bank", zero),
+                           g_moe=g.get("moe", zero), mask=m)
+            if self.grad_ckpt and self.training:
+                # recompute the block on the way back; the same weights
+                # and the same numbers, without keeping every layer's
+                # sequence-wide intermediates alive at once
+                x, k, v = checkpoint(call, x, pos, wbufs[li][0],
+                                     wbufs[li][1], use_reentrant=False)
+            else:
+                x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
+            eb = getattr(self, "expertbank", None)
+            if eb is not None:
+                # Inert by default: with no active slot this returns x
+                # unchanged, so a model carrying a bank is bit-identical
+                # to one that does not.
+                x = eb.apply(x, li)
+            if mem is not None:
+                x, mem_states[li] = mem[li].apply(x, mem_states[li], ids=ids)
+            return x, k, v
+
+        def _run_stack(x_in):
+            hs, newkv = [], []
+            x = x_in
             for li, blk in enumerate(self.blocks[:nblk]):
-                m = None
-                if valid is not None:
-                    # keys are [sinks][carried][in-tile]; sinks and carried
-                    # keys are real bytes of this stream, only in-tile pad
-                    # columns are excluded. Sinks stay visible so a pad
-                    # query row never softmaxes over an all-False row.
-                    kc = 0 if wbufs[li][0] is None else wbufs[li][0].shape[2]
-                    ns = blk.sinks
-                    base = blk._attn_mask(t1 - t0, ns + kc + (t1 - t0), dev)
-                    keep = torch.cat(
-                        [torch.ones(B, ns + kc, dtype=torch.bool,
-                                    device=dev), vt], dim=1)
-                    if base.dim() == 2:      # the v2 builder indexes (T, K)
-                        base = base[None, None]
-                    m = base & keep[:, None, None, :]
-                call = partial(blk, bank=bank, pool=self.pool, layer=li,
-                               g_bank=g.get("bank", zero),
-                               g_moe=g.get("moe", zero), mask=m)
-                if self.grad_ckpt and self.training:
-                    # recompute the block on the way back; the same weights
-                    # and the same numbers, without keeping every layer's
-                    # sequence-wide intermediates alive at once
-                    x, k, v = checkpoint(call, x, pos, wbufs[li][0],
-                                         wbufs[li][1], use_reentrant=False)
-                else:
-                    x, k, v = call(x, pos, wbufs[li][0], wbufs[li][1])
-                eb = getattr(self, "expertbank", None)
-                if eb is not None:
-                    # Inert by default: with no active slot this returns x
-                    # unchanged, so a model carrying a bank is bit-identical
-                    # to one that does not.
-                    x = eb.apply(x, li)
-                if mem is not None:
-                    x, mem_states[li] = mem[li].apply(x, mem_states[li], ids=ids)
+                x, k, v = _run_block(li, blk, x)
                 hs.append(x)
                 newkv.append((k, v))
+            return x, hs, newkv
+
+        # Inference-time thinking (think_mode/think_steps/think_anchor):
+        # spend K serial sub-steps refining the same endpoint instead of
+        # one pass. "off" (default) and K=1 are bit-identical to the plain
+        # stack, so every existing checkpoint keeps its behaviour.
+        # "damped" sub-steps the whole stack (block-mode), "damped_layer"
+        # sub-steps each block in [think_lo, think_hi] (layer-mode; safer
+        # for MoE routing, Chen et al. arXiv:2605.23872). Damped Euler:
+        # x <- x + (g(x)-x)/K per sub-step, then optionally anchor-blend
+        # beta*g(x0) + (1-beta)*x_K (their Alg.3, eq.16). Naive reapplication
+        # (advance to t=K) is n_passes above and is kept for comparison.
+        tmode = str(getattr(self, "think_mode", "off") or "off")
+        if tmode == "off" or tmode == "naive":
+            for _pass in range(npass if tmode == "naive" else 1):
+                x, hs, newkv = _run_stack(x)
+            return x, hs, newkv
+        if tmode not in ("damped", "damped_layer"):
+            raise ValueError(f"think_mode={tmode!r} must be off|naive|damped|damped_layer")
+        K = int(getattr(self, "think_steps", 1))
+        beta = float(getattr(self, "think_anchor", 0.0))
+        if K < 1 or not 0.0 <= beta <= 1.0:
+            raise ValueError(f"think_steps={K} think_anchor={beta} must be K>=1, 0<=beta<=1")
+        if K == 1:
+            return _run_stack(x)
+        if tmode == "damped":
+            anchor = None
+            anchor_hs = anchor_kv = None
+            for step in range(K):
+                y, hs, newkv = _run_stack(x)
+                if anchor is None:
+                    anchor, anchor_hs, anchor_kv = y, hs, newkv
+                x = x + (y - x) / K
+            if beta:
+                x = beta * anchor + (1.0 - beta) * x
+            if beta == 1.0:
+                # endpoint and its KV/hs both from the single plain pass
+                return anchor, anchor_hs, anchor_kv
+            return x, hs, newkv
+        lo = int(getattr(self, "think_lo", nblk // 4))
+        hi = int(getattr(self, "think_hi", lo + max(1, nblk // 2) - 1))
+        if not (0 <= lo <= hi < nblk):
+            raise ValueError(f"think window [{lo},{hi}] outside [0,{nblk})")
+        hs, newkv = [], []
+        for li, blk in enumerate(self.blocks[:nblk]):
+            if not lo <= li <= hi:
+                x, k, v = _run_block(li, blk, x)
+            else:
+                anchor = None
+                kv0 = None
+                for step in range(K):
+                    y, k, v = _run_block(li, blk, x)
+                    if anchor is None:
+                        anchor, kv0 = y, (k, v)
+                    x = x + (y - x) / K
+                if beta:
+                    x = beta * anchor + (1.0 - beta) * x
+                if beta == 1.0:
+                    k, v = kv0
+            hs.append(x)
+            newkv.append((k, v))
         return x, hs, newkv
 
     def _tile_join(self, S, newkv):

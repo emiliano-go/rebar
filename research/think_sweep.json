@@ -1,0 +1,26 @@
+{
+ "off": {
+  "recall": 169,
+  "recall_total": 170,
+  "precision": 18,
+  "precision_total": 18,
+  "misses": [
+   "R146"
+  ],
+  "secs": 3.3,
+  "wall_secs": 3.7,
+  "config": "off"
+ },
+ "damped_layer:4:0.5": {
+  "recall": 169,
+  "recall_total": 170,
+  "precision": 18,
+  "precision_total": 18,
+  "misses": [
+   "R146"
+  ],
+  "secs": 9.3,
+  "wall_secs": 9.6,
+  "config": "damped_layer:4:0.5"
+ }
+}

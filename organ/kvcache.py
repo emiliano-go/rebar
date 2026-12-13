@@ -224,6 +224,9 @@ class SlowStepper(Stepper):
             raise NotImplementedError("an attached engram is not carried")
         if int(getattr(m, "n_passes", 1)) != 1:
             raise NotImplementedError("n_passes > 1 is not carried")
+        if str(getattr(m, "think_mode", "off") or "off") != "off" \
+                and int(getattr(m, "think_steps", 1)) > 1:
+            raise NotImplementedError("think_steps > 1 is not carried")
         g = ({n: m.gates.value(n) for n in m.gates.names}
              if hasattr(m, "gates") else {})
         self.g = {n: (v.detach().to(self.dev).reshape(())

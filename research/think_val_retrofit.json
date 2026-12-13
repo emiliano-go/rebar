@@ -1,0 +1,257 @@
+{
+ "off": {
+  "sets": {
+   "val": {
+    "ok": 49,
+    "n": 60,
+    "miss_sample": [
+     "PUT A MEETING WITH RUBY ON THE CALENDAR ",
+     "remember that my pizza is pepperoni",
+     "i need to see Bruno on tuesday, around 8",
+     "set up a meeting with Ivn for 03/02/27 a",
+     "meeting with Ezo on 03/02/27 at 4pm"
+    ]
+   },
+   "oov": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "fluoxetine dose taken at 14:30",
+     "add piranesi to my reading list",
+     "meeting with Kwame on tuesday at 1pm",
+     "put a meeting with islla on the calendar",
+     "amlodipine dose taken at 5:45ppm"
+    ]
+   },
+   "oov_edit": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "i got the membrillo",
+     "drop chickpeas from my groceries",
+     "mark miel as bought",
+     "remove tempeh from my shopping list",
+     "flag membrillo as purchased"
+    ]
+   },
+   "identity": {
+    "ok": 15,
+    "n": 20,
+    "miss_sample": [
+     "how much did i spend on gas",
+     "how much did i spend on ferry",
+     "mark jalape\u00f1os as bought",
+     "schedule a meeting with Isla on sunday a",
+     "how much did i spend on haircut"
+    ]
+   }
+  },
+  "secs": 214.9,
+  "config": "off",
+  "wall_secs": 216.4
+ },
+ "damped_layer:2:0.5": {
+  "sets": {
+   "val": {
+    "ok": 50,
+    "n": 60,
+    "miss_sample": [
+     "PUT A MEETING WITH RUBY ON THE CALENDAR ",
+     "i need to see Bruno on tuesday, around 8",
+     "set up a meeting with Ivn for 03/02/27 a",
+     "meeting with Ezo on 03/02/27 at 4pm",
+     "PUT TEA ON MY SHOPPING LIST"
+    ]
+   },
+   "oov": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "fluoxetine dose taken at 14:30",
+     "add piranesi to my reading list",
+     "meeting with Kwame on tuesday at 1pm",
+     "put a meeting with islla on the calendar",
+     "amlodipine dose taken at 5:45ppm"
+    ]
+   },
+   "oov_edit": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "i got the membrillo",
+     "drop chickpeas from my groceries",
+     "mark miel as bought",
+     "remove tempeh from my shopping list",
+     "flag membrillo as purchased"
+    ]
+   },
+   "identity": {
+    "ok": 15,
+    "n": 20,
+    "miss_sample": [
+     "how much did i spend on gas",
+     "how much did i spend on ferry",
+     "mark jalape\u00f1os as bought",
+     "schedule a meeting with Isla on sunday a",
+     "how much did i spend on haircut"
+    ]
+   }
+  },
+  "secs": 82.0,
+  "config": "damped_layer:2:0.5",
+  "wall_secs": 83.7
+ },
+ "damped_layer:3:0.5": {
+  "sets": {
+   "val": {
+    "ok": 49,
+    "n": 60,
+    "miss_sample": [
+     "PUT A MEETING WITH RUBY ON THE CALENDAR ",
+     "i need to see Bruno on tuesday, around 8",
+     "set up a meeting with Ivn for 03/02/27 a",
+     "queue up persuasion for later uh",
+     "meeting with Ezo on 03/02/27 at 4pm"
+    ]
+   },
+   "oov": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "fluoxetine dose taken at 14:30",
+     "add piranesi to my reading list",
+     "meeting with Kwame on tuesday at 1pm",
+     "put a meeting with islla on the calendar",
+     "amlodipine dose taken at 5:45ppm"
+    ]
+   },
+   "oov_edit": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "i got the membrillo",
+     "drop chickpeas from my groceries",
+     "mark miel as bought",
+     "remove tempeh from my shopping list",
+     "flag membrillo as purchased"
+    ]
+   },
+   "identity": {
+    "ok": 15,
+    "n": 20,
+    "miss_sample": [
+     "how much did i spend on gas",
+     "how much did i spend on ferry",
+     "mark jalape\u00f1os as bought",
+     "schedule a meeting with Isla on sunday a",
+     "how much did i spend on haircut"
+    ]
+   }
+  },
+  "secs": 84.0,
+  "config": "damped_layer:3:0.5",
+  "wall_secs": 85.3
+ },
+ "damped_layer:4:0.5": {
+  "sets": {
+   "val": {
+    "ok": 48,
+    "n": 60,
+    "miss_sample": [
+     "PUT A MEETING WITH RUBY ON THE CALENDAR ",
+     "i need to see Bruno on tuesday, around 8",
+     "set up a meeting with Ivn for 03/02/27 a",
+     "my txi was 43 dollars",
+     "queue up persuasion for later uh"
+    ]
+   },
+   "oov": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "fluoxetine dose taken at 14:30",
+     "add piranesi to my reading list",
+     "meeting with Kwame on tuesday at 1pm",
+     "put a meeting with islla on the calendar",
+     "amlodipine dose taken at 5:45ppm"
+    ]
+   },
+   "oov_edit": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "i got the membrillo",
+     "drop chickpeas from my groceries",
+     "mark miel as bought",
+     "remove tempeh from my shopping list",
+     "flag membrillo as purchased"
+    ]
+   },
+   "identity": {
+    "ok": 14,
+    "n": 20,
+    "miss_sample": [
+     "how much did i spend on gas",
+     "how much did i spend on ferry",
+     "remember that my dentist is Dra. Lopez",
+     "mark jalape\u00f1os as bought",
+     "schedule a meeting with Isla on sunday a"
+    ]
+   }
+  },
+  "secs": 124.7,
+  "config": "damped_layer:4:0.5",
+  "wall_secs": 125.9
+ },
+ "damped_layer:6:0.5": {
+  "sets": {
+   "val": {
+    "ok": 47,
+    "n": 60,
+    "miss_sample": [
+     "PUT A MEETING WITH RUBY ON THE CALENDAR ",
+     "i need to see Bruno on tuesday, around 8",
+     "set up a meeting with Ivn for 03/02/27 a",
+     "grab somee pasta for the shopping list",
+     "my txi was 43 dollars"
+    ]
+   },
+   "oov": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "fluoxetine dose taken at 14:30",
+     "add piranesi to my reading list",
+     "meeting with Kwame on tuesday at 1pm",
+     "put a meeting with islla on the calendar",
+     "amlodipine dose taken at 5:45ppm"
+    ]
+   },
+   "oov_edit": {
+    "ok": 0,
+    "n": 20,
+    "miss_sample": [
+     "i got the membrillo",
+     "drop chickpeas from my groceries",
+     "mark miel as bought",
+     "remove tempeh from my shopping list",
+     "flag membrillo as purchased"
+    ]
+   },
+   "identity": {
+    "ok": 14,
+    "n": 20,
+    "miss_sample": [
+     "how much did i spend on gas",
+     "how much did i spend on ferry",
+     "remember that my dentist is Dra. Lopez",
+     "mark jalape\u00f1os as bought",
+     "schedule a meeting with Isla on sunday a"
+    ]
+   }
+  },
+  "secs": 180.2,
+  "config": "damped_layer:6:0.5",
+  "wall_secs": 181.5
+ }
+}
