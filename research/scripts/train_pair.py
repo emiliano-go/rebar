@@ -18,8 +18,9 @@ import time
 import torch
 import torch.nn.functional as F
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
+import os as _os
+sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)),
+                                 "..", "..", "model"))
 from v6 import Rebar6  # noqa: E402
 
 EOT = 256
@@ -93,7 +94,7 @@ def main():
     ap.add_argument("--data", default=DATA)
     a = ap.parse_args()
     torch.manual_seed(a.seed)
-    dev = "cuda"
+    dev = "cuda" if torch.cuda.is_available() else "cpu"
 
     model, ck, kw = load_model(a.ckpt, dev)
     model.train()
