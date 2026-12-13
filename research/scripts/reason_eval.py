@@ -44,6 +44,11 @@ def fresh():
     os.makedirs(user, exist_ok=True)
     for fn, recs in SEED.items():
         json.dump(recs, open(os.path.join(user, fn), "w"))
+    # newer registry tools whose archives must exist to validate
+    for fn in ("contacts.json",):
+        p = os.path.join(user, fn)
+        if not os.path.exists(p):
+            json.dump([], open(p, "w"))
     return root, ToolCtl(user="default", data=root)
 
 def tools_of(r):
