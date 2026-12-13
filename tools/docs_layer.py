@@ -764,8 +764,13 @@ class DocsMixin:
                 if pair_scorer.available():
                     # the scorer's doc side is the answer's definitional
                     # first sentence - the battery's span shape - not the
-                    # whole rendered answer
-                    span = re.split(r"(?<=[.!?])\s", value.strip())[0]
+                    # whole rendered answer (markdown headers stripped:
+                    # the scorer was trained on clean sentences)
+                    _body = "\n".join(
+                        ln for ln in value.strip().splitlines()
+                        if not ln.startswith("#")
+                        and not ln.startswith("*from"))
+                    span = re.split(r"(?<=[.!?])\s", _body.strip())[0]
                     for r in self._read("facts"):
                         title = str(r.get("title", ""))
                         if not title or title in attached:

@@ -595,6 +595,19 @@ def _answer_diff(q, ctx, depth, stems, spans):
         return ("abstain", "no anchor term", None)
     cand = [(tx, hdr) for tx, hdr in spans if anchor_positions(tx, stems)]
     if len(cand) < 2:
+        # A version pair can fall outside the fused top-k purely by
+        # tile-boundary dilution (both versions in one tile, ranked
+        # by their neighbours). A diff needs every anchored section,
+        # so widen to the whole archive before giving up.
+        doc = ctx["doc"]
+        if isinstance(doc, (bytes, bytearray)):
+            doc = doc.decode("latin-1")
+        have = {tx[:64] for tx, _ in cand}
+        for s0, s1, hdr in ctx["spans"]:
+            tx = doc[s0:s1]
+            if tx[:64] not in have and anchor_positions(tx, stems):
+                cand.append((tx, hdr))
+    if len(cand) < 2:
         return ("abstain", "a diff needs two versions, found %d" % len(cand), None)
     (a, ha), (b, hb) = cand[0], cand[1]
     # Arrow direction: the EARLIER note in the document is read as the earlier version.
@@ -733,8 +746,8 @@ def _answer_expire(q, ctx, depth, stems, spans):
 
 def _answer_name(q, ctx, depth, stems, spans):
     if not stems:
-        return ("abstain", "no anchor term", None)
-    for tx, hdr in spans[:6]:
+        return ("abstain", "no name stated for the anchor", None)
+    for tx, hdr in spans:
         if not anchor_positions(tx, stems):
             continue
         names = NAME.findall(tx)
