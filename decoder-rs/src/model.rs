@@ -589,17 +589,16 @@ fn silu(x: f32) -> f32 {
     (x as f64 / (1.0 + (-(x as f64)).exp())) as f32
 }
 
-fn rope(x: &mut [f32], pos: f32, inv: &[f32], hd: usize) {
+fn rope_with(x: &mut [f32], sin: &[f32], cos: &[f32], hd: usize) {
     let half = hd / 2;
     let mut x1 = [0f32; 64];
     let mut x2 = [0f32; 64];
     x1[..half].copy_from_slice(&x[..half]);
     x2[..half].copy_from_slice(&x[half..hd]);
     for i in 0..half {
-        let f = (pos as f64) * (inv[i] as f64);
-        let (sin, cos) = (f.sin() as f32, f.cos() as f32);
-        x[i] = x1[i] * cos - x2[i] * sin;
-        x[half + i] = x1[i] * sin + x2[i] * cos;
+        let (s, c) = (sin[i], cos[i]);
+        x[i] = x1[i] * c - x2[i] * s;
+        x[half + i] = x2[i] * c + x1[i] * s;
     }
 }
 
@@ -624,36 +623,84 @@ fn attend_one(
     acc: &mut [f32],
     out: &mut [f32],
 ) {
-    sc.clear();
-    for s in 0..sinks {
-        let base = s * hd;
-        sc.push(dot(q_row, &sink_k[base..base + hd], hd) * scale);
-    }
-    for slot in cut..nbank {
-        let base = slot * hd;
-        sc.push(dot(q_row, &bank_k[base..base + hd], hd) * scale);
-    }
-    for j in 0..=qi {
-        let base = (j * h + hh) * hd;
-        sc.push(dot(q_row, &kk[base..base + hd], hd) * scale);
-    }
-    softmax_inplace(sc);
+    // Online softmax over KV blocks (sinks, carried bank in 64-key
+    // blocks, causal tile): scores are never materialized beyond one
+    // block, and exp runs vectorized per block. Mathematically the
+    // same softmax as the materialized form.
+    let _ = sc;
+    let mut m = f32::NEG_INFINITY;
+    let mut l = 0f32;
     acc.iter_mut().for_each(|v| *v = 0.0);
-    let mut at = 0usize;
+    let upd = |scores: &[f32], vs: &[f32], vstride: usize,
+                   m: &mut f32, l: &mut f32, acc: &mut [f32]| {
+        if scores.is_empty() {
+            return;
+        }
+        let bmax = scores.iter().cloned().fold(f32::NEG_INFINITY, f32::max);
+        if bmax == f32::NEG_INFINITY {
+            return;
+        }
+        let new_m = (*m).max(bmax);
+        let corr = (*m - new_m).exp();
+        #[cfg(target_arch = "x86_64")]
+        if lanes() && !exp_disabled() {
+            let mut tmp = [0f32; 64];
+            tmp[..scores.len()].copy_from_slice(scores);
+            unsafe { softmax_exp_avx2(&mut tmp[..scores.len()], new_m) };
+            let mut bsum = 0f32;
+            acc.iter_mut().for_each(|v| *v *= corr);
+            for (j, &e) in tmp[..scores.len()].iter().enumerate() {
+                bsum += e;
+                axpy(e, &vs[j * vstride..j * vstride + hd], acc);
+            }
+            *l = *l * corr + bsum;
+            *m = new_m;
+            return;
+        }
+        #[allow(unreachable_code)]
+        {
+            let mut bsum = 0f32;
+            let mut exps = [0f32; 64];
+            for (j, &s) in scores.iter().enumerate() {
+                exps[j] = (s - new_m).exp();
+                bsum += exps[j];
+            }
+            acc.iter_mut().for_each(|v| *v *= corr);
+            for (j, &e) in exps[..scores.len()].iter().enumerate() {
+                axpy(e, &vs[j * vstride..j * vstride + hd], acc);
+            }
+            *l = *l * corr + bsum;
+            *m = new_m;
+        }
+    };
+    let mut buf = [0f32; 64];
     for s in 0..sinks {
-        let w = sc[at];
-        at += 1;
-        axpy(w, &sink_v[s * hd..s * hd + hd], acc);
+        buf[s] = dot(q_row, &sink_k[s * hd..s * hd + hd], hd) * scale;
     }
-    for slot in cut..nbank {
-        let w = sc[at];
-        at += 1;
-        axpy(w, &bank_v[slot * hd..slot * hd + hd], acc);
+    upd(&buf[..sinks], sink_v, hd, &mut m, &mut l, acc);
+    let mut slot = cut;
+    while slot < nbank {
+        let end = (slot + 64).min(nbank);
+        for (j, sl) in (slot..end).enumerate() {
+            buf[j] = dot(q_row, &bank_k[sl * hd..sl * hd + hd], hd) * scale;
+        }
+        upd(&buf[..end - slot], &bank_v[slot * hd..], hd, &mut m, &mut l, acc);
+        slot = end;
     }
-    for j in 0..=qi {
-        let w = sc[at];
-        at += 1;
-        axpy(w, &vv[(j * h + hh) * hd..(j * h + hh) * hd + hd], acc);
+    let mut j0 = 0usize;
+    while j0 <= qi {
+        let end = (j0 + 64).min(qi + 1);
+        for (t, j) in (j0..end).enumerate() {
+            let base = (j * h + hh) * hd;
+            buf[t] = dot(q_row, &kk[base..base + hd], hd) * scale;
+        }
+        upd(&buf[..end - j0], &vv[(j0 * h + hh) * hd..], h * hd,
+            &mut m, &mut l, acc);
+        j0 = end;
+    }
+    if l > 0.0 {
+        let inv = 1.0 / l;
+        acc.iter_mut().for_each(|v| *v *= inv);
     }
     out.copy_from_slice(acc);
 }
@@ -918,13 +965,23 @@ impl Decoder {
                 trace.push(("l0.xn".to_string(), xn[..d].to_vec()));
             }
             matmat_rows(&xn, n, &blk.qkv, 3 * d, d, &mut qkv, self.exec.as_ref());
+            let half_h = hd / 2;
+            let mut sin_t = vec![0f32; n * half_h];
+            let mut cos_t = vec![0f32; n * half_h];
             for i in 0..n {
-                let pos = (t0 + i) as f32;
+                let pos = (t0 + i) as f64;
+                for j in 0..half_h {
+                    let f = pos * (blk.rope_inv[j] as f64);
+                    sin_t[i * half_h + j] = f.sin() as f32;
+                    cos_t[i * half_h + j] = f.cos() as f32;
+                }
+            }
+            for i in 0..n {
                 for hh in 0..h {
                     let base = i * 3 * d + hh * hd;
                     let qd = (i * h + hh) * hd;
                     rmsnorm_row(&qkv[base..base + hd], &blk.q_norm, &mut q[qd..qd + hd], hd, RMS_EPS);
-                    rope(&mut q[qd..qd + hd], pos, &blk.rope_inv, hd);
+                    rope_with(&mut q[qd..qd + hd], &sin_t[i * half_h..(i + 1) * half_h], &cos_t[i * half_h..(i + 1) * half_h], hd);
                     rmsnorm_row(
                         &qkv[base + d..base + d + hd],
                         &blk.k_norm,
@@ -932,7 +989,7 @@ impl Decoder {
                         hd,
                         RMS_EPS,
                     );
-                    rope(&mut kk[qd..qd + hd], pos, &blk.rope_inv, hd);
+                    rope_with(&mut kk[qd..qd + hd], &sin_t[i * half_h..(i + 1) * half_h], &cos_t[i * half_h..(i + 1) * half_h], hd);
                     vv[qd..qd + hd].copy_from_slice(&qkv[base + 2 * d..base + 2 * d + hd]);
                 }
             }
