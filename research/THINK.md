@@ -229,10 +229,21 @@ Fresh-seed composed probe, 133 cases through the full pipeline
 | reasoning arm (SFT-2) + intercept | 79/133 | 27/55 | 17/18 | 18/20 | 17/40 |
 
 Battery regression with the intercept live: 169/170 recall, 18/18
-precision — identical to frozen plain. Rejection sampling (R1 stage 3)
-was smoke-tested and deferred: 1/12 verified from the SFT-1 checkpoint
-(weak sampler, lax query signatures); it becomes viable now that SFT-2
-decodes most training rows correctly, and is the natural next round.
+precision — identical to frozen plain.
+
+**Rejection-sampling round (R1 stage 3, `reason_rft.py`).** Mine with
+arm2: 255/800 failures (compound 363/600, negation 182/200 argmax).
+Sampling k=8 temp 0.8 + STaR rationalization hints on the failures
+yielded verified traces for 134/255 prompts (169 rows; queries require
+exact tails, mutations doorman-outcome equality). Arm3 retrains from
+base v3d on intent2-mix + verified×2. Self-consistency voting measured
+on arm2 before arm3 landed: 81/133 vs argmax 79/133 — noise-level at
+k=5, kept opt-in. Hardening (`reason_harden_test.py`, 26 gates) caught
+and fixed: Damerau-vs-Levenshtein echo semantics (transposition = 1
+slip, matching production gates), step-number tokens failing numeric
+echo, vote-budget overrun via the hot retry, and trace/tail slot-swap
+cross-checks. Arm4 round (mine arm3, resample, rebuild with triples)
+is queued behind arm3's evals.
 
 ## Next levers for reasoning quality (researched, not yet built)
 
