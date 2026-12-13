@@ -588,6 +588,14 @@ ENV_MEANING = {
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
     "REBAR_DECODE_CACHE": "How many decodes are remembered in process.",
     "REBAR_DECODER": "1 enables the intent decoder on the abstain path.",
+    "REBAR_REASON_SAMPLES": "Self-consistency budget for the reasoning "
+                           "path (tools/learn_cmd.py _reason_vote): "
+                           "sample up to N traces adaptively (stop when "
+                           "the majority is decisive), filter by echo + "
+                           "trace-consistency verifiers, majority-vote "
+                           "the tail. 0/unset = argmax decode.",
+    "REBAR_REASON_TEMP": "Sampling temperature for _reason_vote "
+                         "(default 0.7).",
     "REBAR_REASON": "1 lets a trace-trained decoder arm reason over the "
                     "whole turn before splitting (tools/learn_cmd.py "
                     "_reason_split/_reason_single): compound tails split "
