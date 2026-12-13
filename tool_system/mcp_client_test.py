@@ -364,6 +364,43 @@ _cat_check("rust bind: previous_result provenance",
                 and _ir["arguments"]["code"]["source"] == "previous_result"),
            _ir)
 
+_ir = mc.bind_arguments(
+    ctl, "nothing here",
+    {"name": "d", "description": "d",
+     "parameters": {"type": "object", "properties": {
+         "x": {"type": "string", "default": "fallback"}},
+                    "required": ["x"]}},
+    allow_defaults=True)
+_cat_check("rust bind: approved default source",
+           bool(_ir and _ir["arguments"].get("x", {}).get("value") == "fallback"
+                and _ir["arguments"]["x"]["source"] == "approved_default"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "x" * 300000,
+    {"name": "d", "description": "d",
+     "parameters": {"type": "object", "properties": {
+         "x": {"type": "string"}}, "required": ["x"]}})
+_cat_check("rust bind: oversize text falls back (None)", _ir is None, None)
+
+_sr = mc.search_tools("create calendar event", CAT_TOOLS,
+                      required_capabilities=["write"], limit=10)
+_cat_check("search_tools write capability",
+           [r["name"] for r in _sr["results"]] == ["create_calendar_event"],
+           _sr)
+
+_prev_tools = [fn("lookup_code", "Look up a code by name",
+                  {"code": {"type": "string", "description": "Code name"}},
+                  ["code"])]
+_msgs = [{"role": "tool", "content": "result code: ZX42"},
+         {"role": "user", "content": "now fetch the code"}]
+_got = mc.turn(ctl, "now fetch the code", _prev_tools, _msgs, allow=["*"])
+_calls = (_got or {}).get("tool_calls") or []
+_cat_check("turn: previous_result argument proposed",
+           bool(_calls)
+           and "ZX42" in _calls[0]["function"]["arguments"]
+           and "previous tool result" in ((_got or {}).get("trace") or ""),
+           _got)
+
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
                [{"role": "user", "content": "x"}], allow=["*"])
