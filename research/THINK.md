@@ -246,8 +246,19 @@ cross-checks. Arm3 (retrain-from-base on intent2 + verified×2) landed at
 77/133 argmax, 78/133 voted — no gain over arm2 (79/81): 169 verified
 rows at ×2 weight in a 28.5k mix is ~1% of training signal, too dilute
 to move the model regardless of STaR's retrain-from-base doctrine.
-Arm4 instead continues arm2 on a verified-heavy mix (verified ×10,
-triples, compounds, 1200 steps @ lr 5e-5); results pending.
+Arm4b (continue arm2 on verified-heavy mix: verified×10, triples,
+compounds, 1200 steps @ lr 5e-5) is the best arm yet: **83/133 argmax,
+85/133 voted** (compound 27–28/55, dependent 17/18, negation 20/20,
+single 19–20/40). One regression found by the battery gate: precision
+17/18 — P188 ("tell me the history…") executed via the single-text
+intercept on a low-confidence hallucinated canonical. Fixed with the
+fallback confidence floor (`_reason_conf_ok`, REBAR_DECODER_MIN_
+CONFIDENCE) applied after every intercept decode, vote included via
+decode-first ordering; verification re-run pending. Hardening tests
+(`reason_harden_test.py`, 26 gates) caught four real bugs in the
+first pass: Damerau-vs-Levenshtein echo semantics, step-number tokens
+failing numeric echo, vote-budget overrun via the hot retry, and
+missing per-clause trace/tail cross-checks.
 
 ## Next levers for reasoning quality (researched, not yet built)
 
