@@ -584,6 +584,33 @@ def _catalogue_lib():
     return _core_lib()
 
 
+_EXPANSIONS = None
+_EXP_TRIED = False
+
+
+def _load_expansions():
+    """Supervised query expansions (tool_system/expansions.json),
+    trained by train_retrieval.py from gold trajectories. Opt-out
+    with REBAR_MCP_EXPANSIONS=0; absent/rejected files are inert."""
+    global _EXPANSIONS, _EXP_TRIED
+    if _EXP_TRIED:
+        return _EXPANSIONS
+    _EXP_TRIED = True
+    if os.environ.get("REBAR_MCP_EXPANSIONS", "1").strip() == "0":
+        return None
+    path = os.environ.get("REBAR_EXPANSIONS_FILE", "").strip() or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "expansions.json")
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+        if data.get("enabled"):
+            _EXPANSIONS = {k: list(v) for k, v in
+                           (data.get("expansions") or {}).items()}
+    except Exception:
+        _EXPANSIONS = None
+    return _EXPANSIONS
+
+
 def _finish_ranked(scored, text, max_k, weights, semantic=None):
     """Phrase bonus, semantic bonus, name evidence, evidence floor,
     adaptive depth.
@@ -911,6 +938,14 @@ class _Catalogue:
             weights = dict(self.weights)
             idf_default = getattr(self, "_idf_default", 1.0)
             flat = self._flatten_locked()
+            _exp = _load_expansions()
+            if _exp:
+                _extra = set()
+                for _t in list(want):
+                    for _s in _exp.get(_t, ())[:3]:
+                        if _s in flat["vocab"] and _s != _t:
+                            _extra.add(_s)
+                want = want | _extra
             semantic = self._semantic_query(want)
         if only_names is not None:
             entries = [e for e in entries
