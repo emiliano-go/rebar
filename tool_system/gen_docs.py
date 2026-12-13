@@ -661,6 +661,8 @@ ENV_MEANING = {
     "REBAR_MCP_CATALOGUE": "BM25 catalogue discovery for harness tools "
                            "(names/descriptions/schemas/examples); "
                            "0 restores the legacy fixed-5 shortlist.",
+    "REBAR_RUST_CATALOGUE": "0 forces the Python catalogue scoring loop "
+                            "instead of the libfastpath Rust kernel.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "

@@ -494,6 +494,84 @@ def _prepare_entry(f):
     return entry
 
 
+_CAT_LIB = None
+_CAT_LIB_TRIED = False
+
+
+def _catalogue_lib():
+    """libfastpath loaded directly (this module stays import-light by
+    design), or None when unavailable/disabled. Argtypes are declared
+    at load, here, before any call. REBAR_RUST_CATALOGUE=0 forces the
+    Python scoring path for ablation; REBAR_FASTPATH=0 disables the
+    fastpath library entirely, as everywhere else."""
+    global _CAT_LIB, _CAT_LIB_TRIED
+    if _CAT_LIB_TRIED:
+        return _CAT_LIB
+    _CAT_LIB_TRIED = True
+    if os.environ.get("REBAR_RUST_CATALOGUE", "").strip() == "0":
+        return None
+    if os.environ.get("REBAR_FASTPATH", "1").strip() == "0":
+        return None
+    import ctypes
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    cands = [os.path.join(root, "fastpath-rs", "target", "release",
+                          "libfastpath.so"),
+             os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            fn = lib.rb_catalogue_score
+            fn.restype = ctypes.c_int
+            fn.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_int32),
+                ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_float),
+                ctypes.POINTER(ctypes.c_uint32),
+                ctypes.POINTER(ctypes.c_uint8)]
+            _CAT_LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def _finish_ranked(scored, text, max_k, weights):
+    """Phrase bonus, name evidence, evidence floor, adaptive depth.
+
+    Shared by the Rust and Python scoring paths so ranking policy
+    lives in exactly one place.
+    """
+    low = (text or "").lower()
+    ranked = []
+    for score, fuzzy_name, entry, hits in scored:
+        if entry["phrase"] and entry["phrase"] in low:
+            score += len(entry["name"]) * weights.get("name", 1.0)
+        if score > 0:
+            f = entry["fn"]
+            name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
+            ranked.append((score, name_hits, f["name"], f, hits))
+    ranked.sort(key=lambda r: (-r[0], -r[1], r[2]))
+    # Evidence floor: a candidate needs name evidence (including a
+    # fuzzy name match) or at least two matched query tokens. One
+    # generic token matching a description is not evidence - filtering
+    # here (not in turn()) keeps real ties abstaining and
+    # no-evidence turns falling through to the record tools.
+    ranked = [r for r in ranked if r[1] >= 1 or r[4] >= 2]
+    if not ranked:
+        return []
+    top = ranked[0][0]
+    # Adaptive depth: every candidate within 60% of the winner is
+    # plausible; a clear winner needs no audience. Capped at max_k.
+    return [r for r in ranked if r[0] >= 0.6 * top][:max_k]
+
+
 class _Catalogue:
     """Searchable tool index with schema caching and change deltas.
 
@@ -508,6 +586,7 @@ class _Catalogue:
         self.entries = {}   # name -> (fingerprint, prepared entry)
         self.idf = {}
         self.weights = {}
+        self._flat = None
         self.lock = threading.Lock()
 
     def update(self, fns):
@@ -530,6 +609,7 @@ class _Catalogue:
                     del self.entries[name]
                     removed.append(name)
             if added or removed or changed:
+                self._flat = None
                 self._rebuild_idf()
             return {"added": sorted(added), "removed": sorted(removed),
                     "changed": sorted(changed)}
@@ -554,21 +634,100 @@ class _Catalogue:
                               if avg[fld] > 0 else 0.0)
                         for fld in avg}
 
-    def search(self, text, max_k=10):
-        """Adaptive-depth ranked candidates: [(score, name_hits, f)]."""
-        want = _stem_tokens(text)
-        if not want:
-            return []
-        low = (text or "").lower()
-        with self.lock:
-            entries = [e for _, e in self.entries.values()]
-            idf = self.idf
-            weights = dict(self.weights)
-            idf_default = getattr(self, "_idf_default", 1.0)
+    def _flatten_locked(self):
+        """Flatten prepared entries into the Rust kernel's layout.
+
+        Cached until the catalogue changes; token ids follow
+        first-seen order, field lists are sorted for determinism.
+        Field order per entry: name, desc, params, examples.
+        """
+        if self._flat is not None:
+            return self._flat
+        import ctypes
+        vocab = {}
+        blob = bytearray()
+        off = [0]
+        toks = []
+        field_off = [0]
+        entries = []
+        for _fp, entry in self.entries.values():
+            entries.append(entry)
+            for field in ("name", "desc", "params", "examples"):
+                for tok in sorted(entry[field]):
+                    tid = vocab.get(tok)
+                    if tid is None:
+                        tid = len(vocab)
+                        vocab[tok] = tid
+                        blob += tok.encode("utf-8")
+                        off.append(len(blob))
+                    toks.append(tid)
+                field_off.append(len(toks))
+
+        def arr(t, vals):
+            a = (t * max(1, len(vals)))()
+            for i, v in enumerate(vals):
+                a[i] = v
+            return a
+
+        self._flat = {
+            "entries": entries,
+            "vocab": vocab,
+            "blob": arr(ctypes.c_uint8, list(blob)),
+            "blob_len": len(blob),
+            "off": arr(ctypes.c_uint32, off),
+            "off_len": len(off) - 1,
+            "fields": arr(ctypes.c_uint32, toks),
+            "field_off": arr(ctypes.c_uint32, field_off),
+        }
+        return self._flat
+
+    def _score_rust(self, want, flat):
+        """Rust kernel scores, or None to fall back to Python."""
+        lib = _catalogue_lib()
+        if lib is None or not flat["entries"]:
+            return None
+        import ctypes
+        vocab = flat["vocab"]
+        qtoks = sorted(want)
+        qblob = bytearray()
+        qoff = [0]
+        qids = []
+        for t in qtoks:
+            qids.append(vocab.get(t, -1))
+            qblob += t.encode("utf-8")
+            qoff.append(len(qblob))
+
+        def arr(t, vals):
+            a = (t * max(1, len(vals)))()
+            for i, v in enumerate(vals):
+                a[i] = v
+            return a
+
+        n = len(flat["entries"])
+        scores = (ctypes.c_float * n)()
+        hits = (ctypes.c_uint32 * n)()
+        fuzzy = (ctypes.c_uint8 * n)()
+        try:
+            rc = lib.rb_catalogue_score(
+                flat["blob"], flat["blob_len"], flat["off"],
+                flat["off_len"], flat["fields"], flat["field_off"], n,
+                arr(ctypes.c_int32, qids),
+                arr(ctypes.c_uint8, list(qblob)), len(qblob),
+                arr(ctypes.c_uint32, qoff), len(qtoks),
+                scores, hits, fuzzy)
+        except Exception:
+            return None
+        if rc != 0:
+            return None
+        return [(scores[i], bool(fuzzy[i]), flat["entries"][i],
+                 int(hits[i]))
+                for i in range(n) if scores[i] > 0]
+
+    def _score_python(self, want, entries, idf, weights, idf_default):
+        """Reference scoring loop; the Rust kernel mirrors it."""
         fields = ("name", "params", "examples", "desc")
-        ranked = []
+        scored = []
         for entry in entries:
-            f = entry["fn"]
             score = 0.0
             hits = 0
             fuzzy_name = False
@@ -597,25 +756,26 @@ class _Catalogue:
                         hits += 1
                         if best_field == "name":
                             fuzzy_name = True
-            if entry["phrase"] and entry["phrase"] in low:
-                score += len(entry["name"]) * weights.get("name", 1.0)
             if score > 0:
-                name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
-                ranked.append((score, name_hits, f["name"], f, hits))
-        ranked.sort(key=lambda r: (-r[0], -r[1], r[2]))
-        # Evidence floor: a candidate needs name evidence (including a
-        # fuzzy name match) or at least two matched query tokens. One
-        # generic synonym-folded verb ("add" -> write) matching a
-        # description is not evidence — filtering here (not in turn())
-        # keeps real ties abstaining and no-evidence turns falling
-        # through to the record tools.
-        ranked = [r for r in ranked if r[1] >= 1 or r[4] >= 2]
-        if not ranked:
+                scored.append((score, fuzzy_name, entry, hits))
+        return scored
+
+    def search(self, text, max_k=10):
+        """Adaptive-depth ranked candidates: [(score, name_hits, name, f, hits)]."""
+        want = _stem_tokens(text)
+        if not want:
             return []
-        top = ranked[0][0]
-        # Adaptive depth: every candidate within 60% of the winner is
-        # plausible; a clear winner needs no audience. Capped at max_k.
-        return [r for r in ranked if r[0] >= 0.6 * top][:max_k]
+        with self.lock:
+            entries = [e for _, e in self.entries.values()]
+            idf = self.idf
+            weights = dict(self.weights)
+            idf_default = getattr(self, "_idf_default", 1.0)
+            flat = self._flatten_locked()
+        scored = self._score_rust(want, flat)
+        if scored is None:
+            scored = self._score_python(want, entries, idf, weights,
+                                         idf_default)
+        return _finish_ranked(scored, text, max_k, weights)
 
 
 _CATALOGUE = _Catalogue()

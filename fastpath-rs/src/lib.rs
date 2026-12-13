@@ -1201,3 +1201,276 @@ pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
         let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
     }
 }
+
+// --- MCP catalogue scoring (tool_system/mcp_client.py Phase 1) ---
+// Port of _Catalogue.search's scoring loop: tokens arrive pre-stemmed
+// from the Python catalogue cache; IDF, field weights and trigram
+// fuzzy matching are computed here. Ranking policy (evidence floor,
+// adaptive depth, tie abstention) stays in Python.
+
+fn cat_dice(a: &[u8], b: &[u8]) -> f32 {
+    if a == b {
+        return 1.0;
+    }
+    if a.len() < 3 || b.len() < 3 {
+        return 0.0;
+    }
+    let ta: Vec<&[u8]> = a.windows(3).collect();
+    let tb: Vec<&[u8]> = b.windows(3).collect();
+    let mut inter = 0usize;
+    for x in &ta {
+        if tb.contains(x) {
+            inter += 1;
+        }
+    }
+    2.0 * inter as f32 / (ta.len() + tb.len()) as f32
+}
+
+/// Score every catalogue entry against the query tokens.
+/// fields: token ids concatenated per entry as name, desc, params,
+/// examples; field_off[k] is the start of field k (4 per entry, field
+/// order name/desc/params/examples), field_off[4*n] is the total.
+/// query_ids[i] is the vocab id of query token i or -1 when absent;
+/// query strings ride in query_blob for fuzzy matching.
+/// Outputs per entry: score, matched-token hits, fuzzy-name flag.
+#[no_mangle]
+pub extern "C" fn rb_catalogue_score(
+    vocab_blob: *const u8,
+    vocab_blob_len: usize,
+    vocab_off: *const u32,
+    n_vocab: usize,
+    fields: *const u32,
+    field_off: *const u32,
+    n_entries: usize,
+    query_ids: *const i32,
+    query_blob: *const u8,
+    query_blob_len: usize,
+    query_off: *const u32,
+    n_query: usize,
+    out_scores: *mut f32,
+    out_hits: *mut u32,
+    out_fuzzy_name: *mut u8,
+) -> i32 {
+    if vocab_blob.is_null()
+        || vocab_off.is_null()
+        || fields.is_null()
+        || field_off.is_null()
+        || query_ids.is_null()
+        || query_blob.is_null()
+        || query_off.is_null()
+        || out_scores.is_null()
+        || out_hits.is_null()
+        || out_fuzzy_name.is_null()
+    {
+        return -1;
+    }
+    let vocab: &[u8] =
+        unsafe { std::slice::from_raw_parts(vocab_blob, vocab_blob_len) };
+    let voff: &[u32] =
+        unsafe { std::slice::from_raw_parts(vocab_off, n_vocab + 1) };
+    let qblob: &[u8] =
+        unsafe { std::slice::from_raw_parts(query_blob, query_blob_len) };
+    let qoff: &[u32] =
+        unsafe { std::slice::from_raw_parts(query_off, n_query + 1) };
+    let foff: &[u32] =
+        unsafe { std::slice::from_raw_parts(field_off, 4 * n_entries + 1) };
+    let total: usize = *foff.last().unwrap_or(&0) as usize;
+    let flds: &[u32] = unsafe { std::slice::from_raw_parts(fields, total) };
+    let qids: &[i32] =
+        unsafe { std::slice::from_raw_parts(query_ids, n_query) };
+    let scores: &mut [f32] =
+        unsafe { std::slice::from_raw_parts_mut(out_scores, n_entries) };
+    let hits_out: &mut [u32] =
+        unsafe { std::slice::from_raw_parts_mut(out_hits, n_entries) };
+    let fuzzy_out: &mut [u8] =
+        unsafe { std::slice::from_raw_parts_mut(out_fuzzy_name, n_entries) };
+    let tok = |id: usize| -> &[u8] {
+        &vocab[voff[id] as usize..voff[id + 1] as usize]
+    };
+    let range = |e: usize, f: usize| -> (usize, usize) {
+        (foff[e * 4 + f] as usize, foff[e * 4 + f + 1] as usize)
+    };
+    // Document frequencies over each entry's union of tokens.
+    let n = n_entries.max(1) as f32;
+    let mut df = vec![0u32; n_vocab];
+    let mut seen = vec![0u32; n_vocab];
+    for e in 0..n_entries {
+        let mark = e as u32 + 1;
+        for fidx in 0..4 {
+            let (lo, hi) = range(e, fidx);
+            for &tid in &flds[lo..hi] {
+                let t = tid as usize;
+                if t < n_vocab && seen[t] != mark {
+                    seen[t] = mark;
+                    df[t] += 1;
+                }
+            }
+        }
+    }
+    let idf: Vec<f32> = df
+        .iter()
+        .map(|&c| (1.0 + (n - c as f32 + 0.5) / (c as f32 + 0.5)).ln())
+        .collect();
+    let idf_default = (1.0 + n).ln();
+    // Field weights derived from mean field lengths (name anchored).
+    let mut weights = [0f32; 4];
+    if n_entries > 0 {
+        let mut avg = [0f32; 4];
+        for fidx in 0..4 {
+            let mut s = 0f32;
+            for e in 0..n_entries {
+                let (lo, hi) = range(e, fidx);
+                s += (hi - lo) as f32;
+            }
+            avg[fidx] = s / n_entries as f32;
+        }
+        let base = if avg[0] > 0.0 { avg[0] } else { 1.0 };
+        for fidx in 0..4 {
+            weights[fidx] = if avg[fidx] > 0.0 {
+                (base / avg[fidx]).sqrt()
+            } else {
+                0.0
+            };
+        }
+    }
+    for e in 0..n_entries {
+        let mut score = 0f32;
+        let mut hits = 0u32;
+        let mut fuzzy_name = false;
+        for qi in 0..n_query {
+            let qid = qids[qi];
+            let qstr = &qblob[qoff[qi] as usize..qoff[qi + 1] as usize];
+            let w = if qid >= 0 {
+                idf[qid as usize]
+            } else {
+                idf_default
+            };
+            let mut matched = false;
+            if qid >= 0 {
+                for fidx in 0..4 {
+                    let (lo, hi) = range(e, fidx);
+                    if flds[lo..hi].contains(&(qid as u32)) {
+                        score += weights[fidx] * w;
+                        matched = true;
+                    }
+                }
+            }
+            if matched {
+                hits += 1;
+                continue;
+            }
+            if qstr.len() >= 5 {
+                let mut best = 0f32;
+                let mut best_field: Option<usize> = None;
+                for fidx in 0..4 {
+                    let (lo, hi) = range(e, fidx);
+                    for &tid in &flds[lo..hi] {
+                        let t = tok(tid as usize);
+                        if t.len() >= 5 && t[0] == qstr[0] {
+                            let d = cat_dice(qstr, t);
+                            if d > best {
+                                best = d;
+                                best_field = Some(fidx);
+                            }
+                        }
+                    }
+                }
+                if best >= 0.4 {
+                    score += 0.5 * best * w * weights[best_field.unwrap()];
+                    hits += 1;
+                    if best_field == Some(0) {
+                        fuzzy_name = true;
+                    }
+                }
+            }
+        }
+        scores[e] = score;
+        hits_out[e] = hits;
+        fuzzy_out[e] = if fuzzy_name { 1 } else { 0 };
+    }
+    0
+}
+
+#[cfg(test)]
+mod cat_tests {
+    use super::*;
+
+    fn call(
+        vocab: &[&str],
+        fields: &[u32],
+        field_off: &[u32],
+        n_entries: usize,
+        qids: &[i32],
+        qtoks: &[&str],
+    ) -> (Vec<f32>, Vec<u32>, Vec<u8>) {
+        let mut blob: Vec<u8> = Vec::new();
+        let mut voff: Vec<u32> = vec![0];
+        for t in vocab {
+            blob.extend_from_slice(t.as_bytes());
+            voff.push(blob.len() as u32);
+        }
+        let mut qblob: Vec<u8> = Vec::new();
+        let mut qoff: Vec<u32> = vec![0];
+        for t in qtoks {
+            qblob.extend_from_slice(t.as_bytes());
+            qoff.push(qblob.len() as u32);
+        }
+        let mut scores = vec![0f32; n_entries];
+        let mut hits = vec![0u32; n_entries];
+        let mut fuzzy = vec![0u8; n_entries];
+        let rc = rb_catalogue_score(
+            blob.as_ptr(),
+            blob.len(),
+            voff.as_ptr(),
+            vocab.len(),
+            fields.as_ptr(),
+            field_off.as_ptr(),
+            n_entries,
+            qids.as_ptr(),
+            qblob.as_ptr(),
+            qblob.len(),
+            qoff.as_ptr(),
+            qtoks.len(),
+            scores.as_mut_ptr(),
+            hits.as_mut_ptr(),
+            fuzzy.as_mut_ptr(),
+        );
+        assert_eq!(rc, 0);
+        (scores, hits, fuzzy)
+    }
+
+    // vocab: weather forecast city stock price symbol
+    // e0: name{weather} desc{forecast,city} params{} examples{}
+    // e1: name{stock,price} desc{} params{symbol} examples{}
+    fn fixture() -> (Vec<&'static str>, Vec<u32>, Vec<u32>) {
+        let vocab = vec!["weather", "forecast", "city", "stock", "price", "symbol"];
+        let fields = vec![0, 1, 2, 3, 4, 5];
+        let off = vec![0, 1, 3, 3, 3, 5, 5, 6, 6];
+        (vocab, fields, off)
+    }
+
+    #[test]
+    fn catalogue_score_exact() {
+        let (vocab, fields, off) = fixture();
+        let (scores, hits, fuzzy) = call(&vocab, &fields, &off, 2, &[0, 2], &["weather", "city"]);
+        // idf = ln(2); weights: name 1, desc sqrt(1.5), params sqrt(3)
+        let idf = 2f32.ln();
+        let want0 = idf + (1.5f32).sqrt() * idf;
+        assert!((scores[0] - want0).abs() < 1e-4, "{} vs {}", scores[0], want0);
+        assert_eq!(hits[0], 2);
+        assert_eq!(fuzzy[0], 0);
+        assert!(scores[1].abs() < 1e-6, "{}", scores[1]);
+    }
+
+    #[test]
+    fn catalogue_score_fuzzy_name() {
+        let (vocab, fields, off) = fixture();
+        let (scores, hits, fuzzy) = call(&vocab, &fields, &off, 2, &[-1], &["wether"]);
+        // dice(wether, weather) = 4/9; idf_default = ln(3); name weight 1
+        let want0 = 0.5 * (4.0 / 9.0) * 3f32.ln();
+        assert!((scores[0] - want0).abs() < 1e-4, "{} vs {}", scores[0], want0);
+        assert_eq!(hits[0], 1);
+        assert_eq!(fuzzy[0], 1);
+        assert!(scores[1].abs() < 1e-6, "{}", scores[1]);
+    }
+}
