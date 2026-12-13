@@ -81,6 +81,52 @@ def _route_lib():
                                             ctypes.c_size_t]
             except Exception:
                 lib.rb_route_score = None
+            _U32 = ctypes.POINTER(ctypes.c_uint32)
+            _F32 = ctypes.POINTER(ctypes.c_float)
+            _U8P = ctypes.POINTER(ctypes.c_uint8)
+            _SZ = ctypes.c_size_t
+            try:
+                lib.rb_route_match_idx.restype = ctypes.c_int
+                lib.rb_route_match_idx.argtypes = [
+                    _U32, _SZ,
+                    ctypes.POINTER(ctypes.c_uint64),
+                    _U32, _SZ,
+                    _U32,
+                    _U32, _SZ,
+                    ctypes.POINTER(_U32),
+                    ctypes.POINTER(_SZ)]
+            except Exception:
+                lib.rb_route_match_idx = None
+            try:
+                lib.rb_slip_strings.restype = ctypes.c_int
+                lib.rb_slip_strings.argtypes = [
+                    _U32, _U32, _SZ, _U32, _U32, _SZ,
+                    ctypes.POINTER(_U8P), ctypes.POINTER(_SZ)]
+            except Exception:
+                lib.rb_slip_strings = None
+            try:
+                lib.rb_route_core.restype = ctypes.c_int
+                lib.rb_route_core.argtypes = (
+                    [_U32, _SZ] * 3
+                    + [_U32, _SZ, _U32, _F32, _U32, _SZ]
+                    + [_U32, _SZ, _U32, _U32, _U32, _U32, _U32, _U8P, _SZ]
+                    + [_U32, _SZ, _U32, _U32, _SZ, _U32, _U32, _U8P, _SZ]
+                    + [_U32, _SZ, _U32, _U32, _U32, _SZ]
+                    + [_SZ,
+                       ctypes.POINTER(_F32), ctypes.POINTER(_F32),
+                       ctypes.POINTER(_U8P), ctypes.POINTER(_U8P),
+                       ctypes.POINTER(_U32), ctypes.POINTER(_U32),
+                       ctypes.POINTER(_SZ),
+                       ctypes.POINTER(_U32), ctypes.POINTER(_F32),
+                       ctypes.POINTER(_SZ),
+                       ctypes.POINTER(ctypes.c_uint64), _U32, _SZ])
+            except Exception:
+                lib.rb_route_core = None
+            try:
+                lib.rb_free_u32.restype = None
+                lib.rb_free_u32.argtypes = [_U32, _SZ]
+            except Exception:
+                pass
             _ROUTE_LIB = lib
             return lib
         except Exception:
@@ -263,18 +309,6 @@ class RouteRsMixin:
             ptr = ctypes.POINTER(ctypes.c_uint8)()
             out_len = ctypes.c_size_t(0)
             if _kh is not None and getattr(lib, "rb_route_match_idx", None) is not None:
-                # argtypes are load-bearing: without them ctypes passes
-                # Python ints as c_int and stack-passed size_t params
-                # (n_kw here) arrive with garbage upper bits.
-                lib.rb_route_match_idx.argtypes = [
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint64),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.c_uint32),
-                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
-                    ctypes.POINTER(ctypes.c_size_t)]
-                lib.rb_route_match_idx.restype = ctypes.c_int
                 _p32 = ctypes.POINTER(ctypes.c_uint32)()
                 _olen = ctypes.c_size_t(0)
                 rc = lib.rb_route_match_idx(
@@ -407,15 +441,6 @@ class RouteRsMixin:
             t_arr = (ctypes.c_uint32 * len(text_ids))(*text_ids)
             ptr = ctypes.POINTER(ctypes.c_float)()
             out_len = ctypes.c_size_t(0)
-            lib.rb_route_score.argtypes = [
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.c_float),
-                ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
-                ctypes.POINTER(ctypes.POINTER(ctypes.c_float)),
-                ctypes.POINTER(ctypes.c_size_t)]
-            lib.rb_route_score.restype = ctypes.c_int
             rc = lib.rb_route_score(
                 t_arr, len(text_ids), sd, len(sd), sl, len(sl), sw, st,
                 len(snames), ctypes.byref(ptr), ctypes.byref(out_len))
@@ -467,28 +492,6 @@ class RouteRsMixin:
             t_arr = (ctypes.c_uint32 * len(t_data))(*t_data)
             tl_arr = (ctypes.c_uint32 * len(t_lens))(*t_lens)
             _fn = lib.rb_route_core
-            if not getattr(lib, "_core_sig", False):
-                _U32 = ctypes.POINTER(ctypes.c_uint32)
-                _F32 = ctypes.POINTER(ctypes.c_float)
-                _U8 = ctypes.POINTER(ctypes.c_uint8)
-                _SZ = ctypes.c_size_t
-                _fn.argtypes = (
-                    [_U32, _SZ] * 3
-                    + [_U32, _SZ, _U32, _F32, _U32, _SZ]
-                    + [_U32, _SZ, _U32, _U32, _U32, _U32, _U32, _U8, _SZ]
-                    + [_U32, _SZ, _U32, _U32, _SZ, _U32, _U32, _U8, _SZ]
-                    + [_U32, _SZ, _U32, _U32, _U32, _SZ]
-                    + [_SZ,
-                       ctypes.POINTER(_F32), ctypes.POINTER(_F32),
-                       ctypes.POINTER(_U8), ctypes.POINTER(_U8),
-                       ctypes.POINTER(_U32), ctypes.POINTER(_U32),
-                       ctypes.POINTER(_SZ),
-                       ctypes.POINTER(_U32), ctypes.POINTER(_F32),
-                       ctypes.POINTER(_SZ),
-                       ctypes.POINTER(ctypes.c_uint64), _U32,
-                       ctypes.c_size_t])
-                _fn.restype = ctypes.c_int
-                lib._core_sig = True
             _pe = ctypes.POINTER(ctypes.c_float)()
             _pf = ctypes.POINTER(ctypes.c_float)()
             _pn = ctypes.POINTER(ctypes.c_uint8)()
