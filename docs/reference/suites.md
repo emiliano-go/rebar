@@ -86,7 +86,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
 | `tool_system/loop_measure_test.py` | changed since it was recorded (organ/decoder.py, system/routing.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | changed since it was recorded (system/routing.py, tool_system/mcp_client.py): MATHBOOKS-TEST-DONE | MATH-BOOKS QA battery for the REBAR consumer QA model. |
-| `tool_system/mcp_client_test.py` | changed since it was recorded: tool result turn                           -> content='laptop' calls=None | Catalogue discovery tests (roadmap Phase 1): token splitting, schema |
+| `tool_system/mcp_client_test.py` | changed since it was recorded: tool result turn                           -> content='laptop' calls=None | - |
 | `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/mcp_client.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded (system/routing.py, tools/learn_cmd.py): 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
