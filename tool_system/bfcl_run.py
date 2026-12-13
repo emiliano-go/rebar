@@ -55,6 +55,7 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 # module; since the WORK wipe now lives in _setup_work(), that second
 # copy is harmless (no side effects at import).
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "training"))
 import extract_data as _ed  # noqa: E402
 
 DATA = "/data/bfcl_v3"
@@ -183,6 +184,12 @@ def main():
     simple = load_instances(os.path.join(DATA, "BFCL_v3_simple.json"))
     irrel = load_instances(os.path.join(DATA, "BFCL_v3_irrelevance.json"))
     gold = gold_map(os.path.join(DATA, "gold_simple.json"))
+    # subset knobs for agent_bench (roadmap Phase 0): BFCL_LIMIT=N slices
+    # simple to N and irrelevance to N/3; BFCL_JSON=path dumps the summary.
+    _limit = int(os.environ.get("BFCL_LIMIT") or 0)
+    if _limit:
+        simple = simple[:_limit]
+        irrel = irrel[:max(1, _limit // 3)]
 
     ctl = tool_ctl.ToolCtl(user="bfcl", data=os.path.join(WORK, "data"))
     used_kws = set()
@@ -345,6 +352,13 @@ def main():
         print("FUNNEL %s" % (ctl.funnel_counts(),))
     except Exception:
         pass
+    _out = os.environ.get("BFCL_JSON")
+    if _out:
+        with open(_out, "w") as fh:
+            json.dump({"route": [route_ok, total], "action": [act_ok, total],
+                       "args": [args_ok, total],
+                       "irrelevance": [ir_pass, ir_total],
+                       "ladder": ladder, "registered": len(spec_of)}, fh)
     print("BFCL-RUN-DONE")
 
 
