@@ -36,8 +36,7 @@ import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
 FEATURE_NAMES = ["score_ratio", "log1p_score", "name_hits", "hits",
-                 "name_len", "desc_len", "params_len", "required_count",
-                 "is_read", "is_write_schema"]
+                 "name_len", "desc_len", "params_len", "required_count"]
 
 
 def build_dataset(limit):
@@ -52,8 +51,7 @@ def build_dataset(limit):
         if not golds:
             continue
         n_tasks += 1
-        tools = [ab._tool(n, "", {}, [])
-                 for n in ab._enabled_tools(row["ENABLED_TOOLS"])]
+        tools = ab._atlas_tools(ab._enabled_tools(row["ENABLED_TOOLS"]))
         ranked, _ = mc.discover(str(row["PROMPT"]), tools, max_k=10)
         if not ranked:
             continue
