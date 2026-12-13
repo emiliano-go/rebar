@@ -642,6 +642,29 @@ class LearnCmdMixin:
                 return False
         return True
 
+    def _intent_evidence(self, text):
+        """Lexical evidence this text is a (possibly misspelt) request:
+        some token within one slip of a canonical-template literal.
+        Fluent no-intent prose ("tell me the history of the printing
+        press") has none; messy requests ("takke pasta off the lsit")
+        carry several. This is what lets routed-None singles intercept
+        without reopening the precision leak."""
+        try:
+            import intent_decoder
+            tmpls = intent_decoder.battery_templates()
+        except Exception:
+            return False
+        slots = set(re.findall(r"\{(\w+)\}", " ".join(tmpls)))
+        literals = set()
+        for t in tmpls:
+            literals.update(w for w in re.findall(r"[a-zà-ÿ]+", t.lower())
+                            if w not in slots)
+        for tok in re.findall(r"[a-zà-ÿ]+", text.lower()):
+            for lit in literals:
+                if self._lev_le(tok, lit, 1 if len(lit) < 6 else 2):
+                    return True
+        return False
+
     def _reason_single(self, text, compound_only=False):
         """Whole-text reasoning attempt for a one-clause turn (REBAR_REASON=1).
 
@@ -665,7 +688,8 @@ class LearnCmdMixin:
         # P188 "tell me the history…" executed on a confident decode);
         # messy requests the router cannot see still reach the arm via
         # the abstain fallback, with its confidence floor intact
-        if not cue and not isinstance(routed, dict):
+        if not cue and not isinstance(routed, dict) \
+                and not self._intent_evidence(text):
             return None
         try:
             import intent_decoder
