@@ -105,6 +105,28 @@ def _pointer_ckpt():
     return ck if ck and os.path.exists(ck) else None
 
 
+def long_ckpt():
+    """Default long-context checkpoint: the 8k pointer hybrid.
+
+    Resolution: REBAR_LONG_CKPT env, then long_ckpt.json beside the
+    intent pointer, then the built-in 8k hybrid. The intent decoder
+    default is unchanged: the hybrid's intent exact measured far
+    below the intent arm (0.20 vs 0.86 on val200, 12/12/26)."""
+    env = os.environ.get("REBAR_LONG_CKPT", "").strip()
+    if env:
+        return env
+    try:
+        p = os.path.join(os.path.dirname(_pointer_path()), "long_ckpt.json")
+        with open(p) as fh:
+            d = json.load(fh)
+        ck = str((d or {}).get("ckpt") or "").strip()
+        if ck and os.path.exists(ck):
+            return ck
+    except Exception:
+        pass
+    return "/data/ornith-byte/xctx/s2r8k5/s2r8k5-w8192-step3500.pt"
+
+
 def _ckpt():
     """Env wins, then a promoted pointer, then the built in default.
 
@@ -141,6 +163,8 @@ def backend():
         return want
     if _RS is False:
         return "torch"
+    if _copygate_on(_ckpt()):
+        return "torch"
     try:
         from . import decoder_rs
     except Exception:
@@ -152,6 +176,31 @@ def backend():
 
 
 _RS_ID = None
+_V7_CACHE = {}
+
+
+def _ckpt_is_v7(ckpt):
+    """True when the checkpoint carries copy_gate.* weights (Rebar7)."""
+    try:
+        st = os.stat(ckpt)
+        key = (ckpt, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return False
+    if key in _V7_CACHE:
+        return _V7_CACHE[key]
+    try:
+        import torch
+        _ck = torch.load(ckpt, map_location="cpu", weights_only=True)
+        _sd = _ck.get("model", {}) if isinstance(_ck, dict) else {}
+        _v7 = any(str(k).startswith("copy_gate.") for k in _sd)
+    except Exception:
+        _v7 = False
+    _V7_CACHE[key] = _v7
+    return _v7
+
+
+def _copygate_on(ckpt):
+    return os.environ.get("REBAR_COPYGATE", "1") != "0" and _ckpt_is_v7(ckpt)
 
 
 def _rust():
@@ -326,7 +375,12 @@ def _load_now():
     for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
         if _k in arm_kw:
             kw[_k] = arm_kw[_k]
-    m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+    _is_v7 = any(str(k).startswith("copy_gate.") for k in ck.get("model", {}))
+    if _is_v7:
+        from v7 import Rebar7
+        m = Rebar7(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+    else:
+        m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():
@@ -676,16 +730,27 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
             # checked bit-exact against forward() before this shipped).
             from .kvcache import SlowStepper
             st = SlowStepper(m, window=int(getattr(m, "window", 128)))
+            _mixer = None
+            if hasattr(m, "copy_gate") \
+                    and os.environ.get("REBAR_COPYGATE", "1") != "0":
+                from copyfix2 import StreamingCopyMixer
+                _mixer = StreamingCopyMixer(m)
+                for _b in prompt:
+                    _mixer.observe(_b)
+            def _row(_lg):
+                return _mixer.row(_lg) if _mixer is not None else _lg
             logits = st.chunk(torch.tensor([prompt], dtype=torch.long))
-            nxt = _pick(torch, logits[0, -1], fsm)
+            nxt = _pick(torch, _row(logits[0, -1]), fsm)
             for _ in range(max_new):
                 if nxt == EOT or nxt == 10 or nxt >= 256:
                     break
                 out.append(nxt)
                 if fsm is not None and not fsm.step(nxt):
                     break
+                if _mixer is not None:
+                    _mixer.observe(nxt)
                 logits = st.byte(torch.tensor([[nxt]], dtype=torch.long))
-                nxt = _pick(torch, logits[0, -1], fsm)
+                nxt = _pick(torch, _row(logits[0, -1]), fsm)
         else:
             # index-model checkpoint: the index mutates per decode, and the
             # stepper does not carry it, so this path keeps the full forward.
