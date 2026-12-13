@@ -480,6 +480,22 @@ def _prepare_entry(f):
     for ex in (params.get("examples") or []):
         examples |= _field_tokens(str(ex))
     name = _field_tokens(f.get("name"))
+    # Tool-specific aliases: synonyms a spec declares about itself
+    # (title/aliases/annotations) index at name weight. Derived from
+    # the spec, never from a hand-written word list.
+    alias_src = [f.get("title")]
+    for _k in ("aliases", "x-aliases", "x_aliases"):
+        _v = f.get(_k)
+        if isinstance(_v, (list, tuple)):
+            alias_src += list(_v)
+        elif _v:
+            alias_src.append(_v)
+    _ann = f.get("annotations")
+    if isinstance(_ann, dict):
+        alias_src += [str(_x) for _x in _ann.values() if isinstance(_x, str)]
+    for _s in alias_src:
+        if _s:
+            name |= _field_tokens(str(_s))
     desc = _field_tokens(f.get("description"))
     entry = {
         "fn": f,
@@ -760,7 +776,7 @@ class _Catalogue:
                 scored.append((score, fuzzy_name, entry, hits))
         return scored
 
-    def search(self, text, max_k=10):
+    def search(self, text, max_k=10, only_names=None):
         """Adaptive-depth ranked candidates: [(score, name_hits, name, f, hits)]."""
         want = _stem_tokens(text)
         if not want:
@@ -771,23 +787,63 @@ class _Catalogue:
             weights = dict(self.weights)
             idf_default = getattr(self, "_idf_default", 1.0)
             flat = self._flatten_locked()
+        if only_names is not None:
+            entries = [e for e in entries
+                       if e["fn"]["name"] in only_names]
         scored = self._score_rust(want, flat)
         if scored is None:
             scored = self._score_python(want, entries, idf, weights,
                                          idf_default)
+        if only_names is not None:
+            scored = [s for s in scored
+                      if s[2]["fn"]["name"] in only_names]
         return _finish_ranked(scored, text, max_k, weights)
 
 
 _CATALOGUE = _Catalogue()
 
 
-def discover(text, tools, max_k=10):
+def _capability_ok(f, required):
+    """Does this function satisfy every requested capability?
+
+    ``read`` reuses the shipped policy classification (a reader-shaped
+    name with no write-shaped required argument); ``write`` requires
+    positive mutating evidence (a write-shaped required argument or a
+    mutating name word). Any other capability is a verbatim stemmed
+    token that must appear in the tool's own name or description -
+    derived from the spec, never from a word list.
+    """
+    if not required:
+        return True
+    hay = None
+    for req in required:
+        r = str(req).strip().lower()
+        if r in ("read", "readonly", "read_only", "reads"):
+            if not (_reads_only(f) and not _writes_by_schema(f)):
+                return False
+        elif r in ("write", "writer", "mutate", "mutating"):
+            name_words = set(re.split(r"[^a-z]+", (f.get("name") or "").lower()))
+            if not (_writes_by_schema(f) or (name_words & MUTATING_WORDS)):
+                return False
+        else:
+            if hay is None:
+                hay = (_stem_tokens(f.get("name"))
+                       | _stem_tokens(f.get("description")))
+            rt = _stem_tokens(r)
+            if rt and not rt <= hay:
+                return False
+    return True
+
+
+def discover(text, tools, max_k=10, required_capabilities=None):
     """Progressive discovery over the offered catalogue.
 
     Returns (ranked, delta): ranked is an adaptive-depth list of
-    (score, name_hits, name, fn) tuples with score > 0, delta reports
-    catalogue changes since the previous call (added/removed/changed
-    tool names) so callers can surface tool-list notifications.
+    (score, name_hits, name, fn, hits) tuples with score > 0, delta
+    reports catalogue changes since the previous call
+    (added/removed/changed tool names) so callers can surface
+    tool-list notifications. ``required_capabilities`` filters the
+    catalogue before ranking (standalone search_tools operation).
     REBAR_MCP_CATALOGUE=0 restores the legacy fixed-depth behaviour.
     """
     fns = []
@@ -797,14 +853,38 @@ def discover(text, tools, max_k=10):
             fns.append(f)
     if not _catalogue_on():
         low = (text or "").lower()
-        cands = _shortlist_legacy(text, fns, k=5)
+        pool = [f for f in fns if _capability_ok(f, required_capabilities)]
+        cands = _shortlist_legacy(text, pool, k=5)
         ranked = sorted(((_score(f, text, low), _name_hits(f, low),
                           f["name"], f, 99) for f in cands),
                         key=lambda r: (-r[0], -r[1], r[2]))
         return [r for r in ranked if r[0] > 0], {"added": [], "removed": [],
                                                   "changed": []}
     delta = _CATALOGUE.update(fns)
-    return _CATALOGUE.search(text, max_k=max_k), delta
+    only = None
+    if required_capabilities:
+        only = {f["name"] for f in fns
+                if _capability_ok(f, required_capabilities)}
+    return _CATALOGUE.search(text, max_k=max_k, only_names=only), delta
+
+
+def search_tools(query, tools, required_capabilities=None, limit=10):
+    """The internal discovery operation from the roadmap design.
+
+    JSON-shaped in, JSON-shaped out: ranked candidate names with
+    scores, plus the catalogue delta since the previous call.
+    """
+    ranked, delta = discover(query, tools, max_k=limit,
+                             required_capabilities=required_capabilities)
+    return {
+        "operation": "search_tools",
+        "query": query,
+        "required_capabilities": list(required_capabilities or []),
+        "limit": limit,
+        "results": [{"name": r[2], "score": r[0], "name_hits": r[1]}
+                    for r in ranked],
+        "delta": delta,
+    }
 
 
 def shortlist(text, tools, k=10):

@@ -270,6 +270,30 @@ _cat_check("fuzzy typo discovery",
 _ranked, _ = mc.discover("what is the capital of France", CAT_TOOLS)
 _cat_check("no-evidence query abstains", _ranked == [], _ranked[:2])
 
+_sr = mc.search_tools("calendar event weather", CAT_TOOLS,
+                      required_capabilities=["read"], limit=10)
+_snames = [r["name"] for r in _sr["results"]]
+_cat_check("search_tools read capability excludes writers",
+           _sr["operation"] == "search_tools"
+           and "create_calendar_event" not in _snames
+           and "get_weather" in _snames, _sr)
+_sr = mc.search_tools("weather city", CAT_TOOLS,
+                      required_capabilities=["weather"], limit=10)
+_cat_check("search_tools token capability is spec-derived",
+           [r["name"] for r in _sr["results"]] == ["get_weather"], _sr)
+_sr = mc.search_tools("calendar event", CAT_TOOLS, limit=1)
+_cat_check("search_tools limit respected",
+           len(_sr["results"]) <= 1, _sr["results"])
+
+_ALIAS_TOOL = {"type": "function", "function": {
+    "name": "tx_weather", "description": "Sky condition report",
+    "aliases": ["climate"],
+    "parameters": {"type": "object", "properties": {}, "required": []}}}
+_ranked, _ = mc.discover("climate report", [_ALIAS_TOOL])
+_cat_check("tool-declared alias indexes at name weight",
+           bool(_ranked) and _ranked[0][2] == "tx_weather",
+           [r[2] for r in _ranked[:2]])
+
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
                [{"role": "user", "content": "x"}], allow=["*"])
