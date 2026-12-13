@@ -306,6 +306,19 @@ def main():
                     # nothing the join cannot already do
                     if not _overlaps(doc, t["title"], v):
                         emit(doc, t["title"], v, "yes", rows)
+                    # value-free variant: the real join case - the doc
+                    # names the subject by a synonym ("fitness center")
+                    # but neither instance; only the topic bridge
+                    # carries it. Without these the scorer learns the
+                    # shortcut "a value name appears in the doc -> yes"
+                    # and refuses every genuinely disjoint span.
+                    if "%s" in doc_t:
+                        free = re.sub(r"\s+", " ",
+                                      doc_t.replace("%s", "")).strip()
+                        if free:
+                            free = free[0].upper() + free[1:]
+                        if free and not _overlaps(free, t["title"], v):
+                            emit(free, t["title"], v, "yes", rows)
     # wrapper positives: the same disjoint-vocabulary core in natural
     # prose frames - the join sees records in running text, not bare
     # sentences
