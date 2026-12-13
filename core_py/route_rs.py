@@ -467,10 +467,13 @@ class RouteRsMixin:
         try:
             import ctypes
             from array import array
+            # Always revalidate through _rust_kw_matches: it rebuilds
+            # the cache when the registry changed (register/unregister),
+            # which a bare length check here missed - a removed tool
+            # stayed routable from stale core arrays and then crashed
+            # downstream on the missing spec.
+            self._rust_kw_matches(low)
             cache = getattr(self, "_route_kw_cache", None)
-            if cache is None or len(cache) < 16:
-                self._rust_kw_matches(low)
-                cache = getattr(self, "_route_kw_cache", None)
             if cache is None or len(cache) < 16:
                 return None
             _eh, _ei = cache[14], cache[15]

@@ -40,13 +40,21 @@ class HandleCoreMixin:
         failed = [p for p in parts if (p or {}).get("status") != "done"]
         # mixed outcome is its own status: reporting the failed clause's
         # status while including the served records invites a retry that
-        # duplicates the writes that already landed
+        # duplicates the writes that already landed. A pending
+        # confirmation outranks partial/abstain as the top status: it is
+        # the actionable state the user must resolve, and an inert
+        # wrapper clause abstaining beside it must not swallow it.
+        _pending = [p for p in parts
+                    if (p or {}).get("status") == "pending_confirm"]
         _status = ("done" if not failed else
+                   "pending_confirm" if _pending else
                    "partial" if served else
                    ((failed[0] or {}).get("status") or "abstain"))
+        _lead = _pending[0] if _pending else (parts[0] or {})
         return {
             "status": _status,
-            "tool": (parts[0] or {}).get("tool"),
+            "tool": _lead.get("tool"),
+            "action": _lead.get("action"),
             "tools": [(p or {}).get("tool") for p in parts],
             "records": records,
             "parts": parts,
