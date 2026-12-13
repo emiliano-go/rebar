@@ -672,6 +672,8 @@ ENV_MEANING = {
                        "of the Rust binding kernel.",
     "REBAR_MCP_APPROVED_DEFAULTS": "1 permits schema defaults to bind "
                                   "as approved_default arguments.",
+    "REBAR_MCP_PLAN": "0 disables multi-step plan decomposition in "
+                      "harness-tool turns.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "

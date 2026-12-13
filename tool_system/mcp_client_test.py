@@ -411,4 +411,59 @@ _cat_check("legacy synonym folding retained behind env",
            and "create_event" in _calls[0]["function"]["name"],
            _calls[0]["function"]["name"] if _calls else _got)
 
+# --- Phase 3: multi-step orchestration ---
+import mcp_plan as _mp  # noqa: E402
+
+_cat_check("plan decompose splits then-clauses",
+           _mp.decompose("read the file /etc/hostname. then add an expense of 25")
+           == ["read the file /etc/hostname", "add an expense of 25"],
+           _mp.decompose("read the file /etc/hostname. then add an expense of 25"))
+
+_PTEXT = "read the file /etc/hostname. then what is the current time"
+_got = mc.turn(ctl, _PTEXT, TOOLS, [{"role": "user", "content": "x"}],
+               allow=["*"])
+_c1 = (_got or {}).get("tool_calls") or []
+_cat_check("plan step 1 proposed",
+           bool(_c1) and "filesystem_read_file" in _c1[0]["function"]["name"],
+           _got)
+_m2 = [{"role": "user", "content": "x"},
+       {"role": "assistant", "content": "", "tool_calls": _c1},
+       {"role": "tool", "content": "laptop"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _m2, allow=["*"])
+_c2 = (_got or {}).get("tool_calls") or []
+_cat_check("plan step 2 proposed after result",
+           bool(_c2) and "get_current_time" in _c2[0]["function"]["name"],
+           _got)
+_m3 = _m2 + [{"role": "assistant", "content": "", "tool_calls": _c2},
+             {"role": "tool", "content": "2026-12-13"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _m3, allow=["*"])
+_content = (_got or {}).get("content") or ""
+_cat_check("plan completes with structured report",
+           not (_got or {}).get("tool_calls")
+           and "laptop" in _content and "2026-12-13" in _content, _got)
+
+_got = mc.turn(ctl, _PTEXT, TOOLS, [{"role": "user", "content": "x"}],
+               allow=["*"])
+_c1 = (_got or {}).get("tool_calls") or []
+_fm = [{"role": "user", "content": "x"},
+       {"role": "assistant", "content": "", "tool_calls": _c1},
+       {"role": "tool", "content": "Error: permission denied"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _fm, allow=["*"])
+_cat_check("plan retries failed step once",
+           bool((_got or {}).get("tool_calls")), _got)
+_fm2 = _fm + [{"role": "assistant", "content": "",
+               "tool_calls": (_got or {}).get("tool_calls") or []},
+              {"role": "tool", "content": "Error: permission denied"}]
+_got = mc.turn(ctl, _PTEXT, TOOLS, _fm2, allow=["*"])
+_cat_check("plan stops after second failure",
+           not ((_got or {}).get("tool_calls"))
+           and "stopped" in ((_got or {}).get("content") or ""), _got)
+
+_long = "x" * 2000
+_got = mc.turn(ctl, "anything", TOOLS,
+               [{"role": "tool", "content": _long}], allow=["*"])
+_cat_check("tool result not truncated at 500",
+           len((_got or {}).get("content") or "") > 500,
+           len((_got or {}).get("content") or ""))
+
 print("\n%d case(s) failed" % fails)
