@@ -24,7 +24,6 @@ canonical sentences, and pointing it at an arbitrary catalogue is the BFCL
 exercise, which measured 24.1% action accuracy. This module makes that
 catalogue reachable; it does not make the decoder better at it.
 """
-import difflib
 import fnmatch
 import hashlib
 import json
@@ -413,10 +412,35 @@ def _score(f, text, low):
     return n
 
 
-#: Capability vocabulary: the verbs a catalogue name/description uses to
-#: say what kind of operation it is. Indexed separately so "fetch the
-#: weather" can reach a tool whose name only says "forecast".
-CAP_WORDS = READ_ONLY_WORDS | MUTATING_WORDS
+def _stem_tokens(s):
+    """Catalogue tokens: split + stem only, no synonym folding.
+
+    The catalogue path deliberately does not use CANON's hand-written
+    synonym groups: matching generalises to any vocabulary (other
+    languages, jargon, fresh tool names) through stemming plus the
+    character-trigram fuzzy match in search(). Synonym folding stays
+    available on the legacy path (REBAR_MCP_CATALOGUE=0).
+    """
+    return {_stem(w) for w in _split_words(s)
+            if len(w) >= 3 and w not in STOP}
+
+
+#: Trigram Dice similarity at which two stemmed tokens count as the
+#: same word family (one typo in a six-letter word scores ~0.44).
+_FUZZY_DICE_MIN = 0.4
+
+
+def _trigrams(w):
+    return {w[i:i + 3] for i in range(len(w) - 2)} if len(w) >= 3 else {w}
+
+
+def _dice(a, b):
+    if a == b:
+        return 1.0
+    ta, tb = _trigrams(a), _trigrams(b)
+    if not ta or not tb:
+        return 0.0
+    return 2.0 * len(ta & tb) / (len(ta) + len(tb))
 
 
 def _catalogue_on():
@@ -429,7 +453,7 @@ def _fingerprint(f):
 
 
 def _field_tokens(s):
-    return _tokens(s)
+    return _stem_tokens(s)
 
 
 def _prepare_entry(f):
@@ -463,10 +487,9 @@ def _prepare_entry(f):
         "desc": desc,
         "params": param_tokens,
         "examples": examples,
-        "cap": (name | desc) & CAP_WORDS,
     }
     entry["all"] = (entry["name"] | entry["desc"] | entry["params"]
-                    | entry["examples"] | entry["cap"])
+                    | entry["examples"])
     entry["phrase"] = " ".join(_split_words(f.get("name")))
     return entry
 
@@ -484,6 +507,7 @@ class _Catalogue:
     def __init__(self):
         self.entries = {}   # name -> (fingerprint, prepared entry)
         self.idf = {}
+        self.weights = {}
         self.lock = threading.Lock()
 
     def update(self, fns):
@@ -519,17 +543,29 @@ class _Catalogue:
         self.idf = {tok: math.log(1.0 + (n - c + 0.5) / (c + 0.5))
                     for tok, c in df.items()}
         self._idf_default = math.log(1.0 + n)
+        # Field weights derived from the catalogue itself: a field
+        # whose average entry carries fewer tokens is more specific
+        # per match, so it weighs more (name tokens are the scarcest
+        # field in practice and anchor the scale at 1.0).
+        avg = {fld: sum(len(e[fld]) for _, e in self.entries.values()) / n
+               for fld in ("name", "desc", "params", "examples")}
+        base = avg["name"] or 1.0
+        self.weights = {fld: (math.sqrt(base / avg[fld])
+                              if avg[fld] > 0 else 0.0)
+                        for fld in avg}
 
     def search(self, text, max_k=10):
         """Adaptive-depth ranked candidates: [(score, name_hits, f)]."""
-        want = _tokens(text)
+        want = _stem_tokens(text)
         if not want:
             return []
         low = (text or "").lower()
         with self.lock:
             entries = [e for _, e in self.entries.values()]
             idf = self.idf
+            weights = dict(self.weights)
             idf_default = getattr(self, "_idf_default", 1.0)
+        fields = ("name", "params", "examples", "desc")
         ranked = []
         for entry in entries:
             f = entry["fn"]
@@ -538,41 +574,31 @@ class _Catalogue:
             fuzzy_name = False
             for q in want:
                 w = idf.get(q, idf_default)
-                exact = False
-                if q in entry["name"]:
-                    score += 3.0 * w
-                    exact = True
-                if q in entry["params"]:
-                    score += 2.0 * w
-                    exact = True
-                if q in entry["examples"]:
-                    score += 1.5 * w
-                    exact = True
-                if q in entry["desc"]:
-                    score += 1.0 * w
-                    exact = True
-                if q in entry["cap"]:
-                    score += 0.5 * w
-                    exact = True
-                if not exact and len(q) >= 5:
-                    best = 0.0
-                    best_tok = None
-                    for tok in entry["all"]:
-                        if len(tok) >= 5 and tok[0] == q[0]:
-                            r = difflib.SequenceMatcher(None, q, tok).ratio()
-                            if r > best:
-                                best = r
-                                best_tok = tok
-                    if best >= 0.82:
-                        score += 0.6 * w * best
-                        hits += 1
-                        if best_tok in entry["name"]:
-                            fuzzy_name = True
-                        continue
-                if q in entry["all"]:
+                matched = False
+                for field in fields:
+                    if q in entry[field]:
+                        score += weights.get(field, 1.0) * w
+                        matched = True
+                if matched:
                     hits += 1
+                    continue
+                if len(q) >= 5:
+                    best = 0.0
+                    best_field = None
+                    for field in fields:
+                        for tok in entry[field]:
+                            if len(tok) >= 5 and tok[0] == q[0]:
+                                d = _dice(q, tok)
+                                if d > best:
+                                    best, best_field = d, field
+                    if best >= _FUZZY_DICE_MIN:
+                        score += (0.5 * best * w
+                                  * weights.get(best_field, 1.0))
+                        hits += 1
+                        if best_field == "name":
+                            fuzzy_name = True
             if entry["phrase"] and entry["phrase"] in low:
-                score += 2.0 * len(entry["name"])
+                score += len(entry["name"]) * weights.get("name", 1.0)
             if score > 0:
                 name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
                 ranked.append((score, name_hits, f["name"], f, hits))
