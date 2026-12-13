@@ -87,6 +87,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/loop_measure_test.py` | changed since it was recorded (organ/decoder.py, system/__init__.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | changed since it was recorded (system/__init__.py, system/extraction.py): MATHBOOKS-TEST-DONE | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | changed since it was recorded: tool result turn                           -> content='laptop' calls=None | - |
+| `tool_system/mcp_host_test.py` | not recorded | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py, tool_system/rebartools/tool_ctl.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_views.py, tool_system/mcp_client.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded (system/__init__.py, system/extraction.py): 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
@@ -108,10 +109,12 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/personal_statement_test.py` | STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (organ/decoder.py, system/__init__.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
+| `tool_system/pipeline_test.py` | not recorded | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
 | `tool_system/plan_and_test.py` | changed since it was recorded (system/__init__.py, system/extraction.py): PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (system/__init__.py, system/extraction.py): HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
 | `tool_system/plan_test.py` | changed since it was recorded (tool_system/api_views.py, tool_system/mcp_client.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | changed since it was recorded (organ/spanselect.py): POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
+| `tool_system/proactive_test.py` | not recorded | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded (system/__init__.py, system/extraction.py): FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
@@ -163,7 +166,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-148 files: 29 clean, 2 not clean, 0 skipped, 112 changed since recorded, 4 never recorded, 1 recorded by the sibling package.
+151 files: 29 clean, 2 not clean, 0 skipped, 112 changed since recorded, 7 never recorded, 1 recorded by the sibling package.
 
 4 of the 29 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
