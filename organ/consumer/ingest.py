@@ -240,8 +240,13 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
             off += len(chunk)
     doc = b"".join(parts)
     L = LexicalIndex(tile=tile, method=method, expand=expand).build(doc)
+    try:
+        from tile_index import TileIndex
+        tiles_idx = TileIndex(tile=tile).build(doc)
+    except Exception:
+        tiles_idx = None
     return doc, L, {"doc": doc, "tile": tile, "spans": spans,
-                    "sections": sections}
+                    "sections": sections, "tiles": tiles_idx}
 
 
 def section_at(ctx, at: int) -> str:
