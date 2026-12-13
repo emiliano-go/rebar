@@ -56,9 +56,9 @@ TOOLS = [
 # (label, text, allow, expected) where expected is one of
 # "call:<name fragment>", "none" (nothing offered matches) or "abstain"
 CASES = [
-    ("catalogue: no synonym folding (falls through)",
+    ("synonym: meeting -> event tool (supervised expansions)",
      "schedule a meeting with Ana on friday at 3pm", ["*"],
-     "none"),
+     "call:create_event"),
     ("args: title + assignee from their own cues",
      "open an issue titled login bug, assign to sam", ["*"], "call:issue"),
     ("path", "read the file /etc/hostname", ["*"],
