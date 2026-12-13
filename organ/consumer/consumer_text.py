@@ -376,22 +376,42 @@ def qtype(q):
     return "unknown"
 
 def ranked_spans(query, L, ctx, k=10):
-    """Retrieve tiles, fold them into their documents, rank documents by best tile rank.
-
-    ctx carries the corpus (doc, tile, spans) so the same answering machinery can run on
-    any archive; the caller builds ctx for its corpus.
-    """
+    """Retrieve sections by fusing two tile channels with reciprocal
+    rank fusion: BM25 lexical tiles (top-30) and the TileIndex
+    byte-trigram channel (top-20, when the corpus carries one).
+    ctx carries the corpus (doc, tile, spans, tiles) so the same
+    answering machinery can run on any archive."""
     doc, TILE, SPANS = ctx["doc"], ctx["tile"], ctx["spans"]
-    res = L.search(query, k=k)
+    scores = {}
+
+    def _add(rank, si):
+        scores[si] = scores.get(si, 0.0) + 1.0 / (60 + rank)
+
+    res = L.search(query, k=30)
     rank_of = {t: r for r, (t, _) in enumerate(res)}
-    out = []
-    for s0, s1, hdr in SPANS:
-        tiles = range(s0 // TILE, max(s0 // TILE + 1, math.ceil(s1 / TILE)))
-        best = min((rank_of.get(t, 999) for t in tiles), default=999)
+    span_of_tile = {}
+    for si, (s0, s1, hdr) in enumerate(SPANS):
+        lo = s0 // TILE
+        hi = max(lo + 1, math.ceil(s1 / TILE))
+        for t in range(lo, hi):
+            span_of_tile.setdefault(t, si)
+        best = min((rank_of.get(t, 999) for t in range(lo, hi)), default=999)
         if best < 999:
-            out.append((best, s0, s1, hdr))
-    out.sort()
-    return [(doc[s0:s1].decode("latin-1"), hdr) for _, s0, s1, hdr in out]
+            _add(best, si)
+    tiles_idx = ctx.get("tiles")
+    if tiles_idx is not None and len(getattr(tiles_idx, "keys", ())) > 0:
+        try:
+            for rank, (ti, _sc) in enumerate(tiles_idx.search(query, k=20)):
+                si = span_of_tile.get(ti)
+                if si is not None:
+                    _add(rank, si)
+        except Exception:
+            pass
+    if not scores:
+        return []
+    order = sorted(scores.items(), key=lambda kv: -kv[1])[:k]
+    return [(doc[SPANS[si][0]:SPANS[si][1]].decode("latin-1"), SPANS[si][2])
+            for si, _ in order]
 
 def body_of(tx):
     return tx.split("\n", 1)[1] if "\n" in tx else tx
