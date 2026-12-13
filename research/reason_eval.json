@@ -1,14 +1,18 @@
 {
  "reason": {
   "compound": {
-   "ok": 27,
+   "ok": 24,
    "n": 55,
    "miss": [
+    "for the record, my car is a bluue 2014 golf and how much did i spend o",
     "what have i been spending and anytthing on my grocery lsit",
+    "waht have i been spending and sae founadtion for my next read",
+    "note that my florist is Dona Petals and spendding on water so far",
     "What did i spend on parking and how much money went out",
     "wat boooks am i reaing and i got the vinegar",
     "how much did i spend and note that my doctor is Dr. House",
     "any doses logged today and droop shampoo fom my grceries",
+    "sohw my meteings and we need sparkling waer froom the storee",
     "what''s left to buy and already bought the sugar",
     "remove napkins from my shopping list and totl of my expenses",
     "i need you to add up my spendding and What did i spend on train",
@@ -18,10 +22,10 @@
     "ots is done, chck it off and what have i been spending",
     "note dwon coookies for groceries and how mucch money went out",
     "fag eggs as purchased and any doses loged today",
-    "my water was 88 dollars and sppending on gas so far",
     "my reading list to, add siren and pcik up pi\u00f1a when you shop",
     "um, my breakfast spending and show my books thanks",
     "whhen you get a chance, show my books and i want to read foundtaion",
+    "do i need anything from the store and paid 155 dollarrs for train",
     "my coffee was 217 dollars and what meds did i tae",
     "how much have i spent on lucnh and delte oats from the list",
     "toss jalape\u00f1os onto the list and what did i spend on parkig",
@@ -30,7 +34,6 @@
     "what meds did i take and how mcuh wentt to gas",
     "tae chese off the list and soohw my med log",
     "my reading queue please and my medication history",
-    "cross tea off my shopping list and what's left to buy",
     "so, note down cheese for groceries and what meds did i take"
    ]
   },
@@ -40,15 +43,12 @@
    "miss": []
   },
   "negation": {
-   "ok": 18,
+   "ok": 20,
    "n": 20,
-   "miss": [
-    "add toothpaste to my shopping list not eggs",
-    "add toothpaste to my shopping list not bread"
-   ]
+   "miss": []
   },
   "single": {
-   "ok": 18,
+   "ok": 16,
    "n": 40,
    "miss": [
     "mark oil as bought",
@@ -56,11 +56,13 @@
     "how much weent to groceries",
     "book time wtih Ren\u00e9e tomorrow at 2pm",
     "cross olivve oil off my shopping list",
+    "we ned napkins from the store you know",
     "i need to see Noa on thursday, around 5:45pm",
     "shhow my boks",
     "svae odyssey for my next read",
     "my redaing queue please",
     "soohw my meetings",
+    "spending on ubr so far",
     "we need eggs from the store",
     "book tmie withh Jos\u00e9 monday at 5::45pm",
     "i got the crm\u00e8e fra\u00eeche",
