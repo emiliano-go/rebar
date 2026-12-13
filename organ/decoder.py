@@ -694,7 +694,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
     fsm = _fsm(constrain, templates)
     prompt = (list(prompt_ids) if prompt_ids is not None
               else [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX))
-    if backend() == "rust":
+    if backend() == "rust" and len(prompt) <= 2048:
         st = _rust()
         if st is not None:
             try:
