@@ -228,7 +228,8 @@ def candidates(source, slot):
     if lib is None or slot.kind != "word":
         # any/digits stay Python: the regex/comprehension versions are
         # already C-speed there and beat the FFI marshaling (measured
-        # 11/12/26: any 0.3x, digits 0.2x, word 1.4x).
+        # 11/12/26: any 0.3x, digits 0.2x, word 1.4x; a dedup-returning
+        # Rust variant measured the same 0.2x on short sources).
         return _candidates_py(source, slot)
     try:
         import ctypes
