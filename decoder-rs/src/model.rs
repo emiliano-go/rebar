@@ -105,6 +105,9 @@ pub struct WorkerPool {
 
 impl WorkerPool {
     fn new_capped() -> Option<WorkerPool> {
+        if std::env::var("RB_POOL").map(|v| v == "0").unwrap_or(false) {
+            return None;
+        }
         let n = std::thread::available_parallelism()
             .map(|v| v.get())
             .unwrap_or(1)
@@ -495,12 +498,75 @@ fn rmsnorm_row(x: &[f32], w: &[f32], out: &mut [f32], n: usize, eps: f32) {
     }
 }
 
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,sse4.1")]
+unsafe fn exp256_ps(x_in: std::arch::x86_64::__m256) -> std::arch::x86_64::__m256 {
+    use std::arch::x86_64::*;
+    let x = _mm256_max_ps(x_in, _mm256_set1_ps(-87.0));
+    let k = _mm256_floor_ps(_mm256_add_ps(
+        _mm256_mul_ps(x, _mm256_set1_ps(1.4426950408889634)),
+        _mm256_set1_ps(0.5),
+    ));
+    let r = _mm256_fnmadd_ps(k, _mm256_set1_ps(0.6931471805599453), x);
+    let mut p = _mm256_set1_ps(1.0 / 5040.0);
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0 / 720.0));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0 / 120.0));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0 / 24.0));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0 / 6.0));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(0.5));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0));
+    p = _mm256_fmadd_ps(p, r, _mm256_set1_ps(1.0));
+    let ki = _mm256_cvtps_epi32(k);
+    let bits = _mm256_slli_epi32(
+        _mm256_add_epi32(ki, _mm256_set1_epi32(127)), 23);
+    _mm256_mul_ps(p, _mm256_castsi256_ps(bits))
+}
+
+#[cfg(target_arch = "x86_64")]
+#[target_feature(enable = "avx2,fma,sse4.1")]
+unsafe fn softmax_exp_avx2(s: &mut [f32], m: f32) {
+    use std::arch::x86_64::*;
+    let mv = _mm256_set1_ps(m);
+    let mut i = 0usize;
+    while i + 8 <= s.len() {
+        let v = _mm256_loadu_ps(s.as_ptr().add(i));
+        let e = exp256_ps(_mm256_sub_ps(v, mv));
+        _mm256_storeu_ps(s.as_mut_ptr().add(i), e);
+        i += 8;
+    }
+    while i < s.len() {
+        s[i] = (s[i] - m).exp();
+        i += 1;
+    }
+}
+
+fn exp_disabled() -> bool {
+    use std::sync::atomic::{AtomicU8, Ordering};
+    static OFF: AtomicU8 = AtomicU8::new(0);
+    let seen = OFF.load(Ordering::Relaxed);
+    if seen != 0 {
+        return seen == 1;
+    }
+    let off = std::env::var("RB_NOEXP").map(|v| v == "1").unwrap_or(false);
+    OFF.store(if off { 1 } else { 2 }, Ordering::Relaxed);
+    off
+}
+
 fn softmax_inplace(s: &mut [f32]) {
     let mut m = f32::NEG_INFINITY;
     for &v in s.iter() {
         if v > m {
             m = v;
         }
+    }
+    #[cfg(target_arch = "x86_64")]
+    if lanes() && !exp_disabled() {
+        unsafe { softmax_exp_avx2(s, m) };
+        let sum: f64 = s.iter().map(|&v| v as f64).sum();
+        for v in s.iter_mut() {
+            *v = (*v as f64 / sum) as f32;
+        }
+        return;
     }
     let mut sum = 0f64;
     for v in s.iter_mut() {
@@ -1288,5 +1354,37 @@ impl Decoder {
             }
         }
         self.st.tile_n = 0;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[cfg(target_arch = "x86_64")]
+    #[test]
+    fn exp256_matches_scalar() {
+        use std::arch::x86_64::*;
+        if !lanes() {
+            return;
+        }
+        let mut worst = 0f32;
+        let mut worst_x = 0f32;
+        for xi in -870i32..=0 {
+            let x = xi as f32 / 10.0;
+            let got = unsafe { exp256_ps(_mm256_set1_ps(x)) };
+            let mut buf = [0f32; 8];
+            unsafe { _mm256_storeu_ps(buf.as_mut_ptr(), got) };
+            let want = x.exp();
+            for &g in &buf {
+                assert!(g.is_finite(), "exp({x}) = {g}");
+                let rel = ((g - want) / want).abs();
+                if rel > worst {
+                    worst = rel;
+                    worst_x = x;
+                }
+            }
+        }
+        assert!(worst < 1e-4, "worst rel err {worst} at x={worst_x}");
     }
 }
