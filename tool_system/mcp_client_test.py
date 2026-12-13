@@ -56,9 +56,9 @@ TOOLS = [
 # (label, text, allow, expected) where expected is one of
 # "call:<name fragment>", "none" (nothing offered matches) or "abstain"
 CASES = [
-    ("synonym: meeting -> event tool",
+    ("catalogue: no synonym folding (falls through)",
      "schedule a meeting with Ana on friday at 3pm", ["*"],
-     "call:create_event"),
+     "none"),
     ("args: title + assignee from their own cues",
      "open an issue titled login bug, assign to sam", ["*"], "call:issue"),
     ("path", "read the file /etc/hostname", ["*"],
@@ -269,5 +269,15 @@ _cat_check("fuzzy typo discovery",
 
 _ranked, _ = mc.discover("what is the capital of France", CAT_TOOLS)
 _cat_check("no-evidence query abstains", _ranked == [], _ranked[:2])
+
+os.environ["REBAR_MCP_CATALOGUE"] = "0"
+_got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
+               [{"role": "user", "content": "x"}], allow=["*"])
+os.environ.pop("REBAR_MCP_CATALOGUE", None)
+_calls = (_got or {}).get("tool_calls") or []
+_cat_check("legacy synonym folding retained behind env",
+           bool(_calls)
+           and "create_event" in _calls[0]["function"]["name"],
+           _calls[0]["function"]["name"] if _calls else _got)
 
 print("\n%d case(s) failed" % fails)
