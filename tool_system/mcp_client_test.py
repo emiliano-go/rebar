@@ -319,6 +319,51 @@ _cat3.update([t["function"] for t in _LSI_TOOLS])
 _cat_check("lsi env kill-switch", _cat3._lsi is None)
 os.environ.pop("REBAR_MCP_SEMANTIC", None)
 
+# Rust binder (Phase 2): IR shape, provenance, previous_result source
+_ir = mc.bind_arguments(
+    ctl, "send a message to Marco saying the meeting moved to 3pm",
+    {"name": "send_message", "description": "Send a message",
+     "parameters": {"type": "object", "properties": {
+         "to": {"type": "string", "description": "Recipient contact name"},
+         "body": {"type": "string", "description": "Message body text"}},
+                    "required": ["to", "body"]}})
+_cat_check("rust bind: message to/body with provenance",
+           bool(_ir and _ir["schema_valid"]
+                and "Marco" in _ir["arguments"]["to"]["value"]
+                and "meeting moved" in _ir["arguments"]["body"]["value"]
+                and _ir["arguments"]["to"]["source"] == "user_text"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "send Ana a message saying lunch is ready",
+    {"name": "send_message", "description": "Send a message",
+     "parameters": {"type": "object", "properties": {
+         "to": {"type": "string", "description": "Recipient contact name"},
+         "body": {"type": "string", "description": "Message body text"}},
+                    "required": ["to", "body"]}})
+_cat_check("rust bind: proper-name recipient",
+           bool(_ir and _ir["arguments"].get("to", {}).get("value") == "Ana"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "calculate 12 * 7",
+    {"name": "calculate", "description": "Evaluate an arithmetic expression",
+     "parameters": {"type": "object", "properties": {
+         "expression": {"type": "string",
+                        "description": "Arithmetic expression"}},
+                    "required": ["expression"]}})
+_cat_check("rust bind: expression span",
+           bool(_ir and _ir["arguments"].get("expression", {}).get("value") == "12 * 7"),
+           _ir)
+_ir = mc.bind_arguments(
+    ctl, "what is the code",
+    {"name": "lookup", "description": "Look up a code",
+     "parameters": {"type": "object", "properties": {
+         "code": {"type": "string"}}, "required": ["code"]}},
+    previous_results=["result code: ZX42"])
+_cat_check("rust bind: previous_result provenance",
+           bool(_ir and _ir["arguments"].get("code", {}).get("value") == "ZX42"
+                and _ir["arguments"]["code"]["source"] == "previous_result"),
+           _ir)
+
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
                [{"role": "user", "content": "x"}], allow=["*"])

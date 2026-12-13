@@ -1,6 +1,7 @@
 # Phase 2 plan: schema-driven argument binding in Rust
 
-Status: executing (2026-12-13). Companion to the roadmap
+Status: implemented 2026-12-13 (kernel + glue landed; see roadmap Phase 2).
+Companion to the roadmap
 (`~/Documents/Rebar-consolidated-implementation-testing-product-direction.md`,
 §2.2 and Phase 2).
 
