@@ -130,7 +130,7 @@ fails += check("O6 no org is absent, not empty",
 # O7: every verdict the engine journals is a verdict the journal accepts
 _roots = [os.path.dirname(tool_ctl.__file__),
            os.path.join(os.path.dirname(os.path.dirname(
-               os.path.dirname(tool_ctl.__file__))), "system"),
+               os.path.dirname(tool_ctl.__file__))), "core_py"),
            os.path.join(os.path.dirname(os.path.dirname(
                os.path.dirname(tool_ctl.__file__))), "tools")]
 src = "".join(open(os.path.join(d, f)).read()

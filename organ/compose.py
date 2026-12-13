@@ -1,7 +1,7 @@
 """Hierarchical document composition (small-to-big), Rust core.
 
 The compose core (sentence splitting, conclusion lift, merge
-grounding, assembly) lives in fastpath-rs (rb_compose_plan /
+grounding, assembly) lives in core-rs (rb_compose_plan /
 rb_compose_assemble). This module only marshals the outline
 (sections -> titles/paragraphs with topic starts), calls the model
 once per topic boundary to draft a merge paragraph, and hands the
@@ -25,8 +25,8 @@ def _fastpath_lib():
         return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
-    cands = [os.path.join(os.path.dirname(here), "fastpath-rs", "target",
-                          "release", "libfastpath.so"),
+    cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
+                          "release", "librebar_core.so"),
              os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
     for cand in cands:
         if not cand or not os.path.exists(cand):

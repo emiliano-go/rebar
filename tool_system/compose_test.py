@@ -1,5 +1,5 @@
 """Hierarchical compose (organ/compose.py over the Rust core in
-fastpath-rs): assembly order, conclusion lift, merge grounding +
+core-rs): assembly order, conclusion lift, merge grounding +
 fallback. Stubs stand in for the model generator: gen_ok echoes
 Passage B with a lowercase connective (grounded), gen_bad invents
 numbers (rejected), gen_boom raises (degrades to juxtaposition).

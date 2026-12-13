@@ -4,7 +4,7 @@ import os
 import re
 import sys
 
-from system.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
+from core_py.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
@@ -85,7 +85,7 @@ JOIN_STOP = set("what which where when why how who whose does did doing is "
                 "him her them us please tell explain describe show list "
                 "mean means work works working".split())
 
-from system.shared_words import DOCS_NO, DOCS_YES  # noqa: F401  (vocab lives in system/)
+from core_py.shared_words import DOCS_NO, DOCS_YES  # noqa: F401  (vocab lives in system/)
 
 
 

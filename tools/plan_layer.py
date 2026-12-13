@@ -4,7 +4,7 @@ import os
 import re
 import sys
 
-from system.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
+from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
                      QUESTION_SHAPE, RE_ISO, RE_TIME, _cond_writes,
                      _verb_hit)
 
@@ -27,7 +27,7 @@ PLAN_IF_RES = (
     re.compile(r"^if\s+(.+?)\s+then\s+(.+)$", re.IGNORECASE | re.DOTALL),
     re.compile(r"^if\s+(.+?),\s*(?:then\s+)?(.+)$", re.IGNORECASE | re.DOTALL),
 )
-from system.shared_words import COND_STOP, COND_TAIL_RE, PLAN_CMD  # noqa: F401
+from core_py.shared_words import COND_STOP, COND_TAIL_RE, PLAN_CMD  # noqa: F401
 # ';' is deliberately NOT a split marker: it is the classic injection
 # delimiter and rare as a real sequencing word in chat, so a payload
 # carrying one stays a single hostile request and abstains inertly

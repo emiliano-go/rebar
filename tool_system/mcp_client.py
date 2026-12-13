@@ -534,8 +534,8 @@ def _catalogue_lib():
         return None
     import ctypes
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    cands = [os.path.join(root, "fastpath-rs", "target", "release",
-                          "libfastpath.so"),
+    cands = [os.path.join(root, "core-rs", "target", "release",
+                          "librebar_core.so"),
              os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
     for cand in cands:
         if not cand or not os.path.exists(cand):

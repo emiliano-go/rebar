@@ -6,14 +6,14 @@ import sys
 import time
 
 
-from system.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
+from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, WEEK, ReadOnlyWrite)
-from system.shared import _noun_rx
+from core_py.shared import _noun_rx
 
-from system.shared_words import COND_STOP, COND_TAIL_RE
-from system.shared import RE_ISO, _one_edit, _one_slip
-from system.shared_words import _kw_rx, _name_forms
-from system.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
+from core_py.shared_words import COND_STOP, COND_TAIL_RE
+from core_py.shared import RE_ISO, _one_edit, _one_slip
+from core_py.shared_words import _kw_rx, _name_forms
+from core_py.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
 
 class RoutingMixin(RouteRsMixin):
     def _distinctive_kws(self):
@@ -609,7 +609,7 @@ class RoutingMixin(RouteRsMixin):
             return (True, "on record: %s" % subj)
         d = self._rec_date(rec)
         from datetime import datetime, timedelta
-        from system.shared_words import base_date
+        from core_py.shared_words import base_date
         today = base_date()
         if d is not None:
             try:

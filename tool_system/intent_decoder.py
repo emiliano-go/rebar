@@ -9,6 +9,6 @@ _root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
 if _root not in _sys.path:
     _sys.path.insert(0, _root)
 import organ.decoder as _real
-from system.rebar_window import configured as _configured_window
+from core_py.rebar_window import configured as _configured_window
 _real.window_provider = lambda default: _configured_window(default=default)
 _sys.modules[__name__] = _real
