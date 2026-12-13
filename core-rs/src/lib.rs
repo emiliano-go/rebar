@@ -1192,6 +1192,8 @@ pub extern "C" fn rb_compose_assemble(
     0
 }
 
+mod bind;
+
 #[no_mangle]
 pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {

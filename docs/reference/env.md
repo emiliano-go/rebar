@@ -47,6 +47,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
 | `REBAR_MCP` | `-` | `tool_system/gen_docs.py` | Where the sibling tool repository lives, which `sweep.py` puts on the path for the suite that measures the tiers. |
 | `REBAR_MCP_ALLOW` | `-` | `tool_system/mcp_client.py` | Comma separated harness tools that may be called at all. |
+| `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/mcp_client.py` | 1 permits schema defaults to bind as approved_default arguments. |
 | `REBAR_MCP_CATALOGUE` | `-` | `tool_system/mcp_client.py` | BM25 catalogue discovery for harness tools (names/descriptions/schemas/examples); 0 restores the legacy fixed-5 shortlist. |
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
@@ -67,6 +68,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
 | `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/mcp_client.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
 | `REBAR_ROUTE_DEBUG` | `-` | `tool_system/gen_docs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
+| `REBAR_RUST_BIND` | `1` | `tool_system/mcp_client.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
 | `REBAR_RUST_CATALOGUE` | `-` | `tool_system/mcp_client.py` | 0 forces the Python catalogue scoring loop instead of the libfastpath Rust kernel. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
 | `REBAR_SEARX_URL` | `http://localhost:8888` | `tool_system/web_fetch.py` | Search endpoint the web tools call. |
@@ -86,4 +88,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-77 variables.
+79 variables.

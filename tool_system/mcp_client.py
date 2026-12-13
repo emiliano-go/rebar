@@ -518,12 +518,13 @@ _CAT_LIB = None
 _CAT_LIB_TRIED = False
 
 
-def _catalogue_lib():
-    """libfastpath loaded directly (this module stays import-light by
-    design), or None when unavailable/disabled. Argtypes are declared
-    at load, here, before any call. REBAR_RUST_CATALOGUE=0 forces the
-    Python scoring path for ablation; REBAR_FASTPATH=0 disables the
-    fastpath library entirely, as everywhere else."""
+def _core_lib():
+    """librebar_core loaded directly (this module stays import-light by
+    design), or None when unavailable/disabled. Argtypes for every
+    entry point used here are declared at load, before any call.
+    REBAR_RUST_CATALOGUE=0 / REBAR_RUST_BIND=0 force the respective
+    Python paths for ablation; REBAR_FASTPATH=0 disables the library
+    entirely, as everywhere else."""
     global _CAT_LIB, _CAT_LIB_TRIED
     if _CAT_LIB_TRIED:
         return _CAT_LIB
@@ -555,11 +556,32 @@ def _catalogue_lib():
                 ctypes.POINTER(ctypes.c_float),
                 ctypes.POINTER(ctypes.c_uint32),
                 ctypes.POINTER(ctypes.c_uint8)]
+            try:
+                bfn = lib.rb_bind_arguments
+                bfn.restype = ctypes.c_int
+                bfn.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.c_uint8,
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint8)),
+                    ctypes.POINTER(ctypes.c_size_t)]
+                lib.rb_free_u8.restype = None
+                lib.rb_free_u8.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t]
+            except Exception:
+                lib.rb_bind_arguments = None
             _CAT_LIB = lib
             return lib
         except Exception:
             continue
     return None
+
+
+def _catalogue_lib():
+    return _core_lib()
 
 
 def _finish_ranked(scored, text, max_k, weights, semantic=None):
@@ -1139,7 +1161,7 @@ def _money(text):
     return None
 
 
-def extract(ctl, text, f, refused=None):
+def _extract_python(ctl, text, f, refused=None):
     """Schema-typed arguments, every one a substring of what the user said.
 
     Returns (args, missing). When a required argument cannot be found, the
@@ -1235,6 +1257,97 @@ def extract(ctl, text, f, refused=None):
     return args, missing
 
 
+def bind_arguments(ctl, text, f, previous_results=None,
+                   allow_defaults=False):
+    """Rust schema binder: typed IR with per-argument provenance.
+
+    Returns the IR dict, or None when the kernel is unavailable or
+    rejects the spec - callers fall back to _extract_python.
+    `previous_results` are prior tool-result texts an argument may
+    legitimately be copied from (provenance: previous_result);
+    schema defaults bind only when allow_defaults is set.
+    """
+    lib = _core_lib()
+    if lib is None or getattr(lib, "rb_bind_arguments", None) is None:
+        return None
+    import ctypes
+    import datetime
+
+    def arr(t, vals):
+        a = (t * max(1, len(vals)))()
+        for i, v in enumerate(vals):
+            a[i] = v
+        return a
+
+    try:
+        spec = json.dumps(f).encode("utf-8")
+        body = (text or "").encode("utf-8")
+        prevs = [str(p).encode("utf-8") for p in (previous_results or [])]
+        blob = b"".join(prevs)
+        off = [0]
+        for p in prevs:
+            off.append(off[-1] + len(p))
+        today = datetime.date.today().isoformat().encode("utf-8")
+        out_buf = ctypes.POINTER(ctypes.c_uint8)()
+        out_len = ctypes.c_size_t(0)
+        rc = lib.rb_bind_arguments(
+            arr(ctypes.c_uint8, spec), len(spec),
+            arr(ctypes.c_uint8, body), len(body),
+            arr(ctypes.c_uint8, blob), len(blob),
+            arr(ctypes.c_uint32, off), len(prevs),
+            1 if allow_defaults else 0,
+            arr(ctypes.c_uint8, today), len(today),
+            ctypes.byref(out_buf), ctypes.byref(out_len))
+        if rc != 0:
+            return None
+        data = ctypes.string_at(out_buf, out_len.value)
+        lib.rb_free_u8(out_buf, out_len.value)
+        return json.loads(data.decode("utf-8"))
+    except Exception:
+        return None
+
+
+def extract(ctl, text, f, refused=None):
+    """Rust binder first (REBAR_RUST_BIND=0 forces the Python path)."""
+    if os.environ.get("REBAR_RUST_BIND", "1").strip() != "0":
+        ir = bind_arguments(ctl, text, f)
+        if ir is not None:
+            if refused is not None:
+                for d in ir.get("diagnostics", []):
+                    refused.append({"argument": d.get("property"),
+                                    "value": None,
+                                    "why": d.get("reason")})
+            invalid = set(ir.get("invalid") or [])
+            args = {k: v["value"] for k, v in ir["arguments"].items()
+                    if k not in invalid}
+            missing = list(ir["missing_required"]) + [
+                p for p in ir.get("invalid", [])
+                if p not in ir["missing_required"]]
+            return args, missing
+    return _extract_python(ctl, text, f, refused)
+
+
+def _previous_results(messages):
+    out = []
+    for m in messages or []:
+        if isinstance(m, dict) and m.get("role") == "tool":
+            c = m.get("content")
+            out.append(c if isinstance(c, str)
+                       else json.dumps(c, default=str))
+    return out
+
+
+def _approved_defaults(ctl):
+    if os.environ.get("REBAR_MCP_APPROVED_DEFAULTS", "").strip().lower() \
+            in ("1", "true", "on", "yes"):
+        return True
+    try:
+        d = ctl._settings_load() or {}
+        return d.get("mcp_approved_defaults") is True
+    except Exception:
+        return False
+
+
 def _last_tool_message(messages):
     for m in reversed(messages or []):
         if isinstance(m, dict) and m.get("role") == "tool":
@@ -1291,7 +1404,25 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                          "rather than pick one." % ", ".join(r[2] for r in best)}
     f = top[3]
     refused = []
-    args, missing = extract(ctl, text, f, refused=refused)
+    sources = {}
+    ir = None
+    if os.environ.get("REBAR_RUST_BIND", "1").strip() != "0":
+        ir = bind_arguments(ctl, text, f,
+                            previous_results=_previous_results(messages),
+                            allow_defaults=_approved_defaults(ctl))
+    if ir is not None:
+        for d in ir.get("diagnostics", []):
+            refused.append({"argument": d.get("property"), "value": None,
+                            "why": d.get("reason")})
+        _invalid = set(ir.get("invalid") or [])
+        args = {k: v["value"] for k, v in ir["arguments"].items()
+                if k not in _invalid}
+        missing = list(ir["missing_required"]) + [
+            p for p in ir.get("invalid", [])
+            if p not in ir["missing_required"]]
+        sources = {k: v.get("source") for k, v in ir["arguments"].items()}
+    else:
+        args, missing = _extract_python(ctl, text, f, refused=refused)
     if missing:
         return {"content": "", "tool_calls": None,
                 "trace": "%s was the best match but %s could not be found in "
@@ -1317,6 +1448,10 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                  % (len(offered), f["name"],
                     ", ".join("%s (%r: %s)" % (r["argument"], r["value"], r["why"])
                               for r in refused)))
+    if any(s == "previous_result" for s in sources.values()):
+        trace += " One argument came from a previous tool result."
+    if any(s == "approved_default" for s in sources.values()):
+        trace += " One argument used an approved default."
     if delta["added"] or delta["removed"] or delta["changed"]:
         trace += (" Tool catalogue changed (+%d -%d ~%d); index and "
                   "schemas refreshed."

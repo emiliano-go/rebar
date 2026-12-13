@@ -668,6 +668,10 @@ ENV_MEANING = {
     "REBAR_RERANKER": "0 disables the learned catalogue reranker.",
     "REBAR_RERANKER_WEIGHTS": "Path to reranker weights JSON (default "
                               "tool_system/reranker_weights.json).",
+    "REBAR_RUST_BIND": "0 forces the Python argument extractor instead "
+                       "of the Rust binding kernel.",
+    "REBAR_MCP_APPROVED_DEFAULTS": "1 permits schema defaults to bind "
+                                  "as approved_default arguments.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "
