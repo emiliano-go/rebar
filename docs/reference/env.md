@@ -16,6 +16,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BASE_DATE` | `-` | `tool_system/gen_docs.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
 | `REBAR_BOOKS` | `-` | `tool_system/gen_docs.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
+| `REBAR_BYTE_EMBEDDINGS` | `-` | `tool_system/mcp_client.py` | Path to the byte_embeddings.bin table (default tool_system/byte_embeddings.bin). |
 | `REBAR_CAPTURE` | `-` | `tool_system/capture_test.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
 | `REBAR_CONSTRAIN` | `-` | `tool_system/bfcl_run.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
@@ -38,7 +39,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `tool_system/bfcl_run.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_HOOKS` | `-` | `tool_system/gen_docs.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
-| `REBAR_INTENT_CKPT` | `-` | `tool_system/distill.py` | Checkpoint the intent decoder loads. |
+| `REBAR_INTENT_CKPT` | `/data/ornith-byte/rebar8_intent.pt` | `tool_system/dump_embeddings.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `"en"` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
@@ -50,6 +51,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/mcp_client.py` | 1 permits schema defaults to bind as approved_default arguments. |
 | `REBAR_MCP_CATALOGUE` | `-` | `tool_system/mcp_client.py` | BM25 catalogue discovery for harness tools (names/descriptions/schemas/examples); 0 restores the legacy fixed-5 shortlist. |
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
+| `REBAR_MCP_EMBEDDINGS` | `-` | `tool_system/mcp_client.py` | 1 enables frozen byte-embedding neighbour credit in catalogue ranking (default off: measured abstention regressions). |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
 | `REBAR_MCP_SEMANTIC` | `1` | `tool_system/mcp_client.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
@@ -88,4 +90,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-79 variables.
+81 variables.

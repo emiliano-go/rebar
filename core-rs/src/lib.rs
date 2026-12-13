@@ -1446,6 +1446,196 @@ fn rb_catalogue_inner(
     0
 }
 
+/// Mean-pooled byte-embedding vector for one token: EOT row (256)
+/// plus one row per UTF-8 byte, L2-normalized.
+fn emb_word_vec(emb: &[f32], rows: usize, dim: usize, token: &[u8], out: &mut [f32]) {
+    out.fill(0.0);
+    let mut count = 0usize;
+    let mut base = 0usize;
+    if rows > 256 {
+        base = 256 * dim;
+        for d in 0..dim {
+            out[d] += emb[base + d];
+        }
+        count += 1;
+    }
+    for &b in token {
+        let id = b as usize;
+        if id < rows {
+            let base = id * dim;
+            for d in 0..dim {
+                out[d] += emb[base + d];
+            }
+            count += 1;
+        }
+    }
+    if count > 0 {
+        for v in out.iter_mut() {
+            *v /= count as f32;
+        }
+    }
+    let norm = out.iter().map(|v| v * v).sum::<f32>().sqrt();
+    if norm > 0.0 {
+        for v in out.iter_mut() {
+            *v /= norm;
+        }
+    }
+}
+
+/// Embedding neighbour credit: for each query token, find its
+/// nearest catalogue token by cosine over mean-pooled byte
+/// embeddings; an entry earns that cosine (when >= 0.75) if it
+/// contains the winning token. Relative (top-neighbour) credit is
+/// what makes the anisotropic embedding space usable: absolute
+/// cosines are high for unrelated pairs, but the argmax token is
+/// discriminative (e.g. meeting -> event at 0.805).
+#[no_mangle]
+pub extern "C" fn rb_embedding_credit(
+    emb: *const f32,
+    emb_rows: usize,
+    emb_dim: usize,
+    q_blob: *const u8,
+    q_len: usize,
+    q_off: *const u32,
+    n_q: usize,
+    e_blob: *const u8,
+    e_len: usize,
+    e_off: *const u32,
+    n_etok: usize,
+    entry_off: *const u32,
+    n_entries: usize,
+    out_credit: *mut f32,
+) -> i32 {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rb_embedding_inner(
+            emb, emb_rows, emb_dim, q_blob, q_len, q_off, n_q, e_blob, e_len,
+            e_off, n_etok, entry_off, n_entries, out_credit,
+        )
+    })) {
+        Ok(rc) => rc,
+        Err(_) => -5,
+    }
+}
+
+fn rb_embedding_inner(
+    emb: *const f32,
+    emb_rows: usize,
+    emb_dim: usize,
+    q_blob: *const u8,
+    q_len: usize,
+    q_off: *const u32,
+    n_q: usize,
+    e_blob: *const u8,
+    e_len: usize,
+    e_off: *const u32,
+    n_etok: usize,
+    entry_off: *const u32,
+    n_entries: usize,
+    out_credit: *mut f32,
+) -> i32 {
+    if emb.is_null() || out_credit.is_null() {
+        return -1;
+    }
+    if emb_rows > 1024
+        || emb_dim == 0
+        || emb_dim > 512
+        || n_q > 1024
+        || n_etok > 1_000_000
+        || n_entries > 8192
+        || q_len > 1_048_576
+        || e_len > 16_777_216
+    {
+        return -4;
+    }
+    if (!q_blob.is_null() || n_q > 0) && q_blob.is_null() {
+        return -1;
+    }
+    let tab: &[f32] = unsafe {
+        std::slice::from_raw_parts(emb, emb_rows.saturating_mul(emb_dim))
+    };
+    let qb: &[u8] = if q_blob.is_null() {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(q_blob, q_len) }
+    };
+    let eb: &[u8] = if e_blob.is_null() {
+        &[]
+    } else {
+        unsafe { std::slice::from_raw_parts(e_blob, e_len) }
+    };
+    let offs_ok = |off: &[u32], blob_len: usize| {
+        off.first() == Some(&0)
+            && *off.last().unwrap_or(&0) as usize == blob_len
+            && off.windows(2).all(|w| w[0] <= w[1])
+    };
+    let (qoff, eoff, enoff): (&[u32], &[u32], &[u32]) = unsafe {
+        (
+            std::slice::from_raw_parts(q_off, n_q + 1),
+            std::slice::from_raw_parts(e_off, n_etok + 1),
+            std::slice::from_raw_parts(entry_off, n_entries + 1),
+        )
+    };
+    if !offs_ok(qoff, q_len) || !offs_ok(eoff, e_len) || !offs_ok(enoff, n_etok) {
+        return -4;
+    }
+    let out: &mut [f32] =
+        unsafe { std::slice::from_raw_parts_mut(out_credit, n_entries) };
+    out.fill(0.0);
+    if n_q == 0 || n_etok == 0 || emb_rows <= 256 {
+        return 0;
+    }
+    // Unique entry tokens and their vectors.
+    let mut uniq_index: std::collections::HashMap<&[u8], u32> =
+        std::collections::HashMap::new();
+    let mut uniq_strs: Vec<&[u8]> = Vec::new();
+    let mut occ_uids: Vec<u32> = Vec::with_capacity(n_etok);
+    for i in 0..n_etok {
+        let tok = &eb[eoff[i] as usize..eoff[i + 1] as usize];
+        let uid = *uniq_index.entry(tok).or_insert_with(|| {
+            let id = uniq_strs.len() as u32;
+            uniq_strs.push(tok);
+            id
+        });
+        occ_uids.push(uid);
+    }
+    let dim = emb_dim;
+    let mut vecs = vec![0f32; uniq_strs.len() * dim];
+    for (i, tok) in uniq_strs.iter().enumerate() {
+        emb_word_vec(tab, emb_rows, dim, tok, &mut vecs[i * dim..(i + 1) * dim]);
+    }
+    // Global best token per query token.
+    let mut qvec = vec![0f32; dim];
+    let mut best: Vec<(u32, f32)> = Vec::with_capacity(n_q);
+    for qi in 0..n_q {
+        let qt = &qb[qoff[qi] as usize..qoff[qi + 1] as usize];
+        emb_word_vec(tab, emb_rows, dim, qt, &mut qvec);
+        let mut best_cos = -2.0f32;
+        let mut best_uid = 0u32;
+        for (uid, v) in vecs.chunks_exact(dim).enumerate() {
+            let mut dot = 0f32;
+            for d in 0..dim {
+                dot += qvec[d] * v[d];
+            }
+            if dot > best_cos {
+                best_cos = dot;
+                best_uid = uid as u32;
+            }
+        }
+        best.push((best_uid, best_cos));
+    }
+    for e in 0..n_entries {
+        let (lo, hi) = (enoff[e] as usize, enoff[e + 1] as usize);
+        let mut credit = 0f32;
+        for &(buid, bcos) in &best {
+            if bcos >= 0.75 && occ_uids[lo..hi].contains(&buid) && bcos > credit {
+                credit = bcos;
+            }
+        }
+        out[e] = credit;
+    }
+    0
+}
+
 #[cfg(test)]
 mod cat_tests {
     use super::*;
@@ -1571,5 +1761,34 @@ mod cat_tests {
             scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
         );
         assert_eq!(rc, -4);
+    }
+
+    #[test]
+    fn embedding_credit_top_neighbour_only() {
+        // dim=2 table: rows for 'x'(120)=[1,0], 'y'(121)=45deg, 'z'(122)=[0,1]
+        let dim = 2usize;
+        let rows = 260usize;
+        let mut emb = vec![0f32; rows * dim];
+        emb[120 * dim] = 1.0;
+        emb[121 * dim] = 0.7071;
+        emb[121 * dim + 1] = 0.7071;
+        emb[122 * dim + 1] = 1.0;
+        let qblob = b"x";
+        let qoff = [0u32, 1];
+        let eblob = b"xyz";
+        let eoff = [0u32, 1, 2, 3];
+        let entry_off = [0u32, 1, 2, 3];
+        let mut out = [0f32; 3];
+        let rc = rb_embedding_credit(
+            emb.as_ptr(), rows, dim,
+            qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+            eblob.as_ptr(), eblob.len(), eoff.as_ptr(), 3,
+            entry_off.as_ptr(), 3,
+            out.as_mut_ptr(),
+        );
+        assert_eq!(rc, 0);
+        assert!((out[0] - 1.0).abs() < 1e-4, "{}", out[0]);
+        assert_eq!(out[1], 0.0); // y is 0.707 < 0.75 and not the argmax
+        assert_eq!(out[2], 0.0);
     }
 }

@@ -294,6 +294,18 @@ _cat_check("tool-declared alias indexes at name weight",
            bool(_ranked) and _ranked[0][2] == "tx_weather",
            [r[2] for r in _ranked[:2]])
 
+os.environ["REBAR_MCP_EMBEDDINGS"] = "1"
+mc._EMB = None
+mc._EMB_TRIED = False
+_cat.update([t["function"] for t in CAT_TOOLS])
+_credits = _cat._embedding_credit(
+    {"meeting"}, [e for _fp, e in _cat.entries.values()])
+_cat_check("embedding credit: meeting -> event token (opt-in)",
+           _credits.get("create_calendar_event", 0) >= 0.75, _credits)
+os.environ.pop("REBAR_MCP_EMBEDDINGS", None)
+mc._EMB = None
+mc._EMB_TRIED = False
+
 # LSI semantics: relatedness derived from the catalogue corpus itself
 _LSI_TOOLS = [fn("tool_alpha", "alpha beta handles", {}),
               fn("tool_beta", "beta gamma handles", {}),
