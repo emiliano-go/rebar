@@ -51,6 +51,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
+| `REBAR_MCP_SEMANTIC` | `1` | `tool_system/mcp_client.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
 | `REBAR_MCP_TOOLS` | `-` | `tool_system/rebar_api.py` | Catalogue of harness tools offered to a turn. |
 | `REBAR_MCP_USER` | `default` | `rebartools/server.py` | Workspace the harness tool client acts as. |
 | `REBAR_MODEL_DIR` | `-` | `tool_system/gen_docs.py` | Directory holding the model checkpoints. |
@@ -63,6 +64,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/access_test.py` | Registry file loaded instead of the built in one. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
+| `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
+| `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/mcp_client.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
 | `REBAR_ROUTE_DEBUG` | `-` | `tool_system/gen_docs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
 | `REBAR_RUST_CATALOGUE` | `-` | `tool_system/mcp_client.py` | 0 forces the Python catalogue scoring loop instead of the libfastpath Rust kernel. |
 | `REBAR_SCHEDULE` | `-` | `tool_system/bash_composite_test.py` | 0 disables the standing job scheduler. |
@@ -83,4 +86,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-74 variables.
+77 variables.

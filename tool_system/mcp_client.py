@@ -903,6 +903,87 @@ class _Catalogue:
 _CATALOGUE = _Catalogue()
 
 
+def _rerank_features(r, entry, top_score):
+    """Fixed feature vector for one ranked candidate.
+
+    Shared verbatim by train_reranker.py (training) and
+    _apply_reranker (serving) so the two can never drift. Deliberately
+    excludes rank position: tied candidates must keep identical
+    features so exact ties stay ties.
+    """
+    score, name_hits, _name, f, hits = r
+
+    def elen(field):
+        return len(entry[field]) if entry else 0
+
+    params = f.get("parameters")
+    if not isinstance(params, dict):
+        params = {}
+    required = params.get("required") or []
+    return [
+        (score / top_score) if top_score else 0.0,
+        math.log1p(max(score, 0.0)),
+        min(name_hits, 5) / 5.0,
+        min(hits, 10) / 10.0,
+        min(elen("name"), 10) / 10.0,
+        min(elen("desc"), 50) / 50.0,
+        min(elen("params"), 50) / 50.0,
+        min(len(required), 10) / 10.0,
+        1.0 if (_reads_only(f) and not _writes_by_schema(f)) else 0.0,
+        1.0 if _writes_by_schema(f) else 0.0,
+    ]
+
+
+_RERANKER = None
+_RERANKER_TRIED = False
+
+
+def _load_reranker():
+    """Learned reranker weights, or None (missing/disabled/rejected)."""
+    global _RERANKER, _RERANKER_TRIED
+    if _RERANKER_TRIED:
+        return _RERANKER
+    _RERANKER_TRIED = True
+    if os.environ.get("REBAR_RERANKER", "1").strip() == "0":
+        return None
+    path = os.environ.get("REBAR_RERANKER_WEIGHTS", "").strip() or os.path.join(
+        os.path.dirname(os.path.abspath(__file__)), "reranker_weights.json")
+    try:
+        with open(path) as fh:
+            w = json.load(fh)
+        if w.get("enabled", True) and len(w.get("coef") or []) == 10:
+            _RERANKER = w
+    except Exception:
+        _RERANKER = None
+    return _RERANKER
+
+
+def _apply_reranker(ranked):
+    """Rescore discover() candidates with the learned model.
+
+    The logistic probability replaces the lexical score (so turn()'s
+    tie logic sees calibrated equality: identical features keep
+    identical probabilities and stay tied). Absent a shipped model
+    this is a no-op and ranking stays purely lexical.
+    """
+    w = _load_reranker()
+    if not w or len(ranked) < 2:
+        return ranked
+    top = max(r[0] for r in ranked) or 1.0
+    coef, mean, std = w["coef"], w["mean"], w["std"]
+    out = []
+    for idx, r in enumerate(ranked):
+        ent = _CATALOGUE.entries.get(r[2], (None, None))[1]
+        x = _rerank_features(r, ent, top)
+        z = w["intercept"] + sum(
+            c * ((xi - m) / s if s else 0.0)
+            for c, xi, m, s in zip(coef, x, mean, std))
+        p = 1.0 / (1.0 + math.exp(-z)) if z >= 0 else math.exp(z) / (1.0 + math.exp(z))
+        out.append((p, r[1], r[2], r[3], r[4], idx))
+    out.sort(key=lambda t: (-t[0], t[5]))
+    return [(p, nh, n, f, h) for p, nh, n, f, h, _i in out]
+
+
 def _capability_ok(f, required):
     """Does this function satisfy every requested capability?
 
@@ -965,7 +1046,8 @@ def discover(text, tools, max_k=10, required_capabilities=None):
     if required_capabilities:
         only = {f["name"] for f in fns
                 if _capability_ok(f, required_capabilities)}
-    return _CATALOGUE.search(text, max_k=max_k, only_names=only), delta
+    ranked = _CATALOGUE.search(text, max_k=max_k, only_names=only)
+    return _apply_reranker(ranked), delta
 
 
 def search_tools(query, tools, required_capabilities=None, limit=10):
