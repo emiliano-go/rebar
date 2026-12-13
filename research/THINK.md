@@ -251,10 +251,12 @@ compounds, 1200 steps @ lr 5e-5) is the best arm yet: **83/133 argmax,
 85/133 voted** (compound 27–28/55, dependent 17/18, negation 20/20,
 single 19–20/40). One regression found by the battery gate: precision
 17/18 — P188 ("tell me the history…") executed via the single-text
-intercept on a low-confidence hallucinated canonical. Fixed with the
-fallback confidence floor (`_reason_conf_ok`, REBAR_DECODER_MIN_
-CONFIDENCE) applied after every intercept decode, vote included via
-decode-first ordering; verification re-run pending. Hardening tests
+intercept on a hallucinated canonical (decode conf 0.984 vs ≥0.998
+for legitimate repairs). Fixed with a measured confidence floor
+(0.99, `REBAR_REASON_MINCONF`) on intercept decodes plus a structural
+restriction (single-text intercept only on negation-cued or
+ambiguous-route turns; questions only as compounds): battery back to
+169/170, precision 18/18 with the intercept live. Hardening tests
 (`reason_harden_test.py`, 26 gates) caught four real bugs in the
 first pass: Damerau-vs-Levenshtein echo semantics, step-number tokens
 failing numeric echo, vote-budget overrun via the hot retry, and

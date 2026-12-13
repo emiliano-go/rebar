@@ -413,6 +413,27 @@ class LearnCmdMixin:
         "delete", "query", "shopping", "expenses", "meetings", "meds",
         "books", "facts"})
 
+    def _conf_ok(self):
+        """Confidence floor for reason intercepts (argmax path).
+
+        Measured separation on arm4b (2026-12-13): legitimate repairs
+        decode at conf >= 0.998; the one battery precision leak
+        (P188, "tell me the history...") hallucinated a canonical at
+        0.984. Default 0.99 sits between; REBAR_REASON_MINCONF tunes.
+        """
+        try:
+            floor = float(os.environ.get("REBAR_REASON_MINCONF", "0.99"))
+        except ValueError:
+            floor = 0.99
+        if floor <= 0:
+            return True
+        try:
+            import intent_decoder
+            conf = intent_decoder.last_confidence()
+        except Exception:
+            return True
+        return conf is None or conf >= floor
+
     def _trace_echo_ok(self, raw, text):
         """Process verifier: every field value IN the trace copies the
         user's words. A tail can execute correctly off a hallucinated
@@ -526,9 +547,12 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = self._reason_vote(text)
-            if prop is None:
-                prop = intent_decoder.decode(text, constrain=False)
+            prop = intent_decoder.decode(text, constrain=False)
+            if prop and not self._conf_ok():
+                return None
+            voted = self._reason_vote(text)
+            if voted is not None:
+                prop = voted
         except Exception:
             return None
         if not prop or prop == "none" or " and " not in prop:
@@ -614,7 +638,7 @@ class LearnCmdMixin:
                 return False
         return True
 
-    def _reason_single(self, text):
+    def _reason_single(self, text, compound_only=False):
         """Whole-text reasoning attempt for a one-clause turn (REBAR_REASON=1).
 
         Negation-shaped turns ("add milk … not eggs") never reach the
@@ -633,7 +657,11 @@ class LearnCmdMixin:
         # the rules were right and the trace decode was not.
         routed = self.route(text)
         cue = any(w in text.lower() for w in (" not ", "n't", "never"))
-        if routed is not None and not isinstance(routed, dict) and not cue:
+        # unrouted fluent prose is where precision leaks live (measured:
+        # P188 "tell me the history…" executed on a confident decode);
+        # messy requests the router cannot see still reach the arm via
+        # the abstain fallback, with its confidence floor intact
+        if not cue and not isinstance(routed, dict):
             return None
         try:
             import intent_decoder
@@ -642,9 +670,12 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = self._reason_vote(text)
-            if prop is None:
-                prop = intent_decoder.decode(text, constrain=False)
+            prop = intent_decoder.decode(text, constrain=False)
+            if prop and not self._conf_ok():
+                return None
+            voted = self._reason_vote(text)
+            if voted is not None:
+                prop = voted
         except Exception:
             return None
         if not prop or prop == "none" or not self._echo_ok(prop, text):
@@ -662,7 +693,11 @@ class LearnCmdMixin:
         t = self.route(prop)
         if isinstance(t, dict):
             t = None
-        return [prop] if t else None
+        # questions intercept only as compounds: a single-canonical
+        # decode of a question is where precision leaks live (measured:
+        # "tell me the history of the printing press" executed as a
+        # fact create, battery precision 18/18 -> 17/18)
+        return [prop] if t and not compound_only else None
 
     def _split_commands(self, text):
         """Two requests in one sentence, as two sentences - or this one.
@@ -682,7 +717,7 @@ class LearnCmdMixin:
         text = (text or "").strip()
         if not text or self._question_shaped(text):
             if text and os.environ.get("REBAR_REASON") == "1":
-                one = self._reason_single(text)
+                one = self._reason_single(text, compound_only=True)
                 if one:
                     return one
             return [text]
