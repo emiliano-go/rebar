@@ -174,6 +174,19 @@ impl Drop for WorkerPool {
     }
 }
 
+pub struct SpecSnapshot {
+    t: usize,
+    n: usize,
+    k0: usize,
+    ring0: usize,
+    tile_n: usize,
+    tile_sums: Vec<Vec<f32>>,
+    read_vec: Vec<f32>,
+    bank_len: usize,
+    mems: Option<Vec<Vec<f32>>>,
+    kv: Vec<(usize, usize, usize, Vec<f32>, Vec<f32>)>,
+}
+
 pub struct Decoder {
     pub cfg: Cfg,
     emb: Vec<f32>,
@@ -1156,7 +1169,15 @@ impl Decoder {
     }
 
     /// One call of at most `band` bytes. Returns the logits for the last one.
-    pub fn step(&mut self, tokens: &[u16]) -> Vec<f32> {
+    pub fn step(&mut self, tokens: &[u16]) -> Vec<f32> { self.step_impl(tokens, false) }
+
+    /// Like step, but returns logits for every position (flat
+    /// `n * VOCAB`): the verification forward for speculative decoding.
+    pub fn step_all(&mut self, tokens: &[u16]) -> Vec<f32> { self.step_impl(tokens, true) }
+
+    pub fn tile(&self) -> usize { self.cfg.tile }
+
+    fn step_impl(&mut self, tokens: &[u16], all_logits: bool) -> Vec<f32> {
         let cfg = self.cfg;
         let d = cfg.d;
         let h = cfg.heads;
@@ -1573,11 +1594,22 @@ impl Decoder {
             self.st.k0 += drop;
         }
 
-        let last = n - 1;
-        let mut xl = vec![0f32; d];
-        rmsnorm_row(&x[last * d..last * d + d], &self.norm, &mut xl, d, RMS_EPS);
-        let mut logits = vec![0f32; VOCAB];
-        matvec(&xl, &self.emb, VOCAB, d, &mut logits);
+        let logits = if all_logits {
+            let mut xn_all = vec![0f32; n * d];
+            for i in 0..n {
+                rmsnorm_row(&x[i * d..i * d + d], &self.norm, &mut xn_all[i * d..i * d + d], d, RMS_EPS);
+            }
+            let mut all = vec![0f32; n * VOCAB];
+            matmat_rows(&xn_all, n, &self.emb, VOCAB, d, &mut all, self.exec.as_ref());
+            all
+        } else {
+            let last = n - 1;
+            let mut xl = vec![0f32; d];
+            rmsnorm_row(&x[last * d..last * d + d], &self.norm, &mut xl, d, RMS_EPS);
+            let mut logits = vec![0f32; VOCAB];
+            matvec(&xl, &self.emb, VOCAB, d, &mut logits);
+            logits
+        };
 
         self.st.t = t0 + n;
         self.st.tile_n += n;
@@ -1596,6 +1628,60 @@ impl Decoder {
                 tseg.elapsed().as_micros());
         }
         logits
+    }
+
+    /// Snapshot the mutable state a following chunk of `chunk_len`
+    /// tokens will touch, for speculative verification rollback.
+    /// KV slots the chunk's appends will overwrite are copied;
+    /// slow memories are cloned only when the chunk may close a tile.
+    pub fn snapshot(&self, chunk_len: usize) -> SpecSnapshot {
+        let cfg = &self.cfg;
+        let hd = cfg.hd;
+        let start = (self.st.ring0 + self.st.n) % cfg.cap;
+        let segs: Vec<(usize, usize)> = if start + chunk_len <= cfg.cap {
+            vec![(start, chunk_len)]
+        } else {
+            vec![(start, cfg.cap - start), (0, chunk_len - (cfg.cap - start))]
+        };
+        let mut kv: Vec<(usize, usize, usize, Vec<f32>, Vec<f32>)> = Vec::new();
+        for li in 0..cfg.layers {
+            for hh in 0..cfg.heads {
+                for &(p0, len) in &segs {
+                    let base = (hh * cfg.cap + p0) * hd;
+                    kv.push((li, hh, p0,
+                             self.st.k[li][base..base + len * hd].to_vec(),
+                             self.st.v[li][base..base + len * hd].to_vec()));
+                }
+            }
+        }
+        let mems = if self.st.tile_n + chunk_len >= cfg.tile {
+            Some(self.st.mems.clone())
+        } else { None };
+        SpecSnapshot {
+            t: self.st.t, n: self.st.n, k0: self.st.k0, ring0: self.st.ring0,
+            tile_n: self.st.tile_n,
+            tile_sums: self.st.tile_sums.clone(),
+            read_vec: self.st.read_vec.clone(),
+            bank_len: self.st.bank.len(),
+            mems, kv,
+        }
+    }
+
+    pub fn restore(&mut self, snap: SpecSnapshot) {
+        self.st.t = snap.t;
+        self.st.n = snap.n;
+        self.st.k0 = snap.k0;
+        self.st.ring0 = snap.ring0;
+        self.st.tile_n = snap.tile_n;
+        self.st.tile_sums = snap.tile_sums;
+        self.st.read_vec = snap.read_vec;
+        self.st.bank.truncate(snap.bank_len);
+        if let Some(m) = snap.mems { self.st.mems = m; }
+        for (li, hh, p0, ks, vs) in snap.kv {
+            let base = (hh * self.cfg.cap + p0) * self.cfg.hd;
+            self.st.k[li][base..base + ks.len()].copy_from_slice(&ks);
+            self.st.v[li][base..base + vs.len()].copy_from_slice(&vs);
+        }
     }
 
     fn close_tile(&mut self) {
