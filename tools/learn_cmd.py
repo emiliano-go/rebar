@@ -413,18 +413,23 @@ class LearnCmdMixin:
         "delete", "query", "shopping", "expenses", "meetings", "meds",
         "books", "facts"})
 
-    def _conf_ok(self):
+    def _conf_ok(self, default=0.99):
         """Confidence floor for reason intercepts (argmax path).
 
         Measured separation on arm4b (2026-12-13): legitimate repairs
         decode at conf >= 0.998; the one battery precision leak
         (P188, "tell me the history...") hallucinated a canonical at
-        0.984. Default 0.99 sits between; REBAR_REASON_MINCONF tunes.
+        0.984. Singles default 0.99 sits between. Compounds use a
+        lower floor (REBAR_REASON_SPLIT_MINCONF, default 0.5): both
+        routed halves + echo guard already constrain them, and the
+        0.99 floor measurably blocked most compound intercepts
+        (compound 27/55 -> 18/55) while precision stayed clean.
         """
         try:
-            floor = float(os.environ.get("REBAR_REASON_MINCONF", "0.99"))
+            floor = float(os.environ.get("REBAR_REASON_MINCONF",
+                                         str(default)))
         except ValueError:
-            floor = 0.99
+            floor = default
         if floor <= 0:
             return True
         try:
@@ -548,7 +553,7 @@ class LearnCmdMixin:
             return None
         try:
             prop = intent_decoder.decode(text, constrain=False)
-            if prop and not self._conf_ok():
+            if prop and not self._conf_ok("REBAR_REASON_SPLIT_MINCONF", 0.5):
                 return None
             voted = self._reason_vote(text)
             if voted is not None:
