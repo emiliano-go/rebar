@@ -242,8 +242,12 @@ k=5, kept opt-in. Hardening (`reason_harden_test.py`, 26 gates) caught
 and fixed: Damerau-vs-Levenshtein echo semantics (transposition = 1
 slip, matching production gates), step-number tokens failing numeric
 echo, vote-budget overrun via the hot retry, and trace/tail slot-swap
-cross-checks. Arm4 round (mine arm3, resample, rebuild with triples)
-is queued behind arm3's evals.
+cross-checks. Arm3 (retrain-from-base on intent2 + verified×2) landed at
+77/133 argmax, 78/133 voted — no gain over arm2 (79/81): 169 verified
+rows at ×2 weight in a 28.5k mix is ~1% of training signal, too dilute
+to move the model regardless of STaR's retrain-from-base doctrine.
+Arm4 instead continues arm2 on a verified-heavy mix (verified ×10,
+triples, compounds, 1200 steps @ lr 5e-5); results pending.
 
 ## Next levers for reasoning quality (researched, not yet built)
 
