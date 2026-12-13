@@ -918,4 +918,115 @@ mod bind_tests {
         let ir = bind(&s, "due 25/12/2026", &[], false);
         assert_eq!(arg(&ir, "d")["value"], json!("2026-12-25"));
     }
+
+    #[test]
+    fn anyof_first_match_and_validation() {
+        let s = spec(json!({"x": {"anyOf": [
+            {"type": "string", "enum": ["a"]},
+            {"type": "integer", "minimum": 5}]}}), &["x"]);
+        let ir = bind(&s, "x is a", &[], false);
+        assert_eq!(arg(&ir, "x")["value"], json!("a"));
+        assert_eq!(ir["schema_valid"], json!(true));
+        // Binds the integer branch, but validation rejects it (minimum).
+        let ir = bind(&s, "x is 3", &[], false);
+        assert_eq!(arg(&ir, "x")["value"], json!(3));
+        assert_eq!(ir["schema_valid"], json!(false));
+        assert!(ir["invalid"].as_array().unwrap().iter().any(|m| m == "x"), "{}", ir);
+    }
+
+    #[test]
+    fn allof_merges_properties_and_required() {
+        let s = json!({"name": "t",
+                       "$defs": {"base": {"type": "object",
+                                          "properties": {"x": {"type": "string"}},
+                                          "required": ["x"]}},
+                       "parameters": {"type": "object", "properties": {
+                           "cfg": {"allOf": [
+                               {"$ref": "#/$defs/base"},
+                               {"type": "object",
+                                "properties": {"y": {"type": "integer"}},
+                                "required": ["y"]}]}},
+                                      "required": ["cfg"]}});
+        let ir = bind(&s, "x: hello, y: 4", &[], false);
+        assert_eq!(arg(&ir, "cfg")["value"]["x"], json!("hello"));
+        assert_eq!(arg(&ir, "cfg")["value"]["y"], json!(4));
+        assert_eq!(ir["schema_valid"], json!(true));
+    }
+
+    #[test]
+    fn array_of_objects_clause_wise() {
+        let s = spec(json!({"items": {"type": "array", "items": {
+            "type": "object",
+            "properties": {"name": {"type": "string"}, "qty": {"type": "integer"}},
+            "required": ["name"]}}}), &[]);
+        let ir = bind(&s, "items \"apples\" qty 2; \"pears\" qty 3", &[], false);
+        let items = arg(&ir, "items")["value"].as_array().expect("array");
+        assert_eq!(items.len(), 2, "{}", ir);
+        assert_eq!(items[0]["name"], json!("apples"));
+        assert_eq!(items[0]["qty"], json!(2));
+        assert_eq!(items[1]["name"], json!("pears"));
+        assert_eq!(items[1]["qty"], json!(3));
+    }
+
+    #[test]
+    fn pattern_failure_binds_but_invalidates() {
+        let s = spec(json!({"code": {"type": "string",
+                                     "pattern": "^[A-Z]{2}[0-9]{2}$"}}), &["code"]);
+        let ir = bind(&s, "code xyz", &[], false);
+        assert_eq!(arg(&ir, "code")["value"], json!("xyz"));
+        assert_eq!(ir["schema_valid"], json!(false));
+        assert!(ir["invalid"].as_array().unwrap().iter().any(|m| m == "code"), "{}", ir);
+    }
+
+    #[test]
+    fn additional_properties_violation() {
+        let schema = json!({"type": "object",
+                            "properties": {"a": {"type": "integer"}},
+                            "additionalProperties": false});
+        let mut out = Vec::new();
+        validate(&json!({"a": 1, "b": 2}), &schema, &schema, "", &mut out, 0);
+        assert!(out.iter().any(|v| v.contains("additional property")), "{:?}", out);
+    }
+
+    #[test]
+    fn bool_money_time_and_slipped_weekday() {
+        let s = spec(json!({
+            "ok": {"type": "boolean"},
+            "amount": {"type": "number", "description": "amount"},
+            "at": {"type": "string", "description": "time of the reminder"},
+            "d": {"type": "string", "description": "due date"}}), &[]);
+        let ir = bind(&s, "ok yes amount $42 at 3pm due frday", &[], false);
+        assert_eq!(arg(&ir, "ok")["value"], json!(true), "{}", ir);
+        assert_eq!(arg(&ir, "amount")["value"], json!(42.0));
+        assert_eq!(arg(&ir, "at")["value"], json!("15:00"));
+        assert_eq!(arg(&ir, "d")["value"], json!("2026-12-11"));
+    }
+
+    #[test]
+    fn number_from_previous_result() {
+        let s = spec(json!({"n": {"type": "integer"}}), &["n"]);
+        let ir = bind(&s, "what is n", &["result n is 7"], false);
+        assert_eq!(arg(&ir, "n")["value"], json!(7));
+        assert_eq!(arg(&ir, "n")["source"], json!("previous_result"));
+    }
+
+    #[test]
+    fn required_title_not_stolen_by_optional_body() {
+        let s = spec(json!({
+            "title": {"type": "string", "description": "issue title"},
+            "body": {"type": "string", "description": "issue body"},
+            "assignee": {"type": "string", "description": "who owns it"}}), &["title"]);
+        let ir = bind(&s, "open an issue titled login bug, assign to sam", &[], false);
+        assert_eq!(arg(&ir, "title")["value"], json!("login bug"), "{}", ir);
+        assert_eq!(arg(&ir, "assignee")["value"], json!("sam"));
+        assert!(arg(&ir, "body").is_null(), "{}", ir);
+    }
+
+    #[test]
+    fn empty_schema_is_valid() {
+        let s = spec(json!({}), &[]);
+        let ir = bind(&s, "anything at all", &[], false);
+        assert_eq!(ir["schema_valid"], json!(true));
+        assert_eq!(ir["arguments"].as_object().unwrap().len(), 0);
+    }
 }

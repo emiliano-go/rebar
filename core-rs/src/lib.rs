@@ -1529,4 +1529,47 @@ mod cat_tests {
         assert_eq!(fuzzy[0], 1);
         assert!(scores[1].abs() < 1e-6, "{}", scores[1]);
     }
+
+    #[test]
+    fn catalogue_caps_reject_oversize_entry_count() {
+        // Caps are checked before any buffer is read.
+        let blob = [0u8; 4];
+        let off = [0u32; 2];
+        let fields = [0u32; 1];
+        let foff = [0u32; 2];
+        let qids = [0i32; 1];
+        let qblob = [0u8; 1];
+        let qoff = [0u32; 2];
+        let mut scores = [0f32; 1];
+        let mut hits = [0u32; 1];
+        let mut fuzzy = [0u8; 1];
+        let rc = rb_catalogue_score(
+            blob.as_ptr(), blob.len(), off.as_ptr(), 1,
+            fields.as_ptr(), fields.len(), foff.as_ptr(), 8193,
+            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+        );
+        assert_eq!(rc, -4);
+    }
+
+    #[test]
+    fn catalogue_rejects_corrupt_offsets() {
+        let blob = b"weather";
+        let off = [0u32, 7, 3]; // non-monotonic
+        let fields = [0u32; 1];
+        let foff = [0u32, 1, 1, 1, 1];
+        let qids = [0i32; 1];
+        let qblob = b"weather";
+        let qoff = [0u32, 7];
+        let mut scores = [0f32; 1];
+        let mut hits = [0u32; 1];
+        let mut fuzzy = [0u8; 1];
+        let rc = rb_catalogue_score(
+            blob.as_ptr(), blob.len(), off.as_ptr(), 2,
+            fields.as_ptr(), fields.len(), foff.as_ptr(), 1,
+            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+        );
+        assert_eq!(rc, -4);
+    }
 }

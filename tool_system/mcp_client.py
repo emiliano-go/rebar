@@ -1445,8 +1445,15 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     # your words", which was true of the arguments and false of the turn: a required
     # field that never landed is in `missing` and refuses the call, but an optional one
     # silently narrowed it (plan section 2.29)
-    trace = ("Offered %d harness tools; %s won the shortlist and every argument "
-             "came from your words." % (len(offered), f["name"]))
+    if any(s in ("previous_result", "approved_default")
+           for s in sources.values()):
+        trace = ("Offered %d harness tools; %s won the shortlist; "
+                 "arguments are bound with provenance."
+                 % (len(offered), f["name"]))
+    else:
+        trace = ("Offered %d harness tools; %s won the shortlist and every "
+                 "argument came from your words."
+                 % (len(offered), f["name"]))
     if refused:
         trace = ("Offered %d harness tools; %s won the shortlist, but %s could not "
                  "be passed on, so the call goes out narrower than what you said."
