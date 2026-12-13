@@ -429,6 +429,10 @@ def _stem_tokens(s):
 #: same word family (one typo in a six-letter word scores ~0.44).
 _FUZZY_DICE_MIN = 0.4
 
+#: Weight of the corpus-semantic (LSI cosine) bonus relative to the
+#: winner's lexical score. Dimensionless by construction.
+_SEMANTIC_ALPHA = 0.25
+
 
 def _trigrams(w):
     return {w[i:i + 3] for i in range(len(w) - 2)} if len(w) >= 3 else {w}
@@ -558,11 +562,15 @@ def _catalogue_lib():
     return None
 
 
-def _finish_ranked(scored, text, max_k, weights):
-    """Phrase bonus, name evidence, evidence floor, adaptive depth.
+def _finish_ranked(scored, text, max_k, weights, semantic=None):
+    """Phrase bonus, semantic bonus, name evidence, evidence floor,
+    adaptive depth.
 
     Shared by the Rust and Python scoring paths so ranking policy
-    lives in exactly one place.
+    lives in exactly one place. ``semantic`` is an optional
+    (query_unit_vector, {tool_name: doc_unit_vector}) pair from the
+    catalogue's LSI index; its bonus scales with the winner's
+    lexical score, so it can only reorder plausible candidates.
     """
     low = (text or "").lower()
     ranked = []
@@ -572,7 +580,30 @@ def _finish_ranked(scored, text, max_k, weights):
         if score > 0:
             f = entry["fn"]
             name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
-            ranked.append((score, name_hits, f["name"], f, hits))
+            ranked.append([score, name_hits, f["name"], f, hits])
+    if semantic is not None and ranked:
+        qunit, docs = semantic
+        top_score = max(r[0] for r in ranked)
+        cosines = {}
+        for r in ranked:
+            doc = docs.get(r[2])
+            cosines[r[2]] = float(qunit @ doc) if doc is not None else 0.0
+        # Within an exact lexical tie, semantics may break the tie
+        # only on a clear cosine margin; a noise-level spread keeps
+        # the tie (and the abstention it triggers) intact.
+        groups = {}
+        for r in ranked:
+            groups.setdefault(r[0], []).append(r[2])
+        for r in ranked:
+            names = groups[r[0]]
+            if len(names) > 1:
+                cs = sorted((cosines[n] for n in names), reverse=True)
+                cos = (cosines[r[2]] if cs[0] - cs[1] >= 0.1
+                       else cs[0])
+            else:
+                cos = cosines[r[2]]
+            if cos > 0:
+                r[0] += _SEMANTIC_ALPHA * cos * top_score
     ranked.sort(key=lambda r: (-r[0], -r[1], r[2]))
     # Evidence floor: a candidate needs name evidence (including a
     # fuzzy name match) or at least two matched query tokens. One
@@ -585,7 +616,7 @@ def _finish_ranked(scored, text, max_k, weights):
     top = ranked[0][0]
     # Adaptive depth: every candidate within 60% of the winner is
     # plausible; a clear winner needs no audience. Capped at max_k.
-    return [r for r in ranked if r[0] >= 0.6 * top][:max_k]
+    return [tuple(r) for r in ranked if r[0] >= 0.6 * top][:max_k]
 
 
 class _Catalogue:
@@ -603,6 +634,7 @@ class _Catalogue:
         self.idf = {}
         self.weights = {}
         self._flat = None
+        self._lsi = None
         self.lock = threading.Lock()
 
     def update(self, fns):
@@ -649,6 +681,72 @@ class _Catalogue:
         self.weights = {fld: (math.sqrt(base / avg[fld])
                               if avg[fld] > 0 else 0.0)
                         for fld in avg}
+        self._rebuild_lsi()
+
+    def _rebuild_lsi(self):
+        """Corpus-derived semantics: truncated SVD over the catalogue's
+        own term-document matrix. Built from the offered tools alone -
+        no external embeddings, no word lists - and rebuilt only when
+        the catalogue changes. Tokens absent from the catalogue
+        contribute nothing; this captures within-corpus relatedness
+        (terms sharing tools' contexts), not world knowledge.
+        """
+        self._lsi = None
+        if os.environ.get("REBAR_MCP_SEMANTIC", "1").strip() == "0":
+            return
+        entries = [e for _, e in self.entries.values()]
+        if len(entries) < 8:
+            return
+        try:
+            import numpy as np
+            vocab = {}
+            rows = []
+            for e in entries:
+                toks = sorted(e["all"])
+                rows.append(toks)
+                for t in toks:
+                    if t not in vocab:
+                        vocab[t] = len(vocab)
+            if len(vocab) < 16:
+                return
+            m = np.zeros((len(entries), len(vocab)), dtype=np.float32)
+            for i, toks in enumerate(rows):
+                for t in toks:
+                    m[i, vocab[t]] = 1.0
+            u, s, vt = np.linalg.svd(m, full_matrices=False)
+            k = int(min(32, min(m.shape) - 1))
+            if k < 2:
+                return
+            docs = u[:, :k] * s[:k]
+            norms = np.linalg.norm(docs, axis=1, keepdims=True)
+            norms[norms == 0] = 1.0
+            docs = (docs / norms).astype(np.float32)
+            self._lsi = {
+                "vocab": vocab,
+                "vt": vt[:k].astype(np.float32),
+                "docs": {entries[i]["fn"]["name"]: docs[i]
+                         for i in range(len(entries))},
+            }
+        except Exception:
+            self._lsi = None
+
+    def _semantic_query(self, want):
+        """Project the stemmed query into the catalogue's latent space."""
+        lsi = self._lsi
+        if not lsi:
+            return None
+        vocab = lsi["vocab"]
+        idx = [vocab[t] for t in want if t in vocab]
+        if not idx:
+            return None
+        import numpy as np
+        q = np.zeros(len(vocab), dtype=np.float32)
+        q[idx] = 1.0
+        lat = lsi["vt"] @ q
+        nrm = float(np.linalg.norm(lat))
+        if nrm == 0:
+            return None
+        return (lat / nrm, lsi["docs"])
 
     def _flatten_locked(self):
         """Flatten prepared entries into the Rust kernel's layout.
@@ -787,6 +885,7 @@ class _Catalogue:
             weights = dict(self.weights)
             idf_default = getattr(self, "_idf_default", 1.0)
             flat = self._flatten_locked()
+            semantic = self._semantic_query(want)
         if only_names is not None:
             entries = [e for e in entries
                        if e["fn"]["name"] in only_names]
@@ -797,7 +896,8 @@ class _Catalogue:
         if only_names is not None:
             scored = [s for s in scored
                       if s[2]["fn"]["name"] in only_names]
-        return _finish_ranked(scored, text, max_k, weights)
+        return _finish_ranked(scored, text, max_k, weights,
+                              semantic=semantic)
 
 
 _CATALOGUE = _Catalogue()

@@ -294,6 +294,31 @@ _cat_check("tool-declared alias indexes at name weight",
            bool(_ranked) and _ranked[0][2] == "tx_weather",
            [r[2] for r in _ranked[:2]])
 
+# LSI semantics: relatedness derived from the catalogue corpus itself
+_LSI_TOOLS = [fn("tool_alpha", "alpha beta handles", {}),
+              fn("tool_beta", "beta gamma handles", {}),
+              fn("tool_gamma", "gamma delta handles", {}),
+              fn("tool_zeta", "zeta eta theta", {}),
+              fn("tool_iota", "iota kappa lambda", {}),
+              fn("tool_mu", "mu nu xi", {}),
+              fn("tool_omicron", "omicron pi rho", {}),
+              fn("tool_sigma", "sigma tau upsilon", {})]
+_cat2 = mc._Catalogue()
+_cat2.update([t["function"] for t in _LSI_TOOLS])
+_cat_check("lsi builds on a small catalogue", _cat2._lsi is not None)
+_sem = _cat2._semantic_query({"alpha"})
+_cat_check("lsi query vector built", _sem is not None)
+if _sem:
+    _q, _docs = _sem
+    _cos = {n: float(_q @ v) for n, v in _docs.items()}
+    _cat_check("lsi chain: beta nearer than unrelated",
+               _cos["tool_beta"] > _cos["tool_zeta"], _cos)
+os.environ["REBAR_MCP_SEMANTIC"] = "0"
+_cat3 = mc._Catalogue()
+_cat3.update([t["function"] for t in _LSI_TOOLS])
+_cat_check("lsi env kill-switch", _cat3._lsi is None)
+os.environ.pop("REBAR_MCP_SEMANTIC", None)
+
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
                [{"role": "user", "content": "x"}], allow=["*"])
