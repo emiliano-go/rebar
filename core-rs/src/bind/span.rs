@@ -59,6 +59,16 @@ pub(super) const STOP: &[&str] = &[
     "some", "any", "all", "just", "also", "very",
 ];
 
+pub(super) fn ascii_lower(s: &str) -> String {
+    // ASCII-only case folding: multibyte sequences pass through
+    // untouched, so byte positions stay aligned with the original
+    // text. (Unicode to_lowercase can change byte lengths and would
+    // misalign every span computed on the lowered copy.)
+    let bytes: Vec<u8> = s.bytes().map(|b| b.to_ascii_lowercase()).collect();
+    String::from_utf8(bytes)
+        .unwrap_or_else(|e| String::from_utf8_lossy(e.as_bytes()).into_owned())
+}
+
 pub(super) fn stem_tokens(s: &str) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for w in split_words(s) {
@@ -216,7 +226,7 @@ re_accessor!(re_expr, r"\d[\d\s+\-*/().]*\d|\d");
 re_accessor!(re_proper, r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)?");
 
 pub(super) fn parse_time_str(t: &str) -> Option<String> {
-    let t = t.trim().to_lowercase().replace('.', "");
+    let t = ascii_lower(t.trim()).replace('.', "");
     if t == "noon" {
         return Some("12:00".to_string());
     }
@@ -272,7 +282,7 @@ pub(super) fn date_span(text: &str, today: (i64, i64, i64)) -> Option<(String, (
         }
         return None;
     }
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     let (ty, tm, td) = today;
     let base_wd = weekday_mon0(ty, tm, td);
     // next <weekday>: strictly in the future
@@ -372,7 +382,7 @@ pub(super) fn time_span(text: &str) -> Option<(String, (usize, usize))> {
 
 pub(super) fn trail_cut(s: &str) -> &str {
     // Mirror _phrase's TRAIL: cut at a clause-edge preposition.
-    let low = s.to_lowercase();
+    let low = ascii_lower(s);
     for w in [" on ", " in ", " at ", " from ", " to ", " for ", " with ",
               " about ", " by ", " please", " thanks", " and "] {
         if let Some(pos) = low.find(w) {
@@ -451,7 +461,7 @@ pub(super) fn cue_span(
     ctx: &Ctx,
     text_id: usize,
 ) -> Option<(String, (usize, usize))> {
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     for cue in cues {
         for (_cs, ce) in find_word(&low, cue) {
             if let Some(v) = span_after(&low, text, ce, ctx, text_id) {
@@ -475,7 +485,7 @@ pub(super) fn prop_proximity_span(
     if parts.is_empty() {
         return None;
     }
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     let spans = split_words_with_spans(&low);
     for part in &parts {
         for (_s, e, tok) in &spans {
@@ -493,7 +503,7 @@ pub(super) fn prop_proximity_span(
 pub(super) fn prep_tail(text: &str, ctx: &Ctx, text_id: usize) -> Option<(String, (usize, usize))> {
     // Ordered prepositions, first usable span wins ("in Berlin" beats
     // a later "for 3 days" for a city property).
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     for prep in ["in", "to", "at", "for", "from", "with", "on", "by", "of"] {
         for (_s, e) in find_word(&low, prep) {
             let mut pos = e;
@@ -551,7 +561,7 @@ pub(super) fn pick_number(
     schema: &Value,
     desc: &str,
 ) -> Option<(f64, (usize, usize))> {
-    let hint = format!("{} {}", prop_name, desc).to_lowercase();
+    let hint = ascii_lower(&format!("{} {}", prop_name, desc));
     // Money-shaped candidates win when the property hints money.
     if hint_contains(&hint, &["amount", "price", "cost", "total", "budget", "value", "salary", "fee", "spend"]) {
         for caps in re_money().captures_iter(text) {
@@ -569,7 +579,7 @@ pub(super) fn pick_number(
     if cands.is_empty() {
         return None;
     }
-    let low = text.to_lowercase();
+    let low = ascii_lower(text);
     let mut cue_positions: Vec<usize> = Vec::new();
     for cue in stem_tokens(prop_name).into_iter().chain(stem_tokens(desc)) {
         for (s, _e) in find_word(&low, &cue) {

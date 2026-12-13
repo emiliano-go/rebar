@@ -3,6 +3,21 @@
 use super::span::{re_email, valid_date};
 use super::MAX_DEPTH;
 use serde_json::{json, Map, Value};
+use std::collections::HashMap;
+use std::sync::{Mutex, OnceLock};
+
+/// Compiled-pattern cache: validation runs per call, schemas repeat.
+fn cached_pattern(pat: &str) -> Option<regex::Regex> {
+    static CACHE: OnceLock<Mutex<HashMap<String, Option<regex::Regex>>>> =
+        OnceLock::new();
+    let cell = CACHE.get_or_init(|| Mutex::new(HashMap::new()));
+    if let Some(v) = cell.lock().unwrap().get(pat) {
+        return v.clone();
+    }
+    let compiled = regex::Regex::new(pat).ok();
+    cell.lock().unwrap().insert(pat.to_string(), compiled.clone());
+    compiled
+}
 
 // ---------- schema resolution ----------
 
@@ -60,11 +75,15 @@ pub(super) fn merge(a: &Value, b: &Value) -> Value {
     out
 }
 
-pub(super) fn effective(schema: &Value, root: &Value, depth: usize) -> Value {
+pub(super) fn effective<'a>(
+    schema: &'a Value,
+    root: &'a Value,
+    depth: usize,
+) -> std::borrow::Cow<'a, Value> {
     if depth > MAX_DEPTH {
-        return schema.clone();
+        return std::borrow::Cow::Borrowed(schema);
     }
-    let resolved = resolve_ref(root, schema).cloned().unwrap_or_else(|| schema.clone());
+    let resolved = resolve_ref(root, schema).unwrap_or(schema);
     if let Some(allof) = resolved.get("allOf").and_then(|v| v.as_array()) {
         let mut acc = resolved.clone();
         if let Some(o) = acc.as_object_mut() {
@@ -73,9 +92,9 @@ pub(super) fn effective(schema: &Value, root: &Value, depth: usize) -> Value {
         for sub in allof {
             acc = merge(&acc, &effective(sub, root, depth + 1));
         }
-        acc
+        std::borrow::Cow::Owned(acc)
     } else {
-        resolved
+        std::borrow::Cow::Borrowed(resolved)
     }
 }
 
@@ -99,14 +118,13 @@ pub(super) fn type_ok(v: &Value, t: &str) -> bool {
 pub(super) fn format_ok(s: &str, fmt: &str) -> bool {
     match fmt {
         "date" => {
+            let p = |r: std::ops::Range<usize>| {
+                s.get(r).and_then(|x| x.parse::<i64>().ok()).unwrap_or(0)
+            };
             s.len() == 10
                 && s.as_bytes()[4] == b'-'
                 && s.as_bytes()[7] == b'-'
-                && valid_date(
-                    s[0..4].parse().unwrap_or(0),
-                    s[5..7].parse().unwrap_or(0),
-                    s[8..10].parse().unwrap_or(0),
-                )
+                && valid_date(p(0..4), p(5..7), p(8..10))
         }
         "date-time" => {
             s.len() >= 19
@@ -224,13 +242,13 @@ pub(super) fn validate(v: &Value, schema: &Value, root: &Value, path: &str, out:
             }
         }
         if let Some(pat) = sch.get("pattern").and_then(|x| x.as_str()) {
-            match regex::Regex::new(pat) {
-                Ok(re) => {
+            match cached_pattern(pat) {
+                Some(re) => {
                     if !re.is_match(s) {
                         out.push(format!("{}: does not match pattern", path));
                     }
                 }
-                Err(_) => out.push(format!("{}: invalid pattern in schema", path)),
+                None => out.push(format!("{}: invalid pattern in schema", path)),
             }
         }
         if let Some(fmt) = sch.get("format").and_then(|x| x.as_str()) {

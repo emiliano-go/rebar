@@ -1242,6 +1242,7 @@ pub extern "C" fn rb_catalogue_score(
     vocab_off: *const u32,
     n_vocab: usize,
     fields: *const u32,
+    fields_len: usize,
     field_off: *const u32,
     n_entries: usize,
     query_ids: *const i32,
@@ -1253,6 +1254,45 @@ pub extern "C" fn rb_catalogue_score(
     out_hits: *mut u32,
     out_fuzzy_name: *mut u8,
 ) -> i32 {
+    match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        rb_catalogue_inner(
+            vocab_blob, vocab_blob_len, vocab_off, n_vocab, fields, fields_len,
+            field_off, n_entries, query_ids, query_blob, query_blob_len,
+            query_off, n_query, out_scores, out_hits, out_fuzzy_name,
+        )
+    })) {
+        Ok(rc) => rc,
+        Err(_) => -5,
+    }
+}
+
+fn rb_catalogue_inner(
+    vocab_blob: *const u8,
+    vocab_blob_len: usize,
+    vocab_off: *const u32,
+    n_vocab: usize,
+    fields: *const u32,
+    fields_len: usize,
+    field_off: *const u32,
+    n_entries: usize,
+    query_ids: *const i32,
+    query_blob: *const u8,
+    query_blob_len: usize,
+    query_off: *const u32,
+    n_query: usize,
+    out_scores: *mut f32,
+    out_hits: *mut u32,
+    out_fuzzy_name: *mut u8,
+) -> i32 {
+    if n_entries > 8192
+        || n_vocab > 1_000_000
+        || fields_len > 4_000_000
+        || n_query > 1024
+        || vocab_blob_len > 16_777_216
+        || query_blob_len > 1_048_576
+    {
+        return -4;
+    }
     if vocab_blob.is_null()
         || vocab_off.is_null()
         || fields.is_null()
@@ -1277,6 +1317,19 @@ pub extern "C" fn rb_catalogue_score(
     let foff: &[u32] =
         unsafe { std::slice::from_raw_parts(field_off, 4 * n_entries + 1) };
     let total: usize = *foff.last().unwrap_or(&0) as usize;
+    // Offset-table sanity: monotonic, anchored at 0, ending exactly
+    // at the blob/field lengths the caller declared.
+    let offs_ok = |off: &[u32], blob_len: usize| {
+        off.first() == Some(&0)
+            && *off.last().unwrap_or(&0) as usize == blob_len
+            && off.windows(2).all(|w| w[0] <= w[1])
+    };
+    if !offs_ok(voff, vocab_blob_len)
+        || !offs_ok(qoff, query_blob_len)
+        || !offs_ok(foff, fields_len)
+    {
+        return -4;
+    }
     let flds: &[u32] = unsafe { std::slice::from_raw_parts(fields, total) };
     let qids: &[i32] =
         unsafe { std::slice::from_raw_parts(query_ids, n_query) };
@@ -1426,6 +1479,7 @@ mod cat_tests {
             voff.as_ptr(),
             vocab.len(),
             fields.as_ptr(),
+            fields.len(),
             field_off.as_ptr(),
             n_entries,
             qids.as_ptr(),
