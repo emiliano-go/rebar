@@ -33,12 +33,20 @@ impl PersistentIndex {
 }
 
 pub fn gram_windows(vals: &[u16], gram: usize) -> Vec<u64> {
-    if vals.len() < gram { return Vec::new(); }
+    if vals.len() < gram || gram == 0 { return Vec::new(); }
+    // rolling polynomial hash, O(1) per window; arithmetic mod 2^64 then
+    // masked to 63 bits equals the direct masked computation mod 2^63
+    let mask: u64 = (1u64 << 63) - 1;
+    let mut pow = 1u64;
+    for _ in 1..gram { pow = pow.wrapping_mul(257); }
+    let mut g: u64 = 0;
+    for &v in &vals[..gram] { g = g.wrapping_mul(257).wrapping_add(v as u64); }
     let mut out = Vec::with_capacity(vals.len() - gram + 1);
-    for i in 0..=vals.len() - gram {
-        let mut g: u64 = 0;
-        for &v in &vals[i..i+gram] { g = g.wrapping_mul(257).wrapping_add(v as u64); }
-        out.push(g & ((1u64 << 63) - 1));
+    out.push(g & mask);
+    for i in gram..vals.len() {
+        g = g.wrapping_sub((vals[i - gram] as u64).wrapping_mul(pow));
+        g = g.wrapping_mul(257).wrapping_add(vals[i] as u64);
+        out.push(g & mask);
     }
     out
 }

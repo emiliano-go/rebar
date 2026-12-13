@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use rebar_organ::{json_str, Archive, IngestOptions, Query, SourceRef};
+use rebar_organ::{json_str, Archive, IngestItem, IngestOptions, Query, SourceRef};
 
 fn main() -> ExitCode {
     #[cfg(unix)]
@@ -28,7 +28,7 @@ fn err(s: impl Into<String>) -> Box<dyn std::error::Error> {
 }
 
 fn usage() -> Box<dyn std::error::Error> {
-    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]")
+    err("usage:\n  rebar-organ init <archive> [--shards N]\n  rebar-organ ingest <archive> <file>... [--id ID] [--collection C] [--owner O] [--tag T]...\n  rebar-organ delete <archive> <doc_id>\n  rebar-organ search <archive> <query...> [--k N] [--json] [--shards N] [--collection C] [--tag T] [--owner O] [--after DATE] [--before DATE]\n  rebar-organ fetch <archive> <doc_id>[@<version>] <start> <end>\n  rebar-organ stats <archive>\n  rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]\n  rebar-organ sheet-info <archive> <doc_id>\n  rebar-organ context <archive> <intent> <query...> [--budget N] [--k N]\n  rebar-organ find-definition <archive> <name>\n  rebar-organ py-stems <archive>\n  rebar-organ serve <archive>")
 }
 
 #[derive(Default)]
@@ -109,15 +109,27 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             };
             let mut arch = Archive::open(root)?;
             arch.set_defer_save(true);
-            for f in &o.rest {
-                let m = if is_sheet_path(f) {
-                    arch.ingest_sheet(Path::new(f), o.id.as_deref(), &opts)?
+            let mut slots: Vec<Option<rebar_organ::DocMeta>> = vec![None; o.rest.len()];
+            let mut text_items: Vec<IngestItem> = Vec::new();
+            let mut text_pos: Vec<usize> = Vec::new();
+            for (i, f) in o.rest.iter().enumerate() {
+                if is_sheet_path(f) {
+                    slots[i] = Some(arch.ingest_sheet(Path::new(f), o.id.as_deref(), &opts)?);
                 } else {
-                    arch.ingest_with(Path::new(f), o.id.as_deref(), &opts)?
-                };
-                println!("{}@v{} ({} bytes kind={})", m.id, m.version, m.len, m.kind);
+                    text_items.push(IngestItem::new(Path::new(f), o.id.clone(), opts.clone()));
+                    text_pos.push(i);
+                }
+            }
+            if !text_items.is_empty() {
+                let metas = arch.ingest_many(&text_items)?;
+                for (pos, m) in text_pos.into_iter().zip(metas) {
+                    slots[pos] = Some(m);
+                }
             }
             arch.flush()?;
+            for slot in slots.iter().flatten() {
+                println!("{}@v{} ({} bytes kind={})", slot.id, slot.version, slot.len, slot.kind);
+            }
             Ok(())
         }
         "delete" => {
@@ -147,24 +159,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 None => arch.search_query(&query, k),
             };
             if o.json {
-                print!("[");
-                for (idx, h) in hits.iter().enumerate() {
-                    if idx > 0 { print!(","); }
-                    let bytes = arch.fetch(&h.source)?;
-                    let text = String::from_utf8_lossy(&bytes);
-                    let (text, truncated) = match text.char_indices().nth(2000) {
-                        Some((cut, _)) => (&text[..cut], true),
-                        None => (&text[..], false),
-                    };
-                    let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
-                    print!(
-                        "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}],\"truncated\":{},\"text\":{}}}",
-                        json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
-                        json_str(&h.source.section), h.score, chans.join(","),
-                        truncated, json_str(text),
-                    );
-                }
-                println!("]");
+                println!("{}", hits_json(&arch, &hits)?);
             } else if hits.is_empty() {
                 println!("(no hits)");
             } else {
@@ -253,6 +248,30 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
                 }
             }
         }
+        "find-definition" => {
+            if args.len() != 3 {
+                return Err(usage());
+            }
+            let arch = Archive::open(root)?;
+            match arch.find_definition(&args[2]) {
+                None => println!("{{\"found\":false}}"),
+                Some((src, bytes)) => {
+                    let text = String::from_utf8_lossy(&bytes);
+                    println!("{{\"found\":true,\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"text\":{}}}",
+                        json_str(&src.doc_id), src.version, src.start, src.end,
+                        json_str(&src.section), json_str(&text));
+                }
+            }
+            Ok(())
+        }
+        "py-stems" => {
+            let arch = Archive::open(root)?;
+            let stems = arch.stem_vocab_py();
+            let arr: Vec<String> = stems.iter().map(|s| json_str(s)).collect();
+            println!("[{}]", arr.join(","));
+            Ok(())
+        }
+        "serve" => serve(root),
         "context" => {
             let o = scan(&args, 2)?;
             if o.rest.len() < 2 {
@@ -274,3 +293,313 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         _ => Err(usage()),
     }
 }
+
+
+fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
+    let mut out = String::from("[");
+    for (idx, h) in hits.iter().enumerate() {
+        if idx > 0 { out.push(','); }
+        let bytes = arch.fetch(&h.source)?;
+        let text = String::from_utf8_lossy(&bytes);
+        let (text, truncated) = match text.char_indices().nth(2000) {
+            Some((cut, _)) => (&text[..cut], true),
+            None => (&text[..], false),
+        };
+        let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
+        out.push_str(&format!(
+            "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}],\"truncated\":{},\"text\":{}}}",
+            json_str(&h.source.doc_id), h.source.version, h.source.start, h.source.end,
+            json_str(&h.source.section), h.score, chans.join(","),
+            truncated, json_str(text),
+        ));
+    }
+    out.push(']');
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- daemon serve
+
+#[derive(Clone, Debug)]
+#[allow(dead_code)]
+enum Json {
+    Null,
+    Bool(bool),
+    Num(f64),
+    Str(String),
+    Arr(Vec<Json>),
+    Obj(Vec<(String, Json)>),
+}
+
+impl Json {
+    fn get(&self, key: &str) -> Option<&Json> {
+        match self {
+            Json::Obj(pairs) => pairs.iter().find(|(k, _)| k == key).map(|(_, v)| v),
+            _ => None,
+        }
+    }
+    fn as_str(&self) -> Option<&str> {
+        match self { Json::Str(s) => Some(s), _ => None }
+    }
+    fn as_arr(&self) -> Option<&Vec<Json>> {
+        match self { Json::Arr(a) => Some(a), _ => None }
+    }
+    fn as_usize(&self) -> Option<usize> {
+        match self { Json::Num(n) if *n >= 0.0 => Some(*n as usize), _ => None }
+    }
+}
+
+struct JsonParser<'a> { b: &'a [u8], i: usize }
+
+impl<'a> JsonParser<'a> {
+    fn ws(&mut self) {
+        while self.i < self.b.len() && matches!(self.b[self.i], b' ' | b'\t' | b'\n' | b'\r') { self.i += 1; }
+    }
+    fn value(&mut self) -> Result<Json, String> {
+        self.ws();
+        match self.b.get(self.i).copied() {
+            Some(b'{') => {
+                self.i += 1;
+                let mut pairs = Vec::new();
+                loop {
+                    self.ws();
+                    if self.b.get(self.i) == Some(&b'}') { self.i += 1; break; }
+                    let k = match self.value()? { Json::Str(s) => s, _ => return Err("obj key not string".into()) };
+                    self.ws();
+                    if self.b.get(self.i) != Some(&b':') { return Err("expected :".into()); }
+                    self.i += 1;
+                    let v = self.value()?;
+                    pairs.push((k, v));
+                    self.ws();
+                    if self.b.get(self.i) == Some(&b',') { self.i += 1; continue; }
+                    if self.b.get(self.i) == Some(&b'}') { self.i += 1; break; }
+                    return Err("expected , or }".into());
+                }
+                Ok(Json::Obj(pairs))
+            }
+            Some(b'[') => {
+                self.i += 1;
+                let mut arr = Vec::new();
+                loop {
+                    self.ws();
+                    if self.b.get(self.i) == Some(&b']') { self.i += 1; break; }
+                    arr.push(self.value()?);
+                    self.ws();
+                    if self.b.get(self.i) == Some(&b',') { self.i += 1; continue; }
+                    if self.b.get(self.i) == Some(&b']') { self.i += 1; break; }
+                    return Err("expected , or ]".into());
+                }
+                Ok(Json::Arr(arr))
+            }
+            Some(b'"') => Ok(Json::Str(self.string()?)),
+            Some(b't') => { self.lit("true")?; Ok(Json::Bool(true)) }
+            Some(b'f') => { self.lit("false")?; Ok(Json::Bool(false)) }
+            Some(b'n') => { self.lit("null")?; Ok(Json::Null) }
+            Some(_) => {
+                let start = self.i;
+                while self.i < self.b.len() && matches!(self.b[self.i], b'0'..=b'9' | b'-' | b'.' | b'e' | b'E' | b'+') { self.i += 1; }
+                let s = std::str::from_utf8(&self.b[start..self.i]).map_err(|_| "bad number".to_string())?;
+                s.parse::<f64>().map(Json::Num).map_err(|_| "bad number".to_string())
+            }
+            None => Err("unexpected eof".into()),
+        }
+    }
+    fn lit(&mut self, s: &str) -> Result<(), String> {
+        if self.b[self.i..].starts_with(s.as_bytes()) { self.i += s.len(); Ok(()) } else { Err("bad literal".into()) }
+    }
+    fn hex4(&mut self) -> Result<u32, String> {
+        if self.i + 4 > self.b.len() { return Err("bad \\u escape".into()); }
+        let s = std::str::from_utf8(&self.b[self.i..self.i + 4]).map_err(|_| "bad \\u".to_string())?;
+        let v = u32::from_str_radix(s, 16).map_err(|_| "bad \\u".to_string())?;
+        self.i += 4;
+        Ok(v)
+    }
+    fn string(&mut self) -> Result<String, String> {
+        // assumes current char is opening quote
+        self.i += 1;
+        let mut out = String::new();
+        loop {
+            let c = *self.b.get(self.i).ok_or("unterminated string")?;
+            self.i += 1;
+            match c {
+                b'"' => break,
+                b'\\' => {
+                    let e = *self.b.get(self.i).ok_or("bad escape")?;
+                    self.i += 1;
+                    match e {
+                        b'"' => out.push('"'),
+                        b'\\' => out.push('\\'),
+                        b'/' => out.push('/'),
+                        b'n' => out.push('\n'),
+                        b'r' => out.push('\r'),
+                        b't' => out.push('\t'),
+                        b'b' => out.push('\u{8}'),
+                        b'f' => out.push('\u{c}'),
+                        b'u' => {
+                            let h = self.hex4()?;
+                            if (0xD800..0xDC00).contains(&h) {
+                                // surrogate pair
+                                if self.b.get(self.i) == Some(&b'\\') && self.b.get(self.i + 1) == Some(&b'u') {
+                                    self.i += 2;
+                                    let l = self.hex4()?;
+                                    let cp = 0x10000 + ((h - 0xD800) << 10) + (l.saturating_sub(0xDC00));
+                                    out.push(char::from_u32(cp).unwrap_or('\u{fffd}'));
+                                } else {
+                                    out.push('\u{fffd}');
+                                }
+                            } else {
+                                out.push(char::from_u32(h).unwrap_or('\u{fffd}'));
+                            }
+                        }
+                        _ => return Err("bad escape".into()),
+                    }
+                }
+                _ => {
+                    // copy one UTF-8 char starting at i-1
+                    let start = self.i - 1;
+                    let len = if c < 0x80 { 1 } else if c >= 0xF0 { 4 } else if c >= 0xE0 { 3 } else { 2 };
+                    let end = (start + len).min(self.b.len());
+                    out.push_str(std::str::from_utf8(&self.b[start..end]).map_err(|_| "bad utf8 in string")?);
+                    self.i = end;
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+fn parse_json(s: &str) -> Result<Json, String> {
+    let mut p = JsonParser { b: s.as_bytes(), i: 0 };
+    let v = p.value()?;
+    Ok(v)
+}
+
+fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
+    let err = |m: &dyn std::fmt::Display| format!("{{\"error\":{}}}", json_str(&m.to_string()));
+    let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
+    let result: Result<String, Box<dyn std::error::Error>> = (|| {
+        match op {
+            "ping" => Ok("{\"ok\":true}".to_string()),
+            "search" => {
+                let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                let mut q = Query::parse(query);
+                if let Some(scope) = req.get("scope") {
+                    let strs = |key: &str| -> Vec<String> {
+                        scope.get(key).and_then(|v| v.as_arr())
+                            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                            .unwrap_or_default()
+                    };
+                    q.scope.collections = strs("collections");
+                    q.scope.tags_any = strs("tags_any");
+                    q.scope.owners = strs("owners");
+                    q.scope.after = scope.get("after").and_then(|v| v.as_str()).map(|s| s.to_string());
+                    q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
+                }
+                let hits = match req.get("max_shards").and_then(|v| v.as_usize()) {
+                    Some(n) => arch.search_scoped(&q.text, k, &q.scope, n),
+                    None => arch.search_query(&q, k),
+                };
+                hits_json(arch, &hits)
+            }
+            "ingest" => {
+                let paths: Vec<String> = req.get("paths").and_then(|v| v.as_arr())
+                    .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                    .unwrap_or_default();
+                let opts = IngestOptions {
+                    collection: req.get("collection").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    owner: req.get("owner").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                    tags: req.get("tags").and_then(|v| v.as_arr())
+                        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                        .unwrap_or_default(),
+                };
+                let only_id = req.get("doc_id").and_then(|v| v.as_str()).map(|s| s.to_string());
+                arch.set_defer_save(true);
+                let mut lines: Vec<String> = Vec::new();
+                let mut text_items: Vec<IngestItem> = Vec::new();
+                let mut slots: Vec<Option<rebar_organ::DocMeta>> = vec![None; paths.len()];
+                for (i, f) in paths.iter().enumerate() {
+                    if is_sheet_path(f) {
+                        slots[i] = Some(arch.ingest_sheet(Path::new(f), only_id.as_deref(), &opts)?);
+                    } else {
+                        text_items.push(IngestItem::new(Path::new(f), only_id.clone(), opts.clone()));
+                    }
+                }
+                if !text_items.is_empty() {
+                    let metas = arch.ingest_many(&text_items)?;
+                    let mut ti = 0usize;
+                    for (i, f) in paths.iter().enumerate() {
+                        if !is_sheet_path(f) {
+                            slots[i] = Some(metas[ti].clone());
+                            ti += 1;
+                        }
+                    }
+                }
+                arch.flush()?;
+                arch.set_defer_save(false);
+                for slot in slots.iter().flatten() {
+                    lines.push(format!("{}@v{} ({} bytes kind={})", slot.id, slot.version, slot.len, slot.kind));
+                }
+                let arr: Vec<String> = lines.iter().map(|s| json_str(s)).collect();
+                Ok(format!("{{\"ok\":true,\"ingested\":[{}]}}", arr.join(",")))
+            }
+            "delete" => {
+                let doc = req.get("doc_id").and_then(|v| v.as_str()).unwrap_or("");
+                let n = arch.delete(doc)?;
+                Ok(format!("{{\"ok\":true,\"removed\":{n}}}"))
+            }
+            "stats" => {
+                let (docs, sections, tiles, key_bytes) = arch.stats();
+                Ok(format!("{{\"ok\":true,\"documents\":{docs},\"sections\":{sections},\"tiles\":{tiles},\"key_bytes\":{key_bytes},\"shards\":{}}}",
+                    arch.shard_count()))
+            }
+            "py_stems" => {
+                let stems = arch.stem_vocab_py();
+                let arr: Vec<String> = stems.iter().map(|s| json_str(s)).collect();
+                Ok(format!("{{\"ok\":true,\"stems\":[{}]}}", arr.join(",")))
+            }
+            "find_definition" => {
+                let name = req.get("name").and_then(|v| v.as_str()).unwrap_or("");
+                match arch.find_definition(name) {
+                    None => Ok("{\"found\":false}".to_string()),
+                    Some((src, bytes)) => {
+                        let text = String::from_utf8_lossy(&bytes);
+                        Ok(format!("{{\"found\":true,\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"text\":{}}}",
+                            json_str(&src.doc_id), src.version, src.start, src.end,
+                            json_str(&src.section), json_str(&text)))
+                    }
+                }
+            }
+            _ => Err(err(&format!("unknown op {op}")).into()),
+        }
+    })();
+    match result {
+        Ok(s) => s,
+        Err(e) => err(&e),
+    }
+}
+
+fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
+    use std::io::{BufRead, Write};
+    let mut arch = Archive::create(root)?;
+    let stdin = std::io::stdin();
+    let mut reader = stdin.lock();
+    let stdout = std::io::stdout();
+    let mut out = stdout.lock();
+    let mut line = String::new();
+    loop {
+        line.clear();
+        let n = reader.read_line(&mut line)?;
+        if n == 0 { break; }
+        let trimmed = line.trim();
+        if trimmed.is_empty() { continue; }
+        let resp = match parse_json(trimmed) {
+            Ok(req) => handle_serve_request(&mut arch, &req),
+            Err(e) => format!("{{\"error\":{}}}", json_str(&e)),
+        };
+        out.write_all(resp.as_bytes())?;
+        out.write_all(b"\n")?;
+        out.flush()?;
+    }
+    Ok(())
+}
+
