@@ -59,8 +59,6 @@ pub struct Block {
 
 struct Pool {
     routers: Vec<Vec<f32>>,
-    w1: Vec<f32>,
-    w2: Vec<f32>,
     // transposes built at load for the grouped GEMM path:
     // w1t[e] is (2*half, d), w2t[e] is (d, half), row-major for matmat_rows.
     w1t: Vec<f32>,
@@ -90,6 +88,7 @@ pub struct State {
     v: Vec<Vec<f32>>,
     n: usize,
     k0: usize,
+    ring0: usize,
     bank: Vec<f32>,
     mems: Vec<Vec<f32>>,
     read_vec: Vec<f32>,
@@ -191,6 +190,7 @@ pub struct Decoder {
     /// 1 pool, 2 mlp, 4 bank, 8 slow. Zero in every real run.
     skip: u32,
     pub debug: bool,
+    rope_shared: bool,
     pub trace: Vec<(String, Vec<f32>)>,
     pub st: State,
     exec: Option<WorkerPool>,
@@ -397,7 +397,7 @@ fn matmat_rows(
                 let w_len = w.len();
                 let out_ptr = out.as_mut_ptr() as usize;
                 let nw = pool.workers();
-                let span = (out_n + nw - 1) / nw;
+                let span = out_n.div_ceil(nw);
                 let mut jobs: Vec<Box<dyn FnOnce() + Send>> = Vec::new();
                 let mut o = 0usize;
                 while o < out_n {
@@ -484,7 +484,7 @@ fn gemm_rows(
             let w_ptr = w.as_ptr() as usize;
             let out_ptr = out.as_mut_ptr() as usize;
             let nw = pool.workers();
-            let span = (out_n + nw - 1) / nw;
+            let span = out_n.div_ceil(nw);
             let mut jobs: Vec<Box<dyn FnOnce() + Send>> = Vec::new();
             let mut o = 0usize;
             while o < out_n {
@@ -497,7 +497,7 @@ fn gemm_rows(
                         std::slice::from_raw_parts(w_ptr as *const f32, out_n * in_n)
                     };
                     unsafe {
-                        call(out_ptr as *mut f32, out_n, o, hi - o, &x, nt, &w, in_n)
+                        call(out_ptr as *mut f32, out_n, o, hi - o, x, nt, w, in_n)
                     };
                 }));
                 o = hi;
@@ -832,6 +832,8 @@ fn attend_one(
     bank_v: &[f32],
     cut: usize,
     nbank: usize,
+    ring0: usize,
+    cap: usize,
     sinks: usize,
     hd: usize,
     h: usize,
@@ -899,12 +901,15 @@ fn attend_one(
     upd(&buf[..sinks], sink_v, hd, &mut m, &mut l, acc);
     let mut slot = cut;
     while slot < nbank {
-        let end = (slot + 64).min(nbank);
-        for (j, sl) in (slot..end).enumerate() {
-            buf[j] = dot(q_row, &bank_k[sl * hd..sl * hd + hd], hd) * scale;
+        let phys = (ring0 + slot) % cap;
+        let take = (nbank - slot).min(64).min(cap - phys);
+        for (j, sl) in (slot..slot + take).enumerate() {
+            let pp = phys + j;
+            debug_assert_eq!(pp, (ring0 + sl) % cap);
+            buf[j] = dot(q_row, &bank_k[pp * hd..pp * hd + hd], hd) * scale;
         }
-        upd(&buf[..end - slot], &bank_v[slot * hd..], hd, &mut m, &mut l, acc);
-        slot = end;
+        upd(&buf[..take], &bank_v[phys * hd..], hd, &mut m, &mut l, acc);
+        slot += take;
     }
     let mut j0 = 0usize;
     while j0 <= qi {
@@ -1004,8 +1009,6 @@ impl Decoder {
             }
             Some(Pool {
                 routers,
-                w1: pw1.data.clone(),
-                w2: pw2.data.clone(),
                 w1t,
                 w2t,
                 experts,
@@ -1078,12 +1081,14 @@ impl Decoder {
         let g_slow = gate("gates.slow");
         let g_zp = gate("gates.zp");
 
+        let rope_shared = blocks.windows(2).all(|w| w[0].rope_inv == w[1].rope_inv);
         let st = State {
             t: 0,
             k: vec![vec![0f32; cfg.cap * heads * hd]; layers],
             v: vec![vec![0f32; cfg.cap * heads * hd]; layers],
             n: 0,
             k0: 0,
+            ring0: 0,
             bank: Vec::new(),
             mems: vec![vec![0f32; d * d]; cfg.levels],
             read_vec: vec![0f32; d],
@@ -1104,6 +1109,7 @@ impl Decoder {
             g_slow,
             g_zp,
             skip: std::env::var("RB_SKIP").ok().and_then(|v| v.parse().ok()).unwrap_or(0),
+            rope_shared,
             debug: std::env::var("RB_DEBUG").is_ok(),
             trace: Vec::new(),
             st,
@@ -1118,6 +1124,7 @@ impl Decoder {
         self.st.t = 0;
         self.st.n = 0;
         self.st.k0 = 0;
+        self.st.ring0 = 0;
         self.st.bank.clear();
         self.st.read_vec = vec![0f32; d];
         for l in 0..self.cfg.layers {
@@ -1203,6 +1210,9 @@ impl Decoder {
              std::time::Duration::ZERO, std::time::Duration::ZERO, std::time::Duration::ZERO);
         let mut tseg = std::time::Instant::now();
 
+        let half_h0 = hd / 2;
+        let mut sin_t = vec![0f32; n * half_h0];
+        let mut cos_t = vec![0f32; n * half_h0];
         for li in 0..cfg.layers {
             let blk = &self.blocks[li];
             for i in 0..n {
@@ -1213,14 +1223,15 @@ impl Decoder {
             }
             matmat_rows(&xn, n, &blk.qkv, 3 * d, d, &mut qkv, self.exec.as_ref());
             let half_h = hd / 2;
-            let mut sin_t = vec![0f32; n * half_h];
-            let mut cos_t = vec![0f32; n * half_h];
-            for i in 0..n {
-                let pos = (t0 + i) as f64;
-                for j in 0..half_h {
-                    let f = pos * (blk.rope_inv[j] as f64);
-                    sin_t[i * half_h + j] = f.sin() as f32;
-                    cos_t[i * half_h + j] = f.cos() as f32;
+            if li == 0 || !self.rope_shared {
+                for i in 0..n {
+                    let pos = (t0 + i) as f64;
+                    for j in 0..half_h {
+                        let f = pos * (blk.rope_inv[j] as f64);
+                        let (s, c) = f.sin_cos();
+                        sin_t[i * half_h + j] = s as f32;
+                        cos_t[i * half_h + j] = c as f32;
+                    }
                 }
             }
             for i in 0..n {
@@ -1258,8 +1269,8 @@ impl Decoder {
                     let bk_ptr = self.st.k[li].as_ptr() as usize;
                     let bv_ptr = self.st.v[li].as_ptr() as usize;
                     let att_ptr = att.as_mut_ptr() as usize;
-                    let (sinks_, hd_, h_, cap_, cut_, nbank_, scale_) =
-                        (cfg.sinks, hd, h, cfg.cap, cut, self.st.n, scale);
+                    let (sinks_, hd_, h_, cap_, cut_, nbank_, scale_, ring0_) =
+                        (cfg.sinks, hd, h, cfg.cap, cut, self.st.n, scale, self.st.ring0);
                     let items = n * h_;
                     let nw = (pool.workers() * 2).min(items).max(1);
                     let mut jobs: Vec<Box<dyn FnOnce() + Send>> =
@@ -1311,7 +1322,7 @@ impl Decoder {
                                     &sv[hh * sinks_ * hd_..(hh + 1) * sinks_ * hd_],
                                     &bk[hh * cap_ * hd_..(hh + 1) * cap_ * hd_],
                                     &bv[hh * cap_ * hd_..(hh + 1) * cap_ * hd_],
-                                    cut_, nbank_, sinks_, hd_, h_, hh, i, scale_,
+                                    cut_, nbank_, ring0_, cap_, sinks_, hd_, h_, hh, i, scale_,
                                     &mut sc, &mut accv, &mut out[qd..qd + hd_],
                                 );
                                 idx += nw;
@@ -1329,7 +1340,7 @@ impl Decoder {
                                 &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
                                 &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
                                 &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
-                                cut, self.st.n, cfg.sinks, hd, h, hh, i, scale,
+                                cut, self.st.n, self.st.ring0, cfg.cap, cfg.sinks, hd, h, hh, i, scale,
                                 &mut sc, &mut acc, &mut att[qd..qd + hd],
                             );
                         }
@@ -1345,7 +1356,7 @@ impl Decoder {
                             &blk.sink_v[hh * cfg.sinks * hd..(hh + 1) * cfg.sinks * hd],
                             &self.st.k[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
                             &self.st.v[li][hh * cfg.cap * hd..(hh + 1) * cfg.cap * hd],
-                            cut, self.st.n, cfg.sinks, hd, h, hh, i, scale,
+                            cut, self.st.n, self.st.ring0, cfg.cap, cfg.sinks, hd, h, hh, i, scale,
                             &mut sc, &mut acc, &mut att[qd..qd + hd],
                         );
                     }
@@ -1480,9 +1491,7 @@ impl Decoder {
                 } else {
                 for i in 0..n {
                     let mut sc = vec![0f32; e_n];
-                    for e in 0..e_n {
-                        sc[e] = dot(&x[i * d..i * d + d], &pool.routers[li][e * d..e * d + d], d);
-                    }
+                    matvec(&x[i * d..i * d + d], &pool.routers[li], e_n, d, &mut sc);
                     let probs = {
                         let mut p = sc.clone();
                         softmax_inplace(&mut p);
@@ -1510,18 +1519,11 @@ impl Decoder {
                         if wof[e] == 0.0 {
                             continue;
                         }
-                        // row-major on purpose: walking w1 column by column is a
-                        // cache miss per multiply, and w1 is (d, 2h) so the row
-                        // is the contiguous thing.
-                        let w1 = &pool.w1[e * d * 2 * half..(e + 1) * d * 2 * half];
-                        for v in hh.iter_mut() {
-                            *v = 0.0;
-                        }
-                        for ii in 0..d {
-                            let xi = x[i * d + ii];
-                            let row = &w1[ii * 2 * half..ii * 2 * half + 2 * half];
-                            axpy(xi, row, &mut hh);
-                        }
+                        // dot formulation over the load-time transposes
+                        // (w1t is (2h, d) row-major): each output is a
+                        // contiguous dot AVX2 kernel, no hh re-reads.
+                        let w1t = &pool.w1t[e * d * 2 * half..(e + 1) * d * 2 * half];
+                        matvec(&x[i * d..i * d + d], w1t, 2 * half, d, &mut hh);
                         for j in 0..half {
                             act[j] = silu(hh[j]) * hh[half + j];
                         }
@@ -1529,15 +1531,8 @@ impl Decoder {
                             trace.push((format!("l0.hh{e}"), hh.clone()));
                             trace.push((format!("l0.act{e}"), act.clone()));
                         }
-                        let w2 = &pool.w2[e * half * d..(e + 1) * half * d];
-                        for v in oe.iter_mut() {
-                            *v = 0.0;
-                        }
-                        for ii in 0..half {
-                            let a = act[ii];
-                            let row = &w2[ii * d..ii * d + d];
-                            axpy(a, row, &mut oe);
-                        }
+                        let w2t = &pool.w2t[e * half * d..(e + 1) * half * d];
+                        matvec(&act, w2t, d, half, &mut oe);
                         let w = wof[e];
                         axpy(w, &oe, &mut out_i);
                     }
@@ -1561,7 +1556,8 @@ impl Decoder {
 
             for hh in 0..h {
                 for i in 0..n {
-                    let dst = (hh * cfg.cap + self.st.n + i) * hd;
+                    let phys = (self.st.ring0 + self.st.n + i) % cfg.cap;
+                    let dst = (hh * cfg.cap + phys) * hd;
                     let src = (i * h + hh) * hd;
                     self.st.k[li][dst..dst + hd].copy_from_slice(&kk[src..src + hd]);
                     self.st.v[li][dst..dst + hd].copy_from_slice(&vv[src..src + hd]);
@@ -1572,19 +1568,7 @@ impl Decoder {
         self.st.n += n;
         if self.st.n > cfg.keep {
             let drop = self.st.n - cfg.keep;
-            for li in 0..cfg.layers {
-                for hh in 0..h {
-                    let base = hh * cfg.cap;
-                    for slot in 0..cfg.keep {
-                        let src = (base + slot + drop) * hd;
-                        let dst = (base + slot) * hd;
-                        for j in 0..hd {
-                            self.st.k[li][dst + j] = self.st.k[li][src + j];
-                            self.st.v[li][dst + j] = self.st.v[li][src + j];
-                        }
-                    }
-                }
-            }
+            self.st.ring0 = (self.st.ring0 + drop) % cfg.cap;
             self.st.n -= drop;
             self.st.k0 += drop;
         }
