@@ -1430,6 +1430,91 @@ def _bind_call(ctl, text, f, messages):
     return args, missing, sources, refused
 
 
+def _host_for(ctl):
+    """Configured MCP host for this controller, or None.
+
+    Built once from settings (`mcp_servers`) and cached on the
+    controller; connect failures are cached as a sentinel so a dead
+    server is not respawned every turn. The pin delta from connect
+    is stashed for the next turn trace to surface.
+    """
+    host = getattr(ctl, "_mcp_host", None)
+    if host is False:
+        return None
+    if host is not None:
+        return host
+    try:
+        settings = ctl._settings_load() or {}
+    except Exception:
+        return None
+    servers = settings.get("mcp_servers") or []
+    if not servers:
+        return None
+    try:
+        import mcp_host
+        data_root = getattr(ctl, "data", None) or "."
+        host = mcp_host.Host(
+            servers, pins_path=os.path.join(data_root, "mcp_pins.json"))
+        host.connect_all()
+    except Exception:
+        ctl._mcp_host = False
+        return None
+    ctl._mcp_host = host
+    if any(host.last_delta.values()):
+        ctl._mcp_host_delta = host.last_delta
+    return host
+
+
+def _host_execute(ctl, call):
+    """Execute a proposed call on a routed MCP host server, if any.
+
+    Returns a synthetic tool message dict, or None when the tool is
+    not host-routed (the harness executes it as before).
+    """
+    host = _host_for(ctl)
+    if host is None:
+        return None
+    fn = (call or {}).get("function") or {}
+    name = fn.get("name") or ""
+    if name not in host.routes:
+        return None
+    try:
+        args = json.loads(fn.get("arguments") or "{}")
+    except Exception:
+        args = {}
+    try:
+        result = host.call(name, args)
+    except Exception as e:
+        return {"role": "tool", "content": "Error: %s" % e, "isError": True}
+    content = result.get("structuredContent")
+    if content is None:
+        content = result.get("content") or ""
+    msg = {"role": "tool", "content": content}
+    if result.get("isError"):
+        msg["isError"] = True
+    return msg
+
+
+def _host_drive(ctl, res, tools, messages, allow=None, harmless=None):
+    """Execute host-routed calls in-process, advancing plans inline."""
+    for _ in range(10):
+        calls = (res or {}).get("tool_calls") or []
+        if not calls:
+            return res
+        executed = _host_execute(ctl, calls[0])
+        if executed is None:
+            return res
+        if getattr(ctl, "_mcp_plan", None) is not None:
+            import mcp_plan as _mp
+            res = _mp.plan_advance(ctl, executed, tools, messages,
+                                   allow=allow, harmless=harmless)
+            continue
+        return {"content": _result_text(executed), "tool_calls": None,
+                "trace": (res.get("trace") or "")
+                         + " Executed via MCP host."}
+    return res
+
+
 def turn(ctl, text, tools, messages, allow=None, harmless=None):
     """Decide one turn over the harness's own tool list.
 
@@ -1442,8 +1527,9 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
         _back = _last_tool_message(messages)
         if _back is not None:
             import mcp_plan as _mp
-            return _mp.plan_advance(ctl, _back, tools, messages,
+            _res = _mp.plan_advance(ctl, _back, tools, messages,
                                     allow=allow, harmless=harmless)
+            return _host_drive(ctl, _res, tools, messages, allow, harmless)
     back = _last_tool_message(messages)
     if back is not None:
         # a tool result is evidence to report, never a request to route again;
@@ -1452,9 +1538,19 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                 "trace": "A tool result came back, so this turn reports it "
                          "instead of deciding again."}
     text = (text or "").strip()
-    if not text or not tools:
+    if not text:
         return None
-    offered = allowed(tools, allow, harmless)
+    offered = allowed(tools, allow, harmless) if tools else []
+    _host = _host_for(ctl)
+    if _host is not None:
+        _hspecs = _host.catalogue()
+        if allow is not None:
+            _hspecs = allowed(_hspecs, allow, harmless)
+        _have = {(_fn(t) or {}).get("name") for t in offered}
+        offered = list(offered) + [
+            s for s in _hspecs if s["function"]["name"] not in _have]
+    if not offered:
+        return None
     if allow is not None and not offered:
         # configured and nothing matched: say so rather than silently behaving
         # as if the harness had offered nothing
@@ -1468,7 +1564,8 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
         if len(_clauses) > 1:
             _started = _mp.start_plan(ctl, _clauses, offered)
             if _started is not None:
-                return _started
+                return _host_drive(ctl, _started, tools, messages,
+                                   allow, harmless)
     ranked, delta = discover(text, offered)
     if not ranked:
         return None
@@ -1517,6 +1614,13 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                   "schemas refreshed."
                   % (len(delta["added"]), len(delta["removed"]),
                      len(delta["changed"])))
-    return {"content": "",
-            "tool_calls": [call],
-            "trace": trace}
+    _hd = getattr(ctl, "_mcp_host_delta", None)
+    if _hd:
+        trace += (" MCP host catalogue changed (+%d -%d ~%d); pin " 
+                  "diff reviewed." % (len(_hd["added"]),
+                                       len(_hd["removed"]),
+                                       len(_hd["changed"])))
+        ctl._mcp_host_delta = None
+    return _host_drive(ctl, {"content": "", "tool_calls": [call],
+                             "trace": trace},
+                       tools, messages, allow, harmless)
