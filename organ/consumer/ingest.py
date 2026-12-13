@@ -245,8 +245,22 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         tiles_idx = TileIndex(tile=tile).build(doc)
     except Exception:
         tiles_idx = None
-    return doc, L, {"doc": doc, "tile": tile, "spans": spans,
-                    "sections": sections, "tiles": tiles_idx}
+    ctx = {"doc": doc, "tile": tile, "spans": spans,
+           "sections": sections, "tiles": tiles_idx}
+    # Rust organ mirror (opt-in): when REBAR_ORGAN_RS is set, also ingest
+    # the plain-text inputs into the persistent Rust archive and attach
+    # it as ctx["rust"]; ranked_spans serves from Rust with Python
+    # fallback. The Python ctx above is unchanged either way.
+    try:
+        import sys as _sys
+        _here = os.path.dirname(os.path.abspath(__file__))
+        if _here not in _sys.path:
+            _sys.path.insert(0, _here)
+        from rust_organ import attach_to_ctx
+        attach_to_ctx(ctx, paths, strip=strip)
+    except Exception:
+        pass
+    return doc, L, ctx
 
 
 def section_at(ctx, at: int) -> str:
