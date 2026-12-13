@@ -612,6 +612,12 @@ def _part1(S):
     ensure_report_dir(S["a"].out)
     if S["a"].self_test:
         return self_test()
+    if not S["a"].ckpt:
+        try:
+            from organ.decoder import long_ckpt as _long_ckpt
+            S["a"].ckpt = _long_ckpt()
+        except Exception:
+            pass
     if not S["a"].ckpt or not S["a"].val:
         raise SystemExit("--ckpt and --val are required unless "
                          "--self-test is given")

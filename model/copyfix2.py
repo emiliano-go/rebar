@@ -54,12 +54,30 @@ class ByteIndex:
         self.nb = torch.zeros(self.size, dtype=torch.long, device=device)
         self.fp = torch.full((self.size,), -1, dtype=torch.long, device=device)
         self.seen = torch.zeros(self.size, 1, device=device)
+        self.amb = torch.zeros(self.size, dtype=torch.bool, device=device)
 
     def store(self, keys, next_bytes):
-        """keys (n,), next_bytes (n,), latest-wins, deduped (audit F1)."""
+        """keys (n,), next_bytes (n,), latest-wins, deduped (audit F1).
+
+        A slot that ever sees two different continuations for the same
+        key (within this batch or against the stored entry) is marked
+        ambiguous forever: retrieve() then never hits it, so the copy
+        gate cannot confidently reproduce a wrong continuation on a
+        genuinely ambiguous 8-gram."""
         idx = keys % self.size
         order = torch.argsort(idx, stable=True)
         idx_s = idx[order]
+        seen_now = {}
+        for slot, k, v in zip(idx_s.tolist(), keys[order].tolist(),
+                              next_bytes[order].tolist()):
+            prev = seen_now.get(slot)
+            if prev is not None and prev[0] == k and prev[1] != v:
+                self.amb[slot] = True
+            if slot not in seen_now:
+                seen_now[slot] = (k, v)
+            if bool(self.seen[slot]) and int(self.fp[slot]) == k \
+                    and int(self.nb[slot]) != v:
+                self.amb[slot] = True
         keep = torch.ones_like(idx_s, dtype=torch.bool)
         keep[:-1] = idx_s[:-1] != idx_s[1:]
         f = idx_s[keep]
@@ -69,7 +87,8 @@ class ByteIndex:
 
     def retrieve(self, keys):
         idx = keys % self.size
-        hit = (self.seen[idx].squeeze(-1) > 0) & (self.fp[idx] == keys)
+        hit = (self.seen[idx].squeeze(-1) > 0) & (self.fp[idx] == keys) \
+            & ~self.amb[idx]
         return self.nb[idx], hit.float().unsqueeze(-1)
 
 
@@ -205,3 +224,56 @@ def mqar_stream(va, ph, d, fresh_phrase=None, length=960):
     s[64:64 + 16] = ph
     s[64 + d:64 + d + 16] = fresh_phrase if fresh_phrase is not None else ph
     return s[None]
+
+
+class StreamingCopyMixer:
+    """Incremental copy-gate mixing for byte-at-a-time decode.
+
+    Mirrors stream_hits timing exactly: stores for sub-chunk c are
+    applied only once every position in c has been retrieved
+    against, so a position never sees its own sub-chunk's stores.
+    Feed ids in order via observe(); row() returns mixed log-probs
+    for predicting the next byte after the observed ids."""
+
+    def __init__(self, model, sub=8):
+        self.m = model
+        self.sub = sub
+        self.bidx = ByteIndex(device=model.emb.weight.device)
+        self.ids = []
+        self.stored_upto = 0
+
+    def observe(self, byte_id):
+        self.ids.append(int(byte_id))
+
+    def _keyrow(self):
+        ids = torch.tensor([self.ids], dtype=torch.long,
+                           device=self.bidx.device)
+        return self.m.pack_keys(ids)[0]
+
+    def _apply_stores(self, upto_sub):
+        if upto_sub <= self.stored_upto or len(self.ids) < 2:
+            return
+        keys = self._keyrow()
+        ids_t = torch.tensor(self.ids, dtype=torch.long,
+                             device=self.bidx.device)
+        for c in range(self.stored_upto, upto_sub):
+            lo = max(c * self.sub, 7)
+            hi = min((c + 1) * self.sub, len(self.ids) - 1)
+            if hi > lo:
+                self.bidx.store(keys[lo:hi], ids_t[lo + 1:hi + 1])
+        self.stored_upto = upto_sub
+
+    def row(self, logits_row):
+        """Mixed log-probs (vocab,) for the next byte, or raw
+        log-probs when no copy hit applies at this position."""
+        if len(self.ids) < 8:
+            return F.log_softmax(logits_row.float(), dim=-1)
+        t = len(self.ids) - 1
+        self._apply_stores(t // self.sub)
+        keys = self._keyrow()
+        nb, hit = self.bidx.retrieve(keys[t:t + 1])
+        if not bool(hit.any()):
+            return F.log_softmax(logits_row.float(), dim=-1)
+        lp = F.log_softmax(logits_row.float().unsqueeze(0), dim=-1)
+        g = self.m.copy_gate(lp, self.m.emb(nb), hit.float())
+        return mixed_lp_full(logits_row.float().unsqueeze(0), nb, hit, g)[0]
