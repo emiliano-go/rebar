@@ -467,11 +467,41 @@ class LearnCmdMixin:
                  "tool": "invoices", "rationale": steps, "note": note}
             if warnings:
                 r["warnings"] = warnings
+                r["answer"] = "%s.\n%s" % (note, _warn_section(warnings))
             return r
 
         def _conflict(detail, values, sources):
             return [{"kind": "conflict", "detail": detail,
                      "values": list(values), "sources": list(sources)}]
+
+        def _tex(s):
+            return (str(s).replace("\\", " ").replace("_", "\\_")
+                    .replace("&", "\\&").replace("$", "\\$"))
+
+        def _warn_section(ws):
+            """Human-visible mismatch block for the answer text:
+            one line per disagreeing source, values in LaTeX."""
+            lines = []
+            for w in ws or []:
+                if w.get("kind") in ("conflict", "duplicate-amount"):
+                    lines.append("Warning: your records mismatch:")
+                    vals = w.get("values") or []
+                    srcs = w.get("sources") or []
+                    for i, src in enumerate(srcs):
+                        v = vals[i] if i < len(vals) else "?"
+                        if isinstance(v, (int, float)):
+                            vs = "\\$%s" % (format(int(v), ",")
+                                            if float(v).is_integer()
+                                            else v)
+                        else:
+                            vs = "$\\text{%s}$" % _tex(v)
+                        lines.append("- $\\text{%s}$ says %s"
+                                     % (_tex(src), vs))
+                    if not srcs:
+                        lines.append("- %s" % w.get("detail", ""))
+                else:
+                    lines.append("Warning: %s" % w.get("detail", ""))
+            return "\n".join(lines)
 
         # Similarity resolution for untaught names ("Solar" ~ "Solaris
         # LTD"): candidates from fact subjects/values and invoice
@@ -836,6 +866,7 @@ class LearnCmdMixin:
             result["actions"] = _actions
         if warnings:
             result["warnings"] = warnings
+            result["answer"] += "\n" + _warn_section(warnings)
         return result
 
     def _decoder_split(self, left, right, whole):

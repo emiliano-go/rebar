@@ -138,6 +138,10 @@ def main():
          and set(r["warnings"][0]["values"])
          == {"Solaris LTD", "OtherCorp"}
          and len(r["warnings"][0]["sources"]) == 2, r)
+    gate("conflict answer shows mismatch section",
+         "Warning: your records mismatch:" in str(r.get("answer") or "")
+         and "Solaris LTD" in str(r.get("answer") or "")
+         and "OtherCorp" in str(r.get("answer") or ""), r)
 
     # 7. cycle abstains
     _, ctl = fresh(solar_inv)
@@ -262,6 +266,12 @@ def main():
          and r["warnings"][0]["kind"] == "duplicate-amount"
          and r["warnings"][0]["values"] == [70, 71]
          and "export.csv" in r["warnings"][0]["sources"], r)
+    gate("mismatch answer shows warning section",
+         "Warning: your records mismatch:" in str(r.get("answer") or "")
+         and "invoices.json" in str(r.get("answer") or "")
+         and "export.csv" in str(r.get("answer") or "")
+         and "70" in str(r.get("answer") or "")
+         and "71" in str(r.get("answer") or ""), r)
 
     # 9h3. stale + unreadable source warnings ride along on a done
     # answer (old.csv 200 days older than new.csv; broken.json invalid)
