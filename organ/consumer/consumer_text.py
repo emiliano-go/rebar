@@ -9,7 +9,6 @@ import math, os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import numpy as np
-from lexical_index import LexicalIndex
 import rebar_lang as lang
 
 TILE = 1024
@@ -293,6 +292,14 @@ def join_on_record(stems, ctx):
     the anchor', already guarded by the two-span requirement). Narrowing words the
     anchor strips ('appointment' vs 'check-up') are NOT covered - that class needs
     word-sense knowledge (the learned layer, v2 roadmap P2/P3)."""
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    if rust is not None:
+        try:
+            verdict = rust.join_on_record(stems)
+            if verdict is not None:
+                return verdict
+        except Exception:
+            pass
     return any(stems <= ss for ss in spanstems(ctx))
 
 # The install's language, loaded once at import. A code that is not shipped raises
@@ -376,66 +383,29 @@ def qtype(q):
     return "unknown"
 
 def ranked_spans(query, L, ctx, k=10):
-    """Retrieve sections by fusing two tile channels with reciprocal
-    rank fusion: BM25 lexical tiles (top-30) and the TileIndex
-    byte-trigram channel (top-20, when the corpus carries one).
-    ctx carries the corpus (doc, tile, spans, tiles) so the same
-    answering machinery can run on any archive."""
-    # Rust organ fast path (opt-in via ingest_files; see rust_organ.py):
-    # ctx["rust"] is a RustOrgan built over a persistent archive. Hits
-    # are re-wrapped in the Python span shape ("### name (text)" header
-    # line inside the text, filename as the header) so downstream
-    # body_of/_file_header handling is unchanged. Any Rust failure
-    # falls through to the Python indexes below.
+    """Retrieve sections from the Rust organ (the only retrieval path).
+
+    ctx["rust"] is a RustOrgan over the persistent archive built by
+    ingest_files; L is accepted for signature compatibility and ignored.
+    Hits are re-wrapped in the Python span shape ("### name (text)"
+    header line inside the text, filename as the header) so downstream
+    body_of/_file_header handling is unchanged. Search is scoped to
+    this ctx's documents (ctx["rust_doc_ids"]). No Rust organ (or any
+    Rust failure) means abstention: there is no Python fallback index.
+    """
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
-    if rust is not None:
-        try:
-            filemap = ctx.get("rust_filemap") or {}
-            out = []
-            for h in rust.search_hits(query, k=k):
-                fname = filemap.get(h["doc_id"], h["doc_id"])
-                out.append(("### %s (text)\n" % fname + h["text"], fname))
-            return out
-        except Exception:
-            pass
-    doc, TILE, SPANS = ctx["doc"], ctx["tile"], ctx["spans"]
-    scores = {}
-
-    def _add(rank, si, weight=1.0):
-        scores[si] = scores.get(si, 0.0) + weight / (60 + rank)
-
-    res = L.search(query, k=30)
-    rank_of = {t: r for r, (t, _) in enumerate(res)}
-    span_of_tile = {}
-    for si, (s0, s1, hdr) in enumerate(SPANS):
-        lo = s0 // TILE
-        hi = max(lo + 1, math.ceil(s1 / TILE))
-        for t in range(lo, hi):
-            # A tile can carry several small sections (tiny files in
-            # one 1KB tile); crediting only the first span starved
-            # the rest (plan-v1 invisible beside plan-v2).
-            span_of_tile.setdefault(t, []).append(si)
-        best = min((rank_of.get(t, 999) for t in range(lo, hi)), default=999)
-        if best < 999:
-            _add(best, si)
-    tiles_idx = ctx.get("tiles")
-    if tiles_idx is not None and len(getattr(tiles_idx, "keys", ())) > 0:
-        try:
-            for rank, (ti, _sc) in enumerate(tiles_idx.search(query, k=20)):
-                for si in span_of_tile.get(ti, ()):
-                    # Half weight: the tile channel bridges vocabulary
-                    # gaps, but at equal weight its trigram noise
-                    # (every doc shares "the"-trigrams) buries exact
-                    # BM25 hits - plan-v1 fell out of the top-10 and
-                    # vet.md out of the name handler's reach.
-                    _add(rank, si, weight=0.1)
-        except Exception:
-            pass
-    if not scores:
+    if rust is None:
         return []
-    order = sorted(scores.items(), key=lambda kv: -kv[1])[:k]
-    return [(doc[SPANS[si][0]:SPANS[si][1]].decode("latin-1"), SPANS[si][2])
-            for si, _ in order]
+    try:
+        filemap = ctx.get("rust_filemap") or {}
+        doc_ids = ctx.get("rust_doc_ids")
+        out = []
+        for h in rust.search_hits(query, k=k, doc_ids=doc_ids):
+            fname = filemap.get(h["doc_id"], h["doc_id"])
+            out.append(("### %s (text)\n" % fname + h["text"], fname))
+        return out
+    except Exception:
+        return []
 
 def body_of(tx):
     return tx.split("\n", 1)[1] if "\n" in tx else tx
