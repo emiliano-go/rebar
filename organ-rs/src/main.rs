@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::process::ExitCode;
 
-use rebar_organ::{json_str, Archive, IngestItem, IngestOptions, Query, SourceRef};
+use rebar_organ::{json_str, Archive, IngestBlob, IngestItem, IngestOptions, Query, SourceRef};
 
 fn main() -> ExitCode {
     #[cfg(unix)]
@@ -38,6 +38,7 @@ struct Opts {
     owner: Vec<String>,
     tags: Vec<String>,
     after: Option<String>,
+    doc: Vec<String>,
     before: Option<String>,
     k: Option<usize>,
     shards: Option<usize>,
@@ -61,6 +62,7 @@ fn scan(args: &[String], from: usize) -> Result<Opts, Box<dyn std::error::Error>
             "--owner" => { i += 1; o.owner.push(args.get(i).cloned().ok_or_else(|| err("--owner needs a value"))?); }
             "--tag" => { i += 1; o.tags.push(args.get(i).cloned().ok_or_else(|| err("--tag needs a value"))?); }
             "--after" => { i += 1; o.after = Some(args.get(i).cloned().ok_or_else(|| err("--after needs a value"))?); }
+            "--doc" => { i += 1; o.doc.push(args.get(i).cloned().ok_or_else(|| err("--doc needs a value"))?); }
             "--before" => { i += 1; o.before = Some(args.get(i).cloned().ok_or_else(|| err("--before needs a value"))?); }
             "--k" => { i += 1; o.k = Some(args.get(i).cloned().ok_or_else(|| err("--k needs a value"))?.parse().map_err(|_| err("bad --k value"))?); }
             "--shards" => { i += 1; o.shards = Some(args.get(i).cloned().ok_or_else(|| err("--shards needs a value"))?.parse().map_err(|_| err("bad --shards value"))?); }
@@ -150,6 +152,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             for c in &o.collection { query.scope.collections.push(c.clone()); }
             for t in &o.tags { query.scope.tags_any.push(t.clone()); }
             for ow in &o.owner { query.scope.owners.push(ow.clone()); }
+            query.scope.doc_ids.extend(o.doc.iter().cloned());
             if o.after.is_some() { query.scope.after = o.after.clone(); }
             if o.before.is_some() { query.scope.before = o.before.clone(); }
             let k = o.k.unwrap_or(10);
@@ -269,6 +272,24 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let stems = arch.stem_vocab_py();
             let arr: Vec<String> = stems.iter().map(|s| json_str(s)).collect();
             println!("[{}]", arr.join(","));
+            Ok(())
+        }
+        "sections" => {
+            let arch = Archive::open(root)?;
+            let secs = arch.sections();
+            let arr: Vec<String> = secs.iter().map(|s| format!(
+                "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{}}}",
+                json_str(&s.doc_id), s.version, s.start, s.end, json_str(&s.section))).collect();
+            println!("[{}]", arr.join(","));
+            Ok(())
+        }
+        "join-on-record" => {
+            if args.len() < 3 {
+                return Err(usage());
+            }
+            let arch = Archive::open(root)?;
+            let stems: Vec<String> = args[2..].to_vec();
+            println!("{{\"join\":{}}}", arch.join_on_record(&stems));
             Ok(())
         }
         "serve" => serve(root),
@@ -489,6 +510,7 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                             .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
                             .unwrap_or_default()
                     };
+                    q.scope.doc_ids = strs("doc_ids");
                     q.scope.collections = strs("collections");
                     q.scope.tags_any = strs("tags_any");
                     q.scope.owners = strs("owners");
@@ -547,6 +569,49 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 let n = arch.delete(doc)?;
                 Ok(format!("{{\"ok\":true,\"removed\":{n}}}"))
             }
+            "ingest_blobs" => {
+                let items_json = req.get("items").and_then(|v| v.as_arr()).cloned().unwrap_or_default();
+                let mut blobs: Vec<IngestBlob> = Vec::new();
+                for it in &items_json {
+                    let doc_id = it.get("doc_id").and_then(|v| v.as_str()).unwrap_or("doc").to_string();
+                    let b64 = it.get("content_b64").and_then(|v| v.as_str()).unwrap_or("");
+                    let data = b64_decode(b64).map_err(|e| -> Box<dyn std::error::Error> { e.into() })?;
+                    let opts = IngestOptions {
+                        collection: it.get("collection").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                        owner: it.get("owner").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                        tags: it.get("tags").and_then(|v| v.as_arr())
+                            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                            .unwrap_or_default(),
+                    };
+                    blobs.push(IngestBlob { doc_id, data, opts });
+                }
+                let metas = arch.ingest_blobs(blobs)?;
+                let lines: Vec<String> = metas.iter()
+                    .map(|m| json_str(&format!("{}@v{} ({} bytes kind={})", m.id, m.version, m.len, m.kind)))
+                    .collect();
+                Ok(format!("{{\"ok\":true,\"ingested\":[{}]}}", lines.join(",")))
+            }
+            "sections" => {
+                let secs = arch.sections();
+                let arr: Vec<String> = secs.iter().map(|s| format!(
+                    "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{}}}",
+                    json_str(&s.doc_id), s.version, s.start, s.end, json_str(&s.section))).collect();
+                Ok(format!("{{\"sections\":[{}]}}", arr.join(",")))
+            }
+            "join_on_record" => {
+                let stems: Vec<String> = req.get("stems").and_then(|v| v.as_arr())
+                    .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+                    .unwrap_or_default();
+                Ok(format!("{{\"ok\":true,\"join\":{}}}", arch.join_on_record(&stems)))
+            }
+            "fetch" => {
+                let doc_id = req.get("doc_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let version = req.get("version").and_then(|v| v.as_usize()).unwrap_or(1) as u32;
+                let start = req.get("start").and_then(|v| v.as_usize()).unwrap_or(0) as u64;
+                let end = req.get("end").and_then(|v| v.as_usize()).unwrap_or(0) as u64;
+                let bytes = arch.fetch(&SourceRef { doc_id, version, start, end, section: String::new() })?;
+                Ok(format!("{{\"bytes_b64\":{}}}", json_str(&b64_encode(&bytes))))
+            }
             "stats" => {
                 let (docs, sections, tiles, key_bytes) = arch.stats();
                 Ok(format!("{{\"ok\":true,\"documents\":{docs},\"sections\":{sections},\"tiles\":{tiles},\"key_bytes\":{key_bytes},\"shards\":{}}}",
@@ -601,5 +666,45 @@ fn serve(root: &Path) -> Result<(), Box<dyn std::error::Error>> {
         out.flush()?;
     }
     Ok(())
+}
+
+
+fn b64_encode(data: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let b = [chunk[0], *chunk.get(1).unwrap_or(&0), *chunk.get(2).unwrap_or(&0)];
+        let n = ((b[0] as u32) << 16) | ((b[1] as u32) << 8) | b[2] as u32;
+        out.push(T[(n >> 18) as usize & 63] as char);
+        out.push(T[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 { T[(n >> 6) as usize & 63] as char } else { '=' });
+        out.push(if chunk.len() > 2 { T[n as usize & 63] as char } else { '=' });
+    }
+    out
+}
+
+fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
+    fn val(c: u8) -> Result<u32, String> {
+        match c {
+            b'A'..=b'Z' => Ok((c - b'A') as u32),
+            b'a'..=b'z' => Ok((c - b'a' + 26) as u32),
+            b'0'..=b'9' => Ok((c - b'0' + 52) as u32),
+            b'+' => Ok(62),
+            b'/' => Ok(63),
+            b'=' => Ok(0),
+            b'\n' | b'\r' | b' ' | b'\t' => Ok(0),
+            _ => Err(format!("bad base64 byte {c}")),
+        }
+    }
+    let b: Vec<u8> = s.bytes().filter(|c| !matches!(c, b'\n' | b'\r' | b' ' | b'\t')).collect();
+    if b.len() % 4 != 0 { return Err("base64 length not multiple of 4".into()); }
+    let mut out = Vec::with_capacity(b.len() * 3 / 4);
+    for chunk in b.chunks(4) {
+        let n = (val(chunk[0])? << 18) | (val(chunk[1])? << 12) | (val(chunk[2])? << 6) | val(chunk[3])?;
+        out.push((n >> 16) as u8);
+        if chunk[2] != b'=' { out.push((n >> 8) as u8); }
+        if chunk[3] != b'=' { out.push(n as u8); }
+    }
+    Ok(out)
 }
 
