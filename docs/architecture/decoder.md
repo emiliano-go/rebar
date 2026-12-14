@@ -11,10 +11,10 @@ The decoder is the byte model used as a repair loop, never as an authority. The 
 5. **Confidence floor.** The proposal's mean token probability is compared against `REBAR_DECODER_MIN_CONFIDENCE` (default 0.98; an unparsable value disables the floor rather than the decoder). Below floor, or no proposal, or a proposal identical to the input: the funnel counts it (`low_conf` / `no_proposal`), capture records `no_proposal`, and the guess prompt may still fire.
 6. **Hook rewrite.** With hooks installed, `on_repair` may rewrite the proposal. A rewritten proposal is judged as written by the copy gate and is explicitly not hybrid-rescued (see below).
 7. **Hybrid slot repair** (default on, `REBAR_HYBRID=0` disables; skipped for hook-rewritten proposals): a slot value the model generated but the person never wrote is re-picked as a verbatim span of the person's words, scored by the template literal that follows the slot and by proximity to the model's value (`organ/hybrid.py`). Failure here passes the proposal through untouched for the copy gate to judge.
-8. **Copy gate** (`_copy_ok`): numeric tokens must match exactly; alpha tokens must be within edit distance 1 (length under 6) or 2 (length 6+), both directions (substitute allowed, drop not allowed); registry grammar tokens are exempt. Rejection counts `gate_rejected`, captures `copy_rejected`.
+8. **Copy gate** (`_copy_ok`): numeric tokens must match exactly; alpha tokens must be within edit distance 1 (length under 6) or 2 (length 6+), both directions (substitute allowed, drop not allowed); registry grammar tokens are exempt. Adjacent transpositions count as one edit in both directions (`_swap_within`), and the drop direction also exempts stop words, grammar tokens, and learned phrasing words (`_COPY_STOP`, `_phrasing_keep()`). Rejection counts `gate_rejected`, captures `copy_rejected`.
 9. **Near-name disagreement.** Before replay, if the words are one slip from exactly one known name but the repair lands on a different name, the turn asks first (captured as `name_disagreement`) rather than writing the plausible wrong record.
-10. **Claimed-tool check.** If the user's words claim one tool and the proposal claims another, the repair is refused before execution (captured as `cross_tool`): executing first would already have written the wrong record while reporting the original abstention.
-11. **Replay.** The proposal re-runs `_handle` end to end (validation, confirm gates, journaling) with hybrid-repicked values trusted as named, so the novel-noun rule does not re-refuse a verbatim span as a near-miss typo. What counts is a non-abstain replay result.
+10. **Claimed-tool check.** If the user's words claim one tool and the proposal claims another, the repair is refused before execution (captured as `cross_tool` with a `refused_pre_execution` replay record): executing first would already have written the wrong record while reporting the original abstention. The check runs again after a successful replay as well; a mismatch there restores the saved pending state and captures `cross_tool` with the replayed result's status and tool instead of reporting success.
+11. **Replay.** The proposal re-runs `_handle` end to end (validation, confirm gates, journaling) with hybrid-repicked values trusted as named, so the novel-noun rule does not re-refuse a verbatim span as a near-miss typo. What counts is a non-abstain replay result, with one exception: a policy denial (`access_denied`) from replay is returned as the turn result (captured `rejected`) rather than restoring the original refusal, because the denial itself is the honest answer.
 
 Funnel counters (`attempted`, `proposed`, `low_conf`, `no_proposal`, `hybrid_repaired`, `gate_rejected`, `adopted`) live on the controller so benches can print where proposals die instead of inferring tier equality from equal scores.
 
@@ -23,8 +23,8 @@ Funnel counters (`attempted`, `proposed`, `low_conf`, `no_proposal`, `hybrid_rep
 Decoding runs under a finite-state grammar (`organ/grammar.py`):
 
 - `Grammar`: battery templates (personal tools), byte-level FSM with strict UTF-8 continuation classes; broken sequences are unrepresentable, not merely unlikely.
-- `BenchGrammar`: cross-tool canonicals of the form `verb handle anchor value, ...` built from tool descriptors.
-- `UnionGrammar`: either shape may proceed at each byte.
+- `BenchGrammar`: cross-tool canonicals (`verb name handle` prefix, then any subset of fields in any order, plus an always-accepted `none`) built from tool descriptors.
+- `UnionGrammar`: either shape may proceed at each byte (library type only: the serving `_fsm` never builds it).
 - `SegmentedFsm` (`REBAR_GRAMMAR_SEGMENTED=1`): free derivation with constrained canonical segments, for shapes where strict constraint masks legitimate bytes (the class that once masked a capital `F` in `Friday`).
 
 In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may fill fields the deterministic parsers missed. It runs only for call-style specs (tools declaring `verbs`, which personal tools never do), only with `REBAR_SLOT=1` and an existing checkpoint (`REBAR_SLOT_CKPT`): a wrong path makes it silently inert, a measured trap documented in its suite. Filling is anchor-proximity first (a span binds to the nearest missing field whose anchor word precedes it within 40 bytes), order-based only as fallback; string spans never cross commas (the pair separator).
@@ -34,10 +34,10 @@ In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may
 `organ/decoder.py:backend()` picks the arithmetic:
 
 - `REBAR_DECODER_BACKEND=rust|torch` forces a choice.
-- Otherwise Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB).
-- Forced back to torch, never silently, when: think mode is active (the Rust stepper has no think mode), the checkpoint carries v7 `copy_gate.*` weights with the copy gate on (`REBAR_COPYGATE`), the checkpoint has a pointer head (the dump carries no pointer math), the checkpoint is a trace hand-off arm, or sampling temperature is positive (Best-of-N shadows are torch-only).
+- Otherwise Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value and the weights file must exist). A previously latched Rust load failure (`_RS is False`) short-circuits auto selection to torch for the process; checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
+- In auto mode, forced back to torch (never silently) when: think mode is active (the Rust stepper has no think mode), the checkpoint carries v7 `copy_gate.*` weights with the copy gate on (`REBAR_COPYGATE`), the checkpoint has a pointer head (the dump carries no pointer math), the checkpoint is a trace hand-off arm, or sampling temperature is positive (Best-of-N shadows are torch-only).
 
-The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity, so a promotion or rollback in a long-lived process cannot keep serving the previous checkpoint's stepper under the new name. Long prompts stay on the torch prefill path. Logits parity against torch is gated on a fixed battery.
+The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity on the load path, so a promotion or rollback re-resolves the stepper for the new checkpoint (subject to the latched-failure caveat above). Long prompts stay on the torch prefill path. Logits parity against torch is gated on a fixed battery.
 
 Speculative verification (`step_all` plus snapshot/rollback in `decoder-rs`) is implemented and measured parity-identical, but not enabled in serving: prompt-lookup acceptance was too low on the repair shapes that occur.
 
@@ -50,7 +50,7 @@ Two copy mechanisms exist in the model, both off unless a checkpoint was trained
 - **Pointer head** (`pointer_head=1`): the decoder state scores source positions by content (`ptr_q`, `ptr_k`); the distribution over the byte following each attended position mixes with the vocabulary distribution at a learned per-position gate (`ptr_gate`). The gate starts zeroed (a neutral 0.5 mix); an earlier biased start saturated shut or open within about 100 steps because raw hidden states are common-mode dominant. Matching is semantic, so gradient from a copied byte flows into the scores that selected it.
 - **Hardwired copy bias** (`copy_ngram>0`): an exact-match induction bias over repeated n-grams (`copy_candidates`), with one learned scalar strength (initialized at 30.0) so training can turn it down where a repeated n-gram is a false friend.
 
-Both are built before any checkpoint load, so a checkpoint carrying them loads by name like every other parameter; warm restarts keep graft weights (pointer, summary, copy) instead of re-initializing them.
+The pointer head is built before load when `arm_kw` declares it (with its trained carry/win_kv geometry restored), so pointer weights load by name; the copy-bias width and summary geometry are trainer-side configuration the serving loader does not restore from `arm_kw`. Warm restarts keep graft weights instead of re-initializing them.
 
 ## Arms
 
@@ -89,7 +89,7 @@ doorman abstain (eligible reason?)
 | Copy gate | Does the proposal only echo the user's words? | Refusal stands | `gate_rejected` | `copy_rejected` |
 | Near-name check | Is the repair choosing between two plausible names? | Ask first | (none) | `name_disagreement` |
 | Claimed-tool check | Do the words and the proposal claim the same tool? | Refuse pre-execution | (none) | `cross_tool` |
-| Replay | Does the full pipeline accept and answer it? | Original refusal stands | `adopted` on proposal acceptance | `accepted` / `rejected` |
+| Replay | Does the full pipeline accept and answer it? | Original refusal stands | `adopted` counted at copy-gate acceptance, before near-name, claimed-tool, and replay outcomes | `accepted` / `rejected` |
 
 ## Reference: the floor and backend selection as code
 
@@ -128,25 +128,25 @@ def backend():
 1. The doorman abstains: `mlik` resolves to no known item (`no_subject`), an eligible reason.
 2. No learned repair exists for these exact words, so the decoder is asked. Availability passes (checkpoint loaded).
 3. Constrained decode over shopping-list templates proposes `add milk to my shopping list` with confidence above 0.98.
-4. Hybrid repair: `milk` is not verbatim in the input, but the template literal after the slot is ` to my shopping list` and `milk` is one edit from the typed `mlik`; the span `mlik` is re-picked... the proposal keeps `milk` only because the copy gate (next) would otherwise judge it invented, and hybrid has already grounded the slot in the typed span.
-5. Copy gate: `milk` vs `mlik` is edit distance 1 on a 4-letter word, within tolerance; all other words echo.
+4. Hybrid repair: `milk` is not verbatim in the input, but it is an adjacent transposition of the typed `mlik`, which the hybrid gate accepts as grounded (`_gate_passes` treats the transposition as within reach), so the proposal is left as-is rather than re-picked to `mlik`.
+5. Copy gate: `milk` vs `mlik` passes via the transposition tolerance (and edit distance 1 on a 4-letter word); all other words echo.
 6. Replay: `_handle` creates the pending record action exactly as if the user had typed the canonical form. If that replay abstains for any reason, the original `no_subject` refusal stands and nothing was written.
 
-Counterpoint: "add zebra to my shopping list" proposes nothing copyable (`zebra` is not within distance of any typed word), so hybrid finds no span, the copy gate rejects, and the turn ends in the guess prompt or the original refusal. The model can be wrong about spelling; it cannot be wrong about vocabulary it was never given.
+Counterpoint: "add to my shopping list" (no item typed) can propose `add milk to my shopping list`, but `milk` appears nowhere in the input: hybrid finds no span to ground it in, the copy gate rejects it as invented, and the turn ends in the guess prompt or the original refusal. (Proposing the user's own word back, even a wrong-shaped one like `zebra` when `zebra` was typed, passes the copy gate trivially; the gate screens invention, not sense.) The model can be wrong about spelling; it cannot be wrong about vocabulary it was never given.
 
 ## Environment switches for this page
 
 | Variable | Default | Effect |
 |---|---|---|
-| `REBAR_DECODER` | off | `1` enables the repair path at all; anything else leaves abstentions as refusals (with the guess prompt still available). |
+| `REBAR_DECODER` | off | Only the exact value `1` enables the repair path; anything else leaves abstentions as refusals (with the guess prompt still available). |
 | `REBAR_DECODER_BACKEND` | auto | `rust` or `torch` forces the arithmetic; auto uses dump freshness plus checkpoint-feature rules above. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Proposal floor on mean token probability; unparsable values disable the floor (`float` failure falls back to 0.0). |
 | `REBAR_DECODER_V2` | off | `1` decodes over an explicit prompt (`decode_prompt`) with router-shortlisted candidate specs and facts. |
 | `REBAR_DECODER_RS_LIB` | build output | Path to `librebar_decoder.so`. |
 | `REBAR_COPYGATE` | `1` | `0` disables the v7 copy-gate weights path (and with it the forced-torch rule for copy-gate checkpoints). |
-| `REBAR_HYBRID` | `1` | `0` disables hybrid slot re-picking; proposals then face the copy gate exactly as decoded. |
+| `REBAR_HYBRID` | `1` (unset defaults to `1`) | Only the exact value `1` enables hybrid slot re-picking; any other value disables it and proposals face the copy gate exactly as decoded. |
 | `REBAR_SLOT` / `REBAR_SLOT_CKPT` | off | Enables the copy-only span tagger in extraction, for call-style specs only; a missing checkpoint path makes it silently inert. |
-| `REBAR_GRAMMAR_TEMPLATES` | unset | Overrides the template set constrained decoding draws from (see the environment reference). |
+| `REBAR_GRAMMAR_TEMPLATES` | unset | Template file consulted only when the caller passes no templates (direct and bench decodes); serving always passes registry-derived templates, so the file does not affect the live path. |
 ## Think modes: recurrent depth at decode time
 
 The v6 blocks can reapply themselves at inference (`model/v6.py:_tile_blocks`), and the trainer can train for a chosen regime. Four modes exist (`--think-mode`): `off` is bit-identical to every checkpoint trained without it; `naive` is plain reapplication of the blocks; `damped` and `damped_layer` are sub-stepped refinements (damped Euler integration over the block application, the layer-window variant refining only layers `think_lo` to `think_hi`, defaulting to the quarter-to-half depth window). Training-side knobs: `--think-steps K` sub-steps at serving, `--think-random` samples K per step weighted toward small values (Huginn-style, so one checkpoint serves every K it trained at, with K=1 the identity path), and `--think-anchor` beta blending the input `beta*g(x0) + (1-beta)*x_K` (0 is pure damped Euler, 1 is the plain pass). Serving consequence, already in the backend table: any active think mode forces the torch path, because the Rust stepper has no think mode and the code prefers a loud fallback over a silent divergence.
@@ -157,14 +157,14 @@ Greedy argmax over the FSM is the serving default. `sample_decode(text, k, temp)
 
 ## Trace hand-off arms
 
-A checkpoint family exists where the model runs free over a prefix and constrained decoding takes over for the tail (the trace hand-off). `backend()` detects it (`_ckpt_is_trace`) and forces torch: the Rust dump carries no trace hand-off math, so serving it would diverge silently. The type is detectable from the state dict keys, the same way the v7 copy-gate weights are (`copy_gate.*` prefix, `_ckpt_is_v7` with a `(path, mtime_ns, size)` cache): backend choice is a function of checkpoint contents, never of filenames or operator memory.
+A checkpoint family exists where the model runs free over a prefix and constrained decoding takes over for the tail (the trace hand-off). `backend()` detects it (`_ckpt_is_trace`) and forces torch: the Rust dump carries no trace hand-off math, so serving it would diverge silently. Trace format is recorded on the arm (`arm_kw["trace_format"]`, or forced by `REBAR_TRACE=1`), separate from v7 detection by `copy_gate.*` state-dict keys (`_ckpt_is_v7` with a `(path, mtime_ns, size)` cache): backend choice is a function of checkpoint contents, never of filenames or operator memory.
 ## Entry points (`organ/decoder.py`)
 
 | Function | Signature | Used for |
 |---|---|---|
 | `decode` | `decode(text, max_new=200, constrain=None, templates=None)` | The serving repair: messy text in, canonical proposal (or empty) out, grammar-constrained when templates are given. |
 | `decode_prompt` | `decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None)` | Schema-conditioned v2 path over an explicit prompt (candidates plus facts rendered by `organ/render.py`). |
-| `sample_decode` | `sample_decode(text, k=5, temp=0.7, max_new=320)` | Best-of-N shadow candidates at a temperature; forces torch. Measurement surface, not serving. |
+| `sample_decode` | `sample_decode(text, k=5, temp=0.7, max_new=320)` | Best-of-N shadow candidates: stepper-only torch sampling with the `temp` argument floored at 0.05 (the env temperature governs decode-path sampling instead). Measurement surface, not serving. |
 | `decode_many` | `decode_many(texts, max_new=200, constrain=None, batch=32, device=None)` | Batched repair for benches and sweeps. |
 | `last_confidence` | `last_confidence()` | Mean token probability of the most recent decode; drives the floor check in the fallback. |
 | `last_trace` | `last_trace()` | Per-byte pick trace of the most recent decode, attached to the turn result as `trace` when narration is on. |
@@ -191,7 +191,7 @@ Templates are pre-segmented into literals and slots (`_segments`: `'add {a} to m
 
 Byte classes are deliberately generous for values: **all** value slots share `_SLOT_CLASS = _PROPER`, because the constraint's job is grammar tokens (verbs, suffixes, tool names), never values. The recorded reason is a bug: a narrow class once masked a capital `F` in `Friday` and broke repairs the free decode made correctly. Values are grounded by the copy gate afterwards, so the FSM does not need to guess what a name can contain.
 
-Validation helpers exist for callers that need to check text without decoding: `feed(text)` advances the state, `walk(text)` reports whether a whole string walks the grammar, and `accepts()` reports whether any position finished its template. `UnionGrammar` runs battery and bench grammars side by side (allowed set is the union; step advances both), and `SegmentedFsm` wraps an inner grammar to derive freely between constrained canonical segments.
+Validation helpers exist for callers that need to check text without decoding: `feed(text)` advances the state, `walk(text)` returns the per-position `(allowed, termination)` trace for a whole string, and `accepts()` reports whether any position finished its template. `UnionGrammar` runs battery and bench grammars side by side (allowed set is the union; step advances both), and `SegmentedFsm` wraps an inner grammar to derive freely between constrained canonical segments.
 
 ## Prompt rendering for the v2 path (`organ/render.py`)
 
@@ -211,7 +211,7 @@ The facts line is a system-facts string (for example a date/locale line) or abse
 
 ## What the trace contains
 
-`last_trace()` returns the per-byte pick record of the most recent decode: which backend picked, which bytes the FSM allowed, and where the confidence mass went. The fallback attaches it to the turn result as `trace` (this is the per-byte decision trace also exposed through the API/MCP structured content when narration is enabled), and `fallback_trace` carries the gate-level narrative: doorman verdict, learned-repair verdict, decoder verdict with proposal and confidence, hybrid fixes, copy-gate verdict, replay outcome. A turn whose trace stops at a stage is a turn that stopped at that stage; there is no stage that runs unrecorded.
+`last_trace()` returns the per-byte pick record of the most recent decode: which backend picked, which bytes the FSM allowed, and where the confidence mass went. The fallback attaches it to the turn result as `trace` (this is the per-byte decision trace also exposed through the API/MCP structured content when narration is enabled), and `fallback_trace` carries the gate-level narrative: doorman verdict, learned-repair verdict, decoder verdict with proposal and confidence, hybrid fixes, copy-gate verdict, replay outcome. A turn whose trace stops at a stage is a turn that stopped at that stage; there is no stage that runs unrecorded. Note: per-byte narration (`REBAR_NARRATE`) is in-tree working state not yet committed with this documentation pass (including its stub shapes for the Rust backend, pointer-less checkpoints, load failures, and the prompt path), so treat the narration surface as forthcoming rather than shipped.
 ## Grammar internals, precisely (`organ/grammar.py`)
 
 `Grammar` segments every template into literals and slots (`_segments`: `"add {a} to my shopping list"` becomes `[("lit", "add "), ("slot", "a"), ("lit", " to my shopping list")]`). One instance per decode carries an NFA state set of `(template_id, segment_index, lit_position, slot_has_core)` tuples, seeded with position 0 of every template. The decoder asks two questions per step:
@@ -255,7 +255,7 @@ Three consequences worth internalizing:
 
 1. Masking is additive (`-1e9` everywhere disallowed), so constrained argmax can never pick a byte the grammar forbids; when the allowed set is empty and termination is not offered, the pick is EOT outright (a clean stop, counted downstream as no proposal rather than garbage).
 2. Newline (byte 10) and EOT join the allowed set **only** at template ends. A proposal therefore always ends at a grammatical boundary or not at all.
-3. Temperature sampling draws from the masked distribution, so even Best-of-N shadows cannot sample an illegal byte; `_pick` additionally records the picked byte's logprob into `_LOGPROBS`, which is what `last_confidence()` averages into the floor comparison. Confidence is thus a property of the constrained picks actually made, not of the raw logits.
+3. Temperature sampling draws from the masked distribution, so even Best-of-N shadows cannot sample an illegal byte; `_pick` additionally records the picked byte's logprob into `_LOGPROBS`, which is what `last_confidence()` averages into the floor comparison. The logged probability is computed on the **unmasked** logits (`_pick` records `lg[pick] - logsumexp(lg)`): masking chooses the pick, and confidence measures the model's own probability for the byte the grammar allowed it to take.
 
 ## The length ceiling (`accepts` / `MAX_TEXT`)
 
@@ -269,7 +269,7 @@ def accepts(text):
 MAX_TEXT = _max_text()   # REBAR_DECODER_MAX_TEXT, else 120
 ```
 
-The default ceiling is 120 **bytes** (not characters), because the model window is 128 bytes and a request longer than the window is not what the served tier is for: refusing costs nothing, whereas inventing an answer for text the model cannot see costs an owner's trust. Raising it is a measurement decision (`REBAR_DECODER_MAX_TEXT`), never a config tweak made to silence abstentions. `_max_text()` floors at 1 and falls back to 120 on an unparsable value.
+The default ceiling is 120 as `len(text)` counts it (characters of the stripped string; the env var is named for bytes, the code compares string length), because the model window is 128 bytes and a request longer than the window is not what the served tier is for: refusing costs nothing, whereas inventing an answer for text the model cannot see costs an owner's trust. Raising it is a measurement decision (`REBAR_DECODER_MAX_TEXT`), never a config tweak made to silence abstentions. `_max_text()` floors at 1 and falls back to 120 on an unparsable value.
 
 ## Worked masking example
 
@@ -302,7 +302,7 @@ with _DECODE_LOCK:
                   if _LOGPROBS else None)
 ```
 
-`constrain` defaults from `REBAR_CONSTRAIN` (on unless `"0"`). Trace-trained checkpoints emit derivation steps before the canonical (`tool shopping | item milk >> add milk to my shopping list`); the proposal is the tail after the **last** `" >> "` marker, and a plain-target checkpoint emits no marker, so the whole line is the proposal. One parser serves both formats, and constrained decoding is only valid for plain-target checkpoints (a trace model constrained to the canonical grammar could never emit its trace prefix).
+`constrain` defaults from `REBAR_CONSTRAIN` with default `"1"`: only the exact string `"1"` enables constrained decoding when the caller passes nothing. Trace-trained checkpoints emit derivation steps before the canonical (`tool shopping | item milk >> add milk to my shopping list`); the proposal is the tail after the **last** `" >> "` marker, and a plain-target checkpoint emits no marker, so the whole line is the proposal. One parser serves both formats, and constrained decoding is only valid for plain-target checkpoints (a trace model constrained to the canonical grammar could never emit its trace prefix).
 
 `decode_prompt(prompt_ids, ...)` is the same contract over an explicit prompt: the user-text ceiling does not apply (the prompt carries rendered specs), but a hard 8192-byte prompt cap returns no proposal instead of overflowing any window the organ was built with. Its cache key is `(("prompt", tuple(prompt_ids)), ...)` with the same constrain/lock/confidence accounting.
 
@@ -358,7 +358,7 @@ Load-bearing details, each from a measured failure:
 
 `decode` strips the text, applies the `accepts` ceiling, resolves `constrain` (`REBAR_CONSTRAIN`, default on), and keys its cache on `(text, constrain, max_new, checkpoint_id, think_key, templates_identity, sample_temp)`. `templates_identity` is `id(templates)` when templates are passed: identity, not content, which is why the fallback caches its template list on the controller and rebuilds it only under a registry fingerprint change. Hits restore both the raw proposal and its confidence, so a repeated query is judged identically to the first (the floor check cannot flap between repeats). Misses take `_DECODE_LOCK` and re-check the cache inside it (a caller that waited may have been beaten by the same decode). The trace cache (`_TRACE_CACHE`) clears wholesale past 512 entries; the proposal cache clears wholesale at `_CACHE_MAX`.
 
-Confidence is `exp(mean(_LOGPROBS))`, the geometric mean of picked-byte probabilities recorded by `_pick`; with no picks it is `None`, which the floor treats as no evidence rather than zero. Trace-format parsing happens on return: the proposal is the tail after the last `" >> "` marker, and a plain-target output (no marker) is its own proposal. `decode_prompt` shares the cache, lock, and accounting over an explicit prompt, with the 8192-byte hard prompt cap replacing the text ceiling (the prompt carries rendered specs, so the 120-byte user ceiling would be meaningless there).
+Confidence is `exp(mean(_LOGPROBS))`, the geometric mean of picked-byte probabilities recorded by `_pick`; with no picks it is `None`, which the floor treats as no evidence rather than zero. Trace-format parsing happens on return: the proposal is the tail after the last `" >> "` marker, and a plain-target output (no marker) is its own proposal. For trace checkpoints the constraint itself hands off at that marker: bytes before it are free, bytes after it are grammar-constrained (see SegmentedFsm). `decode_prompt` shares the cache, lock, and accounting over an explicit prompt, with the 8192-byte hard prompt cap replacing the text ceiling (the prompt carries rendered specs, so the user-text ceiling would be meaningless there).
 
 ## sample_decode: the stepper-only pool
 

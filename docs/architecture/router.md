@@ -6,8 +6,8 @@ The router (`core_py/routing.py`, with compiled kernels in `core-rs`) is the det
 
 `route(text)` lowercases, tokenizes on `[^a-z0-9:/]+`, and asks for evidence in this order:
 
-1. **`rb_route_core`** (`_rust_route_core`): one FFI call returns per-tool hits computed in Rust (exact keyword evidence, slip evidence, and punctuation-weighted name hits). When it answers, Python only applies policy over the evidence (`_route_core_hits`, `_route_finish`).
-2. **Separate Rust helpers**, when the core library is absent or older: keyword matches (`rb_route_match`), slip checks (`rb_slip_batch`, returning matched queries as strings so identical slips are computed once), and exact scores (`rb_route_score`).
+1. **`rb_route_core`** (`_rust_route_core`): one FFI call returns per-tool hits computed in Rust (exact keyword evidence, slip evidence, and punctuation-weighted name hits). When it answers, Python adds its punctuated-keyword regex scores and stored-title hits over the core candidates, then applies tie and policy rules (`_route_core_hits`, `_route_finish`).
+2. **Separate Rust helpers**, when the core library is absent or older: indexed keyword matches (`rb_route_match_idx`, preferred over the bitmap form `rb_route_match`), slip checks (`rb_slip_strings`, preferred over the index form `rb_slip_batch`, returning matched queries as strings so identical slips are computed once), and exact scores (`rb_route_score`).
 3. **Pure Python scoring**, the reference implementation the kernels are parity-tested against.
 
 Weights in the Python reference (the Rust core computes the same evidence): plain keywords `1.0 * len(k)`, distinctive keywords (unique to one tool) `1.5 * len(k)`, strong keywords (the tool's own signature words) `2.0 * len(k)`, and the tool's own name forms `2.5 * len(form)`. Hits are boolean per keyword; repetition does not inflate a score. Length weighting is deliberate: a 27-character handle such as `geometry_calculate_area_circle` is far more specific than a 4-character token like `unit`, and a tool's own name outranks its strong keywords because a name is as close as a sentence gets to an instruction about where to look ("how much did I spend in my ledger" names the ledger).
@@ -18,7 +18,7 @@ A one-edit slip (Damerau distance, transposition counts as one edit, so `sepnt` 
 
 ## When nothing matched exactly: fuzzy tiers
 
-Only with zero exact hits may tolerance speak, in two tiers:
+Tolerance inside an otherwise-unmatched tool is gated (below), and only when nothing matched exactly anywhere may the two fuzzy tiers in `_route_finish` speak:
 
 - **Long tier.** Keywords of 7+ characters: one slip against a token of 7+ characters scores `len(k)`, but the tier only fires when exactly one tool claims it (`shoppng` repairs to shopping).
 - **Short tier.** Keywords of 4 to 6 characters score `0.5 * len(k)` and only count when the tool is also named by one of its own specific nouns. At short lengths ordinary words collide everywhere (`rules` is one slip from `roles`), so a short near-miss alone routes nowhere. Multi-word and colon keywords never participate in either tier.
@@ -27,13 +27,13 @@ When both tiers are empty and nothing matched, a **routine** may answer: a learn
 
 ## Ties: BM25 over specs, then abstain
 
-An exact top-score tie is broken by evidence before it is allowed to abstain: BM25 over the tied tools' spec texts (name with underscores split, description, keywords, field names) against the turn's tokens, with the usual `k1`/`b` shape and a unique maximum required. Only when the BM25 scores do not separate does the router return `ambiguous_tools` with the tied list. A tie is only a tie when the turn could not tell the records apart, so the turn text is carried into resolution (see [Consumer and resolution](consumer.md)).
+An exact top-score tie is broken by evidence before it is allowed to abstain: BM25 over the tied tools' spec texts (name with underscores split, description, keywords, field names) against the turn's tokens, with the router-local `k1=1.2`, `b=0.75` shape, requiring the top score to strictly exceed the second and the second to be positive. Only when the BM25 scores do not separate does the router return `ambiguous_tools` with the tied list. A tie is only a tie when the turn could not tell the records apart, so the turn text is carried into resolution (see [Consumer and resolution](consumer.md)).
 
 ## Compound turns and caching
 
-`_split_commands` breaks multi-command text into clauses; each clause routes and executes as its own stage, and mixed outcomes report honest partial status. Route results are cached under a cheap fingerprint (tool names plus keyword counts), and name forms are cached per tool name, so the per-turn cost stays in the evidence calls. Bugs in this area have names in the test suite: ambiguous-route crashes in splitting and duplicate Rust matches were both found by the fastpath suites and fixed by restoring ambiguous-whole splits and deduping core hits.
+`_split_commands` breaks multi-command text into clauses; each clause routes and executes as its own stage, and mixed outcomes report honest partial status. Questions are never split whatever they contain, and an "and" whose halves reach the same tool stays one request. Route results are cached under a cheap fingerprint (tool names plus keyword counts), and name forms are cached per tool name (last underscore segment, plus/minus a trailing s), so the per-turn cost stays in the evidence calls. Bugs in this area have names in the test suite: ambiguous-route crashes in splitting and duplicate Rust matches were both found by the fastpath suites and fixed by restoring ambiguous-whole splits and deduping core hits.
 
-Environment: `REBAR_FASTPATH` enables the Rust path, `REBAR_FASTPATH_LIB` overrides the library path, and `REBAR_ROUTE_DEBUG` re-raises load failures instead of degrading to Python (see [The Rust boundary](rust-boundary.md)).
+Environment: the Rust path is on by default (`REBAR_FASTPATH=0` disables it and returns to the Python reference scoring), `REBAR_FASTPATH_LIB` is a second library candidate tried after the conventional build output path (see [The Rust boundary](rust-boundary.md)), and `REBAR_ROUTE_DEBUG` re-raises exceptions thrown inside a loaded route-core call instead of degrading, so a broken library is loud during development.
 ## Reference: route() entry, as code
 
 ```python
@@ -59,7 +59,7 @@ Turn: `how much did i spend in my ledger`. The expenses tool declares keyword `s
 
 | Tier | Condition | Score | Fires only when |
 |---|---|---|---|
-| Slip (gated) | One Damerau edit between a token and a keyword | (inside main scoring) | The tool is otherwise named (exact keyword or own noun) |
+| Slip (gated) | One Damerau edit; slipped strong verbs weigh full `2.0 * len(k)`, other slipped strong keywords `1.0 * len(k)` (half their exact weight), keyword at least 4 chars | (inside main scoring) | The tool is otherwise named (exact keyword or own noun); a slipped specific noun of 7+ chars can itself open the gate |
 | Long fuzzy | Keyword and token both 7+ characters, one edit | `len(k)` | Exactly one tool claims it; zero exact hits overall |
 | Short fuzzy | Keyword 4 to 6 characters, one edit, token 4+ | `0.5 * len(k)` | Zero exact hits, and the tool is named by a specific noun |
 | Routine | Nothing matched at all | decided by the routine | No keyword/noun evidence exists anywhere |

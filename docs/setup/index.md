@@ -8,11 +8,11 @@ Most people run rebar by installing it themselves: one checkout, one bootstrap c
 |---|---|---|
 | Python 3.10+ | The engine, API, and suites run on it | Bootstrap stops at step 1 with the version named. |
 | `git` and `curl` | Clone, plus the intent-arm download | Bootstrap stops at the download step and names the missing tool. |
-| Network access to `github.com` (first install only) | `rebartools` installs from the `rebar-mcp` repository and the intent arm downloads from the `v0.1.0` release | Bootstrap stops at the affected step; both are one-time, and re-running skips completed steps. |
-| Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. The Rust organ is **required to serve documents**; without cargo, bootstrap warns and the Python side still installs | Install Rust from https://rustup.rs, then re-run bootstrap. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
+| Network access (first install only) | `rebartools` installs from `github.com/emiliano-go/rebar-mcp`, the intent arm downloads from the `v0.1.0` release, and torch installs from `download.pytorch.org` (fallback PyPI) | Bootstrap stops at the affected step; all are one-time, and re-running skips completed steps. |
+| Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. Document serving needs the Rust organ for the Rust retrieval path; without cargo, bootstrap warns, the Python side installs, and document ingest retains the Python path (retrieval then abstains without an attached organ) | Install Rust from https://rustup.rs, then re-run bootstrap. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
 | About 200 MB disk for torch (CPU build) | The decoder tier needs torch | Tier 0 (rules only) works without the download completing. |
 
-Nothing installs system-wide. Everything lands inside the checkout: `.venv/`, `models/`, and build outputs under each crate's `target/`.
+Document turns also need `scikit-learn` in the venv (the docs layer lazy-imports it and raises a named error without it); bootstrap installs it alongside numpy. Nothing installs system-wide. Everything lands inside the checkout: `.venv/`, `models/`, and build outputs under each crate's `target/`.
 
 ## Install in one command
 
@@ -26,7 +26,7 @@ Bootstrap stops at the first failure and is safe to re-run: completed steps are 
 
 | Step | What happens |
 |---|---|
-| 1. Python check | Refuses below 3.10, naming the interpreter it found. |
+| 1. Python check | Refuses below 3.10 with `python is older than 3.10` (the found version and path print only on success). Git itself is not checked: install `git` and `curl` up front, only `curl` is diagnosed by name. |
 | 2. Virtual environment | Creates `.venv` next to the repo (reused on re-runs). |
 | 3. Torch | Installs the CPU build (the large download; macOS uses the default wheel). |
 | 4. `rebartools` | Installs the record-tools package from `github.com/emiliano-go/rebar-mcp`. |
@@ -48,7 +48,7 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
   .venv/bin/python run_suites.py    # smoke the whole sweep against the arm
 ```
 
-`GET /healthz` and `GET /v1/rebar/cost` on a running service report the tier the process is actually in, read from the loaded state rather than the environment: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything. See [Inference tiers](../architecture/tiers.md) for what each tier costs.
+`GET /healthz` reports only the declared tier (whether `REBAR_DECODER=1` was set); loaded-versus-named checkpoint state (`decoderImported`/`checkpointPresent`) is on `GET /v1/rebar/cost`, and only a loaded checkpoint can answer repairs. See [Inference tiers](../architecture/tiers.md) for what each tier costs.
 
 ## Choose how you will run it
 
@@ -65,7 +65,7 @@ The default harness for the maintainer's own install is **dsh-rebar**, a DSH for
 
 | Path | Contents |
 |---|---|
-| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports, database manifest (`databases.json`). Default data root is `tool_data/` in the working directory; set `REBAR_DATA_ROOT` deliberately for a service. |
+| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports, database manifest (`databases.json`). Default data root is `tool_system/rebartools/tool_data` beside the engine (or `$REBAR_TOOL_DATA` when set); `REBAR_DATA_ROOT` on the servers overrides both. Set it deliberately for a service. |
 | `~/.local/share/rebar/organ/` | The Rust organ archive (default when `REBAR_ORGAN_RS_ARCHIVE` is unset). |
 | `models/rebar-intent-v3d.pt` | The downloaded intent arm; decoder dumps for the Rust backend sit beside it (`<ckpt>.rs.bin`, `<ckpt>.rs.json`). |
 | `~/.rebar/memory/.totem/totem.db` | Facts mirror, only with `REBAR_TOTEM` on (the servers default it on for their process). |

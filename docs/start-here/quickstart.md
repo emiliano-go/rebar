@@ -14,6 +14,8 @@ From nothing to a model that answers, on one CPU, in about five minutes.
 
 Windows works through WSL. The scripts are POSIX shell.
 
+Rust (`cargo`) builds the organ and decoder during bootstrap; without it, bootstrap warns and document serving stays on the Python path (records, routing, and the torch decoder still run).
+
 ## One command
 
 ```bash
@@ -32,11 +34,11 @@ The decoder turns text the rules cannot parse into a canonical command, and then
 what the decoder proposes
 -------------------------
   in   'whats on my shoping list'
-  out  'what is on my shopping list'
+  out  'what meetings do i have'
   in   'add mlik to my shopping list'
-  out  'add milk to my shopping list'
+  out  'add martian to my reading list'
   in   'add 25 to my shopping list'
-  out  'add soap to my shopping list'
+  out  'add salt to my shopping list'
 
 what the pipeline does with it
 ------------------------------
@@ -45,7 +47,7 @@ what the pipeline does with it
   abstain   'add 25 to my shopping list'   refusal stands
 ```
 
-The last line is the point. There is no item in that request, so the model invented one, and the copy gate threw the proposal away. A proposal is never obeyed because a model produced it. It is replayed through the same validators, confirm gates and journal as anything typed by hand.
+Read the proposals critically: they are raw model output and can be wrong-shaped (`martian`, `salt`). The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text, and the last abstains because no item was named, so the invented `salt` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
 
 ## Try your own sentence
 
@@ -76,11 +78,11 @@ Each suite gets its own data root, so a test never touches your records.
 
 | Symptom | Cause |
 |---|---|
-| Every answer abstains | torch is not importable, so the decoder silently does nothing. Check `.venv/bin/python -c 'import torch'`. |
-| `FileNotFoundError` for the arm | The download did not finish. Delete `models/rebar-intent-v3d.pt` and re-run the bootstrap. |
+| Every answer abstains at the decoder | torch is not importable or no checkpoint loads; decoder failures log to stderr (`rebar intent decoder failed: ...`) rather than failing silently. Check `.venv/bin/python -c 'import torch'` and the trace's decoder step. |
+| `no arm at ...` from the demo | The download did not finish, or the checkpoint env points elsewhere. Delete `models/rebar-intent-v3d.pt` and re-run the bootstrap. |
 | Checksum mismatch | Same: partial download. |
 | `could not create .venv` | Install `python3-venv` (Debian, Ubuntu). |
-| Slow first answer | torch import costs about two seconds once per process. |
+| Slow first answer | torch import costs about two seconds once per process; the HTTP service warms the decoder in a background thread at startup when `REBAR_DECODER=1`. |
 
 ## Remove it
 
@@ -88,4 +90,4 @@ Each suite gets its own data root, so a test never touches your records.
 rm -rf .venv models
 ```
 
-Nothing outside the checkout was touched.
+State outside the checkout: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), and crate `target/` directories inside the checkout. Remove those paths too for a full uninstall.

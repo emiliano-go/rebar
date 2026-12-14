@@ -15,10 +15,10 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 
 | Directory | Holds |
 |---|---|
-| `model/` | The base network only (`v6.py` over `v5.py`, loader). No serving logic. |
+| `model/` | The base network (`v6.py` over `v5.py`, loader, `v7.py` for copy-gate checkpoints) plus legacy consumer/ingest/KV-stepper files kept beside it. No tool implementations. |
 | `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports no tool implementations. |
 | `core_py/` | The tool-agnostic engine core: registry contract and API, routing, handle pipeline, fallback and repair, storage paths, policy, hooks, capture journal. Contract in `core_py/protocol.py`. |
-| `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, routines, plan layer, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
+| `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, wordbanks, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
 | `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the deployment (HTTP API, MCP server, benches, suites). |
 | `organ-rs/`, `decoder-rs/`, `core-rs/` | Rust implementations of retrieval, decoding, and routing kernels. See [The Rust boundary](rust-boundary.md). |
 

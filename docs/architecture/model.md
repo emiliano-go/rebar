@@ -10,14 +10,14 @@ What the file is, what it does, and how to load it yourself.
 | Where | [release v0.1.0](https://github.com/emiliano-go/rebar/releases/tag/v0.1.0) |
 | Size | 12,364,092 bytes |
 | sha256 | `fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb` |
-| Parameters | 3,079,826 |
+| Parameters | 3,079,826 (`model.parameters()`; the loader's `describe()` prints 3,079,954 state elements including buffers, which is why the demo header and the release table differ by 128) |
 | Licence | MIT, same as this repository |
 
 The published arm is the intent decoder: the part that reads a messy request and proposes a canonical command. It is the only part of the system that has to be a neural network. The base language model it was fine-tuned from is not published yet, and you do not need it: the arm is a complete model.
 
 ## What it is
 
-A byte-level transformer, not a token-level one. Its vocabulary is the 256 byte values plus a few control ids, so any input is valid input: accented names, emoji, code, a language it has never seen. There is nothing to tokenise, so there is nothing to get wrong at the boundary.
+A byte-level transformer, not a token-level one. Its vocabulary allocates 260 ids (256 byte values plus EOT, BOS, EOS, PAD; only EOT is used as a control id in serving), so any input is valid input: accented names, emoji, code, a language it has never seen. There is nothing to tokenise, so there is nothing to get wrong at the boundary.
 
 | Setting | Value |
 |---|---|
@@ -27,14 +27,14 @@ A byte-level transformer, not a token-level one. Its vocabulary is the 256 byte 
 | Feed-forward | SwiGLU, 4x, no biases |
 | Position | rotary, on the fly |
 | Memory | 4-level hierarchy with learned gates |
-| Experts | shared pool, one per layer |
-| Window | 128 bytes, carried keys, no T x T mask |
+| Experts | one shared 4-expert pool (top-2 routing, per-layer routers) |
+| Window | 128 bytes, carried keys, per-tile causal mask |
 
 ## What it does, and what it refuses to do
 
 Each setting above is a measurement instead of a preference: [why.md](../start-here/why-rebar.md) gives the number behind the window, the byte vocabulary and the size.
 
-It proposes. That is the whole job. A proposal is a string like `add milk to my shopping list`, decoded under a grammar so it cannot emit a shape the pipeline does not understand. It is then replayed through four gates:
+It proposes. That is the whole job. A proposal is a string like `add milk to my shopping list`, decoded under a grammar so it cannot emit a shape the pipeline does not understand. It then faces the floor, gate, and replay checks (the complete ordered funnel, including pre-replay near-name and claimed-tool checks, is in [The decoder](decoder.md)):
 
 | Gate | What it enforces |
 |---|---|
@@ -61,7 +61,7 @@ sys.path.insert(0, "model")
 from loader import load_arm, describe
 
 print(describe("models/rebar-intent-v3d.pt"))
-model, ck = load_arm("models/rebar-intent-v3d.pt")
+model, ck = load_arm("models/rebar-intent-v3d.pt")  # builds from arm_kw incl. use_index=False for this arm
 
 import torch
 ids = torch.tensor([[b for b in b"add mlik to my shopping list"]])
@@ -96,7 +96,7 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 | Base | `rebar8_v6_clean`, the 3.1M byte model |
 | Fine-tune | 4,000 steps on pairs of messy input and canonical command |
 | Data | Generated from the tool registry and the battery, so a template change regenerates it |
-| Gates at release | 159 of 170 recall, 18 of 18 precision on the frozen battery |
+| Gates at release | 156 of 170 recall, 18 of 18 precision on the frozen battery (see `tool_system/paraphrase_results.json`) |
 | Determinism | Argmax with no sampling, so the same input gives the same command |
 
 ## Where the numbers come from
@@ -106,18 +106,28 @@ Everything in the table above was measured on a Ryzen machine with no GPU: 1.2 m
 
 The base shape above is `Rebar5`/`Rebar6` (`model/v6.py` over `model/v5.py`). Around the blocks sit **grafts**, each with a learned identity gate (`GraftGates`, `alpha_open`): the memory bank, the persistent index, the slow (carry) path, the MoE pool, and zero-point normalization (`zp`). A graft that is off contributes identity, and switching one on in training cannot change the shape of a checkpoint that loads without it, because gates are built for every graft the checkpoint actually carries.
 
-- **PersistentIndex** (`model/v6.py`): a cross-stream table (default 2^18 slots, 1-way or 2-way set-associative) whose snapshots persist across training steps and stream boundaries, so reads can retrieve content written by earlier streams: the far-retrieval regime. A slot only counts as a hit when its stored fingerprint matches the query key (`pack_keys`: trailing 8- or 16-gram folded in base 261 to stay injective past the 260-symbol vocabulary), so two colliding 8-grams cannot read each other's snapshots. The table also stores **position** per slot ("where, not just what"), because a span that can be re-read needs its offset, not only its vector. Training synthesizes retrieval events at log-uniform distances (64 to 8192 bytes, at least 30% beyond 2048) so far reads are exercised, not accidental. Serving doctrine for the shipped intent arm: train and infer with the index off for production answering; skill lives in weights, and the index exists for analysis.
+- **PersistentIndex** (`model/v6.py`): a cross-stream table (default 2^18 slots, 1-way or 2-way set-associative) whose snapshots persist across training steps and stream boundaries, so reads can retrieve content written by earlier streams: the far-retrieval regime. A slot only counts as a hit when its stored fingerprint matches the query key (`pack_keys`: trailing 8- or 16-gram folded in base 261 (the 16-byte key mixes two base-261 8-gram folds via an avalanche mix) to stay injective past the 260-symbol vocabulary), so two colliding 8-grams cannot read each other's snapshots. The table also stores **position** per slot ("where, not just what"), because a span that can be re-read needs its offset, not only its vector. Training synthesizes retrieval events at log-uniform distances (64 to 8192 bytes, at least 30% beyond 2048) so far reads are exercised, not accidental. Serving doctrine for the shipped intent arm: train and infer with the index off for production answering; skill lives in weights, and the index exists for analysis.
 - **Predictive-coding head**: `pc_head` with `k_ahead = 4` grades the bank readout on predicting four tiles ahead, forcing carried state to hold information forward instead of only reconstructing the past.
-- **Sleep loop**: offline recurrent passes replay bank entries into the delta-rule memory levels (the fast weights), after which the bank is compressed; the levels are the persistent fast weights, the bank is the episode store.
+- **Sleep loop**: offline recurrent passes replay bank entries into the delta-rule memory levels (the fast weights), after which the bank is replayed (compression of the carry happens separately at the tile join, `compress_carry`); the levels are the persistent fast weights, the bank is the episode store.
 - **Copy bias and pointer head** are described in [The decoder](decoder.md#the-pointer-head-and-the-copy-bias): `copy_beta` (learned scalar, init 30.0) for the hardwired induction bias, and `ptr_q`/`ptr_k`/`ptr_gate` with a zero-initialized gate (neutral 0.5 mix) plus a trained temperature (`ptr_temp`, init 8.0).
 
 Loader pattern used for the arms:
 
 ```python
-model = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=True,
-               exact_every=4, moe=True, zp=True)
-model.load_state_dict(ck["model"], strict=False)   # grafts built before load, keyed by name
-model.gates.open_from(ck["gates"])                 # trained graft gate values live in the checkpoint
+arm_kw = ck.get("arm_kw") or {}
+kw = dict(levels=4, gdn2=True, use_index="index_state" in ck, exact_every=4,
+          moe=True, zp=True, window=int(arm_kw.get("window", 128)))
+for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
+    if _k in arm_kw:
+        kw[_k] = arm_kw[_k]
+if int(arm_kw.get("pointer_head", 0) or 0):
+    kw["pointer_head"] = 1        # built before load, or strict=False silently drops ptr_*
+m = (Rebar7 if any(str(k).startswith("copy_gate.") for k in ck["model"]) else Rebar6)(
+    d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+m.load_state_dict(ck["model"], strict=False)
+for _n, _v in (ck.get("gates") or {}).items():   # trained graft gate values, by name
+    if _n in m.gates.names:
+        m.gates.open_(_n, value=_v)
 ```
 
 `strict=False` is load-bearing, not sloppy: graft parameters exist exactly when the training configuration built them, so a checkpoint trained without the pointer head loads into a model built without one, and a checkpoint trained with it loads its `ptr_*` weights by name. Warm restarts that widen a model therefore build the new grafts (pointer, summary, copy) before loading, or the new weights would be silently re-initialized.

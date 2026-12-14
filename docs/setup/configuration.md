@@ -6,11 +6,12 @@ Rebar configures through environment variables, not files: there is no config fi
 
 | Variable | Default | Set it when |
 |---|---|---|
-| `REBAR_DATA_ROOT` | `tool_data/` in the working directory | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. |
+| `REBAR_DATA_ROOT` | `tool_system/rebartools/tool_data` beside the engine | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. The servers pass it as the controller `data=` root and it overrides `REBAR_TOOL_DATA`. |
+| `REBAR_TOOL_DATA` | unset | Fallback data root used when `REBAR_DATA_ROOT` is unset (the engine's `DATA` default; the maintainer's production unit uses it). |
 | `REBAR_CHAT_USER` | `default` | The HTTP service should serve a specific workspace user. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `~/.local/share/rebar/organ` | The organ archive lives elsewhere; setting it also enables the Rust organ. |
 | `REBAR_CAPTURE` | unset (off) | You want the Songe journal (decoder encounters as future training data). Treat the file as user data. |
-| `REBAR_TOTEM` | servers setdefault `1`; embedding off | Facts mirror into Totem. `REBAR_TOTEM_PROJECT` selects the Totem project root (default `~`). |
+| `REBAR_TOTEM` | servers setdefault `1`; embedding off | Facts mirror into Totem only when exactly `1`. `REBAR_TOTEM_PROJECT` selects the Totem project root (default `~/.rebar/memory`). |
 
 ## Service (HTTP shape)
 
@@ -19,7 +20,7 @@ Rebar configures through environment variables, not files: there is no config fi
 | `REBAR_API_PORT` | `8791` | The port is taken, or you run several installs. |
 | `REBAR_API_KEY` | empty = accept all callers | Always, before the port is reachable from anything but loopback. Bearer token; mismatches get 401. |
 | `REBAR_API_MODEL` | `rebar` | Your harness should select the model under a different id. |
-| `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | Slow clients or long repairs need more room. |
+| `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | How long a silent connection may idle before it is closed; it does not bound an in-process turn. |
 | `REBAR_MAX_INFLIGHT` | `64` | Tuning concurrency headroom on small machines. |
 | `REBAR_MAX_BODY` | 8 MiB | Uploads bigger than the cap (received-file flow). |
 | `REBAR_RATE_PER_MIN` / `REBAR_RATE_BURST` | 240 / 60 | Bench loads that should not be rate-limited. |
@@ -29,7 +30,7 @@ Rebar configures through environment variables, not files: there is no config fi
 | Variable | Default | Set it when |
 |---|---|---|
 | `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
-| `REBAR_INTENT_CKPT` | distill pointer, else built-in default | Pinning a specific arm for a service or bench, overriding the promotion pointer. |
+| `REBAR_INTENT_CKPT` | distill pointer, else `/data/ornith-byte/rebar8_intent.pt` | Pinning a specific arm for a service or bench, overriding the promotion pointer. Fresh installs must set this explicitly (bootstrap's demo does): the compiled-in final fallback is the maintainer's local path, not the downloaded `models/` arm. |
 | `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
@@ -39,7 +40,7 @@ Rebar configures through environment variables, not files: there is no config fi
 
 | Variable | Default | Set it when |
 |---|---|---|
-| `REBAR_ORGAN_RS` | off unless archive env is set | Serving documents through the Rust organ (the production path). |
+| `REBAR_ORGAN_RS` | off unless `1`/`true`/`yes`, or `REBAR_ORGAN_RS_ARCHIVE` is set | Serving documents through the Rust organ (the production path). |
 | `REBAR_ORGAN_RS_BIN` | repo build output | The `rebar-organ` binary lives elsewhere. |
 | `REBAR_FASTPATH` | on | `0` disables all `core-rs` kernels (routing and span candidates fall back to the Python reference implementations, parity-tested). |
 | `REBAR_FASTPATH_LIB` | repo build output candidate | The `librebar_core.so` path (tried after the conventional build path; see [The Rust boundary](../architecture/rust-boundary.md)). |

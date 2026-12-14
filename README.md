@@ -31,7 +31,7 @@
 
 Rebar answers questions about what you actually have on file: what you spent, who you met, what you were told, which pages you kept. It runs on your own computer, against your own files, with no account to sign into and no service holding a copy.
 
-The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,954-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; the weights are 11.8 MB, CPU only, MIT.
+The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,826-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are 11.8 MB, CPU only, MIT.
 
 When it cannot answer, it names the step that stopped it instead of producing something plausible. That is what owning the layer rather than renting it buys you: you can read what it did, and every claim behind the answer is enforced by a gate that can fail.
 
@@ -50,7 +50,7 @@ A rented assistant holds a copy of your records, answers from a context window y
 ```bash
 git clone https://github.com/emiliano-go/rebar.git
 cd rebar
-./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs, core-rs), decoder weights dump
+./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs; core-rs builds separately), decoder weights dump
 ```
 
 Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the accelerated paths; the rules layer and torch decoder run without them.
@@ -73,7 +73,7 @@ Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quic
 | Invent a value it was not given | Values are copied from your words (copy gate) or computed over spans; there is no route for invention |
 | Answer possessive questions from documents | "My" questions are memory territory; a typo must not become a document citation |
 | Replace a refusal with a repair of its own choosing | The decoder proposes within grammar and the proposal replays through the same gates |
-| Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; there is no latent memory to audit |
+| Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; the only state is journaled and named (pendings, plans, session subject), never latent |
 | Claim a trained 32K window | The trained window is 128 bytes; wider settings are labelled extrapolated |
 
 The full statement, component by component, is the [Limits page](https://emiliano-go.github.io/rebar/architecture/limits/).
@@ -106,7 +106,7 @@ The organ and the model's active context are separate systems on purpose. Increa
 | 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
 | 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
 
-Decoder repair decode at the trained 128-byte window measures roughly 1,300 to 1,800 tokens per second locally (Rust backend). Full tables, second-machine figures, and the inference tier ladder are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
+Decoder repair decode at the trained 128-byte window measures about 857 tokens per second locally (Rust backend). Full tables, second-machine figures, and the inference tier ladder are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
 
 ---
 
@@ -121,6 +121,7 @@ MIT
 | Section | Description |
 |---|---|
 | [Overview](https://emiliano-go.github.io/rebar/) | Why rebar, quickstart, and a turn end to end |
+| [Setup](https://emiliano-go.github.io/rebar/setup/) | Install rebar yourself, integrate a harness (dsh-rebar example), operate and configure it |
 | [Architecture](https://emiliano-go.github.io/rebar/architecture/) | Layers, router, retrieval, decoder, memory, policy, training, limits |
 | [Workflows](https://emiliano-go.github.io/rebar/workflows/) | Task guides and operations |
 | [Reference](https://emiliano-go.github.io/rebar/reference/) | Tools, CLI, settings, environment variables, API, reasons, suites (generated from the code) |

@@ -5,14 +5,14 @@ Rebar keeps four kinds of context apart, because each one has a different owner,
 | Layer | Holds | Implemented in |
 |---|---|---|
 | **1. Persistent source of truth** | Original documents (immutable, versioned), records, tables, provenance | Record store (JSON files); Rust organ archive (`documents/<id>.v<n>.bin` plus manifest) |
-| **2. Organ retrieval** | Indexes over Layer 1: locate the relevant passage, cell, or table without loading everything | `organ-rs`: BM25, exact, field, date, and byte-trigram channels with RRF fusion; exact-span fetch |
+| **2. Organ retrieval** | Indexes over Layer 1: locate the relevant passage, cell, or table without loading everything | `organ-rs`: BM25, exact, field, date, byte-trigram, and optional learned-selector channels with RRF fusion; exact-span fetch |
 | **3. Compressed memory** | Recurrent summaries carried across tiles; guides retrieval, never replaces evidence | Model slow path (torch), Rust decoder slow state, tile and summary state in the trainer |
 | **4. Active context** | The bounded working set for one operation: request, evidence, computed values, verification flags | Typed `ContextPackage` in `organ-rs/src/context.rs`; the Python consumer's span assembly |
 
 ## What may not leak across layers
 
 - **Upward invention is blocked.** Layer 3 summaries and Layer 4 working sets can point at evidence; they cannot become evidence. An answer value must appear in Layer 1, in the user's own words, or the turn abstains.
-- **Possessive questions stay out of the archive.** Questions phrased with "my" or "our" are answered from the facts store (Layer 1 records), never from documents (Layer 2). A typo in a personal question must not turn into a document citation.
+- **Possessive what-is questions stay out of the archive.** A matching taught fact answers first; other possessive turns go through the tool pipeline with documents blocked, and only an untaught fact-mode miss may hand off to documents. A typo in a personal question must not turn into a document citation.
 - **The archive never enters the model window.** Retrieval returns spans into Layer 4; the decoder's window stays its trained 128 bytes. Larger windows exist in configuration, labelled *extrapolated*, and nothing claims 32K as a trained property.
 - **Growth is allowed at the bottom only.** The archive can grow to hundreds of megabytes while Layer 4 stays small, because retrieval fetches exact spans instead of loading collections.
 
@@ -23,7 +23,7 @@ A single window forces every lifetime into one budget: the document you uploaded
 - Layer 1 → Layer 2 happens at ingest, with fingerprints and dedup.
 - Layer 2 → Layer 4 happens per query, with ranked spans and provenance.
 - Layer 3 is carried state, useful for continuity, worthless as proof.
-- Layer 4 is verified before use (see [Context package](context-package.md)); a package that fails verification is refused, not repaired.
+- Layer 4 is verified before use (see [Context package](context-package.md)); verification outcomes are recorded as flags on the package (the builder still returns it); refusing on a failed flag is the caller's job, and the consumer's handlers abstain on incomplete evidence.
 
 ## The turn, layer by layer
 

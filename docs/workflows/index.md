@@ -52,3 +52,16 @@ Two abstains that look alike mean different things.
 - `no_tool`: the words did not name anything it knows. This is the one worth rephrasing, and worth telling me about if the phrase is one you use often.
 
 [reasons.md](../reference/reasons.md) has the full list.
+
+## Plan turns: several actions in one sentence
+
+Record plans chain actions in one turn: clauses joined by "then" or "after that" execute as one plan (`tools/plan_layer.py`), and conditionals (`if ... then ...`) are resolved against current state **before** the confirmation gate, so you confirm the resolved plan, not a tree of maybes. A plan can be paused, continued, and cancelled by name in follow-up turns; pronoun-like references inside a plan bind to the plan's own earlier clauses first.
+
+## Pronouns across turns
+
+A question-shaped turn is remembered as the session subject, so a bare pronoun binds to it: after "who won the world cup in 2022?", "search the web for it" means the question. Creates never inherit the session subject (a bare "add it" must name its item or abstain `no_subject`), and question-shaped turns themselves are never rewritten by resolution. The binding is deliberately narrow: it is the last question, in this session, on this controller. There is no topic memory beyond it.
+
+## Exports: taking a list out as a file
+
+List answers from database and record queries offer a spreadsheet download: say yes (or use the download button in the chat UI) and both CSV and XLSX are generated under `exports/`; "download the last list as csv" regenerates on demand. Downloads are served basename-only (see [Integrating a harness](../setup/harness-integration.md)), and the offer is part of the answer envelope (`message.ui` affordances), so API and MCP callers see the same choice programmatically.
+
