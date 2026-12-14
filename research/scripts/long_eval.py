@@ -3,12 +3,13 @@
 Wraps held-out val singles in polite filler (disjoint phrasings from
 long_data.py's training wrappers), decodes each with the serving
 decoder (unconstrained trace path), and scores exact canonical-tail
-matches per length bucket. Prints flushed per bucket so a killed run
-still shows completed buckets.
+matches per length bucket (<=120, 121-200, 201-300, 301-380). Prints
+flushed per bucket so a killed run still shows completed buckets.
 
 Usage: REBAR_INTENT_CKPT=<arm> python long_eval.py [per_bucket_n]
-Env REBAR_DECODER_MAX_TEXT should cover the longest bucket (the
-decoder auto-raises its ceiling for window-trained arms at load).
+Env REBAR_DECODER_MAX_TEXT should cover the longest bucket (window-
+trained arms raise their own ceiling to 3/4 of the arm window; to
+measure the 128-window baseline past 120B set it explicitly, e.g. 520).
 """
 import json
 import os
@@ -33,6 +34,40 @@ WRAPPERS = [
     ("just a quick one when you have a second, please ",
      " - thank you, really, for handling this for me"),
 ]
+LONG_PREFIX = [
+    "hello there, hope you are doing well - when you have a free moment, could you please ",
+    "sorry for the interruption, I wanted to ask if you could, whenever it suits you, ",
+    "hope your week is going fine; before we get on with the day, please, if you can, ",
+]
+LONG_SUFFIX = [
+    " - thank you very much, I really appreciate your help with this",
+    ", and thanks a lot for sorting this out when you get the chance",
+    " if that works for you, with many thanks in advance for your time",
+]
+LONG_MID = [
+    " there is absolutely no pressure, any time today is fine,",
+    " I know you are busy, so thanks in advance for squeezing this in,",
+]
+WRAP_PREFIX = [w[0] for w in WRAPPERS] + LONG_PREFIX
+WRAP_SUFFIX = [w[1] for w in WRAPPERS] + LONG_SUFFIX
+BUCKETS = [("<=120", 0, 120), ("121-200", 121, 200),
+           ("201-300", 201, 300), ("301-380", 301, 380)]
+
+
+def wrap(text, rng, lo, hi):
+    for _ in range(300):
+        p = rng.choice(WRAP_PREFIX)
+        s = rng.choice(WRAP_SUFFIX)
+        if rng.random() < 0.35:
+            p += rng.choice(LONG_MID)
+            p += rng.choice(WRAP_PREFIX)
+        if rng.random() < 0.35:
+            s = rng.choice(WRAP_SUFFIX) + s
+        t = p + text + s
+        n = len(t.encode())
+        if lo <= n <= hi:
+            return t
+    return None
 
 
 def main():
@@ -41,17 +76,17 @@ def main():
     singles = [r for r in rows
                if "step 1" not in r["target"] and r["target"] != "none"]
     rng = random.Random(42)
-    buckets = {}
-    for r in singles:
-        w = rng.choice(WRAPPERS)
-        t = w[0] + r["text"] + w[1]
-        n = len(t.encode())
-        b = ("<=120" if n <= 120 else "121-200" if n <= 200
-             else "201-300" if n <= 300 else "301+")
-        buckets.setdefault(b, []).append(
-            (t, r["target"].rsplit(" >> ", 1)[1].strip()))
-    for b in ("<=120", "121-200", "201-300", "301+"):
-        items = buckets.get(b, [])[:per_bucket]
+    for b, lo, hi in BUCKETS:
+        items = []
+        pool = list(singles)
+        rng.shuffle(pool)
+        for r in pool:
+            if len(items) >= per_bucket:
+                break
+            t = wrap(r["text"], rng, lo, hi)
+            if t is None:
+                continue
+            items.append((t, r["target"].rsplit(" >> ", 1)[1].strip()))
         if not items:
             continue
         ok = 0

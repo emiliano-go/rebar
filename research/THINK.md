@@ -381,7 +381,13 @@ fuzzy + sheet edge + DB sales), negation abstains, 3-cycles
 abstain. Remaining ceilings: compound decode quality on messy
 query-compounds (hallucinated second clauses, correctly rejected
 by echo guard — a training-data scale problem, not gating; arm6
-retrains on 12k fresh verified compounds to test exactly that),
+retrains on 12k fresh verified compounds to test exactly that.
+Measured: arm6 (arm5 +1500 steps on rft3, seq 512) scores
+91/133 (compound 30/55, dependent 17/18, negation 20/20, single
+24/40) vs arm5 87/133 (26/55, 18/18, 20/20, 23/40) — compound
++4, dependent −1; val exact 1.000 at step 1500. Battery for
+arm6 measured 169/170, precision 18/18 (gate holds; same
+single R146 field-echo miss as arm5).),
 and sales shapes only (no arbitrary arithmetic over chains beyond
 compare/difference/ratio).
 
@@ -392,20 +398,41 @@ baseline on wrapped held-out singles (`long_eval.py`, cap raised):
 of the carried window. Clean long requests still work via the
 rules layer at any length; messy long single clauses do not. The
 32k hybrid window belongs to the document/base model, not this
-arm. Fix in flight: decoder auto-ceiling from arm window
-(¾·window, committed), long-wrapper training data (8k rows,
-150–212B), and a window-512 fine-tune of arm5 queued as arm6w
-(distinct checkpoint — a parallel session's arm6 run owns
-`reason_arm6.pt`); buckets + battery to follow.
+arm. The decoder now earns its ceiling from the arm window
+(¾·window, committed). Untrained widening datapoint from arm6w's
+runlog start record: arm5 weights at window 512 score val
+exact 0.8667 vs 0.9000 at window 128 — a real but non-fatal
+drop on short val rows, before any fine-tuning. Direct probe
+(arm5 weights, arm_kw window/carry/win_kv set to 512, no
+training; `long_eval.py 8`): ≤120B 2/8 (≈ arm5's 5/16) and
+121–200B **0/8** — untrained widening does not move the long
+bucket at all. RoPE positions beyond 128 are untrained;
+fine-tuning is required, per YaRN/
+LongRoPE's "scaling needs at least light fine-tuning" and
+this repo's earlier 2×-widening collapse.
 
-**Window limit, measured** (`long_eval.py`, arm5, cap raised to
-520): exact-tail accuracy collapses at the 128-byte training window
-— ≤120B: 5/16 (hard messy wrappers), 121–200B: **0/16**. The 32k
-hybrid window belongs to the document model, not this arm; raising
-`REBAR_DECODER_MAX_TEXT` alone truncates long decodes. Arm6w
-(window-512 fine-tune on long-wrapped rows) is the test: queued
-behind a parallel training run, output `reason_arm6w.pt` to avoid
-the collision, decoder auto-ceiling 384 bytes for window arms.
+Measured arm6w (arm5 +1200 steps at seq 1024, window 512, on the
+36,218-row `/tmp/reason_long`): val exact 0.967 on short val; battery
+169/170 recall, 18/18 precision. Old two-bucket eval: ≤120B 4/16,
+121–200B **0/16** vs arm5 5/16, 0/16 — no long-bucket gain. Root
+cause was a data confound, not the window: long rows took whatever
+crossed 150 bytes, and because singles are short and compounds long,
+121–200B rows were 7865 compounds to 90 singles. Length itself
+signalled compound, so long-wrapped singles decoded with a
+hallucinated second clause (e.g. "add neuromancer to my reading
+list and i spent 192 dollars on parking") even though the arm's
+auto-ceiling (384B) carried the whole request.
+
+Fixed `long_data.py`: 8400 long rows in balanced quotas, 1400 per
+(single/compound × 130–199 / 200–299 / 300–380 bytes), same
+deterministic seed, new `/tmp/reason_long_bal`. `long_eval.py` now
+constructs all four buckets (≤120, 121–200, 201–300, 301–380) with
+eval-only wrappers disjoint from training. Re-baselined on that
+eval: arm5 0/16 in every bucket, arm6w 0/16 in every bucket
+(0/16 includes hard typo val singles; comparisons are same-eval,
+same-arm-recipe). Arm6w2 (same window-512 recipe, retrained from
+arm5 on the balanced mix) launched as `/tmp/reason_arm6w2.pt`;
+bucket + battery gates to follow.
 
 ## What "thinking" can and cannot mean for this system
 
