@@ -649,16 +649,55 @@ class LearnCmdMixin:
                 continue
         # File-source sales sum alongside invoice records, grouped by
         # cited source so the rationale shows exactly what was added
-        # from where (a sale duplicated across sources would show in
-        # both counts - visible, not silently merged or dropped).
+        # from where. The same sale exported to two sources (same
+        # invoice title) counts once - invoices win - and the same
+        # title at a different amount warns instead of summing both
+        # figures. Distinct records sum across sources as before.
+        inv_sigs = {}
+        for r in matched:
+            try:
+                _amt = float(str(r.get("amount")).replace(",", ""))
+            except (TypeError, ValueError):
+                continue
+            _sig = str(r.get("title") or "").strip().lower()
+            if _sig:
+                inv_sigs.setdefault(_sig, []).append(_amt)
+        warnings = []
         csv_files, csv_n = [], 0
         _per_cite = {}
+        _seen_file_sigs = set()
         for entry in csv_sales:
             if any(current.lower() in t.lower()
                    for t in entry.get("texts", [])):
                 amt = entry.get("amount")
                 if amt is None:
                     continue
+                _texts_low = [t.lower() for t in entry.get("texts", [])]
+                _sig_hit = next((s for s in inv_sigs
+                                 if s in _texts_low
+                                 or any(s in t for t in _texts_low)), None)
+                if _sig_hit is not None:
+                    _inv_amt = inv_sigs[_sig_hit][0]
+                    if amt == _inv_amt:
+                        steps.append(
+                            "duplicate export in %s counted once "
+                            "(invoices)" % entry["cite"])
+                    else:
+                        steps.append(
+                            "amount mismatch for '%s': invoices %s vs "
+                            "%s %s - counted the invoice figure"
+                            % (_sig_hit, _inv_amt, entry["cite"], amt))
+                        warnings.append({
+                            "kind": "duplicate-amount",
+                            "detail": "'%s' differs across sources"
+                                      % _sig_hit,
+                            "values": [_inv_amt, amt],
+                            "sources": ["invoices.json", entry["cite"]]})
+                    continue
+                _fsig = tuple(sorted(_texts_low))
+                if _fsig in _seen_file_sigs:
+                    continue
+                _seen_file_sigs.add(_fsig)
                 total += amt
                 csv_n += 1
                 slot = _per_cite.setdefault(entry["cite"], [0, 0.0])
@@ -684,18 +723,21 @@ class LearnCmdMixin:
         if not matched and not csv_n:
             steps.append("invoices for %s: 0 record(s) in your files, "
                          "summed = 0" % current)
-        return {"status": "done", "tool": "invoices", "action": "query",
-                "records": [{"entity": current, "sales": total,
-                             "invoices": len(matched) + csv_n}],
-                "rationale": steps, "source": "multihop",
-                # aggregate over archives, not an archive row: carry
-                # provenance so _verify's record check stands aside
-                "evidence": {"source": "multihop",
-                             "archives": ["facts.json", "invoices.json"]
-                             + csv_files,
-                             "entity": current},
-                "note": "%d record(s) for %s"
-                        % (len(matched) + csv_n, current)}
+        result = {"status": "done", "tool": "invoices", "action": "query",
+                  "records": [{"entity": current, "sales": total,
+                               "invoices": len(matched) + csv_n}],
+                  "rationale": steps, "source": "multihop",
+                  # aggregate over archives, not an archive row: carry
+                  # provenance so _verify's record check stands aside
+                  "evidence": {"source": "multihop",
+                               "archives": ["facts.json", "invoices.json"]
+                               + csv_files,
+                               "entity": current},
+                  "note": "%d record(s) for %s"
+                          % (len(matched) + csv_n, current)}
+        if warnings:
+            result["warnings"] = warnings
+        return result
 
     def _decoder_split(self, left, right, whole):
         """Compound split the rules router could not see (typo'd halves).
