@@ -186,6 +186,13 @@ def main():
     gate("untaught alias rationale says inferred", any(
         "inferred" in s and "Solaris LTD" in s
         for s in r.get("rationale") or []), r)
+    gate("answer is a latex sentence",
+         isinstance(r.get("answer"), str) and "$" in r["answer"]
+         and "Solaris LTD" in r["answer"] and "350" in r["answer"], r)
+    gate("persist-alias action offered", any(
+        a.get("action") == "persist_alias"
+        and a.get("from") == "Solar" and a.get("to") == "Solaris LTD"
+        for a in r.get("actions") or []), r)
 
     # 9e. untaught alias + taught relation chain
     _, ctl = fresh(solar_inv + [inv(4, "Helios Group invoice", 70)])
