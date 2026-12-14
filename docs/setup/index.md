@@ -65,7 +65,7 @@ The default harness for the maintainer's own install is **dsh-rebar**, a DSH for
 
 | Path | Contents |
 |---|---|
-| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports. Default data root is `tool_data/` in the working directory; set `REBAR_DATA_ROOT` deliberately for a service. |
+| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports, database manifest (`databases.json`). Default data root is `tool_data/` in the working directory; set `REBAR_DATA_ROOT` deliberately for a service. |
 | `~/.local/share/rebar/organ/` | The Rust organ archive (default when `REBAR_ORGAN_RS_ARCHIVE` is unset). |
 | `models/rebar-intent-v3d.pt` | The downloaded intent arm; decoder dumps for the Rust backend sit beside it (`<ckpt>.rs.bin`, `<ckpt>.rs.json`). |
 | `~/.rebar/memory/.totem/totem.db` | Facts mirror, only with `REBAR_TOTEM` on (the servers default it on for their process). |
