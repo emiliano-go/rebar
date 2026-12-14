@@ -340,7 +340,12 @@ scoring artifact on an abstaining delete). No regressions: battery
 169/170 precision 18/18, composed probe 87/133 unchanged.
 Hardening (`research/scripts/resolve_test.py`, 9 gates) caught span
 duplication, re-expansion of resolved values, possessive capture
-eating the preceding word, and suffix re-casing ("Ltd").
+eating the preceding word, and suffix re-casing ("Ltd"). Ordering
+against master's `_multihop_answer` (same facts graph, sales shapes):
+it claims sales-shaped turns first on the ORIGINAL text, and
+teaching turns are never rewritten (facts store in the user's own
+words) — `multihop_test.py` green with resolver on, bench 36/37,
+battery 169/170 precision 18/18.
 
 Example trace (the user's case):
   input:  "how much did i spend on solar's provider"
