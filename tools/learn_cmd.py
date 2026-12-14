@@ -385,6 +385,90 @@ class LearnCmdMixin:
         Query shape only: "the sales|revenue|turnover|income of <chain>".
         Returns None when the text is not that shape.
         """
+        _text0 = (text or "").strip()
+        _cmp = re.match(r"^which (?:has|had) more (?:sales|revenue|"
+                        r"turnover|income),?\s+(.+?)\s+or\s+(.+?)\s*\??$",
+                        _text0, re.I)
+        if _cmp:
+            _ra = self._multihop_answer("sales of " + _cmp.group(1).strip())
+            _rb = self._multihop_answer("sales of " + _cmp.group(2).strip())
+            _both = ((_ra or {}).get("rationale") or []) \
+                + ((_rb or {}).get("rationale") or [])
+            if not _ra or not _rb or _ra.get("status") != "done" \
+                    or _rb.get("status") != "done":
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": "invoices", "rationale": _both,
+                        "note": "could not resolve both sides of the "
+                                "comparison"}
+            _sa, _sb = _ra["records"][0]["sales"], _rb["records"][0]["sales"]
+            _win = _ra if _sa >= _sb else _rb
+            _lose = _sb if _win is _ra else _sa
+            _ent = _win["records"][0]["entity"]
+            _tx = lambda s: str(s).replace("\\", " ") \
+                .replace("_", "\\_").replace("&", "\\&") \
+                .replace("$", "\\$")
+            _ans = ("Of the two, $\\text{%s}$ is higher: $\\$%s$ "
+                    "against $\\$%s$." % (_tx(_ent),
+                                         _win["records"][0]["sales"],
+                                         _lose))
+            _warns = (_ra.get("warnings") or []) + (_rb.get("warnings") or [])
+            if _warns:
+                _ans += "\n" + "\n".join(
+                    "Warning: %s" % w.get("detail", "") for w in _warns)
+            return {"status": "done", "tool": "invoices",
+                    "action": "compare",
+                    "records": [_ra["records"][0], _rb["records"][0]],
+                    "rationale": _both, "source": "multihop",
+                    "evidence": {"source": "multihop",
+                                 "archives":
+                                     (_ra.get("evidence") or {})
+                                     .get("archives", [])
+                                     + (_rb.get("evidence") or {})
+                                     .get("archives", []),
+                                 "entity": _ent},
+                    "note": "comparison", "answer": _ans}
+        _setm = re.match(r"^(?:what are the |give me the |show me the |"
+                         r"tell me the )?total\s+(?:sales|revenue|"
+                         r"turnover|income)\s+of\s+(.+?)\s*\??$",
+                         _text0, re.I)
+        if _setm and " and " in _setm.group(1):
+            _sides = [s.strip() for s in _setm.group(1).split(" and ")
+                      if s.strip()]
+            _res = [self._multihop_answer("sales of " + s) for s in _sides]
+            _steps = []
+            for _r in _res:
+                _steps += ((_r or {}).get("rationale") or [])
+            if not all(_r and _r.get("status") == "done" for _r in _res):
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": "invoices", "rationale": _steps,
+                        "note": "could not resolve every side of the "
+                                "total"}
+            _tot = sum(_r["records"][0]["sales"] for _r in _res)
+            _n = sum(_r["records"][0].get("invoices", 0) for _r in _res)
+            _ents = " + ".join(_r["records"][0]["entity"] for _r in _res)
+            _warns = []
+            for _r in _res:
+                _warns += (_r.get("warnings") or [])
+            _ans = ("The combined sales total $\\$%s$ across %d "
+                    "record(s) (%s). %s"
+                    % (_tot, _n, _ents, " ".join(_steps)))
+            if _warns:
+                _ans += "\n" + "\n".join(
+                    "Warning: %s" % w.get("detail", "") for w in _warns)
+            _result = {"status": "done", "tool": "invoices",
+                       "action": "query",
+                       "records": [{"entity": _ents, "sales": _tot,
+                                    "invoices": _n}],
+                       "rationale": _steps, "source": "multihop",
+                       "evidence": {"source": "multihop",
+                                    "archives": ["facts.json",
+                                                 "invoices.json"],
+                                    "entity": _ents},
+                       "note": "%d record(s) combined" % _n,
+                       "answer": _ans}
+            if _warns:
+                _result["warnings"] = _warns
+            return _result
         m = re.match(r"^(?:give me|show me|tell me|what are|what is|"
                      r"how much are|how much is)?\s*the\s+"
                      r"(sales|revenue|turnover|income)\s+of\s+(.+?)\s*\??$",
@@ -395,12 +479,23 @@ class LearnCmdMixin:
         if not m:
             return None
         rhs = m.group(2).strip()
+        _win = None
+        _wm = re.search(r"\s+in\s+(january|february|march|april|may|"
+                        r"june|july|august|september|october|november|"
+                        r"december)(?:\s+(\d{4}))?\s*\??$", rhs, re.I)
+        if _wm:
+            _MONTHS = ["january", "february", "march", "april", "may",
+                       "june", "july", "august", "september", "october",
+                       "november", "december"]
+            _win = (_MONTHS.index(_wm.group(1).lower()) + 1,
+                    _wm.group(2))
+            rhs = rhs[:_wm.start()].strip()
         segs = [s.strip() for s in rhs.split("'s ") if s.strip()]
         if not segs:
             return None
         subject, relations = segs[0], segs[1:]
         if len(relations) > 4:
-            relations = relations[:4]
+            relations = relations[:8]
         try:
             facts = self._read("facts")
         except Exception:
@@ -623,7 +718,7 @@ class LearnCmdMixin:
             visited.add(current.lower())
         # alias-resolve the final entity ("sales of Solar"): taught
         # edges first, then a unique similarity inference
-        for _ in range(4):
+        for _ in range(8):
             avails = uniq(alias.get(current.lower(), []))
             if not avails:
                 fw = _fuzzy(current)
@@ -673,10 +768,26 @@ class LearnCmdMixin:
         matched = [r for r in invoices
                    if any(current.lower() in str(v).lower()
                           for v in r.values() if isinstance(v, str))]
+
+        def _in_win(dv):
+            _mm = re.match(r"(\d{4})-(\d{2})", str(dv or ""))
+            return bool(_mm) and int(_mm.group(2)) == _win[0] \
+                and (not _win[1] or _mm.group(1) == _win[1])
+
+        if _win:
+            matched = [r for r in matched
+                       if _in_win(r.get("due") or r.get("date"))]
+            steps.append("window %s%s: %d invoice record(s) in window"
+                         % (["January", "February", "March", "April",
+                             "May", "June", "July", "August", "September",
+                             "October", "November",
+                             "December"][_win[0] - 1],
+                            (" " + _win[1]) if _win[1] else "",
+                            len(matched)))
         total = 0.0
         for r in matched:
             try:
-                total += float(str(r.get("amount")).replace(",", ""))
+                total += float(str(r.get("amount")).replace(",", "").replace("$", "").strip())
             except (TypeError, ValueError):
                 continue
         # File-source sales sum alongside invoice records, grouped by
@@ -688,7 +799,7 @@ class LearnCmdMixin:
         inv_sigs = {}
         for r in matched:
             try:
-                _amt = float(str(r.get("amount")).replace(",", ""))
+                _amt = float(str(r.get("amount")).replace(",", "").replace("$", "").strip())
             except (TypeError, ValueError):
                 continue
             _sig = str(r.get("title") or "").strip().lower()
@@ -701,7 +812,7 @@ class LearnCmdMixin:
         inv_keys = []
         for r in matched:
             try:
-                _amt = float(str(r.get("amount")).replace(",", ""))
+                _amt = float(str(r.get("amount")).replace(",", "").replace("$", "").strip())
             except (TypeError, ValueError):
                 continue
             inv_keys.append({
@@ -720,6 +831,8 @@ class LearnCmdMixin:
                    for t in entry.get("texts", [])):
                 amt = entry.get("amount")
                 if amt is None:
+                    continue
+                if _win and not _in_win(entry.get("date")):
                     continue
                 _texts_low = [t.lower() for t in entry.get("texts", [])]
                 _ent = str(entry.get("entity") or "").strip().lower()

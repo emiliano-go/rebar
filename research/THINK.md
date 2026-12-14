@@ -367,6 +367,20 @@ reconstructed text (wrapped sentences included) via explicit
 patterns only. All 28 multihop gates pass; battery unchanged
 169/170 precision 18/18.
 
+**Reasoning limits, stress-measured** (`research/scripts/
+multihop_stress.py`, 12 hard cases, all pass after fixes): 5-hop
+chains (cap raised 4→8), provider comparisons ("which has more
+sales, X or Y" — both sides walked, higher named with both
+figures), month windows ("in November" filters by due/date month,
+stated in rationale), set aggregates ("total sales of Solar and
+Lunar" sums both resolved sides), `$`-formatted amounts, cross-
+source joins (alias fuzzy + sheet edge + DB sales), negation
+abstains, 3-cycles abstain. Remaining ceilings: compound decode
+quality on messy query-compounds (hallucinated second clauses,
+correctly rejected by echo guard — a training-data scale problem,
+not gating), and sales shapes only (no arbitrary arithmetic over
+chains yet).
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
