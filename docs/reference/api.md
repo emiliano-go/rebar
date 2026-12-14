@@ -13,14 +13,27 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key
 | `GET` | `/metrics` | yes | Text counters with bounded path labels. |
 | `GET` | `/v1/models` | yes | The model list, one entry. |
 | `GET` | `/models` | yes | Alias of /v1/models. |
-| `GET` | `/v1/rebar/records` | no | Every record for a workspace. The one endpoint without the key check, so the local UI can read it. |
-| `GET` | `/v1/rebar/records/` | no | Alias with the trailing slash. |
-| `GET` | `/v1/rebar/memory` | no | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. Loopback only. |
-| `GET` | `/v1/rebar/memory/export` | no | The same memory as a portable document with a format and a timestamp, served as a download. |
+| `GET` | `/v1/rebar/records` | yes | Every record for a workspace. Requires the key when one is set. |
+| `GET` | `/v1/rebar/records/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/memory` | yes | What the model remembers: the four systems with counts, and each item's claim, class, tags, verification and evidence. Requires the key when one is set. |
+| `GET` | `/v1/rebar/memory/export` | yes | The same memory as a portable document with a format and a timestamp, served as a download. Requires the key when one is set. |
 | `POST` | `/v1/rebar/memory/import` | yes | Merges a portable copy back. Takes the key because it writes: an item already in the store by title and statement is left alone, so importing the same file twice adds nothing, and `dryRun` counts without writing. |
-| `POST` | `/v1/rebar/verify` | no | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model, so it needs no key; the loopback bind is the boundary. |
-| `GET` | `/v1/rebar/cost` | no | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. |
+| `POST` | `/v1/rebar/verify` | yes | Takes a receipt and repeats its arithmetic. Reads no store and reaches no model; requires the key when one is set. |
+| `GET` | `/v1/rebar/cost` | yes | What turns have cost since the process started, split by the path that answered them, with the share answered without a model. Requires the key when one is set. |
 | `POST` | `/v1/chat/completions` | yes | A turn. Accepts the OpenAI request shape, streaming or not. |
 | `POST` | `/chat/completions` | yes | Alias of /v1/chat/completions. |
+| `GET` | `/ui` | no | The bundled chat page (always keyless). |
+| `GET` | `/ui/download` | yes | Downloads one exports/ file by basename; 404 when absent. |
+| `GET` | `/v1/rebar/memory/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/memory/export/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/memory/recall` | yes | Recall as of a moment (?q=...&as_of=...): what the store believed then. |
+| `GET` | `/v1/rebar/memory/recall/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/learning` | yes | What this install has learned. |
+| `GET` | `/v1/rebar/learning/` | yes | Alias with the trailing slash. |
+| `POST` | `/v1/rebar/learning/forget` | yes | Forget learned items through the engine, not by file deletion. |
+| `POST` | `/v1/rebar/learning/forget/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/capabilities` | yes | Installed capabilities: tools and tiers. |
+| `GET` | `/v1/rebar/capabilities/` | yes | Alias with the trailing slash. |
+| `GET` | `/v1/rebar/cost/` | yes | Alias with the trailing slash. |
 
 `--check` fails when a path listed here no longer appears in `rebar_api.py`.

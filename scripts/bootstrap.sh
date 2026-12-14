@@ -62,6 +62,7 @@ fi
 VPY="$VENV/bin/python"
 VPIP="$VENV/bin/pip"
 "$VPIP" install --quiet numpy || true   # torch warns loudly without it
+"$VPIP" install --quiet scikit-learn || true   # document turns lazy-import it (docs layer)
 
 # ----------------------------------------------------------------- 3. torch
 say "torch, CPU build"
@@ -145,5 +146,5 @@ Ready. The two commands worth remembering:
   REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
     .venv/bin/python run_suites.py
 
-Docs: docs/QUICKSTART.md and docs/MODEL.md
+Docs: docs/start-here/quickstart.md and docs/architecture/model.md
 DONE

@@ -1,6 +1,6 @@
 # Tools and policy
 
-Tools are capabilities with a contract. The registry declares what each tool holds and how it may be addressed; routing, validation, and policy all read that contract, so a new tool is one JSON entry plus its archive file, with zero engine code. This page states the contract as the validator enforces it today; the full key-by-key reference is `tool_system/TOOL_API.md` in the repo.
+Tools are capabilities with a contract. The registry declares what each tool holds and how it may be addressed; routing, validation, and policy all read that contract, so a new tool is one JSON entry (its archive file is auto-provisioned empty per user at registration and at controller startup), with zero engine code. This page states the contract as the validator enforces it today; the full key-by-key reference is `tool_system/TOOL_API.md` in the repo.
 
 ## The registry contract
 
@@ -13,47 +13,47 @@ Tools are capabilities with a contract. The registry declares what each tool hol
 | `archive` | Filename inside each user's workspace; unique per tool; auto-provisioned empty. |
 | `actions` | Subset of `create`, `edit`, `delete`, `query`; anything else abstains `action_not_allowed`. |
 | `id_prefix` | Record id prefix (`w` gives `w1`, `w2`, ...); unique per tool. |
-| `fields` | Field name to type; non-empty; at most one field of each type; the single `keyword` field is the name field and must be called `item` or `title`. |
+| `fields` | Field name to type; non-empty; at most one **unanchored** field of each type (anchored fields like `number@base` are exempt); the single `keyword` field is the name field and must be called `item` or `title`. |
 
-Optional keys: `strong_keywords` (signature words, weighted in routing; see [Router](router.md)), `nouns` (`specific` identify and title records, `generic` alone never identify), `hard_fields` (an explicit mismatch excludes a record), `confirm_create`, `locked`, `totem_mirror`, and facts-style advanced keys (`unique_topic`, `secret_scan`, `name_field`).
+Optional keys: `strong_keywords` (signature words, weighted in routing; see [Router](router.md)), `hard_fields` (an explicit mismatch excludes a record; extracted generically, enforced at resolve time), `confirm_create`, `locked`, `totem_mirror`, and facts-style advanced keys (`unique_topic`, `secret_scan`). There is no spec `name_field` key: the name field is derived as the `keyword` field named `item`, else `title`. `nouns` is **required**, with `specific` and `generic` lists: specific nouns identify records and title new ones, generic nouns alone never identify (resolution abstains `ambiguous` instead of acting).
 
-Field types and their extraction: `keyword` (filled from specific nouns, never regex-extracted), `date` (dd/mm/yy, relative words resolved against the base date), `time` (day-part filters), `money` (aggregates sum it), `person`, `place`, `number`, `boolean`. Two generated lists gate creation: `REQ_FIELDS` (a create refuses without one) and hard fields (never inferred from prose). The rendered contract for every shipped tool is the [Tool reference](../reference/tools.md).
+Field types and their extraction: `keyword` (filled from specific nouns, never regex-extracted), `date` (dd/mm/yy, relative words resolved against the base date), `time` (day-part filters), `money` (aggregates sum it), `person`, `place`, `number`, `boolean`, plus `value` and `source`. Two generated lists gate creation: `REQ_FIELDS` (a literal three-tool dict in `core_py/shared.py` today: expenses `amount`, meetings `date`+`time`, meds `time`; a create refuses without one) and hard fields (extracted generically, enforced at resolve time, never inferred at create). The rendered contract for every shipped tool is the [Tool reference](../reference/tools.md).
 
 ## Registration is a validated, reversible mutation
 
-`register_tool(spec)` (`core_py/registry_api.py`) never raises to chat or MCP callers; refusals return `{"status": "abstain", ...}` with an `errors` list naming every violated rule, and leave the registry and data directories exactly as they were:
+`register_tool(spec)` (`core_py/registry_api.py`) returns refusal dicts for validation and policy failures (missing keys short-circuit validation, and malformed spec types or IO errors in the provisional archive write can still raise); refusals return `{"status": "abstain", ...}` with an `errors` list naming every violated rule, and leave the registry and data directories exactly as they were:
 
-1. **Admin gate.** The shared registry is cross-user state, so the policy must grant `{"kind": "admin", "action": "register_tool", "mutation": true}`. Denied means `access_denied`, returned, not raised.
-2. **Injected registries are read-only.** An instance running a bench registry refuses registration outright (`no_tool`).
+1. **Admin gate (after the injected-registry check).** An instance running a bench registry refuses outright (`no_tool`) before any policy question. The shared registry is cross-user state, so the policy must then grant `{"kind": "admin", "tool": "admin", "action": "register_tool", "mutation": true, "spec": ...}`. Denied means `access_denied`, returned, not raised.
+2. **Uniqueness and collision checks.** Name, archive, and id-prefix uniqueness plus the keyword-collision refusal (next item) run here.
 3. **Uniqueness checks** for name, id prefix, and archive, plus the keyword-collision refusal above.
-4. **Provisional archive.** The (empty) archive file is created first so validation can check existence, and removed again if validation refuses: a rejected spec leaves nothing behind.
+4. **Provisional archive.** When pre-validation found no errors and the archive file does not exist yet, an empty archive is created provisionally so validation can check existence; on refusal that provisional file is removed (a pre-existing file is never removed), so a rejected spec leaves nothing behind.
 5. **Commit.** The spec appends to the registry, the registry file is saved, `journal_registry.jsonl` records the change, and the `on_register` hook fires.
 
-`unregister_tool` removes only the definition: the user's archive and journals stay on disk untouched, so re-registering the same name picks the records up again. Locked tools (the shipped `facts`) refuse unregistration. From chat, the same flow exists in prose ("create a tool called workouts with keywords ... and nouns ..."), behind a pending-confirm; records are only created when a request names one of the tool's specific nouns.
+`unregister_tool` removes only the definition: the user's archive and journals stay on disk untouched, so re-registering the same name picks the records up again. It runs the same injected-registry refusal and admin gate first, an unregistered name returns `no_tool`, and locked tools (the shipped `facts`) refuse unregistration. From chat, the same flow exists in prose ("create a tool called workouts with keywords ... and nouns ..."), behind a pending-confirm; records are only created when a request names one of the tool's specific nouns.
 
 ## Confirm gates and creation rules
 
-- Every create needs a name candidate in noun position (the novel-noun rule, `routing.py`) or a registry or learned noun.
-- Every mutation requires a bare confirm ("yes"). "Wait" never confirms. Destructive results come back `pending_confirm`; the confirming turn is the next message.
+- A create must be named: a registry or learned specific noun, a meaningful generic noun, a `who`, a taught phrasing, or the unique-topic teach grammar can each supply the name; the novel-noun scan (`routing.py`) is the last resort.
+- Gated mutations require a bare confirm ("yes"): creates only when the tool sets `confirm_create`, plus edits, deletes, registrations, and jobs. Ordinary creates without `confirm_create` execute immediately. "Wait" never confirms. Destructive results come back `pending_confirm`; the confirming turn is the next message.
 - Learned nouns enter `learn.json` when the user confirms a novel create, and route from then on (still losing ties to registry nouns).
-- Unicode is first-class: novel scan, create capture, and person patterns accept UTF-8, and values store byte-exact.
+- Unicode is first-class: novel scan, create capture, and person patterns accept UTF-8 (person pattern is Latin-range based), and values round-trip byte-exact (record files use `json.dump` default ASCII escaping on disk).
 
 ## Policy in code: harness access control
 
-Two different things are both called policy, and they plug in at the same seam (`REBAR_POLICY='module:factory'`, loaded by `core_py/rebar_access.py`, wrapped fail-closed by `SafePolicy`: any exception, `None`, or malformed return denies, and denials log to stderr):
+Two different things are both called policy, and they do **not** plug in at the same seam. Engine access policy loads from `REBAR_POLICY='module:factory'` (`core_py/rebar_access.py`), wrapped fail-closed by `SafePolicy` (exceptions, `None`, and malformed returns deny and log; a bare `True` return is explicitly allowed). Catalogue argument policy (item 2 below) reads env/settings directly with no `SafePolicy` wrapper:
 
 1. **Engine access policy** (`AccessPolicy.allowed(user, req)`): gates mutations, registration, and other privileged operations per user. The shipped factory is `capability_policy()` in `rebartools.rebar_access`. Servers construct controllers with `policy=load_policy()`; embedding passes its own or `None` (open, with workspace isolation as the boundary).
 2. **Catalogue argument policy** (`tool_system/mcp_client.py:allowed`): when a harness sends foreign tools with the turn, this decides which of them rebar may touch at all:
-   - `allow is None` (nothing configured) means **reads only** (`_reads_only`: name, description, and argument schema must all say the function changes nothing, so a reader-shaped name cannot hide a write).
+   - `allow is None` (direct callers only; `read_allow()` never returns `None`) means **reads only** via `_reads_only`, which screens **name tokens only** for mutating verbs. The fuller name+description+schema screen is `_harmless`, which only widens the shipped default list; a `DEFAULT_ALLOW` pattern match admits a function regardless of its schema.
    - The shipped default list is read-shaped fnmatch patterns (`*_read*`, `*_list*`, `*_search*`, `*_get*`, `get_*`, `*_find*`, `*_stat*`, `*_info*`, `*_status*`, `*_describe*`, `*_output*`, `*_view*`, `*_show*`, `*_lookup*`, `*_query*`), held in code so a fresh clone gets exactly the reviewed list; widened by harmless functions whose name and description carry no verb of change.
-   - An explicit list is obeyed literally (`["*"]` permits everything, `[]` permits nothing: a configured deny, never a fallback to allow-all). `REBAR_MCP_ALLOW` or the `mcp_allow` setting replaces the list wholesale.
+   - An explicit list is obeyed literally (`["*"]` permits everything; an empty-after-strip settings list permits nothing, a configured deny), with operator `harmless` declarations still admitted on top. An empty `REBAR_MCP_ALLOW` env value is ignored (falls through to settings/defaults). `REBAR_MCP_ALLOW` or the `mcp_allow` setting replaces the list wholesale.
    - `harmless` declarations (`REBAR_MCP_HARMLESS` or `mcp_harmless`) name functions the operator declares read-only outright; separate from `allow` because it is a claim about behaviour, not a grant.
 
-When the policy hides a tool, that fact is visible in the turn result rather than the catalogue silently shrinking. Registration of harness tools is also fingerprint-pinned when rebar acts as the MCP client (see [Integrating a harness](../setup/harness-integration.md)).
+Hiding is mostly silent by design: the trace reports the filtered offered count rather than naming hidden tools, so operators should treat the count, not a list, as the signal. Fingerprints in the MCP host only diff and cache catalogue entries across connects (added/removed/changed); a changed spec is accepted and re-prepared, not refused (see [Integrating a harness](../setup/harness-integration.md)).
 
 ## Workspace isolation
 
-One `ToolCtl(user, data)` instance serves one user: the engine resolves `<data_root>/users/<user>` and never crosses between users, and the user id comes from the server side (API `REBAR_CHAT_USER`, MCP `user` argument, validated against `[a-z0-9_-]{1,64}` so a traversal cannot escape the workspace join). The HTTP surface additionally requires a Bearer key when `REBAR_API_KEY` is set (empty accepts all, with loopback bind as the protection), and bounds turns: request timeout, in-flight cap, body cap, and per-minute rate limiting.
+One `ToolCtl(user, data)` instance serves one user: the engine resolves `<data_root>/users/<user>` and never crosses between users, and the user id comes from the server side (API `REBAR_CHAT_USER`, MCP `user` argument; only the MCP controller validates the full `[a-z0-9_-]{1,64}` shape, so API operators and embedders must validate workspace ids themselves). The HTTP surface additionally requires a Bearer key when `REBAR_API_KEY` is set (empty accepts all, with loopback bind as the protection), and bounds turns: request timeout, in-flight cap, body cap, and per-minute rate limiting.
 ## Reference: registration rollback as code
 
 ```python
@@ -102,7 +102,6 @@ ctl.register_tool(spec)
 # -> {"status": "done", "tool": "workouts", "action": "register",
 #     "keywords": [...], "nouns": {...}, "archive": "workouts.json"}
 ctl.handle("add a run to my workouts on friday")     # pending_confirm or created per gates
-ctl.handle("confirm")
 ctl.unregister_tool("workouts")                     # definition removed; workouts.json stays
 ```
 

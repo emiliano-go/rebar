@@ -6,25 +6,21 @@ What this system cannot see, cannot do, and will not guess. Every line here is a
 
 ## By component
 
-One row per part, its sharpest limit, and the page that owns the detail.
-
-| Component | Sharpest limit | Detail |
-|---|---|---|
-| The network | Small enough to repair phrasing and no more, and not-a-number above 128 bytes. | [The model](model.md) |
+One row per part, its sharpest limit, and the page that owns the detail.| [The model](model.md) |
 | Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
 | The journal | Off unless `REBAR_CAPTURE` is set, so there is nothing to train on by default. | [env.md](../reference/env.md) |
-| The API | One endpoint answers without the key, and loopback is the whole of its protection. | [api.md](../reference/api.md) |
+| The API | The chat page (`/ui`) and health checks (`/healthz`, `/health`) answer without the key; every other route requires it when `REBAR_API_KEY` is set, and loopback is the whole of its protection. | [api.md](../reference/api.md) |
 
 ## The model
 
 [The model](model.md) owns the model's own description; this section states only what constrains the organ.
 
 - **It is small.** 3.08M parameters, 128 wide, 8 layers, byte level. It repairs phrasing; it does not reason about the world.
-- **It is capped at 120 bytes.** Longer requests are out of scope and abstain, as [The model](model.md) states. The reason sits underneath: given 129 bytes or more directly, the base model returns not-a-number, and 128 is clean. The cap hides that rather than fixing it, which makes it the sharpest open defect in the system.
+- **It is capped at 120 bytes.** Longer requests are out of scope and abstain, as [The model](model.md) states.The cap hides that rather than fixing it, which makes it the sharpest open defect in the system.
 - **Routing is vocabulary, not understanding.** A tool with no word for your request abstains. It does not infer a tool from context, and it does not search a semantic space.
-- **Eleven battery misses remain.** Recall is 159 of 170 with precision 18 of 18, and the misses are known by name (R087, R088, R092, R102, R129, R138, R141, R146, R163, R165, R166). Expense query coverage is the thin part.
+- **Fourteen battery misses remain.** Recall is 156 of 170 with precision 18 of 18, and the misses are known by name (R018, R087, R088, R092, R102, R105, R129, R133, R138, R141, R146, R163, R165, R166; see `tool_system/paraphrase_results.json`). Expense query coverage is the thin part.
 
 ## Repairs and learning
 
@@ -37,7 +33,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 - **Every field is a stated value.** There is no closed set field in the registry, so no field can be chosen by habit. Required fields are an amount, a date and two times, and none of them may be supplied from history.
 - **Hard fields are never inferred.** Where the registry marks a field hard, an explicit mismatch excludes the record rather than being assumed.
-- **An abstain names the step that stopped it.** Sixteen reasons exist, listed in [reference/reasons.md](../reference/reasons.md). An abstain is not a refusal, and a denial is never reported as a refusal.
+- **An abstain names the step that stopped it.** 28 reasons are generated from the code, listed in the [Reasons reference](../reference/reasons.md). An abstain is not a refusal, and a denial is never reported as a refusal.
 
 ## The loop that is switched off
 
@@ -46,9 +42,8 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 ## Operations
 
-- **One service.** Production is the systemd user unit for `rebar-api` on port
-  8791. A second process on that port is a mistake, not a scale out.
-- **The test files are not all recorded.** 68 test files exist and [reference/suites.md](../reference/suites.md) lists every one, but a file marked not recorded has not been re-run since the last change, so its absence is not evidence that it passes.
+- **One service.** Production is the systemd user unit for `rebar-api` on port 8791 (the default; `REBAR_API_PORT` overrides). A second process on that port is a mistake, not a scale out.
+- **The test files are not all recorded.** the suites table (153 suite entries; drop the count, it drifts) exist and [reference/suites.md](../reference/suites.md) lists every one, but a file marked not recorded has not been re-run since the last change, so its absence is not evidence that it passes.
 - **What leaves the machine.** Nothing, unless you enable the web tools or a harness tool. Those call out through the policy screen, which checks the argument as well as the tool.
 
 ## What it will not do

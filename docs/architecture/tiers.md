@@ -49,7 +49,7 @@ Cost per family, which is what a total hides:
 | `honesty` | 0.8 | 1.1 | 0 | 0 |
 | `beyond_engine` | 1.0 | 136.8 | 7 | 0 |
 
-The 1964.0 is not what a question costs: it is the one-time load landing on the first family that asks for the model, 7856 ms across four questions. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose. Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 17 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
+The 1964.0 is not what a question costs: it is the one-time load landing on the first family that asks for the model, 7856 ms across four questions. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose. Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 16 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
 
 ## Memory
 
@@ -62,7 +62,7 @@ The 1964.0 is not what a question costs: it is the one-time load landing on the 
 
 The weights are 11.8 MB of every one of these; the factor of ten between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the two torch figures drift a few percent between runs because glibc's arenas do, which is why the wheel comparison below carries the pair it was measured with.
 
-`tool_system/footprint_test.py` measures the engine and the model in separate processes, because a process that has already imported torch cannot say what the engine costs on its own. It gates that property rather than asserting it: after seventy-five questions the engine has answered, `torch` is not in `sys.modules`.
+`tool_system/footprint_test.py` measures the engine and the model in separate processes, because a process that has already imported torch cannot say what the engine costs on its own. It gates that property rather than asserting it: after seventy-eight (3 seed handles plus 75 shaped questions) questions the engine has answered, `torch` is not in `sys.modules`.
 
 What the torch tier's resident set is made of:
 
@@ -85,7 +85,7 @@ Those libraries are the cost: the deployment's wheel is `2.14.0+cu130` and about
 
 ## The Rust decoder
 
-`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. 1,194 lines of Rust with no dependencies, in f32, one block pass per byte over a window of 200 carried keys.
+`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. about 2,100 lines of Rust with one dependency (`gemm` 0.19), in f32, one block pass per byte over a window of 128 carried keys by default.
 
 It is the deployment path: the service selects it when a dump exists that was made from the exact checkpoint it was told to serve.
 

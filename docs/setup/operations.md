@@ -9,12 +9,12 @@ One systemd user unit, one process, one port. Nothing else may bind that port.
 | Item | Value |
 |---|---|
 | Unit | `~/.config/systemd/user/rebar-api.service` |
-| Port | `8791`, bound to `127.0.0.1` |
-| Environment file | `/home/eclipse/.dsh/.env` |
+| Port | `8791` by default (`REBAR_API_PORT`), bound to `127.0.0.1` |
+| Environment file | Maintainer-local example (point your unit at your own env file) |
 | Key variable | `REBAR_API_KEY` |
-| Health check | `GET /healthz`, unauthenticated by design |
+| Health check | `GET /healthz` and `/health` (declared tier only), unauthenticated; loaded-checkpoint state is on `/v1/rebar/cost` |
 
-The unit is the only supported launch. Starting a second process on the same port gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
+The unit is the maintainer's production launch; the repository ships no unit file, and direct launches (`.venv/bin/.venv/bin/python tool_system/rebar_api.py`) are supported for development and simpler installs. Either way, starting a second process on the same port gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
 
 ## Everyday commands
 
@@ -34,18 +34,18 @@ A restart is not verification. The order that catches regressions is:
 ```bash
 systemctl --user restart rebar-api
 curl -s localhost:8791/healthz
-python tool_system/gen_docs.py --check
-python tool_system/gen_docs_test.py
+.venv/bin/python tool_system/gen_docs.py --check
+.venv/bin/python tool_system/gen_docs_test.py
 ```
 
 Then the suites that constrain behaviour, from the repository root:
 
 ```bash
 REBAR_DATA_ROOT=$(mktemp -d) REBAR_TOTEM=0 \
-  python tool_system/learn_test.py
+  .venv/bin/python tool_system/learn_test.py
 REBAR_DATA_ROOT=$(mktemp -d) REBAR_TOTEM=0 \
-  REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
-  python tool_system/paraphrase_battery.py
+  REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
+  .venv/bin/python tool_system/paraphrase_battery.py
 ```
 
 A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the workspace it left behind last time can pass while the shipped behaviour is broken.
@@ -53,10 +53,11 @@ A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the works
 ## Backups
 
 ```bash
-rebar backup --keep 7
+# from tool_system/ (the CLI module lives there)
+.venv/bin/python -m rebar_cli backup --keep 7
 ```
 
-Records, verdict files, learned vocabulary and settings all live under the data root, so one copy of that tree is a complete backup. Nothing else is state.
+The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, defaulting beside the engine), the organ archive, and the checkpoint pointer separately if you need them back.
 
 ## Turning the journal on
 
@@ -64,7 +65,7 @@ Records, verdict files, learned vocabulary and settings all live under the data 
 
 ## What must never happen
 
-- Never expose port 8791 through a proxy, a tunnel or a public bind. One endpoint (`/v1/rebar/records`) answers without the key check, so the loopback bind is the whole of its protection.
+- Never expose port 8791 through a proxy, a tunnel or a public bind. Only `/ui` and the health checks skip the key; every other route (records included) requires it whenever `REBAR_API_KEY` is set, so the loopback bind plus the key are the protection.
 - Never let a denial be reported as a refusal. They read the same in a log and mean opposite things to whoever is debugging.
 - Never run a second organ on the same port to test a change. Restart the unit.
 

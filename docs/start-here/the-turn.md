@@ -6,6 +6,8 @@ The parts a turn crosses are described in [ARCHITECTURE.md](../architecture/inde
 
 ## A record is created
 
+Records also carry a `valid_from` date (stated start date when the user gave one; excerpts below omit it for readability).
+
 ```
 > add 2 milk to my shopping list
 
@@ -17,7 +19,7 @@ The parts a turn crosses are described in [ARCHITECTURE.md](../architecture/inde
 
 Four things happened. The words named a tool (`shopping`), named an action (`add`), supplied the field the tool needs (`item`, `milk`) and a quantity (`qty`, `2`). The record came back with an id, because the id is what every later turn addresses it by.
 
-A field that is required and absent is not guessed. The turn abstains with `no_value` instead, and names the field it wanted.
+A field that is required and absent is not guessed. The turn abstains instead, and names what it wanted: a missing subject abstains `no_subject`, while a missing required field abstains `no_value` at the required-field gate.
 
 ## A record is read back
 
@@ -62,7 +64,7 @@ No tool was named and no action was recognised. `no_tool` says the vocabulary di
 | `done` + `create`/`edit`/`delete` | the record | The change is made. The answer is the row after the change. |
 | `done` + `query` | `records` | The answer is that list, empty or not. |
 | `abstain` + `reason` | the reason | Nothing was written. The reason says what stopped it. |
-| `pending_confirm` | the record and a `note` | An edit or a delete is waiting on your yes. Nothing is written until you answer `confirm`. |
+| `pending_confirm` | the record and an `echo` naming the pending action | An edit or a delete is waiting on your yes. Nothing is written until you answer `confirm`. |
 | `plan_repair` | the plan and a `reason` | A multi step request had a step that does not hold, so it was repaired rather than run. |
 
 A denial is its own reason, `access_denied`, and never appears as a refusal: a policy that forbids a tool must not read to you as a module that forgot how.

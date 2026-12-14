@@ -13,7 +13,7 @@ It is an instrument, not an assistant. It will not fill in a value you did not s
 ## Three ways in
 
 - **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in one command and lists what to do when it does not.
-- **Understand it**: [The model](architecture/model.md) is the network, [Architecture](index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
+- **Understand it**: [The model](architecture/model.md) is the network, [Architecture](architecture/index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
 - **Look something up**: the [Reference](index.md) is generated from the code, so it is the surface as it exists, not as it was documented.
 - **Know where it stops**: [Limits](architecture/limits.md) states what the system cannot see or do.
 
@@ -44,7 +44,7 @@ Every claim here is enforced by code that can fail, and the page names the gate 
 | Fact | Owner |
 |---|---|
 | Tools, fields, routing, records, labels, repairs, policy, routines | `core_py/` engine core plus `tools/` capabilities (composed at `tool_system/rebartools/tool_ctl.py`) |
-| What a harness tool call may do | `rebartools/mcp_client.py` |
+| What a harness tool call may do | `tool_system/mcp_client.py` |
 | The HTTP surface and the turn path | `tool_system/rebar_api.py` |
 | The operator command | `tool_system/rebar_cli.py` |
 | The decoder and its checkpoint | `organ/decoder.py` (via the `tool_system/intent_decoder.py` shim) |
@@ -64,7 +64,7 @@ Style rules, enforced by the same suite: no em dashes, no double hyphens, dates 
 - [Quickstart](start-here/quickstart.md): install, first answer, the suites, removal.
 - [Why rebar](start-here/why-rebar.md): the processor before the graphics card, the 128-byte window, the corpus on disk, why an answer cannot be invented, and why the memory figures are small.
 - [A turn, end to end](start-here/the-turn.md): four real turns, and the four shapes an answer can take.
-- [Architecture](index.md): the layers and every mechanism that crosses them, one page per mechanism.
+- [Architecture](architecture/index.md): the layers and every mechanism that crosses them, one page per mechanism.
 - [Task guides](workflows/index.md): recording, changing, asking, and what an abstain is telling you.
 - [Setup](setup/index.md): install rebar yourself (bootstrap, verification, state locations), then [integrate a harness](setup/harness-integration.md) (dsh-rebar worked example) and [configure](setup/configuration.md) it.
 - [Operations](setup/operations.md): the unit, restarts, backups, and the order that catches a regression.

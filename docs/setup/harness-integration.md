@@ -53,7 +53,7 @@ Shared variables, whatever the shape:
 
 | Variable | Meaning |
 |---|---|
-| `REBAR_DATA_ROOT` | Root holding `users/<user>/` workspaces and `orgs/`. Default: `tool_data/` in the working directory. The HTTP docstring marks overrides as test-oriented; set it deliberately for a service, never per request. |
+| `REBAR_DATA_ROOT` | Root holding `users/<user>/` workspaces and `orgs/`. Default: `tool_system/rebartools/tool_data` beside the engine (or `$REBAR_TOOL_DATA` when set). The HTTP docstring marks overrides as test-oriented; set it deliberately for a service, never per request. |
 | `REBAR_TOTEM` | `1` mirrors facts into the Totem store. Both servers set it to `1` by default for their own process (`setdefault`); embedding leaves it off unless you set it. |
 | `REBAR_TOTEM_PROJECT` | Totem project root for mirrors (default `~`). |
 | `REBAR_POLICY` | `module:factory` access policy for privileged operations (see [Tools and policy](../architecture/tools-and-policy.md)). Unset means the engine default. A factory that fails to load propagates at controller construction. |
@@ -65,8 +65,9 @@ Shared variables, whatever the shape:
 `tool_system/rebar_api.py` serves `/v1/models` and `/v1/chat/completions` (streaming and non-streaming) backed by `ToolCtl.handle()`. This is the surface a harness model selector talks to: register a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`, and rebar appears as a selectable model. Production binds loopback (`127.0.0.1:8791` via the systemd unit; see [Operations](operations.md)).
 
 ```bash
+# REBAR_API_KEY empty (the default) accepts all callers; set it for Bearer auth
 REBAR_API_PORT=8791 \
-REBAR_API_KEY=            \   # empty (default) accepts all callers; set for Bearer auth
+REBAR_API_KEY= \
 REBAR_API_MODEL=rebar     \
 REBAR_CHAT_USER=default   \
 REBAR_MCP_TOOLS=0         \
@@ -77,7 +78,7 @@ REBAR_MCP_TOOLS=0         \
 |---|---|---|
 | `REBAR_API_PORT` | `8791` | Listen port. |
 | `REBAR_API_KEY` | empty = accept all | When set, requests must carry `Authorization: Bearer <key>`; mismatches are rejected with 401. On loopback this is defense in depth; off loopback it is the only protection, so set it before exposing the port. |
-| `REBAR_API_MODEL` | `rebar` | Model id answered by `/v1/models` and matched in chat requests. |
+| `REBAR_API_MODEL` | `rebar` | Model id answered by `/v1/models`; chat requests accept any model value and echo it without comparing. |
 | `REBAR_CHAT_USER` | `default` | Workspace user for chat turns (validated server-side; it selects `<data_root>/users/<user>/`). |
 | `REBAR_MCP_TOOLS` | off | `1` lets harness tools sent with the turn reach the engine (see Direction B). Off by default: a 3M router over a foreign catalogue is a different product, and a missing `mcp_client` module must never take the model down. |
 | `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | Closes a silent connection instead of holding a worker. |
@@ -89,9 +90,9 @@ Semantics your harness must know:
 
 - **One chat turn is one `handle()` call.** The last user message is the request; multi-turn context is not replayed, because rebar's state is its records, pendings, and memory, not a transcript. Send each instruction as its own turn.
 - **Pending confirms ride the next message.** A destructive action returns as a pending confirmation; the next user message with the bare text `confirm` executes it (`decline` refuses). This works identically over HTTP, MCP, and embedding, because the pending lives in the controller, not the transport.
-- **Trace is structured output.** Each response carries `message.trace` (the decision steps, in pipeline order) and the fallback adds `fallback_trace` (doorman verdict, decoder proposal, gate verdicts). Type `why` in chat to render the previous decision as text.
+- **Trace is structured output.** HTTP responses carry `trace` (decision steps in pipeline order, plus `ui`/`evidence`/`receipt`); `fallback_trace` (doorman verdict, decoder proposal, gate verdicts) rides the internal result dict seen by embedded and MCP callers, not the HTTP payload. Type `why` in chat to render the previous decision as text.
 - **Usage counters are honest but subtle.** The usage block counts bytes (one token is one byte in this model). Whether a model *ran* (decoder hit/miss counters moved) is a different question from whether the model *shaped* the result (`proposed_by` on the result); routing itself can move the counters on a loaded checkpoint. Do not report "the model answered" from counters alone.
-- **Streaming** emits content deltas as the pipeline produces them; non-streaming returns the composed answer. Both end with the same trace fields moored on the final message.
+- **Streaming** emits reasoning/trace events live; the answer content itself arrives as one chunk after `handle()` returns. Non-streaming returns the composed answer in one payload.
 
 Verify:
 
@@ -104,7 +105,7 @@ curl -s http://127.0.0.1:8791/v1/rebar/cost  # cost payload with the running tie
 
 ### Extra HTTP reads
 
-Beyond chat completions, the same server exposes keyless-on-loopback reads (basename-only file serving; see [Limits](../architecture/limits.md)):
+Beyond chat completions, the same server exposes these reads. They require the Bearer key whenever `REBAR_API_KEY` is set (only `/ui` and the health checks skip it; see [Limits](../architecture/limits.md)):
 
 | Route | Purpose |
 |---|---|
@@ -224,6 +225,7 @@ Default with nothing configured (`allow is None`) is **reads only**: a function 
 
 ```text
 harness turn (tools=[...])
+  -> own router already matched? yes -> harness tools never consulted
   -> REBAR_MCP_TOOLS=1 ?
        no  -> tools array dropped (rebar's own tools only)
        yes -> allowed(tools, allow, harmless)
@@ -256,7 +258,7 @@ host.close()
 Behaviour worth knowing before you wire it:
 
 - `connect_all()` raises `MCPError` when servers are configured but none connect (per-server failures collect in `host.errors`); on success it returns the pin delta against the saved pins file, so catalogue changes between runs are visible instead of silent. Pins are fingerprints of tool specs.
-- Name collisions across servers are exposed as `<server>__<tool>`; unique names stay bare. Per-server `allow` patterns filter at catalogue build.
+- Name collisions across servers are exposed as `<server>__<tool>`; unique names stay bare. Per-server `allow` patterns filter at catalogue build when set; unset exposes that server's whole catalogue.
 - The catalogue specs carry `_mcp_server` and `_mcp_tool` annotations, which is how a later `call(exposed_name, arguments)` routes back to the right server and original tool name.
 
 ## Paths and databases the harness provides
@@ -347,10 +349,10 @@ Hook events: `on_turn_start` (rewrite text, or `ctx.skip(result)`), `on_route` (
 
 ```text
 [ ] GET /v1/models answers with the configured model id
-[ ] GET /healthz and /v1/rebar/cost report the tier you think you started
-    (a named checkpoint is not a loaded checkpoint)
+[ ] GET /healthz and /v1/rebar/cost distinguish declared from loaded state
+    (`/healthz`: declared tier only; `/v1/rebar/cost`: decoderImported/checkpointPresent)
 [ ] teach a fact, ask it back ("remember that my sister is Maria" -> "who is my sister?")
-[ ] create through a pending confirm ("add milk ..." -> "confirm" -> listed)
+[ ] delete through a pending confirm ("remove the milk from my shopping list" -> "confirm" -> gone; ordinary creates without confirm_create execute immediately, with no pending step)
 [ ] type "why": the previous decision renders as a trace
 [ ] MCP: initialize returns serverInfo name "rebar"; tools/list shows the five tools
 [ ] foreign catalogue: REBAR_MCP_TOOLS=1 plus one harmless read tool is reachable,
@@ -361,7 +363,7 @@ Hook events: `on_turn_start` (rewrite text, or `ctx.skip(result)`), `on_route` (
 ## Security notes
 
 - The HTTP server assumes loopback. With `REBAR_API_KEY` empty it accepts every caller that can reach the port; set a key before binding anywhere else, and prefer a reverse proxy or tunnel over widening the bind.
-- One read surface is keyless by design on loopback (exports download, basename-only under `exports/`), because the exports directory of the install is the whole surface. Do not proxy `/ui/download` past a host boundary without auth in front.
+- Exports download is basename-only under `exports/` (a caller-supplied path can never escape the directory) and requires the key like every route except `/ui` and the health checks; do not proxy it past a host boundary without auth in front.
 - User ids are server-side only. Never derive the workspace user from message text you do not control; the MCP layer validates the id shape for exactly this reason.
 - Capture journals are user data. `REBAR_CAPTURE` writes phrasings; rotate and protect the file like a record archive, and keep it out of shared state.
 ## Client configuration shapes
@@ -390,7 +392,7 @@ Chat completion request (the confirm flow, end to end):
 
 ```bash
 curl -s http://127.0.0.1:8791/v1/chat/completions -H 'Content-Type: application/json' \
-  -d '{"model":"rebar","messages":[{"role":"user","content":"add milk to my shopping list"}]}'
+  -d '{"model":"rebar","messages":[{"role":"user","content":"remove the milk from my shopping list"}]}'
 # -> pending-confirm payload; the next turn completes it:
 curl -s http://127.0.0.1:8791/v1/chat/completions -H 'Content-Type: application/json' \
   -d '{"model":"rebar","messages":[{"role":"user","content":"confirm"}]}'
@@ -400,7 +402,7 @@ With a key configured, add `-H "Authorization: Bearer <REBAR_API_KEY>"` to every
 
 ## Multi-user and multi-workspace setups
 
-- **HTTP:** one process serves one `REBAR_CHAT_USER` workspace for chat turns. Run one process per user (different ports and data roots), or accept the single shared user. The workspace is `<REBAR_DATA_ROOT>/users/<user>/`; sharing a data root across processes is safe only because workspaces are per-user directories.
+- **HTTP:** one process serves one `REBAR_CHAT_USER` workspace for chat turns. Run one process per user (different ports and data roots), or accept the single shared user. The workspace is `<REBAR_DATA_ROOT>/users/<user>/`; sharing a data root across processes is safe only across distinct users: the turn lock is per-process, so two processes serving the same user can race the same archives.
 - **MCP:** the `user` argument selects the workspace per call and controllers are cached per user, so one server process serves many users with pendings intact per user.
 - **Embedded:** construct one `ToolCtl` per user. Instances never touch another user's files, and the user id must come from your server side, never from message text.
 
@@ -471,7 +473,7 @@ Two traps from that contract, both measured: (1) skip the nouns and the tool reg
 |---|---|---|
 | HTTP chat | Rendered answer text plus structured fields on the result (`status`, `reason`, `trace`, `fallback_trace`); auth failure is HTTP 401 `{"error": {"message": "bad key"}}` | Abstentions are normal 200 results with a named reason; only transport/auth failures are HTTP errors. |
 | HTTP extra routes | JSON error objects per route (see the API reference) | Memory import/forget go through the engine, not file operations. |
-| MCP tools/call | `{"isError": true, "content": [{"type": "text", "text": "..."}]}` for unknown tools and engine exceptions (`rebar error: ...`) | Engine abstentions are successful tool results carrying the abstain dict, not protocol errors. |
+| MCP tools/call | `{"isError": true, "content": [{"type": "text", "text": "..."}]}` for unknown tools and engine exceptions (`rebar error: ...`) | Engine abstentions from `rebar_handle` are successful tool results carrying the abstain dict, not protocol errors; register/unregister refusals instead return `isError` whenever the status is not `done`. |
 | MCP unknown method | JSON-RPC error `-32601` | |
 | Embedded | Result dicts; `register_tool` refusals return `{"status": "abstain", "reason": ..., "errors": [...]}` and never raise | Policy denials (`access_denied`) use the same dict shape. |
 | Organ daemon (internal) | `{"error": "<message>"}` per line | Converted by the adapter into CLI fallback; end users see latency or abstention, never this JSON. |
@@ -484,3 +486,6 @@ Two traps from that contract, both measured: (1) skip the nouns and the tool reg
 | `handle(text, files=, on_event=, hooks=, ...)` | One turn; returns the result dict. `files` are received uploads filed into the documents inbox first. |
 | `register_tool(spec)` / `unregister_tool(name)` | Validated runtime tool-set changes (admin-gated, journaled, rollback-safe). |
 | `funnel_counts()` | Decoder adoption funnel counters for benches and dashboards. |
+## Load failures surface at first use, not at boot
+
+Both servers construct user controllers lazily: the HTTP `ctl()` builds on first use (warmed by the runtime thread when configured), and the MCP server builds per user on first call. A bad `REBAR_POLICY` or `REBAR_HOOKS` factory therefore does not stop the process from binding or answering `/healthz`; it fails the first turn that needs a controller, with the factory's exception, rather than at startup. Treat a green health check as "process up", not "policy and hooks loaded": the first real turn is the proof. The same laziness applies to the decoder warm-up thread, which is why `/healthz` reports declared tier only while `/v1/rebar/cost` carries the loaded state.

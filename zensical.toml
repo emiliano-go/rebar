@@ -101,6 +101,9 @@ Architecture = [
 [[project.nav]]
 Workflows = [
   {Overview = "workflows/index.md"},
+  {"Code mode" = "workflows/code-mode.md"},
+  {"Scheduled jobs" = "workflows/jobs.md"},
+  {"Research and web" = "workflows/research.md"},
 ]
 
 [[project.nav]]
