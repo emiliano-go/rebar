@@ -364,8 +364,10 @@ def main():
     _conn.execute("CREATE TABLE providers (company TEXT, provider TEXT)")
     _conn.execute("INSERT INTO providers VALUES ('Solaris LTD',"
                   " 'Helios Group')")
-    _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
-    _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
+    _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL,"
+                  " date TEXT)")
+    _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70,"
+                  " '2026-12-01')")
     _conn.commit(); _conn.close()
     _name, _err = ctl.databases.connect(_ext, "ops")
     gate("external db connects", _err is None, _err)
@@ -373,6 +375,13 @@ def main():
     gate("connected-db provider sales", r.get("status") == "done"
          and sales_of(r) == 70
          and any("ops#" in s for s in r.get("rationale") or []), r)
+    # parity: the resolver's sum and DatabaseLayer.ask's SUM over the
+    # same connected table must agree (two engines, one number)
+    _r2 = ask(ctl, "what are the sales of Helios Group")
+    _ra = ctl.databases.ask("total revenue")
+    _ev = (_ra.get("evidence") or [{}])[0].get("value")
+    gate("resolver/ask parity", sales_of(_r2) == 70 and _ev == 70,
+         (_r2, _ra))
 
     # 9n. DB-API connection injected by the harness (no file path):
     # multisource reads rows off any cursor() connection

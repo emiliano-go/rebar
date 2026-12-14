@@ -118,7 +118,29 @@ def _table_to_rows(table, cite):
     return out
 
 
+_CACHE = {}
+
+
 def load_rows(path):
+    """Cached wrapper: rows keyed by (realpath, mtime, size), so a
+    re-scan after an edit re-reads, and an unchanged PDF is the
+    expensive parse paid once per process, not once per turn."""
+    try:
+        key = (os.path.realpath(path), os.path.getmtime(path),
+               os.path.getsize(path))
+    except OSError:
+        key = None
+    if key is not None and key in _CACHE:
+        return [dict(r) for r in _CACHE[key]]
+    rows = _load_rows_uncached(path)
+    if key is not None:
+        if len(_CACHE) > 512:
+            _CACHE.clear()
+        _CACHE[key] = [dict(r) for r in rows]
+    return rows
+
+
+def _load_rows_uncached(path):
     """All rows of one file as dicts with a `_cite` source label."""
     cite = os.path.basename(path)
     ext = os.path.splitext(path)[1].lower()
