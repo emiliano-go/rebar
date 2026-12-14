@@ -368,18 +368,22 @@ patterns only. All 28 multihop gates pass; battery unchanged
 169/170 precision 18/18.
 
 **Reasoning limits, stress-measured** (`research/scripts/
-multihop_stress.py`, 12 hard cases, all pass after fixes): 5-hop
-chains (cap raised 4→8), provider comparisons ("which has more
-sales, X or Y" — both sides walked, higher named with both
-figures), month windows ("in November" filters by due/date month,
-stated in rationale), set aggregates ("total sales of Solar and
-Lunar" sums both resolved sides), `$`-formatted amounts, cross-
-source joins (alias fuzzy + sheet edge + DB sales), negation
-abstains, 3-cycles abstain. Remaining ceilings: compound decode
-quality on messy query-compounds (hallucinated second clauses,
-correctly rejected by echo guard — a training-data scale problem,
-not gating), and sales shapes only (no arbitrary arithmetic over
-chains yet).
+multihop_stress.py`, 19 hard cases, all pass): 5-hop chains (cap
+raised 4→8), provider comparisons and differences ("which has
+more sales, X or Y", "how much more sales of X than Y" — both
+sides walked, figures named), ratio shares ("sales of X as a
+percentage of sales of Y"), month windows and ranges ("in
+November", "last month", "this year", "since June", "between March
+and May", "in Q4" — filtered by due/date, stated in rationale),
+set aggregates ("total sales of Solar and Lunar" sums both
+resolved sides), `$`-formatted amounts, cross-source joins (alias
+fuzzy + sheet edge + DB sales), negation abstains, 3-cycles
+abstain. Remaining ceilings: compound decode quality on messy
+query-compounds (hallucinated second clauses, correctly rejected
+by echo guard — a training-data scale problem, not gating; arm6
+retrains on 12k fresh verified compounds to test exactly that),
+and sales shapes only (no arbitrary arithmetic over chains beyond
+compare/difference/ratio).
 
 ## What "thinking" can and cannot mean for this system
 
