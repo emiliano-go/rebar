@@ -163,6 +163,15 @@ def main():
          entry is None and "no csv files" in (refusal or {}).get("why", ""),
          (refusal or {}).get("why", ""))
 
+    _hdr_path = os.path.join(tempfile.mkdtemp(prefix="srchdr_"), "t.csv")
+    with open(_hdr_path, "w", encoding="utf-8") as _fh:
+        _fh.write("Date (UTC),Client,Revenue (USD),Cost\n")
+        _fh.write("2026-11-02,acme,10.00,4.00\n")
+    _ent = sources.index(_hdr_path)
+    gate("the index reads normalized headers (units and case do not matter)",
+         _ent["dates"] and "gains" in _ent["named"] and "expenses" in _ent["named"],
+         _ent["named"])
+
     total = TOTAL[0]
     print()
     if FAILS:

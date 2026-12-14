@@ -138,6 +138,62 @@ lst = ctl.handle("list databases")
 gate("list databases shows the connection and its declared roles",
      lst.get("status") == "done" and "sales" in lst.get("answer", ""), lst)
 
+# --- named business metrics (calc catalogue over a connected database) ---
+def make_biz_db():
+    path = os.path.join(tempfile.mkdtemp(prefix="bizdb_"), "biz.db")
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE biz (id INTEGER PRIMARY KEY, client TEXT,"
+                 " campaign TEXT, gains REAL, expenses REAL, spend REAL,"
+                 " biz_date TEXT)")
+    conn.executemany(
+        "INSERT INTO biz (client, campaign, gains, expenses, spend, biz_date)"
+        " VALUES (?, ?, ?, ?, ?, ?)",
+        [("Acme", "search", 3000, 1000, 500, "2026-11-05"),
+         ("Beta", "social", 600, 900, 250, "2026-11-06"),
+         ("Acme", "search", 1000, 500, 400, "2026-10-05")])
+    conn.commit()
+    conn.close()
+    return path
+
+
+bctl = scratch()
+bconn = bctl.handle("connect database %s" % make_biz_db())
+gate("connecting the business table declares gains/expenses/spend measures",
+     bconn.get("status") == "done" and "gains:measure" in str(bconn.get("answer")),
+     (bconn.get("status"), str(bconn.get("answer"))[:140]))
+
+roi = bctl.handle("what is the roi per client in november")
+gate("named roi over a connected database uses the calc formula",
+     roi.get("status") == "done" and "Acme" in roi.get("answer", "")
+     and "200.00%" in roi.get("answer", "")
+     and "(gains - expenses) / expenses" in roi.get("answer", ""),
+     roi.get("answer"))
+ev = (roi.get("evidence") or [{}])[0]
+gate("and the evidence carries the named metric mode",
+     ev.get("mode") == "named_metric" and ev.get("metric") == "roi"
+     and ev.get("dimension") == "client", ev)
+
+asp = bctl.handle("roi on ad spend per campaign in november")
+gate("roi on ad spend switches the cost base to spend",
+     asp.get("status") == "done" and "500.00%" in asp.get("answer", "")
+     and "(gains - spend) / spend" in asp.get("answer", ""),
+     asp.get("answer"))
+
+flt = bctl.handle("roi for acme in november")
+gate("a bare group-value filter answers only that group",
+     flt.get("status") == "done" and "Acme" in flt.get("answer", "")
+     and "Beta" not in flt.get("answer", ""), flt.get("answer"))
+
+grow = bctl.handle("revenue growth in november")
+gate("growth compares against the equal window before (3600 vs 1000)",
+     grow.get("status") == "done" and "260.00%" in grow.get("answer", ""),
+     grow.get("answer"))
+
+miss = ctl.handle("what is the roi per client in november")
+gate("named metric without the columns is refused naming them (sales db has amount only)",
+     miss.get("status") == "abstain" and "gains" in str(miss.get("detail")),
+     (miss.get("status"), miss.get("detail")))
+
 # --- research reports --------------------------------------------------------
 rctl = scratch()
 docs = os.path.join(rctl.data, "docs")

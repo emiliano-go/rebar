@@ -17,7 +17,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 |---|---|
 | `model/` | The base network (`v6.py` over `v5.py`, loader, `v7.py` for copy-gate checkpoints) plus legacy consumer/ingest/KV-stepper files kept beside it. No tool implementations. |
 | `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports no tool implementations. |
-| `calc/` | Business arithmetic over tables: six written-down operations in exact decimal (standalone CLI/library, not wired into serving turns). Proofs live in the sibling `rebar-math` repository. |
+| `calc/` | Business arithmetic over tables: eight written-down operations in exact decimal (standalone CLI/library for loose CSVs; the named metrics are also wired into DatabaseLayer ask inside turns). Proofs live in the sibling `rebar-math` repository. |
 | `core_py/` | The tool-agnostic engine core: registry contract and API, routing, handle pipeline, fallback and repair, storage paths, policy, hooks, capture journal. Contract in `core_py/protocol.py`. |
 | `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, wordbanks, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
 | `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the deployment (HTTP API, MCP server, benches, suites). |

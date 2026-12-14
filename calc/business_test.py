@@ -212,6 +212,72 @@ def main():
          "source %s, metric %s" % (query["source"], query["metric"])
          if query else "refused")
 
+    # --- parse refusals, header normalization, filter, currency, share, growth
+    try:
+        built("date,client,gains,expenses", ["2026-11-02,acme,abc,4.00"])
+        _bad = "no error"
+    except ValueError as _exc:
+        _bad = str(_exc)
+    gate("a non-numeric money cell is a named refusal, not a traceback",
+         "row 2" in _bad and "gains" in _bad, _bad)
+
+    try:
+        built("date,client,gains,expenses", ["not-a-date,acme,10.00,4.00"])
+        _bad = "no error"
+    except ValueError as _exc:
+        _bad = str(_exc)
+    gate("a malformed date cell is a named refusal, not a traceback",
+         "row 2" in _bad and "date" in _bad, _bad)
+
+    hdr = built("Date (UTC),Client,Revenue (USD),Cost",
+                ["2026-11-02,acme,10.00,4.00"])
+    got, why = asked(hdr, "roi in november")
+    gate("headers match by normalized role words (units and case do not matter)",
+         got is not None and got["lines"][0]["value"] == Decimal("1.5000"),
+         (got["lines"][0]["value"] if got else why))
+
+    got, why = asked(table, "roi for acme in november")
+    gate("a bare group value filters to its rows",
+         got is not None and got["filter"]["role"] == "client"
+         and got["filter"]["value"] == "acme"
+         and got["lines"][0]["value"] == Decimal("2.0000"), got and got.get("filter"))
+
+    got, why = asked(table, "roi for client acme in november")
+    gate("an explicit-role filter reads the same way",
+         got is not None and got["filter"] == {"role": "client", "value": "acme"},
+         got and got.get("filter"))
+
+    got, why = asked(table, "roi for zzz in november")
+    gate("an unknown filter value is refused by name with the choices",
+         got is None and "zzz" in why.get("why", "") and "acme" in why.get("why", ""),
+         why)
+
+    got, why = asked(table, "roi per client in november in usd")
+    gate("a currency word in the question prefixes money, not ratios",
+         got is not None and "USD2,000.00" in ask.text(got)
+         and "200.00%" in ask.text(got), got and ask.text(got)[:200])
+
+    small = built("date,client,gains,expenses",
+                  ["2026-11-02,acme,300.00,10.00",
+                   "2026-11-03,bolt,100.00,10.00"])
+    got, why = asked(small, "share of revenue per client in november")
+    vals = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("share is each group's slice of the window total",
+         vals.get("acme") == Decimal("0.7500") and vals.get("bolt") == Decimal("0.2500"),
+         vals)
+
+    grow = built("date,client,gains,expenses",
+                 ["2026-10-15,acme,100.00,10.00",
+                  "2026-11-15,acme,150.00,10.00"])
+    got, why = asked(grow, "revenue growth in november")
+    gate("growth compares against the equal-length window before",
+         got is not None and got["lines"][0]["value"] == Decimal("0.5000"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(grow, "revenue growth")
+    gate("growth without a window is refused by name",
+         got is None and "window" in why.get("why", ""), why)
+
     total = TOTAL[0]
     print("ASK-DONE %d/%d" % (total - len(FAILS), total))
     return 1 if FAILS else 0

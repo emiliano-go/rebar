@@ -17,7 +17,9 @@ Questions this layer answers deterministically:
 A question it cannot map to declared roles is refused naming what is
 declared, never guessed at the nearest column.
 """
+import calendar
 import csv as csvmod
+from decimal import Decimal, ROUND_HALF_UP
 import json
 import os
 import re
@@ -483,6 +485,284 @@ class DatabaseLayer:
                                        None, meas[0], dates[0]))
         return candidates
 
+    def _calc(self):
+        """The calc catalogue (calc/business.py), loaded by path: the same
+        reader spend/tool turns use, so a named metric means one thing in
+        the CLI and in a connected database."""
+        mod = getattr(self, "_calc_mod", None)
+        if mod is not None:
+            return mod
+        import importlib.util
+        path = os.path.join(os.path.dirname(os.path.dirname(
+            os.path.abspath(__file__))), "calc", "business.py")
+        spec = importlib.util.spec_from_file_location("rebar_calc_business", path)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        self._calc_mod = mod
+        return mod
+
+    def _named_col(self, table, role, cb):
+        """The measure column playing a calc role (gains/expenses/spend)."""
+        want = {cb.norm_header(a) for a in cb.ROLES[role]}
+        cols = [c for c, r in table["columns"].items() if r == "measure"]
+        for c in cols:
+            if cb.norm_header(c) in want:
+                return c
+        for c in cols:
+            ctoks = set(cb.norm_header(c).split())
+            for a in cb.ROLES[role]:
+                if set(cb.norm_header(a).split()) <= ctoks:
+                    return c
+        return None
+
+    def _dim_col(self, table, role, cb):
+        """The dimension column a calc group role names, or the only one."""
+        want = {cb.norm_header(a) for a in cb.ROLES[role]}
+        dims = [c for c, r in table["columns"].items() if r == "dimension"]
+        for c in dims:
+            if cb.norm_header(c) in want:
+                return c
+        for c in dims:
+            if cb.norm_header(role) in cb.norm_header(c).split():
+                return c
+        return dims[0] if len(dims) == 1 else None
+
+    def _ask_named(self, q, text, low):
+        """Named business metrics (calc catalogue) over a connected table.
+
+        Returns a done/abstain dict, or None to fall through to the generic
+        ask shapes (share/growth keep their older paths when no table here
+        can serve the named metric)."""
+        cb = self._calc()
+        metric = q["metric"]
+        base = q.get("cost_base") or "expenses"
+        go = q.get("growth_of") or "revenue"
+        if metric == "growth":
+            needs = {"revenue": ["gains"], "profit": ["gains", base],
+                     "expenses": ["expenses"]}[go]
+        elif metric == "roas":
+            needs = ["gains", "spend"]
+        elif metric == "share":
+            needs = ["gains"]
+        else:
+            needs = ["gains", base]
+        failures = []
+        for dbname in sorted(self.dbs):
+            db = self.dbs[dbname]
+            for tname in sorted(db["tables"]):
+                table = db["tables"][tname]
+                cols = {}
+                missing = None
+                for role in dict.fromkeys(needs):
+                    c = self._named_col(table, role, cb)
+                    if c is None:
+                        missing = role
+                        break
+                    cols[role] = c
+                if missing:
+                    failures.append("%s.%s has no %s column" % (dbname, tname, missing))
+                    continue
+                dim = None
+                if q.get("group"):
+                    dim = self._dim_col(table, q["group"], cb)
+                    if dim is None:
+                        failures.append("%s.%s has no %s column to split by"
+                                        % (dbname, tname, q["group"]))
+                        continue
+                datecol = next((c for c, r in table["columns"].items()
+                                if r == "date"), None)
+                if q.get("first") is not None and datecol is None:
+                    failures.append("%s.%s has no date column for the window"
+                                    % (dbname, tname))
+                    continue
+                conn = sqlite3.connect(_ro_uri(db["path"]), uri=True)
+                try:
+                    # window resolution (calc.resolve semantics, database-side)
+                    start = end = None
+                    label = ""
+                    if q.get("first") is not None:
+                        years = sorted({r[0] for r in conn.execute(
+                            "SELECT DISTINCT substr(%s, 1, 4) FROM %s "
+                            "WHERE %s IS NOT NULL" % (_qident(datecol),
+                                                     _qident(tname),
+                                                     _qident(datecol))) if r[0]})
+                        year = q.get("year")
+                        if year is None:
+                            if len(years) != 1:
+                                failures.append(
+                                    "%s.%s covers %s, so name the year"
+                                    % (dbname, tname, ", ".join(years)))
+                                continue
+                            year = int(years[0])
+                        first, last = q["first"], q["last"]
+                        end_year = q.get("end_year") or (
+                            year + 1 if (last[0], last[1]) < (first[0], first[1]) else year)
+                        start = "%04d-%02d-%02d" % (year, first[0], first[1])
+                        end = "%04d-%02d-%02d" % (
+                            end_year, last[0],
+                            min(last[1], calendar.monthrange(end_year, last[0])[1]))
+                        label = cb.window_label(
+                            __import__("datetime").date.fromisoformat(start),
+                            __import__("datetime").date.fromisoformat(end))
+                    elif metric == "growth":
+                        failures.append("%s.%s: growth needs a window; name the dates"
+                                        % (dbname, tname))
+                        continue
+                    # filter dimension resolution
+                    filt = q.get("filter")
+                    filt_col = filt_val = None
+                    if filt:
+                        dims_all = [c for c, r in table["columns"].items()
+                                    if r == "dimension"]
+                        if filt["role"]:
+                            filt_col = self._dim_col(table, filt["role"], cb)
+                            if filt_col is None:
+                                failures.append("%s.%s has no %s column to filter by"
+                                                % (dbname, tname, filt["role"]))
+                                continue
+                            vals = [str(r[0]) for r in conn.execute(
+                                "SELECT DISTINCT %s FROM %s" % (_qident(filt_col), _qident(tname)))]
+                            hit = [v for v in vals if v.lower() == filt["value"]]
+                            if not hit:
+                                failures.append("`%s` is not a %s in %s.%s (%s)"
+                                                % (filt["value"], filt["role"], dbname, tname,
+                                                   ", ".join(sorted(vals)[:8])))
+                                continue
+                            filt_val = hit[0]
+                        else:
+                            hits = []
+                            for c in dims_all:
+                                vals = [str(r[0]) for r in conn.execute(
+                                    "SELECT DISTINCT %s FROM %s" % (_qident(c), _qident(tname)))]
+                                m = [v for v in vals if v.lower() == filt["value"]]
+                                if m:
+                                    hits.append((c, m[0]))
+                            if not hits:
+                                failures.append("`%s` is not a value of any dimension in %s.%s"
+                                                % (filt["value"], dbname, tname))
+                                continue
+                            if len(hits) > 1:
+                                failures.append("`%s` appears under %s in %s.%s"
+                                                % (filt["value"], ", ".join(c for c, _v in hits), dbname, tname))
+                                continue
+                            filt_col, filt_val = hits[0]
+                    def _sums(lo, hi):
+                        sel = []
+                        for role in ("gains", "expenses", "spend"):
+                            c = cols.get(role)
+                            sel.append("SUM(%s)" % _qident(c) if c else "0")
+                        sql = "SELECT %s FROM %s" % (", ".join(sel), _qident(tname))
+                        wh, pr = [], []
+                        if lo:
+                            wh.append("date(%s) BETWEEN date(?) AND date(?)" % _qident(datecol))
+                            pr += [lo, hi]
+                        if filt_col:
+                            wh.append("LOWER(%s) = LOWER(?)" % _qident(filt_col))
+                            pr.append(filt_val)
+                        if wh:
+                            sql += " WHERE " + " AND ".join(wh)
+                        if dim:
+                            sql = ("SELECT %s, %s FROM %s%s GROUP BY %s"
+                                   % (_qident(dim), ", ".join(sel), _qident(tname),
+                                      (" WHERE " + " AND ".join(wh)) if wh else "",
+                                      _qident(dim)))
+                        return conn.execute(sql, pr).fetchall()
+                    groups_now = _sums(start, end)
+                    prev_groups = {}
+                    if metric == "growth":
+                        import datetime as _dt
+                        _sd = _dt.date.fromisoformat(start)
+                        _ed = _dt.date.fromisoformat(end)
+                        _span = (_ed - _sd).days + 1
+                        _pend = _sd - _dt.timedelta(days=1)
+                        _pstart = _pend - _dt.timedelta(days=_span - 1)
+                        for row in _sums(_pstart.isoformat(), _pend.isoformat()):
+                            prev_groups[str(row[0]) if dim else ""] = row[1:] if dim else row
+                    def _dec(v):
+                        return Decimal(str(v or 0))
+                    def _parts(trip):
+                        g = _dec(trip[0]); e = _dec(trip[1]); s = _dec(trip[2])
+                        return g, (s if base == "spend" else e), s
+                    def _numden(g, cst, sp):
+                        if metric == "roi":
+                            return g - cst, cst
+                        if metric == "margin":
+                            return g - cst, g
+                        if metric == "profit":
+                            return g - cst, None
+                        if metric == "roas":
+                            return g, sp
+                        return g, None
+                    total_gains = sum((_dec(r[-3] if dim else r[0]) for r in groups_now), Decimal(0))
+                    lines, ev_rows, exp_rows = [], [], []
+                    keys = [str(r[0]) for r in groups_now] if dim else [""]
+                    by_key = {(str(r[0]) if dim else ""): r for r in groups_now}
+                    for k in sorted(keys):
+                        trip = by_key[k][1:] if dim else by_key[k]
+                        g, cst, sp = _parts(trip)
+                        if metric == "growth":
+                            pv = prev_groups.get(k)
+                            if pv is None:
+                                pg = pe = ps = Decimal(0)
+                            else:
+                                pg, pe, ps = _dec(pv[-3]), _dec(pv[-2]), _dec(pv[-1])
+                            pcost = ps if base == "spend" else pe
+                            cur = {"revenue": g, "profit": g - cst, "expenses": cst}[go]
+                            prv = {"revenue": pg, "profit": pg - pcost, "expenses": pcost}[go]
+                            num, den = cur, prv
+                            val = None if den == 0 else ((num - den) / den).quantize(
+                                Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                        elif metric == "share":
+                            num, den = g, total_gains
+                            val = None if den == 0 else (num / den).quantize(
+                                Decimal("0.0001"), rounding=ROUND_HALF_UP)
+                        else:
+                            num, den = _numden(g, cst, sp)
+                            val = None if den == 0 else (num / den).quantize(
+                                Decimal("0.0001"), rounding=ROUND_HALF_UP) if den is not None else num
+                        unit = cb.UNITS.get(metric, "")
+                        if val is None:
+                            shown_v = "undefined"
+                        elif unit == "%":
+                            shown_v = "%.2f%%" % (val * 100)
+                        elif unit == "x":
+                            shown_v = "%.2fx" % val
+                        else:
+                            shown_v = "{:,.2f}".format(val)
+                        lines.append("- %s: %s" % (k or "all", shown_v))
+                        ev_rows.append({"key": k, "value": (None if val is None else float(val)),
+                                        "numerator": str(num),
+                                        "denominator": (None if den is None else str(den))})
+                        exp_rows.append([k or "all", (None if val is None else float(val))])
+                finally:
+                    conn.close()
+                spec = cb.METRICS[metric]
+                formula = spec["formula"].format(cost_base=base)
+                if metric == "growth":
+                    formula = "%s now vs previous equal-length window" % go
+                head = "%s = %s, %s." % (metric, formula, spec["says"])
+                if cb.METRICS[metric]["ratio"]:
+                    head += " A ratio of the sums, not the mean of the ratios."
+                when = (" over %s" % label) if label else " over the whole table"
+                if filt_col:
+                    when += " for %s %s" % (filt_col, filt_val)
+                answer = "%s%s\n%s" % (head, when, "\n".join(lines))
+                out = {"status": "done", "answer": answer,
+                       "evidence": [{"tool": "databases", "database": dbname,
+                                     "table": tname, "dimension": dim,
+                                     "metric": metric, "cost_base": base,
+                                     "period": label, "mode": "named_metric",
+                                     "rows": ev_rows}]}
+                if dim:
+                    out["export"] = {"title": "%s by %s%s" % (metric, dim, (" " + label) if label else ""),
+                                      "headers": [dim, metric], "rows": exp_rows}
+                return out
+        if metric in ("share", "growth"):
+            return None
+        return {"status": "abstain", "reason": "no_dimension", "db_intent": True,
+                "detail": "the named metric needs columns this catalogue lacks: "
+                          + "; ".join(failures[:3])}
+
     def ask(self, text):
         low = text.lower()
         if WRITE_RE.search(low) or low.strip().startswith(("select ", "with ")):
@@ -494,6 +774,14 @@ class DatabaseLayer:
             return {"status": "abstain", "reason": "no_database",
                     "detail": "no database is connected. Say: connect "
                               "database <path-to-sqlite-file>"}
+        try:
+            _cq, _cref = self._calc().read(text)
+        except Exception:
+            _cq = None
+        if _cq and _cq.get("metric") in ("roi", "margin", "roas", "profit", "share", "growth"):
+            _got = self._ask_named(_cq, text, low)
+            if _got is not None:
+                return _got
         # measure word the question actually used, if any
         measure_word = None
         for w in MEASURE_SYNONYMS:

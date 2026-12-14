@@ -123,6 +123,8 @@ class DbMixin:
 
     def _database_intent(self, low):
         """Looks like a question over connected data, before parsing it."""
+        if re.search(r"\b(roi|margin|roas|profit|share|growth)\b", low):
+            return True
         if re.match(r"compare\b", low):
             return True
         if re.match(r"(which|what|how much|how many|top|bottom|give me|show me|list)\b", low) and \

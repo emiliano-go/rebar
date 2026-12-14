@@ -43,7 +43,9 @@ def index(path):
                     "groups": [], "error": "the file is empty"}
         header = [h.strip().lower() for h in header]
         named = ask.roles_of(header)
-        at = header.index(named["date"]) if "date" in named else None
+        _normed = [ask.norm_header(h) for h in header]
+        at = (_normed.index(ask.norm_header(named["date"]))
+              if "date" in named else None)
         count, first, last = 0, None, None
         for row in reader:
             count += 1
