@@ -20,6 +20,7 @@ Run:  python3 paraphrase_battery.py            # generate if missing + score
 import json
 import os
 import random
+import re
 import shutil
 import sys
 
@@ -233,7 +234,23 @@ def score(handler=None):
         os.makedirs(user, exist_ok=True)
         for fn, recs in SEED.items():
             json.dump(recs, open(os.path.join(user, fn), "w"))
-        ctl = ToolCtl(user="default", data=ROOT)   # data = users root: the
+        # registry tools beyond SEED (added over time) must have their
+        # archive present or init refuses: seed whatever it names
+        for _attempt in range(20):
+            try:
+                ctl = ToolCtl(user="default", data=ROOT)
+                break
+            except ValueError as e:
+                missing = re.findall(r"archive file '([^']+)'", str(e))
+                if not missing:
+                    raise
+                for fn in missing:
+                    p = os.path.join(user, fn)
+                    if not os.path.exists(p):
+                        json.dump([], open(p, "w"))
+        else:
+            raise RuntimeError("registry still invalid after seeding")
+        # data = users root: the
         # engine joins <root>/users/<user> itself; seeds sit in that dir
         r = ctl.handle(it["text"])
         if r.get("status") == "pending_confirm":
