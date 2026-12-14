@@ -38,7 +38,7 @@ tokenise, so there is nothing to get wrong at the boundary.
 
 ## What it does, and what it refuses to do
 
-Each setting above is a measurement instead of a preference: [why.md](why.md)
+Each setting above is a measurement instead of a preference: [why.md](../start-here/why-rebar.md)
 gives the number behind the window, the byte vocabulary and the size.
 
 It proposes. That is the whole job. A proposal is a string like
@@ -109,15 +109,15 @@ already thread-saturated). The one big lever is **length bucketing**:
 fit `--seq` to the corpus maximum instead of a fixed 2048, at
 seq512 the same step costs 0.18s/example-equivalent (5.6 seq/s vs
 0.9). Chunked loss (`--chunk 512`) or full forward are equivalent
-here; checkpointing off. Expect ~0.5–0.9s/step at bucketed lengths:
+here; checkpointing off. Expect ~0.5-0.9s/step at bucketed lengths:
 a 4,000-step fine-tune is roughly an hour.
 
-**Fast path, GPU.** Batch 8–32 at the bucketed seq (occupancy),
+**Fast path, GPU.** Batch 8-32 at the bucketed seq (occupancy),
 bf16 autocast *with* torch.compile (bf16 alone can be slower than
-fp32 from conversion overhead; together 1.14–1.24× in production
+fp32 from conversion overhead; together 1.14-1.24× in production
 reports), TF32 matmul precision on Ampere+, gradient checkpointing
 off when activations fit (recompute costs ~30% FLOPs), full forward
-instead of per-chunk backward. Expected 2–3× over the naive
+instead of per-chunk backward. Expected 2-3× over the naive
 batch-1/fp32/checkpointed baseline on a weak GPU. The trainer does
 not expose bf16/compile switches yet, adopt them only behind the
 cost-probe protocol in the decoder-generalization plan (§8):

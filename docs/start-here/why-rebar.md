@@ -48,7 +48,7 @@ Two further reasons, both about installation rather than speed. The Rust port
 links nothing but libc, so the served decoder has no CUDA runtime to satisfy and
 no driver version to track; and the second machine this system was measured on is
 a 2014 ultrabook with no card in it at all, which is not a corner case but the
-target class. See [TIERS.md](TIERS.md) for that machine's figures.
+target class. See [TIERS.md](../architecture/tiers.md) for that machine's figures.
 
 What it costs: single-thread throughput and nothing else. There is no batch
 scaling, and a deployment that served many people at once would want the graphed
@@ -137,14 +137,14 @@ can answer, four are answered; of thirteen it cannot, thirteen are refused and
 none is invented, including two deliberately unanswerable qualifiers (a
 spending question about a submarine) that once answered with the unqualified
 total, which is right arithmetic for the wrong question. Both suites record zero
-failures in [reference/suites.md](reference/suites.md).
+failures in [reference/suites.md](../reference/suites.md).
 
 A rate over a small corpus is not a proof, which is why the corpus is printed
 with its cells. What is proven is the invariant: no answer about the store
 exists without records to cite, and no abstention carries a citation.
 
 What it costs: it abstains far more often than a large model would, and eleven
-battery misses stay open by name in [limits.md](limits.md). That is the trade,
+battery misses stay open by name in [limits.md](../architecture/limits.md). That is the trade,
 and it is the trade the product chose.
 
 ## 5. Small enough to live on the machine you own
@@ -162,7 +162,7 @@ Every figure here is a consequence of the four choices above rather than a
 target: a byte-level model needs no tokenizer table, a 128-wide 8-layer stack is
 3 million parameters, a carried window is 200 keys, a corpus on disk is not
 resident, and a decoder with no runtime behind it is 54 MB instead of 555. The
-ladder that results is in [TIERS.md](TIERS.md): the engine at 22 MB, the model
+ladder that results is in [TIERS.md](../architecture/tiers.md): the engine at 22 MB, the model
 tier at 54 MB and the whole organ at 54 to 55 MB, because the tier that answers
 is most of what the process holds.
 

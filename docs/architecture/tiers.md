@@ -13,7 +13,7 @@ printed by a script in this repository rather than typed from a run.
 | 0 | the engine alone | nothing beyond Python |
 | 1 | the engine, then the intent decoder | torch and a checkpoint |
 
-Both tiers run on the processor, and [why.md](why.md) gives the measurement
+Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement
 behind that: on the machine this was built on, with a graphics card present, the
 deployment's decode loop runs 684 tokens/s on the processor and 61 on the card,
 and its resident set is 59 MB against 1,381 MB.

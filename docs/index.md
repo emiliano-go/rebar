@@ -21,23 +21,23 @@ silently repair a request into a different one.
 
 ## Three ways in
 
-- **Run it**: [QUICKSTART.md](QUICKSTART.md) gets a first answer in one command
-  and lists what to do when it does not.
-- **Understand it**: [MODEL.md](MODEL.md) is the network, [ARCHITECTURE.md](ARCHITECTURE.md)
-  is the pipeline end to end, and [glossary.md](glossary.md) defines every term
-  once.
-- **Look something up**: [reference](reference/tools.md) is generated from the
-  code, so it is the surface as it exists, not as it was documented.
-- **Know where it stops**: [limits.md](limits.md) states what the system cannot
-  see or do.
+- **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in
+  one command and lists what to do when it does not.
+- **Understand it**: [The model](architecture/model.md) is the network,
+  [Architecture](index.md) is the pipeline end to end, and the
+  [Glossary](reference/glossary.md) defines every term once.
+- **Look something up**: the [Reference](index.md) is generated from
+  the code, so it is the surface as it exists, not as it was documented.
+- **Know where it stops**: [Limits](architecture/limits.md) states what the
+  system cannot see or do.
 
 ## What a turn produces
 
 - **A record**, in the archive of the tool that owns it, with the fields that
   tool declares and nothing invented.
-- **Or an abstain**, carrying one of the reasons that name the step that
-  stopped it. An abstain is never a refusal: `access_denied` is policy,
-  `no_value` is a missing word, and they are different facts.
+- **Or an abstain**, carrying one of the reasons that name the step that stopped
+  it. An abstain is never a refusal: `access_denied` is policy, `no_value` is a
+  missing word, and they are different facts.
 - **Or a question**, when two answers are plausible and only you can choose.
 - **A journal row**, so the decision can be reviewed later and used as evidence
   about a future decoder.
@@ -62,13 +62,13 @@ rather than repeating the promise.
 
 | Fact | Owner |
 |---|---|
-| Tools, fields, routing, records, labels, repairs, policy, routines | `system/` core + `tools/` capabilities (composed at `tool_system/rebartools/tool_ctl.py`) |
+| Tools, fields, routing, records, labels, repairs, policy, routines | `core_py/` engine core plus `tools/` capabilities (composed at `tool_system/rebartools/tool_ctl.py`) |
 | What a harness tool call may do | `rebartools/mcp_client.py` |
 | The HTTP surface and the turn path | `tool_system/rebar_api.py` |
 | The operator command | `tool_system/rebar_cli.py` |
 | The decoder and its checkpoint | `organ/decoder.py` (via the `tool_system/intent_decoder.py` shim) |
 | Training pairs, the promotion gate and the pointer | `tool_system/distill.py` |
-| The journal and its verdicts | `rebartools/capture.py` |
+| The journal and its verdicts | `core_py/capture.py` |
 | How production runs | the systemd unit for `rebar-api` |
 | The last recorded suite numbers | `docs/_generated/measured.json` |
 
@@ -80,27 +80,23 @@ disagree, so a stale table is a failing test rather than a thing a reader has to
 notice. The prose pages are hand written and say so in their first line.
 
 Style rules, enforced by the same suite: no em dashes, no double hyphens, dates
-as dd/mm/yy.
+as dd/mm/yy. Punctuation is plain: semicolons, colons, commas, parentheses,
+hyphens inside words.
 
 ## Go deeper
 
-- [QUICKSTART.md](QUICKSTART.md): install, first answer, the suites, removal.
-- [MODEL.md](MODEL.md): the network, its settings, and what it refuses to do.
-- [ARCHITECTURE.md](ARCHITECTURE.md): the five parts and how a turn crosses them.
-- [hooks.md](hooks.md): observe or shape every turn with lifecycle hooks.
-- [Tiers of inference, and what each one costs](TIERS.md): the ladder, the
-  switch, and the measured figures on this machine.
-- [Why the parts are shaped as they are](why.md): the processor before the
-  graphics card, the 128-byte window, the corpus on disk, why an answer cannot
-  be invented, and why the memory figures are small.
-- [What a turn is](concepts/the-turn.md): four real turns, and the four shapes
-  an answer can take.
+- [Quickstart](start-here/quickstart.md): install, first answer, the suites, removal.
+- [Why rebar](start-here/why-rebar.md): the processor before the graphics card,
+  the 128-byte window, the corpus on disk, why an answer cannot be invented,
+  and why the memory figures are small.
+- [A turn, end to end](start-here/the-turn.md): four real turns, and the four
+  shapes an answer can take.
+- [Architecture](index.md): the layers and every mechanism that
+  crosses them, one page per mechanism.
 - [Task guides](workflows/index.md): recording, changing, asking, and what an
   abstain is telling you.
-- [Operations](operations/index.md): the unit, restarts, backups, and the order
-  that catches a regression.
-- [Reference](reference/tools.md): tools and fields, abstain reasons, commands,
+- [Operations](workflows/operations.md): the unit, restarts, backups, and the
+  order that catches a regression.
+- [Reference](index.md): tools and fields, abstain reasons, commands,
   settings, environment variables, the HTTP surface, and the test files.
-- [Limits](limits.md): what this system cannot see or do, component by
-  component.
-- [Glossary](glossary.md): every term, defined once.
+- [Changelog](changelog.md): the complete commit history, day by day.

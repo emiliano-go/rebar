@@ -1,0 +1,144 @@
+# Rebar documentation site. Adapted from the trustsight configuration:
+# one toml file at the root, navigation declared here (not inferred),
+# generated reference pages stay under docs/reference/.
+
+[project]
+site_name = "rebar"
+site_description = "Personal AI on a machine you own: answers computed from your own files, naming the step that stopped it when it cannot."
+site_url = "https://emiliano-go.github.io/rebar/"
+docs_dir = "docs"
+site_dir = "site"
+
+copyright = "&copy; 2026 Emiliano Gandini Outeda"
+
+# ==============================================================================
+# Theme
+# ==============================================================================
+
+[project.theme]
+variant = "modern"
+favicon = "rebar-logo.svg"
+
+font.text = "Ubuntu"
+font.code = "JetBrains Mono"
+
+features = [
+    "navigation.instant",
+    "navigation.instant.prefetch",
+    "navigation.tabs",
+    "navigation.indexes",
+    "navigation.top",
+    "navigation.footer",
+    "search.suggest",
+    "search.highlight",
+    "content.code.copy",
+    "content.code.annotate",
+    "toc.follow",
+]
+
+[[project.theme.palette]]
+scheme = "default"
+primary = "slate"
+accent = "blue"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+scheme = "slate"
+primary = "slate"
+accent = "blue"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+# ==============================================================================
+# Footer / extra
+# ==============================================================================
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/emiliano-go/rebar"
+name = "rebar on GitHub"
+
+# ==============================================================================
+# Navigation
+# ==============================================================================
+
+[[project.nav]]
+Overview = [
+  {Home = "index.md"},
+  {"Why rebar" = "start-here/why-rebar.md"},
+  {Quickstart = "start-here/quickstart.md"},
+  {"A turn, end to end" = "start-here/the-turn.md"},
+]
+
+[[project.nav]]
+Architecture = [
+  {Overview = "architecture/index.md"},
+  {Layers = "architecture/layers.md"},
+  {Router = "architecture/router.md"},
+  {"Organ retrieval" = "architecture/organ-retrieval.md"},
+  {"The decoder" = "architecture/decoder.md"},
+  {"The model" = "architecture/model.md"},
+  {"Context package" = "architecture/context-package.md"},
+  {"Memory and records" = "architecture/memory.md"},
+  {"Tools and policy" = "architecture/tools-and-policy.md"},
+  {"Consumer and resolution" = "architecture/consumer.md"},
+  {"The Rust boundary" = "architecture/rust-boundary.md"},
+  {Training = "architecture/training.md"},
+  {"Inference tiers" = "architecture/tiers.md"},
+  {Hooks = "architecture/hooks.md"},
+  {Limits = "architecture/limits.md"},
+]
+
+[[project.nav]]
+Workflows = [
+  {Overview = "workflows/index.md"},
+  {Operations = "workflows/operations.md"},
+]
+
+[[project.nav]]
+Reference = [
+  {Overview = "reference/index.md"},
+  {"Tool reference" = "reference/tools.md"},
+  {"CLI reference" = "reference/cli.md"},
+  {"Settings" = "reference/settings.md"},
+  {"Environment variables" = "reference/env.md"},
+  {Fields = "reference/fields.md"},
+  {API = "reference/api.md"},
+  {Reasons = "reference/reasons.md"},
+  {Suites = "reference/suites.md"},
+  {Glossary = "reference/glossary.md"},
+]
+
+[[project.nav]]
+Reports = [
+  {Changelog = "changelog.md"},
+]
+
+[[project.nav]]
+Contributing = [
+  {Overview = "contributing/index.md"},
+  {Development = "contributing/development.md"},
+  {Testing = "contributing/testing.md"},
+  {Releasing = "contributing/releasing.md"},
+]
+
+# ==============================================================================
+# Markdown extensions
+# ==============================================================================
+
+[project.markdown_extensions]
+tables = {}
+admonition = {}
+toc = { permalink = true }
+
+[project.markdown_extensions.pymdownx]
+highlight = { anchor_linenums = true, line_spans = "__span", pygments_lang_class = true }
+inlinehilite = {}
+superfences = {}
+tabbed = { alternate_style = true }
+tasklist = { custom_checkbox = true }
+
+[project.markdown_extensions.attr_list]
+
+[project.markdown_extensions.md_in_html]

@@ -88,7 +88,7 @@ performance knob, so it is not a default.
 |---|---|
 | `/healthz` refuses the connection | unit status, then the journal for a bind error |
 | Every request answers 401 | `REBAR_API_KEY` in the environment file against the caller's token |
-| The model answers nonsense for long input | the byte cap; see [limits](../limits.md) |
+| The model answers nonsense for long input | the byte cap; see [limits](../architecture/limits.md) |
 | A tool never fires | routing vocabulary: `docs/reference/tools.md`, then the abstain reason |
 | The decoder never fires | `REBAR_DECODER`, then `REBAR_INTENT_CKPT` exists and loads |
 | A reference page looks wrong | it is generated; run `gen_docs.py --check` and fix the code or the map |
