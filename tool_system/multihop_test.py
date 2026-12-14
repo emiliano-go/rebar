@@ -171,6 +171,29 @@ def main():
     gate("vendor/provider synonym", r.get("status") == "done"
          and sales_of(r) == 350, r)
 
+    # 9d. untaught similarity inference: Solar ~ Solaris LTD from the
+    # invoice titles alone, rationale labelled as inference
+    _, ctl = fresh(solar_inv)
+    r = ask(ctl, "what are the sales of Solar")
+    gate("untaught alias inferred sales", r.get("status") == "done"
+         and sales_of(r) == 350, r)
+    gate("untaught alias rationale says inferred", any(
+        "inferred" in s and "Solaris LTD" in s
+        for s in r.get("rationale") or []), r)
+
+    # 9e. untaught alias + taught relation chain
+    _, ctl = fresh(solar_inv + [inv(4, "Helios Group invoice", 70)])
+    ctl.handle("remember that Solaris LTD's provider is Helios Group")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("untaught alias + taught relation", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+
+    # 9f. ambiguous similarity abstains (SolarEast also matches "Solar")
+    _, ctl = fresh(solar_inv + [inv(6, "SolarEast invoice", 10)])
+    r = ask(ctl, "sales of Solar")
+    gate("ambiguous similarity abstains", r.get("status") == "abstain"
+         and "ambiguous" in str(r.get("note", "")), r)
+
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")

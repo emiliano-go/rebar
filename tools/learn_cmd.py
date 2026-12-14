@@ -442,6 +442,66 @@ class LearnCmdMixin:
             return {"status": "abstain", "reason": reason,
                     "tool": "invoices", "rationale": steps, "note": note}
 
+        # Similarity resolution for untaught names ("Solar" ~ "Solaris
+        # LTD"): candidates from fact subjects/values and invoice
+        # titles; a distinctive token that is a prefix of, or within
+        # one slip of, a candidate token scores a match. Only a unique
+        # best candidate resolves - ties abstain naming the rivals.
+        # Inferred hops are labelled as inference, never as records.
+        try:
+            invoices = self._read("invoices") or []
+        except Exception:
+            invoices = []
+        universe = []
+        for r in facts or []:
+            title = str(r.get("title", "")).strip()
+            pm = re.match(r"^(.+?)'s\s+.+$", title, re.I)
+            universe.append(pm.group(1).strip() if pm else title)
+            if r.get("value"):
+                universe.append(str(r["value"]))
+        for r in invoices:
+            t = re.sub(r"\s+(invoice|inv|bill)\b.*$", "",
+                       str(r.get("title") or ""), flags=re.I).strip()
+            t = re.sub(r"(?:\s+[A-Z])+$", "", t).strip()
+            if t:
+                universe.append(t)
+        # one display form per lowercase name: "Solaris LTD" (invoice
+        # title) and "solaris ltd" (fact subject) are the same entity,
+        # not two ambiguous candidates
+        universe = list({u.lower(): u for u in universe if u}.values())
+        _SUFFIX = {"ltd", "limited", "group", "holdings", "inc", "corp",
+                   "llc", "company", "co", "the"}
+
+        def _distinct(s):
+            return [w for w in re.findall(r"[a-zà-ÿ]+", s.lower())
+                    if w not in _SUFFIX]
+
+        def _fuzzy(name):
+            qtoks = _distinct(name)
+            if not qtoks:
+                return []
+            scored = {}
+            for cand in set(universe):
+                if cand.lower() == name.lower():
+                    continue
+                sc = 0
+                for q in qtoks:
+                    for c in _distinct(cand):
+                        if len(q) >= 4 and (c.startswith(q)
+                                            or q.startswith(c)):
+                            sc = max(sc, 3)
+                        elif self._lev_le(q, c, 1 if len(c) < 6 else 2):
+                            sc = max(sc, 2)
+                if len(name) >= 4 \
+                        and cand.lower().startswith(name.lower()):
+                    sc = max(sc, 3)
+                if sc:
+                    scored[cand] = sc
+            if not scored:
+                return []
+            top = max(scored.values())
+            return sorted(e for e, s in scored.items() if s == top)
+
         steps = []
         current = subject
         visited = {current.lower()}
@@ -457,6 +517,20 @@ class LearnCmdMixin:
                     current = avails[0][0]
                     cands = uniq(edges.get((current.lower(),
                                             rel), []))
+            if not cands:
+                fw = _fuzzy(current)
+                if len(fw) == 1 and fw[0].lower() != current.lower() \
+                        and fw[0].lower() not in visited:
+                    steps.append("inferred: %s ≈ %s (name similarity; "
+                                 "no taught record)" % (current, fw[0]))
+                    current = fw[0]
+                    visited.add(current.lower())
+                    cands = uniq(edges.get((current.lower(), rel), []))
+                elif len(fw) > 1:
+                    steps.append("%s matches several names: %s"
+                                 % (current, ", ".join(fw)))
+                    return abstain("nonexistent", steps,
+                                   "%s is ambiguous" % current)
             if not cands:
                 steps.append("no record of %s's %s" % (current, rel))
                 return abstain("nonexistent", steps,
@@ -476,10 +550,24 @@ class LearnCmdMixin:
                 return abstain("nonexistent", steps,
                                "the reference chain cycles at %s" % current)
             visited.add(current.lower())
-        # alias-resolve the final entity ("sales of Solar")
+        # alias-resolve the final entity ("sales of Solar"): taught
+        # edges first, then a unique similarity inference
         for _ in range(4):
             avails = uniq(alias.get(current.lower(), []))
             if not avails:
+                fw = _fuzzy(current)
+                if len(fw) == 1 and fw[0].lower() != current.lower() \
+                        and fw[0].lower() not in visited:
+                    steps.append("inferred: %s ≈ %s (name similarity; "
+                                 "no taught record)" % (current, fw[0]))
+                    visited.add(fw[0].lower())
+                    current = fw[0]
+                    continue
+                if len(fw) > 1:
+                    steps.append("%s matches several names: %s"
+                                 % (current, ", ".join(fw)))
+                    return abstain("nonexistent", steps,
+                                   "%s is ambiguous" % current)
                 break
             if len(avails) > 1:
                 steps.append("%s is recorded two ways: %s"
@@ -496,10 +584,7 @@ class LearnCmdMixin:
                          % (current, nxt, title))
             visited.add(nxt.lower())
             current = nxt
-        try:
-            invoices = self._read("invoices") or []
-        except Exception:
-            invoices = []
+        # invoices were read above (the fuzzy universe needs them)
         # invoices carry no dedicated entity field (registry: title/
         # amount/due/done), so match the entity against every string
         # field of the record - a record that names the resolved
