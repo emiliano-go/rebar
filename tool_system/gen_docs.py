@@ -651,6 +651,20 @@ ENV_MEANING = {
                               "its business. A measurement raises it, because a "
                               "window that can never be presented cannot be "
                               "scored.",
+    "REBAR_REASON_MINCONF": "Confidence floor for single-cue reason "
+                            "intercepts in `tools/learn_cmd.py` (default "
+                            "0.99).",
+    "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound-tail "
+                                  "reason intercepts (default 0.5).",
+    "REBAR_RESOLVE": "`1` enables general multi-source context "
+                     "resolution in the serving path.",
+    "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
+                      "ingest and retrieval serve from the Rust daemon, "
+                      "with abstention (never a Python index) on failure.",
+    "REBAR_ORGAN_RS_BIN": "Path to the rebar-organ binary, when it is not "
+                          "in `organ-rs/target/release`.",
+    "REBAR_ORGAN_RS_ARCHIVE": "Rust organ archive directory. Unset uses "
+                              "`~/.local/share/rebar/organ`.",
     "REBAR_DECODER_RS_LIB": "Path to the Rust decoder library, when it is not "
                             "in `decoder-rs/target/release`.",
     "REBAR_GRAMMAR_TEMPLATES": "Grammar template file the constrained decoder "

@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:296` | 11 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:323` | 11 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:202` | 1 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec.py:803` | 1 | More than one record matches and none wins. |
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
@@ -17,7 +17,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_dimension` | `tools/db_tool.py:539` | 2 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:165` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec.py:739` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `core_py/handle_core.py:263` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:290` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:412` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:33` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:425` | 4 | A verb said what to do, but the thing to do it to was not stated. |
@@ -33,6 +33,6 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `tool_ambiguous` | `core_py/handle_exec.py:77` | 1 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:79` | 9 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:46` | 1 | A field was named that this tool does not declare. |
-| `verify_failed` | `tools/learn_cmd.py:1074` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
+| `verify_failed` | `tools/learn_cmd.py:1379` | 1 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 28 reasons.
