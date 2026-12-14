@@ -385,6 +385,28 @@ retrains on 12k fresh verified compounds to test exactly that),
 and sales shapes only (no arbitrary arithmetic over chains beyond
 compare/difference/ratio).
 
+**Intent-arm window (expanding).** The shipped arm trains at
+window 128 and the decoder caps requests at 120 bytes. Measured
+baseline on wrapped held-out singles (`long_eval.py`, cap raised):
+≤120B 5/16 exact, 121–200B **0/16** — the request head falls out
+of the carried window. Clean long requests still work via the
+rules layer at any length; messy long single clauses do not. The
+32k hybrid window belongs to the document/base model, not this
+arm. Fix in flight: decoder auto-ceiling from arm window
+(¾·window, committed), long-wrapper training data (8k rows,
+150–212B), and a window-512 fine-tune of arm5 queued as arm6w
+(distinct checkpoint — a parallel session's arm6 run owns
+`reason_arm6.pt`); buckets + battery to follow.
+
+**Window limit, measured** (`long_eval.py`, arm5, cap raised to
+520): exact-tail accuracy collapses at the 128-byte training window
+— ≤120B: 5/16 (hard messy wrappers), 121–200B: **0/16**. The 32k
+hybrid window belongs to the document model, not this arm; raising
+`REBAR_DECODER_MAX_TEXT` alone truncates long decodes. Arm6w
+(window-512 fine-tune on long-wrapped rows) is the test: queued
+behind a parallel training run, output `reason_arm6w.pt` to avoid
+the collision, decoder auto-ceiling 384 bytes for window arms.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
