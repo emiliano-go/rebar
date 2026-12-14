@@ -307,6 +307,26 @@ def main():
              and any("providers.pdf" in s
                      for s in r.get("rationale") or []), r)
 
+    # 9m. harness-connected database outside the documents tree:
+    # connect() registers it in the manifest; the resolver finds the
+    # provider edge and sales there, cited by db#table
+    import sqlite3 as _sq
+    root, ctl = fresh([])
+    _ext = os.path.join(root, "external_ops.db")
+    _conn = _sq.connect(_ext)
+    _conn.execute("CREATE TABLE providers (company TEXT, provider TEXT)")
+    _conn.execute("INSERT INTO providers VALUES ('Solaris LTD',"
+                  " 'Helios Group')")
+    _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
+    _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
+    _conn.commit(); _conn.close()
+    _name, _err = ctl.databases.connect(_ext, "ops")
+    gate("external db connects", _err is None, _err)
+    r = ask(ctl, "Give me the sales of Solar's provider")
+    gate("connected-db provider sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("ops#" in s for s in r.get("rationale") or []), r)
+
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")
