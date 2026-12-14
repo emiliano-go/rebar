@@ -489,3 +489,20 @@ Two traps from that contract, both measured: (1) skip the nouns and the tool reg
 ## Load failures surface at first use, not at boot
 
 Both servers construct user controllers lazily: the HTTP `ctl()` builds on first use (warmed by the runtime thread when configured), and the MCP server builds per user on first call. A bad `REBAR_POLICY` or `REBAR_HOOKS` factory therefore does not stop the process from binding or answering `/healthz`; it fails the first turn that needs a controller, with the factory's exception, rather than at startup. Treat a green health check as "process up", not "policy and hooks loaded": the first real turn is the proof. The same laziness applies to the decoder warm-up thread, which is why `/healthz` reports declared tier only while `/v1/rebar/cost` carries the loaded state.
+## Proofs and business arithmetic: the sibling repos
+
+Two adjacent pieces finish the map. Both are optional; neither is needed to run rebar as a model.
+
+**Business arithmetic (`calc/`, in this repo).** For money questions over CSV-shaped tables, run the standalone package directly (no server, no model): `python3 calc/business.py --table calc/example.csv --ask "what is the roi per client for november"`, or `--dir <dir>` for multi-table directories where `calc/sources.py` picks the table by header roles and refuses ties by name. Suites: `python3 calc/business_test.py`, `python3 calc/sources_test.py`, or `run_suites.py -k business`. Inside a live turn, prefer connected databases (above) for the same questions; `calc/` is the reproducible CLI for one-off tables.
+
+**Proofs (`rebar-math`, sibling repository).** Claims that hold for all n (Lean statements, integrals as identities, equations to solve with proofs) belong to [rebar-math](https://github.com/emiliano-go/rebar-math), which vendors this repository as a submodule and imports the core through one seam (`model/core.py`: submodule preferred, sibling `../rebar` or `REBAR_HOME` fallback, chosen source recorded). Install and smoke:
+
+```bash
+git clone --recurse-submodules https://github.com/emiliano-go/rebar-math
+cd rebar-math
+python3 prover/setup.py --smoke     # reports model, Lean, Mathlib: what is where
+python3 corpus/mathdata.py          # verify the 16 core gold proofs compile
+python3 run_suites.py --heavy       # every suite, the Lean one included
+```
+
+Weights are committed (`models/rebar8_v7.pt`, 12 MB; no download step). The two non-Python pieces: Lean (reported by setup; `--lean` installs through elan) and Mathlib (only the complex tier needs it; `--mathlib` clones it; path resolution via `REBAR_MODEL_DIR`, `REBAR_MATHLIB_PROJECT`, `REBAR_LEAN`, with `~/.elan/bin/lean` preferred over any system `elan` annotation app). From a harness, `prover/server.py` speaks MCP over stdio with five tools: `math_ask` (read a spec as a statement, then check it), `math_status` (what is installed, with paths), `math_check` (compile Lean through the oracle), `math_ladder` (tactic ladder, then retrieval), and `math_prove` (generate, Lean judges, errors go back). In the maintainer's dsh-rebar install, `dsh-rebar/scripts/rebar-math-setup.sh` installs the served checkout and the bundle patch row starts it; a machine without that checkout fails that row alone, not the harness. Honest boundary, from its measurements: the model itself closes nothing (81 attempts, 0 compiled); the deterministic ladder and search stage close 27/28 core statements and take the hard bench to 11/14. Route proof questions there, value questions to `calc/` or the engine aggregates, and pure arithmetic expressions to a calculator tool: each owner refuses what it cannot check, by name.
