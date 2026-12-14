@@ -29,7 +29,7 @@ Never writes directly; its proposal is replayed through every gate.
 question, or conversation. Grammar and vocabulary, not a model.
 
 **field**: a named slot on a record, with a type from
-[reference/fields.md](reference/fields.md).
+[reference/fields.md](fields.md).
 
 **hard field**: a field where an explicit mismatch excludes a record, so it is
 never inferred from prose.
@@ -82,7 +82,7 @@ consistent filings, and it is consulted only where nothing else named a tool.
 **strong keyword**: a tool keyword that counts double and survives one slip.
 
 **tool**: a named capability with an archive, an action set and a field set, as
-listed in [reference/tools.md](reference/tools.md).
+listed in [reference/tools.md](tools.md).
 
 **turn**: one request and its outcome, which is a record, an abstain, or a
 question.

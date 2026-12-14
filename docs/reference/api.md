@@ -4,7 +4,7 @@
 
 The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, and one turn. Everything else is 404.
 
-The server binds to `127.0.0.1` (see [operations](../operations/index.md)). "Key" means the request must carry `Authorization: Bearer $REBAR_API_KEY`; when that variable is empty the check is off, which the loopback bind is doing the work for.
+The server binds to `127.0.0.1` (see [operations](../workflows/operations.md)). "Key" means the request must carry `Authorization: Bearer $REBAR_API_KEY`; when that variable is empty the check is off, which the loopback bind is doing the work for.
 
 | Method | Path | Key | Returns |
 |---|---|---|---|

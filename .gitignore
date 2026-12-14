@@ -13,3 +13,4 @@ models/
 decoder-rs/target/
 core-rs/target/
 *.rs.bin
+site/

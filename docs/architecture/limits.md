@@ -12,22 +12,22 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 | Component | Sharpest limit | Detail |
 |---|---|---|
-| The network | Small enough to repair phrasing and no more, and not-a-number above 128 bytes. | [MODEL.md](MODEL.md) |
-| Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](concepts/the-turn.md) |
-| The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [ARCHITECTURE.md](ARCHITECTURE.md) |
-| Records | Every field is stated, never inferred from history. | [fields.md](reference/fields.md) |
-| The journal | Off unless `REBAR_CAPTURE` is set, so there is nothing to train on by default. | [env.md](reference/env.md) |
-| The API | One endpoint answers without the key, and loopback is the whole of its protection. | [api.md](reference/api.md) |
+| The network | Small enough to repair phrasing and no more, and not-a-number above 128 bytes. | [MODEL.md](model.md) |
+| Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
+| The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [ARCHITECTURE.md](index.md) |
+| Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
+| The journal | Off unless `REBAR_CAPTURE` is set, so there is nothing to train on by default. | [env.md](../reference/env.md) |
+| The API | One endpoint answers without the key, and loopback is the whole of its protection. | [api.md](../reference/api.md) |
 
 ## The model
 
-[MODEL.md](MODEL.md) owns the model's own description; this section states only
+[MODEL.md](model.md) owns the model's own description; this section states only
 what constrains the organ.
 
 - **It is small.** 3.08M parameters, 128 wide, 8 layers, byte level. It repairs
   phrasing; it does not reason about the world.
 - **It is capped at 120 bytes.** Longer requests are out of scope and abstain,
-  as [MODEL.md](MODEL.md) states. The reason sits underneath: given 129 bytes or
+  as [MODEL.md](model.md) states. The reason sits underneath: given 129 bytes or
   more directly, the base model returns not-a-number, and 128 is clean. The cap
   hides that rather than fixing it, which makes it the sharpest open defect in
   the system.
@@ -63,7 +63,7 @@ what constrains the organ.
 - **Hard fields are never inferred.** Where the registry marks a field hard, an
   explicit mismatch excludes the record rather than being assumed.
 - **An abstain names the step that stopped it.** Sixteen reasons exist, listed in
-  [reference/reasons.md](reference/reasons.md). An abstain is not a refusal, and
+  [reference/reasons.md](../reference/reasons.md). An abstain is not a refusal, and
   a denial is never reported as a refusal.
 
 ## The loop that is switched off
@@ -80,7 +80,7 @@ what constrains the organ.
 - **One service.** Production is the systemd user unit for `rebar-api` on port
   8791. A second process on that port is a mistake, not a scale out.
 - **The test files are not all recorded.** 68 test files exist and
-  [reference/suites.md](reference/suites.md) lists every one, but a file marked
+  [reference/suites.md](../reference/suites.md) lists every one, but a file marked
   not recorded has not been re-run since the last change, so its absence is not
   evidence that it passes.
 - **What leaves the machine.** Nothing, unless you enable the web tools or a

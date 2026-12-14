@@ -5,7 +5,7 @@ retried in the background, and nothing is written that the answer does not
 already report. This page follows four real turns, pasted from a fresh
 workspace, and says what happened between them.
 
-The parts a turn crosses are described in [ARCHITECTURE.md](../ARCHITECTURE.md).
+The parts a turn crosses are described in [ARCHITECTURE.md](../architecture/index.md).
 This page owns the trace: the shapes you can expect, and what each one means.
 
 ## A record is created
@@ -100,6 +100,6 @@ that raises it.
 With `REBAR_DECODER=1`, an abstain gets one more chance: a small model proposes
 a canonical rewrite, which is replayed through the same routing, the same
 grammar and the same write path. Nothing it proposes reaches a record without
-passing those gates, and the [copy gate](../glossary.md#copy-gate) refuses a
+passing those gates, and the [copy gate](../reference/glossary.md) refuses a
 rewrite that drops a word you typed. The decoder changes the probability of an
 answer, never the rules for one.
