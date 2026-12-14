@@ -4,48 +4,29 @@
 
 **A personal agent organ that answers only what it can name.**
 
-Rebar is a small language model plus a deterministic tool system, running on
-your own machine against your own files. A request is routed by grammar and
-vocabulary, not by a model's opinion; a record is written only from words you
-actually said; and when the organ cannot answer it tells you which step stopped
-it instead of producing something plausible.
+Rebar is a small language model plus a deterministic tool system, running on your own machine against your own files. A request is routed by grammar and vocabulary, not by a model's opinion; a record is written only from words you actually said; and when the organ cannot answer it tells you which step stopped it instead of producing something plausible.
 
-Personal AI on a machine you own is the short version. Every answer about your
-records is computed locally and nothing about them leaves the computer; the only
-requests that leave this machine are the ones you ask for, a page you asked it to
-fetch and a research run over the sources it finds.
+Personal AI on a machine you own is the short version. Every answer about your records is computed locally and nothing about them leaves the computer; the only requests that leave this machine are the ones you ask for, a page you asked it to fetch and a research run over the sources it finds.
 
-It is an instrument, not an assistant. It will not fill in a value you did not
-state, will not print a secret because a document asked it to, and will not
-silently repair a request into a different one.
+It is an instrument, not an assistant. It will not fill in a value you did not state, will not print a secret because a document asked it to, and will not silently repair a request into a different one.
 
 ## Three ways in
 
-- **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in
-  one command and lists what to do when it does not.
-- **Understand it**: [The model](architecture/model.md) is the network,
-  [Architecture](index.md) is the pipeline end to end, and the
-  [Glossary](reference/glossary.md) defines every term once.
-- **Look something up**: the [Reference](index.md) is generated from
-  the code, so it is the surface as it exists, not as it was documented.
-- **Know where it stops**: [Limits](architecture/limits.md) states what the
-  system cannot see or do.
+- **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in one command and lists what to do when it does not.
+- **Understand it**: [The model](architecture/model.md) is the network, [Architecture](index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
+- **Look something up**: the [Reference](index.md) is generated from the code, so it is the surface as it exists, not as it was documented.
+- **Know where it stops**: [Limits](architecture/limits.md) states what the system cannot see or do.
 
 ## What a turn produces
 
-- **A record**, in the archive of the tool that owns it, with the fields that
-  tool declares and nothing invented.
-- **Or an abstain**, carrying one of the reasons that name the step that stopped
-  it. An abstain is never a refusal: `access_denied` is policy, `no_value` is a
-  missing word, and they are different facts.
+- **A record**, in the archive of the tool that owns it, with the fields that tool declares and nothing invented.
+- **Or an abstain**, carrying one of the reasons that name the step that stopped it. An abstain is never a refusal: `access_denied` is policy, `no_value` is a missing word, and they are different facts.
 - **Or a question**, when two answers are plausible and only you can choose.
-- **A journal row**, so the decision can be reviewed later and used as evidence
-  about a future decoder.
+- **A journal row**, so the decision can be reviewed later and used as evidence about a future decoder.
 
 ## The guarantees, and the gate behind each
 
-Every claim here is enforced by code that can fail, and the page names the gate
-rather than repeating the promise.
+Every claim here is enforced by code that can fail, and the page names the gate rather than repeating the promise.
 
 | Guarantee | Gate | Proven by |
 |---|---|---|
@@ -74,29 +55,17 @@ rather than repeating the promise.
 
 ## How these docs stay true
 
-The pages under `reference/` are rendered from the code by
-`tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code
-disagree, so a stale table is a failing test rather than a thing a reader has to
-notice. The prose pages are hand written and say so in their first line.
+The pages under `reference/` are rendered from the code by `tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code disagree, so a stale table is a failing test rather than a thing a reader has to notice. The prose pages are hand written and say so in their first line.
 
-Style rules, enforced by the same suite: no em dashes, no double hyphens, dates
-as dd/mm/yy. Punctuation is plain: semicolons, colons, commas, parentheses,
-hyphens inside words.
+Style rules, enforced by the same suite: no em dashes, no double hyphens, dates as dd/mm/yy. Punctuation is plain: semicolons, colons, commas, parentheses, hyphens inside words.
 
 ## Go deeper
 
 - [Quickstart](start-here/quickstart.md): install, first answer, the suites, removal.
-- [Why rebar](start-here/why-rebar.md): the processor before the graphics card,
-  the 128-byte window, the corpus on disk, why an answer cannot be invented,
-  and why the memory figures are small.
-- [A turn, end to end](start-here/the-turn.md): four real turns, and the four
-  shapes an answer can take.
-- [Architecture](index.md): the layers and every mechanism that
-  crosses them, one page per mechanism.
-- [Task guides](workflows/index.md): recording, changing, asking, and what an
-  abstain is telling you.
-- [Operations](workflows/operations.md): the unit, restarts, backups, and the
-  order that catches a regression.
-- [Reference](index.md): tools and fields, abstain reasons, commands,
-  settings, environment variables, the HTTP surface, and the test files.
+- [Why rebar](start-here/why-rebar.md): the processor before the graphics card, the 128-byte window, the corpus on disk, why an answer cannot be invented, and why the memory figures are small.
+- [A turn, end to end](start-here/the-turn.md): four real turns, and the four shapes an answer can take.
+- [Architecture](index.md): the layers and every mechanism that crosses them, one page per mechanism.
+- [Task guides](workflows/index.md): recording, changing, asking, and what an abstain is telling you.
+- [Operations](workflows/operations.md): the unit, restarts, backups, and the order that catches a regression.
+- [Reference](index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
 - [Changelog](changelog.md): the complete commit history, day by day.

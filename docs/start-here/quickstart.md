@@ -22,16 +22,11 @@ cd rebar
 bash scripts/bootstrap.sh
 ```
 
-It creates `.venv`, installs torch (the CPU build), installs the record tools
-from GitHub, downloads the intent arm from the release page, checks its
-sha256, and runs the demo. Nothing is installed system-wide. Re-running skips
-the steps that already worked, and `--force` redoes them all.
+It creates `.venv`, installs torch (the CPU build), installs the record tools from GitHub, downloads the intent arm from the release page, checks its sha256, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked, and `--force` redoes them all.
 
 ## What the demo shows
 
-The decoder turns text the rules cannot parse into a canonical command, and
-then the pipeline decides whether to trust it. This is the real output of the
-bootstrap on a clean install:
+The decoder turns text the rules cannot parse into a canonical command, and then the pipeline decides whether to trust it. This is the real output of the bootstrap on a clean install:
 
 ```text
 what the decoder proposes
@@ -50,10 +45,7 @@ what the pipeline does with it
   abstain   'add 25 to my shopping list'   refusal stands
 ```
 
-The last line is the point. There is no item in that request, so the model
-invented one, and the copy gate threw the proposal away. A proposal is never
-obeyed because a model produced it. It is replayed through the same
-validators, confirm gates and journal as anything typed by hand.
+The last line is the point. There is no item in that request, so the model invented one, and the copy gate threw the proposal away. A proposal is never obeyed because a model produced it. It is replayed through the same validators, confirm gates and journal as anything typed by hand.
 
 ## Try your own sentence
 
@@ -70,8 +62,7 @@ REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
 .venv/bin/python tool_system/rebar_api.py
 ```
 
-It listens on 127.0.0.1:8791 and speaks the OpenAI chat shape, so any client
-that points at a base URL can use it.
+It listens on 127.0.0.1:8791 and speaks the OpenAI chat shape, so any client that points at a base URL can use it.
 
 ## Run the suites
 

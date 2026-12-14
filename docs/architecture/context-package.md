@@ -1,39 +1,64 @@
 # The context package
 
-Layer 4 is the bounded working set for one operation: the request, the
-evidence spans retrieved for it, any computed values, and the verification
-flags that say what was checked. It is a typed structure
-(`organ-rs/src/context.rs`, `ContextPackage`), not a concatenation of
-strings that happens to fit in a window.
+Layer 4 is the bounded working set for one operation. In Rust it is a typed structure (`organ-rs/src/context.rs`, `ContextPackage`); in Python the consumer assembles the same shape from spans and handler results (see [Consumer and resolution](consumer.md)). The contract matters more than the language: computed values are kept separate from evidence, and verification is explicit data, never an assumption.
 
-## What a package carries
+## The structure
 
-| Field | Meaning |
+| Field | Contents |
 |---|---|
-| Request | The normalized turn text and its routing verdict. |
-| Evidence spans | Exact spans fetched from the archive or record store, each with provenance (document id, section, anchor) and the stored bytes they were cut from. |
-| Computed values | Aggregates and derived numbers (sums, counts, comparisons) computed by handlers over the spans, with the operation named. |
-| Verification | Flags recording which gates ran: copy gate, replay, definition proof, conflict check. A missing flag is visible, not assumed. |
+| `task` | `intent` (what was asked, as a string) and `scope` (the scope label the query ran under). |
+| `evidence` | `EvidenceItem`s: a `SourceRef` (doc id, version, byte range, section header), the exact excerpt bytes fetched for it, a role (`Input`, `Output`, or `Evidence`), and the retrieval score. |
+| `computed` | `ComputedValue`s: name, string value, whether the population was complete, the source refs it was computed from, and whether its arithmetic was verified. |
+| `verification` | `complete_population`, `source_versions_valid`, `arithmetic_reconciled`, `conflicts` (list of strings), `abstained`, and `dropped_by_budget` (count). |
+
+An abstention is a first-class package (`ContextPackage::abstain`): no evidence, no computed values, `abstained: true`, and the version and arithmetic flags at their vacuous values, so a caller can distinguish "checked, nothing found" from "never assembled".
+
+## Build rules (`ContextPackage::build`)
+
+- **Dedup by identity.** Hits dedup on `(doc_id, version, start, end)`; the same span arriving from two channels enters once.
+- **Budget with a floor.** Evidence fetches exact bytes per hit. Once the byte budget is exhausted, further items are dropped and counted in `dropped_by_budget`; the first item is always admitted, so a single oversized section still produces a package with its drop visible downstream rather than an empty one.
+- **Conflicts are detected, not resolved.** Two items from the same document and section header but different versions produce a conflict string (`doc#section versions X vs Y`). The package carries both; the caller decides. Nothing silently picks the newer version.
+- **Versions are re-verified.** Every evidence ref and every computed ref is re-checked against the archive (`verify_ref`); one bad ref flips `source_versions_valid` for the whole package.
+- **Completeness is conjunctive.** `complete_population` requires at least one computed value and every computed value flagged complete; with no computed values it is false, while `arithmetic_reconciled` stays vacuously true. An aggregate over a partial population therefore cannot masquerade as a total.
+
+Serialization is hand-rolled JSON (`to_json`): task, evidence (source, excerpt, role, score), computed (name, value, flags, refs), and the verification block.
+
+## Where it is used, and where it is not
+
+The Rust `context` CLI command builds packages over the archive (`rebar-organ context <archive> <intent> <query...>`), and Rust tests exercise build, dedup, budget, and conflict rules directly. The Python serving consumer does **not** construct `ContextPackage` objects: it assembles equivalent evidence in Python (ranked spans re-wrapped in the span shape, handler results, per-turn traces on the result dict). The package is the contract both sides are measured against; claiming the Python path "uses ContextPackage" would be false, and the docs do not claim it.
 
 ## Why typed, not textual
 
-- **Verification is structural.** `verify` checks the package shape before
-  use; a package that fails is refused rather than repaired, so a broken
-  assembly cannot degrade into a plausible answer.
-- **Provenance survives.** Every span names where it came from, so the
-  answer can cite the section instead of the file, and a reviewer can
-  re-fetch the exact bytes.
-- **The bound is explicit.** The working set is sized by the operation
-  (a definition lookup needs one section; an aggregate needs the matched
-  rows), which is how the archive can grow without bound while each turn
-  stays small.
+- **Verification is structural.** Flags travel with the data, so an unverified computed value is labelled, never silently promoted to a fact (the module docstring states exactly this rule).
+- **Provenance survives.** Every span names its source ref, so answers cite the section instead of the file, and a reviewer can re-fetch the exact bytes by `(doc_id, version, start, end)`.
+- **The bound is explicit.** The working set is sized by the operation (a definition needs one section; an aggregate needs the matched rows), which is how the archive can grow without bound while each turn stays small. Drops are counted, so truncation is visible in the package rather than inferred from a shorter answer.
+## Reference: the JSON shape
 
-## Assembly
+```json
+{"task":{"intent":"quarterly sales for Helios Energy","scope":"doc:ledger-q3,doc:report"},
+ "evidence":[{"doc_id":"ledger-q3","version":2,"start":4096,"end":5120,"section":"Finance > Q3","role":"evidence","score":0.031250,"excerpt":"..."}],
+ "computed":[{"name":"sales_total","value":"4200","complete_population":true,"arithmetic_verified":true,"refs":[{"doc_id":"ledger-q3","version":2,"start":4096,"end":5120,"section":"Finance > Q3"}]}],
+ "verification":{"complete_population":true,"source_versions_valid":true,"arithmetic_reconciled":true,"abstained":false,"dropped_by_budget":0,"conflicts":[]}}
+```
 
-The Python consumer assembles packages from organ responses: ranked spans
-(retrieval, doc-id scoped), record rows (store reads), and computed values
-(handlers in [Consumer and resolution](consumer.md)). Fetching is exact:
-spans are sliced from stored blobs, so assembly never re-tokenizes or
-summarizes its way to the evidence. If a required span cannot be fetched,
-the package is incomplete and the turn abstains with the reason named;
-partial evidence is reported as partial, never rounded up to whole.
+Field order is the `to_json` emitter order (task, evidence, computed, verification); scores print at six decimals; excerpts are the fetched stored bytes decoded lossily, so offsets, not regenerated text, are the identity of an item.
+
+## Reference: build rules as code
+
+```rust
+// organ-rs/src/context.rs:build (trimmed)
+for h in hits {
+    let key = (h.source.doc_id.clone(), h.source.version, h.source.start, h.source.end);
+    if seen.contains(&key) { continue; }                    // dedup by identity
+    let bytes = arch.fetch(&h.source)?;
+    if used + bytes.len() > budget_bytes && !evidence.is_empty() {
+        dropped += 1;                                        // counted, never silent
+        continue;
+    }
+    ...
+}
+// conflicts: same doc + same section heading, different versions
+if a.doc_id == b.doc_id && a.section == b.section && a.version != b.version { ... }
+```
+
+Note the budget floor in the condition: the first item is admitted even if it alone exceeds `budget_bytes`, because an empty package with `dropped_by_budget: 0` would be indistinguishable from an empty archive; admitting one and counting the rest makes truncation visible.

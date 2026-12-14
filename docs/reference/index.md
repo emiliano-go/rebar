@@ -2,11 +2,7 @@
 
 # Reference
 
-Every generated page is rendered from the code by `tool_system/gen_docs.py`
-and drift-checked by `gen_docs_test.py`: a stale table is a failing test, not
-a thing a reader has to notice. Regenerate with
-`python tool_system/gen_docs.py`; prove the pages still match with
-`python tool_system/gen_docs.py --check`.
+Every generated page is rendered from the code by `tool_system/gen_docs.py` and drift-checked by `gen_docs_test.py`: a stale table is a failing test, not a thing a reader has to notice. Regenerate with `python tool_system/gen_docs.py`; prove the pages still match with `python tool_system/gen_docs.py --check`.
 
 | Page | What it covers |
 |---|---|

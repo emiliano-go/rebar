@@ -1,63 +1,67 @@
 # The router
 
-The router is the deterministic doorman. It decides which tool, if any, a
-request names, using grammar and vocabulary from the registry. It never
-guesses past a tie: when two tools score equally, the turn abstains with
-`tool_ambiguous` rather than picking the louder one.
+The router (`core_py/routing.py`, with compiled kernels in `core-rs`) is the deterministic doorman. It decides which tool, if any, a request names, from grammar and vocabulary in the registry. It never guesses past an exact tie, and it never lets tolerance mechanisms invent a tool that nothing named.
 
-## Keyword scoring
+## Evidence: one scoring pass, three sources
 
-Routing reads the registry contract first (see
-[Tools and policy](tools-and-policy.md)). Each tool declares nouns, verbs,
-and keywords; scoring is a weighted sum over hits:
+`route(text)` lowercases, tokenizes on `[^a-z0-9:/]+`, and asks for evidence in this order:
 
-- plain keywords score `1.0 * len(keyword)`;
-- distinctive keywords score `1.5 * len(keyword)`;
-- strong keywords score `2.0 * len(keyword)`;
-- hits are boolean per keyword, so repetition does not inflate a score.
+1. **`rb_route_core`** (`_rust_route_core`): one FFI call returns per-tool hits computed in Rust (exact keyword evidence, slip evidence, and punctuation-weighted name hits). When it answers, Python only applies policy over the evidence (`_route_core_hits`, `_route_finish`).
+2. **Separate Rust helpers**, when the core library is absent or older: keyword matches (`rb_route_match`), slip checks (`rb_slip_batch`, returning matched queries as strings so identical slips are computed once), and exact scores (`rb_route_score`).
+3. **Pure Python scoring**, the reference implementation the kernels are parity-tested against.
 
-Length weighting is deliberate: a full snake-case handle such as
-`geometry_calculate_area_circle` dominates short token collisions, which
-is what makes identifier-style requests route exactly.
+Weights in the Python reference (the Rust core computes the same evidence): plain keywords `1.0 * len(k)`, distinctive keywords (unique to one tool) `1.5 * len(k)`, strong keywords (the tool's own signature words) `2.0 * len(k)`, and the tool's own name forms `2.5 * len(form)`. Hits are boolean per keyword; repetition does not inflate a score. Length weighting is deliberate: a 27-character handle such as `geometry_calculate_area_circle` is far more specific than a 4-character token like `unit`, and a tool's own name outranks its strong keywords because a name is as close as a sentence gets to an instruction about where to look ("how much did I spend in my ledger" names the ledger).
 
-## Stages and the Rust route core
+## Slip evidence is gated, never free-standing
 
-The exact stage runs first. Evidence that needs tolerance (a misspelled
-noun, a slipped token) is gathered by slip checks, bucketed by token
-length so short words do not pay for long ones. A SymSpell-style
-delete-hash prefilter narrows candidates before edit-distance scoring
-runs; Damerau rows are computed on stack buffers with zero-copy rotation.
+A one-edit slip (Damerau distance, transposition counts as one edit, so `sepnt` repairs to `spent`) only counts where the tool is otherwise named, by an exact keyword or by one of its own nouns. The reason is in the code: `does` is one slip from `dose`, and a question about giraffes must not reach the medicine cabinet on that alone. The gate is applied first, which also skips the edit-matrix scan for tools the answer cannot be about; that scan was measured at 38% of route time before the gate.
 
-These kernels live in `core-rs` and are called as one FFI operation
-(`rb_route_core`): exact scores, slip evidence, and candidate sets return
-together instead of crossing the boundary per check. Python then applies
-policy and tie rules over the returned evidence, looping only over hits.
-The Python implementation remains the reference the Rust core is tested
-against; results are compared by the fastpath suites.
+## When nothing matched exactly: fuzzy tiers
 
-Environment switches:
+Only with zero exact hits may tolerance speak, in two tiers:
 
-- `REBAR_FASTPATH`: master switch for the Rust route path;
-- `REBAR_FASTPATH_LIB`: path to the shared library;
-- `REBAR_ROUTE_DEBUG`: when set, Rust route-core load failures raise
-  instead of degrading, so a broken library is loud during development.
+- **Long tier.** Keywords of 7+ characters: one slip against a token of 7+ characters scores `len(k)`, but the tier only fires when exactly one tool claims it (`shoppng` repairs to shopping).
+- **Short tier.** Keywords of 4 to 6 characters score `0.5 * len(k)` and only count when the tool is also named by one of its own specific nouns. At short lengths ordinary words collide everywhere (`rules` is one slip from `roles`), so a short near-miss alone routes nowhere. Multi-word and colon keywords never participate in either tier.
 
-## Ambiguity, splits, and abstention
+When both tiers are empty and nothing matched, a **routine** may answer: a learned habit remembers where a word went before. Routines only speak where the stated vocabulary is silent; where a keyword or noun already answered, the stated vocabulary decides and a habit must not overrule it.
 
-- **Ties abstain.** Equal top scores produce `tool_ambiguous`, and the
-  answer names the tied tools instead of asking vaguely.
-- **Compound turns split.** Multi-command requests are split into stages;
-  an ambiguous whole must not be force-split, and a split that only works
-  by guessing is refused. Mixed outcomes report honest partial status.
-- **No name, no route.** A request that names no tool, action, subject, or
-  value abstains with the matching reason (`no_tool`, `no_action`,
-  `no_subject`, `no_value`). Those abstentions are exactly the inputs the
-  decoder repair path is allowed to see (see [The decoder](decoder.md)).
+## Ties: BM25 over specs, then abstain
 
-## Caching
+An exact top-score tie is broken by evidence before it is allowed to abstain: BM25 over the tied tools' spec texts (name with underscores split, description, keywords, field names) against the turn's tokens, with the usual `k1`/`b` shape and a unique maximum required. Only when the BM25 scores do not separate does the router return `ambiguous_tools` with the tied list. A tie is only a tie when the turn could not tell the records apart, so the turn text is carried into resolution (see [Consumer and resolution](consumer.md)).
 
-Routing decisions are cached under a cheap fingerprint (tool names plus
-keyword counts), so repeat turns skip rescoring while any registry or
-vocabulary change invalidates the entry. Learned nouns (confirmed by the
-user) enter the same scoring table through `learn.json`; they are data,
-not code, and they never outrank a registry declaration on a tie.
+## Compound turns and caching
+
+`_split_commands` breaks multi-command text into clauses; each clause routes and executes as its own stage, and mixed outcomes report honest partial status. Route results are cached under a cheap fingerprint (tool names plus keyword counts), and name forms are cached per tool name, so the per-turn cost stays in the evidence calls. Bugs in this area have names in the test suite: ambiguous-route crashes in splitting and duplicate Rust matches were both found by the fastpath suites and fixed by restoring ambiguous-whole splits and deduping core hits.
+
+Environment: `REBAR_FASTPATH` enables the Rust path, `REBAR_FASTPATH_LIB` overrides the library path, and `REBAR_ROUTE_DEBUG` re-raises load failures instead of degrading to Python (see [The Rust boundary](rust-boundary.md)).
+## Reference: route() entry, as code
+
+```python
+# core_py/routing.py:route (trimmed)
+low = text.lower()
+toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
+self._turn_titles = {}      # per-turn title answers, carried into resolution
+self._turn_text = low       # a tie is only a tie when the turn could not tell records apart
+_core = self._rust_route_core(low, toks)
+if _core is not None:
+    return self._route_finish(toks, self._route_core_hits(low, _core), low)
+_matched = self._rust_kw_matches(low)
+_slip = self._rust_slip(toks)
+_rs = self._rust_route_scores(low)
+...                          # python scoring fallback below
+```
+
+## Worked scoring example (illustrative arithmetic)
+
+Turn: `how much did i spend in my ledger`. The expenses tool declares keyword `spend` (plain, length 5, distinctive: score `1.5 * 5 = 7.5`), strong keyword `spent` does not hit, and the tool's own name form `ledger` (length 6) hits at name weight: `2.5 * 6 = 15`. Total evidence 22.5, and the name hit is what keeps the turn in the ledger when another tool also matches `spend` weakly. The point of the weights is exactly this ordering: names outrank strong keywords, strong outrank distinctive, distinctive outranks shared, and length scales each tier so a full handle beats a coincidental short token.
+
+## Fuzzy tiers, summarized
+
+| Tier | Condition | Score | Fires only when |
+|---|---|---|---|
+| Slip (gated) | One Damerau edit between a token and a keyword | (inside main scoring) | The tool is otherwise named (exact keyword or own noun) |
+| Long fuzzy | Keyword and token both 7+ characters, one edit | `len(k)` | Exactly one tool claims it; zero exact hits overall |
+| Short fuzzy | Keyword 4 to 6 characters, one edit, token 4+ | `0.5 * len(k)` | Zero exact hits, and the tool is named by a specific noun |
+| Routine | Nothing matched at all | decided by the routine | No keyword/noun evidence exists anywhere |
+
+Multi-word and colon keywords are excluded from both fuzzy tiers: their length would let one slip outweigh exact short evidence elsewhere.

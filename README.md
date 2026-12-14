@@ -29,35 +29,17 @@
 
 ---
 
-Rebar answers questions about what you actually have on file: what you spent,
-who you met, what you were told, which pages you kept. It runs on your own
-computer, against your own files, with no account to sign into and no service
-holding a copy.
+Rebar answers questions about what you actually have on file: what you spent, who you met, what you were told, which pages you kept. It runs on your own computer, against your own files, with no account to sign into and no service holding a copy.
 
-The answers are computed rather than guessed. A deterministic rules layer routes
-each request by grammar and vocabulary, validates it against typed record
-tools, and writes a value only when that value appears in your own words. A
-3,079,954-parameter byte-level network repairs only the requests the rules cannot
-parse, and never answers in their place. The retrieval organ and the decoder both
-have Rust implementations; the weights are 11.8 MB, CPU only, MIT.
+The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,954-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; the weights are 11.8 MB, CPU only, MIT.
 
-When it cannot answer, it names the step that stopped it instead of producing
-something plausible. That is what owning the layer rather than renting it buys
-you: you can read what it did, and every claim behind the answer is enforced by
-a gate that can fail.
+When it cannot answer, it names the step that stopped it instead of producing something plausible. That is what owning the layer rather than renting it buys you: you can read what it did, and every claim behind the answer is enforced by a gate that can fail.
 
 ---
 
 ## Why own the layer?
 
-A rented assistant holds a copy of your records, answers from a context window
-you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar
-inverts each of those: the corpus stays on disk, retrieval returns exact spans
-with provenance, values are copied rather than generated, and a refusal is a
-named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a
-plausible paragraph. The small window (128 trained bytes) is a measurement,
-not a limitation being hidden: the archive is outside the window by design,
-and larger windows are labelled extrapolated wherever they appear.
+A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small window (128 trained bytes) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
 
 [Read the full argument](https://emiliano-go.github.io/rebar/start-here/why-rebar/)
 
@@ -71,9 +53,7 @@ cd rebar
 ./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs, core-rs), decoder weights dump
 ```
 
-Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quickstart/)
-for a first answer. Requires Python 3.10+ and a Rust toolchain for the
-accelerated paths; the rules layer and torch decoder run without them.
+Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the accelerated paths; the rules layer and torch decoder run without them.
 
 ---
 
@@ -96,24 +76,17 @@ accelerated paths; the rules layer and torch decoder run without them.
 | Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; there is no latent memory to audit |
 | Claim a trained 32K window | The trained window is 128 bytes; wider settings are labelled extrapolated |
 
-The full statement, component by component, is the
-[Limits page](https://emiliano-go.github.io/rebar/architecture/limits/).
+The full statement, component by component, is the [Limits page](https://emiliano-go.github.io/rebar/architecture/limits/).
 
 ---
 
 ## How a turn works
 
-1. **Route.** The deterministic router scores the request against the tool
-   registry by grammar and vocabulary. Ties abstain.
-2. **Retrieve.** If the turn needs documents, the Rust organ returns ranked
-   spans with provenance, scoped to what the turn may cite.
-3. **Repair (only on abstention).** The byte network proposes a canonical
-   rephrasing under a grammar FSM; the copy gate checks every value against
-   your words.
-4. **Replay.** The proposal re-runs validators, confirm gates, and the
-   journal. A blocked proposal keeps the original refusal.
-5. **Answer or abstain.** The answer is computed from the assembled evidence
-   package, or the turn returns the named reason it stopped.
+1. **Route.** The deterministic router scores the request against the tool registry by grammar and vocabulary. Ties abstain.
+2. **Retrieve.** If the turn needs documents, the Rust organ returns ranked spans with provenance, scoped to what the turn may cite.
+3. **Repair (only on abstention).** The byte network proposes a canonical rephrasing under a grammar FSM; the copy gate checks every value against your words.
+4. **Replay.** The proposal re-runs validators, confirm gates, and the journal. A blocked proposal keeps the original refusal.
+5. **Answer or abstain.** The answer is computed from the assembled evidence package, or the turn returns the named reason it stopped.
 
 ### The four layers
 
@@ -124,9 +97,7 @@ The full statement, component by component, is the
 | 3. Compressed memory | Recurrent summaries carried across tiles; guides retrieval, never replaces evidence | Model slow path; Rust decoder slow state |
 | 4. Active context | The bounded working set for one operation, with verification flags | Typed `ContextPackage`; the Python consumer's span assembly |
 
-The organ and the model's active context are separate systems on purpose.
-Increasing the model's window does not load the archive into it, and the
-archive can grow to hundreds of megabytes while the working set stays small.
+The organ and the model's active context are separate systems on purpose. Increasing the model's window does not load the archive into it, and the archive can grow to hundreds of megabytes while the working set stays small.
 
 ### Measured performance (headline figures)
 
@@ -135,10 +106,7 @@ archive can grow to hundreds of megabytes while the working set stays small.
 | 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
 | 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
 
-Decoder repair decode at the trained 128-byte window measures roughly
-1,300 to 1,800 tokens per second locally (Rust backend). Full tables,
-second-machine figures, and the inference tier ladder are in the
-[Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
+Decoder repair decode at the trained 128-byte window measures roughly 1,300 to 1,800 tokens per second locally (Rust backend). Full tables, second-machine figures, and the inference tier ladder are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
 
 ---
 

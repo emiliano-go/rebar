@@ -1,7 +1,6 @@
 # Operations
 
-How the organ runs on this machine, how to restart it, what to check afterwards,
-and what to do when a suite fails.
+How the organ runs on this machine, how to restart it, what to check afterwards, and what to do when a suite fails.
 
 ## How production runs
 
@@ -15,9 +14,7 @@ One systemd user unit, one process, one port. Nothing else may bind that port.
 | Key variable | `REBAR_API_KEY` |
 | Health check | `GET /healthz`, unauthenticated by design |
 
-The unit is the only supported launch. Starting a second process on the same
-port gives you two organs with two copies of the state in memory, and the one
-you are talking to may not be the one holding your records.
+The unit is the only supported launch. Starting a second process on the same port gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
 
 ## Everyday commands
 
@@ -28,9 +25,7 @@ journalctl --user -u rebar-api -n 50 --no-pager
 curl -s localhost:8791/healthz
 ```
 
-`/healthz` costs nothing and exposes no record, so it is safe to poll. It does
-not load the model: a health check that loads a model is a health check that
-takes twenty seconds to tell you the process is alive.
+`/healthz` costs nothing and exposes no record, so it is safe to poll. It does not load the model: a health check that loads a model is a health check that takes twenty seconds to tell you the process is alive.
 
 ## Before and after every change
 
@@ -53,9 +48,7 @@ REBAR_DATA_ROOT=$(mktemp -d) REBAR_TOTEM=0 \
   python tool_system/paraphrase_battery.py
 ```
 
-A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the
-workspace it left behind last time can pass while the shipped behaviour is
-broken.
+A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the workspace it left behind last time can pass while the shipped behaviour is broken.
 
 ## Backups
 
@@ -63,23 +56,16 @@ broken.
 rebar backup --keep 7
 ```
 
-Records, verdict files, learned vocabulary and settings all live under the data
-root, so one copy of that tree is a complete backup. Nothing else is state.
+Records, verdict files, learned vocabulary and settings all live under the data root, so one copy of that tree is a complete backup. Nothing else is state.
 
 ## Turning the journal on
 
-`REBAR_CAPTURE` is the one switch that writes request text to disk. With it unset
-there is no journal, the moment check has nothing to score, and distillation has
-nothing to train on. Turning it on is a decision about retention, not a
-performance knob, so it is not a default.
+`REBAR_CAPTURE` is the one switch that writes request text to disk. With it unset there is no journal, the moment check has nothing to score, and distillation has nothing to train on. Turning it on is a decision about retention, not a performance knob, so it is not a default.
 
 ## What must never happen
 
-- Never expose port 8791 through a proxy, a tunnel or a public bind. One
-  endpoint (`/v1/rebar/records`) answers without the key check, so the loopback
-  bind is the whole of its protection.
-- Never let a denial be reported as a refusal. They read the same in a log and
-  mean opposite things to whoever is debugging.
+- Never expose port 8791 through a proxy, a tunnel or a public bind. One endpoint (`/v1/rebar/records`) answers without the key check, so the loopback bind is the whole of its protection.
+- Never let a denial be reported as a refusal. They read the same in a log and mean opposite things to whoever is debugging.
 - Never run a second organ on the same port to test a change. Restart the unit.
 
 ## When something is wrong
