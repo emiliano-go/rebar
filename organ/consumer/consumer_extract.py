@@ -29,8 +29,6 @@ and content transfer, not phrasing independence.
 
 import math, os, re, sys
 
-from lexical_index import LexicalIndex
-
 try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -114,7 +112,7 @@ def _answer_choice(q, ctx, depth, stems, spans):
     if len(cands) < 2:
         return ("abstain", "no dated candidates named in the question", None)
     doc = ctx["doc"]
-    if isinstance(doc, (bytes, bytearray)):
+    if isinstance(doc, (bytes, bytearray)) or hasattr(doc, "decode"):
         doc = doc.decode("latin-1")
     want_first = bool(re.search(r"\b(first|earliest|earlier|oldest)\b", q.lower()))
     dated = []
@@ -207,32 +205,44 @@ def answer(q, L, ctx, depth=False):
     return ("abstain", "unknown question type", None)
 
 if __name__ == "__main__":
-    L = LexicalIndex(TILE, method="bm25", expand=True).build(doc)
-    ok = wrong = abst = na = 0
-    print("%-58s %-9s %s" % ("question", "outcome", "value"))
-    print("-" * 110)
-    for it in BENCH:
-        if it.get("needs_model"):
-            na += 1
-            print("%-58s %-9s %s" % (it["q"][:58], "MODEL", it["gold"]))
-            continue
-        kind, val, span = answer(it["q"], L, {"doc": doc, "tile": TILE, "spans": SPANS})
-        g = it["gold"] or ""
-        gpart = g.split("=")[-1] if it["type"] == "inference" else g
-        keys = re.findall(r"\d{2}/\d{2}/\d{2}|\d+", gpart)
-        if kind in ("abstain", "conflict"):
-            good = (it["type"] == "unanswerable" and kind == "abstain") or \
-                   (it["type"].endswith("(conflict)") and kind == "conflict")
-            if good: ok += 1
-            else: abst += 1
-        else:
-            # containment is symmetric: the verification gold stores a claim's key part
-            # ('motor failures'), a generic verifier answers the full claim that contains it
-            good = all(k in str(val) for k in keys) if keys else (str(val) in g or g in str(val))
-            if good: ok += 1
-            else: wrong += 1
-        print("%-58s %-9s %s" % (it["q"][:58], kind, str(val)[:46]))
-    print("-" * 110)
-    print("ok %d | wrong %d | abstained %d | model-only %d | total %d" % (ok, wrong, abst, na, len(BENCH)))
-    print("REGRESSION: %s" % ("9/9" if (ok == 9 and wrong == 0) else "BROKEN - investigate before any claim"))
-    print("EXTRACT-DONE")
+    import tempfile
+    try:
+        from .ingest import ingest_files as _ingest_files
+    except ImportError:
+        from ingest import ingest_files as _ingest_files
+    _raw = doc if isinstance(doc, (bytes, bytearray)) else str(doc).encode("latin-1")
+    with tempfile.TemporaryDirectory() as _td:
+        _p = os.path.join(_td, "bench.md")
+        with open(_p, "wb") as _f:
+            _f.write(_raw)
+        _doc2, L, ctx = _ingest_files([_p])
+        ok = wrong = abst = na = 0
+        print("%-58s %-9s %s" % ("question", "outcome", "value"))
+        print("-" * 110)
+        for it in BENCH:
+            if it.get("needs_model"):
+                na += 1
+                print("%-58s %-9s %s" % (it["q"][:58], "MODEL", it["gold"]))
+                continue
+            kind, val, span = answer(it["q"], L, ctx)
+            g = it["gold"] or ""
+            gpart = g.split("=")[-1] if it["type"] == "inference" else g
+            keys = re.findall(r"\d{2}/\d{2}/\d{2}|\d+", gpart)
+            if kind in ("abstain", "conflict"):
+                good = (it["type"] == "unanswerable" and kind == "abstain") or \
+                       (it["type"].endswith("(conflict)") and kind == "conflict")
+                if good: ok += 1
+                else: abst += 1
+            else:
+                good = all(k in str(val) for k in keys) if keys else (str(val) in g or g in str(val))
+                if good: ok += 1
+                else: wrong += 1
+            print("%-58s %-9s %s" % (it["q"][:58], kind, str(val)[:46]))
+        print("-" * 110)
+        print("ok %d | wrong %d | abstained %d | model-only %d | total %d" % (ok, wrong, abst, na, len(BENCH)))
+        print("REGRESSION: %s" % ("9/9" if (ok == 9 and wrong == 0) else "BROKEN - investigate before any claim"))
+        print("EXTRACT-DONE")
+        try:
+            ctx["rust"].close()
+        except Exception:
+            pass

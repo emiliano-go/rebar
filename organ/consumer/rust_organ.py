@@ -18,10 +18,12 @@ Archive: env REBAR_ORGAN_RS_ARCHIVE, else ~/.local/share/rebar/organ.
 Re-ingesting identical content is a no-op in the Rust store (fingerprint
 dedup), so repeated ingest_files calls do not pile up versions.
 """
+import base64
 import json
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 
 _TEXT_EXTS = {".md", ".markdown", ".txt", ".text", ".rst", ".py", ".rs",
@@ -48,9 +50,109 @@ def default_archive():
     return os.path.expanduser("~/.local/share/rebar/organ")
 
 
+def slugify(s):
+    """Mirror of the Rust slugify (doc ids from file stems)."""
+    out = []
+    for c in s.lower():
+        if c.isalnum() or c in "-_":
+            out.append(c)
+        elif not out or out[-1] != "-":
+            out.append("-")
+    slug = "".join(out).strip("-")
+    return slug[:64] or "doc"
+
+
 def enabled():
     return (os.environ.get("REBAR_ORGAN_RS", "").lower() in ("1", "true", "yes")
             or bool(os.environ.get("REBAR_ORGAN_RS_ARCHIVE")))
+
+
+class VirtualDoc:
+    """Bytes-like view over Rust archive sections.
+
+    Chunk i is a synthetic ``### filename (kind)`` header followed by
+    the fetched section bytes -- the same layout the old in-memory
+    corpus had, so span offsets stay meaningful. Slicing fetches only
+    overlapping chunks from the daemon; decode() materializes the
+    whole corpus (legacy paths only)."""
+
+    def __init__(self, organ, chunks):
+        # chunks: [(vstart, vend, header_bytes, doc_id, version, start, end)]
+        self._organ = organ
+        self._chunks = chunks
+        self._len = chunks[-1][1] if chunks else 0
+        self._cache = {}
+
+    def __len__(self):
+        return self._len
+
+    def _chunk_bytes(self, idx):
+        data = self._cache.get(idx)
+        if data is None:
+            _vs, _ve, header, doc_id, ver, start, end = self._chunks[idx]
+            data = header + self._organ.fetch_bytes(doc_id, ver, start, end)
+            self._cache[idx] = data
+        return data
+
+    def _materialize(self):
+        return b"".join(self._chunk_bytes(i) for i in range(len(self._chunks)))
+
+    # bytes-compatible conveniences for legacy consumers/tests
+    __hash__ = object.__hash__
+
+    def __eq__(self, other):
+        if isinstance(other, VirtualDoc):
+            return self._materialize() == other._materialize()
+        if isinstance(other, (bytes, bytearray)):
+            return self._materialize() == bytes(other)
+        return NotImplemented
+
+    def find(self, sub, start=0, end=None):
+        data = self._materialize()
+        return data.find(sub, start) if end is None else data.find(sub, start, end)
+
+    def index(self, sub, start=0, end=None):
+        data = self._materialize()
+        return data.index(sub, start) if end is None else data.index(sub, start, end)
+
+    def count(self, sub, start=0, end=None):
+        data = self._materialize()
+        return data.count(sub, start) if end is None else data.count(sub, start, end)
+
+    def __contains__(self, key):
+        return self.find(key) >= 0
+
+    def __bytes__(self):
+        return self._materialize()
+
+    def decode(self, encoding="latin-1", errors="strict"):
+        return self._materialize().decode(encoding, errors)
+
+    def __getitem__(self, key):
+        if isinstance(key, slice):
+            start, stop, step = key.indices(self._len)
+            if step != 1:
+                return self._materialize()[key]
+            if start >= stop:
+                return b""
+            parts = []
+            for idx, (vs, ve, _h, _d, _v, _s, _e) in enumerate(self._chunks):
+                if ve <= start or vs >= stop:
+                    continue
+                data = self._chunk_bytes(idx)
+                lo = max(start, vs) - vs
+                hi = min(stop, ve) - vs
+                parts.append(data[lo:hi])
+            return b"".join(parts)
+        if isinstance(key, int):
+            idx = key % self._len if self._len else key
+            if idx < 0 or idx >= self._len:
+                raise IndexError("VirtualDoc index out of range")
+            for ci, (vs, ve, _h, _d, _v, _s, _e) in enumerate(self._chunks):
+                if vs <= idx < ve:
+                    return self._chunk_bytes(ci)[idx - vs]
+            raise IndexError("VirtualDoc index out of range")
+        raise TypeError("VirtualDoc indices must be int or slice")
 
 
 class RustOrgan:
@@ -124,20 +226,24 @@ class RustOrgan:
             subprocess.run([self.binary, "init", self.archive],
                            check=True, capture_output=True, text=True)
 
-    def search_hits(self, query, k=10):
-        resp = self._call({"op": "search", "query": query, "k": k})
+    def search_hits(self, query, k=10, doc_ids=None):
+        obj = {"op": "search", "query": query, "k": k}
+        if doc_ids:
+            obj["scope"] = {"doc_ids": list(doc_ids)}
+        resp = self._call(obj)
         if resp is not None:
             return resp
-        r = subprocess.run(
-            [self.binary, "search", self.archive, query, "--k", str(k), "--json"],
-            check=True, capture_output=True, text=True)
+        cmd = [self.binary, "search", self.archive, query, "--k", str(k), "--json"]
+        for d in (doc_ids or []):
+            cmd += ["--doc", d]
+        r = subprocess.run(cmd, check=True, capture_output=True, text=True)
         return json.loads(r.stdout)
 
-    def ranked_spans(self, query, k=10):
+    def ranked_spans(self, query, k=10, doc_ids=None):
         """[(text, doc_id)] — same shape as consumer_text.ranked_spans,
         except the second element is the archive doc_id (the Rust slug),
         not a filesystem path."""
-        return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k)]
+        return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
 
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
@@ -167,6 +273,59 @@ class RustOrgan:
                                check=True, capture_output=True, text=True)
             resp = json.loads(r.stdout)
         return resp if resp.get("found") else None
+
+    def ingest_blobs(self, items):
+        """items: [(doc_id, data_bytes)] -> list of 'id@vN (...)' lines."""
+        resp = self._call({"op": "ingest_blobs", "items": [
+            {"doc_id": d, "content_b64": base64.b64encode(b).decode()}
+            for d, b in items]})
+        if resp is not None:
+            return resp.get("ingested", [])
+        self.ensure()
+        lines = []
+        for doc_id, data in items:
+            with tempfile.NamedTemporaryFile("wb", suffix=".txt", delete=False) as f:
+                f.write(data)
+                tmp = f.name
+            try:
+                r = subprocess.run([self.binary, "ingest", self.archive, tmp,
+                                    "--id", doc_id],
+                                   check=True, capture_output=True, text=True)
+            finally:
+                os.unlink(tmp)
+            lines.extend(r.stdout.strip().splitlines())
+        return lines
+
+    def sections(self):
+        resp = self._call({"op": "sections"})
+        if resp is not None:
+            return resp.get("sections", [])
+        r = subprocess.run([self.binary, "sections", self.archive],
+                           check=True, capture_output=True, text=True)
+        return json.loads(r.stdout)
+
+    def fetch_bytes(self, doc_id, version, start, end):
+        resp = self._call({"op": "fetch", "doc_id": doc_id, "version": version,
+                           "start": start, "end": end})
+        if resp is not None:
+            return base64.b64decode(resp["bytes_b64"])
+        r = subprocess.run([self.binary, "fetch", self.archive,
+                            f"{doc_id}@{version}", str(start), str(end)],
+                           check=True, capture_output=True)
+        return r.stdout
+
+    def join_on_record(self, stems):
+        """True/False co-occurrence verdict, or None if unavailable."""
+        resp = self._call({"op": "join_on_record", "stems": sorted(stems)})
+        if resp is not None:
+            return bool(resp.get("join"))
+        try:
+            r = subprocess.run([self.binary, "join-on-record", self.archive,
+                                *sorted(stems)],
+                               check=True, capture_output=True, text=True)
+            return bool(json.loads(r.stdout).get("join"))
+        except Exception:
+            return None
 
     def close(self):
         if self._proc is not None:

@@ -10,7 +10,8 @@
 #   4. install rebartools, the record tools, from GitHub
 #   5. download the intent arm into models/
 #   6. verify its sha256
-#   7. run the demo: a typo'd request repaired into a command
+#   7. build the Rust organ and decoder (cargo, if present) and dump decoder weights
+#   8. run the demo: a typo'd request repaired into a command
 #
 # Nothing goes system-wide. Re-running skips whatever already worked; pass
 # --force to redo every step.
@@ -114,7 +115,25 @@ sys.exit(0 if got == want else 1)
 PY
 ok "matches the published hash"
 
-# ---------------------------------------------------------------- 7. demo
+# ---------------------------------------------------------------- 7. rust
+say "rust organ + decoder"
+if command -v cargo >/dev/null 2>&1; then
+  cargo build --release --quiet --manifest-path organ-rs/Cargo.toml \
+    && ok "organ-rs built (required to serve documents)" \
+    || die "organ-rs build failed"
+  cargo build --release --quiet --manifest-path decoder-rs/Cargo.toml \
+    && ok "decoder-rs built" \
+    || die "decoder-rs build failed"
+  if "$VPY" tool_system/dump_decoder_weights.py "models/$ARM_FILE" >/dev/null 2>&1; then
+    ok "decoder weights dumped for the Rust backend"
+  else
+    say "weight dump failed; the torch backend will serve"
+  fi
+else
+  say "no cargo on PATH: install Rust (https://rustup.rs); the Rust organ is required to serve documents"
+fi
+
+# ---------------------------------------------------------------- 8. demo
 say "demo"
 REBAR_DECODER=1 REBAR_INTENT_CKPT="models/$ARM_FILE" "$VPY" scripts/demo.py
 
