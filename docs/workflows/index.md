@@ -64,4 +64,16 @@ A question-shaped turn is remembered as the session subject, so a bare pronoun b
 ## Exports: taking a list out as a file
 
 List answers from database and record queries offer a spreadsheet download: say yes (or use the download button in the chat UI) and both CSV and XLSX are generated under `exports/`; "download the last list as csv" regenerates on demand. Downloads are served basename-only (see [Integrating a harness](../setup/harness-integration.md)), and the offer is part of the answer envelope (`message.ui` affordances), so API and MCP callers see the same choice programmatically.
+## Math and figures: what computes, what refuses
 
+There is no calculator mode in rebar, and pure arithmetic is refused on purpose:
+
+| You ask | What happens |
+|---|---|
+| `what is 17 plus 26` | Abstains: "arithmetic is not something the archive can do; it needs a calculator tool". The archive quotes; it does not compute. (Measured failure behind the rule: the what-is path once answered a sums question by quoting an unrelated textbook phrase containing the word "plus".) |
+| `how much did I spend in total` | Answered by the engine: money fields sum over your expense records, always computed for money queries, with the group counts stated. |
+| `how much did everyone pay in total` (documents) | Answered over retrieved spans with addends listed, or refused when only one amount is found (a one-item total is more likely a missed document than a total). |
+| `which client had the most revenue in Q3` (connected database) | Answered by deterministic SQL aggregates over manifest-declared roles, read-only. |
+| `when does the warranty expire` | Duration-plus-date arithmetic near the anchored span, inputs shown. |
+
+Every figure rebar states can be rechecked: answers carry the rows or spans they rest on, and `POST /v1/rebar/verify` repeats the arithmetic from those rows (shapes: sum, count, min, max, group) without trusting the answer. A receipt that cannot be repeated is reported unverified, never fine. If your harness offers a calculator or code-execution tool, pure expressions belong there: rebar's abstention names that boundary instead of quoting a textbook at you.
