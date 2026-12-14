@@ -44,7 +44,7 @@ check("ingest done", r.get("status") == "done", r)
 _ing, ce = ctl._docs_modules()
 ctx = ctl.docs["ctx"]
 L = ctl.docs["L"]
-check("tile channel built at ingest", ctx.get("tiles") is not None)
+check("rust organ attached at ingest", ctx.get("rust") is not None)
 
 
 def top_files(query, k=10):

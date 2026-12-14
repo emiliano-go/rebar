@@ -11,13 +11,15 @@ learned-key/SVD items closed negative; exact symbol work belongs in deterministi
 docx/xlsx/pptx -> stdlib zipfile + xml text extraction. gz -> gunzip (text assumed).
 Everything else passes through byte-identical.
 
-ingest_files(paths) assembles an archive the controller consumes unchanged: each file
-becomes one or more spans, every span labelled with its filename (so doc-branch
-questions, "find the document...", answer with the filename) and carrying the section
-it came from (so an answer can say where in the document it read). A file with no
-headings and no page breaks is one span whose section is empty, because a split nobody
-wrote is invented structure, and an invented citation is a lie with a page number.
-The model and every query stay format-blind.
+ingest_files(paths) builds the archive in the Rust organ (organ-rs/) and
+returns a compat ctx: spans are (start, end, filename) triples over a virtual
+document (each Rust section prefixed with its filename header, fetched on
+slice via VirtualDoc), sections carry the section each span came from so an
+answer can cite where in the document it read, and ranked_spans serves from
+the Rust daemon scoped to this call's documents. The Python in-memory index
+stack (lexical_index/tile_index monolith) was removed once the Rust organ
+replaced it; format decoders above remain because they are the input side,
+not retrieval. The model and every query stay format-blind.
 """
 import gzip
 import html
@@ -153,114 +155,93 @@ def read_file(path: str):
         return _as_latin1(_read_capped(f)), "text"
 
 
-_HEAD = re.compile(r"^(#{1,6})[ \t]+(.+?)[ \t]*$", re.M)
-
-
-def _units(blob: bytes, name: str):
-    """-> [(section, chunk)]: where the document itself says it splits.
-
-    A file used to become one span named after itself, so a question answered from
-    page 40 of a book cited the whole book. Two structures arrive here as bytes:
-    markdown headings say how the author organised the text, and pdftotext puts a
-    form feed between pages. Both are honoured, because both are things the author
-    or the extractor actually did. Anything else stays one span with an empty
-    section: a split nobody wrote is invented structure, and an invented structure
-    turns a citation into a claim about a document that the document cannot support.
-
-    Section paths are full chains ("Personal notes > Dentist"), so a heading whose
-    parent matters keeps its parent. Text before the first heading keeps the empty
-    section, which reads as "the top of the file" rather than as a title nobody gave.
-    """
-    if blob.count(b"\f") >= 2:
-        pages = [(i, page) for i, page in enumerate(blob.split(b"\f"), 1)
-                 if page.strip()]
-        if len(pages) > 1:
-            return [("%s p%d" % (name, i), page) for i, page in pages]
-    # latin-1 keeps one byte per char, so the heading offsets are byte offsets and
-    # the slices below stay exact (the same convention the docstring relies on)
-    text = blob.decode("latin-1")
-    hits = list(_HEAD.finditer(text))
-    if len(hits) >= 2:
-        out = []
-        if text[:hits[0].start()].strip():
-            out.append(("", blob[:hits[0].start()]))
-        stack = []
-        for i, hit in enumerate(hits):
-            level = len(hit.group(1))
-            while stack and stack[-1][0] >= level:
-                stack.pop()
-            stack.append((level, hit.group(2).strip()))
-            end = hits[i + 1].start() if i + 1 < len(hits) else len(blob)
-            out.append((" > ".join(title for _, title in stack),
-                        blob[hit.start():end]))
-        if len(out) > 1:
-            return out
-    return [("", blob)]
-
-
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
                  strip=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
-    consumer_extract.answer unchanged. ctx carries (doc, tile, spans, sections):
-    spans are the (start, end, filename) triples the controller already reads, and
-    sections is the same list with the section each span came from, so an answer
-    can cite where inside a file it read. strip(blob) -> blob, if given, runs per
-    decoded file (boilerplate removal)."""
-    from lexical_index import LexicalIndex
-    parts, spans, sections, off = [], [], [], 0
-    for p in paths:
-        blob, kind = read_file(p)
+    consumer_extract.answer unchanged. The archive lives in the Rust
+    organ (persistent, out-of-core); doc is a VirtualDoc over its
+    sections (header + section bytes, fetched on slice), spans are
+    (start, end, filename) triples over that virtual layout, sections
+    carries the same spans with their section names for citation, and
+    ctx["rust"] serves ranked_spans (scoped to this call's documents).
+    L is None: the Python indexes are gone. strip(blob) -> blob, if
+    given, runs per decoded file (boilerplate removal) before ingest.
+    tile/method/expand are accepted for signature compatibility and
+    ignored (the Rust index fixes its own tile size)."""
+    import sys as _sys
+    _here = os.path.dirname(os.path.abspath(__file__))
+    if _here not in _sys.path:
+        _sys.path.insert(0, _here)
+    from rust_organ import RustOrgan, VirtualDoc, slugify
+
+    organ = RustOrgan.from_env()
+    if organ is None:
+        raise RuntimeError(
+            "rust organ binary not found: build organ-rs "
+            "(cargo build --release --manifest-path organ-rs/Cargo.toml) "
+            "or set REBAR_ORGAN_RS_BIN")
+    blobs = []
+    kinds = {}
+    filemap = {}
+    order = {}
+    page_idx = {}
+    used_ids = {}
+    for idx, pth in enumerate(paths):
+        blob, kind = read_file(pth)
         if strip is not None:
             blob = strip(blob)
-        name = os.path.basename(p)
-        for section, unit in _units(blob, name):
-            # The unit is latin-1 (one byte per character, so byte offsets are
-            # character offsets), and this header line is stored inside that
-            # same document. Encoded as UTF-8 it put three bytes where the
-            # document held one character: the ellipsis in a book's filename
-            # came back as "â¦" under a citation saying the book said it, which
-            # is a character that appears on no page. A name the codec cannot
-            # carry is marked '?' by the same rule as the rest of the text.
-            chunk = ("### %s (%s)\n" % (name, kind)).encode(
-                "latin-1", "replace") + unit
-            if not chunk.endswith(b"\n"):
-                chunk += b"\n"
-            # pad to whole tiles: ranked_spans maps tiles to spans, so a span smaller
-            # than one tile would otherwise be invisible behind whichever span starts
-            # the shared tile (measured: three small files in tile 0 made every
-            # doc-branch answer 'test.md'). Padding per section, not per file, is what
-            # keeps a two line section from being swallowed by the one above it.
-            pad = (-len(chunk)) % tile
-            if pad:
-                chunk += b"\n" * pad
-            parts.append(chunk)
-            spans.append((off, off + len(chunk), name))
-            sections.append({"start": off, "end": off + len(chunk),
-                             "file": name, "section": section})
-            off += len(chunk)
-    doc = b"".join(parts)
-    L = LexicalIndex(tile=tile, method=method, expand=expand).build(doc)
+        name = os.path.basename(pth)
+        base_id = slugify(os.path.splitext(name)[0])
+        # distinct files can slug-collide (test.md vs test.csv): the
+        # second becomes its own doc instead of a new version of the first
+        if base_id in used_ids and used_ids[base_id] != pth:
+            n = 2
+            while "%s-%d" % (base_id, n) in used_ids:
+                n += 1
+            base_id = "%s-%d" % (base_id, n)
+        used_ids[base_id] = pth
+        if kind == "pdf" and blob.count(b"\f") >= 2:
+            pages = [(i, pg) for i, pg in enumerate(blob.split(b"\f"), 1) if pg.strip()]
+            if len(pages) > 1:
+                for i, pg in pages:
+                    doc_id = "%s-p%d" % (base_id, i)
+                    pdata = ("# %s p%d\n" % (name, i)).encode("latin-1", "replace") + pg
+                    blobs.append((doc_id, pdata))
+                    kinds[doc_id] = kind
+                    filemap[doc_id] = name
+                    order.setdefault(doc_id, idx)
+                    page_idx[doc_id] = i
+                continue
+        blobs.append((base_id, blob))
+        kinds[base_id] = kind
+        filemap[base_id] = name
+        order.setdefault(base_id, idx)
+        page_idx.setdefault(base_id, 0)
+    organ.ingest_blobs(blobs)
+    secs = [s for s in organ.sections() if s["doc_id"] in filemap]
+    secs.sort(key=lambda s: (order.get(s["doc_id"], 1 << 30), page_idx.get(s["doc_id"], 0), s["start"]))
+    chunks, spans, sections = [], [], []
+    off = 0
+    for s in secs:
+        fname = filemap.get(s["doc_id"], s["doc_id"])
+        kind = kinds.get(s["doc_id"], "text")
+        header = ("### %s (%s)\n" % (fname, kind)).encode("latin-1", "replace")
+        clen = len(header) + (s["end"] - s["start"])
+        chunks.append((off, off + clen, header, s["doc_id"], s["version"], s["start"], s["end"]))
+        spans.append((off, off + clen, fname))
+        sections.append({"start": off, "end": off + clen,
+                         "file": fname, "section": s["section"]})
+        off += clen
+    vdoc = VirtualDoc(organ, chunks)
+    ctx = {"doc": vdoc, "tile": tile, "spans": spans,
+           "sections": sections, "tiles": None,
+           "rust": organ, "rust_filemap": filemap,
+           "rust_doc_ids": sorted(filemap)}
     try:
-        from tile_index import TileIndex
-        tiles_idx = TileIndex(tile=tile).build(doc)
-    except Exception:
-        tiles_idx = None
-    ctx = {"doc": doc, "tile": tile, "spans": spans,
-           "sections": sections, "tiles": tiles_idx}
-    # Rust organ mirror (opt-in): when REBAR_ORGAN_RS is set, also ingest
-    # the plain-text inputs into the persistent Rust archive and attach
-    # it as ctx["rust"]; ranked_spans serves from Rust with Python
-    # fallback. The Python ctx above is unchanged either way.
-    try:
-        import sys as _sys
-        _here = os.path.dirname(os.path.abspath(__file__))
-        if _here not in _sys.path:
-            _sys.path.insert(0, _here)
-        from rust_organ import attach_to_ctx
-        attach_to_ctx(ctx, paths, strip=strip)
+        ctx["_stemvocab"] = organ.py_stems()
     except Exception:
         pass
-    return doc, L, ctx
+    return vdoc, None, ctx
 
 
 def section_at(ctx, at: int) -> str:
