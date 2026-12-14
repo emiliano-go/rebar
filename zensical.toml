@@ -72,6 +72,14 @@ Overview = [
 ]
 
 [[project.nav]]
+Setup = [
+  {Overview = "setup/index.md"},
+  {"Integrating a harness" = "setup/harness-integration.md"},
+  {Operations = "setup/operations.md"},
+  {Configuration = "setup/configuration.md"},
+]
+
+[[project.nav]]
 Architecture = [
   {Overview = "architecture/index.md"},
   {Layers = "architecture/layers.md"},
@@ -93,8 +101,6 @@ Architecture = [
 [[project.nav]]
 Workflows = [
   {Overview = "workflows/index.md"},
-  {Operations = "workflows/operations.md"},
-  {"Integrating a harness" = "workflows/harness-integration.md"},
 ]
 
 [[project.nav]]

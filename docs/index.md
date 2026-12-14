@@ -66,6 +66,7 @@ Style rules, enforced by the same suite: no em dashes, no double hyphens, dates 
 - [A turn, end to end](start-here/the-turn.md): four real turns, and the four shapes an answer can take.
 - [Architecture](index.md): the layers and every mechanism that crosses them, one page per mechanism.
 - [Task guides](workflows/index.md): recording, changing, asking, and what an abstain is telling you.
-- [Operations](workflows/operations.md): the unit, restarts, backups, and the order that catches a regression.
+- [Setup](setup/index.md): install rebar yourself (bootstrap, verification, state locations), then [integrate a harness](setup/harness-integration.md) (dsh-rebar worked example) and [configure](setup/configuration.md) it.
+- [Operations](setup/operations.md): the unit, restarts, backups, and the order that catches a regression.
 - [Reference](index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
 - [Changelog](changelog.md): the complete commit history, day by day.

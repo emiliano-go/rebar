@@ -49,7 +49,7 @@ Two different things are both called policy, and they plug in at the same seam (
    - An explicit list is obeyed literally (`["*"]` permits everything, `[]` permits nothing: a configured deny, never a fallback to allow-all). `REBAR_MCP_ALLOW` or the `mcp_allow` setting replaces the list wholesale.
    - `harmless` declarations (`REBAR_MCP_HARMLESS` or `mcp_harmless`) name functions the operator declares read-only outright; separate from `allow` because it is a claim about behaviour, not a grant.
 
-When the policy hides a tool, that fact is visible in the turn result rather than the catalogue silently shrinking. Registration of harness tools is also fingerprint-pinned when rebar acts as the MCP client (see [Integrating a harness](../workflows/harness-integration.md)).
+When the policy hides a tool, that fact is visible in the turn result rather than the catalogue silently shrinking. Registration of harness tools is also fingerprint-pinned when rebar acts as the MCP client (see [Integrating a harness](../setup/harness-integration.md)).
 
 ## Workspace isolation
 
