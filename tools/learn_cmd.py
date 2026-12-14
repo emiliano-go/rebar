@@ -430,6 +430,62 @@ class LearnCmdMixin:
             else:
                 alias.setdefault(title.lower(), []).append((value, title))
 
+        # Spreadsheet evidence: provider edges and sales rows from CSVs
+        # in the documents tree, cited by file. Sheet edges merge into
+        # the same edge list as taught facts, so a fact and a sheet
+        # disagreeing is ambiguous, not a coin flip. Sales rows are
+        # used only when no invoice records match (the invoice store
+        # stays the system of record when both exist).
+        csv_sales = []   # (fname, row, money_col)
+        csv_names = []
+        try:
+            import csv as _csv
+            _docs = os.path.join(getattr(self, "data", "") or "",
+                                 "documents")
+            for _dp, _dn, _fns in os.walk(_docs):
+                for fn in sorted(_fns):
+                    if not fn.lower().endswith(".csv"):
+                        continue
+                    try:
+                        with open(os.path.join(_dp, fn), newline="",
+                                  encoding="utf-8-sig") as fh:
+                            rows = list(_csv.DictReader(fh))
+                    except Exception:
+                        continue
+                    if not rows:
+                        continue
+                    headers = {str(h).strip().lower(): h
+                               for h in rows[0].keys() if h}
+                    ent_col = next((headers[h] for h in
+                                    ("company", "entity", "client", "name",
+                                     "customer", "account")
+                                    if h in headers), None)
+                    money_col = next((headers[h] for h in
+                                      ("revenue", "sales", "amount", "gains",
+                                       "income", "turnover", "total")
+                                      if h in headers), None)
+                    for row in rows:
+                        if ent_col and money_col:
+                            csv_sales.append((fn, row, money_col))
+                        if ent_col:
+                            ev = str(row.get(ent_col) or "").strip()
+                            if ev:
+                                csv_names.append(ev)
+                                for pc in ("provider", "vendor", "supplier",
+                                           "seller", "parent", "owner"):
+                                    if pc in headers:
+                                        pv = str(row.get(headers[pc])
+                                                 or "").strip()
+                                        if pv:
+                                            csv_names.append(pv)
+                                            edges.setdefault(
+                                                (ev.lower(), _rel(pc)),
+                                                []).append(
+                                                (pv, "%s row: %s | %s=%s"
+                                                 % (fn, ev, pc, pv)))
+        except Exception:
+            csv_sales = []
+
         def uniq(pairs):
             seen, out = set(), []
             for v, t in pairs:
@@ -468,6 +524,7 @@ class LearnCmdMixin:
         # one display form per lowercase name: "Solaris LTD" (invoice
         # title) and "solaris ltd" (fact subject) are the same entity,
         # not two ambiguous candidates
+        universe.extend(csv_names)
         universe = list({u.lower(): u for u in universe if u}.values())
         _SUFFIX = {"ltd", "limited", "group", "holdings", "inc", "corp",
                    "llc", "company", "co", "the"}
@@ -599,10 +656,33 @@ class LearnCmdMixin:
                 total += float(str(r.get("amount")).replace(",", ""))
             except (TypeError, ValueError):
                 continue
+        csv_files = []
+        if not matched and csv_sales:
+            csv_total, csv_n = 0.0, 0
+            for fn, row, money_col in csv_sales:
+                if any(current.lower() in str(v).lower()
+                       for v in row.values() if isinstance(v, str)):
+                    try:
+                        csv_total += float(str(row.get(money_col))
+                                           .replace(",", "")
+                                           .replace("$", ""))
+                    except (TypeError, ValueError):
+                        continue
+                    csv_n += 1
+                    if fn not in csv_files:
+                        csv_files.append(fn)
+            if csv_n:
+                total = csv_total
+                matched = [{}] * csv_n
+                steps.append("%s: %d record(s) for %s, summed = %s"
+                             % (", ".join(csv_files), csv_n, current,
+                                int(total) if float(total).is_integer()
+                                else total))
         if float(total).is_integer():
             total = int(total)
-        steps.append("invoices for %s: %d record(s) in your files, "
-                     "summed = %s" % (current, len(matched), total))
+        if not steps or "summed" not in steps[-1]:
+            steps.append("invoices for %s: %d record(s) in your files, "
+                         "summed = %s" % (current, len(matched), total))
         return {"status": "done", "tool": "invoices", "action": "query",
                 "records": [{"entity": current, "sales": total,
                              "invoices": len(matched)}],
@@ -610,9 +690,10 @@ class LearnCmdMixin:
                 # aggregate over archives, not an archive row: carry
                 # provenance so _verify's record check stands aside
                 "evidence": {"source": "multihop",
-                             "archives": ["facts.json", "invoices.json"],
+                             "archives": ["facts.json", "invoices.json"]
+                             + csv_files,
                              "entity": current},
-                "note": "%d invoice record(s) for %s"
+                "note": "%d record(s) for %s"
                         % (len(matched), current)}
 
     def _decoder_split(self, left, right, whole):
