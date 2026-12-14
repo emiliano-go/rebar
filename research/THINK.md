@@ -229,10 +229,129 @@ Fresh-seed composed probe, 133 cases through the full pipeline
 | reasoning arm (SFT-2) + intercept | 79/133 | 27/55 | 17/18 | 18/20 | 17/40 |
 
 Battery regression with the intercept live: 169/170 recall, 18/18
-precision — identical to frozen plain. Rejection sampling (R1 stage 3)
-was smoke-tested and deferred: 1/12 verified from the SFT-1 checkpoint
-(weak sampler, lax query signatures); it becomes viable now that SFT-2
-decodes most training rows correctly, and is the natural next round.
+precision — identical to frozen plain.
+
+**Rejection-sampling round (R1 stage 3, `reason_rft.py`).** Mine with
+arm2: 255/800 failures (compound 363/600, negation 182/200 argmax).
+Sampling k=8 temp 0.8 + STaR rationalization hints on the failures
+yielded verified traces for 134/255 prompts (169 rows; queries require
+exact tails, mutations doorman-outcome equality). Arm3 retrains from
+base v3d on intent2-mix + verified×2. Self-consistency voting measured
+on arm2 before arm3 landed: 81/133 vs argmax 79/133 — noise-level at
+k=5, kept opt-in. Hardening (`reason_harden_test.py`, 26 gates) caught
+and fixed: Damerau-vs-Levenshtein echo semantics (transposition = 1
+slip, matching production gates), step-number tokens failing numeric
+echo, vote-budget overrun via the hot retry, and trace/tail slot-swap
+cross-checks. Arm3 (retrain-from-base on intent2 + verified×2) landed at
+77/133 argmax, 78/133 voted — no gain over arm2 (79/81): 169 verified
+rows at ×2 weight in a 28.5k mix is ~1% of training signal, too dilute
+to move the model regardless of STaR's retrain-from-base doctrine.
+Arm4b (continue arm2 on verified-heavy mix: verified×10, triples,
+compounds, 1200 steps @ lr 5e-5) is the best arm yet: **83/133 argmax,
+85/133 voted** (compound 27–28/55, dependent 17/18, negation 20/20,
+single 19–20/40). One regression found by the battery gate: precision
+17/18 — P188 ("tell me the history…") executed via the single-text
+intercept on a hallucinated canonical (decode conf 0.984 vs ≥0.998
+for legitimate repairs). Fixed with a measured confidence floor
+(0.99, `REBAR_REASON_MINCONF`) on intercept decodes plus a structural
+restriction (single-text intercept only on negation-cued or
+ambiguous-route turns; questions only as compounds): battery back to
+169/170, precision 18/18 with the intercept live. Hardening tests
+(`reason_harden_test.py`, 26 gates) caught four real bugs in the
+first pass: Damerau-vs-Levenshtein echo semantics, step-number tokens
+failing numeric echo, vote-budget overrun via the hot retry, and
+missing per-clause trace/tail cross-checks.
+
+## Next levers for reasoning quality (researched, not yet built)
+
+Test-time compute literature converges on one point for small models:
+**selection, not generation, is the bottleneck** — Pass@k runs far
+ahead of Maj@k at small scale (Hybrid TTS, arXiv:2507.15512), so a
+verifier that picks among sampled traces is worth more than more
+sampling. Ordered by expected gain per unit of work here:
+
+1. **Verifier-filtered self-consistency at serving — implemented**
+   (`organ/decoder.py: sample_decode`, `tools/learn_cmd.py:
+   _reason_vote`, gate `REBAR_REASON_SAMPLES`). Sample traces adaptively
+   in pairs (temp 0.7, Wang et al. 2022), stop when the majority is
+   decisive (Snell et al. ICLR'25 allocation), drop tails that fail
+   echo/routing (the program-as-verifier analog, PROVE
+   arXiv:2410.12608 — execution itself is side-effectful and stays out
+   of serving), hotter retry once if nothing survives, majority-vote
+   the rest. Default off (argmax) until measured on `reason_eval.py`.
+2. **Process verifier on the trace itself — implemented**
+   (`_trace_echo_ok`). Tail checks miss hallucinated *field values*
+   inside the trace (observed: "who Ravi" for user "Ana"). Every field
+   value must echo the user's words, and must appear in the trace's
+   own tail (catches swapped/stitched clauses that echo the text but
+   bind the wrong slot).
+3. **RFT round 2 (STaR loop).** After this round's arm3 evaluates,
+   re-mine failures with arm3, resample, retrain from base v3d on
+   programmatic + verified-self traces. STaR retrains from pretrain
+   each round to avoid overfitting the sampler's distribution.
+4. **Longer chains in data — generator ready** (`reason_data3.py`:
+   verified 3-clause compounds incl. dependent triples whose third
+   clause binds by pronoun, within the 120-byte serving cap; folded
+   into the RFT build when the file exists). Wider value lists remain
+   open — value substitution (quixote→martian) is a copy-capacity
+   error that more varied values in training target directly.
+5. **Beam search** for trace decode (best at low budgets, Snell et al.)
+   — deferred: beam over SlowStepper needs per-beam state cloning;
+   sampled voting approximates it at a fraction of the plumbing.
+
+**Final gate configuration (arm4b/arm5, measured):** split confidence
+floors (singles 0.99 / compounds 0.5 — the uniform 0.99 cost 9 compound
+cases, 27→18/55 at identical precision) plus a lexical intent-evidence
+gate for unrouted singles (cue, ambiguous route, or a token within one
+slip of a canonical-template literal — fluent no-intent prose has
+none). With both: battery 169/170 precision 18/18, composed eval
+87/133 (compound 26/55, dependent 18/18, negation 20/20, single
+23/40) — recovering the ungated gains (83/133) past them, at full
+precision. Self-consistency voting adds ~+0–2 on top (arm4b 85/133
+voted vs 83 argmax ungated; arm2 81 vs 79) and stays opt-in.
+
+Round summary (133-case probe, argmax unless noted): rules 26 →
+frozen plain 35 → decoder-split only (frozen) 37 → trace SFT-2 arm2
+79 (81 voted) → retrain-from-base arm3 77 (78 voted) → continue-train
+arm4b 83 (85 voted) ungated / 65 fully-gated → arm5 + intent-evidence
+gate **87**. Remaining ceiling is compound decode quality (messy
+query-compounds, hallucinated second clauses correctly rejected by
+echo guard), not gating.
+
+## Context-dependent resolution (obscure references)
+
+Bench (`research/scripts/resolve_bench.py`, 37 cases: aliases,
+pronouns, possessives, 2-hop provider chains): baseline 19/37 with
+multihop 0/12 — "sales of Solar's provider" could not resolve Solar ->
+Solaris LTD -> Helios Energy. Master's `_multihop_answer` already
+walks the facts graph for the "the sales of …" phrasing specifically;
+the general case (any phrasing, aliases in creates, typo'd owners)
+needed a pre-routing resolver.
+
+`_resolve_context` (tools/learn_cmd.py, gate `REBAR_RESOLVE=1`): facts
+store first ("Solar" -> "Solaris LTD", "Solaris LTD provider" ->
+"Helios Energy"), then record vocabulary (known full name starting
+with the alias token). Possessive chains resolve owner-then-relation
+so the rationale shows both hops; unknown aliases stay untouched
+(never invented). Wired into `handle()` before splitting, rationale
+attached as `resolved` + prepended note. Bench after: **36/37**
+(multihop 12/12, alias 20/20, pronoun 4/4; the one miss is a bench
+scoring artifact on an abstaining delete). No regressions: battery
+169/170 precision 18/18, composed probe 87/133 unchanged.
+Hardening (`research/scripts/resolve_test.py`, 9 gates) caught span
+duplication, re-expansion of resolved values, possessive capture
+eating the preceding word, and suffix re-casing ("Ltd"). Ordering
+against master's `_multihop_answer` (same facts graph, sales shapes):
+it claims sales-shaped turns first on the ORIGINAL text, and
+teaching turns are never rewritten (facts store in the user's own
+words) — `multihop_test.py` green with resolver on, bench 36/37,
+battery 169/170 precision 18/18.
+
+Example trace (the user's case):
+  input:  "how much did i spend on solar's provider"
+  steps:  ["fact: solar -> Solaris LTD",
+           "fact: Solaris LTD provider -> Helios Energy"]
+  routed text: "how much did i spend on Helios Energy"
 
 ## What "thinking" can and cannot mean for this system
 

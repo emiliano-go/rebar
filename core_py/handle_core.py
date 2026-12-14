@@ -155,6 +155,28 @@ class HandleCoreMixin:
                 bad = self._hostile_screen(text)
                 if bad is not None:
                     return bad
+            # context-dependent sales queries are owned by
+            # _multihop_answer (facts-graph walk with cited hops);
+            # general context resolution (REBAR_RESOLVE=1) expands
+            # aliases / possessive chains before split/route, with
+            # its rationale attached to the result
+            _mh_early = None
+            if hasattr(self, "_multihop_answer"):
+                _mh_early = self._multihop_answer(text)
+            # facts are taught in the user's own words: rewriting a
+            # teaching turn ("remember that Solar's provider is...")
+            # would store the RESOLVED form and break every later
+            # lookup keyed on the alias as taught
+            _teach = bool(re.match(r"^\s*(remember|note|save)\b",
+                                    text, re.I)) \
+                if _mh_early is None else True
+            _res_steps = []
+            if _mh_early is None and not _teach \
+                    and hasattr(self, "_resolve_context"):
+                _res = self._resolve_context(text)
+                if _res["steps"]:
+                    text = _res["text"]
+                    _res_steps = _res["steps"]
             clauses = self._split_commands(text)
             if len(clauses) > 1:
                 return self._handle_parts(clauses, files=files,
@@ -162,9 +184,18 @@ class HandleCoreMixin:
             # a one-clause split result may be a rewritten clause (the
             # reasoned canonical): handle what the splitter decided,
             # which for every ordinary turn is the text itself
+            _mh = _mh_early
+            if _mh is None and len(clauses) == 1 \
+                    and hasattr(self, "_multihop_answer"):
+                _mh = self._multihop_answer(clauses[0])
             r = self._with_evidence(self._verify(
+                _mh if _mh is not None else
                 self._handle_turn(clauses[0] if clauses else text,
                                   files=files, on_event=on_event)))
+            if _res_steps and isinstance(r, dict):
+                r.setdefault("resolved", _res_steps)
+                r["note"] = ("resolved: " + "; ".join(_res_steps)
+                             + ("; " + r["note"] if r.get("note") else ""))
         finally:
             self._call_hooks = _prev_call_hooks
         # a question the owner has already corrected says so, wherever it was
