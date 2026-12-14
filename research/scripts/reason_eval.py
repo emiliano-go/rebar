@@ -44,7 +44,21 @@ def fresh():
     os.makedirs(user, exist_ok=True)
     for fn, recs in SEED.items():
         json.dump(recs, open(os.path.join(user, fn), "w"))
-    return root, ToolCtl(user="default", data=root)
+    # newer registry tools whose archives must exist to validate:
+    # seed whatever the registry complains about, retrying (the tool
+    # list grows in master faster than this script's hardcoded names)
+    for _attempt in range(20):
+        try:
+            return root, ToolCtl(user="default", data=root)
+        except ValueError as e:
+            missing = re.findall(r"archive file '([^']+)'", str(e))
+            if not missing:
+                raise
+            for fn in missing:
+                p = os.path.join(user, fn)
+                if not os.path.exists(p):
+                    json.dump([], open(p, "w"))
+    raise RuntimeError("registry still invalid after seeding archives")
 
 def tools_of(r):
     tools = set()
