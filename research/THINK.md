@@ -430,9 +430,22 @@ constructs all four buckets (≤120, 121–200, 201–300, 301–380) with
 eval-only wrappers disjoint from training. Re-baselined on that
 eval: arm5 0/16 in every bucket, arm6w 0/16 in every bucket
 (0/16 includes hard typo val singles; comparisons are same-eval,
-same-arm-recipe). Arm6w2 (same window-512 recipe, retrained from
-arm5 on the balanced mix) launched as `/tmp/reason_arm6w2.pt`;
-bucket + battery gates to follow.
+same-arm-recipe).
+
+Measured arm6w2 (arm5 +1200 steps at seq 1024, window 512, on the
+36,618-row balanced mix, `/tmp/reason_arm6w2.pt`, weights
+3b8ec5597f3f): val exact 0.933 on short val; battery **169/170 recall,
+18/18 precision**. Four-bucket eval: ≤120B 1/16, 121–200B 2/16,
+201–300B 1/16, 301–380B 2/16 — nonzero in every long bucket where
+arm5 and arm6w were 0/16, but not yet usable accuracy. Failures are
+still mostly hallucinated second clauses on long-wrapped singles
+("add iliad to my reading list and add iliad to my reading list",
+"log my aspirin dose at 9am and remember that my wifi is net5") plus
+wrong field values, i.e. compound decode quality / long-single share
+in the mix, not window visibility (the 384B ceiling carries these
+prompts). No 1024 follow-up until the 512 arm clears the long buckets
+at a useful rate; the next lever is a long-single-heavy replay mix
+(or more steps over the balanced set) with the battery gate.
 
 ## What "thinking" can and cannot mean for this system
 
