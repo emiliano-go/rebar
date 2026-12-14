@@ -1,0 +1,63 @@
+# Configuration at install time
+
+Rebar configures through environment variables, not files: there is no config file to drift out of sync with the code, and every switch below is read at process start (or controller construction) from the environment of the shape you launched. This page lists the variables you actually set while installing; the complete generated catalogue, including bench-only knobs, is the [environment reference](../reference/env.md).
+
+## State and identity
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_DATA_ROOT` | `tool_data/` in the working directory | Running as a service, or keeping per-user workspaces somewhere durable. Holds `users/<user>/` and `orgs/`. |
+| `REBAR_CHAT_USER` | `default` | The HTTP service should serve a specific workspace user. |
+| `REBAR_ORGAN_RS_ARCHIVE` | `~/.local/share/rebar/organ` | The organ archive lives elsewhere; setting it also enables the Rust organ. |
+| `REBAR_CAPTURE` | unset (off) | You want the Songe journal (decoder encounters as future training data). Treat the file as user data. |
+| `REBAR_TOTEM` | servers setdefault `1`; embedding off | Facts mirror into Totem. `REBAR_TOTEM_PROJECT` selects the Totem project root (default `~`). |
+
+## Service (HTTP shape)
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_API_PORT` | `8791` | The port is taken, or you run several installs. |
+| `REBAR_API_KEY` | empty = accept all callers | Always, before the port is reachable from anything but loopback. Bearer token; mismatches get 401. |
+| `REBAR_API_MODEL` | `rebar` | Your harness should select the model under a different id. |
+| `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | Slow clients or long repairs need more room. |
+| `REBAR_MAX_INFLIGHT` | `64` | Tuning concurrency headroom on small machines. |
+| `REBAR_MAX_BODY` | 8 MiB | Uploads bigger than the cap (received-file flow). |
+| `REBAR_RATE_PER_MIN` / `REBAR_RATE_BURST` | 240 / 60 | Bench loads that should not be rate-limited. |
+
+## Tiers and the decoder
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
+| `REBAR_INTENT_CKPT` | distill pointer, else built-in default | Pinning a specific arm for a service or bench, overriding the promotion pointer. |
+| `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
+| `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
+| `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
+| `REBAR_DECODER_MAX_TEXT` | `120` (bytes) | Only with a measurement; the ceiling exists because the trained window is 128 bytes. |
+
+## Rust paths
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_ORGAN_RS` | off unless archive env is set | Serving documents through the Rust organ (the production path). |
+| `REBAR_ORGAN_RS_BIN` | repo build output | The `rebar-organ` binary lives elsewhere. |
+| `REBAR_FASTPATH` | on | `0` disables all `core-rs` kernels (routing and span candidates fall back to the Python reference implementations, parity-tested). |
+| `REBAR_FASTPATH_LIB` | repo build output candidate | The `librebar_core.so` path (tried after the conventional build path; see [The Rust boundary](../architecture/rust-boundary.md)). |
+| `REBAR_ROUTE_DEBUG` | off | `1` re-raises Rust route-core load failures instead of degrading, during development. |
+
+## Harness-facing switches
+
+| Variable | Default | Set it when |
+|---|---|---|
+| `REBAR_MCP_TOOLS` | off | `1` lets harness-provided tools sent with HTTP turns reach the engine, behind the argument policy. |
+| `REBAR_MCP_ALLOW` / `REBAR_MCP_HARMLESS` | shipped read-shaped defaults | Allowing specific foreign tools, or declaring a read-only function harmless despite write-shaped argument names. |
+| `REBAR_POLICY` | engine default | `module:factory` access policy for privileged operations (registration, mutations per user). |
+| `REBAR_HOOKS` | none | `module:factory` turn hooks (audit, redaction, shaping). A configured factory that fails to load stops startup loudly, by design. |
+| `REBAR_RESOLVE` | off | `1` enables general alias/possessive context resolution before routing (steps attached to results). |
+
+## Precedence rules worth knowing
+
+- Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers): an explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
+- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the compiled-in default: benches pin by env without mutating deployment state.
+- `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
+- Toolchain variables for the docs site (`zensical` pin) live in `requirements-docs.txt`, not in this catalogue: they configure the documentation build, not rebar.

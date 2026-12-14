@@ -55,7 +55,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 - **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (protocol 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_register_tool`, `rebar_unregister_tool`, and `rebar_list_tools`.
 - **Embedding**: `ToolCtl(user, data=, policy=, hooks=)` and its `handle()` return dicts are the Python surface suites and benches use.
 
-Wiring any of these into another harness (provider registration, MCP client config, in-process embedding, foreign tool catalogues) is [Integrating a harness](../workflows/harness-integration.md).
+Wiring any of these into another harness (provider registration, MCP client config, in-process embedding, foreign tool catalogues) is [Integrating a harness](../setup/harness-integration.md).
 
 ## Benchmarks that guard the architecture
 

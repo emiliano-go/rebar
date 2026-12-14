@@ -1,0 +1,76 @@
+# Setup: install rebar yourself
+
+Most people run rebar by installing it themselves: one checkout, one bootstrap command, one local process. This section is the install path end to end: prerequisites, the bootstrap walkthrough, the first verification, the configuration switches that matter at install time, and production operation. Architecture comes later; if it builds and answers, the [Architecture](../architecture/index.md) section explains why.
+
+## Prerequisites
+
+| Requirement | Why | If missing |
+|---|---|---|
+| Python 3.10+ | The engine, API, and suites run on it | Bootstrap stops at step 1 with the version named. |
+| `git` and `curl` | Clone, plus the intent-arm download | Bootstrap stops at the download step and names the missing tool. |
+| Network access to `github.com` (first install only) | `rebartools` installs from the `rebar-mcp` repository and the intent arm downloads from the `v0.1.0` release | Bootstrap stops at the affected step; both are one-time, and re-running skips completed steps. |
+| Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. The Rust organ is **required to serve documents**; without cargo, bootstrap warns and the Python side still installs | Install Rust from https://rustup.rs, then re-run bootstrap. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
+| About 200 MB disk for torch (CPU build) | The decoder tier needs torch | Tier 0 (rules only) works without the download completing. |
+
+Nothing installs system-wide. Everything lands inside the checkout: `.venv/`, `models/`, and build outputs under each crate's `target/`.
+
+## Install in one command
+
+```bash
+git clone https://github.com/emiliano-go/rebar.git
+cd rebar
+./scripts/bootstrap.sh
+```
+
+Bootstrap stops at the first failure and is safe to re-run: completed steps are skipped (pass `--force` to redo everything). The eight steps, in order:
+
+| Step | What happens |
+|---|---|
+| 1. Python check | Refuses below 3.10, naming the interpreter it found. |
+| 2. Virtual environment | Creates `.venv` next to the repo (reused on re-runs). |
+| 3. Torch | Installs the CPU build (the large download; macOS uses the default wheel). |
+| 4. `rebartools` | Installs the record-tools package from `github.com/emiliano-go/rebar-mcp`. |
+| 5. Intent arm | Downloads `rebar-intent-v3d.pt` (release `v0.1.0`) into `models/`. |
+| 6. Checksum | Verifies the arm against its pinned sha256 (`fe88fad2...9494fb`); a mismatch stops with instructions to delete and re-run. |
+| 7. Rust builds | Builds `organ-rs` (failure is fatal: it is required to serve documents) and `decoder-rs`, then dumps decoder weights from the downloaded arm (dump failure only warns: the torch backend serves). |
+| 8. Demo | Runs `scripts/demo.py`: a typo'd request repaired into a command, proving the decoder tier end to end. |
+
+## Verify the install
+
+```bash
+.venv/bin/python scripts/demo.py "add mlik to my shopping list"
+```
+
+The demo prints the repair (the typo'd item corrected into the canonical command through the grammar, copy gate, and replay). If the demo passes, tier 1 (rules plus decoder) works. Tier 0 needs no checkpoint at all; enabling the decoder for a service is two variables:
+
+```bash
+REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
+  .venv/bin/python run_suites.py    # smoke the whole sweep against the arm
+```
+
+`GET /healthz` and `GET /v1/rebar/cost` on a running service report the tier the process is actually in, read from the loaded state rather than the environment: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything. See [Inference tiers](../architecture/tiers.md) for what each tier costs.
+
+## Choose how you will run it
+
+| Shape | Command | Page |
+|---|---|---|
+| Chat UI / HTTP service | `.venv/bin/python tool_system/rebar_api.py` (loopback, port 8791) | [Integrating a harness](harness-integration.md) |
+| MCP server (stdio) | `.venv/bin/python tool_system/rebar_mcp.py` | [Integrating a harness](harness-integration.md) |
+| Embedded in your Python | `ToolCtl(user=..., data=...)` from `tool_system/` | [Integrating a harness](harness-integration.md) |
+| Production service | The systemd user unit in [Operations](operations.md) | [Operations](operations.md) |
+
+The default harness for the maintainer's own install is **dsh-rebar**, a DSH fork whose model selector registers rebar as an `openai-completions` provider and whose UI talks to the API directly. The worked example, including the desktop launcher and the provider registration values, is the first section of [Integrating a harness](harness-integration.md).
+
+## Where state lives after install
+
+| Path | Contents |
+|---|---|
+| `<data>/users/<user>/` | Per-user record archives (`<tool>.json`), journals (`journal_<tool>.jsonl`), exports. Default data root is `tool_data/` in the working directory; set `REBAR_DATA_ROOT` deliberately for a service. |
+| `~/.local/share/rebar/organ/` | The Rust organ archive (default when `REBAR_ORGAN_RS_ARCHIVE` is unset). |
+| `models/rebar-intent-v3d.pt` | The downloaded intent arm; decoder dumps for the Rust backend sit beside it (`<ckpt>.rs.bin`, `<ckpt>.rs.json`). |
+| `~/.rebar/memory/.totem/totem.db` | Facts mirror, only with `REBAR_TOTEM` on (the servers default it on for their process). |
+| Capture journal | Nowhere, unless `REBAR_CAPTURE` names a file. Off by default on purpose: it is user training data. |
+
+## Upgrades and removal
+
+Re-running `./scripts/bootstrap.sh` upgrades in place: completed steps skip, the arm re-downloads only on `--force` (or when missing), the Rust crates rebuild when their sources change, and decoder weights re-dump when the dump step runs. Promoting a retrained checkpoint goes through the distill gate, never by overwriting the serving file (see [Training](../architecture/training.md)). To remove the install, delete the checkout and the state paths above; the [Quickstart](../start-here/quickstart.md) lists the removal steps.

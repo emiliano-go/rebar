@@ -15,6 +15,30 @@ Rebar integrates in three shapes, and they compose: as a **model** behind an Ope
         +------------------------- tool results -----------------------+
 ```
 
+## The default harness: dsh-rebar
+
+The reference install runs rebar inside **dsh-rebar**, the maintainer's fork of DSH (the DeepSeek Harness). If you use any DSH-derived harness, this is the setup to copy; the generic shapes further down (HTTP provider, MCP server, embedding) are the same wirings described without a specific client.
+
+The moving parts, matching how the maintainer's machine is actually wired:
+
+1. **The service.** Rebar's HTTP API runs as a systemd user unit (`rebar-api.service`, bound to `127.0.0.1:8791`; see [Operations](operations.md) for the unit shape). The desktop launcher on the maintainer's machine is the whole trick in one line:
+
+   ```ini
+   # ~/.local/share/applications/dsh-rebar.desktop (shape; adjust paths)
+   [Desktop Entry]
+   Type=Application
+   Name=DSH Rebar
+   Exec=sh -c "systemctl --user start rebar-api.service; sleep 2; xdg-open http://127.0.0.1:8791/ui"
+   Terminal=false
+   ```
+
+2. **The model registration.** In dsh-rebar's model selector, register rebar as a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`; the model then appears as a selectable model under the id the API reports (`rebar` by default, `REBAR_API_MODEL` to change). From that point a dsh-rebar turn whose model is rebar is one `handle()` call per user message, with pending confirms completed by the next message.
+3. **The organ UI.** dsh-rebar's rebar client (`packages/client/ui-rebar`) talks to the same API origin directly (`http://127.0.0.1:8791`) for records and memory panels, and the API itself serves the chat page at `/ui` with working choice/download buttons rendered from `message.ui` affordances. No second service exists.
+4. **Harness tools, screened.** With `REBAR_MCP_TOOLS=1` on the API process, tools the harness sends with a turn flow through rebar's argument policy (reads-only by default for unvetted catalogues; see Direction B below). The API also handles DSH's mechanical turn shapes itself: compaction requests get a checkpoint answer instead of being treated as user commands, uploaded files arrive as staged read-only copies named in the handle text, and sampled-time notices are stripped before routing.
+5. **Verify from the harness.** Select the rebar model, send `remember that my sister is Maria`, then `who is my sister?`, then an action that needs confirmation and complete it with `confirm`. Type `why` after any turn to see the decision trace. If the model does not appear in the selector, the API is not answering `/v1/models` yet (check the unit, then `curl -s http://127.0.0.1:8791/v1/models`).
+
+Everything after this section applies unchanged to other harnesses: the provider registration values, turn semantics, environment variables, and verification checklist are the same, only the client differs.
+
 ## 0. Prerequisites (all shapes)
 
 ```bash
