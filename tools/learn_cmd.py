@@ -809,6 +809,31 @@ class LearnCmdMixin:
                                "entity": current},
                   "note": "%d record(s) for %s"
                           % (len(matched) + csv_n, current)}
+        # Presentation: a full-sentence answer in LaTeX (money and
+        # entity names in math mode) ahead of the structured record,
+        # plus one-tap actions to persist inferred aliases - the
+        # chat surface renders `answer`, buttons carry `actions`.
+        def _tex(s):
+            return (str(s).replace("\\", " ").replace("_", "\\_")
+                    .replace("&", "\\&").replace("$", "\\$"))
+        _amt = "\\$%s" % (format(total, ",") if isinstance(total, int)
+                          else total)
+        result["answer"] = (
+            "The sales of $\\text{%s}$ total $%s$ across %d record(s). %s"
+            % (_tex(current), _amt, len(matched) + csv_n,
+               " ".join(steps)))
+        _actions = []
+        for _i, _st in enumerate(steps):
+            _m = re.match(r"inferred: (.+?) ≈ (.+?) \(", _st)
+            if _m:
+                _actions.append({
+                    "id": "persist-alias-%d" % _i,
+                    "label": "Save $\\text{%s} = \\text{%s}$ permanently"
+                             % (_tex(_m.group(1)), _tex(_m.group(2))),
+                    "action": "persist_alias",
+                    "from": _m.group(1), "to": _m.group(2)})
+        if _actions:
+            result["actions"] = _actions
         if warnings:
             result["warnings"] = warnings
         return result

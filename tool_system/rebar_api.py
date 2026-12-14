@@ -95,7 +95,7 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       _since, compaction_checkpoint, extract_user_text,
                       ui_metadata)
 from render_helpers import *  # noqa: E402,F401
-from ui_page import UI_PAGE  # noqa: E402,F401
+from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
 import rebartools.rebar_access as rebar_access  # noqa: E402
 
 
@@ -401,6 +401,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/ui":
             return self._raw(200, UI_PAGE.encode("utf-8"),
                              "text/html; charset=utf-8")
+        if path == "/ui/aliases":
+            return self._raw(200, ALIASES_PAGE.encode("utf-8"),
+                             "text/html; charset=utf-8")
         if path == "/ui/download":
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -489,6 +492,10 @@ class Handler(BaseHTTPRequestHandler):
             # keyless on loopback for the same reason the records and memory
             # reads are: it says what this install has learned, not who asked
             return self._json(200, _learning_payload())
+        if path in ("/v1/rebar/aliases", "/v1/rebar/aliases/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            return self._json(200, self._aliases_payload())
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -601,6 +608,88 @@ class Handler(BaseHTTPRequestHandler):
         if receipt is None and isinstance(req, dict):
             receipt = req
         return self._json(200, verify.verify(receipt))
+
+    def _aliases_payload(self):
+        """Persisted name relationships the resolver can use: plain
+        fact titles (alias edges) and learned aliases, each with its
+        source kind so the panel can delete the right store."""
+        c = ctl()
+        facts = []
+        try:
+            for r in c._read("facts") or []:
+                title = str(r.get("title") or "").strip()
+                if not title or re.match(r"^(.+?)'s\s+.+$", title, re.I):
+                    continue
+                facts.append({"from": title,
+                              "to": str(r.get("value") or ""),
+                              "kind": "fact"})
+        except Exception:
+            pass
+        learned = []
+        try:
+            for r in c._learn_get() or []:
+                learned.append({"from": r.get("from"),
+                                "to": r.get("to"), "kind": "learned",
+                                "created": r.get("created")})
+        except Exception:
+            pass
+        return {"facts": facts, "learned": learned}
+
+    def _aliases_route(self, create):
+        """Persist (`create`) or drop (`delete`) one alias.
+
+        Create goes through the ordinary teaching turn so every
+        gate (hostile/secret scan, confirm flow) applies exactly as
+        if the user had said the sentence. Delete of a learned alias
+        uses the learning store; delete of a fact alias rewrites the
+        facts archive through the unfiltered load, so hidden records
+        are never dropped by a filtered read-modify-write.
+        """
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            self.close_connection = True
+            return self._json(411, {"error": {"message": "length required"}})
+        if n > MAX_BODY or n < 0:
+            self.close_connection = True
+            return self._json(413, {"error": {"message":
+                                              "body larger than %d bytes"
+                                              % MAX_BODY}})
+        try:
+            req = json.loads(self.rfile.read(n) or b"{}")
+        except Exception as e:
+            return self._json(400, {"error": {"message": "bad request: %s" % e}})
+        body = req if isinstance(req, dict) else {}
+        frm = str(body.get("from") or "").strip()
+        if not frm:
+            return self._json(400, {"error": {"message":
+                                              "say which 'from' name"}})
+        c = ctl()
+        if create:
+            to = str(body.get("to") or "").strip()
+            if not to:
+                return self._json(400, {"error": {"message":
+                                                  "say which 'to' name"}})
+            r = c.handle("remember that %s is %s" % (frm, to))
+            if isinstance(r, dict) and r.get("status") == "pending_confirm":
+                r = c.handle("confirm")
+            return self._json(200, {"result": r,
+                                    "aliases": self._aliases_payload()})
+        if str(body.get("kind") or "fact") == "learned":
+            gone = c.forget_learning(frm)
+            return self._json(200, {"forgotten": gone,
+                                    "aliases": self._aliases_payload()})
+        rows = c._load("facts") or []
+        keep = [r for r in rows
+                if not (str(r.get("title") or "").strip()
+                        and str(r["title"]).strip().lower() == frm.lower()
+                        and not re.match(r"^(.+?)'s\s+.+$",
+                                         str(r["title"]), re.I))]
+        deleted = len(rows) - len(keep)
+        with open(c._path("facts"), "w", encoding="utf-8") as fh:
+            json.dump(keep, fh, indent=1, ensure_ascii=False)
+        return self._json(200, {"deleted": deleted,
+                                "aliases": self._aliases_payload()})
 
     def _forget_learning_route(self):
         """Drop a lesson, or every lesson, on the owner's word.
@@ -901,6 +990,9 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/memory/import/",
                         "/v1/rebar/learning/forget",
                         "/v1/rebar/learning/forget/",
+                        "/v1/rebar/aliases", "/v1/rebar/aliases/",
+                        "/v1/rebar/aliases/delete",
+                        "/v1/rebar/aliases/delete/",
                         "/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
@@ -913,6 +1005,11 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/learning/forget",
                     "/v1/rebar/learning/forget/"):
             return self._forget_learning_route()
+        if path in ("/v1/rebar/aliases", "/v1/rebar/aliases/"):
+            return self._aliases_route(create=True)
+        if path in ("/v1/rebar/aliases/delete",
+                    "/v1/rebar/aliases/delete/"):
+            return self._aliases_route(create=False)
         ok, retry = RATE.take(API_KEY or (self.client_address or ["-"])[0])
         if not ok:
             METRICS.inc("rebar_rejected_total", {"why": "rate"})
