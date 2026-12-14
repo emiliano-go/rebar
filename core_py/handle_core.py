@@ -155,6 +155,15 @@ class HandleCoreMixin:
                 bad = self._hostile_screen(text)
                 if bad is not None:
                     return bad
+            # context resolution (REBAR_RESOLVE=1): expand aliases /
+            # possessive chains from the user's own facts+records
+            # before any split/route, rationale attached to the result
+            _res_steps = []
+            if hasattr(self, "_resolve_context"):
+                _res = self._resolve_context(text)
+                if _res["steps"]:
+                    text = _res["text"]
+                    _res_steps = _res["steps"]
             clauses = self._split_commands(text)
             if len(clauses) > 1:
                 return self._handle_parts(clauses, files=files,
@@ -162,9 +171,17 @@ class HandleCoreMixin:
             # a one-clause split result may be a rewritten clause (the
             # reasoned canonical): handle what the splitter decided,
             # which for every ordinary turn is the text itself
+            _mh = None
+            if len(clauses) == 1 and hasattr(self, "_multihop_answer"):
+                _mh = self._multihop_answer(clauses[0])
             r = self._with_evidence(self._verify(
+                _mh if _mh is not None else
                 self._handle_turn(clauses[0] if clauses else text,
                                   files=files, on_event=on_event)))
+            if _res_steps and isinstance(r, dict):
+                r.setdefault("resolved", _res_steps)
+                r["note"] = ("resolved: " + "; ".join(_res_steps)
+                             + ("; " + r["note"] if r.get("note") else ""))
         finally:
             self._call_hooks = _prev_call_hooks
         # a question the owner has already corrected says so, wherever it was

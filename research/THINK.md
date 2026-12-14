@@ -318,6 +318,36 @@ gate **87**. Remaining ceiling is compound decode quality (messy
 query-compounds, hallucinated second clauses correctly rejected by
 echo guard), not gating.
 
+## Context-dependent resolution (obscure references)
+
+Bench (`research/scripts/resolve_bench.py`, 37 cases: aliases,
+pronouns, possessives, 2-hop provider chains): baseline 19/37 with
+multihop 0/12 — "sales of Solar's provider" could not resolve Solar ->
+Solaris LTD -> Helios Energy. Master's `_multihop_answer` already
+walks the facts graph for the "the sales of …" phrasing specifically;
+the general case (any phrasing, aliases in creates, typo'd owners)
+needed a pre-routing resolver.
+
+`_resolve_context` (tools/learn_cmd.py, gate `REBAR_RESOLVE=1`): facts
+store first ("Solar" -> "Solaris LTD", "Solaris LTD provider" ->
+"Helios Energy"), then record vocabulary (known full name starting
+with the alias token). Possessive chains resolve owner-then-relation
+so the rationale shows both hops; unknown aliases stay untouched
+(never invented). Wired into `handle()` before splitting, rationale
+attached as `resolved` + prepended note. Bench after: **36/37**
+(multihop 12/12, alias 20/20, pronoun 4/4; the one miss is a bench
+scoring artifact on an abstaining delete). No regressions: battery
+169/170 precision 18/18, composed probe 87/133 unchanged.
+Hardening (`research/scripts/resolve_test.py`, 9 gates) caught span
+duplication, re-expansion of resolved values, possessive capture
+eating the preceding word, and suffix re-casing ("Ltd").
+
+Example trace (the user's case):
+  input:  "how much did i spend on solar's provider"
+  steps:  ["fact: solar -> Solaris LTD",
+           "fact: Solaris LTD provider -> Helios Energy"]
+  routed text: "how much did i spend on Helios Energy"
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
