@@ -133,6 +133,11 @@ def main():
     r = ask(ctl, "sales of Solar's provider")
     gate("ambiguous provider abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
+    gate("ambiguous provider warns with sources",
+         r.get("warnings") and r["warnings"][0]["kind"] == "conflict"
+         and set(r["warnings"][0]["values"])
+         == {"Solaris LTD", "OtherCorp"}
+         and len(r["warnings"][0]["sources"]) == 2, r)
 
     # 7. cycle abstains
     _, ctl = fresh(solar_inv)

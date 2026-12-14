@@ -460,9 +460,16 @@ class LearnCmdMixin:
                     out.append((v, t))
             return out
 
-        def abstain(reason, steps, note):
-            return {"status": "abstain", "reason": reason,
-                    "tool": "invoices", "rationale": steps, "note": note}
+        def abstain(reason, steps, note, warnings=None):
+            r = {"status": "abstain", "reason": reason,
+                 "tool": "invoices", "rationale": steps, "note": note}
+            if warnings:
+                r["warnings"] = warnings
+            return r
+
+        def _conflict(detail, values, sources):
+            return [{"kind": "conflict", "detail": detail,
+                     "values": list(values), "sources": list(sources)}]
 
         # Similarity resolution for untaught names ("Solar" ~ "Solaris
         # LTD"): candidates from fact subjects/values and invoice
@@ -552,8 +559,12 @@ class LearnCmdMixin:
                 elif len(fw) > 1:
                     steps.append("%s matches several names: %s"
                                  % (current, ", ".join(fw)))
-                    return abstain("nonexistent", steps,
-                                   "%s is ambiguous" % current)
+                    return abstain(
+                        "nonexistent", steps,
+                        "%s is ambiguous" % current,
+                        warnings=_conflict(
+                            "%s matches several entities by similarity"
+                            % current, fw, ["inferred (no taught record)"]))
             if not cands:
                 steps.append("no record of %s's %s" % (current, rel))
                 return abstain("nonexistent", steps,
@@ -562,8 +573,13 @@ class LearnCmdMixin:
                 steps.append("%s's %s is recorded two ways: %s"
                              % (current, rel,
                                 ", ".join(v for v, _ in cands)))
-                return abstain("nonexistent", steps,
-                               "%s's %s is ambiguous" % (current, rel))
+                return abstain(
+                    "nonexistent", steps,
+                    "%s's %s is ambiguous" % (current, rel),
+                    warnings=_conflict(
+                        "%s's %s disagrees across sources"
+                        % (current, rel),
+                        [v for v, _ in cands], [t for _, t in cands]))
             nxt, title = cands[0]
             steps.append("%s's %s is %s (your record: '%s')"
                          % (current, rel, nxt, title))
@@ -589,14 +605,23 @@ class LearnCmdMixin:
                 if len(fw) > 1:
                     steps.append("%s matches several names: %s"
                                  % (current, ", ".join(fw)))
-                    return abstain("nonexistent", steps,
-                                   "%s is ambiguous" % current)
+                    return abstain(
+                        "nonexistent", steps,
+                        "%s is ambiguous" % current,
+                        warnings=_conflict(
+                            "%s matches several entities by similarity"
+                            % current, fw,
+                            ["inferred (no taught record)"]))
                 break
             if len(avails) > 1:
                 steps.append("%s is recorded two ways: %s"
                              % (current, ", ".join(v for v, _ in avails)))
-                return abstain("nonexistent", steps,
-                               "%s is ambiguous" % current)
+                return abstain(
+                    "nonexistent", steps,
+                    "%s is ambiguous" % current,
+                    warnings=_conflict(
+                        "%s is recorded two ways" % current,
+                        [v for v, _ in avails], [t for _, t in avails]))
             nxt, title = avails[0]
             if nxt.lower() == current.lower() \
                     or nxt.lower() in visited:
