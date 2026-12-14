@@ -99,15 +99,30 @@ METRICS = {
         "says": "revenue per unit of ad spend",
         "ratio": True,
     },
+    "share": {
+        "needs": ("gains",),
+        "formula": "gains / total gains in window",
+        "says": "this group's slice of the whole",
+        "ratio": True,
+    },
+    # growth's needs depend on growth_of (revenue|profit|expenses) and are
+    # resolved in resolve(); the static entry only carries the reading.
+    "growth": {
+        "needs": ("gains",),
+        "formula": "gains now vs gains in previous equal-length window",
+        "says": "change against the equal window before it",
+        "ratio": True,
+    },
 }
 
 #: How a value reads. A return is a percentage of what was spent; a roas is a
 #: multiple of it, and printing 5.14x as 513.89% would be a different claim.
-UNITS = {"roi": "%", "margin": "%", "roas": "x"}
+UNITS = {"roi": "%", "margin": "%", "roas": "x", "share": "%", "growth": "%"}
 
 #: Metric phrases, longest first: "return on ad spend" must not be read as
 #: "return", and "profit margin" must not be read as "profit".
 METRIC_WORDS = [
+    (r"\bshare\b", "share"),
     (r"\breturn\s+on\s+ad\s+spend\b", "roas"),
     (r"\broas\b", "roas"),
     (r"\breturn\s+on\s+investment\b", "roi"),
@@ -216,7 +231,8 @@ def read(question):
     rest = " %s " % normalize(raw)
     query = {"asked": raw, "metric": None, "group": None, "cost_base": None,
              "first": None, "last": None, "year": None, "label": None,
-             "start": None, "end": None}
+             "start": None, "end": None, "filter": None, "currency": "",
+             "growth_of": None}
 
     query["source"], rest = read_source(rest)
 
@@ -225,6 +241,36 @@ def read(question):
         if found:
             query["cost_base"] = name
             rest = rest[:found.start()] + " " + rest[found.end():]
+
+    for _pat, _cur in ((r"\$", "$"), (r"\busd\b", "USD"),
+                       (r"\beur\b", "EUR"), (r"\bgbp\b", "GBP")):
+        _cm = re.search(_pat, rest)
+        if _cm:
+            query["currency"] = _cur
+            rest = rest[:_cm.start()] + " " + rest[_cm.end():]
+            break
+
+    # growth is a pre-pass: "revenue growth" names a base and an operation,
+    # and letting both words reach the metric loop would read as two
+    # operations. The base defaults to revenue; profit/expenses words name
+    # their own base. The trailing "rate" of "growth rate" is consumed too.
+    _gm = re.search(r"\bgrowth\b", rest)
+    if _gm:
+        _base = "revenue"
+        for _pat, _b in ((r"\bprofit\b", "profit"),
+                         (r"\bexpenses?\b|\bcosts?\b", "expenses"),
+                         (r"\b(revenues?|sales|gains?|income|turnover)\b", "revenue")):
+            _bm = re.search(_pat, rest)
+            if _bm:
+                _base = _b
+                rest = rest[:_bm.start()] + " " + rest[_bm.end():]
+                break
+        _gm = re.search(r"\bgrowth\b", rest)
+        if _gm:
+            rest = rest[:_gm.start()] + " " + rest[_gm.end():]
+        rest = re.sub(r"\brate\b", " ", rest, count=1)
+        query["metric"] = "growth"
+        query["growth_of"] = _base
 
     named = []
     for pattern, name in METRIC_WORDS:
@@ -240,6 +286,10 @@ def read(question):
             rest = rest[:found.start()] + " " + rest[found.end():]
             if not describes:
                 named.append(name)
+    if query["metric"] == "growth" and named:
+        return None, {"words": named, "asked": raw,
+                      "why": "two operations were named, so say which: "
+                             + ", ".join(sorted(METRICS))}
     if named:
         distinct = list(dict.fromkeys(named))
         if len(distinct) > 1:
@@ -268,6 +318,19 @@ def read(question):
     if why:
         return None, {"words": [], "asked": raw, "why": why}
     query.update(window)
+
+    _fm = re.search(r"\bfor\s+(client|campaign|region|product)\s+"
+                    r"([a-z0-9][a-z0-9_-]*)\b", rest)
+    _frole = _fval = None
+    if _fm:
+        _frole, _fval = _fm.group(1), _fm.group(2)
+    else:
+        _fm = re.search(r"\bfor\s+([a-z0-9][a-z0-9_-]*)\b", rest)
+        if _fm and _fm.group(1) not in FILLER and _fm.group(1) not in MONTHS:
+            _fval = _fm.group(1)
+    if _fm and _fval:
+        query["filter"] = {"role": _frole, "value": _fval}
+        rest = rest[:_fm.start()] + " " + rest[_fm.end():]
 
     unknown = [w for w in tokens(rest) if w not in FILLER and w]
     if unknown:
@@ -359,12 +422,22 @@ def read_window(rest):
     return window, body, None
 
 
+def norm_header(h):
+    """A header word for matching: lowercase, parenthetical/unit suffixes
+    dropped, separators collapsed (`Revenue (USD)` reads as `revenue`,
+    `ad_spend` as `ad spend`)."""
+    s = re.sub(r"\(.*?\)", " ", str(h or "")).lower()
+    s = re.sub(r"[^a-z0-9]+", " ", s)
+    return " ".join(s.split())
+
+
 def roles_of(header):
     """The column each role comes from, by the header's own words."""
+    normed = [norm_header(h) for h in header]
     named = {}
     for role, aliases in ROLES.items():
         for alias in aliases:
-            if alias in header:
+            if norm_header(alias) in normed:
                 named[role] = alias
                 break
     return named
@@ -387,17 +460,34 @@ def load(path):
                          % ", ".join(header))
 
     groups = [role for role in GROUPS if role in named]
+    keymap = {}
+    for _orig in raw[0].keys():
+        keymap.setdefault(norm_header(_orig), _orig)
+
+    def _cell(one, role):
+        return (one.get(keymap.get(norm_header(named[role]), named[role]))
+                or "").strip()
+
     rows = []
-    for one in raw:
+    for i, one in enumerate(raw):
         row = {}
         for role in ("gains", "expenses", "spend"):
             if role in named:
-                cell = (one.get(named[role]) or "").strip().replace(",", "")
-                row[role] = Decimal(cell or "0")
-        row["date"] = datetime.date.fromisoformat(
-            (one.get(named["date"]) or "").strip()[:10])
-        row["groups"] = {role: (one.get(named[role]) or "").strip()
-                         for role in groups}
+                cell = _cell(one, role).replace(",", "")
+                try:
+                    row[role] = Decimal(cell or "0")
+                except Exception:
+                    raise ValueError(
+                        "row %d: %s value %r is not a number"
+                        % (i + 2, role, cell))
+        _draw = _cell(one, "date")[:10]
+        try:
+            row["date"] = datetime.date.fromisoformat(_draw)
+        except Exception:
+            raise ValueError(
+                "row %d: date value %r is not an ISO date (YYYY-MM-DD)"
+                % (i + 2, _draw))
+        row["groups"] = {role: _cell(one, role) for role in groups}
         rows.append(row)
     return {"rows": rows, "header": header, "named": named, "groups": groups,
             "has_spend": "spend" in named,
@@ -415,13 +505,59 @@ def resolve(query, table):
                        "its header is " + ", ".join(table["header"]))
     if base is None:
         base = "expenses"
-    needed = [base if role == "cost_base" else role
-              for role in metric["needs"]]
+    if query["metric"] == "growth":
+        _go = query.get("growth_of") or "revenue"
+        needed = {"revenue": ["gains"],
+                  "profit": ["gains", base],
+                  "expenses": ["expenses"]}[_go]
+    else:
+        needed = [base if role == "cost_base" else role
+                  for role in metric["needs"]]
     absent = [role for role in needed if role not in table["named"]]
     if absent:
         return query, ("%s needs the %s column, and the table has %s"
                        % (query["metric"], ", ".join(absent),
                           ", ".join(table["header"])))
+    if query["metric"] == "growth" and query.get("first") is None:
+        return query, ("growth needs a window to compare against the equal "
+                       "window before it; name the dates")
+    if query.get("filter"):
+        _f = query["filter"]
+
+        def _vals(_r):
+            return sorted({str(_row["groups"].get(_r, "")).strip()
+                           for _row in table["rows"]
+                           if str(_row["groups"].get(_r, "")).strip()})
+
+        if _f["role"] is not None:
+            if _f["role"] not in table["groups"]:
+                return query, ("this table has no %s column to filter by; "
+                               "it can split by %s"
+                               % (_f["role"], ", ".join(table["groups"]) or "nothing"))
+            _hits = [v for v in _vals(_f["role"]) if v.lower() == _f["value"]]
+            if not _hits:
+                return query, ("`%s` is not a %s in this table; %ss here: %s"
+                               % (_f["value"], _f["role"], _f["role"],
+                                  ", ".join(_vals(_f["role"])[:12])))
+            out_filter = {"role": _f["role"], "value": _hits[0]}
+        else:
+            _hits = []
+            for _r in table["groups"]:
+                _m = [v for v in _vals(_r) if v.lower() == _f["value"]]
+                if _m:
+                    _hits.append((_r, _m[0]))
+            if not _hits:
+                _listing = "; ".join("%s: %s" % (_r, ", ".join(_vals(_r)[:8]))
+                                     for _r in table["groups"]) or "nothing"
+                return query, ("`%s` is not a value of any column this table "
+                               "can split by (%s)" % (_f["value"], _listing))
+            if len(_hits) > 1:
+                return query, ("`%s` appears under %s; say which, like: "
+                               "for %s %s"
+                               % (_f["value"],
+                                  " and ".join(r for r, _v in _hits),
+                                  _hits[0][0], _f["value"]))
+            out_filter = {"role": _hits[0][0], "value": _hits[0][1]}
     if query["group"] is not None and query["group"] not in table["groups"]:
         return query, ("this table has no %s column; it can split by %s"
                        % (query["group"], ", ".join(table["groups"]) or
@@ -429,6 +565,8 @@ def resolve(query, table):
 
     out = dict(query)
     out["cost_base"] = base
+    if query.get("filter"):
+        out["filter"] = out_filter
     years = sorted({row["date"].year for row in table["rows"]})
     if out.get("first") is not None:
         year = out.get("year")
@@ -458,6 +596,23 @@ def answer(table, query):
     held = [row for row in table["rows"]
             if (start is None or row["date"] >= start)
             and (end is None or row["date"] <= end)]
+    _flt = query.get("filter")
+    if _flt:
+        held = [row for row in held
+                if str(row["groups"].get(_flt["role"], "")).strip().lower()
+                == _flt["value"].lower()]
+    # growth compares against the equal-length window immediately before.
+    prev_held = []
+    if query["metric"] == "growth" and start is not None and end is not None:
+        _span = (end - start).days + 1
+        _pend = start - datetime.timedelta(days=1)
+        _pstart = _pend - datetime.timedelta(days=_span - 1)
+        prev_held = [row for row in table["rows"]
+                     if _pstart <= row["date"] <= _pend]
+        if _flt:
+            prev_held = [row for row in prev_held
+                         if str(row["groups"].get(_flt["role"], "")).strip().lower()
+                         == _flt["value"].lower()]
     base = query["cost_base"]
     metric = METRICS[query["metric"]]
 
@@ -487,9 +642,39 @@ def answer(table, query):
             return gains, spend
         raise KeyError(name)
 
-    def line_for(rows, key):
+    _total_gains = sum((row.get("gains", Decimal(0)) for row in held),
+                         Decimal(0))
+
+    def _base_value(bucket):
+        g, c, _s = parts(bucket)
+        _go = query.get("growth_of") or "revenue"
+        if _go == "profit":
+            return g - c
+        if _go == "expenses":
+            return c
+        return g
+
+    def line_for(rows, key, prev_rows=None):
         gains, cost, spend = parts(rows)
-        numerator, denominator = split_of(gains, cost, spend)
+        if query["metric"] == "growth":
+            _cur = _base_value(rows)
+            _prev = _base_value(prev_rows or [])
+            numerator, denominator = _cur, _prev
+            if denominator == 0:
+                return {"group": key, "gains": gains, "cost": cost,
+                        "spend": spend, "numerator": numerator,
+                        "denominator": denominator, "value": None,
+                        "undefined": True, "rows": len(rows)}
+            _val = ((numerator - denominator) / denominator).quantize(
+                Decimal("0.0001"), rounding=ROUND_HALF_UP)
+            return {"group": key, "gains": gains, "cost": cost,
+                    "spend": spend, "numerator": numerator,
+                    "denominator": denominator, "value": _val,
+                    "undefined": False, "rows": len(rows)}
+        if query["metric"] == "share":
+            numerator, denominator = gains, _total_gains
+        else:
+            numerator, denominator = split_of(gains, cost, spend)
         if denominator is None:
             value, undefined = numerator, False
         elif denominator == 0:
@@ -503,20 +688,28 @@ def answer(table, query):
                 "value": value, "undefined": undefined, "rows": len(rows)}
 
     buckets = {}
+    prev_buckets = {}
     if query["group"] is None:
         buckets["all"] = held
+        prev_buckets["all"] = prev_held
     else:
         for row in held:
             buckets.setdefault(row["groups"].get(query["group"], ""),
                                []).append(row)
-    lines = [line_for(buckets[key], key or "(blank)")
+        for row in prev_held:
+            prev_buckets.setdefault(row["groups"].get(query["group"], ""),
+                                    []).append(row)
+    lines = [line_for(buckets[key], key or "(blank)",
+                      prev_buckets.get(key, []))
              for key in sorted(buckets)]
 
     total = None
     if len(lines) > 1:
-        total = line_for(held, "all")
+        total = line_for(held, "all", prev_held)
         total.pop("group")
     return {"ok": True, "asked": query.get("asked"),
+            "filter": _flt, "currency": query.get("currency", ""),
+            "growth_of": query.get("growth_of"),
             "metric": query["metric"], "group": query["group"], "cost_base": base,
             "label": window_label(start, end), "lines": lines, "total": total,
             "held": len(held), "formula": metric["formula"].format(
@@ -539,8 +732,8 @@ def window_label(start, end):
     return "%s to %s" % (start.isoformat(), end.isoformat())
 
 
-def money(value):
-    return "{:,.2f}".format(value)
+def money(value, cur=""):
+    return "{}{:,.2f}".format(("-" if value < 0 else "") + cur, abs(value))
 
 
 def shown(payload, line):
@@ -551,7 +744,7 @@ def shown(payload, line):
         return "{:.2f}%".format(line["value"] * 100)
     if unit == "x":
         return "{:.2f}x".format(line["value"])
-    return money(line["value"])
+    return money(line["value"], payload.get("currency", ""))
 
 
 def quote(text_value):
@@ -585,9 +778,14 @@ def text(payload):
                         payload["first"].isoformat(),
                         payload["last"].isoformat()))
         lines.append("")
-    lines.append("I read that as %s over %s, %s."
-                 % (payload["metric"], payload["group"] or "the whole table",
-                    payload["label"]))
+    _reading = ("I read that as %s over %s for %s, %s."
+                % (payload["metric"], payload["group"] or "the whole table",
+                   payload["filter"]["value"], payload["label"])
+                if payload.get("filter") else
+                "I read that as %s over %s, %s."
+                % (payload["metric"], payload["group"] or "the whole table",
+                   payload["label"]))
+    lines.append(_reading)
     lines.append("")
     lines.append("%s = %s, %s." % (payload["metric"], payload["formula"],
                                    payload["says"]))
@@ -605,13 +803,13 @@ def text(payload):
                 % payload["metric"], "| --- | --- | --- | --- |"]
         for line in payload["lines"]:
             body.append("| %s | %s | %s | %s |"
-                        % (line["group"], money(line["numerator"]),
-                           money(line["denominator"] or 0),
+                        % (line["group"], money(line["numerator"], payload.get("currency", "")),
+                           money(line["denominator"] or 0, payload.get("currency", "")),
                            shown(payload, line)))
         if payload["total"] is not None:
             body.append("| all | %s | %s | %s |"
-                        % (money(payload["total"]["numerator"]),
-                           money(payload["total"]["denominator"] or 0),
+                        % (money(payload["total"]["numerator"], payload.get("currency", "")),
+                           money(payload["total"]["denominator"] or 0, payload.get("currency", "")),
                            shown(payload, payload["total"])))
     else:
         body = ["| group | %s |" % payload["metric"], "| --- | --- |"]
@@ -651,7 +849,11 @@ def main(argv=None):
         if entry is None:
             print(text(refusal or {}))
             return 1
-        table = load(entry["path"])
+        try:
+            table = load(entry["path"])
+        except ValueError as exc:
+            print(text({"asked": a.ask, "why": str(exc)}))
+            return 1
         query["asked"] = a.ask
         fixed, why = resolve(query, table)
         if why:
@@ -661,7 +863,11 @@ def main(argv=None):
         return 0
     if not a.ask:
         ap.error("--table needs --ask")
-    table = load(a.table)
+    try:
+        table = load(a.table)
+    except ValueError as exc:
+        print(text({"asked": a.ask, "why": str(exc)}))
+        return 1
     query, refusal = read(a.ask)
     if query is None:
         print(text(refusal or {}))
