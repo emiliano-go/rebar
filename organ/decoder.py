@@ -442,7 +442,7 @@ def _load():
 
 
 def _load_now():
-    global _M, _M_ID
+    global _M, _M_ID, MAX_TEXT
     import torch  # lazy: heavy, CPU-only by design
     _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
     if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
@@ -460,6 +460,10 @@ def _load_now():
     # system.rebar_window.configured: env + user settings file); the organ
     # itself only knows the trained default.
     window = window_provider(trained) if window_provider else trained
+    if "REBAR_DECODER_MAX_TEXT" not in os.environ:
+        # a window-trained arm earns its own ceiling (3/4 of window):
+        # the shipped 128-window arm keeps the historical 120 cap
+        MAX_TEXT = max(120, int(window) * 3 // 4)
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True, window=window)
     for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
