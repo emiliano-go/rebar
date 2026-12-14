@@ -60,21 +60,25 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_USER` | `default` | `rebartools/server.py` | Workspace the harness tool client acts as. |
 | `REBAR_MODEL_DIR` | `-` | `tool_system/gen_docs.py` | Directory holding the model checkpoints. |
 | `REBAR_ORG` | `-` | `tool_system/gen_docs.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
+| `REBAR_ORGAN_RS` | `-` | `tool_system/gen_docs.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
+| `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/gen_docs.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
+| `REBAR_ORGAN_RS_BIN` | `-` | `tool_system/gen_docs.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
 | `REBAR_PAIRS` | `-` | `tool_system/gen_docs.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
 | `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/rebar_api.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tool_system/gen_docs.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
-| `REBAR_REASON_MINCONF` | `-` | `tools/learn_cmd.py` | undescribed |
+| `REBAR_REASON_MINCONF` | `-` | `tool_system/gen_docs.py` | Confidence floor for single-cue reason intercepts in `tools/learn_cmd.py` (default 0.99). |
 | `REBAR_REASON_SAMPLES` | `0` | `tools/learn_cmd.py` | Self-consistency budget for the reasoning path (tools/learn_cmd.py _reason_vote): sample up to N traces adaptively (stop when the majority is decisive), filter by echo + trace-consistency verifiers, majority-vote the tail. 0/unset = argmax decode. |
-| `REBAR_REASON_SPLIT_MINCONF` | `-` | `tools/learn_cmd.py` | undescribed |
+| `REBAR_REASON_SPLIT_MINCONF` | `-` | `tool_system/gen_docs.py` | Confidence floor for compound-tail reason intercepts (default 0.5). |
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd.py` | Sampling temperature for _reason_vote (default 0.7). |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/access_test.py` | Registry file loaded instead of the built in one. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
 | `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
 | `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/mcp_client.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
+| `REBAR_RESOLVE` | `-` | `tool_system/gen_docs.py` | `1` enables general multi-source context resolution in the serving path. |
 | `REBAR_ROUTE_DEBUG` | `-` | `tool_system/gen_docs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
 | `REBAR_RUST_BIND` | `1` | `tool_system/mcp_client.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
 | `REBAR_RUST_CATALOGUE` | `-` | `tool_system/mcp_client.py` | 0 forces the Python catalogue scoring loop instead of the libfastpath Rust kernel. |
@@ -97,4 +101,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `tool_system/gen_docs.py` | Context window in bytes. |
 
-88 variables.
+92 variables.
