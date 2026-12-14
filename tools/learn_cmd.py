@@ -369,6 +369,167 @@ class LearnCmdMixin:
                 out.add(first[0].lower())
         return out
 
+    def _multihop_answer(self, text):
+        """Context-dependent sales queries resolved through the facts graph.
+
+        "Give me the sales of Solar's provider" needs two reads the
+        single-step paths cannot make: Solar's provider is Solaris LTD
+        (a taught relation), and Solaris LTD's sales are the sum over
+        its invoice records. This walks the facts store as a graph
+        (alias edges from plain titles, relation edges from possessive
+        titles), resolving each hop - with alias expansion when a
+        direct edge is missing - then sums invoices for the final
+        entity. Every hop is returned in `rationale` citing the record
+        it came from; a missing, ambiguous, or cyclic link abstains
+        naming the step that stopped, never guessing the entity.
+        Query shape only: "the sales|revenue|turnover|income of <chain>".
+        Returns None when the text is not that shape.
+        """
+        m = re.match(r"^(?:give me|show me|tell me|what are|what is|"
+                     r"how much are|how much is)?\s*the\s+"
+                     r"(sales|revenue|turnover|income)\s+of\s+(.+?)\s*\??$",
+                     (text or "").strip(), re.I)
+        if not m:
+            m = re.match(r"^(sales|revenue|turnover|income)\s+of\s+"
+                         r"(.+?)\s*\??$", (text or "").strip(), re.I)
+        if not m:
+            return None
+        rhs = m.group(2).strip()
+        segs = [s.strip() for s in rhs.split("'s ") if s.strip()]
+        if not segs:
+            return None
+        subject, relations = segs[0], segs[1:]
+        if len(relations) > 4:
+            relations = relations[:4]
+        try:
+            facts = self._read("facts")
+        except Exception:
+            return None
+        # relation synonyms fold to one canonical edge name, both when
+        # the fact is stored and when the question asks ("vendor" taught,
+        # "provider" asked must still resolve)
+        rel_norm = {"vendor": "provider", "supplier": "provider",
+                    "seller": "provider", "owner": "parent",
+                    "parent company": "parent"}
+
+        def _rel(w):
+            w = w.strip().lower()
+            return rel_norm.get(w, w)
+
+        edges, alias = {}, {}
+        for r in facts or []:
+            title = str(r.get("title", "")).strip()
+            value = str(r.get("value", "")).strip()
+            if not title or not value:
+                continue
+            pm = re.match(r"^(.+?)'s\s+(.+)$", title, re.I)
+            if pm:
+                key = (pm.group(1).strip().lower(),
+                       _rel(pm.group(2)))
+                edges.setdefault(key, []).append((value, title))
+            else:
+                alias.setdefault(title.lower(), []).append((value, title))
+
+        def uniq(pairs):
+            seen, out = set(), []
+            for v, t in pairs:
+                if v.lower() not in seen:
+                    seen.add(v.lower())
+                    out.append((v, t))
+            return out
+
+        def abstain(reason, steps, note):
+            return {"status": "abstain", "reason": reason,
+                    "tool": "invoices", "rationale": steps, "note": note}
+
+        steps = []
+        current = subject
+        visited = {current.lower()}
+        for rel in relations:
+            rel = _rel(rel)
+            cands = uniq(edges.get((current.lower(), rel), []))
+            if not cands:
+                avails = uniq(alias.get(current.lower(), []))
+                if len(avails) == 1 \
+                        and avails[0][0].lower() != current.lower():
+                    steps.append("%s is %s (your record: '%s')"
+                                 % (current, avails[0][0], avails[0][1]))
+                    current = avails[0][0]
+                    cands = uniq(edges.get((current.lower(),
+                                            rel), []))
+            if not cands:
+                steps.append("no record of %s's %s" % (current, rel))
+                return abstain("nonexistent", steps,
+                               "no record of %s's %s" % (current, rel))
+            if len(cands) > 1:
+                steps.append("%s's %s is recorded two ways: %s"
+                             % (current, rel,
+                                ", ".join(v for v, _ in cands)))
+                return abstain("nonexistent", steps,
+                               "%s's %s is ambiguous" % (current, rel))
+            nxt, title = cands[0]
+            steps.append("%s's %s is %s (your record: '%s')"
+                         % (current, rel, nxt, title))
+            current = nxt
+            if current.lower() in visited:
+                steps.append("the chain cycles back to %s" % current)
+                return abstain("nonexistent", steps,
+                               "the reference chain cycles at %s" % current)
+            visited.add(current.lower())
+        # alias-resolve the final entity ("sales of Solar")
+        for _ in range(4):
+            avails = uniq(alias.get(current.lower(), []))
+            if not avails:
+                break
+            if len(avails) > 1:
+                steps.append("%s is recorded two ways: %s"
+                             % (current, ", ".join(v for v, _ in avails)))
+                return abstain("nonexistent", steps,
+                               "%s is ambiguous" % current)
+            nxt, title = avails[0]
+            if nxt.lower() == current.lower() \
+                    or nxt.lower() in visited:
+                steps.append("the alias chain cycles at %s" % current)
+                return abstain("nonexistent", steps,
+                               "the alias chain cycles at %s" % current)
+            steps.append("%s is %s (your record: '%s')"
+                         % (current, nxt, title))
+            visited.add(nxt.lower())
+            current = nxt
+        try:
+            invoices = self._read("invoices") or []
+        except Exception:
+            invoices = []
+        # invoices carry no dedicated entity field (registry: title/
+        # amount/due/done), so match the entity against every string
+        # field of the record - a record that names the resolved
+        # entity anywhere is evidence for it, and the rationale step
+        # below states the count so a stray mention is visible
+        matched = [r for r in invoices
+                   if any(current.lower() in str(v).lower()
+                          for v in r.values() if isinstance(v, str))]
+        total = 0.0
+        for r in matched:
+            try:
+                total += float(str(r.get("amount")).replace(",", ""))
+            except (TypeError, ValueError):
+                continue
+        if float(total).is_integer():
+            total = int(total)
+        steps.append("invoices for %s: %d record(s) in your files, "
+                     "summed = %s" % (current, len(matched), total))
+        return {"status": "done", "tool": "invoices", "action": "query",
+                "records": [{"entity": current, "sales": total,
+                             "invoices": len(matched)}],
+                "rationale": steps, "source": "multihop",
+                # aggregate over archives, not an archive row: carry
+                # provenance so _verify's record check stands aside
+                "evidence": {"source": "multihop",
+                             "archives": ["facts.json", "invoices.json"],
+                             "entity": current},
+                "note": "%d invoice record(s) for %s"
+                        % (len(matched), current)}
+
     def _decoder_split(self, left, right, whole):
         """Compound split the rules router could not see (typo'd halves).
 
@@ -731,6 +892,163 @@ class LearnCmdMixin:
         # "tell me the history of the printing press" executed as a
         # fact create, battery precision 18/18 -> 17/18)
         return [prop] if t and not compound_only else None
+
+    def _resolve_context(self, text):
+        """Context-dependent resolution with an inspectable rationale.
+
+        Expands obscure references (aliases, possessive chains) from
+        the user's own knowledge before routing/decoding:
+          facts store ("Solar" -> "Solaris LTD",
+                       "Solaris LTD provider" -> "Helios Energy")
+          > record vocabulary (a known full name containing the alias)
+        e.g. "sales of Solar's provider" resolves Solar -> Solaris LTD
+        (fact), then "Solaris LTD provider" -> Helios Energy (fact),
+        giving "sales of Helios Energy" with both steps named.
+        Unresolved aliases stay untouched - never invented. Returns
+        {"text": resolved, "steps": [rationale...]}; unchanged text
+        and empty steps when nothing resolves.
+        """
+        if os.environ.get("REBAR_RESOLVE") != "1":
+            return {"text": text, "steps": []}
+        facts = {}
+        try:
+            fpath = os.path.join(self.data, "facts.json")
+            if os.path.exists(fpath):
+                for rec in json.load(open(fpath)):
+                    facts[str(rec.get("title") or "").lower()] = \
+                        str(rec.get("value") or "")
+        except Exception:
+            facts = {}
+        vocab = set()
+        try:
+            import intent_decoder
+            for t in intent_decoder.battery_templates():
+                vocab.update(w.lower() for w in
+                             re.findall(r"[A-Za-z\u00c0-\u00ff]+", t))
+        except Exception:
+            pass
+        for fn in ("expenses.json", "shopping.json", "invoices.json"):
+            try:
+                for rec in json.load(open(os.path.join(
+                        self.data, fn))):
+                    for k in ("item", "title", "who"):
+                        v = rec.get(k)
+                        if v:
+                            vocab.add(str(v).lower())
+            except Exception:
+                pass
+
+        def title_case(s):
+            # stored values are already canonical ("Solaris LTD");
+            # only fix an all-lowercase value, never re-case a named
+            # one, and keep corporate suffixes in their stored case
+            if s.lower() == s and s.upper() != s:
+                keep = {"ltd": "LTD", "gmbh": "GmbH", "inc": "Inc",
+                        "llc": "LLC", "corp": "Corp", "co": "Co"}
+                return " ".join(keep.get(w, w.upper()
+                                         if w.isupper() and len(w) > 1
+                                         else w[:1].upper() + w[1:])
+                                for w in s.split())
+            return s
+
+        steps = []
+        out = text
+        changed = False
+
+        def sub_span(pattern, fn):
+            nonlocal out, changed
+            m = re.search(pattern, out, flags=re.I)
+            if not m:
+                return
+            rep = fn(m)
+            if rep is None:
+                return
+            out = out[:m.start()] + rep + out[m.end():]
+            changed = True
+
+        # possessive chains: "X's provider" -> fact on resolved owner
+        def poss(m):
+            owner, rel = m.group(1), m.group(2)
+            resolved = owner
+            if owner.lower() in facts:
+                resolved = facts[owner.lower()]
+                steps.append("fact: %s -> %s" % (owner, resolved))
+            key = "%s %s" % (resolved.lower(), rel.lower())
+            if key in facts:
+                steps.append("fact: %s %s -> %s"
+                             % (resolved, rel, facts[key]))
+                return title_case(facts[key])
+            return None
+
+        sub_span(r"(?<![A-Za-z])([A-Za-z][\w-]*?)'s "
+                 r"(provider|owner|parent|supplier)", poss)
+
+        # provider-of: "provider of X" -> fact on resolved X
+        def prov_of(m):
+            owner = m.group(1)
+            resolved = facts.get(owner.lower(), owner)
+            if resolved != owner:
+                steps.append("fact: %s -> %s" % (owner, resolved))
+            key = "%s provider" % resolved.lower()
+            if key in facts:
+                steps.append("fact: %s provider -> %s"
+                             % (resolved, facts[key]))
+                return title_case(facts[key])
+            return None
+
+        sub_span(r"provider of ([A-Za-z][\w-]*)", prov_of)
+
+        # plain aliases: one pass over the ORIGINAL spans (longest
+        # keys first claim their spans; later keys cannot match inside
+        # an already-replaced span, so no suffix duplication)
+        claimed = []
+        def span_free(a, b):
+            return all(b <= ca or a >= cb for ca, cb in claimed)
+        for key in sorted(facts, key=len, reverse=True):
+            for m in re.finditer(r"\b%s\b" % re.escape(key), out,
+                                 flags=re.I):
+                if not span_free(m.start(), m.end()):
+                    continue
+                # offsets shift with earlier replacements in out; the
+                # match above is on current out, and claimed spans are
+                # in current coordinates - replacement keeps alignment
+                # by construction since we only grow claimed forward
+                val = facts[key]
+                steps.append("fact: %s -> %s" % (m.group(0), val))
+                rep = title_case(val)
+                out = out[:m.start()] + rep + out[m.end():]
+                delta = len(rep) - (m.end() - m.start())
+                claimed = [(ca + (delta if ca >= m.end() else 0),
+                            cb + (delta if cb > m.end() else 0))
+                           if ca >= m.end() else (ca, cb)
+                           for ca, cb in claimed]
+                claimed.append((m.start(), m.start() + len(rep)))
+                claimed.sort()
+
+        # record vocabulary: known full name starting with the alias.
+        # Tokens produced by earlier resolution steps (heads of fact
+        # values already substituted) are skipped: they are resolved,
+        # and re-expanding them duplicates the suffix.
+        resolved_heads = set()
+        for st in steps:
+            if " -> " in st:
+                resolved_heads.add(st.split(" -> ", 1)[1].strip()
+                                   .lower().split()[0])
+        for tok in list(re.findall(r"\b[A-Za-z][A-Za-z-]{2,}\b", out)):
+            low = tok.lower()
+            if low in vocab or low in facts or low in resolved_heads:
+                continue
+            for cand in sorted(vocab, key=len, reverse=True):
+                words = cand.split()
+                if len(words) >= 2 and words[0] == low and cand != low:
+                    def make2(c=cand, t=tok):
+                        def rep(m):
+                            steps.append("record vocab: %s -> %s" % (t, c))
+                            return title_case(c)
+                        return rep
+                    sub_span(r"\b%s\b" % re.escape(tok), make2())
+                    break
+        return {"text": out, "steps": steps}
 
     def _split_commands(self, text):
         """Two requests in one sentence, as two sentences - or this one.
