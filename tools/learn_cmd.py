@@ -476,6 +476,54 @@ class LearnCmdMixin:
             if _warns:
                 _res["warnings"] = _warns
             return _res
+        _ratio = re.match(
+            r"^(?:sales|revenue) of (.+?)\s+as a percentage of\s+"
+            r"(?:sales|revenue) of (.+?)\s*\??$", _text0, re.I) \
+            or re.match(r"^what is the share of (.+?) in (.+?)\s*\??$",
+                        _text0, re.I)
+        if _ratio:
+            _ra = self._multihop_answer("sales of "
+                                        + _ratio.group(1).strip())
+            _rb = self._multihop_answer("sales of "
+                                        + _ratio.group(2).strip())
+            _both = ((_ra or {}).get("rationale") or []) \
+                + ((_rb or {}).get("rationale") or [])
+            if not _ra or not _rb or _ra.get("status") != "done" \
+                    or _rb.get("status") != "done":
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": "invoices", "rationale": _both,
+                        "note": "could not resolve both sides of the "
+                                "ratio"}
+            _sa, _sb = _ra["records"][0]["sales"], _rb["records"][0]["sales"]
+            _ea, _eb = (_ra["records"][0]["entity"],
+                        _rb["records"][0]["entity"])
+            _tx = lambda s: str(s).replace("\\", " ") \
+                .replace("_", "\\_").replace("&", "\\&") \
+                .replace("$", "\\$")
+            _pct = (100.0 * _sa / _sb) if _sb else 0.0
+            _ans = ("$\\text{%s}$ is $%.1f\\%%$ of $\\text{%s}$ "
+                    "($\\$%s$ of $\\$%s$)."
+                    % (_tx(_ea), _pct, _tx(_eb), _sa, _sb))
+            _warns = (_ra.get("warnings") or []) \
+                + (_rb.get("warnings") or [])
+            if _warns:
+                _ans += "\n" + "\n".join(
+                    "Warning: %s" % w.get("detail", "") for w in _warns)
+            _res = {"status": "done", "tool": "invoices",
+                    "action": "compare",
+                    "records": [_ra["records"][0], _rb["records"][0]],
+                    "rationale": _both, "source": "multihop",
+                    "evidence": {"source": "multihop",
+                                 "archives":
+                                     (_ra.get("evidence") or {})
+                                     .get("archives", [])
+                                     + (_rb.get("evidence") or {})
+                                     .get("archives", []),
+                                 "entity": _ea},
+                    "note": "ratio", "answer": _ans}
+            if _warns:
+                _res["warnings"] = _warns
+            return _res
         _setm = re.match(r"^(?:what are the |give me the |show me the |"
                          r"tell me the )?total\s+(?:sales|revenue|"
                          r"turnover|income)\s+of\s+(.+?)\s*\??$",
@@ -532,12 +580,55 @@ class LearnCmdMixin:
         _MONTHS = ["january", "february", "march", "april", "may",
                    "june", "july", "august", "september", "october",
                    "november", "december"]
+        _MN = ("january|february|march|april|may|june|july|august|"
+               "september|october|november|december")
+
+        def _range_win(lo_y, lo_m, hi_y, hi_m, label):
+            return {"month": None, "year": None,
+                    "lo": "%04d-%02d-01" % (lo_y, lo_m),
+                    "hi": "%04d-%02d-01" % (hi_y, hi_m), "label": label}
+
+        _bet = re.search(r"\s+between\s+(%s)(?:\s+(\d{4}))?\s+and\s+"
+                         r"(%s)(?:\s+(\d{4}))?\s*\??$"
+                         % (_MN, _MN), rhs, re.I)
+        _sin = re.search(r"\s+since\s+(%s)(?:\s+(\d{4}))?\s*\??$"
+                         % _MN, rhs, re.I)
+        _qtr = re.search(r"\s+in\s+q([1-4])(?:\s+(\d{4}))?\s*\??$",
+                         rhs, re.I)
         _rel = re.search(r"\s+(last month|this month|this year|"
                          r"in\s+(\d{4}))\s*\??$", rhs, re.I)
-        _wm = re.search(r"\s+in\s+(january|february|march|april|may|"
-                        r"june|july|august|september|october|november|"
-                        r"december)(?:\s+(\d{4}))?\s*\??$", rhs, re.I)
-        if _rel:
+        _wm = re.search(r"\s+in\s+(%s)(?:\s+(\d{4}))?\s*\??$" % _MN,
+                        rhs, re.I)
+        if _bet:
+            import datetime as _dt
+            _y1 = int(_bet.group(2) or _dt.date.today().year)
+            _y2 = int(_bet.group(4) or _y1)
+            _m1 = _MONTHS.index(_bet.group(1).lower()) + 1
+            _m2 = _MONTHS.index(_bet.group(3).lower()) + 1
+            _hy, _hm = (_y2 + 1, 1) if _m2 == 12 else (_y2, _m2 + 1)
+            _win = _range_win(_y1, _m1, _hy, _hm,
+                              "between %s and %s"
+                              % (_bet.group(1).title(),
+                                 _bet.group(3).title()))
+            rhs = rhs[:_bet.start()].strip()
+        elif _sin:
+            import datetime as _dt
+            _y = int(_sin.group(2) or _dt.date.today().year)
+            _m = _MONTHS.index(_sin.group(1).lower()) + 1
+            _win = {"month": None, "year": None,
+                    "lo": "%04d-%02d-01" % (_y, _m), "hi": None,
+                    "label": "since %s %d" % (_sin.group(1).title(), _y)}
+            rhs = rhs[:_sin.start()].strip()
+        elif _qtr:
+            import datetime as _dt
+            _y = int(_qtr.group(2) or _dt.date.today().year)
+            _q = int(_qtr.group(1))
+            _lm = 3 * _q - 2
+            _hy, _hm = ((_y + 1, 1) if _q == 4 else (_y, _lm + 3))
+            _win = _range_win(_y, _lm, _hy, _hm,
+                              "Q%d %d" % (_q, _y))
+            rhs = rhs[:_qtr.start()].strip()
+        elif _rel:
             import datetime as _dt
             _today = _dt.date.today()
             _kind = _rel.group(1).lower()
@@ -846,12 +937,17 @@ class LearnCmdMixin:
                           for v in r.values() if isinstance(v, str))]
 
         def _in_win(dv):
-            _mm = re.match(r"(\d{4})-(\d{2})", str(dv or ""))
+            _s = str(dv or "")
+            _mm = re.match(r"(\d{4})-(\d{2})", _s)
             if not _mm:
                 return False
             if _win.get("month") and int(_mm.group(2)) != _win["month"]:
                 return False
             if _win.get("year") and _mm.group(1) != _win["year"]:
+                return False
+            if _win.get("lo") and _s[:10] < _win["lo"]:
+                return False
+            if _win.get("hi") and _s[:10] >= _win["hi"]:
                 return False
             return True
 

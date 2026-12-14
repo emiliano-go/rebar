@@ -160,6 +160,37 @@ def main():
     check("difference comparison", r.get("status") == "done"
           and "40" in ans and "Helios" in ans, r)
 
+    # 13. temporal ranges: since / between / quarter (2026 records)
+    _, ctl = fresh([
+        {"id": "i1", "title": "Helios Group invoice", "amount": 10,
+         "due": "2026-05-05", "done": True},
+        {"id": "i2", "title": "Helios Group invoice", "amount": 20,
+         "due": "2026-06-05", "done": True},
+        {"id": "i3", "title": "Helios Group invoice", "amount": 30,
+         "due": "2026-10-05", "done": True},
+        {"id": "i4", "title": "Helios Group invoice", "amount": 40,
+         "due": "2026-11-05", "done": True},
+        {"id": "i5", "title": "Helios Group invoice", "amount": 50,
+         "due": "2026-12-05", "done": True}])
+    r = ask(ctl, "what are the sales of Helios Group since June 2026")
+    check("since window", sales_of(r) == 140, r)
+    r = ask(ctl, "what are the sales of Helios Group between June 2026 "
+                 "and October 2026")
+    check("between window", sales_of(r) == 50, r)
+    r = ask(ctl, "what are the sales of Helios Group in Q4 2026")
+    check("quarter window", sales_of(r) == 120, r)
+
+    # 14. ratio comparison
+    _, ctl = fresh([inv(1, "Helios Group invoice", 70),
+                    inv(2, "Selene invoice", 30)])
+    teach(ctl, "remember that Solar's provider is Helios Group",
+          "remember that Lunar's provider is Selene")
+    r = ask(ctl, "sales of Solar's provider as a percentage of "
+                 "sales of Lunar's provider")
+    ans = str(r.get("answer") or "")
+    check("ratio comparison", r.get("status") == "done"
+          and "233" in ans, r)
+
     print("stress: %d/%d ok" % (sum(RESULTS), len(RESULTS)), flush=True)
     return 0 if all(RESULTS) else 1
 
