@@ -194,6 +194,26 @@ def main():
     gate("ambiguous similarity abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
 
+    # 9g. spreadsheets: provider edge + sales sum from ingested CSVs,
+    # untaught alias inferred from the sheet's own entity names
+    root, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "providers.csv"), "w").write(
+        "company,provider\nSolaris LTD,Helios Group\nOtherCorp,Shell\n")
+    open(os.path.join(inbox, "sales.csv"), "w").write(
+        "company,revenue\nHelios Group,70\nSolaris LTD,350\n")
+    r = ask(ctl, "Give me the sales of Solar's provider")
+    gate("spreadsheet provider sales", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+    gate("spreadsheet rationale cites files", any(
+        "providers.csv" in s for s in r.get("rationale") or [])
+         and any("sales.csv" in s for s in r.get("rationale") or []), r)
+    r = ask(ctl, "what are the sales of Solar")
+    gate("spreadsheet direct sales inferred", r.get("status") == "done"
+         and sales_of(r) == 350
+         and any("inferred" in s for s in r.get("rationale") or []), r)
+
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")
