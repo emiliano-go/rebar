@@ -697,7 +697,7 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
         }
     }
     let b: Vec<u8> = s.bytes().filter(|c| !matches!(c, b'\n' | b'\r' | b' ' | b'\t')).collect();
-    if b.len() % 4 != 0 { return Err("base64 length not multiple of 4".into()); }
+    if !b.len().is_multiple_of(4) { return Err("base64 length not multiple of 4".into()); }
     let mut out = Vec::with_capacity(b.len() * 3 / 4);
     for chunk in b.chunks(4) {
         let n = (val(chunk[0])? << 18) | (val(chunk[1])? << 12) | (val(chunk[2])? << 6) | val(chunk[3])?;

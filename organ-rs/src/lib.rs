@@ -149,6 +149,26 @@ pub fn trigram_vec(bytes: &[u8]) -> [f32; DIM] {
     v
 }
 
+fn trigram_quantized(bytes: &[u8]) -> [u8; DIM] {
+    let mut counts = [0u32; DIM];
+    if bytes.len() >= 3 {
+        for w in bytes.windows(3) {
+            let h = ((w[0] as u32) * 1_000_003 + (w[1] as u32) * 1009 + w[2] as u32) & 0xff;
+            counts[h as usize] += 1;
+        }
+    }
+    let ss: f32 = counts.iter().map(|&c| (c as f32) * (c as f32)).sum();
+    let mut out = [0u8; DIM];
+    if ss > 0.0 {
+        let scale = 127.0 / ss.sqrt();
+        for i in 0..DIM {
+            out[i] = (counts[i] as f32 * scale).round().clamp(0.0, 127.0) as u8;
+        }
+    }
+    out
+}
+
+#[allow(dead_code)]
 fn quantize_into(v: &[f32; DIM], out: &mut Vec<u8>) {
     for &x in v.iter() {
         out.push((x * 127.0).round().clamp(0.0, 127.0) as u8);
@@ -451,6 +471,7 @@ impl Shard {
         }
         Ok(())
     }
+    #[allow(clippy::too_many_arguments)]
     fn index_tile(&mut self, doc_idx: usize, bytes: &[u8], base: u64,
                   at_line_start: &mut bool, cur_section: &mut usize,
                   heading_stack: &mut Vec<(usize, String)>, vocab: &mut Vocab) {
@@ -461,13 +482,13 @@ impl Shard {
             let n_hash = if line_start && bytes[i] == b'#' {
                 bytes[i..].iter().take_while(|&&b| b == b'#').count()
             } else { 0 };
-            if n_hash >= 1 && n_hash <= 6 && (i + n_hash == bytes.len() || matches!(bytes[i + n_hash], b' ' | b'\t')) {
+            if (1..=6).contains(&n_hash) && (i + n_hash == bytes.len() || matches!(bytes[i + n_hash], b' ' | b'\t')) {
                 let mut j = i;
                 while j < bytes.len() && bytes[j] != b'\n' { j += 1; }
                 let level = bytes[i..j].iter().take_while(|&&b| b == b'#').count();
                 let title: String = String::from_utf8_lossy(&bytes[i..j]).trim()
                     .trim_start_matches('#').trim().chars().take(120).collect();
-                while heading_stack.last().map_or(false, |(lv, _)| *lv >= level) {
+                while heading_stack.last().is_some_and(|(lv, _)| *lv >= level) {
                     heading_stack.pop();
                 }
                 heading_stack.push((level, title));
@@ -603,7 +624,7 @@ impl Shard {
             self.seg_norm.push(0.0);
             self.segs.push(SegMeta { section: seg_section });
         }
-        quantize_into(&trigram_vec(bytes), &mut self.tile_keys);
+        self.tile_keys.extend_from_slice(&trigram_quantized(bytes));
         self.tiles.push(TileMeta { section: tile_section });
         *at_line_start = bytes.last() == Some(&b'\n');
     }
@@ -1179,6 +1200,45 @@ impl Archive {
         }
         // Prep defined at module level (shared with ingest_blobs)
         let mut results: Vec<Option<DocMeta>> = vec![None; items.len()];
+        // parallel fingerprint pass (dedup needs content hashes; the
+        // reads are page-cache hot by the time workers re-read them)
+        let fps: Vec<(u64, u64)> = {
+            let workers = par_workers(16).min(items.len());
+            let mut fps = vec![(0u64, 0u64); items.len()];
+            if workers > 1 && items.len() > 8 {
+                let groups: Vec<Vec<usize>> = (0..workers).map(|w| {
+                    (0..items.len()).filter(|i| i % workers == w).collect::<Vec<usize>>()
+                }).filter(|g| !g.is_empty()).collect();
+                let mut failed: Option<String> = None;
+                std::thread::scope(|scope_h| {
+                    let mut handles = Vec::new();
+                    for g in &groups {
+                        let items_ref = items;
+                        handles.push(scope_h.spawn(move || -> std::result::Result<Vec<(usize, u64, u64)>, String> {
+                            let mut out = Vec::with_capacity(g.len());
+                            for &i in g {
+                                let (n, h) = fingerprint_of(&items_ref[i].path).map_err(|e| e.to_string())?;
+                                out.push((i, n, h));
+                            }
+                            Ok(out)
+                        }));
+                    }
+                    for h in handles {
+                        match h.join() {
+                            Ok(Ok(v)) => for (i, n, hh) in v { fps[i] = (n, hh); },
+                            Ok(Err(e)) => { if failed.is_none() { failed = Some(e); } }
+                            Err(_) => { if failed.is_none() { failed = Some("fingerprint worker panicked".into()); } }
+                        }
+                    }
+                });
+                if let Some(e) = failed { return Err(msg(e)); }
+            } else {
+                for (i, it) in items.iter().enumerate() {
+                    fps[i] = fingerprint_of(&it.path)?;
+                }
+            }
+            fps
+        };
         let mut preps: Vec<Prep> = Vec::new();
         let mut seen_ids: HashSet<String> = HashSet::new();
         let mut fallback_serial = false;
@@ -1187,7 +1247,7 @@ impl Archive {
                 it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
             });
             let id = slugify(&raw);
-            let (n, h) = fingerprint_of(&it.path)?;
+            let (n, h) = fps[idx];
             let dedup = self.latest_docs().iter().find(|m| m.id == id)
                 .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
                     && m.collection == sanitize_field(&it.opts.collection)
@@ -1323,7 +1383,7 @@ impl Archive {
             secs.sort_unstable();
             secs.dedup();
             if secs.is_empty() { return false; }
-            if best.as_ref().map_or(true, |b| secs.len() < b.len()) {
+            if best.as_ref().is_none_or(|b| secs.len() < b.len()) {
                 best = Some(secs);
             }
         }
@@ -2047,13 +2107,19 @@ fn bm25_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Ve
     const K1: f32 = 1.5;
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
-    let present: Vec<(&Vec<u32>, f64)> = terms.iter().filter_map(|tok| {
+    let mut present: Vec<(&Vec<u32>, f64)> = terms.iter().filter_map(|tok| {
         sh.postings.get(tok).map(|post| {
             let df = post.len() as f64;
             (post, (1.0 + (n - df + 0.5) / (df + 0.5)).ln())
         })
     }).collect();
     if present.is_empty() { return Vec::new(); }
+    // prune near-universal terms when a rarer term carries the query:
+    // their idf is ~0 and their posting scans dominate cost on
+    // natural text (stopwords in almost every segment)
+    if present.iter().any(|(post, _)| (post.len() as f64) <= 0.5 * n) {
+        present.retain(|(post, _)| (post.len() as f64) <= 0.90 * n);
+    }
     scr.ensure(sh.segs.len());
     let scores = &mut scr.scores;
     let touched = &mut scr.touched;
@@ -2084,7 +2150,7 @@ fn exact_rank(sh: &Shard, terms: &[(u32, bool)], top: usize, scr: &mut RankScrat
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
     enum SegList<'a> { Segs(&'a [u32]), Packed(&'a [u32]) }
-    let mut present: Vec<(SegList<'_>, f64)> = Vec::new();
+    let mut present: Vec<(SegList<'_>, f64, usize)> = Vec::new();
     for (tid, has_upper) in terms {
         let found: Option<(usize, SegList<'_>)> = if *has_upper {
             sh.case_postings.get(tid).map(|v| (v.len(), SegList::Segs(v.as_slice())))
@@ -2094,14 +2160,17 @@ fn exact_rank(sh: &Shard, terms: &[(u32, bool)], top: usize, scr: &mut RankScrat
         if let Some((len, list)) = found {
             let df = len as f64;
             let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
-            present.push((list, idf));
+            present.push((list, idf, len));
         }
     }
     if present.is_empty() { return Vec::new(); }
+    if present.iter().any(|(_, _, df)| (*df as f64) <= 0.5 * n) {
+        present.retain(|(_, _, df)| (*df as f64) <= 0.90 * n);
+    }
     scr.ensure(sh.segs.len());
     let scores = &mut scr.scores;
     let touched = &mut scr.touched;
-    for (list, idf) in present {
+    for (list, idf, _) in present {
         match list {
             SegList::Segs(segs) => {
                 for &sid in segs.iter() {
