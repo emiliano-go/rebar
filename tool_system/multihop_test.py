@@ -236,6 +236,26 @@ def main():
         "sales.csv" in s for s in r.get("rationale") or [])
          and any("invoices for" in s for s in r.get("rationale") or []), r)
 
+    # 9h2. duplicate export across sources counts once; same title at
+    # a different amount warns and keeps the invoice figure
+    root, ctl = fresh([inv(1, "Helios Group invoice", 70)])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "export.csv"), "w").write(
+        "name,amount\nHelios Group invoice,70\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("duplicate export counted once", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+    open(os.path.join(inbox, "export.csv"), "w").write(
+        "name,amount\nHelios Group invoice,71\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("amount mismatch warns, invoice wins",
+         r.get("status") == "done" and sales_of(r) == 70
+         and r.get("warnings")
+         and r["warnings"][0]["kind"] == "duplicate-amount"
+         and r["warnings"][0]["values"] == [70, 71]
+         and "export.csv" in r["warnings"][0]["sources"], r)
+
     # 9i. prose text source: relation + priced lines in a .txt note
     _, ctl = fresh([])
     inbox = os.path.join(root, "users", "default", "documents", "inbox")

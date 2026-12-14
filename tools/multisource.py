@@ -338,7 +338,8 @@ def _sales_entries(row, cite):
         ev = str(row.get(ent) or "").strip()
         if amt is not None and ev:
             texts = [str(v) for v in row.values() if isinstance(v, str)]
-            out.append({"cite": cite, "texts": texts, "amount": amt})
+            out.append({"cite": cite, "texts": texts, "amount": amt,
+                        "entity": ev})
         return out
     text = str(row.get("_text") or "").strip()
     if text:
