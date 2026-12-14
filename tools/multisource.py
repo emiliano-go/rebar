@@ -192,7 +192,7 @@ def _db_entries(databases):
     {name: {"path": ...}}, a plain {name: path-or-spec} dict, or an
     iterable of (name, path) pairs / {"name", "path"} dicts.
     """
-    out = []
+    out = []  # (label, ("path", abspath) | ("conn", connection, tables|None))
     if databases is None:
         return out
     dbs = getattr(databases, "dbs", databases)
@@ -204,15 +204,61 @@ def _db_entries(databases):
         for e in dbs:
             if isinstance(e, dict):
                 items.append((e.get("name") or e.get("path"),
-                              e.get("path")))
+                              e))
             elif isinstance(e, (tuple, list)) and len(e) >= 2:
                 items.append((e[0], e[1]))
             else:
                 items.append((str(e), str(e)))
-    for name, path in items:
-        if path:
-            out.append((str(name), os.path.abspath(str(path))))
+    for name, spec in items:
+        if isinstance(spec, dict):
+            conn = spec.get("connection")
+            if conn is not None:
+                out.append((str(name),
+                            ("conn", conn, spec.get("tables"))))
+            elif spec.get("path"):
+                out.append((str(name),
+                            ("path", os.path.abspath(str(spec["path"])))))
+        elif hasattr(spec, "cursor"):
+            out.append((str(name), ("conn", spec, None)))
+        elif spec:
+            out.append((str(name),
+                        ("path", os.path.abspath(str(spec)))))
     return out
+
+
+def _rows_from_connection(conn, label, tables=None):
+    """Rows from any DB-API connection the harness injected.
+
+    Table discovery tries sqlite_master first, then falls back to the
+    harness-declared table list. Column names come from
+    cursor.description, lowercased like every other source.
+    """
+    rows = []
+    try:
+        cur = conn.cursor()
+        if not tables:
+            try:
+                cur.execute("SELECT name FROM sqlite_master "
+                            "WHERE type='table' "
+                            "AND name NOT LIKE 'sqlite_%'")
+                tables = [r[0] for r in cur.fetchall()]
+            except Exception:
+                tables = []
+        for t in tables:
+            try:
+                cur.execute('SELECT * FROM "%s" LIMIT %d'
+                            % (str(t).replace('"', '""'), MAX_ROWS))
+                cols = [str(d[0]).strip().lower()
+                        for d in (cur.description or [])]
+                for rec in cur.fetchall():
+                    row = dict(zip(cols, rec))
+                    row["_cite"] = "%s#%s" % (label, t)
+                    rows.append(row)
+            except Exception:
+                continue
+    except Exception:
+        return []
+    return rows
 
 
 def scan(data_dir, databases=None):
@@ -236,11 +282,16 @@ def scan(data_dir, databases=None):
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))
             names.extend(_names_in(row))
-    for label, path in _db_entries(databases):
-        if os.path.realpath(path) in seen:
-            continue
-        seen.add(os.path.realpath(path))
-        for row in _read_sqlite(path, label):
+    for label, spec in _db_entries(databases):
+        kind = spec[0]
+        if kind == "path":
+            if os.path.realpath(spec[1]) in seen:
+                continue
+            seen.add(os.path.realpath(spec[1]))
+            db_rows = _read_sqlite(spec[1], label)
+        else:
+            db_rows = _rows_from_connection(spec[1], label, spec[2])
+        for row in db_rows:
             cite = row.get("_cite") or label
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))

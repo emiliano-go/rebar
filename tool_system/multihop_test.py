@@ -327,6 +327,36 @@ def main():
          and sales_of(r) == 70
          and any("ops#" in s for s in r.get("rationale") or []), r)
 
+    # 9n. DB-API connection injected by the harness (no file path):
+    # multisource reads rows off any cursor() connection
+    sys.path.insert(0, os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "tools"))
+    import multisource as _ms
+    class _Cur:
+        description = None
+        def execute(self, q):
+            if "sqlite_master" in q:
+                self._rows = [("providers",), ("sales",)]
+            elif "providers" in q:
+                self._rows = [("Solaris LTD", "Helios Group")]
+                self.description = [("company",), ("provider",)]
+            else:
+                self._rows = [("Helios Group", 70)]
+                self.description = [("company",), ("revenue",)]
+        def fetchall(self):
+            return self._rows
+    class _Conn:
+        def cursor(self):
+            return _Cur()
+    _e, _s, _n = _ms.scan("/tmp/rebar_multihop_nodata",
+                          databases=[{"name": "fake",
+                                      "connection": _Conn()}])
+    gate("db-api connection edges", any(
+        e[0] == "Solaris LTD" and e[2] == "Helios Group" for e in _e), _e)
+    gate("db-api connection sales", any(
+        x["amount"] == 70.0 for x in _s), _s)
+
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")
