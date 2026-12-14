@@ -66,7 +66,7 @@ A question-shaped turn is remembered as the session subject, so a bare pronoun b
 List answers from database and record queries offer a spreadsheet download: say yes (or use the download button in the chat UI) and both CSV and XLSX are generated under `exports/`; "download the last list as csv" regenerates on demand. Downloads are served basename-only (see [Integrating a harness](../setup/harness-integration.md)), and the offer is part of the answer envelope (`message.ui` affordances), so API and MCP callers see the same choice programmatically.
 ## Math and figures: what computes, what refuses
 
-There is no calculator mode in rebar, and pure arithmetic is refused on purpose:
+There is no expression evaluator in the serving engine, and pure arithmetic is refused on purpose. Business arithmetic over tables lives in the standalone `calc/` package, and proofs live in the sibling `rebar-math` repository (both below):
 
 | You ask | What happens |
 |---|---|
@@ -77,3 +77,23 @@ There is no calculator mode in rebar, and pure arithmetic is refused on purpose:
 | `when does the warranty expire` | Duration-plus-date arithmetic near the anchored span, inputs shown. |
 
 Every figure rebar states can be rechecked: answers carry the rows or spans they rest on, and `POST /v1/rebar/verify` repeats the arithmetic from those rows (shapes: sum, count, min, max, group) without trusting the answer. A receipt that cannot be repeated is reported unverified, never fine. If your harness offers a calculator or code-execution tool, pure expressions belong there: rebar's abstention names that boundary instead of quoting a textbook at you.
+### Business arithmetic over tables (`calc/`)
+
+For money questions over a table (the founding case: "what is the roi per client for november" over clients, gains, and expenses), rebar ships a standalone package in this repository, `calc/`:
+
+```bash
+python3 calc/business.py --table calc/example.csv --ask "what is the roi per client for november"
+python3 calc/business.py --dir /tmp/tables --ask "what is the roi per client for november"
+```
+
+The question is read into one of six written-down operations (`roi`, `margin`, `profit`, `revenue`, `expenses`, `roas`), matched against table headers by role (a `revenue`/`cost` table is the same table as `gains`/`expenses`), and computed in exact decimal. The rules that make answers reproducible: unknown words are refusals naming the word (`forecast` is not an operation; `last month` is a window that moves); a ratio is the ratio of the sums, never the mean of ratios; windows are inclusive at both ends and echoed back in the answer; money is exact decimal (0.10 + 0.20 is 0.30).
+
+With several tables, `calc/sources.py` matches the question against every header before reading a row of money: the index keeps header, row count, and date span, and only the winning table is parsed. Two tables that both answer is a refusal naming both (the same words would give different numbers; name the table with "in the `<name>` table"), and a question nothing can answer returns the reverse list, one line per table with the column it was missing. Measured shape in `calc/README.md`: scanning four 200,000-row tables takes 0.21 s and answering peaks at 234 MB; past a few million rows the load has to stream, which is future work, not a claim. Suites: `python3 calc/business_test.py` (23 gates) and `calc/sources_test.py` (18 gates), also discovered by `run_suites.py -k business|sources`. Note `calc/` is a CLI/library package here, not wired into serving turns: inside a turn, the same questions over connected databases go through the DatabaseLayer aggregates above.
+
+### Proofs: the `rebar-math` sibling repository
+
+Claims that hold *for all n* are a different repository's problem: [rebar-math](https://github.com/emiliano-go/rebar-math) (sibling checkout of this repo, `emiliano-go/rebar-math` on GitHub) does proof generation over the same byte model, judged by Lean 4. The boundary is stated in both READMEs and is worth memorizing: **a value belongs to `calc/`, a proof belongs to rebar-math** (a one-tactic proof is a leaf of its search stage; a multi-step proof under search is the point of the branch).
+
+What it measures, honestly: the byte model has never produced a compiling Lean proof (81 attempts, 0 compiled; attempts are blank or Python/JSON fragments, and repair rounds improve nothing). The pipeline around it works without the model: a fixed 13-rung tactic ladder closes 27 of 28 core statements (about 3.2 s each), and a search stage (`gcongr`, `bound`, `apply?`, `exact?`, then hinted `nlinarith`) takes the hard bench from 6/14 to 11/14 and verified pairs from 44/47 to 47/47. An oracle refuses placeholders (`sorry`/`admit` count as no proof), and every gold proof is re-checked by the oracle before a stage may claim it.
+
+From a harness, `prover/server.py` speaks MCP over stdio with five tools (`math_ask`, `math_status`, `math_check`, `math_ladder`, `math_prove`); the spec language is LaTeX or plain sentences, read by a fixed catalogue (`prover/phrase.py`: natural/integer arithmetic, lists, propositions, calculus shapes with carried proofs, closed-form sums by induction, polynomial integrals and derivatives, linear/quadratic/pair equations), where every reading replies with the statement it chose and refusals name the missing piece instead of dropping words silently. Install and wiring for dsh-rebar are in [Integrating a harness](../setup/harness-integration.md#proofs-and-business-arithmetic-the-sibling-repos).

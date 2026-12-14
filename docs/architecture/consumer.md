@@ -298,3 +298,17 @@ Arithmetic rebar **does** own, deterministically and over named evidence:
 | Receipt verification | `tool_system/verify.py` (shapes `sum`, `count`, `min`, `max`, `group`; money tolerance 0.005) | Repeats the arithmetic from the rows the answer carries, sharing no code with the answer path; a receipt it cannot repeat is reported unverified, never fine. Exposed at `POST /v1/rebar/verify`. |
 
 So the split is ownership, not capability: expressions belong to a calculator tool (the harness's, when one is offered through the screened catalogue), figures over your records belong to the engine, and every figure stated can be rechecked from its rows by a stranger.
+## Business arithmetic (`calc/`) and proofs (`rebar-math`): the ownership split
+
+The consumer refuses pure arithmetic because quotations are not computations. The computations those questions need live in two places outside the serving turn path, and the boundary is documented in both repositories:
+
+| Answer shape | Owner | Mechanism |
+|---|---|---|
+| A number over a table (roi, margin, profit, revenue, expenses, roas) | `calc/` in this repository | Question read into one of six written-down operations; headers matched by role; exact decimal; ratio-of-sums; inclusive windows echoed in the answer; unknown words refused by name. |
+| A figure over records/databases/documents | Engine aggregates (above) | Sums/counts/groups over named rows, rechecked by `verify.py` receipts. |
+| A proof that one tactic closes | `rebar-math` search leaf | Tactic ladder rung, oracle-checked. |
+| A multi-step proof under search | `rebar-math` | Ladder, then retrieved-name templates, then library search, all Lean-judged. |
+
+`calc/` is deliberately **not** wired into serving turns: it is a CLI and importable library over table files (`python3 calc/business.py --table ... --ask ...`, `--dir` for multi-table questions via `calc/sources.py`, which indexes headers/dates/row-counts first and parses only the winning table; two winning tables refuse by name with both listed). Its measured scale (calc/README.md): four-table scan 0.21 s at 200,000 rows/table, answer peak 234 MB (1M rows: 0.90 s scan, 1.1 GB peak; streaming is future work past a few million rows). Inside a live turn, the equivalent questions over connected databases go through the DatabaseLayer aggregates instead.
+
+`rebar-math` consumes this repository through one seam (`model/core.py`): the base repo pinned as the `vendor/rebar` submodule is preferred, falling back to a sibling `../rebar` checkout or `REBAR_HOME`, recording which checkout was used (`REBAR_SOURCE`) and which were skipped and why (`REBAR_SKIPPED`). Its measured negative result bounds what docs may claim: the byte model contributes zero compiled proofs (81 attempts, 0 compiled, 0 improved by repair rounds, on `models/rebar8_v7.pt`); the deterministic ladder (27/28 core statements) and search stage (hard bench 6 to 11 of 14; pairs 47 of 47) do the closing, with `sorry`/`admit` refused by the oracle as no proof at all.
