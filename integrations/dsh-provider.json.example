@@ -1,0 +1,9 @@
+{
+  "provider": {
+    "api": "openai-completions",
+    "baseURL": "http://127.0.0.1:8791/v1",
+    "models": [
+      "rebar"
+    ]
+  }
+}

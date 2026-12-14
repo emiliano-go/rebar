@@ -1,0 +1,33 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "provider": {
+    "rebar": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Rebar",
+      "options": {
+        "baseURL": "http://127.0.0.1:8791/v1",
+        "apiKey": "{env:REBAR_API_KEY}"
+      },
+      "models": {
+        "rebar": {
+          "name": "Rebar"
+        }
+      }
+    }
+  },
+  "mcp": {
+    "rebar": {
+      "type": "local",
+      "command": [
+        ".venv/bin/python",
+        "tool_system/rebar_mcp.py"
+      ],
+      "enabled": true,
+      "environment": {
+        "REBAR_DATA_ROOT": "/srv/rebar-data",
+        "REBAR_TOTEM": "1",
+        "REBAR_TOTEM_PROJECT": "/home/you/.rebar/memory"
+      }
+    }
+  }
+}
