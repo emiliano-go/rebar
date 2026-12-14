@@ -2,6 +2,10 @@
 
 Rebar integrates in three shapes, and they compose: as a **model** behind an OpenAI-compatible HTTP endpoint, as an **MCP server** over stdio, or **embedded** in Python through `ToolCtl`. A fourth direction runs the other way: harness-provided tools flowing *through* rebar, screened by its argument policy. This page is the setup for all four, with the exact environment variables, payload shapes, and verification steps for each.
 
+## Standardized integration kit
+
+Copy ready templates from the [`integrations/`](https://github.com/emiliano-go/rebar/tree/master/integrations) kit in the repository root: `opencode.json.example` for the opencode provider and MCP entries, `mcp-servers.json.example` for generic MCP clients, `dsh-provider.json.example` for DSH provider values, and `env.example` for the canonical service environment block, with the standardized matrix and the caveats about harness specific keys listed in the kit README.
+
 ```text
                          +-----------------------------+
    harness (your agent)  |  Option A: HTTP model       |   rebar_api.py

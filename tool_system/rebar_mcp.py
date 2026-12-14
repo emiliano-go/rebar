@@ -63,12 +63,16 @@ TOOLS = [
             },
             "required": ["text"],
         },
+        "annotations": {"readOnlyHint": False, "destructiveHint": False,
+                        "idempotentHint": False, "openWorldHint": False},
     },
     {
         "name": "rebar_status",
         "description": ("Report REBAR engine state: tool count, "
                         "Totem wiring, registry path."),
         "inputSchema": {"type": "object", "properties": {}},
+        "annotations": {"readOnlyHint": True, "destructiveHint": False,
+                        "idempotentHint": True, "openWorldHint": False},
     },
     {
         "name": "rebar_register_tool",
@@ -90,6 +94,8 @@ TOOLS = [
             },
             "required": ["spec"],
         },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True,
+                        "idempotentHint": False, "openWorldHint": False},
     },
     {
         "name": "rebar_unregister_tool",
@@ -104,12 +110,16 @@ TOOLS = [
             },
             "required": ["name"],
         },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True,
+                        "idempotentHint": False, "openWorldHint": False},
     },
     {
         "name": "rebar_list_tools",
         "description": ("List the registered tools: name, keywords, "
                         "nouns, actions, archive file."),
         "inputSchema": {"type": "object", "properties": {}},
+        "annotations": {"readOnlyHint": True, "destructiveHint": False,
+                        "idempotentHint": True, "openWorldHint": False},
     },
 ]
 
@@ -139,8 +149,11 @@ def call_rebar_handle(args):
                 "content": [{"type": "text",
                              "text": "rebar_handle needs non-empty text"}]}
     resp = controller(user).handle(text)
-    return {"isError": False,
-            "content": [{"type": "text", "text": json.dumps(resp)}]}
+    out = {"isError": False,
+           "content": [{"type": "text", "text": json.dumps(resp)}]}
+    if isinstance(resp, dict):
+        out["structuredContent"] = resp
+    return out
 
 
 def call_rebar_status(args):
@@ -152,7 +165,8 @@ def call_rebar_status(args):
              "registry": tool_ctl.REG,
              "users_cached": sorted(_CONTROLLERS)}
     return {"isError": False,
-            "content": [{"type": "text", "text": json.dumps(state)}]}
+            "content": [{"type": "text", "text": json.dumps(state)}],
+            "structuredContent": state}
 
 
 def call_rebar_register_tool(args):
@@ -178,7 +192,8 @@ def call_rebar_list_tools(args):
             "nouns": t.get("nouns", {})}
            for t in ctl.registry["tools"]]
     return {"isError": False,
-            "content": [{"type": "text", "text": json.dumps(out)}]}
+            "content": [{"type": "text", "text": json.dumps(out)}],
+            "structuredContent": {"tools": out}}
 
 
 DISPATCH = {"rebar_handle": call_rebar_handle,
@@ -206,10 +221,17 @@ def main():
         method = req.get("method", "")
         rid = req.get("id")
         if method == "initialize":
+            params = req.get("params")
+            if not isinstance(params, dict):
+                params = {}
+            client_version = params.get("protocolVersion")
+            if not isinstance(client_version, str):
+                client_version = "2024-11-05"
             result(rid, {
-                "protocolVersion": "2024-11-05",
+                "protocolVersion": client_version,
                 "capabilities": {"tools": {"listChanged": False}},
-                "serverInfo": {"name": "rebar", "version": "1.0.0"}})
+                "serverInfo": {"name": "rebar", "version": "1.0.0",
+                               "title": "Rebar"}})
         elif method == "notifications/initialized":
             pass
         elif method == "tools/list":

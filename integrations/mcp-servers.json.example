@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "rebar": {
+      "command": ".venv/bin/python",
+      "args": [
+        "tool_system/rebar_mcp.py"
+      ],
+      "env": {
+        "REBAR_DATA_ROOT": "/srv/rebar-data",
+        "REBAR_TOTEM": "1",
+        "REBAR_TOTEM_PROJECT": "/home/you/.rebar/memory"
+      }
+    }
+  }
+}
