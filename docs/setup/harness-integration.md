@@ -259,6 +259,67 @@ Behaviour worth knowing before you wire it:
 - Name collisions across servers are exposed as `<server>__<tool>`; unique names stay bare. Per-server `allow` patterns filter at catalogue build.
 - The catalogue specs carry `_mcp_server` and `_mcp_tool` annotations, which is how a later `call(exposed_name, arguments)` routes back to the right server and original tool name.
 
+## Paths and databases the harness provides
+
+Files and databases reach rebar by path, not by uploading content through the turn. The harness stages bytes on local disk (its own copies, often read-only), then hands rebar paths; rebar copies what it must, records manifests for the rest, and cites paths in answers. Three mechanisms cover it.
+
+### Files by path: received uploads land in the documents inbox
+
+The embedder entry point is `handle(text, files=[(name, path), ...])`. The HTTP surface fills that parameter from the message itself: DSH rides uploads as handle text of the form `[File "report.pdf" (12345 bytes, sha256:...): verbatim read-only copy saved at "/staged/report.pdf"]`, which the API extracts with a strict regex, strips from the user text, and passes as files; the decision trace shows a `file intake` step before the doorman (`N file(s) received - filed to the searchable inbox`). The MCP tool has no files argument (text and user only), so MCP-only harnesses should stage files and mention their paths in text for the HTTP or embedded shapes to receive.
+
+What happens to a received file, in order (`tools/docs_layer.py`):
+
+| Step | Behaviour |
+|---|---|
+| Filter | Only entries whose source path is an existing file are kept; anything else is skipped silently (per-file failures never fail the turn). |
+| Copy | Copied (metadata preserved) into `<data>/documents/inbox/` under its basename; name collisions take `-2`, `-3`, ... suffixes instead of overwriting. |
+| Cover | The whole documents tree joins the archive manifest `paths`, and any loaded archive is invalidated, so the very next search covers the new file. |
+| Acknowledge | If the turn otherwise abstains (`no_tool`/`no_action`/`no_subject`), the answer is the filing receipt instead: status `done`, tool `docs`, action `receive`, with the hint to say "save this with the reports" to file it by kind. |
+| Save by kind | "Save this with the reports" (policy-gated as a docs mutation) moves inbox files into a kind folder named from the target words, or inferred from the filename (report/invoice/receipt/ticket/photo/note hints, `txt`/`md` to notes, else `documents`). Inbox listing is oldest-first, so the newest received file is the natural follow-up target. |
+
+```python
+# embedded shape: stage on disk yourself, hand over (name, path) pairs
+ctl.handle("what does the contract say about termination?",
+           files=[("contract.pdf", "/srv/staging/contract-copy.pdf")])
+ctl.handle("save this with the reports")
+```
+
+### Databases by descriptor: connect once, ask in plain words
+
+Databases are the same idea for structured sources. `ToolCtl` constructs a `DatabaseLayer` over the workspace at startup (`tools/db_tool.py`): a manifest file `databases.json` in the workspace mapping names to `{"path": ..., "tables": {table: {"columns": {col: role}}}}`. The harness (or the user, through the db tool) connects paths once; role guesses (dimension, measure, date) are made from the schema at connect time and stored, so the question parser never invents a mapping at query time.
+
+```python
+name, err = ctl.databases.connect("/srv/data/ledger.db")        # sqlite: introspect schema
+name, err = ctl.databases.connect("/srv/data/sales.csv", "sales")  # csv: imported to dbimports/sales.db
+ctl.databases.names()        # connected database names, sorted
+ctl.handle("which client had the most revenue in q3 2026?")     # routed to the db layer's ask()
+```
+
+Guarantees, all enforced in code rather than by convention:
+
+- **Read-only, physically.** Connections open through a percent-quoted `mode=ro` URI (an unquoted `?` or `#` in a filename would otherwise silently point at another file); values are bound as parameters, identifiers come only from the manifest, and write verbs (`delete`, `drop`, `update`, `insert`, `alter`, ...) are refused before parsing, so there is no path from a question to a write.
+- **CSV lands in the same manifest.** `connect_csv` imports the file into a generated SQLite database under `<data>/dbimports/<safe-name>.db` with sanitized column names and roles inferred from values (ISO dates are dates, all-numeric columns are measures, the rest dimensions), so the question engine never treats a file differently from a database.
+- **Connect failures are values, not exceptions.** Missing files, unreadable schemas, and table-less databases return `(None, "<reason>")` and leave the manifest untouched. Reconnecting an existing name overwrites its manifest entry and re-saves.
+- **Questions it cannot map are refused naming what is declared** (the manifest roles), never guessed at the nearest column. The deterministic shapes are compare, total, growth, and single-value by dimension/measure/date, with quarters and months parsed from the question.
+
+### Databases in resolution: descriptors, caps, citations
+
+Connected databases also participate in cross-source resolution (the multihop walk in [Consumer and resolution](../architecture/consumer.md)): the walk passes the workspace `DatabaseLayer` into `tools/multisource.scan(data_dir, databases)`, which normalizes harness-provided descriptors without owning any connection. Accepted forms, per `_db_entries`: a DatabaseLayer-like object with a `.dbs` manifest dict (`{name: {"path": ...}}`), a plain `{name: path-or-spec}` dict, or an iterable of `(name, path)` pairs, `{"name", "path"}` dicts, or bare paths. The harness owns paths and connections at setup time; the model side only consumes descriptors.
+
+Scan rules worth knowing before you point it at a large tree:
+
+| Rule | Detail |
+|---|---|
+| Sources | Every readable file under `<data>/documents` (`.csv`, `.json`, `.md`, `.markdown`, `.txt`, `.rst`, `.pdf`, `.db`, `.sqlite`, `.sqlite3`), plus each harness database read as SQLite rows under its label. |
+| Dedup | A database whose realpath was already scanned as a file is not read twice. |
+| Caps | 200 files (sorted walk order), 5 MB per file, 10,000 rows per table. Unreadable files are skipped silently; the caller abstains when the resulting graph has no answer. |
+| Structured extraction | Columns classify by header role everywhere: entity (`company`, `entity`, `client`, `name`, `customer`, `account`), relation (`provider`, `vendor`, `supplier`, `seller`, `parent`, `owner`), money (`revenue`, `sales`, `amount`, `gains`, `income`, `turnover`, `total`). |
+| Prose extraction | Text contributes only explicit relation lines (`X's provider is Y`, `X provider: Y`) and explicit priced lines (`X sales was 70`), never free inference. |
+| Citations | Edges cite as `<source> row: <entity> \| <relation>=<value>` (source is the file basename, or the database label); sales entries carry their cite plus the row's texts, so a rationale step can say exactly where a hop or a sum was read. |
+| Disagreement | A fact-store edge and a file/database edge that disagree make the hop ambiguous (the walk abstains naming both), never a coin flip; sales from files sum alongside invoice records with per-source counts stated. |
+
+One consequence to design around: because the scan runs per multihop question over the descriptor set, adding a very large documents tree or many databases costs latency on resolution-shaped questions only (sales-of-provider shapes); ordinary routing and retrieval do not scan. Keep the documents tree curated (kind folders, inbox hygiene) and the caps will rarely bind.
+
 ## Hooks and policy plugs (both directions)
 
 ```python
