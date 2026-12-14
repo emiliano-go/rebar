@@ -30,6 +30,12 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
+
+
+def _now():
+    """Clock seam for scan deadlines (tests substitute a fake)."""
+    return time.time()
 
 MAX_FILES = 200
 MAX_BYTES = 5_000_000
@@ -49,8 +55,22 @@ _REL_KV = re.compile(
     r"^(.+?)\s+(provider|vendor|supplier|parent|owner)\s*[:=]\s*(.+)$",
     re.I)
 _SALES_LINE = re.compile(
-    r"^(.+?)\s+(?:sales|revenue)\s+(?:was|is|of)?\s*\$?\s*"
+    r"^(.+?)\s+(?:sales|revenue)\s+(?:was|is|of|were|are)?\s*\$?\s*"
     r"([\d,]+(?:\.\d+)?)\s*$", re.I)
+# sentence-level variants for paragraph prose (relations buried
+# mid-text after paragraph reconstruction in _text_rows)
+_REL_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)'s\s+"
+    r"(provider|vendor|supplier|seller|parent|owner)\s+is\s+"
+    r"([A-Za-z][A-Za-z0-9 ]{1,60}?)(?:[.;]|$)", re.I)
+_KV_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)\s+"
+    r"(provider|vendor|supplier|parent|owner)\s*[:=]\s*"
+    r"([A-Za-z][A-Za-z0-9 ]{1,60}?)(?:[.;]|$)", re.I)
+_SALES_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)\s+"
+    r"(?:sales|revenue)\s+(?:was|is|of|were|are)?\s*\$?\s*"
+    r"([\d,]+(?:\.\d+)?)", re.I)
 
 
 def _money(value):
@@ -85,23 +105,37 @@ def _text_rows(path, cite):
             lines = fh.read().splitlines()
     except OSError:
         return []
-    rows, table = [], []
+    rows, table, para = [], [], []
+
+    def _flush_para():
+        if para:
+            rows.append({"_text": _norm_text(" ".join(para)),
+                         "_cite": cite})
+            para.clear()
+
+    def _flush_table():
+        if table:
+            rows.extend(_table_to_rows(table, cite))
+            table.clear()
+
     for ln in lines:
         s = _norm_text(ln).strip()
         if s.startswith("|") and s.endswith("|") and s.count("|") >= 3:
+            _flush_para()
             cells = [c.strip() for c in s.strip("|").split("|")]
             if all(set(c) <= set("-: ") for c in cells):
                 continue  # separator row
             table.append(cells)
+        elif not s:
+            _flush_para()
+            _flush_table()
         elif table:
-            rows.extend(_table_to_rows(table, cite))
-            table = []
-            if s:
-                rows.append({"_text": s, "_cite": cite})
-        elif s:
-            rows.append({"_text": s, "_cite": cite})
-    if table:
-        rows.extend(_table_to_rows(table, cite))
+            _flush_table()
+            para.append(s)
+        else:
+            para.append(s)
+    _flush_para()
+    _flush_table()
     return rows
 
 
@@ -283,7 +317,7 @@ def _rows_from_connection(conn, label, tables=None):
     return rows
 
 
-def scan(data_dir, databases=None, meta=None):
+def scan(data_dir, databases=None, meta=None, deadline_s=None):
     """(edges, sales, names) over every readable file under
     <data_dir>/documents plus harness-provided databases. Edges are
     (entity_lower, relation_word, value, citation); sales entries are
@@ -294,19 +328,21 @@ def scan(data_dir, databases=None, meta=None):
     rows), per-citation mtimes ({"cite_mtime": {cite: epoch}}), and a
     "timed_out" flag when the per-scan deadline (REBAR_SOURCE_
     DEADLINE_S, default 10s) cuts the walk short."""
-    import time as _time
     edges, sales, names = [], [], []
     if meta is not None:
         meta.setdefault("skipped", [])
         meta.setdefault("cite_mtime", {})
-    try:
-        budget = float(os.environ.get("REBAR_SOURCE_DEADLINE_S", "10"))
-    except ValueError:
-        budget = 10.0
-    t0 = _time.time()
+    if deadline_s is None:
+        try:
+            deadline_s = float(os.environ.get("REBAR_SOURCE_DEADLINE_S",
+                                              "10"))
+        except ValueError:
+            deadline_s = 10.0
+    budget = float(deadline_s)
+    t0 = _now()
 
     def _over_budget():
-        if budget > 0 and _time.time() - t0 > budget:
+        if budget > 0 and _now() - t0 > budget:
             if meta is not None:
                 meta["timed_out"] = True
             return True
@@ -396,6 +432,13 @@ def _edge_entries(row, cite):
         if m:
             out.append((m.group(1).strip(), m.group(2).lower(),
                         m.group(3).strip().strip("."), cite))
+        else:
+            for m in _REL_SENT.finditer(text):
+                out.append((m.group(1).strip(), m.group(2).lower(),
+                            m.group(3).strip().strip("."), cite))
+            for m in _KV_SENT.finditer(text):
+                out.append((m.group(1).strip(), m.group(2).lower(),
+                            m.group(3).strip().strip("."), cite))
     return out
 
 
@@ -409,8 +452,20 @@ def _sales_entries(row, cite):
         ev = str(row.get(ent) or "").strip()
         if amt is not None and ev:
             texts = [str(v) for v in row.values() if isinstance(v, str)]
+            _date = next((str(row.get(h)).strip()
+                          for h in ("date", "due", "day", "period",
+                                    "issued")
+                          if h in heads
+                          and str(row.get(h) or "").strip()),
+                         None)
+            _ref = next((str(row.get(h)).strip()
+                         for h in ("id", "invoice", "invoice_no",
+                                   "order", "ref", "number", "no")
+                         if h in heads
+                         and str(row.get(h) or "").strip()),
+                        None)
             out.append({"cite": cite, "texts": texts, "amount": amt,
-                        "entity": ev})
+                        "entity": ev, "date": _date, "ref": _ref})
         return out
     text = str(row.get("_text") or "").strip()
     if text:
@@ -419,7 +474,15 @@ def _sales_entries(row, cite):
             amt = _money(m.group(2))
             if amt is not None:
                 out.append({"cite": cite, "texts": [text],
-                            "amount": amt})
+                            "amount": amt,
+                            "entity": m.group(1).strip()})
+        else:
+            for m in _SALES_SENT.finditer(text):
+                amt = _money(m.group(2))
+                if amt is not None:
+                    out.append({"cite": cite, "texts": [text],
+                                "amount": amt,
+                                "entity": m.group(1).strip()})
     return out
 
 
@@ -436,4 +499,11 @@ def _names_in(row):
         m = _REL_LINE.match(text) or _REL_KV.match(text)
         if m:
             out += [m.group(1).strip(), m.group(3).strip().strip(".")]
+        else:
+            for m in _REL_SENT.finditer(text):
+                out += [m.group(1).strip(),
+                        m.group(3).strip().strip(".")]
+            for m in _KV_SENT.finditer(text):
+                out += [m.group(1).strip(),
+                        m.group(3).strip().strip(".")]
     return out

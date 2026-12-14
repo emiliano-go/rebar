@@ -413,6 +413,67 @@ def main():
     gate("db-api connection sales", any(
         x["amount"] == 70.0 for x in _s), _s)
 
+    # 9o. wrapped prose: relation + priced sentences split across
+    # lines inside a paragraph resolve after paragraph reconstruction
+    _, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "prose.txt"), "w").write(
+        "Helios Group is a large conglomerate. Solaris LTD's provider is\n"
+        "Helios Group, according to the registry filing. Helios Group "
+        "sales\nwere 70 last year.\n")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("wrapped prose provider+sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("prose.txt" in s for s in r.get("rationale") or []), r)
+
+    # 9p. identity dedupe by document ref (no shared title), and a
+    # ref match at a different amount warns and keeps the invoice
+    root, ctl = fresh([{"id": "INV-1", "title": "Helios Group invoice",
+                        "amount": 70, "due": "2026-12-01", "done": True}])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "export2.csv"), "w").write(
+        "ref,company,amount,date\nINV-1,Helios Group,70,2026-12-01\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("ref duplicate counted once", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+    open(os.path.join(inbox, "export2.csv"), "w").write(
+        "ref,company,amount,date\nINV-1,Helios Group,71,2026-12-01\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("ref mismatch warns, invoice wins", sales_of(r) == 70
+         and any(w["kind"] == "duplicate-amount"
+                 and w["values"] == [70, 71]
+                 for w in r.get("warnings") or []), r)
+
+    # 9q. timeout warning: fake clock jumps past the deadline after
+    # the first file (deterministic; scan keeps the first file's rows)
+    _, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "a_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,70\n")
+    open(os.path.join(inbox, "b_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,30\n")
+    _ticks = iter([0.0, 0.0, 9999.0, 9999.0, 9999.0])
+    _orig_now = _ms._now
+    _ms._now = lambda: next(_ticks, 9999.0)
+    _mods = [_ms]
+    try:
+        import tools.multisource as _msp
+        _mods.append(_msp)
+        _msp._now = _ms._now
+    except Exception:
+        pass
+    try:
+        r = ask(ctl, "what are the sales of Helios Group")
+    finally:
+        for _m in _mods:
+            _m._now = _orig_now
+    gate("timeout warns partial scan", r.get("status") == "done"
+         and any(w["kind"] == "timeout"
+                 for w in r.get("warnings") or []), r)
+
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")
