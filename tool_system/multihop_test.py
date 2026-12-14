@@ -39,6 +39,7 @@ def fresh(invoices=()):
     for fn, recs in PB.SEED.items():
         json.dump(recs, open(os.path.join(user, fn), "w"))
     json.dump(list(invoices), open(os.path.join(user, "invoices.json"), "w"))
+    os.makedirs(os.path.join(user, "documents", "inbox"), exist_ok=True)
     for _ in range(20):
         try:
             return root, ToolCtl(user="default", data=root)
@@ -213,6 +214,98 @@ def main():
     gate("spreadsheet direct sales inferred", r.get("status") == "done"
          and sales_of(r) == 350
          and any("inferred" in s for s in r.get("rationale") or []), r)
+
+    # 9h. combined sources: invoices.json + sales.csv sum together,
+    # each cited separately
+    root, ctl = fresh([inv(1, "Helios Group invoice", 100)])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "providers.csv"), "w").write(
+        "company,provider\nSolaris LTD,Helios Group\n")
+    open(os.path.join(inbox, "sales.csv"), "w").write(
+        "company,revenue\nHelios Group,250\n")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("combined sources sum", r.get("status") == "done"
+         and sales_of(r) == 350, r)
+    gate("combined rationale cites both", any(
+        "sales.csv" in s for s in r.get("rationale") or [])
+         and any("invoices for" in s for s in r.get("rationale") or []), r)
+
+    # 9i. prose text source: relation + priced lines in a .txt note
+    _, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    open(os.path.join(inbox, "notes.txt"), "w").write(
+        "Solaris LTD's provider is Helios Group\n"
+        "Helios Group sales was 70\n")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("txt provider+sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("notes.txt" in s for s in r.get("rationale") or []), r)
+
+    # 9j. markdown table source
+    _, ctl = fresh([])
+    open(os.path.join(inbox, "providers.md"), "w").write(
+        "| company | provider |\n|---|---|\n"
+        "| Solaris LTD | Helios Group |\n")
+    open(os.path.join(inbox, "sales.md"), "w").write(
+        "| company | revenue |\n|---|---|\n| Helios Group | 70 |\n")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("markdown provider+sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("providers.md" in s for s in r.get("rationale") or []), r)
+
+    # 9k. sqlite source: providers + sales tables in one database file
+    import sqlite3
+    _, ctl = fresh([])
+    dbp = os.path.join(inbox, "ops.db")
+    conn = sqlite3.connect(dbp)
+    conn.execute("CREATE TABLE providers (company TEXT, provider TEXT)")
+    conn.execute("INSERT INTO providers VALUES ('Solaris LTD',"
+                 " 'Helios Group')")
+    conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
+    conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
+    conn.commit(); conn.close()
+    r = ask(ctl, "sales of Solar's provider")
+    gate("sqlite provider+sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("ops.db" in s for s in r.get("rationale") or []), r)
+
+    # 9l. pdf source (skipped cleanly where pdftotext is absent)
+    if shutil.which("pdftotext"):
+        _, ctl = fresh([])
+        pdf_lines = ["Solaris LTD's provider is Helios Group",
+                     "Helios Group sales was 70"]
+        stream = "BT /F1 12 Tf 50 750 Td"
+        for ln in pdf_lines:
+            stream += " (%s) Tj 0 -20 Td" % ln.replace("(", "\\(") \
+                .replace(")", "\\)")
+        stream += " ET"
+        objs = [
+            b"<< /Type /Catalog /Pages 2 0 R >>",
+            b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+            b"/Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+            b"<< /Length %d >>\nstream\n%s\nendstream"
+            % (len(stream), stream.encode()),
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        ]
+        pdf = b"%PDF-1.4\n"
+        offsets = []
+        for i, body in enumerate(objs, 1):
+            offsets.append(len(pdf))
+            pdf += b"%d 0 obj\n%s\nendobj\n" % (i, body)
+        xref = len(pdf)
+        pdf += b"xref\n0 %d\n0000000000 65535 f \n" % (len(objs) + 1)
+        for off in offsets:
+            pdf += b"%010d 00000 n \n" % off
+        pdf += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF" \
+            % (len(objs) + 1, xref)
+        open(os.path.join(inbox, "providers.pdf"), "wb").write(pdf)
+        r = ask(ctl, "sales of Solar's provider")
+        gate("pdf provider+sales", r.get("status") == "done"
+             and sales_of(r) == 70
+             and any("providers.pdf" in s
+                     for s in r.get("rationale") or []), r)
 
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
