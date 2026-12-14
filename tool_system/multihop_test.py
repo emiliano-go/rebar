@@ -138,6 +138,11 @@ def main():
          and set(r["warnings"][0]["values"])
          == {"Solaris LTD", "OtherCorp"}
          and len(r["warnings"][0]["sources"]) == 2, r)
+    gate("ambiguous provider offers choices", any(
+        a.get("text") == "sales of Solaris LTD"
+        for a in r.get("actions") or [])
+         and any(a.get("text") == "sales of OtherCorp"
+                 for a in r.get("actions") or []), r)
     gate("conflict answer shows mismatch section",
          "Warning: your records mismatch:" in str(r.get("answer") or "")
          and "Solaris LTD" in str(r.get("answer") or "")
@@ -210,6 +215,13 @@ def main():
     r = ask(ctl, "sales of Solar")
     gate("ambiguous similarity abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
+    gate("ambiguous similarity offers choices", any(
+        a.get("action") == "resolve_choice"
+        and a.get("text") == "sales of Solaris LTD"
+        for a in r.get("actions") or [])
+         and any(a.get("text") == "sales of SolarEast"
+                 for a in r.get("actions") or [])
+         and "Which did you mean" in str(r.get("answer") or ""), r)
 
     # 9g. spreadsheets: provider edge + sales sum from ingested CSVs,
     # untaught alias inferred from the sheet's own entity names
