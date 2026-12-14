@@ -444,7 +444,8 @@ class LearnCmdMixin:
             except Exception:
                 from multisource import scan as _scan_sources
             _edges, csv_sales, csv_names = _scan_sources(
-                getattr(self, "data", "") or "")
+                getattr(self, "data", "") or "",
+                databases=getattr(self, "databases", None))
             for ev, pc, pv, cite in _edges:
                 edges.setdefault((ev.lower(), _rel(pc)),
                                  []).append((pv, cite))

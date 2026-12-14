@@ -183,12 +183,44 @@ def _read_sqlite(path, cite):
     return rows
 
 
-def scan(data_dir):
+def _db_entries(databases):
+    """Normalize harness-provided databases to [(label, path)].
+
+    The harness owns connections and paths (setup-time); the model
+    side only consumes descriptors. Accepted forms: a
+    DatabaseLayer-like object with a `.dbs` manifest dict
+    {name: {"path": ...}}, a plain {name: path-or-spec} dict, or an
+    iterable of (name, path) pairs / {"name", "path"} dicts.
+    """
+    out = []
+    if databases is None:
+        return out
+    dbs = getattr(databases, "dbs", databases)
+    if isinstance(dbs, dict):
+        items = [(k, (v.get("path") if isinstance(v, dict) else v))
+                 for k, v in dbs.items()]
+    else:
+        items = []
+        for e in dbs:
+            if isinstance(e, dict):
+                items.append((e.get("name") or e.get("path"),
+                              e.get("path")))
+            elif isinstance(e, (tuple, list)) and len(e) >= 2:
+                items.append((e[0], e[1]))
+            else:
+                items.append((str(e), str(e)))
+    for name, path in items:
+        if path:
+            out.append((str(name), os.path.abspath(str(path))))
+    return out
+
+
+def scan(data_dir, databases=None):
     """(edges, sales, names) over every readable file under
-    <data_dir>/documents, recursively. Edges are
+    <data_dir>/documents plus harness-provided databases. Edges are
     (entity_lower, relation_word, value, citation); sales entries are
-    {"cite", "texts", "amount"}; names are entity strings."""
-    import csv as _csv  # local alias for DictReader use in load_rows
+    {"cite", "texts", "amount"}; names are entity strings. A database
+    already scanned as a file (same realpath) is not read twice."""
     edges, sales, names = [], [], []
     root = os.path.join(data_dir or "", "documents")
     files = []
@@ -196,9 +228,20 @@ def scan(data_dir):
         for fn in sorted(fns):
             if os.path.splitext(fn)[1].lower() in EXTS:
                 files.append(os.path.join(dp, fn))
+    seen = set()
     for path in files[:MAX_FILES]:
+        seen.add(os.path.realpath(path))
         for row in load_rows(path):
             cite = row.get("_cite") or os.path.basename(path)
+            sales.extend(_sales_entries(row, cite))
+            edges.extend(_edge_entries(row, cite))
+            names.extend(_names_in(row))
+    for label, path in _db_entries(databases):
+        if os.path.realpath(path) in seen:
+            continue
+        seen.add(os.path.realpath(path))
+        for row in _read_sqlite(path, label):
+            cite = row.get("_cite") or label
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))
             names.extend(_names_in(row))
