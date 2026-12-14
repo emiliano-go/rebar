@@ -353,6 +353,20 @@ Example trace (the user's case):
            "fact: Solaris LTD provider -> Helios Energy"]
   routed text: "how much did i spend on Helios Energy"
 
+**Source abstraction (phase 3/4, `tools/multisource.py`).** One
+reader over memory records, CSV/JSON/Markdown/text/PDF/SQLite files
+in the documents tree, and harness-provided databases (paths from
+the `DatabaseLayer` manifest or live DB-API connections — the
+harness owns connections, users never name paths). The resolver
+merges edges/sales across all sources with per-source citations,
+dedupes exported-twice sales by record identity (ref, then
+entity+date, then shared title), and warns on conflict,
+duplicate-amount, stale (>90d), unreadable, and scan-timeout
+partial results. Prose relations resolve from paragraph-
+reconstructed text (wrapped sentences included) via explicit
+patterns only. All 28 multihop gates pass; battery unchanged
+169/170 precision 18/18.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every

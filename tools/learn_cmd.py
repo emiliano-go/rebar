@@ -664,6 +664,23 @@ class LearnCmdMixin:
             _sig = str(r.get("title") or "").strip().lower()
             if _sig:
                 inv_sigs.setdefault(_sig, []).append(_amt)
+        # record identities for cross-source dedupe: document ref,
+        # then (entity, date), then the shared-title signature.
+        # Same identity + same amount counts once; same identity at
+        # a different amount keeps the invoice figure and warns.
+        inv_keys = []
+        for r in matched:
+            try:
+                _amt = float(str(r.get("amount")).replace(",", ""))
+            except (TypeError, ValueError):
+                continue
+            inv_keys.append({
+                "title": str(r.get("title") or "").strip().lower(),
+                "amt": _amt,
+                "ref": str(r.get("id") or r.get("invoice")
+                           or r.get("ref") or "").strip().lower() or None,
+                "date": str(r.get("due") or r.get("date")
+                            or "").strip().lower() or None})
         warnings = []
         csv_files, csv_n = [], 0
         _per_cite = {}
@@ -675,12 +692,30 @@ class LearnCmdMixin:
                 if amt is None:
                     continue
                 _texts_low = [t.lower() for t in entry.get("texts", [])]
-                _sig_hit = next((s for s in inv_sigs
-                                 if s in _texts_low
-                                 or any(s in t for t in _texts_low)), None)
-                if _sig_hit is not None:
-                    _inv_amt = inv_sigs[_sig_hit][0]
-                    if amt == _inv_amt:
+                _ent = str(entry.get("entity") or "").strip().lower()
+                _hit, _hit_amt, _hit_label = None, None, None
+                for _k in inv_keys:
+                    if entry.get("ref") and _k["ref"] \
+                            and str(entry["ref"]).lower() == _k["ref"]:
+                        _hit, _hit_amt = _k, _k["amt"]
+                        _hit_label = str(entry["ref"])
+                        break
+                    if entry.get("date") and _k["date"] \
+                            and str(entry["date"]).lower() == _k["date"] \
+                            and _ent and _ent in _k["title"]:
+                        _hit, _hit_amt = _k, _k["amt"]
+                        _hit_label = _k["title"]
+                        break
+                if _hit is None:
+                    _sig_hit = next((s for s in inv_sigs
+                                     if s in _texts_low
+                                     or any(s in t
+                                            for t in _texts_low)), None)
+                    if _sig_hit is not None:
+                        _hit_amt = inv_sigs[_sig_hit][0]
+                        _hit_label = _sig_hit
+                if _hit_amt is not None:
+                    if amt == _hit_amt:
                         steps.append(
                             "duplicate export in %s counted once "
                             "(invoices)" % entry["cite"])
@@ -688,12 +723,12 @@ class LearnCmdMixin:
                         steps.append(
                             "amount mismatch for '%s': invoices %s vs "
                             "%s %s - counted the invoice figure"
-                            % (_sig_hit, _inv_amt, entry["cite"], amt))
+                            % (_hit_label, _hit_amt, entry["cite"], amt))
                         warnings.append({
                             "kind": "duplicate-amount",
                             "detail": "'%s' differs across sources"
-                                      % _sig_hit,
-                            "values": [_inv_amt, amt],
+                                      % _hit_label,
+                            "values": [_hit_amt, amt],
                             "sources": ["invoices.json", entry["cite"]]})
                     continue
                 _fsig = tuple(sorted(_texts_low))
