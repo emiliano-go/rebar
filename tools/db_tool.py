@@ -18,6 +18,7 @@ A question it cannot map to declared roles is refused naming what is
 declared, never guessed at the nearest column.
 """
 import calendar
+import datetime
 import csv as csvmod
 from decimal import Decimal, ROUND_HALF_UP
 import json
@@ -528,234 +529,150 @@ class DatabaseLayer:
         return dims[0] if len(dims) == 1 else None
 
     def _ask_named(self, q, text, low):
-        """Named business metrics (calc catalogue) over a connected table.
+        """Named calc metrics over a connected table, computed by calc itself.
 
-        Returns a done/abstain dict, or None to fall through to the generic
-        ask shapes (share/growth keep their older paths when no table here
-        can serve the named metric)."""
+        Rows are fetched (bounded) into calc's table shape and the whole
+        computation — resolve, windows, cohorts, exact-decimal sums — runs
+        through calc.answer, so a named metric means one thing in the CLI
+        and inside a turn. Returns a done/abstain dict, or None to fall
+        through to the generic ask shapes (share/growth keep their older
+        paths when no table here can serve the named metric)."""
         cb = self._calc()
         metric = q["metric"]
-        base = q.get("cost_base") or "expenses"
-        go = q.get("growth_of") or "revenue"
-        if metric == "growth":
-            needs = {"revenue": ["gains"], "profit": ["gains", base],
-                     "expenses": ["expenses"]}[go]
-        elif metric == "roas":
-            needs = ["gains", "spend"]
-        elif metric == "share":
-            needs = ["gains"]
-        else:
-            needs = ["gains", base]
         failures = []
         for dbname in sorted(self.dbs):
             db = self.dbs[dbname]
             for tname in sorted(db["tables"]):
                 table = db["tables"][tname]
                 cols = {}
-                missing = None
-                for role in dict.fromkeys(needs):
+                for role in ("gains", "expenses", "spend", "visitors",
+                             "conversions", "leads", "units", "received",
+                             "inventory"):
                     c = self._named_col(table, role, cb)
-                    if c is None:
-                        missing = role
-                        break
-                    cols[role] = c
-                if missing:
-                    failures.append("%s.%s has no %s column" % (dbname, tname, missing))
-                    continue
-                dim = None
-                if q.get("group"):
-                    dim = self._dim_col(table, q["group"], cb)
-                    if dim is None:
-                        failures.append("%s.%s has no %s column to split by"
-                                        % (dbname, tname, q["group"]))
-                        continue
+                    if c:
+                        cols[role] = c
+                group_cols = {}
+                for role in cb.GROUPS:
+                    c = self._dim_col(table, role, cb)
+                    if c and c not in group_cols.values():
+                        group_cols[role] = c
+                status_col = next(
+                    (c for c in table["columns"]
+                     if cb.norm_header(c) in
+                     {cb.norm_header(a) for a in cb.ROLES.get("status", ())}),
+                    None)
+                score_col = next(
+                    (c for c, r in table["columns"].items() if r == "measure"
+                     and cb.norm_header(c) in
+                     {cb.norm_header(a) for a in cb.ROLES.get("score", ())}),
+                    None)
                 datecol = next((c for c, r in table["columns"].items()
                                 if r == "date"), None)
-                if q.get("first") is not None and datecol is None:
-                    failures.append("%s.%s has no date column for the window"
-                                    % (dbname, tname))
+                if datecol is None:
+                    failures.append("%s.%s has no date column" % (dbname, tname))
+                    continue
+                # a named group/filter role with no matching dimension column
+                # is this table's ruled-out reason, not a silent fallback
+                _want_role = q.get("group") or (q.get("filter") or {}).get("role")
+                if _want_role and _want_role not in group_cols:
+                    failures.append("%s.%s has no %s column" % (dbname, tname, _want_role))
                     continue
                 conn = sqlite3.connect(_ro_uri(db["path"]), uri=True)
                 try:
-                    # window resolution (calc.resolve semantics, database-side)
-                    start = end = None
-                    label = ""
-                    if q.get("first") is not None:
-                        years = sorted({r[0] for r in conn.execute(
-                            "SELECT DISTINCT substr(%s, 1, 4) FROM %s "
-                            "WHERE %s IS NOT NULL" % (_qident(datecol),
-                                                     _qident(tname),
-                                                     _qident(datecol))) if r[0]})
-                        year = q.get("year")
-                        if year is None:
-                            if len(years) != 1:
-                                failures.append(
-                                    "%s.%s covers %s, so name the year"
-                                    % (dbname, tname, ", ".join(years)))
-                                continue
-                            year = int(years[0])
-                        first, last = q["first"], q["last"]
-                        end_year = q.get("end_year") or (
-                            year + 1 if (last[0], last[1]) < (first[0], first[1]) else year)
-                        start = "%04d-%02d-%02d" % (year, first[0], first[1])
-                        end = "%04d-%02d-%02d" % (
-                            end_year, last[0],
-                            min(last[1], calendar.monthrange(end_year, last[0])[1]))
-                        label = cb.window_label(
-                            __import__("datetime").date.fromisoformat(start),
-                            __import__("datetime").date.fromisoformat(end))
-                    elif metric == "growth":
-                        failures.append("%s.%s: growth needs a window; name the dates"
-                                        % (dbname, tname))
-                        continue
-                    # filter dimension resolution
-                    filt = q.get("filter")
-                    filt_col = filt_val = None
-                    if filt:
-                        dims_all = [c for c, r in table["columns"].items()
-                                    if r == "dimension"]
-                        if filt["role"]:
-                            filt_col = self._dim_col(table, filt["role"], cb)
-                            if filt_col is None:
-                                failures.append("%s.%s has no %s column to filter by"
-                                                % (dbname, tname, filt["role"]))
-                                continue
-                            vals = [str(r[0]) for r in conn.execute(
-                                "SELECT DISTINCT %s FROM %s" % (_qident(filt_col), _qident(tname)))]
-                            hit = [v for v in vals if v.lower() == filt["value"]]
-                            if not hit:
-                                failures.append("`%s` is not a %s in %s.%s (%s)"
-                                                % (filt["value"], filt["role"], dbname, tname,
-                                                   ", ".join(sorted(vals)[:8])))
-                                continue
-                            filt_val = hit[0]
-                        else:
-                            hits = []
-                            for c in dims_all:
-                                vals = [str(r[0]) for r in conn.execute(
-                                    "SELECT DISTINCT %s FROM %s" % (_qident(c), _qident(tname)))]
-                                m = [v for v in vals if v.lower() == filt["value"]]
-                                if m:
-                                    hits.append((c, m[0]))
-                            if not hits:
-                                failures.append("`%s` is not a value of any dimension in %s.%s"
-                                                % (filt["value"], dbname, tname))
-                                continue
-                            if len(hits) > 1:
-                                failures.append("`%s` appears under %s in %s.%s"
-                                                % (filt["value"], ", ".join(c for c, _v in hits), dbname, tname))
-                                continue
-                            filt_col, filt_val = hits[0]
-                    def _sums(lo, hi):
-                        sel = []
-                        for role in ("gains", "expenses", "spend"):
-                            c = cols.get(role)
-                            sel.append("SUM(%s)" % _qident(c) if c else "0")
-                        sql = "SELECT %s FROM %s" % (", ".join(sel), _qident(tname))
-                        wh, pr = [], []
-                        if lo:
-                            wh.append("date(%s) BETWEEN date(?) AND date(?)" % _qident(datecol))
-                            pr += [lo, hi]
-                        if filt_col:
-                            wh.append("LOWER(%s) = LOWER(?)" % _qident(filt_col))
-                            pr.append(filt_val)
-                        if wh:
-                            sql += " WHERE " + " AND ".join(wh)
-                        if dim:
-                            sql = ("SELECT %s, %s FROM %s%s GROUP BY %s"
-                                   % (_qident(dim), ", ".join(sel), _qident(tname),
-                                      (" WHERE " + " AND ".join(wh)) if wh else "",
-                                      _qident(dim)))
-                        return conn.execute(sql, pr).fetchall()
-                    groups_now = _sums(start, end)
-                    prev_groups = {}
-                    if metric == "growth":
-                        import datetime as _dt
-                        _sd = _dt.date.fromisoformat(start)
-                        _ed = _dt.date.fromisoformat(end)
-                        _span = (_ed - _sd).days + 1
-                        _pend = _sd - _dt.timedelta(days=1)
-                        _pstart = _pend - _dt.timedelta(days=_span - 1)
-                        for row in _sums(_pstart.isoformat(), _pend.isoformat()):
-                            prev_groups[str(row[0]) if dim else ""] = row[1:] if dim else row
-                    def _dec(v):
-                        return Decimal(str(v or 0))
-                    def _parts(trip):
-                        g = _dec(trip[0]); e = _dec(trip[1]); s = _dec(trip[2])
-                        return g, (s if base == "spend" else e), s
-                    def _numden(g, cst, sp):
-                        if metric == "roi":
-                            return g - cst, cst
-                        if metric == "margin":
-                            return g - cst, g
-                        if metric == "profit":
-                            return g - cst, None
-                        if metric == "roas":
-                            return g, sp
-                        return g, None
-                    total_gains = sum((_dec(r[-3] if dim else r[0]) for r in groups_now), Decimal(0))
-                    lines, ev_rows, exp_rows = [], [], []
-                    keys = [str(r[0]) for r in groups_now] if dim else [""]
-                    by_key = {(str(r[0]) if dim else ""): r for r in groups_now}
-                    for k in sorted(keys):
-                        trip = by_key[k][1:] if dim else by_key[k]
-                        g, cst, sp = _parts(trip)
-                        if metric == "growth":
-                            pv = prev_groups.get(k)
-                            if pv is None:
-                                pg = pe = ps = Decimal(0)
-                            else:
-                                pg, pe, ps = _dec(pv[-3]), _dec(pv[-2]), _dec(pv[-1])
-                            pcost = ps if base == "spend" else pe
-                            cur = {"revenue": g, "profit": g - cst, "expenses": cst}[go]
-                            prv = {"revenue": pg, "profit": pg - pcost, "expenses": pcost}[go]
-                            num, den = cur, prv
-                            val = None if den == 0 else ((num - den) / den).quantize(
-                                Decimal("0.0001"), rounding=ROUND_HALF_UP)
-                        elif metric == "share":
-                            num, den = g, total_gains
-                            val = None if den == 0 else (num / den).quantize(
-                                Decimal("0.0001"), rounding=ROUND_HALF_UP)
-                        else:
-                            num, den = _numden(g, cst, sp)
-                            val = None if den == 0 else (num / den).quantize(
-                                Decimal("0.0001"), rounding=ROUND_HALF_UP) if den is not None else num
-                        unit = cb.UNITS.get(metric, "")
-                        if val is None:
-                            shown_v = "undefined"
-                        elif unit == "%":
-                            shown_v = "%.2f%%" % (val * 100)
-                        elif unit == "x":
-                            shown_v = "%.2fx" % val
-                        else:
-                            shown_v = "{:,.2f}".format(val)
-                        lines.append("- %s: %s" % (k or "all", shown_v))
-                        ev_rows.append({"key": k, "value": (None if val is None else float(val)),
-                                        "numerator": str(num),
-                                        "denominator": (None if den is None else str(den))})
-                        exp_rows.append([k or "all", (None if val is None else float(val))])
+                    want = ["%s AS _d" % _qident(datecol)]
+                    keys = []
+                    for role, c in cols.items():
+                        want.append("%s AS %s" % (_qident(c), _qident("m_" + role)))
+                        keys.append(("m_" + role, role))
+                    for role, c in group_cols.items():
+                        want.append("%s AS %s" % (_qident(c), _qident("g_" + role)))
+                        keys.append(("g_" + role, role))
+                    if status_col:
+                        want.append("%s AS _status" % _qident(status_col))
+                    if score_col:
+                        want.append("%s AS _score" % _qident(score_col))
+                    cur = conn.execute(
+                        "SELECT %s FROM %s ORDER BY %s LIMIT 500001"
+                        % (", ".join(want), _qident(tname), _qident(datecol)))
+                    names_list = [d[0] for d in cur.description]
+                    raw = cur.fetchall()
                 finally:
                     conn.close()
-                spec = cb.METRICS[metric]
-                formula = spec["formula"].format(cost_base=base)
-                if metric == "growth":
-                    formula = "%s now vs previous equal-length window" % go
-                head = "%s = %s, %s." % (metric, formula, spec["says"])
-                if cb.METRICS[metric]["ratio"]:
-                    head += " A ratio of the sums, not the mean of the ratios."
-                when = (" over %s" % label) if label else " over the whole table"
-                if filt_col:
-                    when += " for %s %s" % (filt_col, filt_val)
-                answer = "%s%s\n%s" % (head, when, "\n".join(lines))
-                out = {"status": "done", "answer": answer,
+                if len(raw) > 500000:
+                    failures.append("%s.%s exceeds the 500,000-row cap for named metrics"
+                                    % (dbname, tname))
+                    continue
+                rows = []
+                for tup in raw:
+                    rec = dict(zip(names_list, tup))
+                    try:
+                        dval = datetime.date.fromisoformat(str(rec["_d"])[:10])
+                    except Exception:
+                        continue
+                    row = {"date": dval, "groups": {}}
+                    for alias, role in keys:
+                        v = rec.get(alias)
+                        if alias.startswith("m_"):
+                            try:
+                                row[role] = Decimal(str(v or 0))
+                            except Exception:
+                                row[role] = Decimal(0)
+                        else:
+                            row["groups"][role] = "" if v is None else str(v)
+                    if status_col:
+                        row["status"] = ("" if rec.get("_status") is None
+                                         else str(rec["_status"]))
+                    if score_col:
+                        try:
+                            row["score"] = Decimal(str(rec.get("_score") or 0))
+                        except Exception:
+                            pass
+                    rows.append(row)
+                if not rows:
+                    failures.append("%s.%s has no dated rows" % (dbname, tname))
+                    continue
+                synth_named = dict(cols)
+                synth_named["date"] = datecol
+                if status_col:
+                    synth_named["status"] = status_col
+                if score_col:
+                    synth_named["score"] = score_col
+                synth = {"rows": rows,
+                         "header": [c.lower() for c in table["columns"]],
+                         "named": synth_named,
+                         "groups": list(group_cols.keys()),
+                         "has_spend": "spend" in cols,
+                         "name": tname, "path": db["path"]}
+                fixed, why = cb.resolve(q, synth)
+                if why:
+                    failures.append("%s.%s: %s" % (dbname, tname, why))
+                    continue
+                payload = cb.answer(synth, fixed)
+                ev_rows = [{"key": ln["group"],
+                            "value": (None if ln["value"] is None
+                                      else float(ln["value"])),
+                            "numerator": str(ln["numerator"]),
+                            "denominator": (None if ln["denominator"] is None
+                                            else str(ln["denominator"]))}
+                           for ln in payload["lines"]]
+                out = {"status": "done", "answer": cb.text(payload),
                        "evidence": [{"tool": "databases", "database": dbname,
-                                     "table": tname, "dimension": dim,
-                                     "metric": metric, "cost_base": base,
-                                     "period": label, "mode": "named_metric",
+                                     "table": tname,
+                                     "dimension": (group_cols.get(q.get("group"))
+                                                   if q.get("group") else None),
+                                     "metric": metric,
+                                     "cost_base": fixed.get("cost_base"),
+                                     "period": payload["label"],
+                                     "mode": "named_metric",
                                      "rows": ev_rows}]}
-                if dim:
-                    out["export"] = {"title": "%s by %s%s" % (metric, dim, (" " + label) if label else ""),
-                                      "headers": [dim, metric], "rows": exp_rows}
+                if payload.get("group"):
+                    out["export"] = {
+                        "title": "%s by %s" % (metric, payload["group"]),
+                        "headers": [payload["group"], metric],
+                        "rows": [[ln["group"],
+                                  (None if ln["value"] is None
+                                   else float(ln["value"]))]
+                                 for ln in payload["lines"]]}
                 return out
         if metric in ("share", "growth"):
             return None

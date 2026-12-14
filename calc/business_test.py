@@ -189,9 +189,11 @@ def main():
     broken = []
     for name, spec in sorted(ask.METRICS.items()):
         filled = spec["formula"].format(cost_base="expenses")
-        if not spec["needs"] or not spec["says"] or not filled:
+        if not spec["says"] or not filled:
             broken.append(name)
             continue
+        if not spec["needs"]:
+            continue   # identity-only metrics: formula + says are the contract
         for role in spec["needs"]:
             column = "expenses" if role == "cost_base" else role
             if column not in filled:
@@ -277,6 +279,156 @@ def main():
     got, why = asked(grow, "revenue growth")
     gate("growth without a window is refused by name",
          got is None and "window" in why.get("why", ""), why)
+
+    got, why = asked(table, "markup per client in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("markup is percent on cost, priced like roi but named honestly",
+         got is not None and got["metric"] == "markup"
+         and _g.get("acme") == Decimal("2.0000"), got and got["metric"])
+
+    got, why = asked(table, "expense ratio per client in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("expense ratio is expenses over gains (bolt spends 1.5x what it takes)",
+         got is not None and _g.get("bolt") == Decimal("1.5000"), _g)
+
+    got, why = asked(table, "break-even roas in november")
+    gate("break-even roas is gains over profit (3700/1400 on the example month)",
+         got is not None and got["lines"][0]["value"] == Decimal("2.6429"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(table, "average revenue per client in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("average is gains per row, named per row not per order",
+         got is not None and got["metric"] == "average"
+         and _g.get("acme") == Decimal("1500"), _g)
+
+    conv = built("date,campaign,visitors,conversions,gains,expenses,spend,leads",
+                 ["2026-11-02,search,1000,50,3000.00,1000.00,500.00,25",
+                  "2026-11-03,social,500,10,600.00,900.00,250.00,5"])
+    got, why = asked(conv, "conversion rate per campaign in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("conversion is conversions over visitors, ratio of sums",
+         got is not None and _g.get("search") == Decimal("0.0500")
+         and _g.get("social") == Decimal("0.0200"), _g)
+
+    got, why = asked(conv, "cost per lead per campaign in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("cost per lead is spend over leads (500/25 = 20 on search)",
+         got is not None and _g.get("search") == Decimal("20"), _g)
+
+    cac_t = built("date,client,gains,expenses,spend",
+                  ["2026-10-05,acme,100.00,40.00,10.00",
+                   "2026-11-05,acme,150.00,60.00,30.00",
+                   "2026-11-06,cove,200.00,80.00,60.00"])
+    got, why = asked(cac_t, "cac in november")
+    gate("cac counts identities first seen inside the window (cove only)",
+         got is not None and got["lines"][0]["value"] == Decimal("90"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(table, "active clients in november")
+    gate("active clients is the distinct count in the window",
+         got is not None and got["lines"][0]["value"] == Decimal(3),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(table, "purchase frequency in november")
+    gate("purchase frequency is rows over active clients (6/3)",
+         got is not None and got["lines"][0]["value"] == Decimal("2.0000"),
+         got and got["lines"][0]["value"])
+
+    med = built("date,client,gains,expenses",
+                ["2026-11-02,acme,100.00,10.00",
+                 "2026-11-03,acme,200.00,10.00",
+                 "2026-11-04,acme,900.00,10.00"])
+    got, why = asked(med, "median revenue in november")
+    gate("median is the middle row's gains",
+         got is not None and got["lines"][0]["value"] == Decimal("200"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(med, "p90 revenue in november")
+    gate("p90 is nearest-rank (the largest of three at n=3)",
+         got is not None and got["lines"][0]["value"] == Decimal("900"),
+         got and got["lines"][0]["value"])
+
+    cum = built("date,client,gains,expenses",
+                ["2026-11-02,acme,100.00,10.00",
+                 "2026-11-05,acme,50.00,10.00"])
+    got, why = asked(cum, "cumulative revenue in november")
+    gate("cumulative carries a dated running series ending at the total",
+         got is not None and got["series"][-1][1] == Decimal("150")
+         and got["lines"][0]["value"] == Decimal("150"), got and got.get("series"))
+
+    coh = built("date,client,gains,expenses,spend",
+                ["2026-10-10,acme,100.00,40.00,10.00",
+                 "2026-10-11,bolt,100.00,40.00,10.00",
+                 "2026-11-10,acme,150.00,60.00,30.00",
+                 "2026-11-11,cove,200.00,80.00,60.00"])
+    got, why = asked(coh, "churn in november")
+    gate("churn is lost identities over identities at window start (1/2)",
+         got is not None and got["lines"][0]["value"] == Decimal("0.5000"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(coh, "net revenue retention in november")
+    gate("nrr keeps expansion and drops churn and contraction (150/200)",
+         got is not None and got["lines"][0]["value"] == Decimal("0.7500"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(coh, "cac payback in november")
+    gate("payback is cac over monthly gross profit per active identity",
+         got is not None and abs(float(got["lines"][0]["value"]) - 90 / 105) < 0.001,
+         got and got["lines"][0]["value"])
+
+    got, why = asked(coh, "ltv in november")
+    gate("ltv is arpa times margin over measured churn (210 on the fixture)",
+         got is not None and got["lines"][0]["value"] == Decimal("210.0000"),
+         got and got["lines"][0]["value"])
+
+    inv = built("date,product,gains,expenses,inventory,units,received",
+                ["2026-11-02,widget,300.00,100.00,200.00,80.00,100.00",
+                 "2026-11-03,widget,300.00,100.00,300.00,0.00,0.00"])
+    got, why = asked(inv, "gmroi per product in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("gmroi is gross profit over average inventory (400/250)",
+         got is not None and _g.get("widget") == Decimal("1.6000"), _g)
+
+    got, why = asked(inv, "sell-through per product in november")
+    _g = {ln["group"]: ln["value"] for ln in got["lines"]} if got else {}
+    gate("sell-through is units sold over units received (80/100)",
+         got is not None and _g.get("widget") == Decimal("0.8000"), _g)
+
+    wr = built("date,client,status,score,gains,expenses",
+               ["2026-11-02,acme,won,10,100.00,10.00",
+                "2026-11-03,acme,lost,2,100.00,10.00",
+                "2026-11-04,acme,won,9,100.00,10.00",
+                "2026-11-05,acme,lost,6,100.00,10.00"])
+    got, why = asked(wr, "win rate in november")
+    gate("win rate is won over decided rows (2/4)",
+         got is not None and got["lines"][0]["value"] == Decimal("0.5000"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(wr, "nps in november")
+    gate("nps is promoters minus detractors over scored rows (2-2 of 4)",
+         got is not None and got["lines"][0]["value"] == Decimal("0.0000"),
+         got and got["lines"][0]["value"])
+
+    got, why = asked(cum, "revenue vs target $1000 in november")
+    gate("achievement is actual over the named target (150/1000)",
+         got is not None and got["lines"][0]["value"] == Decimal("0.1500"),
+         got and got["lines"][0]["value"])
+
+    burn_t = built("date,client,gains,expenses",
+                   ["2026-11-05,acme,100.00,300.00",
+                    "2026-11-20,acme,0.00,0.00"])
+    got, why = asked(burn_t, "burn rate in november")
+    gate("burn scales the window net outflow to a month (200 over 30 days)",
+         got is not None and abs(float(got["lines"][0]["value"])
+                                  - 200 * 30.4375 / 30) < 0.01,
+         got and got["lines"][0]["value"])
+
+    got, why = asked(burn_t, "runway on $1000 cash in november")
+    gate("runway is cash over monthly burn, refused when not burning",
+         got is not None and got["lines"][0]["value"] is not None
+         and abs(float(got["lines"][0]["value"]) - 1000 / (200 * 30.4375 / 30)) < 0.01,
+         got and got["lines"][0]["value"])
 
     total = TOTAL[0]
     print("ASK-DONE %d/%d" % (total - len(FAILS), total))
