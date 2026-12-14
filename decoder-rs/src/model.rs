@@ -360,8 +360,48 @@ fn matvec(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut [f32]) {
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
 unsafe fn matvec_avx2(x: &[f32], w: &[f32], out_n: usize, in_n: usize, out: &mut [f32]) {
-    for j in 0..out_n {
+    use std::arch::x86_64::*;
+    // Four output rows share each x load: 4 accumulators over k, one
+    // x ymm load per 8-wide k-chunk feeds all four rows.
+    let mut j = 0usize;
+    while j + 4 <= out_n {
+        let (mut a0, mut a1, mut a2, mut a3) = (
+            _mm256_setzero_ps(), _mm256_setzero_ps(),
+            _mm256_setzero_ps(), _mm256_setzero_ps(),
+        );
+        let mut k = 0usize;
+        while k + 8 <= in_n {
+            let xv = _mm256_loadu_ps(x.as_ptr().add(k));
+            a0 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(w.as_ptr().add(j * in_n + k)), a0);
+            a1 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(w.as_ptr().add((j + 1) * in_n + k)), a1);
+            a2 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(w.as_ptr().add((j + 2) * in_n + k)), a2);
+            a3 = _mm256_fmadd_ps(xv, _mm256_loadu_ps(w.as_ptr().add((j + 3) * in_n + k)), a3);
+            k += 8;
+        }
+        let hsum = |a: std::arch::x86_64::__m256| -> f32 {
+            let hi = _mm256_extractf128_ps(a, 1);
+            let lo = _mm256_castps256_ps128(a);
+            let q = _mm_add_ps(lo, hi);
+            let q = _mm_add_ps(q, _mm_movehl_ps(q, q));
+            let q = _mm_add_ss(q, _mm_shuffle_ps(q, q, 0x55));
+            _mm_cvtss_f32(q)
+        };
+        let k_tail = k;
+        let mut finish = |acc: std::arch::x86_64::__m256, row: usize| -> f32 {
+            let mut s = hsum(acc);
+            let mut kk = k_tail;
+            while kk < in_n { s += x[kk] * w[row * in_n + kk]; kk += 1; }
+            s
+        };
+        out[j] = finish(a0, j);
+        out[j + 1] = finish(a1, j + 1);
+        out[j + 2] = finish(a2, j + 2);
+        out[j + 3] = finish(a3, j + 3);
+        j += 4;
+    }
+    while j < out_n {
         out[j] = dot_avx2(x, &w[j * in_n..j * in_n + in_n], in_n);
+        j += 1;
     }
 }
 
