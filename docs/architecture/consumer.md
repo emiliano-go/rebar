@@ -281,3 +281,20 @@ Merging rules at the walk: file/database edges append into the same per-`(entity
 ## Resolution ordering exceptions and correction visibility
 
 The resolution order in `handle()` has four exceptions worth knowing. First, the hostile screen is skipped while a write is pending, so a hijacked confirm still reports its drop instead of a screen refusal. Second, a multihop hit suppresses general context resolution for that turn (the walk already paid for its hops). Third, multihop runs twice on the compound path: once on the whole text before splitting, then again on the single clause when the split produced one clause and the first attempt missed. Fourth, on the multi-clause early return the attached resolution steps are dropped, so `resolved` notes only appear on single-turn results. The correction annotation has the same shape: multi-clause top-level returns and early hostile returns bypass it, so `corrected_tool` appears on ordinary single turns (including possessive turns answered from facts before routing) but not on those two early exits. Conflict outcomes are also first-class results, not abstentions: verify returns `conflict` when both claims are supported, date and choice handlers return conflict when distinct values disagree, and stemless handler calls abstain `no anchor term` before touching spans.
+## Pure arithmetic refusal, precisely
+
+There is no math mode and no expression evaluator in rebar. Pure arithmetic questions are refused by construction, and the refusal is a measured behaviour, not a missing feature:
+
+`_arith_only(q)` (`organ/consumer/consumer_text.py`) is true when the folded question contains at least one operator word from `_ARITH_OP` (`plus`, `minus`, `times`, `multiplied`, `divided`, `over`, `squared`, `cubed`, `mas`, `menos`), at least one digit token, and every token is a digit, an operator, or question grammar (`STOPQ`/`STRIP`). The dispatcher checks it first and abstains: "arithmetic is not something the archive can do; it needs a calculator tool". The docstring records the measurement behind it (06/12/26, on the math books): the what-is path once answered "what is 17 plus 26" by quoting "Gaussian elimination plus back-substitution", a coincidental quote, which is fabrication wearing retrieval's clothes. Refusing costs one abstention; quoting costs trust.
+
+Arithmetic rebar **does** own, deterministically and over named evidence:
+
+| Shape | Where it runs | Guard |
+|---|---|---|
+| Record money aggregates | Engine (`aggregate_plan`, `group_rows` in `core_py/shared.py`: “the grouping is the question's, the arithmetic is the engine's”, each group carrying its record count) | Sums always computed for money queries; totals refuse on incomplete populations at the consumer layer. |
+| Database aggregates | `DatabaseLayer.ask` (`_ask_total`, `_ask_compare`, `_ask_growth`, `_ask_single` over manifest-declared dimension/measure/date roles) | Read-only connections, bound parameters, write verbs refused pre-parse. |
+| Document sums/counts | `_answer_sum`, `_answer_count` over retrieved spans | Amounts only near anchors; one-item totals refused; addends listed. |
+| Expiry dates | `_answer_expire` | Duration near anchors plus a stated date; both inputs shown. |
+| Receipt verification | `tool_system/verify.py` (shapes `sum`, `count`, `min`, `max`, `group`; money tolerance 0.005) | Repeats the arithmetic from the rows the answer carries, sharing no code with the answer path; a receipt it cannot repeat is reported unverified, never fine. Exposed at `POST /v1/rebar/verify`. |
+
+So the split is ownership, not capability: expressions belong to a calculator tool (the harness's, when one is offered through the screened catalogue), figures over your records belong to the engine, and every figure stated can be rechecked from its rows by a stranger.
