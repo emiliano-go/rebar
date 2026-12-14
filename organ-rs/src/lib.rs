@@ -218,6 +218,7 @@ impl DocMeta {
 
 #[derive(Clone, Debug, Default)]
 pub struct QueryScope {
+    pub doc_ids: Vec<String>,
     pub collections: Vec<String>,
     pub tags_any: Vec<String>,
     pub owners: Vec<String>,
@@ -236,6 +237,7 @@ impl Query {
         let mut rest: Vec<&str> = Vec::new();
         for tok in input.split_whitespace() {
             if let Some(v) = tok.strip_prefix("collection:") { q.scope.collections.push(v.into()); }
+            else if let Some(v) = tok.strip_prefix("doc:") { q.scope.doc_ids.push(v.into()); }
             else if let Some(v) = tok.strip_prefix("tag:") { q.scope.tags_any.push(v.into()); }
             else if let Some(v) = tok.strip_prefix("owner:") { q.scope.owners.push(v.into()); }
             else if let Some(v) = tok.strip_prefix("after:") { q.scope.after = Some(v.into()); }
@@ -405,6 +407,7 @@ impl Shard {
         let sec_start = self.sections.len();
         self.sections.push(Section { doc: doc_idx, start: 0, end: 0, header: String::new(), date_min: 0, date_max: 0 });
         let mut cur_section = self.sections.len() - 1;
+        let mut heading_stack: Vec<(usize, String)> = Vec::new();
         let mut at_line_start = true;
         let mut base: u64 = 0;
         let mut tilebuf: Vec<u8> = Vec::with_capacity(TILE);
@@ -418,7 +421,7 @@ impl Shard {
                 tilebuf.extend_from_slice(&rest[..take]);
                 rest = &rest[take..];
                 if tilebuf.len() == TILE {
-                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, vocab);
+                    self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
                     base += TILE as u64;
                     tilebuf.clear();
                 }
@@ -426,7 +429,7 @@ impl Shard {
         }
         if !tilebuf.is_empty() {
             let len = tilebuf.len() as u64;
-            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, vocab);
+            self.index_tile(doc_idx, &tilebuf, base, &mut at_line_start, &mut cur_section, &mut heading_stack, vocab);
             base += len;
         }
         self.sections[cur_section].end = base;
@@ -449,17 +452,27 @@ impl Shard {
         Ok(())
     }
     fn index_tile(&mut self, doc_idx: usize, bytes: &[u8], base: u64,
-                  at_line_start: &mut bool, cur_section: &mut usize, vocab: &mut Vocab) {
+                  at_line_start: &mut bool, cur_section: &mut usize,
+                  heading_stack: &mut Vec<(usize, String)>, vocab: &mut Vocab) {
         let mut headings: Vec<(usize, String)> = Vec::new();
         let mut i = 0usize;
         while i < bytes.len() {
             let line_start = (i == 0 && *at_line_start) || (i > 0 && bytes[i - 1] == b'\n');
-            if line_start && bytes[i] == b'#' && (i + 1 == bytes.len() || bytes[i + 1] == b' ') {
+            let n_hash = if line_start && bytes[i] == b'#' {
+                bytes[i..].iter().take_while(|&&b| b == b'#').count()
+            } else { 0 };
+            if n_hash >= 1 && n_hash <= 6 && (i + n_hash == bytes.len() || matches!(bytes[i + n_hash], b' ' | b'\t')) {
                 let mut j = i;
                 while j < bytes.len() && bytes[j] != b'\n' { j += 1; }
-                let header = String::from_utf8_lossy(&bytes[i..j]).trim()
+                let level = bytes[i..j].iter().take_while(|&&b| b == b'#').count();
+                let title: String = String::from_utf8_lossy(&bytes[i..j]).trim()
                     .trim_start_matches('#').trim().chars().take(120).collect();
-                headings.push((i, header));
+                while heading_stack.last().map_or(false, |(lv, _)| *lv >= level) {
+                    heading_stack.pop();
+                }
+                heading_stack.push((level, title));
+                let chain = heading_stack.iter().map(|(_, s)| s.as_str()).collect::<Vec<_>>().join(" > ");
+                headings.push((i, chain));
                 i = j;
             } else { i += 1; }
         }
@@ -606,6 +619,26 @@ struct ShardSearchOut {
     learned_any: bool,
 }
 
+pub enum PrepSource {
+    Path(PathBuf),
+    Bytes(Vec<u8>),
+}
+
+pub struct Prep {
+    idx: usize,
+    id: String,
+    version: u32,
+    meta_opts: IngestOptions,
+    src: PrepSource,
+}
+
+/// One in-memory text blob to ingest (see Archive::ingest_blobs).
+pub struct IngestBlob {
+    pub doc_id: String,
+    pub data: Vec<u8>,
+    pub opts: IngestOptions,
+}
+
 pub struct Archive {
     root: PathBuf,
     nshards: usize,
@@ -617,6 +650,7 @@ pub struct Archive {
     dirty_shards: HashSet<usize>,
     vocab: Vocab,
     vocab_saved: std::sync::atomic::AtomicUsize,
+    py_stem_index: std::sync::OnceLock<FastMap<String, Vec<u32>>>,
 }
 
 pub struct SheetStoredInfo {
@@ -664,6 +698,7 @@ impl Archive {
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
             vocab: Vocab::default(), vocab_saved: std::sync::atomic::AtomicUsize::new(0),
+            py_stem_index: std::sync::OnceLock::new(),
         };
         arch.read_manifest()?;
         let vocab_path = root.join(VOCAB_FILE);
@@ -1041,51 +1076,7 @@ impl Archive {
         Ok(())
     }
 
-    /// Bulk-ingest text files. Brand-new doc ids are indexed in parallel
-    /// (per-doc fragments built on worker threads, merged serially in
-    /// input order); replacements, duplicate ids in the batch, or a
-    /// single item fall back to the serial ingest_with path.
-    pub fn ingest_many(&mut self, items: &[IngestItem]) -> Result<Vec<DocMeta>> {
-        if items.len() <= 1 {
-            let mut out = Vec::new();
-            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
-            return Ok(out);
-        }
-        struct Prep { idx: usize, id: String, version: u32, meta_opts: IngestOptions, src: PathBuf }
-        let mut results: Vec<Option<DocMeta>> = vec![None; items.len()];
-        let mut preps: Vec<Prep> = Vec::new();
-        let mut seen_ids: HashSet<String> = HashSet::new();
-        let mut fallback_serial = false;
-        for (idx, it) in items.iter().enumerate() {
-            let raw = it.doc_id.clone().unwrap_or_else(|| {
-                it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
-            });
-            let id = slugify(&raw);
-            let (n, h) = fingerprint_of(&it.path)?;
-            let dedup = self.latest_docs().iter().find(|m| m.id == id)
-                .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
-                    && m.collection == sanitize_field(&it.opts.collection)
-                    && m.owner == sanitize_field(&it.opts.owner)
-                    && m.tags == sanitize_tags(&it.opts.tags))
-                .cloned();
-            if let Some(meta) = dedup {
-                results[idx] = Some(meta);
-                continue;
-            }
-            if self.versions.keys().any(|(i, _)| *i == id) {
-                fallback_serial = true;
-            }
-            if !seen_ids.insert(id.clone()) {
-                fallback_serial = true;
-            }
-            let version = self.next_version(&id);
-            preps.push(Prep { idx, id, version, meta_opts: it.opts.clone(), src: it.path.clone() });
-        }
-        if fallback_serial {
-            let mut out: Vec<DocMeta> = Vec::with_capacity(items.len());
-            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
-            return Ok(out);
-        }
+    fn finish_preps(&mut self, preps: Vec<Prep>, mut results: Vec<Option<DocMeta>>) -> Result<Vec<DocMeta>> {
         if preps.is_empty() {
             return Ok(results.into_iter().map(|r| r.unwrap()).collect());
         }
@@ -1094,8 +1085,6 @@ impl Archive {
         let mut affected: Vec<(usize, usize, usize)> = Vec::new();
         let mut failed: Option<String> = None;
         if workers > 1 {
-            // merge fragments as they complete (bounded memory: at most
-            // one fragment per worker in flight beyond the merged index)
             let groups: Vec<Vec<usize>> = (0..workers).map(|w| {
                 (0..preps.len()).filter(|i| i % workers == w).collect::<Vec<usize>>()
             }).filter(|g| !g.is_empty()).collect();
@@ -1110,7 +1099,13 @@ impl Archive {
                             let built: std::result::Result<(usize, DocMeta, Shard, Vec<String>), String> = (|| {
                                 let pr = &preps_ref[pi];
                                 let dest = docs_dir.join(format!("{}.v{}.bin", pr.id, pr.version));
-                                let (len, fp) = copy_stream(&pr.src, &dest).map_err(|e| e.to_string())?;
+                                let (len, fp) = match &pr.src {
+                                    PrepSource::Path(src) => copy_stream(src, &dest).map_err(|e| e.to_string())?,
+                                    PrepSource::Bytes(data) => {
+                                        std::fs::write(&dest, data).map_err(|e| e.to_string())?;
+                                        (data.len() as u64, fnv_hash(data))
+                                    }
+                                };
                                 let mut meta = DocMeta::new(pr.id.clone(), pr.version, len, fp);
                                 meta.collection = sanitize_field(&pr.meta_opts.collection);
                                 meta.owner = sanitize_field(&pr.meta_opts.owner);
@@ -1146,7 +1141,13 @@ impl Archive {
         } else {
             for pr in preps.iter() {
                 let dest = self.doc_path(&pr.id, pr.version);
-                let (len, fp) = copy_stream(&pr.src, &dest)?;
+                let (len, fp) = match &pr.src {
+                    PrepSource::Path(src) => copy_stream(src, &dest)?,
+                    PrepSource::Bytes(data) => {
+                        std::fs::write(&dest, data)?;
+                        (data.len() as u64, fnv_hash(data))
+                    }
+                };
                 let mut meta = DocMeta::new(pr.id.clone(), pr.version, len, fp);
                 meta.collection = sanitize_field(&pr.meta_opts.collection);
                 meta.owner = sanitize_field(&pr.meta_opts.owner);
@@ -1163,7 +1164,194 @@ impl Archive {
         }
         self.finalize_affected(affected)?;
         if let Some(e) = failed { return Err(msg(e)); }
-        Ok(results.into_iter().map(|r| r.expect("ingest_many slot filled")).collect())
+        Ok(results.into_iter().map(|r| r.expect("ingest slot filled")).collect())
+    }
+
+    /// Bulk-ingest text files. Brand-new doc ids are indexed in parallel
+    /// (per-doc fragments built on worker threads, merged serially in
+    /// input order); replacements, duplicate ids in the batch, or a
+    /// single item fall back to the serial ingest_with path.
+    pub fn ingest_many(&mut self, items: &[IngestItem]) -> Result<Vec<DocMeta>> {
+        if items.len() <= 1 {
+            let mut out = Vec::new();
+            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
+            return Ok(out);
+        }
+        // Prep defined at module level (shared with ingest_blobs)
+        let mut results: Vec<Option<DocMeta>> = vec![None; items.len()];
+        let mut preps: Vec<Prep> = Vec::new();
+        let mut seen_ids: HashSet<String> = HashSet::new();
+        let mut fallback_serial = false;
+        for (idx, it) in items.iter().enumerate() {
+            let raw = it.doc_id.clone().unwrap_or_else(|| {
+                it.path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
+            });
+            let id = slugify(&raw);
+            let (n, h) = fingerprint_of(&it.path)?;
+            let dedup = self.latest_docs().iter().find(|m| m.id == id)
+                .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
+                    && m.collection == sanitize_field(&it.opts.collection)
+                    && m.owner == sanitize_field(&it.opts.owner)
+                    && m.tags == sanitize_tags(&it.opts.tags))
+                .cloned();
+            if let Some(meta) = dedup {
+                results[idx] = Some(meta);
+                continue;
+            }
+            if self.versions.keys().any(|(i, _)| *i == id) {
+                fallback_serial = true;
+            }
+            if !seen_ids.insert(id.clone()) {
+                fallback_serial = true;
+            }
+            let version = self.next_version(&id);
+            preps.push(Prep { idx, id, version, meta_opts: it.opts.clone(), src: PrepSource::Path(it.path.clone()) });
+        }
+        if fallback_serial {
+            let mut out: Vec<DocMeta> = Vec::with_capacity(items.len());
+            for it in items { out.push(self.ingest_with(&it.path, it.doc_id.as_deref(), &it.opts)?); }
+            return Ok(out);
+        }
+        self.finish_preps(preps, results)
+    }
+
+    /// Bulk-ingest in-memory text blobs (decoded formats from the
+    /// Python layer). Same parallel/dedup semantics as ingest_many.
+    pub fn ingest_blobs(&mut self, mut items: Vec<IngestBlob>) -> Result<Vec<DocMeta>> {
+        let mut results: Vec<Option<DocMeta>> = vec![None; items.len()];
+        let mut preps: Vec<Prep> = Vec::new();
+        let mut seen_ids: HashSet<String> = HashSet::new();
+        let mut fallback_serial = false;
+        for (idx, it) in items.iter().enumerate() {
+            let id = slugify(&it.doc_id);
+            let (n, h) = (it.data.len() as u64, fnv_hash(&it.data));
+            let dedup = self.latest_docs().iter().find(|m| m.id == id)
+                .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
+                    && m.collection == sanitize_field(&it.opts.collection)
+                    && m.owner == sanitize_field(&it.opts.owner)
+                    && m.tags == sanitize_tags(&it.opts.tags))
+                .cloned();
+            if let Some(meta) = dedup {
+                results[idx] = Some(meta);
+                continue;
+            }
+            if self.versions.keys().any(|(i, _)| *i == id) {
+                fallback_serial = true;
+            }
+            if !seen_ids.insert(id.clone()) {
+                fallback_serial = true;
+            }
+            let version = self.next_version(&id);
+            preps.push(Prep { idx, id, version, meta_opts: it.opts.clone(), src: PrepSource::Bytes(Vec::new()) });
+        }
+        if fallback_serial || items.len() <= 1 {
+            let mut out: Vec<DocMeta> = Vec::with_capacity(items.len());
+            let tmpdir = self.root.join(".ingest_tmp");
+            std::fs::create_dir_all(&tmpdir)?;
+            for it in &items {
+                let tmp = tmpdir.join(format!("{}.bin", slugify(&it.doc_id)));
+                std::fs::write(&tmp, &it.data)?;
+                let m = self.ingest_with(&tmp, Some(&it.doc_id), &it.opts)?;
+                let _ = std::fs::remove_file(&tmp);
+                out.push(m);
+            }
+            return Ok(out);
+        }
+        // move blob data into preps (items consumed by index)
+        for (pi, pr) in preps.iter_mut().enumerate() {
+            let _ = pi;
+            pr.src = PrepSource::Bytes(std::mem::take(&mut items[pr.idx].data));
+        }
+        self.finish_preps(preps, results)
+    }
+
+    /// All sections of latest text documents, as SourceRefs sorted by
+    /// (doc_id, start). The unit the Python consumer cites/fetches.
+    pub fn sections(&self) -> Vec<SourceRef> {
+        let mut out = Vec::new();
+        for sh in &self.shards {
+            for sec in &sh.sections {
+                let d = &sh.docs[sec.doc];
+                if d.kind != KIND_TEXT { continue; }
+                out.push(SourceRef { doc_id: d.id.clone(), version: d.version,
+                    start: sec.start, end: sec.end, section: sec.header.clone() });
+            }
+        }
+        out.sort_by(|a, b| a.doc_id.cmp(&b.doc_id).then(a.start.cmp(&b.start)));
+        out
+    }
+
+    fn py_stem_index(&self) -> &FastMap<String, Vec<u32>> {
+        self.py_stem_index.get_or_init(|| {
+            let mut m: FastMap<String, Vec<u32>> = FastMap::default();
+            for (id, term) in self.vocab.terms.iter().enumerate() {
+                let mut stems_here = vec![token::py_token_stem(term)];
+                if term.contains('_') {
+                    for part in term.split('_') {
+                        if part.chars().count() >= 2 {
+                            stems_here.push(token::py_token_stem(part));
+                        }
+                    }
+                }
+                for s in stems_here {
+                    m.entry(s).or_default().push(id as u32);
+                }
+            }
+            m
+        })
+    }
+
+    /// True when every stem (Python token_stem form) co-occurs in at
+    /// least one section: candidate sections from the stem with the
+    /// fewest sections, verified by fetching and stemming their text.
+    pub fn join_on_record(&self, stems: &[String]) -> bool {
+        if stems.is_empty() { return true; }
+        let index = self.py_stem_index();
+        let mut best: Option<Vec<(usize, usize)>> = None; // (shard, section)
+        for stem in stems {
+            let Some(tids) = index.get(stem) else { return false; };
+            let mut secs: Vec<(usize, usize)> = Vec::new();
+            for (si, sh) in self.shards.iter().enumerate() {
+                for tid in tids {
+                    if let Some(post) = sh.postings.get(tid) {
+                        for &ent in post {
+                            secs.push((si, sh.segs[(ent & SID_MASK) as usize].section));
+                        }
+                    }
+                }
+            }
+            secs.sort_unstable();
+            secs.dedup();
+            if secs.is_empty() { return false; }
+            if best.as_ref().map_or(true, |b| secs.len() < b.len()) {
+                best = Some(secs);
+            }
+        }
+        let want: std::collections::HashSet<&str> = stems.iter().map(|s| s.as_str()).collect();
+        for (si, sec_idx) in best.unwrap_or_default() {
+            let sh = &self.shards[si];
+            let sec = &sh.sections[sec_idx];
+            let d = &sh.docs[sec.doc];
+            let r = SourceRef { doc_id: d.id.clone(), version: d.version,
+                start: sec.start, end: sec.end, section: sec.header.clone() };
+            let Ok(bytes) = self.fetch(&r) else { continue; };
+            let text = String::from_utf8_lossy(&bytes);
+            let mut have: std::collections::HashSet<String> = std::collections::HashSet::new();
+            for w in tokenize(&text) {
+                have.insert(token::py_token_stem(&w));
+                if w.contains('_') {
+                    for part in w.split('_') {
+                        if part.chars().count() >= 2 {
+                            have.insert(token::py_token_stem(part));
+                        }
+                    }
+                }
+            }
+            if want.iter().all(|s| have.contains(*s)) {
+                return true;
+            }
+        }
+        false
     }
 
     pub fn ingest_sheet(&mut self, src: &Path, doc_id: Option<&str>, opts: &IngestOptions) -> Result<DocMeta> {
@@ -1328,6 +1516,7 @@ impl Archive {
     }
 
     fn scope_matches(&self, scope: &QueryScope, doc: &DocMeta, sec: &Section) -> bool {
+        if !scope.doc_ids.is_empty() && !scope.doc_ids.iter().any(|d| d == &doc.id) { return false; }
         if !scope.collections.is_empty() && !scope.collections.iter().any(|c| c == &doc.collection) { return false; }
         if !scope.owners.is_empty() && !scope.owners.iter().any(|o| o == &doc.owner) { return false; }
         if !scope.tags_any.is_empty() && !scope.tags_any.iter().any(|t| doc.tags.iter().any(|x| x == t)) { return false; }
@@ -1485,7 +1674,7 @@ impl Archive {
         let case_resolved: Vec<(u32, bool)> = case_unique.iter()
             .filter_map(|s| self.vocab.get(s).map(|id| (id, token_has_upper(s)))).collect();
         let date_ids: Vec<u32> = dates.iter().filter_map(|d| self.vocab.get(d)).collect();
-        let use_scope = !scope.collections.is_empty() || !scope.owners.is_empty()
+        let use_scope = !scope.doc_ids.is_empty() || !scope.collections.is_empty() || !scope.owners.is_empty()
             || !scope.tags_any.is_empty() || scope.after.is_some() || scope.before.is_some();
         // Per-shard channel work, optionally parallel over shards with
         // scoped threads. Small archives stay serial: thread spawn
@@ -2083,7 +2272,7 @@ fn trigram_rank_scores(sh: &Shard, sparse: &[(usize, u32)], top: usize) -> Vec<(
 // ---------------------------------------------------------------- shard persistence
 
 const SHARD_MAGIC: &[u8; 8] = b"ORGSHARD";
-const SHARD_VERSION: u32 = 7; // v7: interned u32 term ids (vocab.bin)
+const SHARD_VERSION: u32 = 9; // v9: multi-level heading detection
 
 struct BinWriter { buf: Vec<u8> }
 impl BinWriter {
