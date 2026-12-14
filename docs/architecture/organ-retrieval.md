@@ -1,69 +1,277 @@
 # Organ retrieval
 
-The organ is the retrieval system over Layer 1. Its job is narrow: given a
-query, return ranked spans with provenance, without loading the archive
-into anyone's context. Serving retrieval is implemented in Rust
-(`organ-rs`); there is no Python fallback index.
+The organ is the retrieval system over Layer 1 (`organ-rs`). Its job is narrow: given a query, return ranked heading sections with provenance, without loading the archive into anyone's context. Serving retrieval is Rust-only; there is no Python fallback index, and a missing or failed organ means abstention, not a quieter search.
 
 ## Archive format
 
-Ingest stores each source as an immutable, versioned blob
-(`documents/<id>.v<n>.bin`) plus a manifest carrying the collection,
-owner, tags, and kind of every document. Derived indexes live beside the
-archive as sharded sidecars (vocabulary, postings, trigram signatures,
-heading chains), memory-mapped and shard-routed. Sidecars and the manifest
-are versioned together; a format change requires a re-ingest, and the
-loader refuses a mismatched pair instead of guessing.
+Ingest stores each source as an immutable, versioned blob (`documents/<id>.v<n>.bin`) plus `manifest.tsv` (id, version, length, FNV fingerprint, collection, owner, tags, kind). `fetch` reads exact byte ranges only; the corpus is never assembled in memory. Default shard count is 16, assigned by FNV hash of the document id.
+
+Derived indexes persist per shard in `index/shard-<nn>.bin`, validated against the manifest and the shard's document-set fingerprint. A missing or stale sidecar is rebuilt by streaming only that shard's documents. Spreadsheets share the manifest (`kind=1`) but carry no text sections; they are served by the structured sheet organ instead (`find_tables`, cell addressing in `sheet.rs`). A learned selector model, when trained, persists as `learned.bin` (magic `ORGLEARN`, version 1).
 
 Ingest guarantees:
 
-- **Fingerprint dedup.** Re-ingesting the same bytes is a no-op. The
-  fingerprint is computed before workers copy the blob, in parallel.
-- **Section structure first.** Markdown headings become sections (with
-  multi-level heading chains), PDFs split per page, spreadsheets become
-  sections over rows and cells. Structure is stored, not inferred at
-  query time.
-- **Scope metadata is mandatory.** Collection, owner, tags, and kind ride
-  in the manifest, so queries can be scoped (`owner:x`, `kind:sheet`, a
-  doc-id list) without scanning.
+- **Fingerprint dedup.** Re-ingesting identical bytes is a no-op at the same version, which makes bulk re-ingest of a directory cheap.
+- **Structure at ingest, not at query time.** Documents stream in 1024-byte tiles. Headings detected at line starts push a heading stack (joined as `A > B` chains); each heading-bounded run inside a tile becomes a **segment** belonging to the current section, and each tile carries a quantized byte-trigram signature (256 dimensions).
+- **Scope metadata is mandatory.** Collection, owner, and tags ride in the manifest, so queries scope by `collection:`, `owner:`, `tag:`, `doc:`, `after:`, and `before:` tokens (parsed by `Query::parse`) without scanning.
 
-## Search channels
+## Tokenization, stemming, expansion
 
-All channels run over sharded sidecars in parallel; results fuse with
-reciprocal-rank fusion and a stable tie-break on document and section id.
+The tokenizer emits lowercased tokens plus case-preserved tokens, in one pass (`tokenize_both`): Unicode combining marks (U+0300 to U+036F) are composed onto the previous character, so accented text tokenizes the same decomposed or composed; the ASCII fast path borrows slices instead of allocating. Tokens include underscores, so snake_case handles stay whole.
 
-| Channel | What it scores |
+Index expansion per segment: each surface token, its stem, and each underscore part of 2+ characters, with term frequencies merged when a stem or part collides with a surface form. The stemmer is a light deterministic suffix stripper for ASCII alphabetic words of 4+ letters (`ies` to `y`, doubled-consonant trimming after suffix removal, and similar rules); because it runs identically at index and query time, a query for `painting` and a document containing `paint` share a stem. The same expansion runs on the query side.
+
+## The six channels
+
+All channels score **segments** (or tiles), then collapse to the best segment per section before fusion. Interning is global: one owned string per distinct term in `vocab.bin`, postings keyed by u32 term id.
+
+| Channel | Mechanism |
 |---|---|
-| BM25 | Unicode tokens with stemming; postings packed as `(segment, tf)` in one u32 (22 bits segment, 10 bits term frequency), segment norms precomputed. Case and date postings are segment-only. |
-| Exact | Whole-token and phrase matches, including field-scoped terms. |
-| Field | Heading fields and declared metadata fields, so `title:` and section paths are searchable directly. |
-| Date | Dates extracted at ingest (ISO and natural language), matched as ranges and recency. |
-| Byte trigram | Quantized byte-trigram signatures per tile, scored by an AVX2 dot product; the tolerance channel for misspellings and partial words. |
-| Learned selector | A gated channel that reweights candidates; enabled only where its battery shows a gain. |
+| BM25 | Postings pack `(seg_id, tf)` into one u32 (22-bit segment id, 10-bit tf; segment tf is at most 512 by construction). `k1` 1.5, `b` 0.75, idf `ln(1 + (n - df + 0.5) / (df + 0.5))`, per-segment length norms precomputed. Near-universal terms (df above 0.90 of segments) are pruned when a rarer term (df at most 0.50) carries the query. Top 30 segments. |
+| Exact (case) | Case postings hold segment ids once per distinct case-bearing token (only tokens containing an uppercase letter are indexed). Matches prefer uppercase-bearing query tokens. Top 20. |
+| Field | Field postings weight document-id tokens three times on every section and header tokens twice (plus stemmed forms), so `title:` and section paths are searchable directly. Top 20. |
+| Date | Dates are extracted at ingest behind a cheap separator gate (`-`, `/`, `.`), interned as `YYYYMMDD` ids, and also maintained as per-section min/max ranges used by scope filters. Top 20. |
+| Byte trigram | Quantized 256-dim trigram signature per 1024-byte tile, integer dot product. Cosine floor 0.15. Top 20 tiles, admitted through the gate below. |
+| Learned selector | Optional. Tokens embed by hashed buckets (512 buckets, 32 dims) summed into a query vector; per-section keys are precomputed at ingest and scored by dot product against a trained threshold. Top 20 above threshold. |
 
-Two measured notes on BM25: tokenization uses sort-count segment indexing
-over borrowed slices (no per-token allocation on the ASCII fast path), and
-near-universal terms are pruned at query time (document frequency above
-0.90 of segments, only when a rarer query term exists in the shard),
-because their inverse document frequency is near zero while their posting
-scans dominate on natural text.
+**The trigram admission gate** is the subtle part: trigram hits are held back until fusion knows whether any lexical or learned channel fired. They are admitted only if a lexical (or learned) hit exists, or the best dot product clears a higher bar (0.35 of the maximum integer dot). At scale, exact-hash collisions make a trigram-only result set mostly noise; the gate makes the tolerance channel a tiebreaker and a rescue, never the sole witness.
 
-Index shape at scale (measured, natural corpus): about 67 MB of sidecars
-for a 114 MB archive, ingest peak RSS about 105 MB, and search medians in
-the low hundreds of microseconds at 11 MB, about a millisecond at 114 MB.
-Figures are per machine; see [Inference tiers](tiers.md) for the tables.
+## Shard routing and parallelism
+
+`search_scoped` first selects shards (`router_select`): per-shard centroid cosine against the query's sparse vector (weight 2.0), plus presence bonuses when the shard holds any expanded term in BM25 postings (+1.0), case postings (+0.5), field postings (+0.5), or date postings (+0.5). `max_shards` caps the fan-out; the default searches all.
+
+Shard work runs on scoped threads when total tiles plus segments reach 3000, serially below that (thread spawn would dominate a 50 µs query). A failed worker loses its shards and the merge proceeds with the rest: degraded recall, never a hang or a panic across the boundary. A global vocabulary and cached thread-count mean per-query allocation stays out of the hot path.
+
+## Fusion and scope semantics
+
+Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed per section, with channel bits recorded on each hit (`bm25`, `trigram`, `exact`, `field`, `date`, `learned`). Ties break on `(doc_id, section_start)`, a total order, so parallel search cannot produce run-dependent ordering. Hits are `SourceRef`s (doc id, version, byte start/end, section header chain) plus score and channel list.
+
+Scope matching is per section against its document metadata: doc-id list, collections, owners, any-of tags must match; `after:` requires the section's maximum date to be at or after the bound, `before:` requires its minimum date to be at or before the bound (a section with no dates fails a date bound). Out-of-scope sections contribute nothing, whatever their score.
+
+Measured shape on a natural corpus (Ryzen 5800X): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB measures 0.68 s wall.
 
 ## Consumer-facing guarantees
 
-- **Doc-id scope.** The consumer passes the ids it is allowed to cite;
-  retrieval outside the scope returns nothing, whatever the score.
-- **Exact span fetch.** `sections` and `fetch` return the stored bytes of
-  a section, so Layer 4 assembles evidence from originals, not summaries.
-- **Joins stay in the organ.** Record-shaped sources can be joined on a
-  shared key inside one call (`join_on_record`), returning matched rows
-  with both provenances.
-- **Daemon transport.** The Python consumer talks to a long-lived
-  `serve` process holding the archive open (JSON-lines operations:
-  `search`, `ingest_blobs`, `sections`, `join_on_record`, `fetch`,
-  `find_definition`); if the daemon dies, the adapter falls back to
-  spawning the CLI per call. See [The Rust boundary](rust-boundary.md).
+- **Doc-id scope.** The consumer passes the ids it may cite; retrieval outside the scope returns nothing (see [Consumer and resolution](consumer.md)).
+- **Exact span fetch.** `sections` lists section refs; `fetch` returns the stored bytes of a byte range, so Layer 4 assembles evidence from originals, not summaries.
+- **Joins stay in the organ.** `join_on_record` matches sections across documents sharing stemmed anchor terms, in one call.
+- **Daemon transport.** The Python consumer talks to a long-lived `serve` process (JSON-lines operations listed in [The Rust boundary](rust-boundary.md)); if the daemon dies, the adapter falls back to spawning the CLI per call.
+## Reference: from document bytes to segments
+
+```text
+report.md (bytes)
+  # Finance
+  ## Q3
+  sales rose in june...
+  # People
+  Marta manages the ledger...
+        |  stream in 1024-byte tiles; headings at line starts push a stack
+        v
+tiles:        t0 (1024 B, section "Finance > Q3")   t1 (.. "People")
+segments:     heading-bounded runs inside tiles, each owned by one section
+sections:     (start, end, header chain, date_min, date_max) per heading run
+postings:     term -> packed (seg_id, tf) u32 entries, per shard
+tile keys:    quantized 256-dim trigram signature per tile
+```
+
+Segment formation is mechanical: inside one tile, heading positions are the bounds; each run between bounds is one segment under the heading stack as it stood when its first line was read. A heading at byte 0 renames the opening (nameless) section instead of creating an empty one at the front. Field postings are then added per section: document-id tokens at weight three on every section, header tokens at weight two, stems included.
+
+## Reference: BM25 as implemented
+
+```rust
+// organ-rs/src/lib.rs (trimmed): k1 = 1.5, b = 0.75 via precomputed norms
+let df = post.len() as f64;
+let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+if present.iter().any(|(post, _)| (post.len() as f64) <= 0.5 * n) {
+    present.retain(|(post, _)| (post.len() as f64) <= 0.90 * n);  // prune near-universal terms
+}
+// per posting entry: packed (seg_id, tf)
+let s = idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm));
+```
+
+The pruned terms are the stopwords of natural text: at df above 0.90 their idf is about 0.1 against about 6 to 9 for a rare term, while their posting lists are the longest the scan touches. The guard (a term at df at most 0.50 must be present) keeps a query made only of common words honest.
+
+## Reference: fusion and the trigram admission gate
+
+```rust
+// organ-rs/src/lib.rs (trimmed): RRF delta per channel add is 1.0 / (60.0 + rank)
+macro_rules! add {
+    ($sec:expr, $rank:expr, $bit:expr) => {
+        out.adds.push((((si as u64) << 32) | ($sec as u64),
+                        1.0 / (60.0 + $rank as f64), $bit));
+    };
+}
+// trigram hits are held back until we know whether any lexical
+// (or learned) channel fired: trigram-only results must clear a
+// higher bar, else hash collisions at scale produce false hits.
+let tri_threshold = (0.35f32 * 127.0 * 127.0).ceil() as u32;
+if lexical_any || learned_any || max_dot >= tri_threshold {
+    for (key, rank, _) in pending_trigram { /* add with bit 2 */ }
+}
+```
+
+Channel bits recorded on hits: 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned. Per-channel caps before fusion: BM25 keeps its best 30 segments (collapsed to best segment per section), trigram/exact/field/date/learned keep 20 each. Final order: fused score descending, then `(doc_id, section_start)`.
+
+## Scope syntax examples
+
+| Query | Meaning |
+|---|---|
+| `quarterly sales` | Plain text query, all shards. |
+| `sales collection:finance` | Restrict to documents whose manifest collection is `finance`. |
+| `sales owner:emiliano tag:work` | Owner must match; any-of tags must intersect. |
+| `sales doc:ledger-q3` | Only that document id (the consumer's doc-id scope uses the structured form). |
+| `sales after:2026-01-01 before:2026-04-01` | Section must contain a date on each side of the bounds (max date at or after `after:`, min date at or before `before:`); undated sections fail a date bound. |
+
+Shards are selected before channels run (`router_select`): centroid cosine of the query sparse vector (weight 2.0) plus presence bonuses for BM25 (+1.0), case (+0.5), field (+0.5), and date (+0.5) postings. `--shards N` / `max_shards` caps the fan-out; the default searches every shard.
+
+## Measured shape (recorded figures)
+
+| Corpus | Machine | Rust ingest | Rust search (median) | Python search | Index RSS class |
+|---|---|---|---|---|---|
+| 11 MB | Ryzen 5800X | 0.16 s | 307 µs | 38,952 µs | about 20 MB at ingest |
+| 114 MB | Ryzen 5800X | 0.68 s wall (July measurement; 1.35 s in the earlier table) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
+
+The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; both are recorded in the changelog. Per-machine tables (including the low-power laptop used for cross-checks) are in the README measured table and [Inference tiers](tiers.md).
+
+## Failure modes worth knowing
+
+- A failed parallel worker loses its shards for that query only; the merge proceeds. Recall degrades silently for that call, which is acceptable for search and unacceptable everywhere else in the system, so search is the only place this policy exists.
+- A stale sidecar is rebuilt from that shard's documents on open, streaming, so a large archive does not need a full re-ingest to repair one shard.
+- Trigram-only queries below the admission bar return nothing rather than weak hits. If a misspelled query returns empty, the cause is usually this gate combined with zero lexical overlap, not a missing document.
+- Date scope bounds compare against section date ranges, not document dates: a long document with one dated section scopes that section in and the rest out.
+## Deletes, versions, and re-ingest
+
+`delete(doc_id)` removes **every version** of the document (slugifying the id first when the exact id is unknown), rewrites the manifest, deletes any sheet sidecars for it, and rebuilds the one affected shard by streaming its remaining documents. Deleting a nonexistent id is an error (`no such document`), surfaced through the daemon as an `{"error": ...}` reply the adapter turns into a fallback attempt and then a failure. Re-ingesting changed bytes under the same id creates version `n+1`; identical bytes dedup by FNV fingerprint and do not create a version. `fetch` and `SourceRef`s always pin `(doc_id, version)`, so a hit taken before a re-ingest still resolves to the bytes it was scored on, and `ContextPackage` conflict detection (same doc and section, two versions) exists precisely because old and new versions can co-occur in one package.
+
+## The spreadsheet organ
+
+Sheet documents (`kind=1`) bypass text sections entirely. At ingest the workbook is stored structured (`sheets/`), and `find_tables(query, k)` scores candidate tables (header inference in `sheet.rs:infer_table`: header row, column index, typed cells with A1 addressing) returning `TableHit`s with the table range. The consumer then reads cells through the sheet API rather than spans: sales sums over sheets resolve through the same multisource machinery as CSV files (see [Consumer and resolution](consumer.md)), with the sheet file cited per source in the rationale. Deleting a sheet document removes its structured sidecars with the manifest entry, in the same operation as text documents.
+
+## Training the learned channel
+
+`rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]` trains the selector over (query, document) pairs: tokens embed through 512 hashed buckets into 32 dimensions, section keys are precomputed per shard at ingest or training time, and the decision threshold is stored in `learned.bin` alongside the weights. At query time the channel only fires above threshold, and its hits pass through the same trigram admission logic as lexical channels (a learned hit can admit held trigram hits). With no `learned.bin` in the archive the channel is absent, not zero-weighted: `search` results differ by the channel list on each hit, which makes A/B comparisons of the channel honest by construction.
+## Ingest pipeline, step by step
+
+1. **Fingerprint pre-pass (parallel).** `ingest_many` hashes every input file on scoped worker threads before any worker copies bytes, so dedup decisions are made once, up front, instead of per worker.
+2. **Copy and version.** New bytes write `documents/<id>.v<n>.bin`; identical fingerprints reuse the existing version. Blobs arriving through the daemon (`ingest_blobs`) take the same path from memory.
+3. **Index per shard.** Each shard streams its documents tile by tile: headings form sections, heading-bounded runs form segments, tiles carry trigram signatures, and postings (BM25 packed, case, field, date) are built per segment with sort-count tokenization. Learned per-section keys are computed for the new range when a learned model is present.
+4. **Persist.** `flush()` writes dirty shards (`index/shard-<nn>.bin`), the global `vocab.bin`, sheet sidecars, and the manifest. The daemon's `ingest` op defers the save across the file loop and flushes once at the end, so a directory ingest is one manifest write, not one per file.
+
+`archive.cfg` holds exactly one line, `shards=<n>` (default 16, written at `init`). Shard assignment is FNV of the document id modulo the shard count, so changing the count after ingest is a re-init plus re-ingest, not a migration.
+
+## Delete and version semantics
+
+`delete(doc_id)` resolves the id (slugifying when the exact id is unknown), removes **all versions** of the document from the version map, rewrites the manifest, drops in-memory sheet workbooks for the id, deletes sheet sidecar files prefixed `<id>.`, and rebuilds the affected shard by streaming its remaining documents. Deleting a nonexistent document errors (`no such document: <id>`), which the daemon returns as `{"error": ...}`. There is no soft delete and no trash: forget means forget, behind the engine's confirm gates on the Python side.
+
+`SourceRef`s pin `(doc_id, version)`, so hits taken before a re-ingest still fetch the bytes they were scored on. That pinning is what makes `ContextPackage` version-conflict detection meaningful: two versions of one section in one package is a reportable conflict, not a deduplication.
+
+## Sheet inference rules
+
+`sheet.rs:infer_table` decides the header row mechanically: row 1 is the header exactly when it has at least one non-empty cell and every non-empty cell is text (numbers in row 1 mean headerless, column names fall back to letters `A`, `B`, ...). Column types are inferred from the data values below the header (`infer_type` per column). `TableData` then exposes data rows only (header excluded when present) with **absolute** sheet row numbers, so a cited row number is the spreadsheet's row, not the table-relative index. Forms and formulas are stored as cell values with their formula text; aggregates read computed/display values through the same `CellValue` API the multisource reader uses.
+## The stemmer, rule by rule
+
+`token::stem` is a light deterministic suffix stripper, identical at index and query time. Words shorter than 4 bytes, non-ASCII words, and words containing non-alphabetic bytes are returned unchanged. Otherwise, in order:
+
+| Rule | Condition | Result |
+|---|---|---|
+| `ies` -> `y` | stem at least 2 chars | `parties` -> `party` |
+| strip `ing` | stem at least 3 chars | `painting` -> `paint`, then doubled-consonant trim (`running` -> `run`) |
+| strip `ed` | stem at least 3 chars | `painted` -> `paint`, same trim |
+| strip `sses`, `xes`, `zes`, `ches`, `shes` | suffix present | `caresses` -> `caress` pattern (stem returned as-is) |
+| strip `es` | stem at least 3 chars, word does not end `ss` | `wishes` handled above; `boxes` covered by `xes` |
+| strip final `s` | stem at least 3 chars, not ending `ss` or `us` | `sales` -> `sale`, but `business` and `status` keep their `s` |
+
+`strip_double` removes one of a doubled final consonant (not a vowel) after `ing`/`ed` stripping. The point is not linguistic correctness; it is that query and document sides run the same function, so `painting` and `paint` collide by construction while `status` neverstem-breaks into a different token than the one indexed.
+
+## Heading stack semantics
+
+`index_stream` walks the document in 64 KiB reads accumulated into 1024-byte tiles, tracking line starts across tile boundaries. Headings are detected per tile; `apply_heading` either renames the current section when it is still empty at exactly the heading's byte offset (the document-opener case: no leading empty section is created), or closes the current section at the heading offset and opens a new one. A stack of `(level, text)` yields the joined header chain (`Finance > Q3 > Sales`), and that chain is both the `section` field on every `SourceRef` and the field-postings input (header tokens at weight two). Sections with no heading keep an empty header; segments before the first heading belong to that initial section with its date range computed from their own contents.
+
+## Tokenizer details worth knowing
+
+- `tokenize_both` returns `(lowercased, case-preserved)` token lists in one pass. Combining marks U+0300..U+036F compose onto the previous character, so decomposed and composed accented text tokenize identically.
+- Tokens may contain underscores and digits; the ASCII fast path (`tokenize_ascii_cows`) tracks whether a token bore any uppercase letter, which is how case postings decide indexability without a second scan.
+- Index-side expansion merges counts: surface form, stem, and underscore parts (2+ chars) land in one sorted merge, so a term that is both a surface form and another token's stem gets summed tf, not two postings.
+- `py_stems` (daemon `py_stems` op) runs `py_token_stem` over every vocabulary term into a sorted set; the Python consumer's stem gate is therefore the Rust stemmer's vocabulary, not a Python reimplementation that could drift.
+
+## Sheet parsing
+
+Spreadsheet inputs parse through `sheet.rs`: delimited text via `parse_delimited(bytes, delim)`, XLSX via `parse_xlsx`, and `parse_workbook_bytes(bytes, id, version, hint_name)` dispatching on the hint. Cells carry `CellValue` (empty, text, number, bool, formula) with display conversion and A1 addressing (`parse_a1`, `col_letters`). At ingest, sheet documents store the workbook structured and register manifest entries with `kind=1`; no text sections, tiles, or postings are built for them, which is why text search never returns a sheet as a passage and sheet questions resolve through `find_tables` plus the multisource reader instead.
+
+## Definition lookup mechanics
+
+`find_definition(name)` scans stored bytes for definition headers only: the byte-level `text_defines` check looks for `def ` or `class ` keywords followed by the target name as a word (word characters are `[A-Za-z0-9_]`), case-insensitively over ASCII. Usage sites, mentions, and prose about the name do not count. The daemon returns the defining section's `SourceRef` plus its full section text; the consumer's `_answer_doc` additionally prefers sections whose headers define the name, which is how a definition query beats topical retrieval over the same words.
+## Ingest pipeline, as implemented (`Archive::ingest_many`)
+
+Single-item ingests take the serial path. Multi-item ingests run four phases:
+
+1. **Parallel fingerprint pre-pass.** When there are more than 8 items and more than one worker (`par_workers(16)` capped by item count), files are grouped round-robin by index (`i % workers`) across scoped threads, each computing `(len, FNV hash)` via `fingerprint_of`. The reads are page-cache hot by the time workers re-read them for copying, which is why the pre-pass costs wall time but little total IO. Any worker error or panic aborts the whole ingest with that error.
+2. **Dedup and prep.** Each item's id is the explicit `doc_id` or the file stem, slugified (`slugify`, fallback `"doc"`). Dedup requires an existing latest version with **all** of: same id, same length, same fingerprint, text kind, and sanitized collection/owner/tags equal to the request. A hit reuses that `DocMeta` and skips copying entirely. If the id already has versions, or the same id appears twice in one batch, the whole batch falls back to serial ingest (`fallback_serial`): version assignment under concurrency is not worth the race.
+3. **Parallel indexing.** Distinct new documents enter `finish_preps` with preassigned `(id, version)` pairs (`next_version`), so workers never negotiate versions.
+4. **Persist.** Shards touched are marked dirty and saved by `flush()` together with the manifest and vocabulary. The daemon `ingest` op defers saving across a whole path list and flushes once.
+
+`ingest_blobs` runs the same dedup/fingerprint semantics over in-memory bytes (the consumer's decoded formats), with the source held in `PrepSource::Bytes` instead of a path.
+
+## Tokenizer and stemmer reference
+
+`tokenize_both(text)` returns `(lowercased, case_preserved)` in one pass. Combining marks (U+0300..U+036F) compose onto the previous character, so decomposed and composed accented spellings tokenize identically. Tokens may contain underscores and digits. The ASCII fast path (`tokenize_ascii_cows`) borrows slices (`Cow`) and tracks per-token uppercase presence, which case postings need; the Unicode path composes first, then splits the same way.
+
+The stemmer matches query and document sides exactly, which is the only correctness property it needs:
+
+| Rule | Condition | Example |
+|---|---|---|
+| Identity | length < 4, non-ASCII, or any non-alphabetic byte | `status`-length guard aside, `café` untouched |
+| `ies` -> `y` | stem at least 2 chars | `parties` -> `party` |
+| strip `ing`, then doubled-consonant trim | stem at least 3 chars | `painting` -> `paint`; `running` -> `run` |
+| strip `ed`, then doubled-consonant trim | stem at least 3 chars | `painted` -> `paint` |
+| strip `sses`/`xes`/`zes`/`ches`/`shes` | suffix present | `watches` -> `watch` |
+| strip `es` | stem at least 3 chars, word does not end `ss` | `goes` -> `go` pattern |
+| strip final `s` | stem at least 3 chars, not ending `ss` or `us` | `sales` -> `sale`; `business`, `status` unchanged |
+
+Index expansion merges surface, stem, and underscore parts (parts of 2+ chars) into one posting with summed tf when forms collide; query expansion (`expand_terms`) builds the same set (surface, underscore parts, stem, deduplicated). `py_stems` runs `py_token_stem` over every vocabulary term into a sorted set, so the Python consumer's stem gate is the Rust stemmer's vocabulary by construction, not a reimplementation that can drift.
+
+## Open-time validation
+
+`Archive::create` writes `archive.cfg` (`shards=<n>`, floored at 1) and an empty manifest when absent, then opens. `open` reads the shard count back, parses the manifest (id, version, len, fingerprint, collection, owner, tags, kind per line), and validates: every document file's size must equal its manifest length (a mismatch is a hard error naming the file), the manifest fingerprint is computed over the doc set, and stale sidecars from older formats (the pre-vocab v7 shape) force a full rebuild because they cannot be trusted without their vocabulary. Surviving sidecars parse in parallel; missing or stale ones rebuild serially per shard by streaming that shard's documents. The practical consequence: deleting `index/` is a safe repair operation, and copying an archive directory works without any registration step.
+## Persistence mechanics (`save_shard`, `flush`, rebuild)
+
+Shard writes are atomic by construction: `save_shard` serializes the shard with the manifest fingerprint and the shard's document-set fingerprint, writes `shard-<nn>.tmp`, then renames over `shard-<nn>.bin`. A crash mid-write leaves either the old sidecar or the new one, never a torn file, and the fingerprint check on open routes the torn case (should it ever occur) into a rebuild. The global vocabulary saves only when its length changed since the last save (an atomic counter tracks the saved length), so steady-state shard saves do not rewrite `vocab.bin`.
+
+`persist_shard` is the deferred-save valve: with `defer_save` set (the daemon `ingest` op sets it for a whole path list), shards accumulate in `dirty_shards` and `flush()` saves exactly those, once, at the end. Without the deferral, each finished shard persists immediately. Rebuilds (`rebuild_shard`) follow a fixed order: stream the shard's documents back through `index_stream`, then `compute_avgdl()`, `compute_norms()`, `compute_centroid_sum()`, learned keys when a model is present, and finally `persist_shard`. Norms and centroids are therefore always consistent with the postings they were computed from, in the same operation that rebuilds them.
+
+Learned keys update incrementally: `compute_learned_keys_range(si, from_sec)` embeds only sections from `from_sec` onward (fetching each section's stored bytes and tokenizing them), zero-padding the key table when it is shorter than `from_sec` so indices stay aligned with section order. A shard whose learned-key count no longer equals its section count simply contributes no learned hits for that query (`shard_search` checks `learned_keys.len() == sections.len()`), which is the failure mode of a stale key table: silence in one channel, never wrong scores in others.
+
+## `sections()` and the consumer's lazy view
+
+`sections()` returns `SourceRef`s for the latest version of every text document, sorted by `(doc_id, start)`, skipping sheet documents. That list is the unit the Python consumer cites and fetches: `VirtualDoc` materializes it lazily (see [Consumer and resolution](consumer.md)), and diff-widening scans the same ranges. Because refs pin versions, a `sections()` snapshot taken before a re-ingest keeps resolving to the bytes it described; the manifest rewrite on ingest never mutates files that existing refs point at.
+## finish_preps: parallel indexing with a serial merge
+
+After dedup and prep assignment, `finish_preps` indexes new documents on scoped worker threads (`par_workers(16)` capped by prep count, round-robin groups `i % workers`). Each worker, per document: copies or writes the versioned blob (`copy_stream` for paths, direct write for blobs, both returning `(len, fnv)`), sanitizes collection/owner/tags into the `DocMeta`, builds a single-document fragment shard (`Shard::default` plus `index_stream` into it with a fragment-local vocabulary), and sends `(prep_idx, meta, fragment, term_list)` over an mpsc channel. The main thread receives in arrival order: inserts the version, records the result at the prep's original index, and merges the fragment (`merge_fragment`) into the live shards while tracking affected shard ids for later persistence. A worker error is collected and returned after the channel drains; a panicking worker surfaces as `fingerprint worker panicked` style errors in the prep pass and as a failed build result here. Result order is the caller's input order regardless of completion order, because results are slotted by prep index, not push order.
+
+Two consequences: vocabulary interning during parallel indexing is fragment-local and merged centrally (no lock contention on the global vocab in workers), and shard persistence happens for affected shards through the same `persist_shard` deferral valve the daemon uses, so a bulk ingest ends with one flush, not one save per document.
+
+## join_on_record, as implemented
+
+The consumer's join gate runs entirely inside the organ. `join_on_record(stems)` (Python stems) first consults a lazily built stem index (`py_stem_index`, built once: for every vocab term, its Python stem plus underscore-part stems, each mapping to term ids). For each requested stem it collects the distinct `(shard, section)` pairs its term ids touch via postings, and picks the stem with the fewest sections as the candidate set (smallest-first verification). Each candidate section is then fetched and re-stemmed in full (surface tokens plus underscore parts, Python stem form); the join holds only when one section's stem set covers **every** requested stem. Empty stem lists return `true` vacuously; a stem absent from the index returns `false` immediately. This is verification by fetching, not by posting intersection alone: postings can nominate, only the stored bytes can confirm co-occurrence in one section.
+
+## Training the learned selector (`train_learned`)
+
+`rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]` reads a strict TSV: exactly six fields per row, `query, pos_doc, pos_section, neg_doc, neg_section, grade` (grade parsed as i32; blank and `#` lines skipped; short rows and bad grades are hard errors naming file and line). Sections resolve through `section_tokens(doc, section)`: doc ids slugify the same way ingest does, `*` or empty section means the whole document's tokens, and a missing section is an error naming the row. Pos/neg token lists are materialized at load, the model starts from the existing `learned.bin` when present or from `LearnedModel::new_seeded(42)` otherwise, trains for the given epochs at the given rate, saves back to `learned.bin`, then recomputes learned keys for **every** shard and persists them (plus a final flush). Empty pair files are an error (`no training pairs`): a selector trained on nothing would otherwise ship a threshold over noise.
+## Sheet ingest (`Archive::ingest_sheet`)
+
+Sheet ingest is a separate path from text ingest, with its own limits and dedup:
+
+1. **Size cap.** Files over 256 MiB are refused (`sheet file ... exceeds ... bytes`) before any read.
+2. **Dedup by latest only.** The latest doc with the slugified id dedups only when length, FNV fingerprint, **and** `kind=sheet` all match; a text doc with the same id and bytes does not satisfy a sheet dedup.
+3. **Parse.** `parse_workbook_bytes(bytes, id, version, hint_name)` parses from memory (same bytes as the dedup hash), and the workbook id/version are stamped onto the parsed structure.
+4. **Store originals.** The original file bytes are written as the versioned document blob (`kind=sheet`), so `fetch` over a sheet doc returns the source file, and the manifest records it like any other version.
+5. **Persist structured form.** The parsed workbook saves to `sheets/<id>.v<version>.sheet`; any in-memory workbook with the same id is retired and the new one pushed. The document's shard is rebuilt (sheet docs contribute no text postings, so the rebuild mostly revalidates the shard around them).
+
+The serial fallback in `ingest_blobs` stages blob bytes through `<archive>/.ingest_tmp/<slug>.bin` files (write, `ingest_with`, remove) when the batch must go serial, so blob ingest and path ingest share exactly one indexing code path; the temp files are removed per item and never become archive documents.
+
+## find_tables scoring
+
+`find_tables(query, k)` tokenizes the query into a set (empty or `k=0` returns nothing), keeps only the latest workbook per document id, and scores each sheet by token overlap against a bag built from: the sheet name, every inferred column name, named ranges whose range text contains the sheet name, and **every cell's display text**. Score is the raw count of distinct query tokens present in the bag. Hits sort by score descending, then doc id, then sheet name (a total order, like text search), truncated to `k`. There is no IDF and no position weighting: table finding is a recall device for the consumer and multisource reader, which do their own matching over the returned tables' rows.
+
+## Delete: orphaned originals
+
+`delete` removes all versions from the manifest and version map, rewrites the manifest, drops in-memory sheet workbooks for the id, deletes `sheets/` files prefixed `<id>.`, and rebuilds the document's shard. The original `documents/<id>.v<n>.bin` files are **not** unlinked: the code states it plainly ("Original files remain orphaned on disk but unfetchable (versions gone)"). Forget therefore means unfindable and unservable, with disk reclamation left to archive maintenance, not a cryptographic erase. Unknown ids error (`no such document: <id>`) after the slugify fallback misses too.

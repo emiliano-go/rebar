@@ -1,56 +1,76 @@
 # Memory and records
 
-Layer 1 is the source of truth: JSON record stores owned by tools,
-immutable versioned documents in the organ archive, and the journal that
-ties mutations to their before and after states. Everything above Layer 1
-is derived and disposable; Layer 1 is backed up and exported.
+Layer 1 is the source of truth: JSON record stores owned by tools, immutable versioned documents in the organ archive, and the journals that tie mutations and decoder encounters to their before and after states. Everything above Layer 1 is derived and disposable; Layer 1 is exported, backed up, and restorable.
 
-## Records and the journal
+## Records and journals
 
-- Each tool owns an archive file (`<tool>.json`) under the user's data
-  root. One `ToolCtl` instance serves one user and never touches another
-  user's directory.
-- Every mutation journals before and after state to
-  `journal_<tool>` before it is applied, so a bad write can be read back
-  and rolled back with one operation.
-- Deletes resolve the target record first and refuse true ambiguity; a
-  delete answer names what was removed, including for documents ("Say
-  what the forget took with it" is a tested behaviour, not a courtesy).
-- Exports are copies that can be put back: the export path writes a
-  restorable snapshot, and restore is a first-class operation.
+- Each tool owns an archive file (`<tool>.json`) under the user's workspace (`<data_root>/users/<user>/`). One `ToolCtl` serves one user; the user id comes from the server side, never from message text, so no request can switch users.
+- Every mutation journals before and after state to `journal_<tool>.jsonl` in the workspace. Registry mutations journal separately to `journal_registry.jsonl` (register and unregister, with the full spec), so the tool set itself has an audit trail.
+- Deletes resolve the target record first and refuse true ambiguity. A delete answer names what was removed; for documents, forget paths name the document taken (both are gated behaviours, not courtesies).
+- Exports are snapshots in an `exports/` directory under the data root, served basename-only by the API (a caller-supplied path can never escape the directory), and import restores them.
 
-## Corrections are edges, not overwrites
+## Facts, teaching, and corrections
 
-A corrected fact keeps the value it replaced. The store records both
-values with the correction as an edge between them, so reads can answer
-"what did it believe on a day" as well as "what does it believe now", and
-the two reads agree by construction. Dating is by when a fact became
-true, not by when it was typed.
+The facts tool is personal ground truth. Teaching works in the user's own words: leads such as `remember that`, `note that`, and possessive forms (`my sister is...`) all name a fact, and a stated start date (`... since 2020`) splits off as an edge of the record rather than part of the value. Possessive questions are answered from facts first and never from the document archive.
+
+A corrected fact keeps the value it replaced: corrections are edges in the store, so reads can answer both "what it believes now" and "what it believed on a day", and the two reads agree by construction. When a corrected question is asked again, the answer says which lesson it is going by (exact wording versus subject-level), wherever it was answered from, including paths that never reach the router.
+
+Facts mirror to a private Totem store only when `REBAR_TOTEM` is set (the HTTP and MCP servers set it by default for their process; embedding does not). The mirror lives at `~/.rebar/memory/.totem/totem.db` under `REBAR_TOTEM_PROJECT`, never in a coding agent's engineering memory, so the two memory systems cannot contaminate each other. The shipped `facts` tool is `locked`: it cannot be unregistered, because it carries the mirror.
 
 ## The four memory systems
 
-Memory is split into systems that write to one store but stay
-distinguishable, and each system is gated by a suite that measures it
-instead of asserting it:
+Memory writes to one store but stays distinguishable per system, and each system is gated by a suite that measures it:
 
 | System | Holds | Proven by |
 |---|---|---|
-| Facts | Personal ground truth (`remember that my <topic> is <value>`); possessive questions answered here first | `facts_recall_test`, `memory_contract_test` |
-| Documentary | Stored sections with anchors; a document's header is stored in the codec the document is stored in | `ingest_test`, mirror suites |
-| Procedural | Learned nouns and routines the user confirmed (`learn.json`, routines store) | `procedural_memory_test` |
-| Episodic (journal) | Decoder encounters and decision traces, stampable "since last run" | capture suites, trace suites |
+| Facts | Taught personal facts with correction edges | `facts_recall_test`, `memory_contract_test` |
+| Documentary | Stored sections with anchors; a document header is stored in the codec the document is stored in | `ingest_test`, documentary mirror suites |
+| Procedural | Learned nouns, label verdicts, routines: habits that need repeated evidence (a routine needs three consistent filings; a contradiction suspends the habit) | `procedural_memory_test` |
+| Episodic | The capture journal: decoder encounters with verdicts, stampable since last run | `capture_test`, trace suites |
 
-Facts mirror to a private Totem store (`~/.rebar/memory/.totem/totem.db`)
-only when `REBAR_TOTEM=1`, never into a coding agent's engineering memory;
-the mirror has its own project setting (`REBAR_TOTEM_PROJECT`) so the two
-memory systems cannot contaminate each other.
+## Capture: the recording half of the loop
 
-## The Songe loop, in its current state
+`core_py/capture.py` journals every decoder encounter that reaches the fallback: the user's words, the doorman's abstain reason, the verdict, and optionally the proposal and replay result. One JSONL row per event, append-only, written through a helper that never breaks a turn over a journal write (a torn last line is skipped on read, not fatal).
 
-Capture journals every decoder encounter (opt-in, `REBAR_CAPTURE`), which
-is the record half of the learning loop. Promotion from journal to
-training data is gated: pairs are verified through the model before
-emission, and the doorman is the arbiter of what counts as a canonical
-command (see [Training](training.md)). The loop is deliberately not
-self-running: a journal row becomes training data only through the gated
-export, and the limits page states plainly which parts are switched off.
+Recording is **opt-in per deployment**: `REBAR_CAPTURE` names the file, and unset means no rows. A capture file is training data about the user, so it is never a side effect of answering a question. Verdicts are a closed set (`accepted`, `rejected`, `copy_rejected`, `no_proposal`, `name_disagreement`, `cross_tool`); an unknown verdict raises at record time, and a test pins the engine's literals to the tuple so the two cannot drift apart. Rows carry a timestamp and optionally the user id (who, never what: consolidation counts distinct people).
+
+Export turns captures into training rows shaped `{"text", "target"}`, accepted repairs only, deduped on `(text, target)`: `python tool_system/capture.py export out.jsonl`, with `report` for what was captured. Rejected rows are evidence too, but training on them would teach abstention on phrasings where abstention is already the behaviour; the loop deliberately trains only on accepted repairs. Promotion from rows to a serving checkpoint is the distill gate in [Training](training.md).
+## Reference: capture rows
+
+Accepted repair (the shape `export` consumes):
+
+```json
+{"ts": 1765723200.123, "text": "mark mlik as bought", "reason": "no_subject", "verdict": "accepted", "proposal": "mark milk as bought", "user": "emiliano"}
+```
+
+Copy-gate rejection (kept for reporting, excluded from training rows by default):
+
+```json
+{"ts": 1765723301.5, "text": "add zebra to my list", "reason": "no_value", "verdict": "copy_rejected", "proposal": "add zebra to my shopping list"}
+```
+
+A cross-tool refusal additionally carries `replay: {"status": "refused_pre_execution", "tool": "<claimed tool>"}`, recorded before any execution, which is what makes the pre-execution refusal auditable after the fact.
+
+## Reference: journal locations
+
+| File | Written by | Contents |
+|---|---|---|
+| `<data>/journal_<tool>.jsonl` | Every tool mutation | Before/after record state per mutation. |
+| `<data>/journal_registry.jsonl` | `register_tool` / `unregister_tool` | Registry mutations with full specs. |
+| `REBAR_CAPTURE` path (JSONL) | Decoder fallback encounters | One row per encounter (see above); opt-in. |
+| `<data>/exports/` | Memory export | Restorable snapshots, served basename-only. |
+
+## Reference: serving checkpoint resolution
+
+```python
+# tool_system/distill.py:serve() (trimmed to the resolution order)
+env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
+if env:
+    return {"ckpt": env, "from": "env", "exists": os.path.exists(env)}
+ck = str(pointer().get("ckpt") or "").strip()
+if ck and os.path.exists(ck):
+    return {"ckpt": ck, "from": "pointer", "exists": True}
+return {"ckpt": DEFAULT_CKPT, "from": "default", "exists": os.path.exists(DEFAULT_CKPT)}
+```
+
+`promote(path)` writes the pointer as `{"ckpt", "previous", "since"}` and refuses nonexistent paths without touching the current pointer; `rollback()` writes the previous checkpoint back the same way. The pointer is the only promotion state: deleting it returns serving to the default, and the environment variable, when set, overrides both, which is how benches pin an arm without mutating deployment state.

@@ -1,0 +1,401 @@
+# Integrating rebar into a harness
+
+Rebar integrates in three shapes, and they compose: as a **model** behind an OpenAI-compatible HTTP endpoint, as an **MCP server** over stdio, or **embedded** in Python through `ToolCtl`. A fourth direction runs the other way: harness-provided tools flowing *through* rebar, screened by its argument policy. This page is the setup for all four, with the exact environment variables, payload shapes, and verification steps for each.
+
+```text
+                         +-----------------------------+
+   harness (your agent)  |  Option A: HTTP model       |   rebar_api.py
+   --------------------> |  POST /v1/chat/completions  | ------------+
+                         |  Option B: MCP server       |   rebar_mcp.py (stdio)
+                         |  Option C: embedded ToolCtl |   in-process
+                         +-----------------------------+
+
+   harness tools array --(REBAR_MCP_TOOLS=1)--> argument policy --> screened catalogue
+        ^                                                              |
+        +------------------------- tool results -----------------------+
+```
+
+## 0. Prerequisites (all shapes)
+
+```bash
+git clone https://github.com/emiliano-go/rebar.git
+cd rebar
+./scripts/bootstrap.sh        # venv, Rust crates, decoder weights dump
+```
+
+Bootstrap creates `.venv/` (torch and sklearn live there; production runs the venv interpreter), downloads and hash-verifies the published intent arm into `models/`, builds `organ-rs` and `decoder-rs`, dumps decoder weights from that checkpoint, and runs a repair demo. The `core-rs` fastpath library is **not** built by bootstrap; build it yourself with `cargo build --release --manifest-path core-rs/Cargo.toml` when you want the Rust routing path (`REBAR_FASTPATH_LIB`). Tier 0 (rules only) needs nothing beyond Python; the decoder repair path (tier 1) additionally needs torch and a checkpoint (`REBAR_DECODER=1`, `REBAR_INTENT_CKPT=<path>`). Every shape below serves the same `ToolCtl`, so behaviour, journals, and confirm gates are identical whichever door you use.
+
+Shared variables, whatever the shape:
+
+| Variable | Meaning |
+|---|---|
+| `REBAR_DATA_ROOT` | Root holding `users/<user>/` workspaces and `orgs/`. Default: `tool_data/` in the working directory. The HTTP docstring marks overrides as test-oriented; set it deliberately for a service, never per request. |
+| `REBAR_TOTEM` | `1` mirrors facts into the Totem store. Both servers set it to `1` by default for their own process (`setdefault`); embedding leaves it off unless you set it. |
+| `REBAR_TOTEM_PROJECT` | Totem project root for mirrors (default `~`). |
+| `REBAR_POLICY` | `module:factory` access policy for privileged operations (see [Tools and policy](../architecture/tools-and-policy.md)). Unset means the engine default. A factory that fails to load propagates at controller construction. |
+| `REBAR_HOOKS` | `module:factory` turn hooks. Unset means no hooks. A configured factory that cannot load propagates, by design: a redaction hook that silently never installed is worse than a boot failure. |
+| `REBAR_CAPTURE` | Path of the capture journal (the Songe loop). Unset means nothing is recorded. Treat the file as user training data. |
+
+## Option A: HTTP model provider (OpenAI-compatible)
+
+`tool_system/rebar_api.py` serves `/v1/models` and `/v1/chat/completions` (streaming and non-streaming) backed by `ToolCtl.handle()`. This is the surface a harness model selector talks to: register a provider with `api: openai-completions` and `baseURL http://127.0.0.1:8791/v1`, and rebar appears as a selectable model. Production binds loopback (`127.0.0.1:8791` via the systemd unit; see [Operations](operations.md)).
+
+```bash
+REBAR_API_PORT=8791 \
+REBAR_API_KEY=            \   # empty (default) accepts all callers; set for Bearer auth
+REBAR_API_MODEL=rebar     \
+REBAR_CHAT_USER=default   \
+REBAR_MCP_TOOLS=0         \
+  .venv/bin/python tool_system/rebar_api.py
+```
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `REBAR_API_PORT` | `8791` | Listen port. |
+| `REBAR_API_KEY` | empty = accept all | When set, requests must carry `Authorization: Bearer <key>`; mismatches are rejected with 401. On loopback this is defense in depth; off loopback it is the only protection, so set it before exposing the port. |
+| `REBAR_API_MODEL` | `rebar` | Model id answered by `/v1/models` and matched in chat requests. |
+| `REBAR_CHAT_USER` | `default` | Workspace user for chat turns (validated server-side; it selects `<data_root>/users/<user>/`). |
+| `REBAR_MCP_TOOLS` | off | `1` lets harness tools sent with the turn reach the engine (see Direction B). Off by default: a 3M router over a foreign catalogue is a different product, and a missing `mcp_client` module must never take the model down. |
+| `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | Closes a silent connection instead of holding a worker. |
+| `REBAR_MAX_INFLIGHT` | `64` | Concurrent turns; excess is answered, not queued into swap. |
+| `REBAR_MAX_BODY` | 8 MiB | Maximum request body. |
+| `REBAR_RATE_PER_MIN` / `REBAR_RATE_BURST` | 240 / 60 | Per-client rate limit. |
+
+Semantics your harness must know:
+
+- **One chat turn is one `handle()` call.** The last user message is the request; multi-turn context is not replayed, because rebar's state is its records, pendings, and memory, not a transcript. Send each instruction as its own turn.
+- **Pending confirms ride the next message.** A destructive action returns as a pending confirmation; the next user message with the bare text `confirm` executes it (`decline` refuses). This works identically over HTTP, MCP, and embedding, because the pending lives in the controller, not the transport.
+- **Trace is structured output.** Each response carries `message.trace` (the decision steps, in pipeline order) and the fallback adds `fallback_trace` (doorman verdict, decoder proposal, gate verdicts). Type `why` in chat to render the previous decision as text.
+- **Usage counters are honest but subtle.** The usage block counts bytes (one token is one byte in this model). Whether a model *ran* (decoder hit/miss counters moved) is a different question from whether the model *shaped* the result (`proposed_by` on the result); routing itself can move the counters on a loaded checkpoint. Do not report "the model answered" from counters alone.
+- **Streaming** emits content deltas as the pipeline produces them; non-streaming returns the composed answer. Both end with the same trace fields moored on the final message.
+
+Verify:
+
+```bash
+curl -s http://127.0.0.1:8791/v1/models
+# {"data":[{"id":"rebar","object":"model",...}]}
+curl -s http://127.0.0.1:8791/healthz        # tier state: named vs loaded checkpoint differ
+curl -s http://127.0.0.1:8791/v1/rebar/cost  # cost payload with the running tier
+```
+
+### Extra HTTP reads
+
+Beyond chat completions, the same server exposes keyless-on-loopback reads (basename-only file serving; see [Limits](../architecture/limits.md)):
+
+| Route | Purpose |
+|---|---|
+| `GET /v1/rebar/records` | Record archives for the chat user. |
+| `GET /v1/rebar/memory`, `GET /v1/rebar/memory/export`, `GET /v1/rebar/memory/recall` | Memory payload, restorable export, recall reads. |
+| `POST /v1/rebar/memory/import` | Restore an export. |
+| `POST /v1/rebar/learning/forget` | Forget learned items through the engine, not by file deletion. |
+| `GET /v1/rebar/capabilities` | What this install can do (tools, tiers). |
+| `GET /v1/rebar/cost` | Measured cost payload for the running tier. |
+| `POST /v1/rebar/verify` | Recompute an answer's arithmetic server-side. |
+| `GET /ui` | The bundled chat page. |
+
+## Option B: MCP server over stdio
+
+`tool_system/rebar_mcp.py` speaks JSON-RPC 2.0 line-delimited over stdio (protocol `2024-11-05`, the same transport shape as the dsh-mcp-client). One controller per user is cached across calls, so pending confirmation gates survive within a conversation.
+
+```bash
+.venv/bin/python tool_system/rebar_mcp.py
+# env: REBAR_DATA_ROOT, REBAR_TOTEM_PROJECT, REBAR_POLICY=module:factory,
+#      REBAR_HOOKS=module:factory
+```
+
+Wire it into any MCP client as a stdio server with command `.venv/bin/python`, args `["tool_system/rebar_mcp.py"]` (absolute paths in production), and the env above. Handshake:
+
+```json
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}
+{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2024-11-05","capabilities":{"tools":{"listChanged":false}},"serverInfo":{"name":"rebar","version":"1.0.0"}}}
+```
+
+Tools exposed:
+
+| Tool | Arguments | Behaviour |
+|---|---|---|
+| `rebar_handle` | `text` (required), `user` (default `"default"`) | One full conversation turn: greetings, routing, fact teaching, queries, abstentions, returned as the engine response JSON. Destructive actions return `pending_confirm`; a second `rebar_handle` with bare text `confirm` executes. |
+| `rebar_status` | (none) | Engine state: tool count, Totem wiring, registry path. |
+| `rebar_register_tool` | `spec` (object, required), `user` | Installs a validated tool spec at runtime (contract below). Refusals return an `errors` list, never an exception; nothing lands on a refusal. |
+| `rebar_unregister_tool` | `name` (required), `user` | Removes the definition. Records and journals stay on disk; locked tools (`facts`) are refused. |
+| `rebar_list_tools` | (none) | Registered tools with keywords, nouns, actions, archive file. |
+
+Call example:
+
+```json
+{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"rebar_handle","arguments":{"text":"remember that my sister is Maria","user":"emiliano"}}}
+```
+
+User ids are validated (`[a-z0-9_-]{1,64}` after lowercasing and space folding) because the harness supplies the string and a traversal there would escape the per-user workspace join. Unknown tools return `isError` with `unknown tool <name>`; unknown methods return JSON-RPC error `-32601`.
+
+## Option C: embed `ToolCtl` in your Python process
+
+For harnesses that already run Python, skip both transports:
+
+```python
+import sys
+sys.path.insert(0, "tool_system")          # as the servers do
+import rebartools.tool_ctl as tool_ctl
+from core_py.hooks import BaseHook
+
+class Audit(BaseHook):                      # shape a turn, or just watch it
+    def on_turn_end(self, ctx):
+        print(ctx.tool, ctx.action, (ctx.result or {}).get("status"))
+
+ctl = tool_ctl.ToolCtl(user="you", data="/srv/rebar-data",
+                       policy=None, hooks=[Audit()])
+result = ctl.handle("add milk to my shopping list")
+confirm = ctl.handle("confirm")             # pending gates complete as turns
+```
+
+Constructor facts that matter:
+
+- `ToolCtl(user="default", data=None, registry=None, policy=None, hooks=(), on_turn_start=None, on_turn_end=None, hooks_raise=True)`. `data=None` uses the deployed default root; `registry=None` loads the shipped `tools_registry.json`, while an injected registry marks the instance as a bench (registration then refuses, read-only).
+- `policy=None` is the open default (workspace isolation is the boundary); any injected policy is wrapped fail-closed (`SafePolicy`): exceptions, `None`, or malformed returns deny, and denials log to stderr.
+- `handle(text, files=None, on_event=None, hooks=None, on_turn_start=None, on_turn_end=None, hooks_raise=None)` returns the result dict (`status`, `reason` on abstentions, `trace`/`fallback_trace` when present). Turns are serialized per instance; hooks must be fast and non-blocking.
+- One instance never touches another user's directory: `data` is the root, the workspace is `<root>/users/<user>`.
+
+### Registering a tool at runtime
+
+A tool is one JSON entry plus its archive file; behavior (routing, CRUD, confirm gates, journaling, abstentions) is inherited. Minimal valid spec:
+
+```json
+{
+  "name": "workouts",
+  "keywords": ["workout", "training"],
+  "archive": "workouts.json",
+  "actions": ["create", "edit", "delete", "query"],
+  "id_prefix": "w",
+  "fields": {"item": "keyword", "date": "date"},
+  "nouns": {"specific": ["run", "swim"], "generic": ["session"]}
+}
+```
+
+Contract rules the validator enforces (full table in [Tools and policy](../architecture/tools-and-policy.md)): name, archive, and id prefix unique; keywords unique across all tools (collisions refused with the clash list); actions a subset of create/edit/delete/query; at most one field per type, with the `keyword` field named `item` or `title`. Registration is admin-gated by policy, journals to `journal_registry.jsonl`, and rolls back completely on refusal, including removing the provisionally created archive file. The nouns are load-bearing: a record is created only when the request names a specific noun.
+
+```python
+resp = ctl.register_tool(spec)     # {"status": "done", ...} or abstain + errors
+ctl.handle("add a run to my workouts")
+ctl.handle("what workouts do i have")
+ctl.unregister_tool("workouts")    # definition goes; records stay on disk
+```
+
+From chat the same registration exists in prose ("create a tool called workouts with keywords workout, training and nouns run, swim"), behind a pending-confirm.
+
+## Direction B: harness tools flowing through rebar
+
+When the harness sends its own tools array with each HTTP turn, rebar can route to them instead of dropping the array (the old behaviour, which made harness tools unreachable by construction). Enable with `REBAR_MCP_TOOLS=1` on the API. What reaches the engine then passes the argument policy in `tool_system/mcp_client.py`:
+
+| Variable | Default | Effect |
+|---|---|---|
+| `REBAR_MCP_ALLOW` | shipped read-shaped patterns | Comma-separated fnmatch patterns replacing the default list wholesale, obeyed literally (`"*"` allows everything, empty allows nothing). The setting `mcp_allow` is the per-user equivalent; the environment wins. |
+| `REBAR_MCP_HARMLESS` | settings `mcp_harmless` | Comma-separated patterns the operator declares read-only outright; the escape hatch when the argument screen fails closed on a genuinely read-only function with a write-shaped argument name. |
+| `REBAR_MCP_CATALOGUE` | on | `0` restores the legacy fixed-depth lexical shortlist (kept so ablations can price the catalogue against it). |
+| `REBAR_MCP_EXPANSIONS` | on | `0` disables learned expansions files (absent or rejected files are inert either way). |
+| `REBAR_MCP_SEMANTIC` | on | `0` disables the semantic layer in catalogue ranking. |
+| `REBAR_MCP_PLAN` | on | `0` disables plan-shaped multi-step handling over harness tools. |
+| `REBAR_MCP_APPROVED_DEFAULTS` | off | Treats the shipped defaults as approved for the turn. |
+
+Default with nothing configured (`allow is None`) is **reads only**: a function qualifies only when its name, description, and required arguments all say it changes nothing, screened against mutating verbs and write-shaped schemas. The shipped pattern list (`*_read*`, `*_list*`, `*_search*`, `*_get*`, `get_*`, `*_find*`, `*_stat*`, `*_info*`, `*_status*`, `*_describe*`, `*_output*`, `*_view*`, `*_show*`, `*_lookup*`, `*_query*`) lives in code so a fresh clone gets exactly the reviewed list a git change can review.
+
+```text
+harness turn (tools=[...])
+  -> REBAR_MCP_TOOLS=1 ?
+       no  -> tools array dropped (rebar's own tools only)
+       yes -> allowed(tools, allow, harmless)
+                None configured -> reads-only screen
+                list configured -> literal patterns + harmless declarations
+              -> catalogue shortlist -> route -> screened call -> result
+```
+
+## Direction C: rebar as an MCP client (host mode)
+
+`tool_system/mcp_host.py` connects rebar to other MCP servers over stdio and exposes a merged, fingerprint-pinned catalogue:
+
+```python
+from mcp_host import Host
+
+host = Host(
+    servers=[
+        {"name": "files", "command": ["my-fs-server", "--root", "/srv/docs"],
+         "env": {"TOKEN": "..."}, "allow": ["read_*", "search_*"]},
+        {"name": "git", "command": "git-mcp-server"},   # string commands are shlex-split
+    ],
+    pins_path="/srv/rebar-data/mcp-pins.json",
+    timeout=30)
+delta = host.connect_all()      # {"added": [...], "removed": [...], "changed": [...]}
+specs = host.catalogue()        # OpenAI-shaped specs, _mcp_server/_mcp_tool annotated
+result = host.call("read_file", {"path": "/srv/docs/a.md"})
+host.close()
+```
+
+Behaviour worth knowing before you wire it:
+
+- `connect_all()` raises `MCPError` when servers are configured but none connect (per-server failures collect in `host.errors`); on success it returns the pin delta against the saved pins file, so catalogue changes between runs are visible instead of silent. Pins are fingerprints of tool specs.
+- Name collisions across servers are exposed as `<server>__<tool>`; unique names stay bare. Per-server `allow` patterns filter at catalogue build.
+- The catalogue specs carry `_mcp_server` and `_mcp_tool` annotations, which is how a later `call(exposed_name, arguments)` routes back to the right server and original tool name.
+
+## Hooks and policy plugs (both directions)
+
+```python
+# module:factory plugs, loaded by core_py.hooks.load_hooks / rebar_access.load_policy
+# myplugin.py
+from core_py.hooks import BaseHook
+
+class RedactAndAudit(BaseHook):
+    def on_turn_start(self, ctx):
+        ctx.text = ctx.text.replace("secret", "[redacted]")   # shaping is allowed
+    def on_turn_end(self, ctx):
+        ship(ctx.run_id, ctx.tool, ctx.action, ctx.result)    # observing is allowed
+
+def build_hooks():
+    return [RedactAndAudit()]
+```
+
+```bash
+REBAR_HOOKS=myplugin:build_hooks REBAR_POLICY=myplugin:build_policy
+```
+
+Hook events: `on_turn_start` (rewrite text, or `ctx.skip(result)`), `on_route` (rewrite tool/action before execution), `on_repair` (rewrite the decoder proposal before the copy gate), `on_turn_end` (replace result; fires on skip and error paths too), `on_error` (observe), `on_register`/`on_unregister` (observe). A failing hook propagates by default (`hooks_raise=True`); set it `False` for telemetry hooks that must never fail a turn. A configured hooks or policy factory that cannot load **propagates at startup**, deliberately: a protection that silently never installed is worse than a boot failure.
+
+## Verification checklist
+
+```text
+[ ] GET /v1/models answers with the configured model id
+[ ] GET /healthz and /v1/rebar/cost report the tier you think you started
+    (a named checkpoint is not a loaded checkpoint)
+[ ] teach a fact, ask it back ("remember that my sister is Maria" -> "who is my sister?")
+[ ] create through a pending confirm ("add milk ..." -> "confirm" -> listed)
+[ ] type "why": the previous decision renders as a trace
+[ ] MCP: initialize returns serverInfo name "rebar"; tools/list shows the five tools
+[ ] foreign catalogue: REBAR_MCP_TOOLS=1 plus one harmless read tool is reachable,
+    one writer is hidden by the policy and the hide is visible in the result
+[ ] wrong REBAR_API_KEY is rejected 401 when a key is configured
+```
+
+## Security notes
+
+- The HTTP server assumes loopback. With `REBAR_API_KEY` empty it accepts every caller that can reach the port; set a key before binding anywhere else, and prefer a reverse proxy or tunnel over widening the bind.
+- One read surface is keyless by design on loopback (exports download, basename-only under `exports/`), because the exports directory of the install is the whole surface. Do not proxy `/ui/download` past a host boundary without auth in front.
+- User ids are server-side only. Never derive the workspace user from message text you do not control; the MCP layer validates the id shape for exactly this reason.
+- Capture journals are user data. `REBAR_CAPTURE` writes phrasings; rotate and protect the file like a record archive, and keep it out of shared state.
+## Client configuration shapes
+
+Both transports are plain protocols; the snippets below are the wire shapes, not any one harness's config file dialect. Adapt keys to your harness, keep values exact.
+
+MCP stdio server entry (the shape most MCP hosts accept):
+
+```json
+{"mcpServers": {"rebar": {
+  "command": "/home/you/rebar/.venv/bin/python",
+  "args": ["/home/you/rebar/tool_system/rebar_mcp.py"],
+  "env": {"REBAR_DATA_ROOT": "/srv/rebar-data",
+          "REBAR_TOTEM_PROJECT": "/home/you"}}}}
+```
+
+HTTP provider registration (shape):
+
+```json
+{"provider": {"api": "openai-completions",
+              "baseURL": "http://127.0.0.1:8791/v1",
+              "models": ["rebar"]}}
+```
+
+Chat completion request (the confirm flow, end to end):
+
+```bash
+curl -s http://127.0.0.1:8791/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"rebar","messages":[{"role":"user","content":"add milk to my shopping list"}]}'
+# -> pending-confirm payload; the next turn completes it:
+curl -s http://127.0.0.1:8791/v1/chat/completions -H 'Content-Type: application/json' \
+  -d '{"model":"rebar","messages":[{"role":"user","content":"confirm"}]}'
+```
+
+With a key configured, add `-H "Authorization: Bearer <REBAR_API_KEY>"` to every call.
+
+## Multi-user and multi-workspace setups
+
+- **HTTP:** one process serves one `REBAR_CHAT_USER` workspace for chat turns. Run one process per user (different ports and data roots), or accept the single shared user. The workspace is `<REBAR_DATA_ROOT>/users/<user>/`; sharing a data root across processes is safe only because workspaces are per-user directories.
+- **MCP:** the `user` argument selects the workspace per call and controllers are cached per user, so one server process serves many users with pendings intact per user.
+- **Embedded:** construct one `ToolCtl` per user. Instances never touch another user's files, and the user id must come from your server side, never from message text.
+
+## Upgrades and checkpoint promotion
+
+```bash
+./scripts/bootstrap.sh --force   # redo venv/arm/build/dump end to end
+```
+
+Promoting a retrained arm goes through `distill.promote(path)` (records the previous checkpoint, refuses missing paths), never by overwriting the serving file in place; `rollback()` restores the recorded previous. After promotion, the Rust backend only engages once a fresh dump belongs to the new checkpoint (bootstrap re-dumps; the `(size, mtime_ns)` sidecar identity makes a stale dump fall back to torch instead of serving a diverged stepper). Long-lived processes key the loaded stepper by checkpoint identity, so promotion takes effect without a restart for the decoder; registry changes (tools added at runtime) save immediately and journal.
+
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| `/v1/models` answers, chat abstains `no_tool` on everything | Wrong `REBAR_CHAT_USER` workspace (empty facts/records), or tier 0 with no route vocabulary for the phrasing | Check the workspace directory contents; confirm phrasing against registered tools (`rebar_list_tools`). |
+| Health reports tier 0 though a checkpoint path is set | Checkpoint named but not loaded (missing file, or `REBAR_DECODER` unset) | Set `REBAR_DECODER=1` and a readable `REBAR_INTENT_CKPT`; the cost endpoint distinguishes named from loaded. |
+| Repairs never happen, abstentions only | `REBAR_DECODER` unset, or proposals below the confidence floor | Enable tier 1; check `fallback_trace` on the response for the exact stage that stopped. |
+| Rust search slow, Python build fast | Daemon died once and latched to CLI fallback | Restart the service; check stderr for the daemon failure line. Fallback is per-call process spawn by design. |
+| Harness tools unreachable over HTTP | `REBAR_MCP_TOOLS` unset (tools array dropped by construction) | Set it to `1` and review the argument policy (reads-only default hides writers deliberately). |
+| A harness writer is hidden and the user needs it | Default policy is reads-only for foreign catalogues | Set `REBAR_MCP_ALLOW` patterns (or `mcp_allow`) explicitly; `["*"]` is the whole catalogue and is a deliberate, reviewable choice. |
+| `register_tool` returns `access_denied` | Admin gate: policy does not grant registry mutation | Grant it in your `REBAR_POLICY` factory for trusted callers, or register from an admin context. |
+| MCP client cannot find the server | Relative paths in stdio config resolve against the client, not the repo | Absolute paths for both the interpreter and `rebar_mcp.py`. |
+| Slot filling silently inert | `REBAR_SLOT=1` with a missing `REBAR_SLOT_CKPT` file | Point at an existing checkpoint; `available()` checks existence and fails silent by design (see the slot-fill suite traps). |
+## Session lifecycle and state
+
+- **HTTP:** one `ToolCtl` serves the configured chat user; pending confirms, routines, and learned repairs live on that controller across requests. The turn lock serializes `handle()` per instance, so hooks and pendings observe one turn at a time. Streaming and non-streaming forms of the same turn produce the same result dict; only the transport framing differs.
+- **MCP:** controllers are cached per user for the life of the server process (`_CONTROLLERS`), which is what makes a `pending_confirm` from one call completable by the next. Invalid user ids raise before any workspace join.
+- **Embedded:** your process owns the lifecycle; construct per user, keep instances long-lived if you want pendings and caches to persist, and expect `handle()` to serialize per instance.
+
+## Data directory layout after first run
+
+```text
+<REBAR_DATA_ROOT>/
+  users/
+    <user>/
+      <archive>.json          per-tool record stores (workouts.json, facts.json, ...)
+      journal_<tool>.jsonl    before/after state per mutation
+      journal_registry.jsonl  tool registrations and removals (full specs)
+      exports/                memory exports (basename-only downloads)
+      learn.json              learned nouns from confirmed creates
+  orgs/
+    <org>/...                 organisation layer beside the workspaces
+~/.rebar/memory/.totem/totem.db   facts mirror (only with REBAR_TOTEM on)
+<REBAR_CAPTURE>                   decoder encounter journal (only when set)
+```
+
+Nothing else is written implicitly: the organ archive defaults to `~/.local/share/rebar/organ` (or `REBAR_ORGAN_RS_ARCHIVE`), and checkpoint pointers live under the data root's distill pointer file (see [Training](../architecture/training.md)).
+
+## Registering a tool from chat
+
+The same contract is reachable in prose, which is how a harness user grows the tool set without code. Exact exchange shape (from `tool_system/TOOL_API.md`):
+
+```text
+create a tool called workouts with keywords workout, training and nouns run, swim
+-> pending_confirm ... reply: confirm
+-> Registered the workouts tool - keywords: workout, workouts, training, trainings; record nouns: run, swim.
+
+add a run to my workouts        -> creates record w1
+remove the workouts tool        -> pending_confirm -> confirm -> tool gone, records stay on disk
+```
+
+Two traps from that contract, both measured: (1) skip the nouns and the tool registers but creates abstain until re-registered with nouns, because a record is created only when the request names a specific noun; (2) chat cannot edit a spec in place, while programmatic registration can replace it (unregister, then register with the new spec; the archive file and its records carry over by name).
+
+## Error shapes by transport
+
+| Transport | Refusal shape | Notes |
+|---|---|---|
+| HTTP chat | Rendered answer text plus structured fields on the result (`status`, `reason`, `trace`, `fallback_trace`); auth failure is HTTP 401 `{"error": {"message": "bad key"}}` | Abstentions are normal 200 results with a named reason; only transport/auth failures are HTTP errors. |
+| HTTP extra routes | JSON error objects per route (see the API reference) | Memory import/forget go through the engine, not file operations. |
+| MCP tools/call | `{"isError": true, "content": [{"type": "text", "text": "..."}]}` for unknown tools and engine exceptions (`rebar error: ...`) | Engine abstentions are successful tool results carrying the abstain dict, not protocol errors. |
+| MCP unknown method | JSON-RPC error `-32601` | |
+| Embedded | Result dicts; `register_tool` refusals return `{"status": "abstain", "reason": ..., "errors": [...]}` and never raise | Policy denials (`access_denied`) use the same dict shape. |
+| Organ daemon (internal) | `{"error": "<message>"}` per line | Converted by the adapter into CLI fallback; end users see latency or abstention, never this JSON. |
+
+## Python API surface worth pinning to
+
+| Method | Role |
+|---|---|
+| `ToolCtl(user, data=, registry=, policy=, hooks=, on_turn_start=, on_turn_end=, hooks_raise=)` | Controller construction (one per user). |
+| `handle(text, files=, on_event=, hooks=, ...)` | One turn; returns the result dict. `files` are received uploads filed into the documents inbox first. |
+| `register_tool(spec)` / `unregister_tool(name)` | Validated runtime tool-set changes (admin-gated, journaled, rollback-safe). |
+| `funnel_counts()` | Decoder adoption funnel counters for benches and dashboards. |

@@ -94,6 +94,7 @@ Architecture = [
 Workflows = [
   {Overview = "workflows/index.md"},
   {Operations = "workflows/operations.md"},
+  {"Integrating a harness" = "workflows/harness-integration.md"},
 ]
 
 [[project.nav]]
