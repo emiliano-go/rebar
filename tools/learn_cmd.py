@@ -724,12 +724,21 @@ class LearnCmdMixin:
                     out.append((v, t))
             return out
 
-        def abstain(reason, steps, note, warnings=None):
+        def abstain(reason, steps, note, warnings=None, actions=None):
             r = {"status": "abstain", "reason": reason,
                  "tool": "invoices", "rationale": steps, "note": note}
             if warnings:
                 r["warnings"] = warnings
-                r["answer"] = "%s.\n%s" % (note, _warn_section(warnings))
+            if actions:
+                r["actions"] = actions
+            if warnings or actions:
+                ans = note
+                if actions:
+                    ans += (". Which did you mean? Tap an option "
+                            "below, or tell me by name.")
+                if warnings:
+                    ans += "\n" + _warn_section(warnings)
+                r["answer"] = ans
             return r
 
         def _conflict(detail, values, sources):
@@ -749,7 +758,8 @@ class LearnCmdMixin:
                     lines.append("Warning: your records mismatch:")
                     vals = w.get("values") or []
                     srcs = w.get("sources") or []
-                    for i, src in enumerate(srcs):
+                    paired = len(srcs) == len(vals)
+                    for i in range(max(len(srcs), len(vals))):
                         v = vals[i] if i < len(vals) else "?"
                         if isinstance(v, (int, float)):
                             vs = "\\$%s" % (format(int(v), ",")
@@ -757,13 +767,37 @@ class LearnCmdMixin:
                                             else v)
                         else:
                             vs = "$\\text{%s}$" % _tex(v)
-                        lines.append("- $\\text{%s}$ says %s"
-                                     % (_tex(src), vs))
+                        if paired:
+                            lines.append("- $\\text{%s}$ says %s"
+                                         % (_tex(srcs[i]), vs))
+                        else:
+                            lines.append("- %s" % vs)
                     if not srcs:
                         lines.append("- %s" % w.get("detail", ""))
                 else:
                     lines.append("Warning: %s" % w.get("detail", ""))
             return "\n".join(lines)
+
+        def _win_suffix():
+            if not _win:
+                return ""
+            lab = _win.get("label", "")
+            if lab.startswith(("last month", "this month", "this year",
+                               "since ", "between ")):
+                return " " + lab.split(" (")[0]
+            if lab.startswith("in "):
+                return " " + lab
+            return " in " + lab
+
+        def _ambig_actions(values, make_text):
+            """Choice buttons for an ambiguous resolution: each carries
+            the full resolved query as its text, so a chat surface
+            renders them as tappable options and sending one simply
+            re-asks that resolved question."""
+            return [{"id": "ambig-%d" % i,
+                     "label": "Use $\\text{%s}$" % _tex(v),
+                     "action": "resolve_choice", "text": make_text(v)}
+                    for i, v in enumerate(values)]
 
         # Similarity resolution for untaught names ("Solar" ~ "Solaris
         # LTD"): candidates from fact subjects/values and invoice
@@ -829,7 +863,7 @@ class LearnCmdMixin:
         steps = []
         current = subject
         visited = {current.lower()}
-        for rel in relations:
+        for _ri, rel in enumerate(relations):
             rel = _rel(rel)
             cands = uniq(edges.get((current.lower(), rel), []))
             if not cands:
@@ -858,7 +892,12 @@ class LearnCmdMixin:
                         "%s is ambiguous" % current,
                         warnings=_conflict(
                             "%s matches several entities by similarity"
-                            % current, fw, ["inferred (no taught record)"]))
+                            % current, fw, ["inferred (no taught record)"]),
+                        actions=_ambig_actions(
+                            fw, lambda v: "sales of %s%s%s" % (
+                                v, "".join("'s " + r
+                                           for r in relations[_ri + 1:]),
+                                _win_suffix())))
             if not cands:
                 steps.append("no record of %s's %s" % (current, rel))
                 return abstain("nonexistent", steps,
@@ -873,7 +912,13 @@ class LearnCmdMixin:
                     warnings=_conflict(
                         "%s's %s disagrees across sources"
                         % (current, rel),
-                        [v for v, _ in cands], [t for _, t in cands]))
+                        [v for v, _ in cands], [t for _, t in cands]),
+                    actions=_ambig_actions(
+                        [v for v, _ in cands],
+                        lambda v: "sales of %s%s%s" % (
+                            v, "".join("'s " + r
+                                       for r in relations[_ri + 1:]),
+                            _win_suffix())))
             nxt, title = cands[0]
             steps.append("%s's %s is %s (your record: '%s')"
                          % (current, rel, nxt, title))
@@ -905,7 +950,10 @@ class LearnCmdMixin:
                         warnings=_conflict(
                             "%s matches several entities by similarity"
                             % current, fw,
-                            ["inferred (no taught record)"]))
+                            ["inferred (no taught record)"]),
+                        actions=_ambig_actions(
+                            fw, lambda v: "sales of %s%s"
+                            % (v, _win_suffix())))
                 break
             if len(avails) > 1:
                 steps.append("%s is recorded two ways: %s"
@@ -915,7 +963,10 @@ class LearnCmdMixin:
                     "%s is ambiguous" % current,
                     warnings=_conflict(
                         "%s is recorded two ways" % current,
-                        [v for v, _ in avails], [t for _, t in avails]))
+                        [v for v, _ in avails], [t for _, t in avails]),
+                    actions=_ambig_actions(
+                        [v for v, _ in avails],
+                        lambda v: "sales of %s%s" % (v, _win_suffix())))
             nxt, title = avails[0]
             if nxt.lower() == current.lower() \
                     or nxt.lower() in visited:
