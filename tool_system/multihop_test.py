@@ -256,6 +256,28 @@ def main():
          and r["warnings"][0]["values"] == [70, 71]
          and "export.csv" in r["warnings"][0]["sources"], r)
 
+    # 9h3. stale + unreadable source warnings ride along on a done
+    # answer (old.csv 200 days older than new.csv; broken.json invalid)
+    import time as _time
+    root, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    _old = os.path.join(inbox, "old_sales.csv")
+    open(_old, "w").write("company,revenue\nHelios Group,70\n")
+    _past = _time.time() - 200 * 86400
+    os.utime(_old, (_past, _past))
+    open(os.path.join(inbox, "new_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,30\n")
+    open(os.path.join(inbox, "broken.json"), "w").write("{not json")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("stale source warned", r.get("status") == "done"
+         and sales_of(r) == 100
+         and any(w["kind"] == "stale" and "old_sales.csv" in w["sources"]
+                 for w in r.get("warnings") or []), r)
+    gate("unreadable source warned", any(
+        w["kind"] == "unreadable" and "broken.json" in w["sources"]
+        for w in r.get("warnings") or []), r)
+
     # 9i. prose text source: relation + priced lines in a .txt note
     _, ctl = fresh([])
     inbox = os.path.join(root, "users", "default", "documents", "inbox")

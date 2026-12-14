@@ -443,9 +443,11 @@ class LearnCmdMixin:
                 from tools.multisource import scan as _scan_sources
             except Exception:
                 from multisource import scan as _scan_sources
+            _src_meta = {}
             _edges, csv_sales, csv_names = _scan_sources(
                 getattr(self, "data", "") or "",
-                databases=getattr(self, "databases", None))
+                databases=getattr(self, "databases", None),
+                meta=_src_meta)
             for ev, pc, pv, cite in _edges:
                 edges.setdefault((ev.lower(), _rel(pc)),
                                  []).append((pv, cite))
@@ -723,6 +725,43 @@ class LearnCmdMixin:
         if not matched and not csv_n:
             steps.append("invoices for %s: 0 record(s) in your files, "
                          "summed = 0" % current)
+        # source-health warnings: stale contributors, unreadable
+        # files the scan skipped, and a cut-short scan - surfaced,
+        # never silently absorbed into a clean-looking total
+        try:
+            _mt = _src_meta.get("cite_mtime", {})
+            _contrib = [c for c in csv_files
+                        if _mt.get(c) is not None
+                        or _mt.get(c.split("#")[0]) is not None]
+            _times = [_mt.get(c, _mt.get(c.split("#")[0]))
+                      for c in _contrib]
+            _times = [t for t in _times if t is not None]
+            if len(_times) >= 2:
+                _newest = max(_times)
+                _old = [c for c in _contrib
+                        if _newest - (_mt.get(c)
+                                      or _mt.get(c.split("#")[0])) \
+                        > 90 * 86400]
+                if _old:
+                    warnings.append({
+                        "kind": "stale",
+                        "detail": "older source(s) contributed: %s"
+                                  % ", ".join(sorted(set(_old))),
+                        "sources": sorted(set(_old))})
+            if _src_meta.get("skipped"):
+                _sk = sorted({c for c, _r in _src_meta["skipped"]})
+                warnings.append({
+                    "kind": "unreadable",
+                    "detail": "could not read: %s" % ", ".join(_sk),
+                    "sources": _sk})
+            if _src_meta.get("timed_out"):
+                warnings.append({
+                    "kind": "timeout",
+                    "detail": "source scan hit its deadline; results "
+                              "may be partial",
+                    "sources": []})
+        except Exception:
+            pass
         result = {"status": "done", "tool": "invoices", "action": "query",
                   "records": [{"entity": current, "sales": total,
                                "invoices": len(matched) + csv_n}],

@@ -261,13 +261,35 @@ def _rows_from_connection(conn, label, tables=None):
     return rows
 
 
-def scan(data_dir, databases=None):
+def scan(data_dir, databases=None, meta=None):
     """(edges, sales, names) over every readable file under
     <data_dir>/documents plus harness-provided databases. Edges are
     (entity_lower, relation_word, value, citation); sales entries are
     {"cite", "texts", "amount"}; names are entity strings. A database
-    already scanned as a file (same realpath) is not read twice."""
+    already scanned as a file (same realpath) is not read twice.
+    `meta`, when a dict is passed, collects skipped files
+    ({"skipped": [(cite, reason)]}, non-empty files with no readable
+    rows), per-citation mtimes ({"cite_mtime": {cite: epoch}}), and a
+    "timed_out" flag when the per-scan deadline (REBAR_SOURCE_
+    DEADLINE_S, default 10s) cuts the walk short."""
+    import time as _time
     edges, sales, names = [], [], []
+    if meta is not None:
+        meta.setdefault("skipped", [])
+        meta.setdefault("cite_mtime", {})
+    try:
+        budget = float(os.environ.get("REBAR_SOURCE_DEADLINE_S", "10"))
+    except ValueError:
+        budget = 10.0
+    t0 = _time.time()
+
+    def _over_budget():
+        if budget > 0 and _time.time() - t0 > budget:
+            if meta is not None:
+                meta["timed_out"] = True
+            return True
+        return False
+
     root = os.path.join(data_dir or "", "documents")
     files = []
     for dp, _dn, fns in os.walk(root):
@@ -276,18 +298,45 @@ def scan(data_dir, databases=None):
                 files.append(os.path.join(dp, fn))
     seen = set()
     for path in files[:MAX_FILES]:
+        if _over_budget():
+            break
         seen.add(os.path.realpath(path))
-        for row in load_rows(path):
-            cite = row.get("_cite") or os.path.basename(path)
+        cite0 = os.path.basename(path)
+        if meta is not None:
+            try:
+                meta["cite_mtime"][cite0] = os.path.getmtime(path)
+            except OSError:
+                pass
+        try:
+            frows = load_rows(path)
+        except Exception as e:
+            frows = []
+            if meta is not None:
+                meta["skipped"].append((cite0, str(e)[:80]))
+        if meta is not None and not frows:
+            try:
+                if os.path.getsize(path) > 0:
+                    meta["skipped"].append((cite0, "no readable rows"))
+            except OSError:
+                pass
+        for row in frows:
+            cite = row.get("_cite") or cite0
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))
             names.extend(_names_in(row))
     for label, spec in _db_entries(databases):
+        if _over_budget():
+            break
         kind = spec[0]
         if kind == "path":
             if os.path.realpath(spec[1]) in seen:
                 continue
             seen.add(os.path.realpath(spec[1]))
+            if meta is not None:
+                try:
+                    meta["cite_mtime"][label] = os.path.getmtime(spec[1])
+                except OSError:
+                    pass
             db_rows = _read_sqlite(spec[1], label)
         else:
             db_rows = _rows_from_connection(spec[1], label, spec[2])
