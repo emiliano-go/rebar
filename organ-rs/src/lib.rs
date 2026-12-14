@@ -497,7 +497,7 @@ impl Shard {
             let ntoks = toks.len() as u32;
             // BM25 postings by sort-count over Cow tokens (borrowed slices
             // for known terms: zero allocation on the insert path).
-            toks.sort();
+            toks.sort_unstable();
             let mut surfaces: Vec<(std::borrow::Cow<'_, str>, u32)> = Vec::new();
             for tok in toks {
                 match surfaces.last_mut() {
@@ -517,7 +517,7 @@ impl Shard {
                     }
                 }
             }
-            extras.sort_by(|a, b| a.0.cmp(&b.0));
+            extras.sort_unstable_by(|a, b| a.0.cmp(&b.0));
             {
                 fn push_posting(map: &mut FastMap<u32, Vec<u32>>, id: u32, val: u32) {
                     match map.get_mut(&id) {
@@ -550,7 +550,7 @@ impl Shard {
             }
             // case postings: sort-count, seg id once per distinct term,
             // only for case-bearing tokens (see exact_rank).
-            ctoks.sort();
+            ctoks.sort_unstable();
             {
                 let mut prev: Option<&str> = None;
                 for tok in &ctoks {
@@ -1528,6 +1528,7 @@ impl Archive {
         // fusion keys are packed (shard << 32 | section); channel bits:
         // 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 learned
         let mut scores: FastMap<u64, (f64, u8)> = FastMap::default();
+        scores.reserve(256);
         // trigram hits are held back until we know whether any lexical
         // (or learned) channel fired: trigram-only results must clear a
         // higher bar, else hash collisions at scale produce false hits.
@@ -1562,7 +1563,7 @@ impl Archive {
             let doc_id = self.shards[(key >> 32) as usize].docs[sec.doc].id.as_str();
             (key, score, bits, doc_id, sec.start)
         }).collect();
-        order.sort_by(|a, b| {
+        order.sort_unstable_by(|a, b| {
             b.1.total_cmp(&a.1).then_with(|| (a.3, a.4).cmp(&(b.3, b.4)))
         });
         order.truncate(k);
@@ -1830,7 +1831,7 @@ fn top_ranked(scores: &[f64], touched: &[u32], top: usize) -> Vec<u32> {
         tail.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         return tail.iter().take(top).map(|x| x.0).collect();
     }
-    v.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+    v.sort_unstable_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
     v.truncate(top);
     v.into_iter().map(|x| x.0).collect()
 }
