@@ -99,6 +99,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded (core_py/handle_core.py, model/v6.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
 | `tool_system/multiarg_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
+| `tool_system/multihop_test.py` | not recorded | Context-dependent sales queries resolved through the facts graph. |
 | `tool_system/multiturn_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
@@ -167,7 +168,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-152 files: 47 clean, 3 not clean, 0 skipped, 100 changed since recorded, 1 never recorded, 1 recorded by the sibling package.
+153 files: 47 clean, 3 not clean, 0 skipped, 100 changed since recorded, 2 never recorded, 1 recorded by the sibling package.
 
 4 of the 47 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
