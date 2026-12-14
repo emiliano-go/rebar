@@ -427,6 +427,55 @@ class LearnCmdMixin:
                                      .get("archives", []),
                                  "entity": _ent},
                     "note": "comparison", "answer": _ans}
+        _diff = re.match(r"^how much more (?:sales|revenue|turnover|"
+                         r"income) of (.+?)\s+than\s+(.+?)\s*\??$",
+                         _text0, re.I) or re.match(
+            r"^how much more (?:sales|revenue|turnover|income) "
+            r"(?:do|does) (.+?) have than (.+?)\s*\??$", _text0, re.I)
+        if _diff:
+            _ra = self._multihop_answer("sales of "
+                                        + _diff.group(1).strip())
+            _rb = self._multihop_answer("sales of "
+                                        + _diff.group(2).strip())
+            _both = ((_ra or {}).get("rationale") or []) \
+                + ((_rb or {}).get("rationale") or [])
+            if not _ra or not _rb or _ra.get("status") != "done" \
+                    or _rb.get("status") != "done":
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": "invoices", "rationale": _both,
+                        "note": "could not resolve both sides of the "
+                                "difference"}
+            _sa = _ra["records"][0]["sales"]
+            _sb = _rb["records"][0]["sales"]
+            _ea, _eb = (_ra["records"][0]["entity"],
+                        _rb["records"][0]["entity"])
+            _tx = lambda s: str(s).replace("\\", " ") \
+                .replace("_", "\\_").replace("&", "\\&") \
+                .replace("$", "\\$")
+            _ans = ("$\\text{%s}$ exceeds $\\text{%s}$ by $\\$%s$ "
+                    "($\\$%s$ against $\\$%s$)."
+                    % (_tx(_ea), _tx(_eb), abs(_sa - _sb),
+                       _sa, _sb))
+            _warns = (_ra.get("warnings") or []) \
+                + (_rb.get("warnings") or [])
+            if _warns:
+                _ans += "\n" + "\n".join(
+                    "Warning: %s" % w.get("detail", "") for w in _warns)
+            _res = {"status": "done", "tool": "invoices",
+                    "action": "compare",
+                    "records": [_ra["records"][0], _rb["records"][0]],
+                    "rationale": _both, "source": "multihop",
+                    "evidence": {"source": "multihop",
+                                 "archives":
+                                     (_ra.get("evidence") or {})
+                                     .get("archives", [])
+                                     + (_rb.get("evidence") or {})
+                                     .get("archives", []),
+                                 "entity": _ea},
+                    "note": "difference", "answer": _ans}
+            if _warns:
+                _res["warnings"] = _warns
+            return _res
         _setm = re.match(r"^(?:what are the |give me the |show me the |"
                          r"tell me the )?total\s+(?:sales|revenue|"
                          r"turnover|income)\s+of\s+(.+?)\s*\??$",
@@ -480,15 +529,42 @@ class LearnCmdMixin:
             return None
         rhs = m.group(2).strip()
         _win = None
+        _MONTHS = ["january", "february", "march", "april", "may",
+                   "june", "july", "august", "september", "october",
+                   "november", "december"]
+        _rel = re.search(r"\s+(last month|this month|this year|"
+                         r"in\s+(\d{4}))\s*\??$", rhs, re.I)
         _wm = re.search(r"\s+in\s+(january|february|march|april|may|"
                         r"june|july|august|september|october|november|"
                         r"december)(?:\s+(\d{4}))?\s*\??$", rhs, re.I)
-        if _wm:
-            _MONTHS = ["january", "february", "march", "april", "may",
-                       "june", "july", "august", "september", "october",
-                       "november", "december"]
-            _win = (_MONTHS.index(_wm.group(1).lower()) + 1,
-                    _wm.group(2))
+        if _rel:
+            import datetime as _dt
+            _today = _dt.date.today()
+            _kind = _rel.group(1).lower()
+            if _kind == "last month":
+                _y, _m = ((_today.year - 1, 12) if _today.month == 1
+                          else (_today.year, _today.month - 1))
+                _win = {"month": _m, "year": str(_y),
+                        "label": "last month (%s %d)"
+                                 % (_MONTHS[_m - 1].title(), _y)}
+            elif _kind == "this month":
+                _win = {"month": _today.month, "year": str(_today.year),
+                        "label": "this month (%s %d)"
+                                 % (_MONTHS[_today.month - 1].title(),
+                                    _today.year)}
+            elif _kind == "this year":
+                _win = {"month": None, "year": str(_today.year),
+                        "label": "this year"}
+            else:
+                _win = {"month": None, "year": _rel.group(2),
+                        "label": "in " + _rel.group(2)}
+            rhs = rhs[:_rel.start()].strip()
+        elif _wm:
+            _win = {"month": _MONTHS.index(_wm.group(1).lower()) + 1,
+                    "year": _wm.group(2),
+                    "label": _wm.group(1).title()
+                             + ((" " + _wm.group(2)) if _wm.group(2)
+                                else "")}
             rhs = rhs[:_wm.start()].strip()
         segs = [s.strip() for s in rhs.split("'s ") if s.strip()]
         if not segs:
@@ -771,19 +847,19 @@ class LearnCmdMixin:
 
         def _in_win(dv):
             _mm = re.match(r"(\d{4})-(\d{2})", str(dv or ""))
-            return bool(_mm) and int(_mm.group(2)) == _win[0] \
-                and (not _win[1] or _mm.group(1) == _win[1])
+            if not _mm:
+                return False
+            if _win.get("month") and int(_mm.group(2)) != _win["month"]:
+                return False
+            if _win.get("year") and _mm.group(1) != _win["year"]:
+                return False
+            return True
 
         if _win:
             matched = [r for r in matched
                        if _in_win(r.get("due") or r.get("date"))]
-            steps.append("window %s%s: %d invoice record(s) in window"
-                         % (["January", "February", "March", "April",
-                             "May", "June", "July", "August", "September",
-                             "October", "November",
-                             "December"][_win[0] - 1],
-                            (" " + _win[1]) if _win[1] else "",
-                            len(matched)))
+            steps.append("window %s: %d invoice record(s) in window"
+                         % (_win["label"], len(matched)))
         total = 0.0
         for r in matched:
             try:

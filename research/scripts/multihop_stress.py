@@ -131,6 +131,35 @@ def main():
     r = ask(ctl, "what are the sales of Helios Group")
     check("decimal sum", sales_of(r) == 100, r)
 
+    # 11. relative windows (seeded relative to today, robust to run date)
+    import datetime as _dt
+    _today = _dt.date.today()
+    _lm = (_today.year - 1, 12) if _today.month == 1 \
+        else (_today.year, _today.month - 1)
+    _, ctl = fresh([
+        {"id": "i1", "title": "Helios Group invoice", "amount": 70,
+         "due": "%04d-%02d-05" % _lm, "done": True},
+        {"id": "i2", "title": "Helios Group invoice", "amount": 30,
+         "due": "%04d-%02d-05" % (_today.year, _today.month),
+         "done": True}])
+    teach(ctl, "remember that Solar's provider is Helios Group")
+    r = ask(ctl, "what are the sales of Solar's provider last month")
+    check("last month window", r.get("status") == "done"
+          and sales_of(r) == 70, r)
+    r = ask(ctl, "what are the sales of Solar's provider this year")
+    check("this year window", sales_of(r) == 100, r)
+
+    # 12. difference comparison
+    _, ctl = fresh([inv(1, "Helios Group invoice", 70),
+                    inv(2, "Selene invoice", 30)])
+    teach(ctl, "remember that Solar's provider is Helios Group",
+          "remember that Lunar's provider is Selene")
+    r = ask(ctl, "how much more sales of Solar's provider "
+                 "than Lunar's provider")
+    ans = str(r.get("answer") or "")
+    check("difference comparison", r.get("status") == "done"
+          and "40" in ans and "Helios" in ans, r)
+
     print("stress: %d/%d ok" % (sum(RESULTS), len(RESULTS)), flush=True)
     return 0 if all(RESULTS) else 1
 
