@@ -1,4 +1,5 @@
 """The plan model: pseudocode turns resolved step by step (ToolCtl mixin)."""
+import copy
 import json
 import os
 import re
@@ -44,22 +45,107 @@ class PlanMixin:
     def _plan_path(self):
         return os.path.join(self.data, "plan.json")
 
-    def _plan_load(self):
+    def _plan_read(self):
         try:
             if os.path.exists(self._plan_path()):
-                self.plan = json.load(open(self._plan_path()))
-            else:
-                self.plan = None
+                with open(self._plan_path()) as fh:
+                    got = json.load(fh)
+                return got if isinstance(got, dict) else None
         except Exception:
-            self.plan = None
+            pass
+        return None
+
+    def _plan_load(self):
+        self.plan = self._plan_read()
+        # the state the in-memory plan started from; a save merges against it
+        # so another process's steps are not dropped by a stale copy
+        self._plan_base = copy.deepcopy(self.plan)
+
+    @staticmethod
+    def _plan_step_key(step):
+        if isinstance(step, dict):
+            return step.get("text", repr(step))
+        return repr(step)
+
+    @staticmethod
+    def _plan_merge_map(base, cache, fresh):
+        out = dict(fresh)
+        for k in base:
+            if k not in cache:
+                out.pop(k, None)
+        for k, v in cache.items():
+            if base.get(k) != v:
+                out[k] = v
+        return out
+
+    def _plan_merge(self, base, cache, fresh):
+        """Three-way merge of one plan store.
+
+        The turn lock is shared for readers now, so two processes can hold a
+        plan copy, change it and save. Steps are matched by their text: a
+        step this process removed is dropped, a step it edited (status,
+        result) wins over the fresh copy, a step it added is appended, and
+        steps another process added meanwhile survive. Bindings merge like a
+        small map. With no external change the caller writes the cache as-is.
+        """
+        base = base if isinstance(base, dict) else {}
+        fresh = fresh if isinstance(fresh, dict) else {}
+        key = self._plan_step_key
+        base_steps = base.get("steps") or []
+        cache_steps = cache.get("steps") or []
+        fresh_steps = fresh.get("steps") or []
+        base_map = {key(s): s for s in base_steps}
+        cache_map = {key(s): s for s in cache_steps}
+        deleted = {k for k in base_map if k not in cache_map}
+        out, seen = [], set()
+        for s in fresh_steps:
+            k = key(s)
+            if k in deleted or k in seen:
+                continue
+            seen.add(k)
+            if k in cache_map and k in base_map \
+                    and cache_map[k] != base_map[k]:
+                out.append(cache_map[k])
+            else:
+                out.append(s)
+        for s in cache_steps:
+            k = key(s)
+            if k in base_map or k in seen:
+                continue
+            seen.add(k)
+            out.append(s)
+        merged = dict(fresh)
+        merged["steps"] = out
+        merged["bindings"] = self._plan_merge_map(
+            base.get("bindings") or {}, cache.get("bindings") or {},
+            fresh.get("bindings") or {})
+        return merged
 
     def _plan_save(self):
         try:
-            if self.plan is None:
-                if os.path.exists(self._plan_path()):
-                    os.remove(self._plan_path())
-            else:
-                json.dump(self.plan, open(self._plan_path(), "w"))
+            # One read-modify-write under the cross-process write lock:
+            # inside a turn the lock is held to turn end, outside one it
+            # covers this save.
+            self._mark_write()
+            with self._write_guard():
+                fresh = self._plan_read()
+                base = getattr(self, "_plan_base", None)
+                cache = self.plan
+                if cache is None or fresh == base:
+                    merged = cache
+                else:
+                    merged = self._plan_merge(base, cache, fresh)
+                p = self._plan_path()
+                if merged is None:
+                    if os.path.exists(p):
+                        os.remove(p)
+                else:
+                    tmp = p + ".tmp"
+                    with open(tmp, "w") as fh:
+                        json.dump(merged, fh)
+                    os.replace(tmp, p)
+                self.plan = merged
+                self._plan_base = copy.deepcopy(merged)
         except Exception as e:
             sys.stderr.write("rebar plan save failed: %s\n" % e)
 
@@ -625,4 +711,3 @@ class PlanMixin:
         self._plan_bind(r)
         self._plan_save()
         return self._plan_run()
-

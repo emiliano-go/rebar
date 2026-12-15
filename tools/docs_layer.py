@@ -111,6 +111,36 @@ class DocsMixin:
     def _docs_manifest_path(self):
         return os.path.join(self.data, "docs_manifest.json")
 
+    def _docs_drop(self):
+        """Release the loaded archive, including its Rust organ process.
+
+        Every path that discards ``self.docs`` (forget, re-ingest, archive
+        reset) goes through here: dropping the dict alone leaves the organ
+        daemon running with the archive open."""
+        docs = getattr(self, "docs", None)
+        self.docs = None
+        if not isinstance(docs, dict):
+            return
+        ctx = docs.get("ctx")
+        if not isinstance(ctx, dict):
+            return
+        rust = ctx.pop("rust", None)
+        if rust is not None:
+            try:
+                rust.close()
+            except Exception:
+                pass
+
+    def close(self):
+        """Close the document archive and its Rust organ process."""
+        self._docs_drop()
+
+    def __del__(self):
+        try:
+            self._docs_drop()
+        except Exception:
+            pass
+
     def _docs_modules(self):
         # lazy import: numpy/sklearn only load once an archive is actually used,
         # so the stdlib-only suites and a bare ToolCtl stay import-hermetic
@@ -273,6 +303,8 @@ class DocsMixin:
                 detail = "every file in %s is forgotten" % src
             return {"status": "abstain", "reason": "no_tool", "detail": detail}
         doc, L, ctx = ingest.ingest_files(kept)
+        # a re-ingest replaces the archive: close the previous organ first
+        self._docs_drop()
         self.docs = {"doc": doc, "L": L, "ctx": ctx, "files": kept,
                      "skipped": skipped, "source": src}
         # manifest: a fresh instance lazily re-ingests the same folders, so
@@ -386,7 +418,7 @@ class DocsMixin:
             # is dropped and rebuilt on the next use without this file, and the
             # name goes into the manifest because the manifest records folders:
             # without the exclusion the file reads straight back on the restart.
-            self.docs = None
+            self._docs_drop()
             try:
                 man = json.load(open(self._docs_manifest_path()))
             except Exception:
@@ -409,7 +441,7 @@ class DocsMixin:
                 forgotten = {"forgotten": 0, "reason": "failed"}
             return {"status": "done", "tool": "docs", "action": "forget",
                     "document": name, "memory": forgotten}
-        self.docs = None
+        self._docs_drop()
         if os.path.exists(self._docs_manifest_path()):
             os.remove(self._docs_manifest_path())
         # The index is not the memory. Every section written at ingest lives in
@@ -483,7 +515,7 @@ class DocsMixin:
         json.dump(man, open(mp, "w"))
         # a loaded archive must see the new tree on its next search
         if self.docs is not None:
-            self.docs = None
+            self._docs_drop()
 
     def _docs_kind_folder(self, target, name):
         """The folder a save names: 'the reports' -> reports; 'the
@@ -848,4 +880,3 @@ class DocsMixin:
         self._docs_note = None
         return {"status": "done", "tool": "docs", "action": "diagram",
                 "subject": subject, "value": "\n".join(lines), "source": src}
-

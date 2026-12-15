@@ -4,7 +4,7 @@ import json
 import os
 import re
 import sys
-import time
+import tempfile
 
 
 import contextlib
@@ -21,6 +21,28 @@ from core_py.hooks import TurnContext
 
 
 _TURN_STATE = threading.local()
+
+
+def _snapshot(records):
+    """A per-row shallow copy for a read path.
+
+    `_load` used to deep-copy the whole archive on every read and every cache
+    fill. Rows are flat JSON objects and the one nested value the CRUD paths
+    keep (a row's `was` history) is replaced, never edited in place, so copying
+    the top level already isolates every mutation those paths make. Nested
+    containers are shared by contract: a read path reads.
+    """
+    return [dict(r) for r in records]
+
+
+def _stat_key(st):
+    """Cache identity of an archive file.
+
+    The inode is part of it because `_save` replaces the file atomically: a
+    rewrite of the same length within the same mtime tick would otherwise be
+    served from the old cached rows. A rename always changes the inode.
+    """
+    return (st.st_mtime_ns, st.st_size, st.st_ino)
 
 
 def _derived_id(rec):
@@ -65,13 +87,32 @@ class RegistryApiMixin:
             return {}
 
     def _settings_save(self, d):
+        # settings are a file mutation like any other: a turn that writes
+        # them must hold the same cross-process write lock
         try:
+            self._mark_write()
             p = self._settings_path()
-            os.makedirs(os.path.dirname(p) or ".", exist_ok=True)
-            tmp = p + ".tmp"
-            with open(tmp, "w") as fh:
-                json.dump(d, fh, indent=1, sort_keys=True)
-            os.replace(tmp, p)
+            parent = os.path.dirname(p) or "."
+            os.makedirs(parent, exist_ok=True)
+            try:
+                mode = os.stat(p).st_mode & 0o777
+            except OSError:
+                mode = 0o644
+            fd, tmp = tempfile.mkstemp(prefix=".settings-", suffix=".tmp",
+                                      dir=parent)
+            try:
+                with os.fdopen(fd, "w") as fh:
+                    json.dump(d, fh, indent=1, sort_keys=True)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.chmod(tmp, mode)
+                os.replace(tmp, p)
+            except BaseException:
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
             return True
         except Exception:
             return False
@@ -151,6 +192,11 @@ class RegistryApiMixin:
         ok, note = self.policy.allowed(self.user, req)
         if not ok:
             raise rebar_access.AccessDenied(tool, action, note)
+        if req["mutation"]:
+            # the first mutation of a turn takes the cross-process write lock
+            # before anything is loaded, and keeps it to turn end: that is the
+            # load-mutate-save window the archive needs to stay consistent
+            self._mark_write()
 
     def _read(self, tool):
         """Load the tool's archive through the policy's visibility
@@ -199,16 +245,18 @@ class RegistryApiMixin:
             _st = os.stat(_path)
         except OSError:
             return []
-        _key = (_st.st_mtime_ns, _st.st_size)
+        _key = _stat_key(_st)
         _cache = getattr(self, "_load_cache", None)
         if _cache is None:
             _cache = self._load_cache = {}
         _hit = _cache.get(tool)
+        _mutable = self._in_write_transaction()
         if _hit is not None and _hit[0] == _key:
-            # deep copy: callers mutate loaded records in place (do_edit),
-            # and a shared cached list would leak those mutations to
-            # every other holder (the H5 suite caught exactly this)
-            return copy.deepcopy(_hit[1])
+            # A mutating turn gets its own deep copy: do_edit rewrites rows in
+            # place before saving them. A read path gets a per-row shallow
+            # snapshot instead - no deep copy of the whole archive per read -
+            # which still isolates the top-level fields a caller could touch.
+            return copy.deepcopy(_hit[1]) if _mutable else _snapshot(_hit[1])
         try:
             with open(_path) as fh:
                 records = json.load(fh)
@@ -244,8 +292,15 @@ class RegistryApiMixin:
                     rid = "%s-%d" % (_derived_id(rec), n)
                 rec["id"] = rid
             seen.add(rec["id"])
-        _cache[tool] = (_key, copy.deepcopy(records))
-        return records
+        if _mutable:
+            # the caller owns `records` and will mutate it; the cache keeps a
+            # copy so those mutations never leak into another holder
+            _cache[tool] = (_key, copy.deepcopy(records))
+            return records
+        # read path: the cache holds the canonical rows and the caller gets a
+        # shallow snapshot, so filling the cache costs no deep copy either
+        _cache[tool] = (_key, records)
+        return _snapshot(records)
 
     def _save(self, tool, records):
         """Write the archive so a reader never sees a half-written file.
@@ -257,22 +312,207 @@ class RegistryApiMixin:
         POSIX the rename is atomic, so the file is either the old one or the
         new one and never in between.
         """
-        path = self._path(tool)
-        tmp = "%s.tmp.%d" % (path, os.getpid())
-        with open(tmp, "w") as fh:
-            json.dump(records, fh, indent=1)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.replace(tmp, path)
+        with self._write_guard():
+            path = self._path(tool)
+            tmp = "%s.tmp.%d" % (path, os.getpid())
+            try:
+                with open(tmp, "w") as fh:
+                    json.dump(records, fh, indent=1)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.chmod(tmp, 0o600)
+                os.replace(tmp, path)
+            except BaseException:
+                # a failed save must not leave a truncated sibling behind
+                try:
+                    os.unlink(tmp)
+                except OSError:
+                    pass
+                raise
+            try:
+                _st = os.stat(path)
+                _cache = getattr(self, "_load_cache", None)
+                if _cache is None:
+                    _cache = self._load_cache = {}
+                _cache[tool] = (_stat_key(_st), copy.deepcopy(records))
+            except OSError:
+                pass
+
+    def _turn_active(self):
+        return getattr(_TURN_STATE, "held", None) == \
+            os.path.abspath(self.data)
+
+    def _in_write_transaction(self):
+        return bool(getattr(_TURN_STATE, "writing", False)) \
+            and self._turn_active()
+
+    def _ensure_write_lock(self):
+        """Take the cross-process WRITE lock for the rest of this turn.
+
+        A turn that only reads never calls this: readers share `_turn_scope`'s
+        lock and run beside each other. The first mutation in a turn takes the
+        exclusive lock before it loads anything and keeps it until the turn
+        ends, so load-mutate-save stays one critical section across processes.
+        Returns whether the lock is held.
+        """
+        if not self._turn_active():
+            return False
+        if getattr(_TURN_STATE, "write_fh", None) is not None:
+            return True
+        fh = open(os.path.join(self.data, ".write.lock"), "a+")
         try:
-            _st = os.stat(path)
-            _cache = getattr(self, "_load_cache", None)
-            if _cache is None:
-                _cache = self._load_cache = {}
-            _cache[tool] = ((_st.st_mtime_ns, _st.st_size),
-                              copy.deepcopy(records))
-        except OSError:
-            pass
+            try:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            except Exception as _e:
+                sys.stderr.write(
+                    "rebar: write file lock unavailable (%s); the archive "
+                    "rename is still atomic but a concurrent writer may "
+                    "lose an update\n" % _e)
+                fh.close()
+                return False
+            _TURN_STATE.write_fh = fh
+            return True
+        except BaseException:
+            fh.close()
+            raise
+
+    def _mark_write(self):
+        """Record that this turn mutates and take the write lock."""
+        if not self._turn_active():
+            return
+        _TURN_STATE.writing = True
+        self._ensure_write_lock()
+
+    def _turn_state_snapshot(self):
+        """The thread-local turn frame, for a nested turn on another
+        workspace: that nesting must restore the outer frame, not clobber
+        it (the outer turn would otherwise silently lose its write lock)."""
+        return (getattr(_TURN_STATE, "held", None),
+                getattr(_TURN_STATE, "depth", 0),
+                bool(getattr(_TURN_STATE, "writing", False)),
+                getattr(_TURN_STATE, "write_fh", None),
+                bool(getattr(_TURN_STATE, "exclusive", False)))
+
+    def _restore_turn_state(self, prev):
+        (_TURN_STATE.held, _TURN_STATE.depth, _TURN_STATE.writing,
+         _TURN_STATE.write_fh, _TURN_STATE.exclusive) = prev
+
+    def _release_write_lock(self):
+        """Drop this frame's exclusive lock, if it took one."""
+        wfh = getattr(_TURN_STATE, "write_fh", None)
+        _TURN_STATE.write_fh = None
+        _TURN_STATE.writing = False
+        if wfh is not None:
+            try:
+                import fcntl
+                fcntl.flock(wfh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+            wfh.close()
+
+    @contextlib.contextmanager
+    def _write_guard(self):
+        """Exclusive window for one save.
+
+        Inside a turn the write lock is held to turn end (the load that fed
+        this save happened under it). Outside a turn there is no transaction
+        to protect, so a short lock around the write itself is all that can be
+        offered - and all that was ever offered to a direct caller, since the
+        old turn lock only existed inside `_handle_turn`.
+        """
+        if self._turn_active():
+            self._ensure_write_lock()
+            yield
+            return
+        fh = open(os.path.join(self.data, ".write.lock"), "a+")
+        locked = False
+        try:
+            try:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                locked = True
+            except Exception as _e:
+                sys.stderr.write("rebar: write file lock unavailable (%s)\n"
+                                 % _e)
+            yield
+        finally:
+            if locked:
+                try:
+                    import fcntl
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+            fh.close()
+
+    @contextlib.contextmanager
+    def _turn_scope(self):
+        """A turn's locks: in-process turn state, then a SHARED file lock.
+
+        `self._lock` stays exclusive for the whole turn on purpose. A ToolCtl
+        carries its turn state on the instance (`_route_state`, `pending`,
+        `_last_record`, the docs ask-back), so two turns in one process would
+        overwrite each other's half-finished decisions; in-process concurrency
+        therefore stays 1 until that state moves off the instance, which is a
+        much larger refactor than this one. What changed is the cross-process
+        lock: it used to be EXCLUSIVE for the whole turn - decoder and web I/O
+        included - so every process queued behind every other even when nobody
+        was writing.
+
+        Now every turn takes `.turn.lock` SHARED, so read-only turns (and the
+        slow I/O of a turn that has not written yet) run beside each other,
+        and the first mutation upgrades to an EXCLUSIVE `.write.lock` before it
+        loads, held to turn end. An external process that still takes
+        `.turn.lock` exclusively (the tick timer) keeps its old semantics: it
+        excludes the shared holders exactly as before, and it cannot overlap a
+        writer because a writer keeps its shared `.turn.lock` until it is
+        done. Archive reads stay safe beside a writer because `_save` replaces
+        the file atomically.
+
+        Re-entrant per thread, like the lock it replaces: a compound turn
+        re-enters `handle()` once per clause.
+        """
+        with self._lock:
+            if self._turn_active():
+                _TURN_STATE.depth = getattr(_TURN_STATE, "depth", 1) + 1
+                try:
+                    yield
+                finally:
+                    _TURN_STATE.depth -= 1
+                return
+            prev = self._turn_state_snapshot()
+            fh = open(os.path.join(self.data, ".turn.lock"), "a+")
+            locked = False
+            try:
+                try:
+                    import fcntl
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_SH)
+                    locked = True
+                except Exception as _e:
+                    # no fcntl (not POSIX): the in-process lock still holds,
+                    # so degrade rather than refuse to serve - but say so,
+                    # because cross-process exclusion is gone without it
+                    sys.stderr.write(
+                        "rebar: turn file lock unavailable (%s); falling "
+                        "back to the in-process lock\n" % _e)
+                _TURN_STATE.depth = 1
+                _TURN_STATE.held = os.path.abspath(self.data)
+                _TURN_STATE.writing = False
+                _TURN_STATE.write_fh = None
+                _TURN_STATE.exclusive = False
+                try:
+                    yield
+                finally:
+                    self._release_write_lock()
+            finally:
+                self._restore_turn_state(prev)
+                if locked:
+                    try:
+                        import fcntl
+                        fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                    except Exception:
+                        pass
+                fh.close()
 
     @contextlib.contextmanager
     def _turn_lock(self):
@@ -287,13 +527,23 @@ class RegistryApiMixin:
         deadlock against itself.
         """
         held = getattr(_TURN_STATE, "held", None)
-        if held is not None and held == os.path.abspath(self.data):
+        same = held is not None and held == os.path.abspath(self.data)
+        if same and getattr(_TURN_STATE, "exclusive", False):
             _TURN_STATE.depth = getattr(_TURN_STATE, "depth", 1) + 1
             try:
                 yield
             finally:
                 _TURN_STATE.depth -= 1
             return
+        if same:
+            # A shared turn scope is active. Upgrading the shared flock to
+            # exclusive can deadlock against another shared holder, so take
+            # the writer lock the mutation path uses instead; it is held to
+            # turn end, exactly like a writer's.
+            self._mark_write()
+            yield
+            return
+        prev = self._turn_state_snapshot()
         fh = open(os.path.join(self.data, ".turn.lock"), "a+")
         locked = False
         try:
@@ -309,10 +559,13 @@ class RegistryApiMixin:
                                  "falling back to the in-process lock\n" % _e)
             _TURN_STATE.depth = 1
             _TURN_STATE.held = os.path.abspath(self.data)
+            _TURN_STATE.writing = False
+            _TURN_STATE.write_fh = None
+            _TURN_STATE.exclusive = True
             yield
         finally:
-            _TURN_STATE.depth = 0
-            _TURN_STATE.held = None
+            self._release_write_lock()
+            self._restore_turn_state(prev)
             if locked:
                 try:
                     import fcntl
@@ -347,17 +600,107 @@ class RegistryApiMixin:
                 sys.stderr.write("rebar totem fact mirror failed: %s\n" % e)
 
     def _save_registry(self):
-        tmp = _shared.REG + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(self.registry, fh, indent=1)
-        os.replace(tmp, _shared.REG)
+        path = _shared.REG
+        parent = os.path.dirname(os.path.abspath(path))
+        os.makedirs(parent, exist_ok=True)
+        try:
+            mode = os.stat(path).st_mode & 0o777
+        except OSError:
+            mode = 0o644
+        fd, tmp = tempfile.mkstemp(prefix=".registry-", suffix=".tmp",
+                                   dir=parent)
+        try:
+            with os.fdopen(fd, "w") as fh:
+                json.dump(self.registry, fh, indent=1)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.chmod(tmp, mode)
+            os.replace(tmp, path)
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
         self._dkw = None  # registry changed: distinctive cache invalid
         self._gram_cache = None  # grammar tokens changed with it
+
+    @contextlib.contextmanager
+    def _registry_lock(self):
+        """Cross-process exclusion around shared-registry mutations."""
+        parent = os.path.dirname(os.path.abspath(_shared.REG))
+        os.makedirs(parent, exist_ok=True)
+        fh = open(_shared.REG + ".lock", "a+")
+        locked = False
+        try:
+            try:
+                import fcntl
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                locked = True
+            except Exception as _e:
+                sys.stderr.write("rebar: registry lock unavailable (%s); "
+                                 "continuing with in-process lock\n" % _e)
+            yield
+        finally:
+            if locked:
+                try:
+                    import fcntl
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+            fh.close()
+
+    def _reload_registry(self):
+        """Refresh the in-memory registry from disk while under _registry_lock."""
+        if self._injected:
+            return
+        try:
+            with open(_shared.REG, encoding="utf-8") as fh:
+                disk = json.load(fh)
+        except (OSError, ValueError, TypeError):
+            return
+        if not isinstance(disk, dict) or not isinstance(disk.get("tools"), list):
+            return
+        self.registry = disk
+        self.tools = {t["name"]: t for t in disk["tools"] if isinstance(t, dict)
+                      and t.get("name")}
+        self._dkw = None
+        self._gram_cache = None
 
     def _journal_registry(self, action, spec):
         jsonl.append(os.path.join(self.data, "journal_registry.jsonl"),
                      {"action": action, "spec": spec,
                       "user": self.user, "when": BASE_DATE})
+
+    def _semantic_autotrain_hook(self, response):
+        """Opt-in: schedule a background retrain after a registry mutation.
+
+        Disabled unless ``REBAR_SEMANTIC_AUTOROUTE=1``. The check happens
+        before the import so the default process never imports the trainer or
+        torch here. Only a successful ("done") response triggers; failures
+        (bad spec, injected registry, policy denial) do not. The call is
+        non-blocking and any exception is swallowed: the registry response is
+        returned unchanged either way. Called outside the registry locks.
+        """
+        if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
+            return None
+        try:
+            if not isinstance(response, dict) or response.get("status") != "done":
+                return None
+            from organ import semantic_autotrain as _at
+            return _at.request_update(dict(self.tools))
+        except Exception:
+            return None
+
+    def _semantic_autotrain_init(self):
+        """Opt-in startup catch-up for a registry changed while down."""
+        if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
+            return None
+        try:
+            from organ import semantic_autotrain as _at
+            return _at.maybe_update_on_init(dict(self.tools))
+        except Exception:
+            return None
 
     def register_tool(self, spec):
         """Install a validated tool spec at runtime. Returns a response
@@ -383,55 +726,106 @@ class RegistryApiMixin:
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "a tool spec must be a JSON object"}
         with self._lock:
-            return self._register_tool_locked(spec)
+            with self._registry_lock():
+                self._reload_registry()
+                resp = self._register_tool_locked(spec)
+        self._semantic_autotrain_hook(resp)
+        return resp
 
     def _register_tool_locked(self, spec):
         errs = []
-        names = {t["name"] for t in self.registry["tools"]}
-        prefixes = {t["id_prefix"] for t in self.registry["tools"]}
-        archives = {t["archive"] for t in self.registry["tools"]}
-        if spec.get("name") in names:
-            errs.append("a tool named '%s' already exists" % spec.get("name"))
-        if spec.get("id_prefix") in prefixes:
-            errs.append("id_prefix '%s' is already in use" % spec.get("id_prefix"))
-        if spec.get("archive") in archives:
+        names = {t.get("name") for t in self.registry["tools"]
+                 if isinstance(t, dict)}
+        prefixes = {t.get("id_prefix") for t in self.registry["tools"]
+                    if isinstance(t, dict)}
+        archives = {t.get("archive") for t in self.registry["tools"]
+                    if isinstance(t, dict)}
+        name = spec.get("name")
+        prefix = spec.get("id_prefix")
+        archive = spec.get("archive")
+        if isinstance(name, str) and name in names:
+            errs.append("a tool named '%s' already exists" % name)
+        if isinstance(prefix, str) and prefix in prefixes:
+            errs.append("id_prefix '%s' is already in use" % prefix)
+        if isinstance(archive, str) and archive in archives:
             errs.append("archive file '%s' already belongs to another tool"
-                         % spec.get("archive"))
+                         % archive)
         kw_owners = {}
         for t in self.registry["tools"]:
-            for k in t["keywords"]:
-                kw_owners.setdefault(k, set()).add(t["name"])
-        clashes = sorted(k for k in spec.get("keywords", []) if k in kw_owners)
+            if not isinstance(t, dict):
+                continue
+            for k in t.get("keywords") or []:
+                kw_owners.setdefault(k, set()).add(t.get("name") or "?")
+        kws = spec.get("keywords")
+        clashes = sorted(k for k in (kws if isinstance(kws, list) else [])
+                         if isinstance(k, str) and k in kw_owners)
         if clashes:
             errs.append("keyword(s) %s already route to %s - routing keywords "
                         "must be unique per tool"
                         % (", ".join(clashes),
                            ", ".join(sorted({o for k in clashes
                                              for o in kw_owners[k]}))))
-        # the archive existence check inside validate_tool needs the empty
-        # file to exist first; create it provisionally and roll back on any
-        # refusal so a rejected spec leaves nothing behind
-        ap = os.path.join(self.data, spec.get("archive", ""))
+        # The archive existence check inside validate_tool needs the empty
+        # file to exist first. A spec is user-editable input, so the name is
+        # checked against the data dir BEFORE any disk is touched: an
+        # archive of "../outside.json" must never reach the parent, and a
+        # nested "sub/widget.json" must abstain instead of raising from a
+        # missing directory. The provisional file is rolled back unless the
+        # tool is actually registered.
+        ap = None
         made = False
-        if not errs and not os.path.exists(ap):
-            json.dump([], open(ap, "w"))
-            made = True
-        errs += validate_tool(spec, self.data)
-        if errs:
-            if made:
-                os.remove(ap)
-            return {"status": "abstain", "reason": "no_tool",
-                    "detail": "; ".join(errs), "errors": errs}
-        self.registry["tools"].append(spec)
-        self._save_registry()
-        self.tools[spec["name"]] = spec
-        self._journal_registry("register", spec)
-        _rctx = TurnContext(text="", user=self.user, engine=self,
-                            spec=spec, name=spec.get("name"))
-        self._fire("on_register", _rctx, raise_errors=False)
-        return {"status": "done", "tool": spec["name"], "action": "register",
-                "keywords": spec["keywords"], "nouns": spec.get("nouns", {}),
-                "archive": spec["archive"]}
+        keep = False
+        try:
+            if not errs:
+                if not isinstance(archive, str) or not archive:
+                    errs.append("archive must be a plain .json filename in "
+                                "the user data dir")
+                else:
+                    ap = os.path.join(self.data, archive)
+                    if os.path.dirname(os.path.abspath(ap)) != \
+                            os.path.abspath(self.data):
+                        errs.append("archive %r escapes the user data dir"
+                                    % archive)
+                        ap = None
+                    elif not os.path.exists(ap):
+                        try:
+                            with open(ap, "w") as fh:
+                                made = True
+                                json.dump([], fh)
+                        except OSError as e:
+                            errs.append("archive %r cannot be used: %s"
+                                        % (archive, e))
+            errs += validate_tool(spec, self.data)
+            if errs:
+                return {"status": "abstain", "reason": "no_tool",
+                        "detail": "; ".join(errs), "errors": errs}
+            self.registry["tools"].append(spec)
+            try:
+                self._save_registry()
+            except BaseException:
+                # the shared file is the registry: a failed save must not
+                # leave this process believing the tool exists
+                try:
+                    self.registry["tools"].remove(spec)
+                except ValueError:
+                    pass
+                raise
+            keep = True
+            self.tools[spec["name"]] = spec
+            self._journal_registry("register", spec)
+            _rctx = TurnContext(text="", user=self.user, engine=self,
+                                spec=spec, name=spec.get("name"))
+            self._fire("on_register", _rctx, raise_errors=False)
+            return {"status": "done", "tool": spec["name"],
+                    "action": "register", "keywords": spec["keywords"],
+                    "nouns": spec.get("nouns", {}),
+                    "archive": spec["archive"]}
+        finally:
+            if made and not keep:
+                try:
+                    os.remove(ap)
+                except OSError:
+                    pass
 
     def unregister_tool(self, name):
         """Remove a tool definition from the shared registry. The user's
@@ -449,20 +843,32 @@ class RegistryApiMixin:
             return {"status": "abstain", "reason": "access_denied",
                     "tool": "admin", "action": "unregister_tool",
                     "note": note}
+        with self._lock:
+            with self._registry_lock():
+                self._reload_registry()
+                resp = self._unregister_tool_locked(name)
+        self._semantic_autotrain_hook(resp)
+        return resp
+
+    def _unregister_tool_locked(self, name):
         if name not in self.tools:
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "no tool named '%s' is registered" % name}
-        with self._lock:
-            return self._unregister_tool_locked(name)
-
-    def _unregister_tool_locked(self, name):
         spec = self.tools[name]
         if spec.get("locked"):
             return {"status": "abstain", "reason": "no_tool",
                     "detail": "the %s tool is locked in the registry" % name}
-        self.registry["tools"] = [t for t in self.registry["tools"]
-                                  if t["name"] != name]
-        self._save_registry()
+        old_tools = self.registry["tools"]
+        self.registry["tools"] = [t for t in old_tools
+                                  if not (isinstance(t, dict)
+                                          and t.get("name") == name)]
+        try:
+            self._save_registry()
+        except BaseException:
+            # keep the in-memory registry in step with the file it failed
+            # to update, or the next register/save would drop the tool
+            self.registry["tools"] = old_tools
+            raise
         del self.tools[name]
         self._journal_registry("unregister", spec)
         _rctx = TurnContext(text="", user=self.user, engine=self,
@@ -506,4 +912,3 @@ class RegistryApiMixin:
                 "id_prefix": (name[:2] or "u"),
                 "fields": {"item": "keyword"},
                 "nouns": {"specific": nouns, "generic": [name]}}
-

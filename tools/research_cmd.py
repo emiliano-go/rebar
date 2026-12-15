@@ -33,7 +33,7 @@ class ResearchMixin:
             sents = rl.sentences
         else:
             want = {w for w in re.findall(r"[a-z][a-z'-]{3,}", topic.lower())}
-            sents = lambda t: [s.strip() for s in
+            sents = lambda t: [s.strip() for s in  # noqa: E731
                                re.split(r"(?<=[.!?])\s+", t or "")
                                if len(s.split()) >= 8]
         picked = []
