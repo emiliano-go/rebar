@@ -77,6 +77,26 @@ def minimal_span(question, value):
             body, re.I)
         if m:
             return m.group(1).rstrip(",")
+    mq = re.search(
+        r"\bmeaning of (?:the )?(?:word|term|name)?\s*['\"]?"
+        r"([a-z][a-z'-]+)", ql)
+    if mq:
+        m = re.search(r'\bto mean\s+["\u201c]?([^"\u201d.;]+)', body, re.I)
+        if m and mq.group(1) in body[:m.start()].lower():
+            return _clean(m.group(1))
+    mq = re.search(r"\bexample of (?:an? )?([a-z][a-z-]+)", ql)
+    if mq and not re.search(r"\bnot\s+(?:an?\s+)?examples?\b", ql):
+        m = re.search(
+            r"\b(?:The\s+)?([^.]{5,200}?)\s+are examples?\b[^.]*",
+            body, re.I)
+        if m and mq.group(1) in m.group(0).lower():
+            return _clean(m.group(1))
+    if ql.startswith("what are "):
+        m = re.search(
+            r"\b(?:Its|The)\s+([a-z]+)\s+of\s+([^.]+?)\s+are\b",
+            body, re.I)
+        if m and qcontent and qcontent <= set(_content(m.group(2))):
+            return _clean(m.group(1))
     if ql.startswith("where"):
         mrel = re.search(
             r"\bwhere\s+(?:was|is|were|are)\s+.*?\b([a-z]+)\s+of\s*\?", ql)
@@ -87,6 +107,19 @@ def minimal_span(question, value):
                 % re.escape(mrel.group(1)), body)
             if m:
                 return _clean(m.group(1))
+        for sentence in re.split(r"(?<=[.!?])\s+", body):
+            if not qcontent or not qcontent <= set(_content(sentence)):
+                continue
+            m = re.search(
+                r"\b(?:in|on|at|near)\s+((?:the\s+)?"
+                r"[A-Z][A-Za-z.'-]*(?:\s+[A-Z][A-Za-z.'-]*){0,3})",
+                sentence)
+            if m:
+                value = _clean(m.group(1))
+                if value.lower().startswith("the "):
+                    value = value[4:]
+                if value:
+                    return value
     if re.search(r"\bterm for\b", ql):
         m = re.match(
             r"^\s*(A|An|The)\s+([^.]{2,60}?)\s+(?:is|are|was|were)\b",
