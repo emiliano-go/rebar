@@ -1,0 +1,172 @@
+{
+ "calibration": {
+  "tau1": 0.25,
+  "tau2": 0.0,
+  "train_correct_routed": 68,
+  "train_routed": 111,
+  "train_pos": 600,
+  "train_frr": 0.04678362573099415,
+  "objective": "routed-correct F1 subject to train FRR<=0.05"
+ },
+ "heldout_tools": [
+  "contacts",
+  "issues",
+  "invoices",
+  "crm",
+  "inventory",
+  "subscriptions",
+  "travel",
+  "jobs"
+ ],
+ "heldout_queries": 108,
+ "heldout": [
+  {
+   "router": "spec_route(heldout8)",
+   "n_pos": 108,
+   "n_neg": 0,
+   "top1": 0.1667,
+   "top1_conditional": 0.5806,
+   "recall@3": 0.7593,
+   "routed_pos_rate": 0.287,
+   "abstain_pos_rate": 0.713,
+   "false_route_rate": 0.0,
+   "p50_ms": 51.96
+  },
+  {
+   "router": "spec_route(all27)",
+   "n_pos": 108,
+   "n_neg": 0,
+   "top1": 0.1481,
+   "top1_conditional": 0.2254,
+   "recall@3": 0.3611,
+   "routed_pos_rate": 0.6574,
+   "abstain_pos_rate": 0.3426,
+   "false_route_rate": 0.0,
+   "p50_ms": 0.81
+  },
+  {
+   "router": "dense_route(all27)",
+   "n_pos": 108,
+   "n_neg": 0,
+   "top1": 0.6667,
+   "top1_conditional": 1.0,
+   "recall@3": 0.9537,
+   "routed_pos_rate": 0.6667,
+   "abstain_pos_rate": 0.3333,
+   "false_route_rate": 0.0,
+   "p50_ms": 0.48
+  },
+  {
+   "router": "keyword(all27)",
+   "n_pos": 108,
+   "n_neg": 0,
+   "top1": 1.0,
+   "top1_conditional": 1.0,
+   "recall@3": null,
+   "routed_pos_rate": 1.0,
+   "abstain_pos_rate": 0.0,
+   "false_route_rate": 0.0,
+   "p50_ms": 0.31
+  }
+ ],
+ "heldout_with_offtopic_negatives": [
+  {
+   "router": "spec_route(heldout8)",
+   "n_pos": 108,
+   "n_neg": 30,
+   "top1": 0.1667,
+   "top1_conditional": 0.5806,
+   "recall@3": 0.7593,
+   "routed_pos_rate": 0.287,
+   "abstain_pos_rate": 0.713,
+   "false_route_rate": 0.2667,
+   "p50_ms": 0.19
+  },
+  {
+   "router": "spec_route(all27)",
+   "n_pos": 108,
+   "n_neg": 30,
+   "top1": 0.1481,
+   "top1_conditional": 0.2254,
+   "recall@3": 0.3611,
+   "routed_pos_rate": 0.6574,
+   "abstain_pos_rate": 0.3426,
+   "false_route_rate": 0.5667,
+   "p50_ms": 0.58
+  },
+  {
+   "router": "dense_route(all27)",
+   "n_pos": 108,
+   "n_neg": 30,
+   "top1": 0.6667,
+   "top1_conditional": 1.0,
+   "recall@3": 0.9537,
+   "routed_pos_rate": 0.6667,
+   "abstain_pos_rate": 0.3333,
+   "false_route_rate": 0.2667,
+   "p50_ms": 0.47
+  },
+  {
+   "router": "keyword(all27)",
+   "n_pos": 108,
+   "n_neg": 30,
+   "top1": 1.0,
+   "top1_conditional": 1.0,
+   "recall@3": null,
+   "routed_pos_rate": 1.0,
+   "abstain_pos_rate": 0.0,
+   "false_route_rate": 0.1667,
+   "p50_ms": 0.3
+  }
+ ],
+ "val6": [
+  {
+   "router": "spec_route(6tools)",
+   "n_pos": 600,
+   "n_neg": 100,
+   "top1": 0.0383,
+   "top1_conditional": 0.7188,
+   "recall@3": 0.745,
+   "routed_pos_rate": 0.0533,
+   "abstain_pos_rate": 0.9467,
+   "false_route_rate": 0.04,
+   "p50_ms": 36.82
+  },
+  {
+   "router": "dense_route(6tools)",
+   "n_pos": 600,
+   "n_neg": 100,
+   "top1": 0.0867,
+   "top1_conditional": 0.4444,
+   "recall@3": 0.1983,
+   "routed_pos_rate": 0.195,
+   "abstain_pos_rate": 0.805,
+   "false_route_rate": 0.24,
+   "p50_ms": 0.61
+  },
+  {
+   "router": "keyword",
+   "n_pos": 600,
+   "n_neg": 100,
+   "top1": 0.5217,
+   "top1_conditional": 0.7985,
+   "recall@3": null,
+   "routed_pos_rate": 0.6533,
+   "abstain_pos_rate": 0.3467,
+   "false_route_rate": 0.24,
+   "p50_ms": 0.65
+  },
+  {
+   "router": "semantic_head",
+   "n_pos": 600,
+   "n_neg": 100,
+   "top1": 0.6867,
+   "top1_conditional": 0.886,
+   "recall@3": null,
+   "routed_pos_rate": 0.775,
+   "abstain_pos_rate": 0.225,
+   "false_route_rate": 0.01,
+   "p50_ms": 44.14
+  }
+ ]
+}

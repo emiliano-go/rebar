@@ -1,0 +1,2205 @@
+{
+ "artifact": "/home/eclipse/Documents/GitHub/rebar/research/jepa/pilot/exp/matrix/t1_artifacts/forced_27.npz",
+ "artifact_sha256": "591db1cb0882d993df0c7dac2629ea6d4c0833c73540816c2def7d424455086d",
+ "classes": 102,
+ "tau": 0.9,
+ "margin_tau": 0.9,
+ "n_positive_queries": 505,
+ "n_negatives": 30,
+ "raw_argmax": {
+  "tag": "raw_argmax",
+  "total": {
+   "n": 505,
+   "tool": 408,
+   "action": 261,
+   "routed": 444,
+   "abstain": 61,
+   "wrong_tool": 36,
+   "right_tool_wrong_action": 147,
+   "tool_acc": 0.808,
+   "action_acc": 0.517,
+   "cond_action": 0.588,
+   "abstain_rate": 0.121
+  },
+  "per_tool": {
+   "assets": {
+    "n": 20,
+    "tool": 18,
+    "action": 11,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 0,
+    "tool_acc": 0.9,
+    "action_acc": 0.55,
+    "cond_action": 0.611,
+    "abstain_rate": 0.1
+   },
+   "books": {
+    "n": 20,
+    "tool": 15,
+    "action": 8,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 3,
+    "tool_acc": 0.75,
+    "action_acc": 0.4,
+    "cond_action": 0.444,
+    "abstain_rate": 0.1
+   },
+   "campaigns": {
+    "n": 20,
+    "tool": 17,
+    "action": 12,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.85,
+    "action_acc": 0.6,
+    "cond_action": 0.667,
+    "abstain_rate": 0.1
+   },
+   "contacts": {
+    "n": 15,
+    "tool": 10,
+    "action": 5,
+    "routed": 12,
+    "abstain": 3,
+    "wrong_tool": 2,
+    "tool_acc": 0.667,
+    "action_acc": 0.333,
+    "cond_action": 0.417,
+    "abstain_rate": 0.2
+   },
+   "contracts": {
+    "n": 20,
+    "tool": 16,
+    "action": 10,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 2,
+    "tool_acc": 0.8,
+    "action_acc": 0.5,
+    "cond_action": 0.556,
+    "abstain_rate": 0.1
+   },
+   "crm": {
+    "n": 15,
+    "tool": 10,
+    "action": 7,
+    "routed": 13,
+    "abstain": 2,
+    "wrong_tool": 3,
+    "tool_acc": 0.667,
+    "action_acc": 0.467,
+    "cond_action": 0.538,
+    "abstain_rate": 0.133
+   },
+   "employees": {
+    "n": 15,
+    "tool": 12,
+    "action": 8,
+    "routed": 12,
+    "abstain": 3,
+    "wrong_tool": 0,
+    "tool_acc": 0.8,
+    "action_acc": 0.533,
+    "cond_action": 0.667,
+    "abstain_rate": 0.2
+   },
+   "expenses": {
+    "n": 20,
+    "tool": 18,
+    "action": 11,
+    "routed": 19,
+    "abstain": 1,
+    "wrong_tool": 1,
+    "tool_acc": 0.9,
+    "action_acc": 0.55,
+    "cond_action": 0.579,
+    "abstain_rate": 0.05
+   },
+   "facts": {
+    "n": 20,
+    "tool": 18,
+    "action": 10,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 0,
+    "tool_acc": 0.9,
+    "action_acc": 0.5,
+    "cond_action": 0.556,
+    "abstain_rate": 0.1
+   },
+   "goals": {
+    "n": 20,
+    "tool": 18,
+    "action": 11,
+    "routed": 19,
+    "abstain": 1,
+    "wrong_tool": 1,
+    "tool_acc": 0.9,
+    "action_acc": 0.55,
+    "cond_action": 0.579,
+    "abstain_rate": 0.05
+   },
+   "inventory": {
+    "n": 20,
+    "tool": 18,
+    "action": 12,
+    "routed": 19,
+    "abstain": 1,
+    "wrong_tool": 1,
+    "tool_acc": 0.9,
+    "action_acc": 0.6,
+    "cond_action": 0.632,
+    "abstain_rate": 0.05
+   },
+   "invoices": {
+    "n": 20,
+    "tool": 18,
+    "action": 12,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 0,
+    "tool_acc": 0.9,
+    "action_acc": 0.6,
+    "cond_action": 0.667,
+    "abstain_rate": 0.1
+   },
+   "issues": {
+    "n": 15,
+    "tool": 12,
+    "action": 7,
+    "routed": 13,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.8,
+    "action_acc": 0.467,
+    "cond_action": 0.538,
+    "abstain_rate": 0.133
+   },
+   "jobs": {
+    "n": 15,
+    "tool": 8,
+    "action": 6,
+    "routed": 10,
+    "abstain": 5,
+    "wrong_tool": 2,
+    "tool_acc": 0.533,
+    "action_acc": 0.4,
+    "cond_action": 0.6,
+    "abstain_rate": 0.333
+   },
+   "leave": {
+    "n": 20,
+    "tool": 15,
+    "action": 10,
+    "routed": 16,
+    "abstain": 4,
+    "wrong_tool": 1,
+    "tool_acc": 0.75,
+    "action_acc": 0.5,
+    "cond_action": 0.625,
+    "abstain_rate": 0.2
+   },
+   "meds": {
+    "n": 15,
+    "tool": 9,
+    "action": 5,
+    "routed": 11,
+    "abstain": 4,
+    "wrong_tool": 2,
+    "tool_acc": 0.6,
+    "action_acc": 0.333,
+    "cond_action": 0.455,
+    "abstain_rate": 0.267
+   },
+   "meetings": {
+    "n": 20,
+    "tool": 14,
+    "action": 9,
+    "routed": 17,
+    "abstain": 3,
+    "wrong_tool": 3,
+    "tool_acc": 0.7,
+    "action_acc": 0.45,
+    "cond_action": 0.529,
+    "abstain_rate": 0.15
+   },
+   "messages": {
+    "n": 15,
+    "tool": 13,
+    "action": 7,
+    "routed": 14,
+    "abstain": 1,
+    "wrong_tool": 1,
+    "tool_acc": 0.867,
+    "action_acc": 0.467,
+    "cond_action": 0.5,
+    "abstain_rate": 0.067
+   },
+   "orders": {
+    "n": 20,
+    "tool": 17,
+    "action": 11,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.85,
+    "action_acc": 0.55,
+    "cond_action": 0.611,
+    "abstain_rate": 0.1
+   },
+   "payments": {
+    "n": 20,
+    "tool": 18,
+    "action": 12,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 0,
+    "tool_acc": 0.9,
+    "action_acc": 0.6,
+    "cond_action": 0.667,
+    "abstain_rate": 0.1
+   },
+   "procedures": {
+    "n": 20,
+    "tool": 17,
+    "action": 12,
+    "routed": 20,
+    "abstain": 0,
+    "wrong_tool": 3,
+    "tool_acc": 0.85,
+    "action_acc": 0.6,
+    "cond_action": 0.6,
+    "abstain_rate": 0.0
+   },
+   "projects": {
+    "n": 20,
+    "tool": 17,
+    "action": 11,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.85,
+    "action_acc": 0.55,
+    "cond_action": 0.611,
+    "abstain_rate": 0.1
+   },
+   "quotes": {
+    "n": 20,
+    "tool": 17,
+    "action": 10,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.85,
+    "action_acc": 0.5,
+    "cond_action": 0.556,
+    "abstain_rate": 0.1
+   },
+   "shipments": {
+    "n": 20,
+    "tool": 17,
+    "action": 12,
+    "routed": 18,
+    "abstain": 2,
+    "wrong_tool": 1,
+    "tool_acc": 0.85,
+    "action_acc": 0.6,
+    "cond_action": 0.667,
+    "abstain_rate": 0.1
+   },
+   "shopping": {
+    "n": 20,
+    "tool": 9,
+    "action": 7,
+    "routed": 13,
+    "abstain": 7,
+    "wrong_tool": 4,
+    "tool_acc": 0.45,
+    "action_acc": 0.35,
+    "cond_action": 0.538,
+    "abstain_rate": 0.35
+   },
+   "subscriptions": {
+    "n": 20,
+    "tool": 18,
+    "action": 12,
+    "routed": 19,
+    "abstain": 1,
+    "wrong_tool": 1,
+    "tool_acc": 0.9,
+    "action_acc": 0.6,
+    "cond_action": 0.632,
+    "abstain_rate": 0.05
+   },
+   "travel": {
+    "n": 20,
+    "tool": 19,
+    "action": 13,
+    "routed": 19,
+    "abstain": 1,
+    "wrong_tool": 0,
+    "tool_acc": 0.95,
+    "action_acc": 0.65,
+    "cond_action": 0.684,
+    "abstain_rate": 0.05
+   }
+  },
+  "per_action": {
+   "create": {
+    "n": 125,
+    "tool": 108,
+    "action": 50,
+    "routed": 125,
+    "tool_acc": 0.864,
+    "action_acc": 0.4
+   },
+   "edit": {
+    "n": 128,
+    "tool": 115,
+    "action": 80,
+    "routed": 128,
+    "tool_acc": 0.898,
+    "action_acc": 0.625
+   },
+   "delete": {
+    "n": 100,
+    "tool": 100,
+    "action": 79,
+    "routed": 100,
+    "tool_acc": 1.0,
+    "action_acc": 0.79
+   },
+   "query": {
+    "n": 91,
+    "tool": 85,
+    "action": 52,
+    "routed": 91,
+    "tool_acc": 0.934,
+    "action_acc": 0.571
+   }
+  },
+  "failures": [
+   {
+    "text": "i need to get asset for my assets",
+    "want": [
+     "assets",
+     "create"
+    ],
+    "got": [
+     "assets",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put assets on my assets",
+    "want": [
+     "assets",
+     "create"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my assets: equipment",
+    "want": [
+     "assets",
+     "create"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i finished laptop in my assets",
+    "want": [
+     "assets",
+     "edit"
+    ],
+    "got": [
+     "assets",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel equipment in my assets",
+    "want": [
+     "assets",
+     "delete"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "do i have any asset in my assets",
+    "want": [
+     "assets",
+     "query"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which equipment are in my assets",
+    "want": [
+     "assets",
+     "query"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "add dune to my books",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get odyssey for my books",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put quixote on my books",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my books: martian",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "update my books entry for quixote",
+    "want": [
+     "books",
+     "edit"
+    ],
+    "got": [
+     "quotes",
+     "query"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "cancel martian in my books",
+    "want": [
+     "books",
+     "delete"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "tell me about my books for dune",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "expenses",
+     "query"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "do i have any odyssey in my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "show me quixote from my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which martian are in my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get campaign for my campaigns",
+    "want": [
+     "campaigns",
+     "create"
+    ],
+    "got": [
+     "campaigns",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put campaigns on my campaigns",
+    "want": [
+     "campaigns",
+     "create"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my campaigns: marketing",
+    "want": [
+     "campaigns",
+     "create"
+    ],
+    "got": [
+     "meetings",
+     "edit"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "set campaign as finished in my campaigns",
+    "want": [
+     "campaigns",
+     "edit"
+    ],
+    "got": [
+     "campaigns",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel marketing in my campaigns",
+    "want": [
+     "campaigns",
+     "delete"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which marketing are in my campaigns",
+    "want": [
+     "campaigns",
+     "query"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get ana for my contacts",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put pedro on my contacts",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "contacts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my contacts: marta",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "i finished pablo in my contacts",
+    "want": [
+     "contacts",
+     "edit"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "change lucia to done in my contacts",
+    "want": [
+     "contacts",
+     "edit"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "update my contacts entry for pedro",
+    "want": [
+     "contacts",
+     "edit"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "do i have any ana in my contacts",
+    "want": [
+     "contacts",
+     "query"
+    ],
+    "got": [
+     "contacts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get contract for my contracts",
+    "want": [
+     "contracts",
+     "create"
+    ],
+    "got": [
+     "contracts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put contracts on my contracts",
+    "want": [
+     "contracts",
+     "create"
+    ],
+    "got": [
+     "contracts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my contracts: agreement",
+    "want": [
+     "contracts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "i finished acme in my contracts",
+    "want": [
+     "contracts",
+     "edit"
+    ],
+    "got": [
+     "contracts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "set contract as finished in my contracts",
+    "want": [
+     "contracts",
+     "edit"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "cancel agreement in my contracts",
+    "want": [
+     "contracts",
+     "delete"
+    ],
+    "got": [
+     "contracts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "show me contracts from my contracts",
+    "want": [
+     "contracts",
+     "query"
+    ],
+    "got": [
+     "contracts",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which agreement are in my contracts",
+    "want": [
+     "contracts",
+     "query"
+    ],
+    "got": [
+     "contracts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get hooli for my crm",
+    "want": [
+     "crm",
+     "create"
+    ],
+    "got": [
+     "crm",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put account on my crm",
+    "want": [
+     "crm",
+     "create"
+    ],
+    "got": [
+     "crm",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   }
+  ]
+ },
+ "policy_artifact_tau": {
+  "tag": "policy_artifact_tau",
+  "total": {
+   "n": 505,
+   "tool": 15,
+   "action": 15,
+   "routed": 15,
+   "abstain": 490,
+   "wrong_tool": 0,
+   "right_tool_wrong_action": 0,
+   "tool_acc": 0.03,
+   "action_acc": 0.03,
+   "cond_action": 1.0,
+   "abstain_rate": 0.97
+  },
+  "per_tool": {
+   "assets": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "books": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "campaigns": {
+    "n": 20,
+    "tool": 2,
+    "action": 2,
+    "routed": 2,
+    "abstain": 18,
+    "wrong_tool": 0,
+    "tool_acc": 0.1,
+    "action_acc": 0.1,
+    "cond_action": 1.0,
+    "abstain_rate": 0.9
+   },
+   "contacts": {
+    "n": 15,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 15,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "contracts": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "crm": {
+    "n": 15,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 15,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "employees": {
+    "n": 15,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 15,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "expenses": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "facts": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "goals": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "inventory": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "invoices": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "issues": {
+    "n": 15,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 15,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "jobs": {
+    "n": 15,
+    "tool": 2,
+    "action": 2,
+    "routed": 2,
+    "abstain": 13,
+    "wrong_tool": 0,
+    "tool_acc": 0.133,
+    "action_acc": 0.133,
+    "cond_action": 1.0,
+    "abstain_rate": 0.867
+   },
+   "leave": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "meds": {
+    "n": 15,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 14,
+    "wrong_tool": 0,
+    "tool_acc": 0.067,
+    "action_acc": 0.067,
+    "cond_action": 1.0,
+    "abstain_rate": 0.933
+   },
+   "meetings": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "messages": {
+    "n": 15,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 14,
+    "wrong_tool": 0,
+    "tool_acc": 0.067,
+    "action_acc": 0.067,
+    "cond_action": 1.0,
+    "abstain_rate": 0.933
+   },
+   "orders": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "payments": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "procedures": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "projects": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "quotes": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "shipments": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "shopping": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   },
+   "subscriptions": {
+    "n": 20,
+    "tool": 0,
+    "action": 0,
+    "routed": 0,
+    "abstain": 20,
+    "wrong_tool": 0,
+    "tool_acc": 0.0,
+    "action_acc": 0.0,
+    "cond_action": null,
+    "abstain_rate": 1.0
+   },
+   "travel": {
+    "n": 20,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "abstain": 19,
+    "wrong_tool": 0,
+    "tool_acc": 0.05,
+    "action_acc": 0.05,
+    "cond_action": 1.0,
+    "abstain_rate": 0.95
+   }
+  },
+  "per_action": {
+   "create": {
+    "n": 12,
+    "tool": 12,
+    "action": 12,
+    "routed": 12,
+    "tool_acc": 1.0,
+    "action_acc": 1.0
+   },
+   "delete": {
+    "n": 2,
+    "tool": 2,
+    "action": 2,
+    "routed": 2,
+    "tool_acc": 1.0,
+    "action_acc": 1.0
+   },
+   "edit": {
+    "n": 1,
+    "tool": 1,
+    "action": 1,
+    "routed": 1,
+    "tool_acc": 1.0,
+    "action_acc": 1.0
+   }
+  },
+  "failures": []
+ },
+ "policy_calibrated": {
+  "tag": "policy_tau0.30_margin0.10",
+  "total": {
+   "n": 505,
+   "tool": 339,
+   "action": 234,
+   "routed": 349,
+   "abstain": 156,
+   "wrong_tool": 10,
+   "right_tool_wrong_action": 105,
+   "tool_acc": 0.671,
+   "action_acc": 0.463,
+   "cond_action": 0.67,
+   "abstain_rate": 0.309
+  },
+  "per_tool": {
+   "assets": {
+    "n": 20,
+    "tool": 12,
+    "action": 10,
+    "routed": 12,
+    "abstain": 8,
+    "wrong_tool": 0,
+    "tool_acc": 0.6,
+    "action_acc": 0.5,
+    "cond_action": 0.833,
+    "abstain_rate": 0.4
+   },
+   "books": {
+    "n": 20,
+    "tool": 14,
+    "action": 8,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 1,
+    "tool_acc": 0.7,
+    "action_acc": 0.4,
+    "cond_action": 0.533,
+    "abstain_rate": 0.25
+   },
+   "campaigns": {
+    "n": 20,
+    "tool": 15,
+    "action": 11,
+    "routed": 16,
+    "abstain": 4,
+    "wrong_tool": 1,
+    "tool_acc": 0.75,
+    "action_acc": 0.55,
+    "cond_action": 0.688,
+    "abstain_rate": 0.2
+   },
+   "contacts": {
+    "n": 15,
+    "tool": 10,
+    "action": 5,
+    "routed": 11,
+    "abstain": 4,
+    "wrong_tool": 1,
+    "tool_acc": 0.667,
+    "action_acc": 0.333,
+    "cond_action": 0.455,
+    "abstain_rate": 0.267
+   },
+   "contracts": {
+    "n": 20,
+    "tool": 12,
+    "action": 9,
+    "routed": 12,
+    "abstain": 8,
+    "wrong_tool": 0,
+    "tool_acc": 0.6,
+    "action_acc": 0.45,
+    "cond_action": 0.75,
+    "abstain_rate": 0.4
+   },
+   "crm": {
+    "n": 15,
+    "tool": 10,
+    "action": 7,
+    "routed": 11,
+    "abstain": 4,
+    "wrong_tool": 1,
+    "tool_acc": 0.667,
+    "action_acc": 0.467,
+    "cond_action": 0.636,
+    "abstain_rate": 0.267
+   },
+   "employees": {
+    "n": 15,
+    "tool": 10,
+    "action": 8,
+    "routed": 10,
+    "abstain": 5,
+    "wrong_tool": 0,
+    "tool_acc": 0.667,
+    "action_acc": 0.533,
+    "cond_action": 0.8,
+    "abstain_rate": 0.333
+   },
+   "expenses": {
+    "n": 20,
+    "tool": 15,
+    "action": 9,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 0,
+    "tool_acc": 0.75,
+    "action_acc": 0.45,
+    "cond_action": 0.6,
+    "abstain_rate": 0.25
+   },
+   "facts": {
+    "n": 20,
+    "tool": 14,
+    "action": 9,
+    "routed": 14,
+    "abstain": 6,
+    "wrong_tool": 0,
+    "tool_acc": 0.7,
+    "action_acc": 0.45,
+    "cond_action": 0.643,
+    "abstain_rate": 0.3
+   },
+   "goals": {
+    "n": 20,
+    "tool": 14,
+    "action": 10,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 1,
+    "tool_acc": 0.7,
+    "action_acc": 0.5,
+    "cond_action": 0.667,
+    "abstain_rate": 0.25
+   },
+   "inventory": {
+    "n": 20,
+    "tool": 15,
+    "action": 10,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 0,
+    "tool_acc": 0.75,
+    "action_acc": 0.5,
+    "cond_action": 0.667,
+    "abstain_rate": 0.25
+   },
+   "invoices": {
+    "n": 20,
+    "tool": 13,
+    "action": 9,
+    "routed": 13,
+    "abstain": 7,
+    "wrong_tool": 0,
+    "tool_acc": 0.65,
+    "action_acc": 0.45,
+    "cond_action": 0.692,
+    "abstain_rate": 0.35
+   },
+   "issues": {
+    "n": 15,
+    "tool": 10,
+    "action": 6,
+    "routed": 10,
+    "abstain": 5,
+    "wrong_tool": 0,
+    "tool_acc": 0.667,
+    "action_acc": 0.4,
+    "cond_action": 0.6,
+    "abstain_rate": 0.333
+   },
+   "jobs": {
+    "n": 15,
+    "tool": 7,
+    "action": 6,
+    "routed": 8,
+    "abstain": 7,
+    "wrong_tool": 1,
+    "tool_acc": 0.467,
+    "action_acc": 0.4,
+    "cond_action": 0.75,
+    "abstain_rate": 0.467
+   },
+   "leave": {
+    "n": 20,
+    "tool": 15,
+    "action": 10,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 0,
+    "tool_acc": 0.75,
+    "action_acc": 0.5,
+    "cond_action": 0.667,
+    "abstain_rate": 0.25
+   },
+   "meds": {
+    "n": 15,
+    "tool": 8,
+    "action": 5,
+    "routed": 8,
+    "abstain": 7,
+    "wrong_tool": 0,
+    "tool_acc": 0.533,
+    "action_acc": 0.333,
+    "cond_action": 0.625,
+    "abstain_rate": 0.467
+   },
+   "meetings": {
+    "n": 20,
+    "tool": 13,
+    "action": 9,
+    "routed": 13,
+    "abstain": 7,
+    "wrong_tool": 0,
+    "tool_acc": 0.65,
+    "action_acc": 0.45,
+    "cond_action": 0.692,
+    "abstain_rate": 0.35
+   },
+   "messages": {
+    "n": 15,
+    "tool": 11,
+    "action": 6,
+    "routed": 11,
+    "abstain": 4,
+    "wrong_tool": 0,
+    "tool_acc": 0.733,
+    "action_acc": 0.4,
+    "cond_action": 0.545,
+    "abstain_rate": 0.267
+   },
+   "orders": {
+    "n": 20,
+    "tool": 14,
+    "action": 11,
+    "routed": 14,
+    "abstain": 6,
+    "wrong_tool": 0,
+    "tool_acc": 0.7,
+    "action_acc": 0.55,
+    "cond_action": 0.786,
+    "abstain_rate": 0.3
+   },
+   "payments": {
+    "n": 20,
+    "tool": 16,
+    "action": 12,
+    "routed": 16,
+    "abstain": 4,
+    "wrong_tool": 0,
+    "tool_acc": 0.8,
+    "action_acc": 0.6,
+    "cond_action": 0.75,
+    "abstain_rate": 0.2
+   },
+   "procedures": {
+    "n": 20,
+    "tool": 14,
+    "action": 10,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 1,
+    "tool_acc": 0.7,
+    "action_acc": 0.5,
+    "cond_action": 0.667,
+    "abstain_rate": 0.25
+   },
+   "projects": {
+    "n": 20,
+    "tool": 16,
+    "action": 11,
+    "routed": 16,
+    "abstain": 4,
+    "wrong_tool": 0,
+    "tool_acc": 0.8,
+    "action_acc": 0.55,
+    "cond_action": 0.688,
+    "abstain_rate": 0.2
+   },
+   "quotes": {
+    "n": 20,
+    "tool": 16,
+    "action": 10,
+    "routed": 16,
+    "abstain": 4,
+    "wrong_tool": 0,
+    "tool_acc": 0.8,
+    "action_acc": 0.5,
+    "cond_action": 0.625,
+    "abstain_rate": 0.2
+   },
+   "shipments": {
+    "n": 20,
+    "tool": 13,
+    "action": 10,
+    "routed": 13,
+    "abstain": 7,
+    "wrong_tool": 0,
+    "tool_acc": 0.65,
+    "action_acc": 0.5,
+    "cond_action": 0.769,
+    "abstain_rate": 0.35
+   },
+   "shopping": {
+    "n": 20,
+    "tool": 5,
+    "action": 3,
+    "routed": 7,
+    "abstain": 13,
+    "wrong_tool": 2,
+    "tool_acc": 0.25,
+    "action_acc": 0.15,
+    "cond_action": 0.429,
+    "abstain_rate": 0.65
+   },
+   "subscriptions": {
+    "n": 20,
+    "tool": 14,
+    "action": 10,
+    "routed": 15,
+    "abstain": 5,
+    "wrong_tool": 1,
+    "tool_acc": 0.7,
+    "action_acc": 0.5,
+    "cond_action": 0.667,
+    "abstain_rate": 0.25
+   },
+   "travel": {
+    "n": 20,
+    "tool": 13,
+    "action": 10,
+    "routed": 13,
+    "abstain": 7,
+    "wrong_tool": 0,
+    "tool_acc": 0.65,
+    "action_acc": 0.5,
+    "cond_action": 0.769,
+    "abstain_rate": 0.35
+   }
+  },
+  "per_action": {
+   "create": {
+    "n": 91,
+    "tool": 86,
+    "action": 46,
+    "routed": 91,
+    "tool_acc": 0.945,
+    "action_acc": 0.505
+   },
+   "edit": {
+    "n": 92,
+    "tool": 90,
+    "action": 69,
+    "routed": 92,
+    "tool_acc": 0.978,
+    "action_acc": 0.75
+   },
+   "delete": {
+    "n": 95,
+    "tool": 95,
+    "action": 75,
+    "routed": 95,
+    "tool_acc": 1.0,
+    "action_acc": 0.789
+   },
+   "query": {
+    "n": 71,
+    "tool": 68,
+    "action": 44,
+    "routed": 71,
+    "tool_acc": 0.958,
+    "action_acc": 0.62
+   }
+  },
+  "failures": [
+   {
+    "text": "put assets on my assets",
+    "want": [
+     "assets",
+     "create"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "do i have any asset in my assets",
+    "want": [
+     "assets",
+     "query"
+    ],
+    "got": [
+     "assets",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "add dune to my books",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put quixote on my books",
+    "want": [
+     "books",
+     "create"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel martian in my books",
+    "want": [
+     "books",
+     "delete"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "tell me about my books for dune",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "expenses",
+     "query"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "do i have any odyssey in my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "show me quixote from my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which martian are in my books",
+    "want": [
+     "books",
+     "query"
+    ],
+    "got": [
+     "books",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put campaigns on my campaigns",
+    "want": [
+     "campaigns",
+     "create"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my campaigns: marketing",
+    "want": [
+     "campaigns",
+     "create"
+    ],
+    "got": [
+     "meetings",
+     "edit"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "set campaign as finished in my campaigns",
+    "want": [
+     "campaigns",
+     "edit"
+    ],
+    "got": [
+     "campaigns",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel marketing in my campaigns",
+    "want": [
+     "campaigns",
+     "delete"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which marketing are in my campaigns",
+    "want": [
+     "campaigns",
+     "query"
+    ],
+    "got": [
+     "campaigns",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get ana for my contacts",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put pedro on my contacts",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "contacts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "new entry in my contacts: marta",
+    "want": [
+     "contacts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "i finished pablo in my contacts",
+    "want": [
+     "contacts",
+     "edit"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "change lucia to done in my contacts",
+    "want": [
+     "contacts",
+     "edit"
+    ],
+    "got": [
+     "contacts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "do i have any ana in my contacts",
+    "want": [
+     "contacts",
+     "query"
+    ],
+    "got": [
+     "contacts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i finished acme in my contracts",
+    "want": [
+     "contracts",
+     "edit"
+    ],
+    "got": [
+     "contracts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel agreement in my contracts",
+    "want": [
+     "contracts",
+     "delete"
+    ],
+    "got": [
+     "contracts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which agreement are in my contracts",
+    "want": [
+     "contracts",
+     "query"
+    ],
+    "got": [
+     "contracts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get hooli for my crm",
+    "want": [
+     "crm",
+     "create"
+    ],
+    "got": [
+     "crm",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put account on my crm",
+    "want": [
+     "crm",
+     "create"
+    ],
+    "got": [
+     "crm",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "update my crm entry for account",
+    "want": [
+     "crm",
+     "edit"
+    ],
+    "got": [
+     "facts",
+     "create"
+    ],
+    "kind": "wrong_tool"
+   },
+   {
+    "text": "do i have any hooli in my crm",
+    "want": [
+     "crm",
+     "query"
+    ],
+    "got": [
+     "crm",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get employee for my employees",
+    "want": [
+     "employees",
+     "create"
+    ],
+    "got": [
+     "employees",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put employees on my employees",
+    "want": [
+     "employees",
+     "create"
+    ],
+    "got": [
+     "employees",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get taxi for my expenses",
+    "want": [
+     "expenses",
+     "create"
+    ],
+    "got": [
+     "expenses",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put phone on my expenses",
+    "want": [
+     "expenses",
+     "create"
+    ],
+    "got": [
+     "expenses",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel groceries in my expenses",
+    "want": [
+     "expenses",
+     "delete"
+    ],
+    "got": [
+     "expenses",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "do i have any taxi in my expenses",
+    "want": [
+     "expenses",
+     "query"
+    ],
+    "got": [
+     "expenses",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "show me phone from my expenses",
+    "want": [
+     "expenses",
+     "query"
+    ],
+    "got": [
+     "expenses",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "which groceries are in my expenses",
+    "want": [
+     "expenses",
+     "query"
+    ],
+    "got": [
+     "expenses",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i need to get brother for my facts",
+    "want": [
+     "facts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "put mother on my facts",
+    "want": [
+     "facts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "edit"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "i have wife to add to my facts",
+    "want": [
+     "facts",
+     "create"
+    ],
+    "got": [
+     "facts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "cancel wife in my facts",
+    "want": [
+     "facts",
+     "delete"
+    ],
+    "got": [
+     "facts",
+     "query"
+    ],
+    "kind": "right_tool_wrong_action"
+   },
+   {
+    "text": "show me father from my facts",
+    "want": [
+     "facts",
+     "query"
+    ],
+    "got": [
+     "facts",
+     "delete"
+    ],
+    "kind": "right_tool_wrong_action"
+   }
+  ]
+ },
+ "negatives_raw": {
+  "n": 30,
+  "false_route": 9,
+  "false_route_rate": 0.3,
+  "examples": [
+   {
+    "text": "what time is it in tokyo",
+    "got": [
+     "crm",
+     "query"
+    ]
+   },
+   {
+    "text": "who won the world cup in 2022",
+    "got": [
+     "projects",
+     "query"
+    ]
+   },
+   {
+    "text": "what is 17 times 4",
+    "got": [
+     "issues",
+     "query"
+    ]
+   },
+   {
+    "text": "never remove milk from my shopping list",
+    "got": [
+     "shopping",
+     "delete"
+    ]
+   },
+   {
+    "text": "what can you do",
+    "got": [
+     "meetings",
+     "query"
+    ]
+   },
+   {
+    "text": "hello",
+    "got": [
+     "meds",
+     "query"
+    ]
+   },
+   {
+    "text": "",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   },
+   {
+    "text": "   ",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   },
+   {
+    "text": "???",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   }
+  ]
+ },
+ "negatives_artifact_tau": {
+  "n": 30,
+  "false_route": 0,
+  "false_route_rate": 0.0,
+  "examples": []
+ },
+ "negatives_calibrated": {
+  "n": 30,
+  "false_route": 4,
+  "false_route_rate": 0.133,
+  "examples": [
+   {
+    "text": "never remove milk from my shopping list",
+    "got": [
+     "shopping",
+     "delete"
+    ]
+   },
+   {
+    "text": "",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   },
+   {
+    "text": "   ",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   },
+   {
+    "text": "???",
+    "got": [
+     "expenses",
+     "query"
+    ]
+   }
+  ]
+ }
+}

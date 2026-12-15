@@ -1,0 +1,185 @@
+{
+  "seed": 20261215,
+  "rows": {
+    "train": {
+      "rows": 3064,
+      "positive": 2664,
+      "negative": 400,
+      "ops": 222,
+      "families": 102,
+      "tools": {
+        "shopping": 1104,
+        "expenses": 432,
+        "meetings": 396,
+        "meds": 396,
+        "books": 156,
+        "facts": 180,
+        "none": 400
+      }
+    },
+    "val": {
+      "rows": 700,
+      "positive": 600,
+      "negative": 100,
+      "ops": 60,
+      "families": 27,
+      "tools": {
+        "shopping": 250,
+        "expenses": 100,
+        "meetings": 100,
+        "meds": 70,
+        "books": 40,
+        "facts": 40,
+        "none": 100
+      }
+    }
+  },
+  "pairs": {
+    "train": 4500,
+    "val": 1200,
+    "train_by_relation": {
+      "same_operation": 1500,
+      "same_tool_same_action_diff_item": 1500,
+      "same_tool_diff_action": 1500
+    },
+    "val_by_relation": {
+      "same_operation": 400,
+      "same_tool_same_action_diff_item": 400,
+      "same_tool_diff_action": 400
+    }
+  },
+  "dropped_verify": 18,
+  "neg_dropped_doorman_handled": 65,
+  "neg_counts": {
+    "train": 400,
+    "val": 100
+  },
+  "verified_combos": 294,
+  "dropped_detail": [
+    {
+      "canon_id": 2,
+      "args": {
+        "a": "caf\u00e9 beans"
+      }
+    },
+    {
+      "canon_id": 3,
+      "args": {
+        "a": "caf\u00e9 beans"
+      }
+    },
+    {
+      "canon_id": 4,
+      "args": {
+        "n": 7,
+        "b": "gum"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "groceries"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "ferry"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "parking"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "breakfast"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "ticket"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "gas"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "gum"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "uber"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "water"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "snack"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "train"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "haircut"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "movie"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "hotel"
+      }
+    },
+    {
+      "canon_id": 6,
+      "args": {
+        "b": "tip"
+      }
+    }
+  ],
+  "text_conflicts": 0,
+  "split_checks": {
+    "family_overlap": [],
+    "arg_overlap": {
+      "a": [],
+      "b": [],
+      "p": [],
+      "d": [],
+      "t": [],
+      "m": [],
+      "bk": [],
+      "n": [],
+      "c": [],
+      "v": []
+    }
+  }
+}

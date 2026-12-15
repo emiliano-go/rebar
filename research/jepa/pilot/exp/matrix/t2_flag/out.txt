@@ -1,0 +1,4 @@
+both_off rc 0 out {"torch": false, "semantic_route": false, "autotrain": false} err 
+fallback_only rc 0 out {"torch": false, "semantic_route": false, "autotrain": false} err 
+autoroute_only rc 0 out {"torch": false, "semantic_route": true, "autotrain": true} err 
+both_on rc 0 out {"torch": false, "semantic_route": true, "autotrain": true} err 

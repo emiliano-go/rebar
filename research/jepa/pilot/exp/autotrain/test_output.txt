@@ -1,0 +1,26 @@
+-OK registry_digest stable and detects add/remove/modify
+-OK update_status real artifact vs full registry needs_retrain
+-OK update_status reports up_to_date when digest and classes match
+-OK update_status detects a new tool
+-OK update_status detects a missing action on a covered tool
+-OK update_status detects a modified spec (digest mismatch)
+-OK update_status reports error for an unreadable artifact
+-OK synthesize_spec_examples covers every action deterministically
+-OK synthesize_spec_examples covers a real registry tool
+-OK synthesize_spec_examples rejects specs without name/actions
+-OK retrain swaps atomically on passing gates
+-OK swapped artifact is a new file
+-OK retrained artifact adds the new tool classes
+-OK old val gates still pass after retrain
+-OK new-tool held-out synthetic templates scored and passed
+-OK semantic_route loads the retrained artifact and routes the new tool
+-OK update_status is up_to_date after the swap
+-OK rollback restores the previous artifact atomically
+-OK failing gate rejects and leaves artifact byte-identical
+-OK schedule_update returns without blocking the caller
+-OK second concurrent schedule_update no-ops via the lockfile
+-OK scheduled job finishes and its status is observable
+-OK default organ/semantic_head.npz was never modified
+-OK default organ/semantic_head.npz unchanged across the whole suite
+-OK CLI status prints JSON with a status
+SEMANTIC-AUTOTRAIN-OK

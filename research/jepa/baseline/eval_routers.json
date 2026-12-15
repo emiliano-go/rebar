@@ -1,0 +1,61 @@
+{
+  "rows": 700,
+  "positives": 600,
+  "negatives": 100,
+  "tools": [
+    "assets",
+    "books",
+    "campaigns",
+    "contacts",
+    "contracts",
+    "crm",
+    "employees",
+    "expenses",
+    "facts",
+    "goals",
+    "inventory",
+    "invoices",
+    "issues",
+    "jobs",
+    "leave",
+    "meds",
+    "meetings",
+    "messages",
+    "orders",
+    "payments",
+    "procedures",
+    "projects",
+    "quotes",
+    "shipments",
+    "shopping",
+    "subscriptions",
+    "travel"
+  ],
+  "keyword": {
+    "top1": 313,
+    "top1_acc": 0.5217,
+    "abstain_on_positive": 208,
+    "abstain_rate_pos": 0.3467,
+    "ambiguous": 0,
+    "false_route_on_negative": 24,
+    "false_route_rate": 0.24,
+    "ms_per_query": 2.983
+  },
+  "dense_route": {
+    "top1": 52,
+    "top1_acc": 0.0867,
+    "recall": {
+      "recall@1": 80,
+      "recall@3": 119,
+      "recall@5": 189
+    },
+    "abstain_on_positive": 517,
+    "abstain_rate_pos": 0.8617,
+    "false_route_on_negative": 24,
+    "false_route_rate": 0.24,
+    "route_ms_per_query": 1.301,
+    "rank_ms_per_query": 1.158
+  },
+  "process_maxrss_kb": 33468,
+  "dense_index_python_bytes": 85368
+}

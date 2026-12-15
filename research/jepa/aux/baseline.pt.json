@@ -1,0 +1,65 @@
+{
+ "mode": "ce",
+ "args": {
+  "cmd": "train",
+  "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+  "out": "research/jepa/aux/baseline.pt",
+  "seed": 1234,
+  "steps": 120,
+  "batch": 8,
+  "lr": 0.0001,
+  "aux": 0.0,
+  "n_pairs": 512,
+  "limit": 40,
+  "limit2": 200,
+  "max_new": 120
+ },
+ "pairs": 512,
+ "holdout_families": [
+  "add {bk} to my reading list",
+  "remember that my {c} is {v}",
+  "what meds did i take"
+ ],
+ "train_families": [
+  "add {a} to my shopping list",
+  "how much did i spend",
+  "i spent {n} dollars on {b}",
+  "log my {m} dose at {t}",
+  "mark {a} as bought",
+  "none_or_other",
+  "remove {a} from my shopping list",
+  "schedule a meeting with {p} on {d} at {t}",
+  "what books am i reading",
+  "what is on my shopping list",
+  "what meetings do i have"
+ ],
+ "ce_first": [
+  0.21019640564918518,
+  0.16945898532867432,
+  0.18628886342048645,
+  0.19022266566753387,
+  0.20677632093429565,
+  0.1863647848367691,
+  0.14888052642345428,
+  0.15795648097991943,
+  0.21981599926948547,
+  0.20870432257652283
+ ],
+ "ce_last": [
+  0.15076342225074768,
+  0.1535656601190567,
+  0.162199467420578,
+  0.15910261869430542,
+  0.20079819858074188,
+  0.24022287130355835,
+  0.18185055255889893,
+  0.16063831746578217,
+  0.20244382321834564,
+  0.22091254591941833
+ ],
+ "ce_mean_first20": 0.19623400196433066,
+ "ce_mean_last20": 0.18243970349431038,
+ "aux_mean_first20": 0.0,
+ "aux_mean_last20": 0.0,
+ "seconds": 185.7734649181366
+}

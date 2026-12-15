@@ -1,0 +1,16 @@
+{
+  "train_rows": 3064,
+  "val_rows": 700,
+  "file_sha256": {
+    "train_jsonl": "7bb4537bf469f7fffe20c85df95954297c7730ad2a7680e66564707786a9962a",
+    "val_jsonl": "b38918118cedb89bf6f64f7f1e6198cdb0079f7371e55a6677c028346b6614ca"
+  },
+  "text_sha256": {
+    "train_texts": "4a81aeeb115d1e46c953d85892f138b2302da0b954b6d6411dff16a0da63e7b1",
+    "val_texts": "7a6ac79309fdbe5c964d971608ccdbc4552a065d6e3cabe00bf7969c45dc6f39"
+  },
+  "normalization": "v2",
+  "cache": "rebuilt",
+  "embed_wall_s": 56.53,
+  "texts_per_s": 66.6
+}

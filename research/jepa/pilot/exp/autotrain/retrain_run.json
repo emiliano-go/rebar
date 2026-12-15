@@ -1,0 +1,78 @@
+{
+  "wall_s": 30.7,
+  "user_cpu_s": 16.5,
+  "status": "swapped",
+  "reasons": [],
+  "synthetic": {
+    "rows_total": 21,
+    "train": 18,
+    "holdout": 3,
+    "split": {
+      "train": 18,
+      "holdout": 3
+    }
+  },
+  "cv": {
+    "tau": 0.54,
+    "margin_tau": 0.26,
+    "routing_precision": 0.9538,
+    "routing_recall_positives": 0.7694,
+    "routing_f1": 0.8517,
+    "abstention_rate": 0.3985,
+    "abstention_precision": 0.6069,
+    "abstention_recall_negatives": 0.951,
+    "abstention_rate_positives": 0.2101,
+    "false_route_rate_negatives": 0.049,
+    "positives_top1_all": 0.8508,
+    "routed_accuracy": 0.9538,
+    "recall@3": 0.9655,
+    "k_folds": 5,
+    "families": 138,
+    "fold_sizes": [
+      1397,
+      1397,
+      1397,
+      1397,
+      1396
+    ],
+    "weights_power": 0.75
+  },
+  "val_baseline": {
+    "all_top1": 0.81,
+    "positives_top1": 0.7917,
+    "conditional_top1": 0.8798,
+    "conditional_tool_top1": 0.8841,
+    "routed": 466,
+    "routed_precision": 0.8798,
+    "routing_recall_positives": 0.6833,
+    "false_route_rate": 0.01,
+    "abstention_rate_positives": 0.225,
+    "tau": 0.54,
+    "margin_tau": 0.32
+  },
+  "val_candidate": {
+    "all_top1": 0.8186,
+    "positives_top1": 0.795,
+    "conditional_top1": 0.8887,
+    "conditional_tool_top1": 0.895,
+    "routed": 476,
+    "routed_precision": 0.8887,
+    "routing_recall_positives": 0.705,
+    "false_route_rate": 0.0,
+    "abstention_rate_positives": 0.2067,
+    "tau": 0.54,
+    "margin_tau": 0.26
+  },
+  "new_tool": {
+    "n": 3,
+    "top1": 1.0,
+    "recall@3": 1.0,
+    "classes": [
+      "gadgets:create",
+      "gadgets:query"
+    ]
+  },
+  "artifact_bytes": 39612,
+  "tau": 0.54,
+  "margin_tau": 0.26
+}

@@ -1,0 +1,184 @@
+{
+  "split": {
+    "source": "research/jepa/data",
+    "train": 3064,
+    "val": 700
+  },
+  "model": {
+    "params": 3079826,
+    "param_mb_f32": 12.32,
+    "rss_before_load_mb": 239.5,
+    "rss_after_load_mb": 279.1
+  },
+  "classes": {
+    "tool": [
+      "books",
+      "expenses",
+      "facts",
+      "meds",
+      "meetings",
+      "none",
+      "shopping"
+    ],
+    "tool_action_count": 14
+  },
+  "probes": {
+    "mean_hidden|tool": {
+      "linear": {
+        "n": 700,
+        "top1": 0.58,
+        "recall@3": 0.9014,
+        "abstention_pred_rate": 0.2271,
+        "abstention_precision": 0.283,
+        "abstention_recall": 0.45
+      },
+      "linear_train_acc": 0.9961,
+      "linear_head_bytes": 3612,
+      "mlp": {
+        "n": 700,
+        "top1": 0.5929,
+        "recall@3": 0.9286,
+        "abstention_pred_rate": 0.2157,
+        "abstention_precision": 0.3113,
+        "abstention_recall": 0.47
+      },
+      "mlp_train_acc": 0.9951,
+      "mlp_head_bytes": 34844
+    },
+    "mean_hidden|tool_action": {
+      "linear": {
+        "n": 700,
+        "top1": 0.4443,
+        "recall@3": 0.8057,
+        "abstention_pred_rate": 0.2371,
+        "abstention_precision": 0.2892,
+        "abstention_recall": 0.48
+      },
+      "linear_train_acc": 0.9987,
+      "linear_head_bytes": 7224,
+      "mlp": {
+        "n": 700,
+        "top1": 0.5029,
+        "recall@3": 0.7986,
+        "abstention_pred_rate": 0.2343,
+        "abstention_precision": 0.3171,
+        "abstention_recall": 0.52
+      },
+      "mlp_train_acc": 1.0,
+      "mlp_head_bytes": 36664
+    },
+    "last_hidden|tool": {
+      "linear": {
+        "n": 700,
+        "top1": 0.78,
+        "recall@3": 0.9586,
+        "abstention_pred_rate": 0.1071,
+        "abstention_precision": 0.9467,
+        "abstention_recall": 0.71
+      },
+      "linear_train_acc": 0.9964,
+      "linear_head_bytes": 3612,
+      "mlp": {
+        "n": 700,
+        "top1": 0.7386,
+        "recall@3": 0.9471,
+        "abstention_pred_rate": 0.1229,
+        "abstention_precision": 0.8721,
+        "abstention_recall": 0.75
+      },
+      "mlp_train_acc": 1.0,
+      "mlp_head_bytes": 34844
+    },
+    "last_hidden|tool_action": {
+      "linear": {
+        "n": 700,
+        "top1": 0.7857,
+        "recall@3": 0.9457,
+        "abstention_pred_rate": 0.12,
+        "abstention_precision": 0.9286,
+        "abstention_recall": 0.78
+      },
+      "linear_train_acc": 0.9987,
+      "linear_head_bytes": 7224,
+      "mlp": {
+        "n": 700,
+        "top1": 0.7886,
+        "recall@3": 0.9614,
+        "abstention_pred_rate": 0.1257,
+        "abstention_precision": 0.8636,
+        "abstention_recall": 0.76
+      },
+      "mlp_train_acc": 1.0,
+      "mlp_head_bytes": 36664
+    }
+  },
+  "dense_route": {
+    "tools_in_index": [
+      "books",
+      "expenses",
+      "facts",
+      "meds",
+      "meetings",
+      "shopping"
+    ],
+    "top1_tool_argmax": 0.1786,
+    "top1_route_with_thresholds": 0.1829,
+    "recall@3_positives": 0.575,
+    "abstention_pred_rate": 0.7986,
+    "abstention_precision": 0.136
+  },
+  "ngram_heads": {
+    "tool": {
+      "linear": {
+        "n": 700,
+        "top1": 0.8186,
+        "recall@3": 0.9643,
+        "abstention_pred_rate": 0.15,
+        "abstention_precision": 0.4667,
+        "abstention_recall": 0.49
+      },
+      "linear_train_acc": 1.0,
+      "mlp": {
+        "n": 700,
+        "top1": 0.5957,
+        "recall@3": 0.8843,
+        "abstention_pred_rate": 0.1429,
+        "abstention_precision": 0.35,
+        "abstention_recall": 0.35
+      },
+      "mlp_train_acc": 0.999
+    },
+    "tool_action": {
+      "linear": {
+        "n": 700,
+        "top1": 0.61,
+        "recall@3": 0.78,
+        "abstention_pred_rate": 0.1486,
+        "abstention_precision": 0.3942,
+        "abstention_recall": 0.41
+      },
+      "linear_train_acc": 1.0,
+      "mlp": {
+        "n": 700,
+        "top1": 0.6186,
+        "recall@3": 0.8143,
+        "abstention_pred_rate": 0.1614,
+        "abstention_precision": 0.4159,
+        "abstention_recall": 0.47
+      },
+      "mlp_train_acc": 1.0
+    }
+  },
+  "latency": {
+    "embed_plus_head_ms_median": 51.353,
+    "embed_plus_head_ms_p10_p90": [
+      43.125,
+      69.69
+    ],
+    "head_only_ms_median": 0.0036,
+    "dense_route_ms_median": 0.0898,
+    "samples": 30
+  },
+  "rss_final_mb": 569.8,
+  "wall_s": 321.3
+}

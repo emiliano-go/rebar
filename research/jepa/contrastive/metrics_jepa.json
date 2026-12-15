@@ -1,0 +1,111 @@
+{
+  "n_train": 3064,
+  "n_val": 700,
+  "n_pos_train": 2664,
+  "n_pos_val": 600,
+  "extract_s": 94.27543497085571,
+  "classes13": [
+    "books.create",
+    "books.query",
+    "expenses.create",
+    "expenses.query",
+    "facts.create",
+    "meds.create",
+    "meds.query",
+    "meetings.create",
+    "meetings.query",
+    "shopping.create",
+    "shopping.delete",
+    "shopping.edit",
+    "shopping.query"
+  ],
+  "classes14": [
+    "books.create",
+    "books.query",
+    "expenses.create",
+    "expenses.query",
+    "facts.create",
+    "meds.create",
+    "meds.query",
+    "meetings.create",
+    "meetings.query",
+    "none.none",
+    "shopping.create",
+    "shopping.delete",
+    "shopping.edit",
+    "shopping.query"
+  ],
+  "frozen": [
+    {
+      "rep": "frozen_hidden_pos13",
+      "ridge_top1": 0.5616666666666666,
+      "ridge_rec5": 0.915,
+      "knn20_top1": 0.49166666666666664,
+      "knn5_rec5": 0.6366666666666667,
+      "nn1_top1": 0.44,
+      "eff_rank": 50.3409423828125,
+      "mean_pair_cos": 0.9836059808731079,
+      "std_dim": 0.34946149587631226
+    },
+    {
+      "rep": "frozen_hidden_all14",
+      "ridge_top1": 0.4928571428571429,
+      "ridge_rec5": 0.8685714285714285,
+      "knn20_top1": 0.45285714285714285,
+      "knn5_rec5": 0.5985714285714285,
+      "nn1_top1": 0.4142857142857143,
+      "eff_rank": 51.96644973754883,
+      "mean_pair_cos": 0.982243001461029,
+      "std_dim": 0.3655991852283478
+    }
+  ],
+  "supcon_pos13": [
+    {
+      "rep": "supcon_pos13_T0.05",
+      "ridge_top1": 0.63,
+      "ridge_rec5": 0.9166666666666666,
+      "knn20_top1": 0.58,
+      "knn5_rec5": 0.615,
+      "nn1_top1": 0.5483333333333333,
+      "eff_rank": 20.476924896240234,
+      "mean_pair_cos": 0.6671597361564636,
+      "std_dim": 0.07007554918527603,
+      "temp": 0.05,
+      "train_s": 5.9127185344696045,
+      "final_loss": 3.3542090473753032
+    },
+    {
+      "rep": "supcon_pos13_T0.10",
+      "ridge_top1": 0.61,
+      "ridge_rec5": 0.9233333333333333,
+      "knn20_top1": 0.6233333333333333,
+      "knn5_rec5": 0.6383333333333333,
+      "nn1_top1": 0.6233333333333333,
+      "eff_rank": 22.3046875,
+      "mean_pair_cos": 0.14789292216300964,
+      "std_dim": 0.11242803931236267,
+      "temp": 0.1,
+      "train_s": 6.298471450805664,
+      "final_loss": 3.3479960268194024
+    },
+    {
+      "rep": "supcon_pos13_T0.20",
+      "ridge_top1": 0.62,
+      "ridge_rec5": 0.915,
+      "knn20_top1": 0.6333333333333333,
+      "knn5_rec5": 0.6516666666666666,
+      "nn1_top1": 0.6333333333333333,
+      "eff_rank": 19.687164306640625,
+      "mean_pair_cos": 0.02877996489405632,
+      "std_dim": 0.12051575630903244,
+      "temp": 0.2,
+      "train_s": 6.833704710006714,
+      "final_loss": 3.38855475693038
+    }
+  ],
+  "latency_ms": {
+    "linear_probe": 0.0032924407976679506,
+    "knn": 0.15714420401491225
+  },
+  "total_s": 23.295450925827026
+}

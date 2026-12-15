@@ -1,0 +1,369 @@
+{
+  "split": {
+    "train_rows": 3064,
+    "val_rows": 700,
+    "positives": 600,
+    "negatives": 100,
+    "label_tools": [
+      "books",
+      "expenses",
+      "facts",
+      "meds",
+      "meetings",
+      "shopping"
+    ],
+    "registry_tools": 27,
+    "val_tool_action_classes": 14,
+    "train_tool_action_classes": 14
+  },
+  "metrics_definition": {
+    "top1_acc_pos": "correct / 600 positives (tool level)",
+    "recall@3_pos": "gold tool in top-3 / 600 positives",
+    "abstention_rate_pos": "declined / 600 positives",
+    "false_route_rate_neg": "named any tool / 100 negatives",
+    "abstention_precision": "true none among predicted none / all predicted none (700 rows)",
+    "abstention_recall": "true none among predicted none / 100 true none (700 rows)"
+  },
+  "rows": [
+    {
+      "router": "keyword",
+      "target": "tool",
+      "n_pos": 600,
+      "n_neg": 100,
+      "top1_pos": 313,
+      "top1_acc_pos": 0.5217,
+      "recall@3_pos": null,
+      "abstain_pos": 208,
+      "abstention_rate_pos": 0.3467,
+      "false_route_neg": 24,
+      "false_route_rate_neg": 0.24,
+      "abstention_precision": 0.2676,
+      "abstention_recall": 0.76,
+      "latency": {
+        "median_ms": 0.4472,
+        "mean_ms": 0.4892,
+        "p90_ms": 0.8802
+      },
+      "note": "tool only; route() returns None, tool name, or {'ambiguous_tools': [...]}; ambiguous counted correct when gold is in the list"
+    },
+    {
+      "router": "dense_route",
+      "target": "tool",
+      "n_pos": 600,
+      "n_neg": 100,
+      "top1_pos": 52,
+      "top1_acc_pos": 0.0867,
+      "recall@3_pos": 0.1983,
+      "abstain_pos": 517,
+      "abstention_rate_pos": 0.8617,
+      "false_route_neg": 24,
+      "false_route_rate_neg": 0.24,
+      "abstention_precision": 0.1282,
+      "abstention_recall": 0.76,
+      "latency": {
+        "median_ms": 0.3236,
+        "mean_ms": 0.4749,
+        "p90_ms": 0.6037
+      },
+      "latency_rank5": {
+        "median_ms": 0.3147,
+        "mean_ms": 0.8125,
+        "p90_ms": 2.3019
+      },
+      "note": "top1/abstain/false-route use route() default taus (0.22, 0.045); recall@k over raw cosine ranking of the whole registry"
+    },
+    {
+      "router": "ngram_logistic",
+      "target": "tool",
+      "n_pos": 600,
+      "n_neg": 100,
+      "n": 700,
+      "top1_pos": 524,
+      "top1_acc_pos": 0.8733,
+      "recall@3_pos": 0.9643,
+      "abstain_pos": 56,
+      "abstention_rate_pos": 0.0933,
+      "false_route_neg": 51,
+      "false_route_rate_neg": 0.51,
+      "abstention_precision": 0.4667,
+      "abstention_recall": 0.49,
+      "top1_acc_all": 0.8186,
+      "latency": {
+        "median_ms": 0.0832,
+        "mean_ms": 0.21,
+        "p90_ms": 0.1332
+      },
+      "train_acc": 1.0,
+      "classes": 7,
+      "note": "hashed byte n-gram features (probe.py ngram_feat) + standardized linear softmax; 800 full-batch Adam steps lr 0.05 wd 1e-3 seed 0; abstention = argmax class none"
+    },
+    {
+      "router": "ngram_logistic",
+      "target": "tool:action",
+      "n_pos": 600,
+      "n_neg": 100,
+      "n": 700,
+      "top1_pos": 386,
+      "top1_acc_pos": 0.6433,
+      "recall@3_pos": 0.78,
+      "abstain_pos": 63,
+      "abstention_rate_pos": 0.105,
+      "false_route_neg": 59,
+      "false_route_rate_neg": 0.59,
+      "abstention_precision": 0.3942,
+      "abstention_recall": 0.41,
+      "top1_acc_all": 0.61,
+      "latency": {
+        "median_ms": 0.0832,
+        "mean_ms": 0.21,
+        "p90_ms": 0.1332
+      },
+      "train_acc": 1.0,
+      "classes": 14,
+      "note": "same features/head, joint tool:action head over 14 classes incl none:none"
+    },
+    {
+      "router": "keyword_then_dense",
+      "target": "tool",
+      "n_pos": 600,
+      "n_neg": 100,
+      "top1_pos": 314,
+      "top1_acc_pos": 0.5233,
+      "recall@3_pos": null,
+      "abstain_pos": 199,
+      "abstention_rate_pos": 0.3317,
+      "false_route_neg": 25,
+      "false_route_rate_neg": 0.25,
+      "abstention_precision": 0.2737,
+      "abstention_recall": 0.75,
+      "latency": {
+        "median_ms": 0.56,
+        "mean_ms": 0.7989,
+        "p90_ms": 1.5689
+      },
+      "note": "keyword hit wins; on keyword abstain apply dense_route at default taus; latency is the measured combined pass"
+    }
+  ],
+  "per_tool": {
+    "keyword": {
+      "books": {
+        "n": 40,
+        "correct": 17,
+        "accuracy": 0.425,
+        "abstain": 23,
+        "wrong": 0
+      },
+      "expenses": {
+        "n": 100,
+        "correct": 76,
+        "accuracy": 0.76,
+        "abstain": 24,
+        "wrong": 0
+      },
+      "facts": {
+        "n": 40,
+        "correct": 7,
+        "accuracy": 0.175,
+        "abstain": 23,
+        "wrong": 10
+      },
+      "meds": {
+        "n": 70,
+        "correct": 66,
+        "accuracy": 0.9429,
+        "abstain": 4,
+        "wrong": 0
+      },
+      "meetings": {
+        "n": 100,
+        "correct": 10,
+        "accuracy": 0.1,
+        "abstain": 21,
+        "wrong": 69
+      },
+      "shopping": {
+        "n": 250,
+        "correct": 137,
+        "accuracy": 0.548,
+        "abstain": 113,
+        "wrong": 0
+      }
+    },
+    "dense_route": {
+      "books": {
+        "n": 40,
+        "correct": 0,
+        "accuracy": 0.0,
+        "abstain": 40,
+        "wrong": 0
+      },
+      "expenses": {
+        "n": 100,
+        "correct": 0,
+        "accuracy": 0.0,
+        "abstain": 100,
+        "wrong": 0
+      },
+      "facts": {
+        "n": 40,
+        "correct": 0,
+        "accuracy": 0.0,
+        "abstain": 40,
+        "wrong": 0
+      },
+      "meds": {
+        "n": 70,
+        "correct": 42,
+        "accuracy": 0.6,
+        "abstain": 28,
+        "wrong": 0
+      },
+      "meetings": {
+        "n": 100,
+        "correct": 10,
+        "accuracy": 0.1,
+        "abstain": 72,
+        "wrong": 18
+      },
+      "shopping": {
+        "n": 250,
+        "correct": 0,
+        "accuracy": 0.0,
+        "abstain": 237,
+        "wrong": 13
+      }
+    },
+    "keyword_then_dense": {
+      "books": {
+        "n": 40,
+        "correct": 17,
+        "accuracy": 0.425,
+        "abstain": 23,
+        "wrong": 0
+      },
+      "expenses": {
+        "n": 100,
+        "correct": 76,
+        "accuracy": 0.76,
+        "abstain": 24,
+        "wrong": 0
+      },
+      "facts": {
+        "n": 40,
+        "correct": 7,
+        "accuracy": 0.175,
+        "abstain": 23,
+        "wrong": 10
+      },
+      "meds": {
+        "n": 70,
+        "correct": 67,
+        "accuracy": 0.9571,
+        "abstain": 3,
+        "wrong": 0
+      },
+      "meetings": {
+        "n": 100,
+        "correct": 10,
+        "accuracy": 0.1,
+        "abstain": 21,
+        "wrong": 69
+      },
+      "shopping": {
+        "n": 250,
+        "correct": 137,
+        "accuracy": 0.548,
+        "abstain": 105,
+        "wrong": 8
+      }
+    },
+    "ngram_logistic_tool": {
+      "books": {
+        "n": 40,
+        "correct": 29,
+        "accuracy": 0.725,
+        "abstain": 11,
+        "wrong": 0
+      },
+      "expenses": {
+        "n": 100,
+        "correct": 97,
+        "accuracy": 0.97,
+        "abstain": 3,
+        "wrong": 0
+      },
+      "facts": {
+        "n": 40,
+        "correct": 0,
+        "accuracy": 0.0,
+        "abstain": 40,
+        "wrong": 0
+      },
+      "meds": {
+        "n": 70,
+        "correct": 69,
+        "accuracy": 0.9857,
+        "abstain": 1,
+        "wrong": 0
+      },
+      "meetings": {
+        "n": 100,
+        "correct": 99,
+        "accuracy": 0.99,
+        "abstain": 1,
+        "wrong": 0
+      },
+      "shopping": {
+        "n": 250,
+        "correct": 230,
+        "accuracy": 0.92,
+        "abstain": 0,
+        "wrong": 20
+      }
+    }
+  },
+  "worst_tool_confusion": {
+    "keyword": {
+      "tool": "meetings",
+      "gold_count": 100,
+      "pred_counts": {
+        "meetings": 10,
+        "books": 69,
+        "abstain": 21
+      }
+    },
+    "dense_route": {
+      "tool": "books",
+      "gold_count": 40,
+      "pred_counts": {
+        "abstain": 40
+      }
+    },
+    "keyword_then_dense": {
+      "tool": "meetings",
+      "gold_count": 100,
+      "pred_counts": {
+        "meetings": 10,
+        "books": 69,
+        "abstain": 21
+      }
+    },
+    "ngram_logistic_tool": {
+      "tool": "facts",
+      "gold_count": 40,
+      "pred_counts": {
+        "abstain": 40
+      }
+    }
+  },
+  "process_maxrss_kb": 716948,
+  "dense_index_bytes_py": 85368,
+  "head_bytes": {
+    "tool_linear_f32": 114716,
+    "tool_action_linear_f32": 229432
+  },
+  "commands": {
+    "run": "OMP_NUM_THREADS=1 taskset -c 4 .venv/bin/python research/jepa/pilot/baselines.py",
+    "note": "ToolCtl uses a fresh temp data dir under /tmp; REBAR_TOTEM=0 REBAR_DECODER=0"
+  }
+}
