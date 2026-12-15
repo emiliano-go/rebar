@@ -20,7 +20,6 @@ import html
 import json
 import os
 import re
-import time
 
 JOURNAL_NAME = "pipeline_journal.jsonl"
 PIPELINES_DIR = "pipelines"
@@ -80,19 +79,27 @@ def record_hook(ctl):
 
     class _Recorder(BaseHook):
         def on_turn_end(self, ctx):
-            if not _recording_on(ctl) or ctx.tool is None:
+            if not _recording_on(ctl):
                 return
             result = ctx.result if isinstance(ctx.result, dict) else {}
+            tool = ctx.tool or result.get("tool")
+            action = ctx.action or result.get("action")
+            if tool is None:
+                return
             args = result.get("args") or result.get("arguments") or {}
             if isinstance(args, str):
                 try:
                     args = json.loads(args)
                 except Exception:
                     args = {}
+            if not args and isinstance(result.get("record"), dict):
+                rec = result["record"]
+                args = {k: v for k, v in rec.items()
+                        if k not in ("id", "valid_from", "created")}
             record_entry(ctl, {
                 "text": ctx.text,
-                "tool": ctx.tool,
-                "action": ctx.action,
+                "tool": tool,
+                "action": action,
                 "args": args if isinstance(args, dict) else {},
                 "status": result.get("status") or "done",
                 "result": str(result.get("value")
@@ -143,6 +150,9 @@ def build_pipeline(entries, name="recorded"):
 
 def _topo_order(steps):
     """Stable topological order; None when the graph has a cycle."""
+    steps = list(steps or [])
+    if any(not isinstance(s, dict) or not s.get("id") for s in steps):
+        return None
     by_id = {s["id"]: s for s in steps}
     done = []
     seen = set()
@@ -168,6 +178,71 @@ def _topo_order(steps):
     return done
 
 
+def _step_list(pipeline):
+    """(well-formed steps, violations) for a persisted pipeline.
+
+    Pipelines are user-editable files, so anything can be in them. This never
+    raises: a non-dict step or a step without an id becomes a violation the
+    caller can report, and the rest of the steps stay usable.
+    """
+    if not isinstance(pipeline, dict):
+        return [], ["pipeline must be an object"]
+    raw = pipeline.get("steps")
+    if raw is None:
+        return [], []
+    if not isinstance(raw, list):
+        return [], ["steps must be a list"]
+    steps, bad = [], []
+    for i, s in enumerate(raw):
+        if not isinstance(s, dict):
+            bad.append("step %d is not an object: %r" % (i, s))
+        elif not isinstance(s.get("id"), str) or not s.get("id"):
+            bad.append("step %d has no id" % i)
+        else:
+            steps.append(s)
+    return steps, bad
+
+
+def _condition_shape_ok(cond, idset=None):
+    """A condition is exactly one of result_ok / contains, on a known step."""
+    if not isinstance(cond, dict):
+        return False
+    sid = cond.get("step")
+    if not isinstance(sid, str) or not sid:
+        return False
+    if idset is not None and sid not in idset:
+        return False
+    keys = set(cond) - {"step"}
+    if keys == {"result_ok"}:
+        return cond["result_ok"] is True
+    if keys == {"contains"}:
+        return isinstance(cond["contains"], str)
+    return False
+
+
+def _template_refs(value):
+    refs = []
+    if isinstance(value, str):
+        refs.extend(re.findall(r"\$\{([^}]+)\}", value))
+    elif isinstance(value, dict):
+        for v in value.values():
+            refs.extend(_template_refs(v))
+    elif isinstance(value, list):
+        for v in value:
+            refs.extend(_template_refs(v))
+    return refs
+
+
+def _has_unresolved_template(value):
+    if isinstance(value, str):
+        return "${" in value
+    if isinstance(value, dict):
+        return any(_has_unresolved_template(v) for v in value.values())
+    if isinstance(value, list):
+        return any(_has_unresolved_template(v) for v in value)
+    return False
+
+
 def validate_pipeline(pipeline, specs=None, permitted=None):
     """Structural + dependency + schema + permission validation.
 
@@ -176,8 +251,9 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
     may run (from mcp_client.allowed); None skips the policy check.
     """
     violations = []
-    steps = pipeline.get("steps") or []
-    if not steps:
+    steps, bad = _step_list(pipeline)
+    violations.extend(bad)
+    if not steps and not bad:
         violations.append("pipeline has no steps")
     ids = [s.get("id") for s in steps]
     if len(set(ids)) != len(ids):
@@ -187,6 +263,28 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
         for dep in s.get("depends_on") or []:
             if dep not in idset:
                 violations.append("%s: unknown dependency %s" % (s.get("id"), dep))
+        retries = s.get("retries", 0)
+        if isinstance(retries, bool) or not isinstance(retries, int) \
+                or retries < 0 or retries > 3:
+            violations.append("%s: retries must be an integer in [0, 3]"
+                              % s.get("id"))
+        cond = s.get("condition")
+        if cond is not None:
+            deps = set(s.get("depends_on") or [])
+            if not _condition_shape_ok(cond, idset):
+                violations.append("%s: malformed condition %r"
+                                  % (s.get("id"), cond))
+            elif cond.get("step") not in deps:
+                violations.append("%s: condition step %s is not a dependency"
+                                  % (s.get("id"), cond.get("step")))
+        for ref in _template_refs(s.get("args") or {}):
+            sid = ref.split(".", 1)[0]
+            if sid not in idset:
+                violations.append("%s: template references unknown step %s"
+                                  % (s.get("id"), sid))
+            elif sid not in (s.get("depends_on") or []):
+                violations.append("%s: template references %s without a "
+                                  "declared dependency" % (s.get("id"), sid))
         if not s.get("tool"):
             violations.append("%s: missing tool" % s.get("id"))
         if permitted is not None and s.get("tool") not in permitted:
@@ -248,12 +346,74 @@ def _substitute(value, results):
 def _condition_ok(cond, results):
     if not cond:
         return True
-    if cond.get("result_ok"):
-        return bool(results.get(cond.get("step")))
+    if not _condition_shape_ok(cond):
+        return False  # malformed conditions fail closed, never open
     sid = cond.get("step")
-    if "contains" in cond:
-        return str(cond["contains"]) in str(results.get(sid, ""))
-    return True
+    if cond.get("result_ok") is True:
+        return bool(results.get(sid))
+    return str(cond["contains"]) in str(results.get(sid, ""))
+
+
+def _execute_record_step(ctl, step, args):
+    """Execute one record-tool step locally when no MCP host owns it.
+
+    Proactive pipelines are compiled from record-tool turns, so their steps
+    name record tools (`shopping`/`create`, etc.) rather than harness MCP
+    functions. Without this bridge an approved proactive pipeline failed with
+    "unknown or unrouted tool" in act mode. Access policy is still enforced by
+    `_authorize`/`do_create` at execution time.
+    """
+    if not isinstance(getattr(ctl, "tools", None), dict):
+        return None
+    tool = step.get("tool")
+    action = step.get("action")
+    if tool not in ctl.tools:
+        return None
+    t = ctl.tools[tool]
+    if action not in (t.get("actions") or []):
+        return {"role": "tool", "isError": True,
+                "content": "action %s is not allowed for %s" % (action, tool)}
+    fields = t.get("fields") or {}
+    try:
+        if action == "create":
+            ctl._authorize(tool, "create")
+            values = {k: v for k, v in (args or {}).items() if k in fields}
+            rec = ctl.do_create(tool, values)
+            content = json.dumps({"status": "done", "record": rec}, default=str)
+        elif action == "query":
+            ctl._authorize(tool, "query")
+            rows = ctl._load(tool)
+            filters = {k: v for k, v in (args or {}).items() if k in fields}
+            if filters:
+                rows = [r for r in rows if all(
+                    str(r.get(k, "")).lower() == str(v).lower()
+                    for k, v in filters.items())]
+            content = json.dumps({"status": "done", "records": rows,
+                                  "count": len(rows)}, default=str)
+        elif action in ("edit", "delete"):
+            ctl._authorize(tool, action)
+            target = (args or {}).get("id") or (args or {}).get("record_id")
+            rows = ctl._load(tool)
+            rec = next((r for r in rows
+                        if target is not None and str(r.get("id")) == str(target)),
+                       None)
+            if rec is None:
+                return {"role": "tool", "isError": True,
+                        "content": "no target record id for %s %s" % (tool, action)}
+            if action == "edit":
+                changes = {k: v for k, v in (args or {}).items() if k in fields}
+                updated = ctl.do_edit(tool, rec, changes)
+                content = json.dumps({"status": "done", "record": updated},
+                                     default=str)
+            else:
+                ctl.do_delete(tool, rec)
+                content = json.dumps({"status": "done", "deleted": rec},
+                                     default=str)
+        else:
+            return None
+    except Exception as exc:
+        return {"role": "tool", "isError": True, "content": "Error: %s" % exc}
+    return {"role": "tool", "content": content}
 
 
 def run_pipeline(ctl, pipeline, specs=None, results=None):
@@ -267,7 +427,11 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
     import mcp_plan as mp
     specs = specs or {}
     results = dict(results or {})
-    order = _topo_order(pipeline.get("steps") or [])
+    steps, bad = _step_list(pipeline)
+    if bad:
+        return {"status": "failed", "reason": "; ".join(bad),
+                "results": results}
+    order = _topo_order(steps)
     if order is None:
         return {"status": "failed", "reason": "dependency cycle",
                 "results": results}
@@ -281,11 +445,17 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
             results[sid] = ""
             continue
         args = _substitute(step.get("args") or {}, results)
+        if _has_unresolved_template(args):
+            return {"status": "failed", "failed_step": sid,
+                    "reason": "unresolved template in args for step %s" % sid,
+                    "results": results, "skipped": skipped}
         spec = specs.get(step["tool"])
         call = {"id": "pipe_%s" % sid, "type": "function",
                 "function": {"name": step["tool"],
                              "arguments": json.dumps(args, default=str)}}
         executed = mc._host_execute(ctl, call)
+        if executed is None:
+            executed = _execute_record_step(ctl, step, args)
         if executed is None:
             if spec is None:
                 return {"status": "failed",
@@ -295,12 +465,20 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
                     "call": call["function"], "results": results,
                     "skipped": skipped}
         attempts = 0
-        retries = int(step.get("retries") or 0)
+        _r = step.get("retries") or 0
+        retries = _r if isinstance(_r, int) and not isinstance(_r, bool) \
+            and 0 <= _r <= 3 else 0
         while mp._result_failed(executed) and attempts < retries:
             attempts += 1
-            executed = mc._host_execute(ctl, call)
+            _next = mc._host_execute(ctl, call)
+            if json.dumps(_next, sort_keys=True, default=str) == \
+                    json.dumps(executed, sort_keys=True, default=str):
+                break  # identical failure: retrying cannot change it
+            executed = _next
         if mp._result_failed(executed):
             return {"status": "failed", "failed_step": sid,
+                    "error": mc._result_text(executed)[:500],
+                    "attempts": attempts + 1,
                     "results": results, "skipped": skipped}
         text = mc._result_text(executed)
         results[sid] = text
@@ -412,6 +590,12 @@ def render_editor_html(pipeline):
 # --- scheduling ---
 
 def _parse_field(expr, lo, hi):
+    """One cron field as the set of values it names.
+
+    Raises ValueError on anything malformed: a persisted pipeline can carry
+    any string, and a caller must be able to tell "no values" from "cannot
+    parse" so it can abstain instead of crashing the tick.
+    """
     out = set()
     for part in str(expr).split(","):
         part = part.strip()
@@ -420,27 +604,58 @@ def _parse_field(expr, lo, hi):
         step = 1
         if "/" in part:
             part, step_s = part.split("/", 1)
-            step = max(1, int(step_s))
-        if part == "*":
-            start, end = lo, hi
-        elif "-" in part:
-            a, b = part.split("-", 1)
-            start, end = int(a), int(b)
-        else:
-            start = end = int(part)
-        out.update(range(start, end + 1, step))
-    return {v for v in out if lo <= v <= hi}
+            try:
+                step = int(step_s)
+            except (TypeError, ValueError):
+                raise ValueError("bad cron step %r" % step_s)
+            if step < 1:
+                raise ValueError("bad cron step %r" % step_s)
+        try:
+            if part == "*":
+                start, end = lo, hi
+            elif "-" in part:
+                a, b = part.split("-", 1)
+                start, end = int(a), int(b)
+            else:
+                start = end = int(part)
+        except (TypeError, ValueError):
+            raise ValueError("bad cron field %r" % expr)
+        # Clamp before building the range: "1-999999999" is malformed input,
+        # not a reason to allocate a billion-element set.
+        if end < lo or start > hi:
+            continue
+        out.update(range(max(start, lo), min(end, hi) + 1, step))
+    return out
+
+
+def _cron_fields(expr):
+    """The five parsed field sets, or None when the expression is malformed."""
+    fields = str(expr or "").split()
+    if len(fields) != 5:
+        return None
+    try:
+        parsed = (_parse_field(fields[0], 0, 59),
+                  _parse_field(fields[1], 0, 23),
+                  _parse_field(fields[2], 1, 31),
+                  _parse_field(fields[3], 1, 12),
+                  _parse_field(fields[4], 0, 7))
+    except (TypeError, ValueError):
+        return None
+    if any(not p for p in parsed):
+        return None
+    return parsed
 
 
 def _cron_next(expr, after):
-    fields = expr.split()
-    if len(fields) != 5:
+    parsed = _cron_fields(expr)
+    if parsed is None or not isinstance(after, datetime.datetime):
         return None
-    minutes = sorted(_parse_field(fields[0], 0, 59))
-    hours = sorted(_parse_field(fields[1], 0, 23))
-    doms = _parse_field(fields[2], 1, 31)
-    months = _parse_field(fields[3], 1, 12)
-    dows = _parse_field(fields[4], 0, 7)  # 0 and 7 both Sunday
+    fields = str(expr).split()
+    minutes = sorted(parsed[0])
+    hours = sorted(parsed[1])
+    doms = parsed[2]
+    months = parsed[3]
+    dows = parsed[4]  # 0 and 7 both Sunday
     dows = {0 if d == 7 else d for d in dows}
     day = after.date()
     for _offset in range(367):
@@ -466,7 +681,9 @@ def _cron_next(expr, after):
 
 def next_run(schedule, after):
     """Next run datetime strictly after `after` (aware), or None."""
-    if not schedule:
+    if not schedule or not isinstance(schedule, dict):
+        return None
+    if not isinstance(after, datetime.datetime):
         return None
     if schedule.get("cron"):
         return _cron_next(str(schedule["cron"]), after)
@@ -487,31 +704,78 @@ def next_run(schedule, after):
             names = ["monday", "tuesday", "wednesday", "thursday",
                      "friday", "saturday", "sunday"]
             wd = names.index(wd.lower()) if wd.lower() in names else 0
+        try:
+            wd = int(wd)
+        except (TypeError, ValueError):
+            return None
         cand = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
-        delta = (int(wd) - after.weekday()) % 7
+        delta = (wd - after.weekday()) % 7
         cand += datetime.timedelta(days=delta)
         if cand <= after:
             cand += datetime.timedelta(days=7)
         return cand
     if every == "interval_hours":
-        hours = float(schedule.get("hours") or 24)
+        try:
+            hours = float(schedule.get("hours") or 24)
+        except (TypeError, ValueError):
+            return None
+        if hours <= 0:
+            return None
         return after + datetime.timedelta(hours=hours)
     return None
 
 
+def validate_schedule(schedule):
+    """Problems with a schedule object; an empty list means it is usable."""
+    if schedule is None:
+        return []
+    if not isinstance(schedule, dict):
+        return ["schedule must be an object"]
+    problems = []
+    if schedule.get("cron") is not None:
+        if _cron_fields(schedule["cron"]) is None:
+            problems.append("cron %r is malformed" % (schedule["cron"],))
+    every = schedule.get("every")
+    if every is not None and every not in ("day", "week", "interval_hours"):
+        problems.append("unknown schedule %r" % (every,))
+    if every == "interval_hours":
+        try:
+            if float(schedule.get("hours") or 24) <= 0:
+                problems.append("hours must be positive")
+        except (TypeError, ValueError):
+            problems.append("hours must be a number")
+    at = schedule.get("at")
+    if at is not None:
+        try:
+            hh, mm = (int(x) for x in str(at).split(":")[:2])
+            if not (0 <= hh <= 23 and 0 <= mm <= 59):
+                problems.append("at %r is not a time" % (at,))
+        except (TypeError, ValueError):
+            problems.append("at %r is not a time" % (at,))
+    return problems
+
+
 def is_due(pipeline, last_run_iso, now=None):
     """True when the pipeline's schedule is due at `now`."""
+    if not isinstance(pipeline, dict):
+        return False
     sched = pipeline.get("schedule")
-    if not sched:
+    if not sched or not isinstance(sched, dict):
         return False
     now = now or datetime.datetime.now(datetime.timezone.utc)
     if last_run_iso:
-        last = datetime.datetime.fromisoformat(last_run_iso)
+        try:
+            last = datetime.datetime.fromisoformat(last_run_iso)
+        except (TypeError, ValueError):
+            return False
         if last.tzinfo is None:
             last = last.replace(tzinfo=datetime.timezone.utc)
     else:
         return True
-    nr = next_run(sched, last)
+    try:
+        nr = next_run(sched, last)
+    except Exception:
+        return False
     return nr is not None and nr <= now
 
 
