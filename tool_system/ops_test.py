@@ -179,6 +179,24 @@ gate("A5 a bad key is 401, not a 500", code == 401, code)
 code, body, _ = http(srv.port, "POST", "/v1/chat/completions", b"{not json", auth())
 gate("A6 malformed json is 400, not a 500", code == 400, (code, body[:120]))
 
+goal = [{"item": "eggs", "qty": 2}]
+code, body, _ = http(srv.port, "POST", "/v1/rebar/reconcile",
+                     {"tool": "shopping", "goal": goal}, auth())
+preview = json.loads(body)
+gate("A6b reconcile preview pends", code == 200
+     and preview.get("status") == "pending_confirm"
+     and preview.get("count") == 2, (code, preview))
+code, body, _ = http(srv.port, "POST", "/v1/rebar/reconcile",
+                     {"tool": "shopping", "goal": goal,
+                      "confirm": True}, auth())
+done = json.loads(body)
+with open(srv.archive("shopping")) as fh:
+    kept = json.load(fh)
+gate("A6c reconcile confirms and verifies", code == 200
+     and done.get("verified") is True and done.get("count") == 1
+     and len(kept) == 1 and kept[0].get("item") == "eggs"
+     and kept[0].get("qty") == 2, (code, done, kept))
+
 code, body, _ = http(srv.port, "POST", "/v1/chat/completions",
                      b"x" * (65536 + 4096), auth())
 gate("A7 an oversize body is 413", code == 413, (code, body[:160]))

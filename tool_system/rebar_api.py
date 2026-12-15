@@ -1,3 +1,4 @@
+# ruff: noqa: F401  # legacy re-exports used by tests
 """REBAR Tool Model as an OpenAI-compatible chat model.
 
 Serves /v1/models and /v1/chat/completions (stream and non-stream) on a
@@ -21,6 +22,7 @@ Env:
 """
 
 import datetime
+import hmac
 import json
 import os
 import random
@@ -94,9 +96,40 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
                       ui_metadata)
-from render_helpers import *  # noqa: E402,F401
+from render_helpers import (
+    _render_b0, _render_b1, _render_b2, _render_b3,
+    _render_b4, _render_b5, _render_b6, _render_b7,
+    _render_b8, _render_b9, _render_b10, _render_b11,
+    _render_b12, _render_b13, _render_b14, _render_b15,
+    _render_b16, _render_b17, _render_b18, _render_b19,
+    _render_b20, _render_b21, _render_b22, _render_b23,
+    _render_b24, _render_pr, _render_docs, _render_done,
+)  # noqa: E402,F401
 from ui_page import UI_PAGE  # noqa: E402,F401
 import rebartools.rebar_access as rebar_access  # noqa: E402
+import canvas_integration  # noqa: E402
+import dashboard_connections  # noqa: E402
+import pipeline as proactive_pipeline  # noqa: E402
+import proactive as proactive_mod  # noqa: E402
+
+
+def _proactive_payload():
+    """Overview-panel data for the proactive system (Phase 6)."""
+    c = ctl()
+    try:
+        settings = c._settings_load() or {}
+    except Exception:
+        settings = {}
+    return {
+        "mode": proactive_mod._mode(c),
+        "recording": settings.get("rebar_record") is True,
+        "cards": proactive_mod.cards(c),
+        "pipelines": proactive_pipeline.list_pipelines(c),
+        "journalEntries": len(proactive_pipeline.load_journal(c)),
+        "tasks": proactive_mod.list_tasks(c),
+        "brief": proactive_mod.brief(c),
+        "notifications": proactive_mod.notifications(c),
+    }
 
 
 # ---------------------------------------------------------------------------
@@ -145,6 +178,21 @@ FILE_HANDLE_RE = re.compile(
 
 
 
+def _record_route_words(controller, route):
+    """Keyword vocabulary of the record tool(s) a turn also matched."""
+    names = []
+    if isinstance(route, str):
+        names = [route]
+    elif isinstance(route, dict):
+        names = list(route.get("ambiguous_tools") or [])
+    words = []
+    for name in names:
+        spec = (getattr(controller, "tools", {}) or {}).get(name) or {}
+        words.extend(spec.get("keywords") or [])
+        words.extend(spec.get("strong_keywords") or [])
+    return words
+
+
 def _mcp_turn(controller, text, tools, messages):
     """Decide this turn over the harness's own tool list. Never raises.
 
@@ -152,15 +200,11 @@ def _mcp_turn(controller, text, tools, messages):
     also what happens when the flag is off or the module is missing."""
     if not MCP_TOOLS or mcp_client is None:
         return None
+    record_route = None
     try:
-        # the model's own tools answer first. They are the verifiable ones, and
-        # a record query must never be answered by a harness tool that merely
-        # shares a word with it - "what time is my meeting" is a meetings
-        # query, not a clock reading.
-        if controller.route(text) is not None:
-            return None
+        record_route = controller.route(text)
     except Exception:                           # pragma: no cover - defensive
-        pass
+        record_route = None
     try:
         allow = mcp_client.read_allow(controller)
     except Exception:                           # pragma: no cover - defensive
@@ -169,6 +213,10 @@ def _mcp_turn(controller, text, tools, messages):
         declared = mcp_client.read_harmless(controller)
     except Exception:                           # pragma: no cover - defensive
         declared = []
+    try:
+        permit, profile = mcp_client.profile_permit(controller)
+    except Exception:                           # pragma: no cover - defensive
+        permit, profile = None, None
     if tools:
         # the journal is the only place that shows whether the harness is
         # actually offering tools on this turn - silence here means it is not.
@@ -176,21 +224,49 @@ def _mcp_turn(controller, text, tools, messages):
         # have reached but did not says so here rather than looking broken.
         kept = len(tools)
         try:
-            kept = len(mcp_client.allowed(tools, allow, declared))
+            if permit is not None:
+                kept = len([t for t in tools
+                            if mcp_client._fn(t) is not None
+                            and permit(mcp_client._fn(t))])
+            else:
+                kept = len(mcp_client.allowed(tools, allow, declared))
         except Exception:                       # pragma: no cover - defensive
             pass
         sys.stderr.write("mcp: %d harness tools offered, %d permitted by "
-                         "policy\n" % (len(tools), kept))
+                         "policy profile=%s\n"
+                         % (len(tools), kept,
+                            (profile or {}).get("name", "legacy")))
         if not kept:
-            sys.stderr.write("mcp: policy hid every offered tool - mcp_allow "
-                             "in the settings, or REBAR_MCP_ALLOW, decides "
-                             "what is reachable (default is reads only)\n")
+            sys.stderr.write(
+                "mcp: policy hid every offered tool - set mcp_profile "
+                "(read/write/danger or a custom profile), or use the legacy "
+                "mcp_allow/REBAR_MCP_ALLOW override\n")
     try:
-        return mcp_client.turn(controller, text, tools, messages,
-                               allow=allow, harmless=declared)
+        got = mcp_client.turn(controller, text, tools, messages,
+                              allow=allow, harmless=declared,
+                              permit=permit)
     except Exception as e:                      # pragma: no cover - defensive
         sys.stderr.write("mcp turn failed: %s\n" % e)
         return None
+    if got is None:
+        return None
+    calls = got.get("tool_calls") or []
+    if not calls:
+        # A clarification is useful only when the record tools did not also
+        # claim the turn. Otherwise let the record pipeline answer it.
+        return None if record_route is not None else got
+    if record_route is None:
+        return got
+    # A record tool and an MCP tool both match. The MCP tool wins only when
+    # the user named something distinctive about it (usually the server or
+    # tool noun), not merely a keyword the record tool also owns.
+    ignored = _record_route_words(controller, record_route)
+    tool_name = calls[0].get("function", {}).get("name", "")
+    explicit = mcp_client.explicit_tool_context(
+        text, tool_name, ignored_words=ignored)
+    if explicit:
+        return got
+    return None
 
 
 
@@ -394,7 +470,32 @@ class Handler(BaseHTTPRequestHandler):
         if not API_KEY:
             return True
         h = self.headers.get("Authorization", "")
-        return h == "Bearer %s" % API_KEY
+        if hmac.compare_digest(h, "Bearer %s" % API_KEY):
+            return True
+        # The Web dashboard runs on loopback and has no way to read the
+        # service's env file. Its Origin is already restricted to localhost by
+        # do_OPTIONS and the CORS headers. It also sends a dedicated header,
+        # which a cross-origin page cannot add without passing that preflight.
+        # An Origin alone is never authentication.
+        origin = self.headers.get("Origin") or ""
+        if (self.headers.get("X-Rebar-UI") == "1"
+                and re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin)):
+            return True
+        return False
+
+    def do_OPTIONS(self):
+        origin = self.headers.get("Origin") or ""
+        if not re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
+            self.close_connection = True
+            return self._raw(403, b"", "text/plain")
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", origin)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers",
+                         "Authorization, Content-Type, Idempotency-Key, X-Rebar-UI")
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Vary", "Origin")
+        self.end_headers()
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
@@ -493,6 +594,38 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, {"tools": ctl().capabilities()})
+        if path in ("/v1/rebar/canvas", "/v1/rebar/canvas/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            return self._json(200, canvas_integration.state(ctl().data))
+        if path in ("/v1/rebar/canvas/feed", "/v1/rebar/canvas/feed/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            refresh = any(str(v).lower() in ("1", "true", "yes")
+                          for v in qs.get("refresh") or [])
+            return self._json(200, canvas_integration.feed(ctl().data, refresh=refresh))
+        if path in ("/v1/rebar/connections", "/v1/rebar/connections/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            return self._json(200, dashboard_connections.state(ctl().data))
+        if path in ("/v1/rebar/mcp/profile", "/v1/rebar/mcp/profile/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            return self._json(200, mcp_client.profiles(ctl()))
+        if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            return self._json(200, _proactive_payload())
+        if path in ("/v1/rebar/connections/feed",
+                    "/v1/rebar/connections/feed/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            refresh = any(str(v).lower() in ("1", "true", "yes")
+                          for v in qs.get("refresh") or [])
+            return self._json(200, dashboard_connections.feed(
+                ctl().data, refresh=refresh))
         if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -588,6 +721,10 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             self.close_connection = True
             return self._json(411, {"error": {"message": "length required"}})
+        if n < 0:
+            self.close_connection = True
+            return self._json(400, {"error": {"message":
+                                              "negative content length"}})
         if n > MAX_BODY:
             self.close_connection = True
             return self._json(413, {"error": {"message":
@@ -615,7 +752,11 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             self.close_connection = True
             return self._json(411, {"error": {"message": "length required"}})
-        if n > MAX_BODY or n < 0:
+        if n < 0:
+            self.close_connection = True
+            return self._json(400, {"error": {"message":
+                                              "negative content length"}})
+        if n > MAX_BODY:
             self.close_connection = True
             return self._json(413, {"error": {"message":
                                               "body larger than %d bytes"
@@ -651,6 +792,10 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             self.close_connection = True
             return self._json(411, {"error": {"message": "length required"}})
+        if n < 0:
+            self.close_connection = True
+            return self._json(400, {"error": {"message":
+                                              "negative content length"}})
         if n > MAX_BODY:
             self.close_connection = True
             return self._json(413, {"error": {"message":
@@ -685,6 +830,11 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             self.close_connection = True
             return self._json(411, {"error": {"message": "length required"}})
+        if n < 0:
+            METRICS.inc("rebar_rejected_total", {"why": "body"})
+            self.close_connection = True
+            return self._json(400, {"error": {"message":
+                                              "negative content length"}})
         if n > MAX_BODY:
             # refuse before reading: a declared 1 GB body must not become a
             # 1 GB read. The connection closes because the body is unread.
@@ -710,6 +860,14 @@ class Handler(BaseHTTPRequestHandler):
         try:
             text = extract_user_text(req.get("messages"))
             _say("in", text)
+            if mcp_client is not None:
+                _blocked = mcp_client.secret_turn_gate(text)
+                if _blocked is not None:
+                    return {"early": self._mcp_reply(
+                        cid_holder[0], created_holder[0], model, _blocked,
+                        sse, stream, len(text.encode("utf-8", "replace"))),
+                        "out": None, "r": None, "text": text, "ptok": 0,
+                        "t0": None}
             # A harness tool call, or a tool result coming back, is answered
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
@@ -901,13 +1059,252 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/memory/import/",
                         "/v1/rebar/learning/forget",
                         "/v1/rebar/learning/forget/",
-                        "/v1/rebar/verify", "/v1/rebar/verify/"):
+                        "/v1/rebar/verify", "/v1/rebar/verify/",
+                        "/v1/rebar/reconcile", "/v1/rebar/reconcile/",
+                        "/v1/rebar/canvas/connect",
+                        "/v1/rebar/canvas/connect/",
+                        "/v1/rebar/canvas/disconnect",
+                        "/v1/rebar/canvas/disconnect/",
+                        "/v1/rebar/connections/discover",
+                        "/v1/rebar/connections/discover/",
+                        "/v1/rebar/connections/test",
+                        "/v1/rebar/connections/test/",
+                        "/v1/rebar/connections/save",
+                        "/v1/rebar/connections/save/",
+                        "/v1/rebar/connections/delete",
+                        "/v1/rebar/connections/delete/",
+                        "/v1/rebar/mcp/profile",
+                        "/v1/rebar/mcp/profile/",
+                        "/v1/rebar/proactive/settings",
+                        "/v1/rebar/proactive/settings/",
+                        "/v1/rebar/proactive/approve",
+                        "/v1/rebar/proactive/approve/",
+                        "/v1/rebar/proactive/schedule",
+                        "/v1/rebar/proactive/schedule/",
+                        "/v1/rebar/proactive/tick",
+                        "/v1/rebar/proactive/tick/",
+                        "/v1/rebar/proactive/tasks",
+                        "/v1/rebar/proactive/tasks/",
+                        "/v1/rebar/proactive/tasks/delete",
+                        "/v1/rebar/proactive/tasks/delete/",
+                        "/v1/rebar/proactive/tasks/approve",
+                        "/v1/rebar/proactive/tasks/approve/",
+                        "/v1/rebar/proactive/tasks/run",
+                        "/v1/rebar/proactive/tasks/run/",
+                        "/v1/rebar/proactive/feedback",
+                        "/v1/rebar/proactive/feedback/",
+                        "/v1/rebar/proactive/notifications/read",
+                        "/v1/rebar/proactive/notifications/read/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
         if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._verify_route()
+        if path in ("/v1/rebar/reconcile", "/v1/rebar/reconcile/"):
+            body = self._read_body()
+            if body is None:
+                return
+            if not isinstance(body, dict):
+                return self._json(400, {"error": {"message":
+                    "body must be an object"}})
+            tool = body.get("tool")
+            goal = body.get("goal")
+            if not isinstance(tool, str) or not isinstance(goal, list):
+                return self._json(400, {"error": {"message":
+                    "tool and goal are required"}})
+            try:
+                result = ctl().reconcile_goal(
+                    tool, goal, confirm=bool(body.get("confirm")))
+            except Exception as exc:
+                return self._json(400, {"error": {"message": str(exc)}})
+            return self._json(200, result)
+        if path in ("/v1/rebar/canvas/connect",
+                    "/v1/rebar/canvas/connect/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                result = canvas_integration.connect(
+                    ctl().data, body.get("baseUrl"), body.get("token"))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, result)
+        if path in ("/v1/rebar/canvas/disconnect",
+                    "/v1/rebar/canvas/disconnect/"):
+            return self._json(200, canvas_integration.disconnect(ctl().data))
+        if path in ("/v1/rebar/connections/discover",
+                    "/v1/rebar/connections/discover/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                result = dashboard_connections.discover(
+                    ctl().data, body.get("serverConfig") or body.get("server"))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, result)
+        if path in ("/v1/rebar/connections/test",
+                    "/v1/rebar/connections/test/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                result = dashboard_connections.test(ctl().data, body)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, result)
+        if path in ("/v1/rebar/connections/save",
+                    "/v1/rebar/connections/save/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                result = dashboard_connections.save(ctl().data, body)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, result)
+        if path in ("/v1/rebar/connections/delete",
+                    "/v1/rebar/connections/delete/"):
+            body = self._read_body()
+            if body is None:
+                return
+            return self._json(200, dashboard_connections.delete(
+                ctl().data, str(body.get("id") or "")))
+        if path in ("/v1/rebar/mcp/profile", "/v1/rebar/mcp/profile/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                result = mcp_client.set_profile(
+                    ctl(), str(body.get("profile") or ""))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            return self._json(200, result)
+        if path in ("/v1/rebar/proactive/settings",
+                    "/v1/rebar/proactive/settings/"):
+            body = self._read_body()
+            if body is None:
+                return
+            c = ctl()
+            settings = c._settings_load() or {}
+            if "mode" in body:
+                mode = str(body.get("mode") or "").strip().lower()
+                if mode not in ("observe", "prepare", "act"):
+                    return self._json(400, {"error": "mode must be observe, prepare or act"})
+                settings["rebar_proactive_mode"] = mode
+            if "record" in body:
+                settings["rebar_record"] = bool(body.get("record"))
+                if settings["rebar_record"]:
+                    c.ensure_record_hook()
+            c._settings_save(settings)
+            return self._json(200, _proactive_payload())
+        if path in ("/v1/rebar/proactive/approve",
+                    "/v1/rebar/proactive/approve/"):
+            body = self._read_body()
+            if body is None:
+                return
+            pattern_id = str(body.get("id") or "").strip()
+            if not pattern_id:
+                return self._json(400, {"error": "id is required"})
+            card = proactive_mod.approve(ctl(), pattern_id)
+            out = _proactive_payload()
+            out["card"] = card
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/schedule",
+                    "/v1/rebar/proactive/schedule/"):
+            body = self._read_body()
+            if body is None:
+                return
+            pattern_id = str(body.get("id") or "").strip()
+            schedule = body.get("schedule")
+            if not pattern_id or not isinstance(schedule, dict):
+                return self._json(400, {"error": "id and schedule object are required"})
+            pipe = proactive_mod.schedule_pipeline(ctl(), pattern_id, schedule)
+            if pipe is None:
+                return self._json(400, {"error": "unknown pattern or invalid schedule"})
+            out = _proactive_payload()
+            out["pipeline"] = pipe
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/tick",
+                    "/v1/rebar/proactive/tick/"):
+            result = proactive_mod.tick(ctl())
+            out = _proactive_payload()
+            out["tick"] = result
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/tasks",
+                    "/v1/rebar/proactive/tasks/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                task = proactive_mod.save_task(ctl(), body)
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            out = _proactive_payload()
+            out["task"] = task
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/tasks/delete",
+                    "/v1/rebar/proactive/tasks/delete/"):
+            body = self._read_body()
+            if body is None:
+                return
+            task_id = str(body.get("id") or "").strip()
+            if not task_id:
+                return self._json(400, {"error": "id is required"})
+            proactive_mod.delete_task(ctl(), task_id)
+            return self._json(200, _proactive_payload())
+        if path in ("/v1/rebar/proactive/tasks/approve",
+                    "/v1/rebar/proactive/tasks/approve/"):
+            body = self._read_body()
+            if body is None:
+                return
+            task_id = str(body.get("id") or "").strip()
+            if not task_id:
+                return self._json(400, {"error": "id is required"})
+            task = proactive_mod.approve_task(
+                ctl(), task_id, bool(body.get("approved", True)))
+            if task is None:
+                return self._json(404, {"error": "task not found"})
+            out = _proactive_payload()
+            out["task"] = task
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/tasks/run",
+                    "/v1/rebar/proactive/tasks/run/"):
+            body = self._read_body()
+            if body is None:
+                return
+            task_id = str(body.get("id") or "").strip()
+            if not task_id:
+                return self._json(400, {"error": "id is required"})
+            result = proactive_mod.run_task_now(ctl(), task_id)
+            if result is None:
+                return self._json(404, {"error": "task not found"})
+            out = _proactive_payload()
+            out["run"] = result
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/feedback",
+                    "/v1/rebar/proactive/feedback/"):
+            body = self._read_body()
+            if body is None:
+                return
+            try:
+                entry = proactive_mod.record_feedback(
+                    ctl(), body.get("item_id"), body.get("signal"),
+                    category=body.get("category"), until=body.get("until"))
+            except ValueError as exc:
+                return self._json(400, {"error": str(exc)})
+            out = _proactive_payload()
+            out["feedback"] = entry
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/notifications/read",
+                    "/v1/rebar/proactive/notifications/read/"):
+            body = self._read_body()
+            if body is None:
+                return
+            ids = body.get("ids") if isinstance(body.get("ids"), list) else None
+            proactive_mod.mark_notifications_read(ctl(), ids)
+            return self._json(200, _proactive_payload())
         if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
             return self._import_route()
         if path in ("/v1/rebar/learning/forget",
@@ -942,9 +1339,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._raw(status, body, ctype)
         stream = bool(req.get("stream"))
         model = req.get("model", MODEL_ID)
-        text = ""
-        ptok = 0
-        r = None
         # live trace streaming: the SSE channel opens before the pipeline
         # runs, and every decision event leaves as a reasoning delta the
         # moment it happens - the harness shows the running decision

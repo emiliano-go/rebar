@@ -806,9 +806,7 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
                       ui_metadata)
-from render_helpers import *  # noqa: E402,F401
 from ui_page import UI_PAGE  # noqa: E402,F401
-import rebartools.rebar_access as rebar_access  # noqa: E402
 
 _CTL = None
 
