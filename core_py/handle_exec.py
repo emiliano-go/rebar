@@ -49,6 +49,33 @@ class HandleExecMixin:
         except Exception:
             return None
 
+    def _semantic_action_fallback(self, text, tool):
+        """Learned action for a keyword-chosen tool whose rule action is None.
+
+        Off unless REBAR_SEMANTIC_FALLBACK=1. Adopts ONLY the learned action,
+        and only when the learned tool equals the keyword-chosen tool and the
+        action is declared for that tool; it never changes the tool and never
+        raises. When the learned tool differs, the caller keeps no_action.
+        """
+        if os.environ.get("REBAR_SEMANTIC_FALLBACK") != "1":
+            return None
+        try:
+            from organ import semantic_route
+            if not semantic_route.available():
+                return None
+            got = semantic_route.route(text, tools=self.tools)
+            if not isinstance(got, dict):
+                return None
+            if got.get("tool") != tool:
+                return None
+            action = got.get("action")
+            t = self.tools.get(tool)
+            if t is None or action not in (t.get("actions") or ()):
+                return None
+            return action
+        except Exception:
+            return None
+
     def _handle_route(self, text, low, _raw):
         self._semantic_action = None
         self._route_correction = self._corrected_tool(_raw)
@@ -87,15 +114,20 @@ class HandleExecMixin:
                                             "procedural memory"))
             if doc is not None:
                 return doc
-        _cor_tool = (self._route_correction or {}).get("tool")
-        _route_tool = None if _cor_tool is not None else self.route(text)
-        tool = _cor_tool or _route_tool or _stmt
-        if _cor_tool is not None:
+        _corr_tool = (self._route_correction or {}).get("tool")
+        _keyword_route_tool = None
+        if _corr_tool:
+            tool = _corr_tool
             self._prov_mark("route", "correction")
-        elif _route_tool is not None:
-            self._prov_mark("route", "doorman")
-        elif _stmt is not None:
-            self._prov_mark("route", "statement")
+        else:
+            _keyword_route_tool = self.route(text)
+            tool = _keyword_route_tool or _stmt
+            if _keyword_route_tool is not None:
+                self._prov_mark("route", "doorman")
+            elif _stmt is not None:
+                self._prov_mark("route", "statement")
+        _keyword_route_tool = (_keyword_route_tool
+                               if isinstance(_keyword_route_tool, str) else None)
         if tool is None:
             # A document this install read is somewhere an answer can come from, and
             # nothing had ever asked it. Tried before the abstain and before the
@@ -268,6 +300,10 @@ class HandleExecMixin:
             # Only the store that claimed the sentence, and only its own
             # create, so a statement about a meeting still belongs to meetings.
             action = "create"
+        if action is None and _keyword_route_tool == tool:
+            learned_action = self._semantic_action_fallback(text, tool)
+            if learned_action is not None:
+                action = learned_action
         if action is None:
             return {"status": "abstain", "reason": "no_action",
                     "tool": tool}

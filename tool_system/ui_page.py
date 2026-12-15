@@ -95,3 +95,67 @@ async function send(text){
 document.getElementById('send').onclick=()=>{const t=txt.value.trim();txt.value='';send(t);};
 txt.addEventListener('keydown',e=>{if(e.key==='Enter'){document.getElementById('send').click();}});
 </script></body></html>"""
+
+ALIASES_PAGE = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>rebar — aliases</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#111;color:#eee;
+ margin:2rem auto;max-width:44rem;padding:0 1rem}
+h1{font-size:1.3rem} h2{font-size:1rem;margin-top:2rem}
+table{border-collapse:collapse;width:100%}
+td,th{border-bottom:1px solid #333;padding:.45rem .6rem;text-align:left}
+button{background:#2456a6;color:#fff;border:0;border-radius:.3rem;
+ padding:.25rem .6rem;cursor:pointer}
+button.del{background:#7a2d2d}
+input{background:#222;color:#eee;border:1px solid #444;border-radius:.3rem;
+ padding:.35rem .5rem}
+.err{color:#f88}.ok{color:#8d8}
+</style></head><body>
+<h1>Aliases &amp; relationships</h1>
+<p>Names the resolver already knows. Facts are taught records
+(<code>Solar is Solaris LTD</code>); learned aliases come from
+“X means Y” teaching. Deleting removes that record.</p>
+<form id="create">
+ <input name="from" placeholder="from (e.g. Solar)" required>
+ <input name="to" placeholder="to (e.g. Solaris LTD)" required>
+ <button type="submit">Save permanently</button>
+</form>
+<p id="msg"></p>
+<h2>Facts</h2><table id="facts"></table>
+<h2>Learned aliases</h2><table id="learned"></table>
+<script>
+const msg=t=>{const m=document.getElementById('msg');m.textContent=t;
+ m.className=t.startsWith('Error')?'err':'ok';};
+async function post(path,body){
+  const r=await fetch(path,{method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)});
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  return r.json();}
+async function load(){
+  const r=await fetch('/v1/rebar/aliases');
+  if(!r.ok) throw new Error('HTTP '+r.status);
+  const d=await r.json();
+  const rows=(el,items,kind)=>{
+    el.innerHTML='<tr><th>from</th><th>to</th><th></th></tr>'+items.map(a=>
+      '<tr><td></td><td></td><td><button class="del">delete</button></td></tr>'
+    ).join('');
+    [...el.querySelectorAll('tr')].slice(1).forEach((tr,i)=>{
+      tr.children[0].textContent=items[i].from;
+      tr.children[1].textContent=items[i].to??'';
+      tr.querySelector('button').onclick=async()=>{
+        await post('/v1/rebar/aliases/delete',
+                   {from:items[i].from,kind});
+        msg('Deleted '+items[i].from); load();};});};
+  rows(document.getElementById('facts'), d.facts||[], 'fact');
+  rows(document.getElementById('learned'), d.learned||[], 'learned');
+}
+document.getElementById('create').onsubmit=async e=>{
+  e.preventDefault(); const f=new FormData(e.target);
+  try{ await post('/v1/rebar/aliases',
+    {from:f.get('from').trim(), to:f.get('to').trim()});
+    msg('Saved permanently'); e.target.reset(); load();
+  }catch(err){ msg('Error: '+err.message); }};
+load().catch(e=>msg('Error: '+e.message));
+</script></body></html>"""

@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:335` | 11 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:347` | 11 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:240` | 1 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec.py:841` | 1 | More than one record matches and none wins. |
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
@@ -17,13 +17,13 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_dimension` | `tools/db_tool.py:680` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:165` | 3 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec.py:777` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `core_py/handle_core.py:302` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:314` | 3 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:416` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:30` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:463` | 4 | A verb said what to do, but the thing to do it to was not stated. |
 | `no_tool` | `core_py/fallback.py:70` | 29 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:277` | 4 | The field the verb needs was not given a value. |
-| `nonexistent` | `core_py/handle_exec.py:758` | 3 | The record the action points at is not in the archive. |
+| `nonexistent` | `core_py/handle_exec.py:758` | 7 | The record the action points at is not in the archive. |
 | `nothing_pending` | `core_py/handle_gates.py:196` | 1 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:707` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |

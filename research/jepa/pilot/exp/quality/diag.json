@@ -1,0 +1,18 @@
+{
+ "pos_reasons": {
+  "none": 173,
+  "margin": 290,
+  "routed": 215
+ },
+ "neg_reasons": {
+  "negated": 30,
+  "none": 20,
+  "routed": 1,
+  "margin": 5,
+  "ood": 4,
+  "norm_none": 3,
+  "short": 1
+ },
+ "raw_tool": 0.5162241887905604,
+ "raw_joint": 0.3200589970501475
+}

@@ -273,8 +273,8 @@ class ExtractionMixin:
         # one Damerau edit to a state word counts, negated or not
         toks = re.findall(r"[a-z']+", low)
         hits = [i for i, w in enumerate(toks)
-                if len(w) >= 4 and any(w == b or self._edit_le(w, b, 1)
-                                       for b in _words)]
+                if len(w) >= 4 and w not in ("dose", "doses")
+                and any(w == b or self._edit_le(w, b, 1) for b in _words)]
         if not hits:
             return None
         for i in hits:

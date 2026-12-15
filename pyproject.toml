@@ -9,11 +9,18 @@ description = "A personal agent that cannot make things up: rules first, a 3.08M
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-authors = [{ name = "Emiliano", url = "https://github.com/emiliano-go" }]
+authors = [{ name = "Emiliano" }]
 
 [project.urls]
 Homepage = "https://github.com/emiliano-go/rebar"
 Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/architecture/index.md"
+
+[tool.setuptools]
+# Metadata-only distribution: the runnable code is not installed from this
+# repository as a Python package, so discovery must not try to package the
+# multiple top-level directories. This also keeps Cloudflare Pages' automatic
+# `pip install .` dependency step green before the docs build runs.
+packages = []
 
 [tool.pytest.ini_options]
 # Only the centralized meta layer is pytest-collected. The 162 regression
