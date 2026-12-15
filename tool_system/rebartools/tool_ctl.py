@@ -598,6 +598,34 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") == "1":
             self._semantic_autotrain_init()
 
+    def handle(self, text, files=None, on_event=None, hooks=None,
+               on_turn_start=None, on_turn_end=None, hooks_raise=None):
+        """Run one turn and optionally tag it with decision provenance.
+
+        Provenance is opt-in (REBAR_PROVENANCE=1) and never changes the
+        answer.  The stack keeps recursive handle() calls (compound
+        clauses, confirmation replay) on their own frames.
+        """
+        stack = getattr(self, "_prov_stack", None)
+        if stack is None:
+            stack = self._prov_stack = []
+        prov = {"route": "rules", "action": "rules",
+                "fields": "extractor", "gate": "none"}
+        stack.append(prov)
+        try:
+            r = super().handle(
+                text, files=files, on_event=on_event, hooks=hooks,
+                on_turn_start=on_turn_start, on_turn_end=on_turn_end,
+                hooks_raise=hooks_raise)
+            if os.environ.get("REBAR_PROVENANCE") == "1" \
+                    and isinstance(r, dict):
+                if r.get("status") == "pending_confirm":
+                    prov["gate"] = "confirm"
+                r.setdefault("provenance", dict(prov))
+            return r
+        finally:
+            stack.pop()
+
     def ensure_record_hook(self):
         """Install the pipeline recorder once recording is requested.
 
