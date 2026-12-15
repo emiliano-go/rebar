@@ -51,6 +51,28 @@ gate("dropped args are absent from the field map",
 gate("supported args keep their arg_map entries",
      set(arg_map) == {"weight", "count", "flag", "label", "title"},
      arg_map)
+gate("description is carried into the tool spec",
+     spec.get("description") == "probe", spec.get("description"))
+
+inst_specs = B._instance_specs([fn])
+gate("instance specs keep only the provided function",
+     list(inst_specs) == ["probe_tool"]
+     and inst_specs["probe_tool"][0].get("description") == "probe",
+     list(inst_specs))
+
+gold = {"id_0": [{"probe_tool": {"weight": [12.5], "tags": [""]}}]}
+rec = {"status": "done", "tool": "probe_tool", "action": "create",
+       "record": {"weight": 12.5}}
+ok, unt, _miss = B._grade_call(
+    "probe_tool", "id_0", "probe", rec, arg_map, dropped, gold)
+gate("official grading accepts the numeric hit and omitted optional arg",
+     ok and unt == 0, (ok, unt))
+gold_req = {"id_1": [{"probe_tool": {"tags": ["x"]}}]}
+ok, unt, _miss = B._grade_call(
+    "probe_tool", "id_1", "probe", {"record": {}}, arg_map, dropped,
+    gold_req)
+gate("official grading counts a required dropped arg",
+     not ok and unt == 1, (ok, unt))
 
 print("BFCL-RUN-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

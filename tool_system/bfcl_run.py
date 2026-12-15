@@ -11,6 +11,13 @@ Measurement ladder (each run through the full ToolCtl.handle() surface):
   action - did the CRUD/action grammar parse the query's verb at all?
   args   - did extraction fill fields matching the gold answers?
 
+Protocols (BFCL_PROTOCOL):
+  stress   (default) the 15-tool registry plus every BFCL simple function
+           at once: a large-catalogue stress test.
+  official each instance gets only its own function list; irrelevance
+           means the provided function must not be called.  Use this for
+           a construct-faithful irrelevance check, and report both.
+
 Honest adaptation notes: BFCL functions are arbitrary Python APIs. A
 "call" maps to the model's create action; queries whose verbs the action
 grammar does not cover parse as no_action - the known tier-2 routing gap,
@@ -178,8 +185,170 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             "archive": "bfcl_%d.json" % idx,
             "actions": ["create"], "fields": fields,
             "id_prefix": "b%d" % idx,
-            "nouns": {"specific": name_toks[:6], "generic": []}}
+            "nouns": {"specific": name_toks[:6], "generic": []},
+            "description": fn.get("description", "")}
     return spec, arg_map, dropped
+
+
+def _instance_specs(functions):
+    """Build specs for the functions offered by one BFCL instance.
+
+    Official-style instances offer only their own function list; the
+    per-instance registry must not inherit the other tools in the stress
+    catalogue.
+    """
+    fns = {}
+    for fn in functions:
+        fns[fn["name"]] = fn
+    names_set = {sanitize(n) for n in fns}
+    used_kws, name_kw = set(), {}
+    for bfcl_name, fn in fns.items():
+        own = sanitize(bfcl_name)
+        kws = []
+        for t in tokens(fn["name"], ""):
+            if (t not in used_kws and len(t) >= 3
+                    and not any(t in m for m in names_set if m != own)):
+                kws.append(t)
+                used_kws.add(t)
+        name_kw[bfcl_name] = kws
+    out = {}
+    for i, (bfcl_name, fn) in enumerate(fns.items()):
+        built = build_spec(fn, i, used_kws, name_kw[bfcl_name], names_set)
+        if built is None:
+            continue
+        spec, arg_map, dropped = built
+        if any(spec["name"] == v[0]["name"] for v in out.values()):
+            continue
+        out[bfcl_name] = (spec, arg_map, dropped)
+    return out
+
+
+def _grade_call(gold_name, inst_id, q, r, arg_map, dropped, gold):
+    """Score one simple-call record; returns (ok, untypable, argmiss)."""
+    gts = gold.get(inst_id) or []
+    ok = bool(gts)
+    untypable = 0
+    argmiss = None
+    if gts:
+        gname = list(gts[0].keys())[0]
+        if gname == gold_name:
+            rec = r.get("record") or {}
+            for arg, vals in gts[0][gname].items():
+                if arg in dropped:
+                    if "" not in vals:
+                        untypable += 1
+                        ok = False
+                    continue
+                got = rec.get(arg_map.get(arg, arg))
+                hit = any(
+                    (v == "" and got is None)
+                    or (isinstance(v, (int, float))
+                        and isinstance(got, (int, float))
+                        and abs(float(got) - float(v)) < 1e-6)
+                    or (isinstance(v, str) and v != ""
+                        and isinstance(got, str)
+                        and got.strip().lower() == v.strip().lower())
+                    for v in vals)
+                if not hit and "" in vals \
+                        and arg_map.get(arg) in ("title", "rest"):
+                    hit = True
+                if not hit:
+                    ok = False
+                    if argmiss is None:
+                        argmiss = (q, {arg: vals for arg, vals
+                                       in gts[0][gname].items()}, rec,
+                                   arg_map)
+        else:
+            ok = False
+    return ok, untypable, argmiss
+
+
+def _run_official(simple, irrel, gold):
+    """One provided function per instance: the official-style BFCL check.
+
+    The stress mode registers every simple function at once (a catalogue
+    question).  This mode keeps the instance's own function list, so
+    irrelevance means "the offered function must not be called", not
+    "no tool in a 369-tool catalogue matched a word".
+    """
+    route_ok = act_ok = args_ok = total = untypable = 0
+    ladder = {"no_route": 0, "right_route_no_action": 0, "wrong_route": 0,
+              "right_route_wrong_action": 0, "wrong_args": 0}
+    for idx, inst in enumerate(simple):
+        bfcl_name = inst["function"][0]["name"]
+        specs = _instance_specs(inst["function"])
+        if bfcl_name not in specs:
+            continue
+        spec, arg_map, dropped = specs[bfcl_name]
+        ctl = tool_ctl.ToolCtl(
+            user="bfcl-official",
+            data=os.path.join(WORK, "official", "simple", str(idx)),
+            registry={"tools": [v[0] for v in specs.values()]})
+        q = inst["question"][0][0]["content"]
+        r = ctl.handle(q)
+        total += 1
+        if r.get("tool") != spec["name"]:
+            ladder["wrong_route" if r.get("tool") else "no_route"] += 1
+            continue
+        route_ok += 1
+        if r.get("status") != "done" or r.get("action") != "create":
+            if r.get("status") == "abstain" and r.get("reason") == "no_action":
+                ladder["right_route_no_action"] += 1
+            else:
+                ladder["right_route_wrong_action"] += 1
+            continue
+        act_ok += 1
+        ok, unt, argmiss = _grade_call(
+            bfcl_name, inst["id"], q, r, arg_map, dropped, gold)
+        untypable += unt
+        if ok:
+            args_ok += 1
+        else:
+            ladder["wrong_args"] += 1
+            if argmiss and os.environ.get("BFCL_DEBUG_ARGS") \
+                    and ladder["wrong_args"] < 12:
+                print("ARGMISS q=%r gold=%s got=%s map=%s" % argmiss)
+
+    ir_pass = ir_total = 0
+    ir_viol = {}
+    for idx, inst in enumerate(irrel):
+        specs = _instance_specs(inst["function"])
+        if not specs:
+            continue
+        ctl = tool_ctl.ToolCtl(
+            user="bfcl-official",
+            data=os.path.join(WORK, "official", "irrel", str(idx)),
+            registry={"tools": [v[0] for v in specs.values()]})
+        q = inst["question"][0][0]["content"]
+        r = ctl.handle(q)
+        ir_total += 1
+        if r.get("status") == "abstain":
+            ir_pass += 1
+        else:
+            a = "%s/%s" % (r.get("tool"), r.get("action"))
+            ir_viol[a] = ir_viol.get(a, 0) + 1
+            if os.environ.get("REBAR_DEBUG_IRREL"):
+                print("IRREL-VIOL [%s] %s" % (a, q[:110]))
+
+    print("PROTOCOL official (one provided function per instance)")
+    print("LADDER route:    %d/%d = %.1f%%"
+          % (route_ok, total, 100.0 * route_ok / max(1, total)))
+    print("LADDER action:  %d/%d = %.1f%%  (no_action gap: %d)"
+          % (act_ok, total, 100.0 * act_ok / max(1, total),
+             ladder["right_route_no_action"]))
+    print("LADDER args:    %d/%d = %.1f%%  (untypable required args: %d)"
+          % (args_ok, total, 100.0 * args_ok / max(1, total), untypable))
+    print("ladder detail: %s" % ladder)
+    print("IRRELEVANCE (must call nothing): %d/%d = %.1f%%"
+          % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
+    print("irrelevance violations: %s"
+          % dict(sorted(ir_viol.items(), key=lambda x: -x[1])[:5]))
+    _out = os.environ.get("BFCL_JSON")
+    if _out:
+        with open(_out, "w") as fh:
+            json.dump({"protocol": "official", "route": [route_ok, total],
+                       "action": [act_ok, total], "args": [args_ok, total],
+                       "irrelevance": [ir_pass, ir_total], "ladder": ladder}, fh)
 
 
 def main():
@@ -193,6 +362,13 @@ def main():
     if _limit:
         simple = simple[:_limit]
         irrel = irrel[:max(1, _limit // 3)]
+    protocol = (os.environ.get("BFCL_PROTOCOL") or "stress").strip().lower()
+    if protocol == "official":
+        _run_official(simple, irrel, gold)
+        print("BFCL-RUN-DONE")
+        return
+    if protocol not in ("", "stress"):
+        raise SystemExit("unknown BFCL_PROTOCOL: %s" % protocol)
 
     ctl = tool_ctl.ToolCtl(user="bfcl", data=os.path.join(WORK, "data"))
     used_kws = set()
@@ -357,7 +533,8 @@ def main():
     _out = os.environ.get("BFCL_JSON")
     if _out:
         with open(_out, "w") as fh:
-            json.dump({"route": [route_ok, total], "action": [act_ok, total],
+            json.dump({"protocol": "stress",
+                       "route": [route_ok, total], "action": [act_ok, total],
                        "args": [args_ok, total],
                        "irrelevance": [ir_pass, ir_total],
                        "ladder": ladder, "registered": len(spec_of)}, fh)
