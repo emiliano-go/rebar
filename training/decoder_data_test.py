@@ -117,6 +117,11 @@ from organ.grammar import BenchGrammar  # noqa: E402
 _bspecs, _bam, _bdescs = decoder_data.bench_specs_and_fns()
 gate("bench specs deduped by sanitized name (serving registers first only)",
      len(_bspecs) == len({s["name"] for s in _bspecs}), len(_bspecs))
+_real_names = {s["name"] for s in specs}
+gate("bench specs are synthetic and do not reuse registry identities",
+     all(s.get("synthetic") and s["name"] not in _real_names
+         for s in _bspecs),
+     [s["name"] for s in _bspecs if s["name"] in _real_names][:5])
 _brows, _bsk = decoder_data.bench_rows(120, 7, specs=_bspecs)
 _bg = BenchGrammar(_bdescs)
 gate("bench canonicals all feed the serving BenchGrammar",

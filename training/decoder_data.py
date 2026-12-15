@@ -215,62 +215,67 @@ def _bench_value(rng, anchor, ftype):
 
 
 def bench_specs_and_fns():
-    """BFCL functions -> (built specs, arg_maps, descriptors) via
-    bfcl_run's own registration derivation (the exact specs serving
-    registers), so training rows teach the serving distribution."""
-    import bfcl_run as _B
+    """Invented function-call specs -> (specs, arg_maps, descriptors).
+
+    Names, field names and anchors are synthetic; this generator never
+    reads a benchmark eval file.  It keeps the schema-in-context
+    canonical shape trainable without importing BFCL function identities.
+    """
     import extract_data as _ed
-    _B._setup_work()
-    simple = _B.load_instances(os.path.join(_B.DATA, "BFCL_v3_simple.json"))
-    fns = {}
-    for inst in simple:
-        for f in inst["function"]:
-            fns[f["name"]] = f
-    names_set = {_B.sanitize(n) for n in fns}
-    used_kws, name_kw = set(), {}
-    for bfcl_name, fn in fns.items():
-        own = _B.sanitize(bfcl_name)
-        kws = []
-        for t in _B.tokens(fn["name"], ""):
-            if (t not in used_kws and len(t) >= 3
-                    and not any(t in m for m in names_set if m != own)):
-                kws.append(t)
-                used_kws.add(t)
-        name_kw[bfcl_name] = kws
-    specs, arg_maps, descs = [], {}, []
-    for i, (bfcl_name, fn) in enumerate(fns.items()):
-        if bfcl_name not in name_kw:
+
+    rng = random.Random(0xB3C1)
+    real, _path = registry_specs()
+    taken = {s["name"] for s in real}
+    field_pool = [
+        ("value", "number@value"),
+        ("count", "number@count"),
+        ("weight", "number@weight"),
+        ("ratio", "number@ratio"),
+        ("flag", "boolean@flag"),
+        ("label", "value@label"),
+        ("kind", "value@kind"),
+        ("topic", "value@topic"),
+    ]
+    specs, descs = [], []
+    while len(specs) < 160:
+        word = _syllable_word(rng)
+        name = "%s_%s" % (word, _syllable_word(rng))
+        if name in taken:
             continue
-        built = _B.build_spec(fn, i, used_kws, name_kw[bfcl_name], names_set)
-        if built is None:
-            continue
-        spec, arg_map, _dropped = built
-        if spec["name"] in arg_maps:
-            # Two BFCL functions sanitize to one name (calculate_bmi x2
-            # with different params): serving registration refuses the
-            # second, so training on it teaches an unservable canonical
-            # and desc_of-by-name cross-mixes handle/anchors. First wins,
-            #mirroring registration order.
-            continue
-        specs.append(spec)
-        arg_maps[spec["name"]] = (arg_map, fn)
-        descs.append({"verb": "calculate", "name": spec["name"],
-                      "handle": _ed._route_handle(spec),
-                      "anchors": {f: ft.split("@", 1)[1]
-                                  for f, ft in spec["fields"].items()
-                                  if "@" in ft}})
+        taken.add(name)
+        picks = rng.sample(field_pool, rng.randrange(1, 4))
+        fields = {fname: ftype for fname, ftype in picks}
+        specs.append({
+            "name": name,
+            "keywords": [name, word] + [f for f, _t in picks],
+            "archive": "%s.json" % name,
+            "id_prefix": name[:8],
+            "actions": ["create"],
+            "fields": fields,
+            "nouns": {"specific": [], "generic": [word]},
+            "synthetic": True,
+        })
+        descs.append({
+            "verb": "calculate",
+            "name": name,
+            "handle": _ed._route_handle(specs[-1]),
+            "anchors": {f: ft.split("@", 1)[1]
+                        for f, ft in fields.items() if "@" in ft},
+        })
+    arg_maps = {s["name"]: ({}, None) for s in specs}
     return specs, arg_maps, descs
 
 
 def bench_rows(count, seed, specs=None):
-    """BFCL-format rows (decv4): rendered candidate specs + a synthetic
+    """Schema-in-context call rows (decv4): rendered candidates + synthetic
     query, target the bench canonical ('calculate {name} {handle}
     anchor value, …') with NO derivation prefix - the bench grammar
     constrains from the first byte, so the model must emit canonical
     directly (decv2 trained phrasing-form canonicals, which the bench
     FSM then scores low-confidence: 305/310 floor rejections measured
     11/12/26). Queries are name-token phrases + anchor assignments,
-    messied sometimes like make_rows."""
+    messied sometimes like make_rows.  Specs are synthetic (no benchmark
+    eval schemas)."""
     import extract_data as _ed
     rng = random.Random(seed)
     if specs is None:
@@ -410,8 +415,8 @@ def main():
                     help="invented tool families to add (decv3 spec-copy "
                          "training; names/fields exist only in prompts)")
     ap.add_argument("--bench", type=int, default=0,
-                    help="BFCL-format bench canonical rows (decv4: handle-"
-                         "form targets over BFCL built specs)")
+                    help="schema-in-context call canonical rows (decv4: "
+                         "handle-form targets over synthetic specs)")
     a = ap.parse_args()
     exclude = {x.strip() for x in a.exclude_tools.split(",") if x.strip()}
     specs, reg_path = registry_specs(exclude)

@@ -28,6 +28,8 @@ import train_intent as T          # noqa: E402
 import intent_build as IB         # noqa: E402
 import intent_data as ID          # noqa: E402
 import extract_data as E          # noqa: E402
+import decoder_data as DD         # noqa: E402
+import eval_guard as EG           # noqa: E402
 import read_path as R             # noqa: E402
 
 FAILS = []
@@ -174,13 +176,16 @@ def _part_battery_path():
 
 
 def _part_bfcl_holdout():
-    print("BFCL training rows: eval instance ids are held out")
+    print("BFCL training rows: eval instance ids and tool identities are held out")
     with tempfile.TemporaryDirectory() as tmp:
         for name, ids in (("BFCL_v3_simple.json", ["simple_0", "simple_1"]),
                           ("BFCL_v3_irrelevance.json", ["irrel_0"])):
             with open(os.path.join(tmp, name), "w", encoding="utf-8") as fh:
                 for i in ids:
-                    fh.write(json.dumps({"id": i}) + "\n")
+                    rec = {"id": i}
+                    if i == "simple_0":
+                        rec["function"] = [{"name": "Eval.Only-Tool"}]
+                    fh.write(json.dumps(rec) + "\n")
         eval_ids = E.bfcl_eval_ids(tmp)
         gate("both eval files contribute ids",
              eval_ids == {"simple_0", "simple_1", "irrel_0"}, eval_ids)
@@ -191,6 +196,26 @@ def _part_bfcl_holdout():
              [inst["id"] for inst in kept] == ["simple_9"], kept)
         gate("an empty eval set holds nothing out",
              len(E.bfcl_holdout([{"id": "x"}], set())) == 1)
+        names = EG.bfcl_eval_function_names(tmp)
+        gate("eval function names are read in raw and sanitized form",
+             "Eval.Only-Tool" in names and "eval_only_tool" in names, names)
+        try:
+            EG.assert_no_eval_functions(["eval_only_tool"], tmp)
+            rejected = False
+        except ValueError:
+            rejected = True
+        gate("the eval guard rejects an eval function identity", rejected)
+        try:
+            EG.assert_no_eval_functions(["invented_safe_tool"], tmp)
+            accepted = True
+        except ValueError:
+            accepted = False
+        gate("the eval guard accepts an invented tool identity", accepted)
+        specs, _args, _descs = DD.bench_specs_and_fns()
+        gate("decoder bench specs are synthetic, not eval identities",
+             bool(specs) and all(s.get("synthetic") for s in specs)
+             and not ({s["name"] for s in specs} & names),
+             [s["name"] for s in specs if s["name"] in names][:5])
 
 
 def _part_long_slice():
