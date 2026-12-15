@@ -1,0 +1,39 @@
+{
+ "artifact": "default",
+ "tau": 0.46,
+ "margin": 0.36,
+ "positives": {
+  "n": 678,
+  "routed": 0.4543,
+  "tool": 0.3805,
+  "action": 0.2802,
+  "raw_tool": 0.6593,
+  "raw_action": 0.4115,
+  "cond_tool": 0.8377,
+  "cond_action": 0.6169
+ },
+ "negatives": {
+  "n": 64,
+  "routed": 0.0156,
+  "tool": 0.0,
+  "action": 0.0,
+  "raw_tool": 0.8125,
+  "raw_action": 0.8125,
+  "cond_tool": 0.0,
+  "cond_action": 0.0
+ },
+ "neg_by_subtype": {
+  "negation": {
+   "n": 30,
+   "frr": 0.0
+  },
+  "off_topic": {
+   "n": 20,
+   "frr": 0.05
+  },
+  "junk": {
+   "n": 14,
+   "frr": 0.0
+  }
+ }
+}

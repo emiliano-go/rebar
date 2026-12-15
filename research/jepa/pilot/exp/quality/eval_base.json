@@ -1,0 +1,39 @@
+{
+ "artifact": "organ/semantic_head.npz",
+ "tau": 0.02,
+ "margin": 0.22,
+ "positives": {
+  "n": 678,
+  "routed": 0.3171,
+  "tool": 0.2419,
+  "action": 0.1814,
+  "raw_tool": 0.5162,
+  "raw_action": 0.3201,
+  "cond_tool": 0.7628,
+  "cond_action": 0.5721
+ },
+ "negatives": {
+  "n": 64,
+  "routed": 0.0156,
+  "tool": 0.0,
+  "action": 0.0,
+  "raw_tool": 0.7188,
+  "raw_action": 0.7188,
+  "cond_tool": 0.0,
+  "cond_action": 0.0
+ },
+ "neg_by_subtype": {
+  "negation": {
+   "n": 30,
+   "frr": 0.0
+  },
+  "off_topic": {
+   "n": 20,
+   "frr": 0.05
+  },
+  "junk": {
+   "n": 14,
+   "frr": 0.0
+  }
+ }
+}
