@@ -17,7 +17,8 @@ canonical must route to its tool and the record must carry the slot values
 (the benchmarks' own grading semantics).
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
@@ -41,6 +42,17 @@ import bfcl_run
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/data/ornith-byte/intent_x"
 SEED = 0
+
+
+def battery_path():
+    """The frozen paraphrase battery, from the repository root.
+
+    HERE is training/, so HERE/tool_system does not exist: the exclusion set was
+    empty and every battery text stayed in the training corpus. The battery lives
+    beside the tool system at the root, which is where intent_data reads it too.
+    """
+    return os.path.join(os.path.dirname(HERE), "tool_system",
+                        "paraphrase_battery.json")
 
 
 def snips_specs():
@@ -139,6 +151,29 @@ def bfcl_specs():
         names_seen.add(spec["name"])
         out[bfcl_name] = (spec, arg_map, dropped)
     return simple, gold, out
+
+
+def bfcl_eval_ids(data=None):
+    """Instance ids bfcl_run evaluates, read from the files it scores.
+
+    Training on these questions trains on the benchmark. Kept as a function over
+    the eval files rather than a hardcoded list so a new eval file is held out
+    without anyone remembering to update this.
+    """
+    data = data or bfcl_run.DATA
+    ids = set()
+    for name in ("BFCL_v3_simple.json", "BFCL_v3_irrelevance.json"):
+        path = os.path.join(data, name)
+        if os.path.exists(path):
+            ids.update(str(inst["id"]) for inst in
+                       bfcl_run.load_instances(path))
+    return ids
+
+
+def bfcl_holdout(instances, eval_ids):
+    """The instances training may use: every eval id is removed."""
+    return [inst for inst in instances
+            if str(inst.get("id")) not in eval_ids]
 
 
 BAD_VAL = re.compile(r"[,.!?;]|\s+(?:and|with|of|for|is|was|given|using|where)\b",
@@ -264,7 +299,7 @@ def main():
 
     rows, seen = [], set()
     battery_texts = set()
-    bp = os.path.join(HERE, "tool_system", "paraphrase_battery.json")
+    bp = battery_path()
     if os.path.exists(bp):
         d = json.load(open(bp))
         for it in d.get("items", d if isinstance(d, list) else []):
@@ -307,8 +342,12 @@ def main():
         print("verify snips %-22s %d/%d" % (intent, fam_ok, fam_total))
 
     # --- BFCL: real questions -> canonicals from gold (EVERY one verified) ---
+    eval_ids = bfcl_eval_ids()
+    simple_train = bfcl_holdout(simple, eval_ids)
+    print("bfcl: %d of %d simple instances held out (eval file), %d for training"
+          % (len(simple) - len(simple_train), len(simple), len(simple_train)))
     bfcl_rows = []
-    for inst in simple:
+    for inst in simple_train:
         q = inst["question"][0][0]["content"]
         gname = inst["function"][0]["name"]
         if gname not in bfcl:
@@ -357,7 +396,10 @@ def main():
     # --- negatives: BFCL irrelevance (real) + NO_INTENT families ---
     irrel = bfcl_run.load_instances(
         os.path.join(bfcl_run.DATA, "BFCL_v3_irrelevance.json"))
-    for inst in irrel:
+    irrel_train = bfcl_holdout(irrel, eval_ids)
+    print("bfcl: %d of %d irrelevance instances held out (eval file), %d kept"
+          % (len(irrel) - len(irrel_train), len(irrel), len(irrel_train)))
+    for inst in irrel_train:
         add(inst["question"][0][0]["content"], "none")
     kept = dropped = 0
     for _ in range(2000):

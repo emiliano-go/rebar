@@ -10,7 +10,8 @@ Usage:
       --out /data/ornith-byte/rebar8_slot_v1.pt
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import argparse
 import json
@@ -25,7 +26,8 @@ import torch.nn.functional as F
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "tool_system"))
 _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
-if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
 from v6 import Rebar6  # noqa: E402
 
 BASE = "/data/ornith-byte/rebar8_v6_clean.pt"
@@ -35,7 +37,7 @@ PAD = 259
 
 
 def rows(path):
-    return [json.loads(l) for l in open(path) if l.strip()]
+    return [json.loads(l_) for l_ in open(path) if l_.strip()]
 
 
 def encode(r):
@@ -100,7 +102,7 @@ def main():
 
     m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
               exact_every=4, moe=True, zp=True)
-    ck = torch.load(BASE, map_location="cpu", weights_only=False)
+    ck = torch.load(BASE, map_location="cpu", weights_only=True)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):
         for n, v in ck["gates"].items():

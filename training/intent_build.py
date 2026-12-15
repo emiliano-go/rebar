@@ -6,8 +6,6 @@ imports these names back, so `train_intent.long_budget` and friends -
 the paths eval_window and the suites read - are unchanged.
 """
 import json
-import os
-import random
 
 TOOL_PREFIX = b"\ntool> "
 from constants import EOT  # noqa: F401  (single definition in model/constants.py)
@@ -18,29 +16,213 @@ def enc(row):
     return list(b) + [10, EOT]
 
 
-def build_streams(path, seq_len, rng):
-    rows = [json.loads(l) for l in open(path)]
-    ids_pool = []
-    for r in rows:
-        ids_pool.append(enc(r))
+_INFER_TEMPLATES = None
+
+
+def _templates():
+    """Templates used only to infer slot values for rows that lack `values`.
+
+    OOV corpora record `text` and `target` but not the value span; the canonical
+    command still aligns to a registry phrasing table, so its slot values can be
+    recovered without a model. Import errors leave the inference empty and
+    callers fall back to supervising the whole target, keeping this helper
+    usable in the stripped training test environment.
+    """
+    global _INFER_TEMPLATES
+    if _INFER_TEMPLATES is not None:
+        return _INFER_TEMPLATES
+    templates = []
+    try:
+        from organ.decoder import battery_templates
+        templates.extend(battery_templates())
+    except Exception:
+        pass
+    try:
+        from organ.hybrid import templates_from_specs
+        import os as _os
+        root = _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__)))
+        reg = _os.path.join(root, "tool_system", "rebartools",
+                            "tools_registry.json")
+        with open(reg, encoding="utf-8") as fh:
+            tools = json.load(fh).get("tools", [])
+        templates.extend(templates_from_specs(tools))
+    except Exception:
+        pass
+    _INFER_TEMPLATES = templates
+    return templates
+
+
+def infer_values(target):
+    """Slot values of a canonical target, when the row did not record them."""
+    try:
+        from organ.hybrid import align
+        got = align(target or "", _templates())
+        return list(got[1]) if got else []
+    except Exception:
+        return []
+
+
+def _row_values(row, infer_unmarked=False):
+    values = row.get("values")
+    if values:
+        return list(values)
+    one = row.get("value")
+    if one:
+        return [one]
+    # Base intent rows do not carry a `values` field. Inferring slot spans for
+    # them would turn the whole corpus into a value-only objective, which
+    # erases the template signal the checkpoint already has (measured: clean
+    # val 82.3% -> 15.8% after 300 steps). OOV-generated rows are marked and
+    # are the rows the value-only mask is for; unmarked rows keep the whole
+    # target, matching `value_mask`'s None fallback.
+    if infer_unmarked or str(row.get("kind", "")).lower().startswith("oov"):
+        return infer_values(row.get("target", ""))
+    return []
+
+
+def _short_supervised(row, values):
+    """Indices inside one packed example that value-only short loss scores.
+
+    The example layout matches `enc`: `<text><TOOL_PREFIX><target>[10, EOT]`.
+    With recorded (or template-inferred) slot values, only the value bytes and
+    the two terminator bytes are scored; rows with no slot values supervise the
+    whole target body plus the terminators, exactly as the long-document
+    `value_mask` does. Prompt bytes are never scored.
+    """
+    text = bytes(row.get("text", ""), "utf-8")
+    body = bytes(row.get("target", ""), "utf-8")
+    bstart = len(text) + len(TOOL_PREFIX)
+    body_supervised = set()
+    for value in values or ():
+        needle = str(value).encode("utf-8")
+        if not needle:
+            continue
+        at = body.find(needle)
+        while at >= 0:
+            body_supervised.update(range(at, at + len(needle)))
+            at = body.find(needle, at + 1)
+    if not body_supervised:
+        body_supervised.update(range(len(body)))
+    supervised = {bstart + i for i in body_supervised}
+    # [10, EOT] teaches termination; it stays scored so the stage learns where
+    # a command stops, not just which value fills the slot.
+    supervised.add(bstart + len(body))
+    supervised.add(bstart + len(body) + 1)
+    return supervised
+
+
+def _short_aux_pairs(row, values, base, seq_len):
+    """(query position, source key position) pairs for pointer supervision.
+
+    `base` is the stream index of this example's leading EOT (the stream's own
+    EOT for the first example, the previous example's final EOT afterwards).
+    The short layout is EOT + text + TOOL_PREFIX + target + [10, EOT], so for a
+    value at text offset `vs` and target-body offset `at`, query
+    `base + prompt_len + at + k` predicts target byte `at + k` and its source
+    key is `base + vs + k` - the same coordinate convention as
+    `ptr_aux_targets`, offset for packed streams. Values absent from the
+    source or target simply get no pointer target.
+    """
+    text = bytes(row.get("text", ""), "utf-8")
+    body = bytes(row.get("target", ""), "utf-8")
+    prompt_len = len(text) + len(TOOL_PREFIX)
+    pairs = []
+    for value in values or ():
+        needle = str(value).encode("utf-8")
+        if not needle:
+            continue
+        vs = text.find(needle)
+        at = body.find(needle)
+        if vs < 0 or at < 0:
+            continue
+        for k in range(len(needle)):
+            q = base + prompt_len + at + k
+            src = base + vs + k
+            if 0 <= q < seq_len and 0 <= src:
+                pairs.append((q, src))
+    return pairs
+
+
+def build_streams(path, seq_len, rng, skipped=None, value_only=False,
+                  want_masks=False, want_aux=False):
+    """Pack rows into fixed-length streams without ever truncating an example.
+
+    A stream is `[EOT]` followed by whole examples, padded with EOT. The old loop
+    appended an example larger than the sequence and cut the next stream at
+    `seq_len`, which kept the prompt and dropped the target: the model was trained
+    to stop before the command it was supposed to write. An example that cannot
+    fit even alone in a stream is skipped instead, and its index is appended to
+    `skipped` when the caller passes a list, so a run can report what it lost
+    rather than quietly training on fewer rows than it claims. An empty corpus
+    returns no streams rather than indexing an empty pool. With `want_masks` /
+    `want_aux`, the return is extended with aligned mask and pointer-target
+    lists, in that order, one per stream.
+    """
+    seq_len = int(seq_len)
+    if seq_len < 2:
+        raise ValueError("seq_len must be >= 2 (an EOT and one byte), got %d"
+                         % seq_len)
+    rows = [json.loads(l_) for l_ in open(path)]
+    pool = [enc(r) for r in rows]
+    mask_values = ([_row_values(r) for r in rows] if value_only else None)
+    aux_values = ([_row_values(r, infer_unmarked=True) for r in rows]
+                  if want_aux else mask_values)
+    sup_sets = ([_short_supervised(r, vals)
+                 for r, vals in zip(rows, mask_values)]
+                if value_only else None)
     streams = []
+    masks = []
+    auxes = []
+    # `cur.extend` appends in place rather than `cur = cur + ex`, which copied
+    # the whole growing stream on every example and made packaging quadratic
+    # in the stream length. A list, not a bytearray: EOT is 256, one past the
+    # byte range, so the ids are not bytes. The emitted ids are the same ones
+    # the concatenating loop produced.
     cur = [EOT]
-    i = 0
-    while True:
-        if i >= len(ids_pool) and len(cur) > 1:
-            if len(cur) < seq_len:
-                cur = cur + [EOT] * (seq_len - len(cur))
-            streams.append(cur[:seq_len])
-            break
-        ex = ids_pool[i]
-        i += 1
+    cur_mask = [0] * (seq_len - 1)
+    cur_aux = [-1] * seq_len
+    for index, ex in enumerate(pool):
+        if len(ex) + 1 > seq_len:
+            # One EOT always leads a stream, so this example cannot fit even
+            # alone. Keeping it would truncate the target away.
+            if skipped is not None:
+                skipped.append(index)
+            continue
         if len(cur) + len(ex) > seq_len:
             if len(cur) > 1:
-                cur = cur + [EOT] * (seq_len - len(cur))
-                streams.append(cur[:seq_len])
+                streams.append(list(cur) + [EOT] * (seq_len - len(cur)))
+                if want_masks:
+                    masks.append(list(cur_mask) if value_only
+                                 else [1] * (seq_len - 1))
+                if want_aux:
+                    auxes.append(list(cur_aux))
             cur = [EOT]
-        cur = cur + ex
-    return streams, rows
+            cur_mask = [0] * (seq_len - 1)
+            cur_aux = [-1] * seq_len
+        start = len(cur)
+        cur.extend(ex)
+        if value_only:
+            for token_index in sup_sets[index]:
+                pos = start + token_index - 1
+                if 0 <= pos < seq_len - 1:
+                    cur_mask[pos] = 1
+        if want_aux:
+            for q, src in _short_aux_pairs(
+                    rows[index], aux_values[index], start - 1, seq_len):
+                cur_aux[q] = src
+    if len(cur) > 1:
+        streams.append(list(cur) + [EOT] * (seq_len - len(cur)))
+        if want_masks:
+            masks.append(list(cur_mask) if value_only
+                         else [1] * (seq_len - 1))
+        if want_aux:
+            auxes.append(list(cur_aux))
+    extra = []
+    if want_masks:
+        extra.append(masks)
+    if want_aux:
+        extra.append(auxes)
+    return (streams, rows, *extra)
 
 
 def long_budget(seq, question, target, window=0):
@@ -121,7 +303,39 @@ def value_mask(body, prompt_len, values):
     return mask
 
 
-def long_example(row, seq, rng, window=0, value_only=False):
+def ptr_aux_targets(tail, prompt_len, body, values):
+    """Pointer supervision: per stream position, the source position to copy from.
+
+    For each recorded value, its first occurrence in the shown document
+    window is the source; the matching occurrence in the target body is
+    the query side. Position p predicts ids[p+1], so the query predicting
+    body byte (at+k) sits at plen+at+k and must attend key vs+k (whose
+    next byte is that value byte). Positions without a value stay -1:
+    the mixed LM loss still trains them, this only adds a direct signal
+    where the read-out is known -- the pointer otherwise learns from the
+    diluted mixture gradient alone.
+    """
+    aux = [-1] * (1 + prompt_len + len(body) + 2)
+    if not values:
+        return aux
+    tail_b = bytes(tail)
+    blob = bytes(body)
+    for value in values:
+        needle = str(value).encode("utf-8")
+        if not needle:
+            continue
+        vs = tail_b.find(needle)
+        at = blob.find(needle)
+        if vs < 0 or at < 0:
+            continue
+        for k in range(len(needle)):
+            q = prompt_len + at + k
+            if 0 <= q < len(aux):
+                aux[q] = vs + k
+    return aux
+
+
+def long_example(row, seq, rng, window=0, value_only=False, want_aux=True):
     """One long-document example and its loss mask, or None if it cannot fit.
 
     The mask is one on the target bytes and on the two bytes that end them, and
@@ -130,6 +344,12 @@ def long_example(row, seq, rng, window=0, value_only=False):
     which is both most of the bytes and none of the task. `value_only` narrows
     the same mask again, to the bytes that were read, where the corpus recorded
     them.
+
+    `want_aux` is the pointer-supervision target: a full seq-length Python list
+    of source positions, which is ~196 KB per row at seq 8192 and is pure waste
+    when the run has no pointer aux weight. It defaults to True so every existing
+    caller keeps the exact tuple it had; a caller that does not need it passes
+    False and gets None in that slot instead of paying for the build.
     """
     doc = row.get("text", "")
     question = row.get("question", "")
@@ -153,24 +373,31 @@ def long_example(row, seq, rng, window=0, value_only=False):
         return None
     ids = ids + [EOT] * (seq - len(ids))
     mask = mask + [0] * (seq - 1 - len(mask))
-    return ids, mask
+    if want_aux:
+        aux = ptr_aux_targets([b for b in tail.encode("utf-8")], len(prompt),
+                              body, row.get("values"))
+        aux = aux + [-1] * (seq - len(aux))
+    else:
+        aux = None
+    return ids, mask, aux
 
 
-def long_pool(path, seq, rng, window=0, value_only=False):
-    """Every row of a long-document corpus as (ids, mask).
+def long_pool(path, seq, rng, window=0, value_only=False, want_aux=True):
+    """Every row of a long-document corpus as (ids, mask, aux).
 
     Returns the pool, the row count and how many rows did not fit, so a run
     record can say "1,600 of 1,605" instead of quietly training on fewer
     documents than it claims.
+
+    `want_aux` is forwarded to long_example: a run without pointer aux weight
+    asks for False and stores no seq-length target per row.
     """
-    rows = [json.loads(l) for l in open(path)]
+    rows = [json.loads(l_) for l_ in open(path)]
     pool, skipped = [], 0
     for row in rows:
-        made = long_example(row, seq, rng, window, value_only)
+        made = long_example(row, seq, rng, window, value_only, want_aux)
         if made is None:
             skipped += 1
             continue
         pool.append(made)
     return pool, len(rows), skipped
-
-

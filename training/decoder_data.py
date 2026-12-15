@@ -36,9 +36,9 @@ WEEKDAYS = ("monday", "tuesday", "wednesday", "thursday", "friday",
 
 def registry_specs(exclude=()):
     cands = [
-        os.path.join(ROOT, "..", "rebar-mcp", "rebartools",
-                     "tools_registry.json"),
         os.path.join(ROOT, "tool_system", "rebartools",
+                     "tools_registry.json"),
+        os.path.join(ROOT, "..", "rebar-mcp", "rebartools",
                      "tools_registry.json"),
     ]
     for p in cands:

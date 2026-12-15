@@ -20,8 +20,15 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import tempfile
+
 import reach_curve
-from reach_curve import *  # noqa: F401,F403
+from gate_stats import mc_nemar
+from reach_curve import (
+    away_cell, cell, columns, compressor_mismatch, curve, decode_for,
+    discover, empty_curve_note, eval_cmd, failed_tail, judged_rows,
+    paired_twin, rate_for, render, score, val_for,
+)
 
 
 def _part1(S):

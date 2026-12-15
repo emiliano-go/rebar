@@ -8,6 +8,8 @@ Scripts that produce the arms. None of them run as part of serving.
 | `train_intent.py` | Trains a decoder arm (the repair loop's weights) |
 | `train_slot.py` | Trains the slot tagger |
 | `extract_data.py` | Pulls routing pairs out of the BFCL and SNIPS harnesses |
+| `composition_data.py` | Generates the four-family compositional train/val corpus |
+| `eval_composition.py` | Scores a checkpoint on that corpus with calibration bands and Wilson intervals |
 
 ## The one coupling to respect
 

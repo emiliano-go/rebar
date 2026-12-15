@@ -70,7 +70,6 @@ def build(n, seed):
     rng = random.Random(seed)
     values = list(O.EVAL["a"])
     rows, seen = [], set()
-    kinds = [k for k, _canon in KINDS]
     tries = 0
     while len(rows) < n and tries < n * 200:
         tries += 1

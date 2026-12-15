@@ -21,6 +21,7 @@ It needs no model and no device, so it runs in a second.
 import os
 
 import eval_intent as E
+import holdout_audit as HA
 
 FAILS = []
 
@@ -71,6 +72,26 @@ def main():
          and not E.is_abstention({"want": "none of these"}))
     gate("an empty target counts with the abstentions, not the commands",
          E.is_abstention({"want": ""}) and not E.is_abstention({"want": "60 days"}))
+
+    # A headline scored on rows that also sit in train is a recall measure, not
+    # a generalization measure. The audit reports the overlap and clean_rows
+    # keeps only rows whose normalized source text is absent from train.
+    val = [
+        {"text": "Add milk", "target": "add milk to my shopping list"},
+        {"text": "fresh phrasing for eggs", "target": "add eggs to my shopping list"},
+    ]
+    train = [{"text": "add milk", "target": "add milk to my shopping list"}]
+    stats = HA.audit(val, train)
+    gate("text overlap is counted after normalization",
+         stats["text_overlap"] == 1 and stats["total"] == 2, stats)
+    gate("clean_rows drops the overlapping text",
+         HA.clean_rows(val, train) == [val[1]])
+    gate("a value present in the target is recorded for span copy",
+         E.gold_values({"target": "mark membrillo as bought",
+                        "value": "membrillo"}) == ["membrillo"])
+    gate("a value absent from the target is not scored as copied",
+         E.gold_values({"target": "add milk to my shopping list",
+                        "value": "membrillo"}) == [])
 
     print("EVAL-INTENT-OK" if not FAILS else "EVAL-INTENT-FAILED: %d" % len(FAILS))
     return 0 if not FAILS else 1

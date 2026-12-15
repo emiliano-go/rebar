@@ -1,6 +1,5 @@
 """Decoder v2 corpus gates: refusal share, span grounding, size budget,
 prompt-shape identity with organ.render.build_prompt."""
-import json
 import os
 import sys
 
@@ -10,7 +9,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, ROOT)
 
 import decoder_data  # noqa: E402
-from organ.render import build_prompt, render_specs  # noqa: E402
+from organ.render import build_prompt  # noqa: E402
 from training.intent_build import enc  # noqa: E402
 
 fails = 0
@@ -68,14 +67,14 @@ gate("derivation values grounded (or relative-date ISO)", len(bad) == 0,
 r0 = pos[0]
 lines = r0["text"].split("\n")
 query = lines[-1]
-spec_lines = [l for l in lines[:-1] if l.startswith("@")]
+spec_lines = [l_ for l_ in lines[:-1] if l_.startswith("@")]
 facts = lines[0] if not lines[0].startswith("@") else None
 # rebuild candidate spec dicts by matching rendered lines to registry specs
 by_render = {}
 for s in specs:
     from organ.render import render_spec
     by_render[render_spec(s)] = s
-cand = [by_render[l] for l in spec_lines]
+cand = [by_render[l_] for l_ in spec_lines]
 built = build_prompt(query, cand, facts=facts)
 plain = enc(r0)
 gate("enc(row) == build_prompt(...) byte-for-byte (minus leading EOT, "

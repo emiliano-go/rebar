@@ -37,6 +37,7 @@ the template surrounds identically.
 import argparse
 import json
 import os
+import random
 import sys
 import ledger
 import time
@@ -121,21 +122,27 @@ def content_words(*texts, min_len=4):
     return words
 
 
-def anchored(doc, span, words, reach=64):
+def anchored(doc, span, words, reach=64, at=None, doc_lower=None):
     """Whether a candidate has one of those names near it, so it is worth scoring.
 
     No claim that the nearest one is right: this only decides what is cheap enough to
     put in front of the model, because scoring every span of a 2.5 KB page inside its own
     passage is a forward per candidate and the page has thousands.
+
+    `at` and `doc_lower` are the position and the lowercased page when the caller
+    already has them: a row asks about the same candidate from `follows`, `anchored`
+    and `passage_around`, and lowercasing the page or scanning it from zero once per
+    question is the work this avoids.
     """
-    at = doc.find(span)
+    at = doc.find(span) if at is None else at
     if at < 0 or not words:
         return True
-    around = doc[max(0, at - reach):at + len(span) + reach].lower()
+    low = doc.lower() if doc_lower is None else doc_lower
+    around = low[max(0, at - reach):at + len(span) + reach]
     return any(word in around for word in words)
 
 
-def follows(doc, span, head):
+def follows(doc, span, head, at=None):
     """Whether the page puts the template's next word right after this candidate.
 
     The sharpest index available without a model: a command says `i spent ___ dollars on
@@ -143,7 +150,7 @@ def follows(doc, span, head):
     follows with `months` is not. The template's own next token is free, exact, and it is
     the one piece of the command that constrains the page rather than describing it.
     """
-    at = doc.find(span)
+    at = doc.find(span) if at is None else at
     if at < 0:
         return False
     if not head:
@@ -152,7 +159,7 @@ def follows(doc, span, head):
     return after.lstrip()[:len(head)].lower() == head.lower()
 
 
-def index_words(doc, words, max_count=8):
+def index_words(doc, words, max_count=8, doc_lower=None):
     """The names in a question, as this page uses them: the rare words that appear.
 
     A question and a command share a handful of words with the page - `ticket`, `notice
@@ -163,9 +170,10 @@ def index_words(doc, words, max_count=8):
     index selects the page rather than a line, which is what the first version of this did
     and why it never narrowed to fewer than forty lines.
     """
+    low = doc.lower() if doc_lower is None else doc_lower
     seen = []
     for word in words:
-        count = doc.lower().count(word)
+        count = low.count(word)
         if 0 < count <= max_count:
             seen.append((count, word))
     seen.sort()
@@ -182,8 +190,11 @@ def index_candidates(doc, slot, words, max_lines):
     here asks a model which number is meant, because the previous two rounds measured that
     no model in this repository can answer that question at any reach yet trained.
     """
-    lines = [line for line in doc.split(b"\n")
-             if any(word in line.lower() for word in words)]
+    lines = []
+    for line in doc.split(b"\n"):
+        low = line.lower()
+        if any(word in low for word in words):
+            lines.append(line)
     spans = set()
     for line in lines[:max_lines]:
         spans.update(S.candidates(line, slot))
@@ -199,7 +210,8 @@ def index_lines(doc, words):
     """
     found, pos = [], 0
     for line in doc.split(b"\n"):
-        if any(word in line.lower() for word in words):
+        low = line.lower()
+        if any(word in low for word in words):
             found.append((pos, line))
         pos += len(line) + 1
     return found
@@ -217,6 +229,20 @@ def prompt_for(shown, question):
             + list(TOOL_PREFIX))
 
 
+def shown_page(row, room, index=0):
+    """The document window the model is shown for one row.
+
+    The trainer centres the window on `answer_at` (`long_slice`), so an answer
+    near the start of the page is still visible. Taking the tail here instead
+    measured a layout the checkpoint was never trained on, and hid exactly the
+    early answers this instrument exists to score.
+    """
+    if room <= 0:
+        return b""
+    doc = str(row.get("text", "")).encode()
+    return T.long_slice(doc, room, row.get("answer_at"), random.Random(index))
+
+
 def layout_problem():
     """Why this script's prompt is not the trainer's layout, or None if it is.
 
@@ -232,7 +258,7 @@ def layout_problem():
     made = T.long_example(row, 2048, random.Random(0), window=2048)
     if made is None:
         return "the trainer would not build the example this check needs"
-    ids, _ = made
+    ids = made[0]
     question = row["question"].encode("utf-8")
     needle = question + T.TOOL_PREFIX + row["target"].encode("utf-8")
     blob = bytes([b for b in ids if b != EOT])
@@ -249,7 +275,7 @@ def layout_problem():
     return None
 
 
-def passage_around(doc, span, room):
+def passage_around(doc, span, room, at=None):
     """The window of page a candidate sits inside, sliced the way training slices it.
 
     `train_intent.long_slice` puts the answer at a depth inside a window of `room`
@@ -259,7 +285,7 @@ def passage_around(doc, span, room):
     the page, and only the first one can tell `404` from `412` when the template surrounds
     both with ` dollars`.
     """
-    at = doc.find(span)
+    at = doc.find(span) if at is None else at
     if at < 0 or room < 1:
         return b""
     deep = min(len(doc), room)
@@ -331,6 +357,7 @@ def _parse_args():
 
 
 def _setup(a):
+    problem = layout_problem()
     if problem:
         sys.stderr.write("read_path: %s\n" % problem)
         return None
@@ -354,13 +381,17 @@ def _setup(a):
     if a.family:
         rows = [row for row in rows if row.get("family") == a.family]
     D = served() if a.route else None
-    return model, dev, carry, pidx, rows, D
+    return model, dev, carry, pidx, rows, D, best
 
 
 def _score_row(a, model, dev, pidx, D, best, times, index, row):
     got, want = None, str(row.get("target", "")).encode()
     family = row.get("family", "?")
     doc = str(row.get("text", "")).encode()
+    # One lowercase per row: every index and anchor below asks the same page the
+    # same question, and folding it again per word-line was the repeated work.
+    doc_lower = doc.lower()
+    where = {}
     values = row.get("values") or []
     entry = {"family": family, "doc_bytes": len(doc),
              "unguessable": (row.get("answer_at") is not None
@@ -413,7 +444,7 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
     question = str(row.get("question", ""))
     room = T.long_budget(10 ** 9, question, str(row.get("target", "")),
                          a.window)
-    shown = doc[-room:] if room > 0 else b""
+    shown = shown_page(row, room, index)
     prompt = prompt_for(shown, question)
     ids = torch.tensor([prompt + list(want[:-1])], device=dev,
                        dtype=torch.long)
@@ -438,7 +469,8 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
         # the words here because a time is written `6pm` and that is the anchor this
         # family turns on.
         words = index_words(doc, content_words(question.encode("utf-8"),
-                                               prefix, suffix, min_len=3))
+                                               prefix, suffix, min_len=3),
+                            doc_lower=doc_lower)
         hits = index_lines(doc, words)
         entry["record_words"] = len(words)
         entry["record_hits"] = len(hits)
@@ -460,7 +492,8 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
         # model's likelihood loses the answer before any rerank can find it, and a
         # line that holds the name is a byte test rather than a judgement.
         words = index_words(doc, content_words(question.encode("utf-8"),
-                                               prefix, suffix))
+                                               prefix, suffix),
+                            doc_lower=doc_lower)
         lines, spans = index_candidates(doc, slot, words, a.index_lines)
         entry["index_words"] = len(words)
         entry["index_lines"] = len(lines)
@@ -495,11 +528,16 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
             words = content_words(question.encode("utf-8"), prefix, suffix)
             head = (suffix.split()[0].strip(b".,;:!?\"'()[]-").lower()
                     if suffix.split() else b"")
-            cands = [c for c in S.candidates(doc, slot)
-                     if follows(doc, c, head) and anchored(doc, c, words)]
+            base = S.candidates(doc, slot)
+            where.update({c: doc.find(c) for c in base})
+            cands = [c for c in base
+                     if follows(doc, c, head, at=where[c])
+                     and anchored(doc, c, words, at=where[c],
+                                  doc_lower=doc_lower)]
             if not cands:
-                cands = [c for c in S.candidates(doc, slot)
-                         if anchored(doc, c, words)]
+                cands = [c for c in base
+                         if anchored(doc, c, words, at=where[c],
+                                     doc_lower=doc_lower)]
             entry["anchored"] = len(cands)
         else:
             cands = S.candidates(doc, slot)
@@ -515,7 +553,10 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
         deep = min(len(doc), room) if room > 0 else 0
         local = {}
         for span in pool:
-            head = prompt_for(passage_around(doc, span, deep), question)
+            at = where.get(span)
+            if at is None:
+                at = doc.find(span)
+            head = prompt_for(passage_around(doc, span, deep, at=at), question)
             ids_l = torch.tensor([head + list(span)], device=dev,
                                  dtype=torch.long)
             with torch.no_grad():
@@ -536,8 +577,6 @@ def _score_row(a, model, dev, pidx, D, best, times, index, row):
                  evidence=rd.evidence, signals=rd.signals,
                  command=got.decode("utf-8", "replace") if got else None,
                  want=row.get("target"))
-    if (index + 1) % 50 == 0:
-        print("  %d/%d" % (index + 1, len(rows)), flush=True)
     return entry
 
 
@@ -628,7 +667,7 @@ def main():
     setup = _setup(a)
     if setup is None:
         return 2
-    model, dev, carry, pidx, rows, D = setup
+    model, dev, carry, pidx, rows, D, best = setup
     results, times = [], []
     for index, row in enumerate(rows):
         results.append(_score_row(a, model, dev, pidx, D, best, times, index, row))

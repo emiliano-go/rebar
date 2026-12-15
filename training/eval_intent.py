@@ -38,9 +38,28 @@ import torch  # noqa: E402
 import train_intent as trainer  # noqa: E402
 import ledger  # noqa: E402
 from text_norm import normalise  # noqa: E402
+import holdout_audit as HA  # noqa: E402
 
 EOT = trainer.EOT
 TOOL_PREFIX = trainer.TOOL_PREFIX
+
+
+def configure_torch_threads():
+    """Keep the batch-1 byte loop off the large thread pool.
+
+    A greedy decode is a chain of tiny matvecs; the default pool spends more
+    synchronising than computing, and on this CPU measured ~1s per row with one
+    thread against minutes with the full pool. `REBAR_EVAL_THREADS` overrides
+    the default for machines where a wider pool is genuinely faster.
+    """
+    try:
+        want = int(os.environ.get("REBAR_EVAL_THREADS", "1") or 1)
+    except (TypeError, ValueError):
+        want = 1
+    try:
+        torch.set_num_threads(max(1, want))
+    except Exception:
+        pass
 
 
 def rows_of(path, limit):
@@ -74,6 +93,21 @@ def is_abstention(row):
     because the model chose to say nothing.
     """
     return (row.get("want") or "").strip().lower() in ("none", "")
+
+
+def gold_values(row):
+    """Normalized slot values recorded on the row and present in its target."""
+    values = row.get("values")
+    if not values:
+        one = row.get("value")
+        values = [one] if one else []
+    want = normalise(row.get("target"))
+    out = []
+    for value in values:
+        nv = normalise(str(value))
+        if nv and nv in want:
+            out.append(nv)
+    return out
 
 
 def decode(model, text, dev, max_new, pidx=None):
@@ -147,10 +181,19 @@ def main():
                     help="the checkpoint to score; the default is what production"
                          " serves, which is the reference a stage must not regress")
     ap.add_argument("--val", default="/data/ornith-byte/intent/val.jsonl")
+    ap.add_argument("--train", default="",
+                    help="optional training JSONL: score only val rows whose "
+                         "source text has no normalized overlap with it, so a "
+                         "headline does not mix training recall with generalization")
     ap.add_argument("--limit", type=int, default=200,
                     help="rows to score; 0 scores every row")
     ap.add_argument("--device", default="auto")
     ap.add_argument("--max-new", type=int, default=120)
+    ap.add_argument("--think-mode", default="off", dest="think_mode",
+                    choices=["off", "naive", "damped", "damped_layer", "loop"],
+                    help="apply a thinking mode while scoring intent")
+    ap.add_argument("--think-steps", type=int, default=1, dest="think_steps",
+                    help="K passes for the selected thinking mode")
     ap.add_argument("--out", default="",
                     help="write the per-row report here; with a --tag and no path "
                          "it goes to <runlog dir>/eval/<tag>.json, because the "
@@ -183,8 +226,17 @@ def main():
     else:
         dev = a.device
 
+    configure_torch_threads()
     started = time.time()
-    model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev)
+    model, ck, _kw, pidx = trainer.load_model(a.ckpt, dev, pointer_head=None)
+    if a.think_steps < 1:
+        ap.error("--think-steps must be >= 1, got %d" % a.think_steps)
+    if a.think_mode != "off":
+        model.think_mode = a.think_mode
+        model.think_steps = a.think_steps
+        if a.think_mode == "naive":
+            model.n_passes = a.think_steps
+        print("think   %s:%d" % (a.think_mode, a.think_steps), flush=True)
     if a.tile:
         model.tile = a.tile
     # A checkpoint records the geometry it was trained at, so scoring reads it back
@@ -202,7 +254,18 @@ def main():
     print("window  %d, carry %d%s"
           % (model.window, model.win_kv,
              "" if a.window else " (from the checkpoint)"), flush=True)
-    rows = rows_of(a.val, a.limit)
+    excluded_overlap = 0
+    if a.train:
+        all_rows = rows_of(a.val, 0)
+        train_rows = HA.load_rows(a.train)
+        rows = HA.clean_rows(all_rows, train_rows)
+        excluded_overlap = len(all_rows) - len(rows)
+        if a.limit:
+            rows = rows[:a.limit]
+        print("clean split: excluded %d overlapping row(s) against %s"
+              % (excluded_overlap, a.train), flush=True)
+    else:
+        rows = rows_of(a.val, a.limit)
     # The row set travels with the number, because a percentage whose rows are only
     # described by a command line is a percentage nobody can re-check later.
     rows_sha = trainer.rows_digest(rows)
@@ -212,6 +275,9 @@ def main():
         got = normalise(decode(model, row.get("text", ""), dev, a.max_new, pidx))
         byte_hits, byte_total, whole = through_target(
             model, row.get("text", ""), row.get("target", ""), dev, pidx)
+        values = gold_values(row)
+        value_total = len(values)
+        value_copied = sum(1 for value in values if value in got)
         results.append({
             "text": row.get("text", ""),
             "want": want,
@@ -222,6 +288,8 @@ def main():
             "copy_byte": None if not byte_total
             else round(100.0 * byte_hits / byte_total, 1),
             "copy_whole": bool(whole),
+            "value_total": value_total,
+            "value_copied": value_copied,
         })
         if (index + 1) % 25 == 0:
             print("  %d/%d" % (index + 1, len(rows)), flush=True)
@@ -232,6 +300,8 @@ def main():
     command = [row for row in results if not is_abstention(row)]
     bytes_scored = [row["copy_byte"] for row in results
                     if row["copy_byte"] is not None]
+    value_total = sum(row["value_total"] for row in results)
+    value_copied = sum(row["value_copied"] for row in results)
     digest = trainer.weights_sha256(model)
     report = {
         "ckpt": a.ckpt,
@@ -246,8 +316,12 @@ def main():
         # auditing - the argument rows_sha makes about rows, applied to the recipe.
         "window": int(getattr(model, "window", 0) or 0),
         "carry": int(getattr(model, "win_kv", 0) or 0),
+        "think_mode": a.think_mode,
+        "think_steps": a.think_steps,
         "rows": len(results),
         "rows_sha": rows_sha,
+        "train": a.train or None,
+        "excluded_overlap": excluded_overlap,
         "exact_pct": rate(results, "exact"),
         "answered_pct": rate(results, "answered"),
         "repair_n": len(repair),
@@ -263,6 +337,10 @@ def main():
         "copy_byte_pct": round(sum(bytes_scored) / len(bytes_scored), 1)
         if bytes_scored else None,
         "copy_whole_pct": rate(results, "copy_whole"),
+        "value_total": value_total,
+        "value_copied": value_copied,
+        "value_copy_pct":
+            round(100.0 * value_copied / value_total, 1) if value_total else None,
         "seconds": round(time.time() - started, 1),
         "detail": results,
     }
@@ -282,6 +360,9 @@ def main():
              report["abstain_exact_pct"] or 0.0, report["abstain_n"]))
     print("copy    byte %5.1f%%   whole %5.1f%%"
           % (report["copy_byte_pct"] or 0.0, report["copy_whole_pct"] or 0.0))
+    if value_total:
+        print("values  %d/%d copied (%.1f%%)"
+              % (value_copied, value_total, report["value_copy_pct"] or 0.0))
 
     out = report_path(a.tag, a.out, a.runlog)
     if out:

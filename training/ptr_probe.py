@@ -44,7 +44,7 @@ def main():
     for b in m.blocks:
         b.window = window
     m.eval()
-    rows = [json.loads(l) for l in open(rows_path)][:n]
+    rows = [json.loads(l_) for l_ in open(rows_path)][:n]
     stats = {}
     with torch.no_grad():
         for r in rows:
@@ -52,7 +52,7 @@ def main():
                               value_only=True)
             if ex is None:
                 continue
-            ids, mask = ex
+            ids, mask, _aux = ex
             ids_t = torch.tensor([ids], device=dev)
             logits, _ = m(ids_t)
             pred = logits[0, :-1].argmax(-1).cpu().tolist()

@@ -30,7 +30,6 @@ import json
 import os
 import subprocess
 import sys
-import tempfile
 import time
 
 from gate_stats import band_pct, mc_nemar, out_of_view

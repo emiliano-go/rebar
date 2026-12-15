@@ -28,7 +28,7 @@ sys.path.insert(0, HERE)
 import torch  # noqa: E402
 import train_intent as T  # noqa: E402
 import ledger  # noqa: E402
-from gate_stats import band, band_pct, interval, out_of_view  # noqa: E402
+from gate_stats import band, band_pct, out_of_view  # noqa: E402
 
 EOT = T.EOT
 TOOL_PREFIX = T.TOOL_PREFIX

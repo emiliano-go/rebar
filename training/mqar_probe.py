@@ -9,11 +9,13 @@ accuracy on fresh draws.
 
 Usage: python mqar_probe.py PAIRS STEPS D BATCH LR
 """
-import sys, random, math
+import sys
+import random
 import os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "model"))
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import torch, torch.nn.functional as F
+import torch
+import torch.nn.functional as F
 from model.v6 import Rebar6
 
 PAIRS = int(sys.argv[1]) if len(sys.argv) > 1 else 64
@@ -24,12 +26,17 @@ LR = float(sys.argv[5]) if len(sys.argv) > 5 else 1e-3
 WB = int(sys.argv[6]) if len(sys.argv) > 6 else 2  # key bytes == value bytes
 
 dev = "cuda"
-torch.manual_seed(0); rng = random.Random(0)
+torch.manual_seed(0)
+rng = random.Random(0)
 import os
 m = Rebar6(d=D, layers=8, levels=4,
            copy_ngram=int(os.environ.get("COPY", "0") or 0), pointer_head=int(os.environ.get("PTR", "0") or 0)).to(dev)
-m.window = 8192; m.win_kv = 8192; m.carry = 8192; m.tile = 512
-for b in m.blocks: b.window = 8192
+m.window = 8192
+m.win_kv = 8192
+m.carry = 8192
+m.tile = 512
+for b in m.blocks:
+    b.window = 8192
 opt = torch.optim.AdamW(m.parameters(), lr=LR, weight_decay=0.0)
 sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=STEPS, eta_min=LR*0.1)
 UNIT = WB*2
@@ -42,7 +49,8 @@ def make(n):
                   [rng.randrange(97,123) for _ in range(WB)]) for _ in range(PAIRS)]
         s = [256]
         if not qa:
-            for k,v in pairs: s += k+v
+            for k,v in pairs:
+                s += k+v
             full = [-100]*(len(s)-1)
             base = 1 + PAIRS*UNIT
             for qi in range(4):
@@ -66,18 +74,21 @@ def make(n):
                 for j in range(WB):
                     full[start + j - 1] = v[j]
             full = full[:len(s)-1]
-        seqs.append(s); labs.append(full)
+        seqs.append(s)
+        labs.append(full)
     L = len(seqs[0])
     ids = torch.tensor(seqs, dtype=torch.long)
     lab = torch.full((n, L-1), -100, dtype=torch.long)
-    for i in range(n): lab[i] = torch.tensor(labs[i])
+    for i in range(n):
+        lab[i] = torch.tensor(labs[i])
     return ids.to(dev), lab.to(dev)
 
 def evaluate(n=64):
     ids, lab = make(n)
     m.eval()
     with torch.no_grad():
-        out = m(ids); logits = out[0] if isinstance(out, tuple) else out
+        out = m(ids)
+        logits = out[0] if isinstance(out, tuple) else out
     m.train()
     pred = logits[:, :-1].argmax(-1)
     mask = lab >= 0
@@ -89,12 +100,15 @@ def evaluate(n=64):
         groups, cur = [], []
         for j in cols:
             if cur and j != cur[-1] + 1:
-                groups.append(cur); cur = []
+                groups.append(cur)
+                cur = []
             cur.append(j)
-        if cur: groups.append(cur)
+        if cur:
+            groups.append(cur)
         for g in groups:
             tot += 1
-            if all(int(pl[i, j]) == int(ll[i, j]) for j in g): ok += 1
+            if all(int(pl[i, j]) == int(ll[i, j]) for j in g):
+                ok += 1
     return acc, ok/max(tot, 1)
 
 CHUNK = int(os.environ.get("CHUNK", "0") or 0)
@@ -105,7 +119,8 @@ for step in range(1, STEPS+1):
         loss = 0
         for at in range(0, ids.shape[1] - 1, CHUNK):
             to = min(at + CHUNK, ids.shape[1] - 1)
-            if to <= at: break
+            if to <= at:
+                break
             piece = ids[:, at:to]
             out = m(piece, state=state, state_out=state)
             lg = out[0] if isinstance(out, tuple) else out
@@ -116,12 +131,15 @@ for step in range(1, STEPS+1):
             loss = loss + part
         loss = loss / max(1, int((lab >= 0).sum()))
     else:
-        out = m(ids); logits = out[0] if isinstance(out, tuple) else out
+        out = m(ids)
+        logits = out[0] if isinstance(out, tuple) else out
         loss = F.cross_entropy(logits[:, :-1].reshape(-1, logits.size(-1)),
                                lab.reshape(-1), ignore_index=-100)
-    opt.zero_grad(); loss.backward()
+    opt.zero_grad()
+    loss.backward()
     torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
-    opt.step(); sched.step()
+    opt.step()
+    sched.step()
     if step % 500 == 0 or step == 1:
         a, e = evaluate()
         print("pairs=%d d=%d step %5d loss %.3f byte-acc %.3f exact-value %.3f"
