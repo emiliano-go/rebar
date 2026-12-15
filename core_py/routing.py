@@ -1,4 +1,6 @@
 """Routing (ToolCtl mixin)."""
+import math
+import os
 import re
 
 
@@ -12,6 +14,60 @@ from core_py.shared_words import _kw_rx
 from core_py.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
 
 class RoutingMixin(RouteRsMixin):
+    def _spec_bm25_rank(self, low):
+        """Top tool by BM25 over tool descriptions, or None.
+
+        Only described tools participate; a registry with no descriptions
+        leaves the keyword router untouched. The index is cached until the
+        registry changes."""
+        cache = getattr(self, "_spec_bm25_cache", None)
+        if cache is None:
+            docs = []
+            for name, t in self.tools.items():
+                desc = str(t.get("description") or "").strip()
+                if not desc or len(t.get("actions") or []) != 1:
+                    continue
+                parts = [name.replace("_", " "), desc,
+                         " ".join((t.get("fields") or {}).keys())]
+                words = re.findall(r"[a-z0-9]+",
+                                   " ".join(parts).lower())
+                tf = {}
+                for w in words:
+                    tf[w] = tf.get(w, 0) + 1
+                docs.append((name, tf, len(words) or 1))
+            if not docs:
+                cache = {"docs": [], "df": {}, "avgdl": 1.0, "N": 0,
+                         "names": set()}
+            else:
+                df = {}
+                for _n, tf, _dl in docs:
+                    for w in tf:
+                        df[w] = df.get(w, 0) + 1
+                avgdl = sum(dl for _n, _tf, dl in docs) / len(docs)
+                cache = {"docs": docs, "df": df, "N": len(docs),
+                         "avgdl": avgdl,
+                         "names": {n for n, _tf, _dl in docs}}
+            self._spec_bm25_cache = cache
+        if not cache["N"]:
+            return None
+        toks = set(re.findall(r"[a-z0-9]+", low))
+        scores = {}
+        n_docs = cache["N"]
+        df = cache["df"]
+        avgdl = cache["avgdl"]
+        for name, tf, dl in cache["docs"]:
+            s = 0.0
+            for w in toks:
+                if w not in tf:
+                    continue
+                idf = math.log(1 + (n_docs - df[w] + 0.5) / (df[w] + 0.5))
+                f = tf[w]
+                s += idf * (f * 2.2) / (
+                    f + 1.2 * (0.25 + 0.75 * dl / avgdl))
+            scores[name] = s
+        best = max(scores.items(), key=lambda kv: kv[1])
+        return best if best[1] > 0 else None
+
     def _distinctive_kws(self):
         """Keywords owned by exactly one tool registry-wide - a hit on one
         is stronger evidence than a hit on a shared token. Cached until the
@@ -413,6 +469,14 @@ class RoutingMixin(RouteRsMixin):
         return hits
 
     def _route_finish(self, toks, hits, low):
+        self._route_spec_override = False
+        _spec_mode = os.environ.get("REBAR_SPEC_ROUTE",
+                                    "described").strip().lower()
+        _spec_pick = None
+        if _spec_mode not in ("", "0", "off"):
+            _spec = self._spec_bm25_rank(low)
+            if _spec is not None:
+                _spec_pick = _spec[0]
         if not hits:
             # Nothing matched exactly, which is the only place fuzz may speak
             # about WEAK keywords: when a tool is already named, its real
@@ -460,6 +524,9 @@ class RoutingMixin(RouteRsMixin):
             r = self._routine_tool(toks)
             if r:
                 return r
+            if _spec_pick:
+                self._route_spec_override = True
+                return _spec_pick
             return None
         top = max(hits.values())
         best = [n for n, v in hits.items() if v == top]
@@ -472,6 +539,12 @@ class RoutingMixin(RouteRsMixin):
             if pick:
                 return pick
             return {"ambiguous_tools": best}
+        if _spec_pick:
+            names = (getattr(self, "_spec_bm25_cache", {}) or {}).get(
+                "names") or set()
+            if best[0] in names and _spec_pick != best[0]:
+                self._route_spec_override = True
+                return _spec_pick
         return best[0]
 
 
@@ -706,4 +779,3 @@ class RoutingMixin(RouteRsMixin):
             self._read_only = False
             self.plan, self.pending = saved_plan, saved_pending
         return (r["records"] if r else None), (r is None and wrote)
-

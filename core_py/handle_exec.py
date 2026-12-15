@@ -139,6 +139,14 @@ class HandleExecMixin:
             self._prov_mark("action", "declared")
             self._route_state = (tool, t, declared[0], text, low, _stmt)
             return None
+        _authority = os.environ.get("REBAR_SPEC_AUTHORITY",
+                                    "override").strip().lower()
+        if len(declared) == 1 and str(t.get("description") or "").strip() \
+                and _authority not in ("0", "off") \
+                and (_authority in ("1", "all")
+                     or getattr(self, "_route_spec_override", False)):
+            return {"status": "abstain", "reason": "no_action",
+                    "tool": tool}
 
         # 3.95 learned fallback action. Only a route adopted above has
         #      _semantic_action set; a declared action is used directly, and

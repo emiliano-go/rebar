@@ -624,6 +624,7 @@ class RegistryApiMixin:
             raise
         self._dkw = None  # registry changed: distinctive cache invalid
         self._gram_cache = None  # grammar tokens changed with it
+        self._spec_bm25_cache = None
 
     @contextlib.contextmanager
     def _registry_lock(self):
@@ -666,6 +667,7 @@ class RegistryApiMixin:
                       and t.get("name")}
         self._dkw = None
         self._gram_cache = None
+        self._spec_bm25_cache = None
 
     def _journal_registry(self, action, spec):
         jsonl.append(os.path.join(self.data, "journal_registry.jsonl"),
@@ -812,6 +814,7 @@ class RegistryApiMixin:
                 raise
             keep = True
             self.tools[spec["name"]] = spec
+            self._spec_bm25_cache = None
             self._journal_registry("register", spec)
             _rctx = TurnContext(text="", user=self.user, engine=self,
                                 spec=spec, name=spec.get("name"))
