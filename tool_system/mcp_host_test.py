@@ -3,10 +3,12 @@
 multi-server catalogue merge, pin deltas, per-server allow policy,
 and turn() execution through the host. Hermetic: the fixture server
 is a temp script spawned per test."""
-import json
 import os
 import sys
 import tempfile
+import threading
+import time
+import json
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -25,7 +27,7 @@ def check(name, cond, extra=""):
 
 
 FIXTURE = r'''
-import json, sys
+import json, sys, threading, time
 TOOLS = [
   {"name": "add_numbers", "description": "Add two numbers and return the sum",
    "inputSchema": {"type": "object", "properties": {
@@ -36,9 +38,23 @@ TOOLS = [
    "inputSchema": {"type": "object", "properties": {
        "text": {"type": "string", "description": "text to echo"}},
        "required": ["text"]}},
+  {"name": "slow_echo", "description": "Echo text after a delay",
+   "inputSchema": {"type": "object", "properties": {
+       "text": {"type": "string", "description": "text to echo"},
+       "delay": {"type": "number", "description": "seconds to wait"}},
+       "required": ["text"]}},
   {"name": "fail_tool", "description": "Always report an error",
    "inputSchema": {"type": "object", "properties": {}}},
 ]
+write_lock = threading.Lock()
+
+
+def reply(resp):
+    with write_lock:
+        sys.stdout.write(json.dumps(resp) + "\n")
+        sys.stdout.flush()
+
+
 for line in sys.stdin:
     try:
         msg = json.loads(line)
@@ -64,6 +80,18 @@ for line in sys.stdin:
         elif name == "text_echo":
             resp = {"jsonrpc": "2.0", "id": mid, "result": {
                 "content": [{"type": "text", "text": str(args.get("text", ""))}]}}
+        elif name == "slow_echo":
+            text = str(args.get("text", ""))
+            delay = float(args.get("delay", 0.3))
+
+            def work(mid=mid, text=text, delay=delay):
+                time.sleep(delay)
+                reply({"jsonrpc": "2.0", "id": mid, "result": {
+                    "content": [{"type": "text", "text": text}],
+                    "structuredContent": {"text": text}}})
+
+            threading.Thread(target=work, daemon=True).start()
+            continue
         elif name == "fail_tool":
             resp = {"jsonrpc": "2.0", "id": mid, "result": {
                 "content": [{"type": "text", "text": "boom"}],
@@ -73,8 +101,7 @@ for line in sys.stdin:
                     "error": {"code": -32601, "message": "unknown tool"}}
     else:
         continue
-    sys.stdout.write(json.dumps(resp) + "\n")
-    sys.stdout.flush()
+    reply(resp)
 '''
 
 import mcp_host  # noqa: E402
@@ -99,7 +126,8 @@ h = _host()
 try:
     names = sorted(h.specs)
     check("catalogue lists fixture tools",
-          names == ["add_numbers", "fail_tool", "text_echo"], names)
+          names == ["add_numbers", "fail_tool", "slow_echo", "text_echo"],
+          names)
     check("pin delta reports additions on first connect",
           sorted(h.last_delta["added"]) == names, h.last_delta)
     r = h.call("add_numbers", {"a": 3, "b": 4})
@@ -109,6 +137,45 @@ try:
     r = h.call("fail_tool", {})
     check("isError surfaced as failed result", r["isError"] is True
           and r["content"] == "boom", r)
+    denied = False
+    try:
+        h.call("text_echo", {"text": "x"}, permit=lambda fn: False)
+    except mcp_host.MCPError:
+        denied = True
+    check("call-time permit rejects a previously catalogued tool", denied)
+    h.configs[0]["allow"] = ["add_numbers"]
+    denied = False
+    try:
+        h.call("text_echo", {"text": "x"})
+    except mcp_host.MCPError:
+        denied = True
+    finally:
+        h.configs[0].pop("allow", None)
+    check("call-time server allow rejects after catalogue build", denied)
+    # Two requests must overlap on one server, and each reply must land on
+    # the request that asked for it.  The old unlocked write could interleave
+    # JSON lines under this load.
+    results = {}
+
+    def slow_call(key, delay):
+        results[key] = h.call("slow_echo", {"text": "reply-%d" % key,
+                                             "delay": delay})
+
+    started = time.monotonic()
+    threads = [
+        threading.Thread(target=slow_call, args=(i, 0.35))
+        for i in range(4)
+    ]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(2.0)
+    elapsed = time.monotonic() - started
+    check("concurrent host calls overlap on one stdio server",
+          elapsed < 0.9, elapsed)
+    check("concurrent replies keep their request ids",
+          all(results.get(i, {}).get("content") == "reply-%d" % i
+              for i in range(4)), results)
 finally:
     h.close()
 
@@ -142,8 +209,46 @@ try:
           and "7" in content
           and "Executed via MCP host" in ((got or {}).get("trace") or ""),
           got)
+    calls = [
+        {"id": "call_slow_%d" % i, "type": "function",
+         "function": {"name": "slow_echo",
+                      "arguments": json.dumps(
+                          {"text": "parallel-%d" % i, "delay": 0.35})}}
+        for i in range(2)
+    ]
+    started = time.monotonic()
+    got = mc._host_drive(
+        ctl, {"content": "", "tool_calls": calls, "trace": ""},
+        [], [], allow=["*"])
+    elapsed = time.monotonic() - started
+    body = (got or {}).get("content") or ""
+    check("host drive executes a batch concurrently in order",
+          elapsed < 0.9
+          and body.find('parallel-0') < body.find('parallel-1')
+          and body.find('parallel-0') >= 0
+          and "in parallel" in ((got or {}).get("trace") or ""),
+          (elapsed, got))
 finally:
     h4.close()
+
+# --- changed MCP tool definitions are refused, not silently re-pinned -----
+with open(_pins) as fh:
+    stale = json.load(fh)
+stale["text_echo"] = "stale-fingerprint"
+with open(_pins, "w") as fh:
+    json.dump(stale, fh)
+h5 = mcp_host.Host([
+    {"name": "fix", "command": [sys.executable, _fixture], "allow": ["*"]}
+], pins_path=_pins)
+raised = False
+try:
+    h5.connect_all()
+except mcp_host.MCPError:
+    raised = True
+finally:
+    h5.close()
+check("changed pin refuses the catalogue instead of re-saving it",
+      raised is True)
 
 print("\n%d fail(s)" % fails)
 sys.exit(1 if fails else 0)

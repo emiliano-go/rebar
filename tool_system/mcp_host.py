@@ -27,6 +27,28 @@ import time
 
 PROTOCOL_VERSION = "2025-03-26"
 
+# A spawned MCP server gets the environment it needs to run, not the parent's
+# secrets. Anything server-specific belongs in its configured env block.
+_CHILD_ENV_KEYS = (
+    "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM",
+    "TMPDIR", "TEMP", "TMP", "LANG", "LANGUAGE",
+    "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME",
+    "XDG_RUNTIME_DIR", "DISPLAY", "WAYLAND_DISPLAY",
+    "DBUS_SESSION_BUS_ADDRESS",
+    "SYSTEMROOT", "WINDIR", "COMSPEC", "PATHEXT",
+)
+
+
+def _child_env(extra=None):
+    """Minimal environment for a child MCP server plus its configured values."""
+    env = {key: os.environ[key] for key in _CHILD_ENV_KEYS
+           if key in os.environ}
+    for key, value in os.environ.items():
+        if key.startswith("LC_"):
+            env[key] = value
+    env.update(extra or {})
+    return env
+
 
 class MCPError(Exception):
     pass
@@ -48,11 +70,11 @@ class StdioClient:
         self._next_id = 1
         self._pending = {}
         self._cond = threading.Condition()
+        self._write_lock = threading.Lock()
         self._reader = None
 
     def connect(self):
-        env = dict(os.environ)
-        env.update(self.env_extra)
+        env = _child_env(self.env_extra)
         self.proc = subprocess.Popen(
             self.command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, text=True, bufsize=1, env=env)
@@ -61,15 +83,21 @@ class StdioClient:
         self._reader.start()
         threading.Thread(target=self._stderr_loop, daemon=True,
                          name="mcp-%s-err" % self.name).start()
-        resp = self.request("initialize", {
-            "protocolVersion": PROTOCOL_VERSION,
-            "capabilities": {},
-            "clientInfo": {"name": "rebar", "version": "0.1.0"}})
-        if isinstance(resp, dict) and resp.get("protocolVersion"):
-            self.protocol_version = resp["protocolVersion"]
-        else:
-            self.protocol_version = PROTOCOL_VERSION
-        self._notify("notifications/initialized", {})
+        try:
+            resp = self.request("initialize", {
+                "protocolVersion": PROTOCOL_VERSION,
+                "capabilities": {},
+                "clientInfo": {"name": "rebar", "version": "0.1.0"}})
+            if isinstance(resp, dict) and resp.get("protocolVersion"):
+                self.protocol_version = resp["protocolVersion"]
+            else:
+                self.protocol_version = PROTOCOL_VERSION
+            self._notify("notifications/initialized", {})
+        except BaseException:
+            # A child whose handshake failed is unreachable: no caller holds
+            # a client for it, so nothing would ever close it. Reap it here.
+            self.close()
+            raise
         return resp
 
     def _read_loop(self):
@@ -100,10 +128,15 @@ class StdioClient:
             pass
 
     def _send(self, obj):
-        if self.proc is None or self.proc.poll() is not None:
-            raise MCPError("server %s is not running" % self.name)
-        self.proc.stdin.write(json.dumps(obj) + "\n")
-        self.proc.stdin.flush()
+        # Several turns can share one server.  The reader demultiplexes by
+        # request id, but a JSON line written by two threads at once would
+        # interleave on the pipe and corrupt both requests, so the write
+        # side is serialized while requests themselves stay overlapped.
+        with self._write_lock:
+            if self.proc is None or self.proc.poll() is not None:
+                raise MCPError("server %s is not running" % self.name)
+            self.proc.stdin.write(json.dumps(obj) + "\n")
+            self.proc.stdin.flush()
 
     def request(self, method, params):
         with self._cond:
@@ -155,13 +188,20 @@ class StdioClient:
             "name": name, "arguments": arguments or {}}) or {}
 
     def close(self):
-        if self.proc is not None and self.proc.poll() is None:
+        proc = self.proc
+        if proc is not None and proc.poll() is None:
             try:
-                self.proc.terminate()
-                self.proc.wait(timeout=5)
+                proc.terminate()
+                proc.wait(timeout=5)
             except Exception:
                 try:
-                    self.proc.kill()
+                    proc.kill()
+                except Exception:
+                    pass
+                # Always reap: a killed child that is never waited for stays
+                # a zombie and its pipes stay open.
+                try:
+                    proc.wait(timeout=5)
                 except Exception:
                     pass
         self.proc = None
@@ -169,7 +209,7 @@ class StdioClient:
 
 def _fingerprint(spec):
     blob = json.dumps(spec, sort_keys=True, default=str)
-    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 class Host:
@@ -198,8 +238,18 @@ class Host:
         if self.configs and not self.clients:
             raise MCPError("no MCP server connected: %s"
                            % "; ".join(self.errors))
-        self._rebuild_catalogue()
-        self.last_delta = self._pin_delta_and_save()
+        try:
+            self._rebuild_catalogue()
+        except BaseException:
+            # The clients connected but the catalogue they feed is unusable;
+            # keeping them alive would leak one child per configured server.
+            self.close()
+            raise
+        try:
+            self.last_delta = self._pin_delta_and_save()
+        except BaseException:
+            self.close()
+            raise
         return self.last_delta
 
     def _rebuild_catalogue(self):
@@ -236,8 +286,26 @@ class Host:
     def catalogue(self):
         return list(self.specs.values())
 
-    def call(self, exposed_name, arguments):
+    def call(self, exposed_name, arguments, permit=None):
+        if exposed_name not in self.routes:
+            raise MCPError("unknown MCP tool %s" % exposed_name)
         sname, orig = self.routes[exposed_name]
+        # The catalogue filter is a discovery gate, not a permanent grant:
+        # configuration/profile can change after the tool list was built, and
+        # a caller must still be checked at the moment of execution.
+        cfg = next((c for c in self.configs
+                    if (c.get("name") or "") == sname), {})
+        allow = cfg.get("allow")
+        if allow is not None and not any(
+                fnmatch.fnmatch(orig, pat) for pat in allow):
+            raise MCPError("MCP tool %s is no longer allowed on server %s"
+                           % (orig, sname))
+        if permit is not None:
+            spec = self.specs.get(exposed_name) or {}
+            fn = spec.get("function")
+            if fn is None or not permit(fn):
+                raise MCPError("MCP tool %s is blocked by the active access "
+                               "profile" % exposed_name)
         result = self.clients[sname].call_tool(orig, arguments)
         parts = []
         structured = None
@@ -262,21 +330,46 @@ class Host:
             try:
                 with open(self.pins_path) as fh:
                     prev = json.load(fh)
-            except Exception:
-                prev = {}
+            except Exception as e:
+                self.last_delta = {"added": [], "removed": [], "changed": []}
+                raise MCPError("MCP pin file %s is unreadable (%s); refusing "
+                               "the catalogue until it is repaired or removed"
+                               % (self.pins_path, e))
+            if not isinstance(prev, dict):
+                self.last_delta = {"added": [], "removed": [], "changed": []}
+                raise MCPError("MCP pin file %s is not a JSON object; refusing "
+                               "the catalogue" % self.pins_path)
         delta = {"added": sorted(set(cur) - set(prev)),
                  "removed": sorted(set(prev) - set(cur)),
                  "changed": sorted(k for k in cur
                                     if k in prev and cur[k] != prev[k])}
+        self.last_delta = delta
+        if delta["changed"]:
+            raise MCPError(
+                "MCP tool definition changed: %s; refusing to load the "
+                "catalogue. Review the server and remove or update its pin "
+                "entry to proceed." % ", ".join(delta["changed"]))
         if self.pins_path:
+            tmp = None
             try:
                 parent = os.path.dirname(self.pins_path)
                 if parent:
                     os.makedirs(parent, exist_ok=True)
-                with open(self.pins_path, "w") as fh:
+                tmp = "%s.tmp.%d" % (self.pins_path, os.getpid())
+                with open(tmp, "w") as fh:
                     json.dump(cur, fh, indent=1, sort_keys=True)
-            except Exception:
-                pass
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.chmod(tmp, 0o600)
+                os.replace(tmp, self.pins_path)
+            except Exception as e:
+                if tmp:
+                    try:
+                        os.unlink(tmp)
+                    except OSError:
+                        pass
+                raise MCPError("cannot save MCP pins to %s: %s"
+                               % (self.pins_path, e))
         return delta
 
     def close(self):
