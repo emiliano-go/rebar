@@ -465,7 +465,8 @@ __all__ = ['ASPECT_WORDS', 'BASE_DATE', 'COMPARE_Q', 'COUNT_Q', 'DATE_WORDS', 'F
 DOCS_YES = {"yes", "yeah", "yep", "yes please", "sure", "ok", "okay",
             "go ahead", "go on", "go for it", "do it", "please do",
             "tell me", "show me", "sounds good", "interested", "why not"}
-DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass"}
+DOCS_NO = {"no", "nope", "nah", "not now", "skip", "later", "pass",
+           "decline", "deny", "reject", "dismiss"}
 COND_TAIL_RE = re.compile(r"\b(?:is|are|was|were)\s+(.+)$", re.IGNORECASE)
 COND_STOP = {"the", "my", "a", "an", "on", "at", "in", "to", "of", "not"}
 PLAN_CMD = {"plan status", "whats the plan", "what is the plan",
