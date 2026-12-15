@@ -1,0 +1,1339 @@
+{
+ "positive_rows": 600,
+ "correct": 243,
+ "wrong": 55,
+ "abstain": 302,
+ "by_reason": [
+  [
+   [
+    "abstain",
+    "nonexistent",
+    "abstain"
+   ],
+   112
+  ],
+  [
+   [
+    "abstain",
+    "no_tool",
+    "abstain"
+   ],
+   63
+  ],
+  [
+   [
+    "abstain",
+    "no_action",
+    "abstain"
+   ],
+   57
+  ],
+  [
+   [
+    "abstain",
+    "no_subject",
+    "abstain"
+   ],
+   48
+  ],
+  [
+   [
+    "abstain",
+    "no_value",
+    "abstain"
+   ],
+   10
+  ],
+  [
+   [
+    "abstain",
+    "ambiguous",
+    "abstain"
+   ],
+   10
+  ],
+  [
+   [
+    "abstain",
+    "no_record",
+    "abstain"
+   ],
+   2
+  ]
+ ],
+ "by_tool_reason": [
+  [
+   [
+    "shopping",
+    "nonexistent",
+    "abstain"
+   ],
+   83
+  ],
+  [
+   [
+    "meetings",
+    "no_subject",
+    "abstain"
+   ],
+   40
+  ],
+  [
+   [
+    "shopping",
+    "no_tool",
+    "abstain"
+   ],
+   31
+  ],
+  [
+   [
+    "meds",
+    "no_action",
+    "abstain"
+   ],
+   30
+  ],
+  [
+   [
+    "facts",
+    "nonexistent",
+    "abstain"
+   ],
+   29
+  ],
+  [
+   [
+    "shopping",
+    "no_action",
+    "abstain"
+   ],
+   19
+  ],
+  [
+   [
+    "expenses",
+    "no_tool",
+    "abstain"
+   ],
+   15
+  ],
+  [
+   [
+    "books",
+    "no_tool",
+    "abstain"
+   ],
+   9
+  ],
+  [
+   [
+    "books",
+    "no_action",
+    "abstain"
+   ],
+   8
+  ],
+  [
+   [
+    "shopping",
+    "ambiguous",
+    "abstain"
+   ],
+   7
+  ],
+  [
+   [
+    "meds",
+    "no_value",
+    "abstain"
+   ],
+   6
+  ],
+  [
+   [
+    "facts",
+    "no_tool",
+    "abstain"
+   ],
+   5
+  ],
+  [
+   [
+    "meetings",
+    "no_value",
+    "abstain"
+   ],
+   4
+  ],
+  [
+   [
+    "books",
+    "no_subject",
+    "abstain"
+   ],
+   4
+  ],
+  [
+   [
+    "shopping",
+    "no_subject",
+    "abstain"
+   ],
+   3
+  ],
+  [
+   [
+    "meds",
+    "no_tool",
+    "abstain"
+   ],
+   3
+  ],
+  [
+   [
+    "expenses",
+    "no_subject",
+    "abstain"
+   ],
+   1
+  ],
+  [
+   [
+    "books",
+    "no_record",
+    "abstain"
+   ],
+   1
+  ],
+  [
+   [
+    "meds",
+    "ambiguous",
+    "abstain"
+   ],
+   1
+  ],
+  [
+   [
+    "expenses",
+    "ambiguous",
+    "abstain"
+   ],
+   1
+  ],
+  [
+   [
+    "facts",
+    "ambiguous",
+    "abstain"
+   ],
+   1
+  ],
+  [
+   [
+    "expenses",
+    "no_record",
+    "abstain"
+   ],
+   1
+  ]
+ ],
+ "samples": [
+  {
+   "text": "insulin dose tkaen at noon",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already boughht the butter",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we're out of cooikes, add it",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "do i need aythhing form the store",
+   "tool": "shopping",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "quuee up hyperoin for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we need salt frm the store",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "sppending on txi so far",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "ceeral for the groery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we need milk from the sttore",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "insulin dose taken at 5:4p5m",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "pls, already bought the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my dentist is Dra. Lopez, dno't forget",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we're out of tuna, add it",
+   "tool": "shopping",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "already bought the mik",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book timme with Elena wednesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alerady bought the cookies",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tie with Max wednesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book timme with Ana Friday at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "paid 3 dollars for tip um",
+   "tool": "expenses",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bought the tunaa",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bought the cokies",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "arleady bought the butter",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "any doses logged todday",
+   "tool": "meds",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my dentist is Dra. Lopez, don't forgt",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "foget the bananas, we have it",
+   "tool": "shopping",
+   "action": "delete",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "bookk time witth Ana 15/12/26 at 5:4p5m",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "what am i readding these dys",
+   "tool": "books",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_record",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "tuna for the gorcery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "forget the buttre, we have it",
+   "tool": "shopping",
+   "action": "delete",
+   "got_tool": "shopping",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "qeue up hamlet for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "insulin dose takeen at 930",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book timee with In\u00e9s wdenesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "alreadyy boought the cerael",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "oil for the groery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "do i need annything from the store",
+   "tool": "shopping",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "arleady bought the buttter",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tmie wtih Elena 15/12/26 at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "so, spending on taxi so far",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bught the salt",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tmie with Mia 15/12/26 at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we need milk from the store",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "ibuprofen dose taken at noon pls",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we ned salt from the store",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "insulin dose takenn at 5:4p5m",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alredy bught the baannas",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "aready boought the tuna",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "ibuprofen dose taken at non",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we'rre out of salt, add it",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "ibuprofen dose taken at 93:0",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "forget the bananas, we have it",
+   "tool": "shopping",
+   "action": "delete",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "spneding on taaxi so far",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alreay bought the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "plss, aleady bought the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "you know, queue up hamlet for latter",
+   "tool": "books",
+   "action": "create",
+   "got_tool": "shopping",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "my panader\u00eda is La Miga, donn't forget",
+   "tool": "facts",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "we need bananas from the stroe",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "aready bought the milk",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "we need bananas frrom the sotre",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "allready bought the milk",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "queue up hamlet for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already boughtt the cookies",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "queuue up hyperion for laterr",
+   "tool": "books",
+   "action": "create",
+   "got_tool": "shopping",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "hey, do i need anything from the store",
+   "tool": "shopping",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tme with Mia Frday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "queue up foundation for later",
+   "tool": "books",
+   "action": "create",
+   "got_tool": "shopping",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "do i need anything from the store so",
+   "tool": "shopping",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "insulin dose taken at 93:0",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alreeady bought the milk",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "bok time with Max wednesday at 930",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_value",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my panaader\u00eda is La Miga, don't forget",
+   "tool": "facts",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "already bought the bananas thanks",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "forget the tuna, we hvae it",
+   "tool": "shopping",
+   "action": "delete",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my dentist is Dra. Loez, don't forget",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "spendnig on taxi so far",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bought the bananas",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "could you book time with Ana 15/12/26 at 5:45pm for me",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bought the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "queue up hyeprion for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "ibuprooffen dsoe taken at noon",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "froget the mikl, we have it",
+   "tool": "shopping",
+   "action": "delete",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "queue up hyperoin for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my bike is a red trek, don't forgt",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alrready bouhgt the mlk",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "miilk for the grcoery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book time wiith Max wednesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book time with Mia 15/12/26 at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "wee're out of slt, add it",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tmie with Elena 15/12/26 at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "queue up hyperon for later",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alreeady bougt the baananas",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "arlleady bouhgt the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alraedy bought the salt",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "mlk for the grocery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tmie wtih Ana Friday at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "queue up hyperion for lter",
+   "tool": "books",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "my panader\u00eda is La Mgia, don't forget",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "speending on tai so far",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "alreadyy bouught the tuna",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "SO, MY BIKE IS A RED TREK, DON'T FORGET",
+   "tool": "facts",
+   "action": "create",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "how much money wennt out",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_record",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "you know, any doses logged today",
+   "tool": "meds",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "buutter for the groecry run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "foget the buttre, we hvae it",
+   "tool": "shopping",
+   "action": "delete",
+   "status": "abstain",
+   "reason": "ambiguous",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "insulin dose taekn at noon",
+   "tool": "meds",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "w're out of milllk, add it",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "already bought the buttter",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "bnaanas for the grocery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "allready bought the slt",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book time with Ana 15/122/26 at 5:45pm",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "how much money wnet out",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "allready bought the tuna",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "how much mooney wnt out",
+   "tool": "expenses",
+   "action": "query",
+   "status": "abstain",
+   "reason": "no_tool",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "arady boought the slat",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "aleady bought the oil",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book tmie with Ana Friday at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "book time with Elea 15/12/26 at noon",
+   "tool": "meetings",
+   "action": "create",
+   "got_tool": "books",
+   "got_action": "create",
+   "status": "pending_confirm",
+   "reason": null,
+   "kind": "wrong"
+  },
+  {
+   "text": "already bought the butter pls",
+   "tool": "shopping",
+   "action": "edit",
+   "status": "abstain",
+   "reason": "nonexistent",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "milk for the grocery run",
+   "tool": "shopping",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_action",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book time with Elena wednesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  },
+  {
+   "text": "book timee with Max wednesday at 9:30",
+   "tool": "meetings",
+   "action": "create",
+   "status": "abstain",
+   "reason": "no_subject",
+   "detail": null,
+   "kind": "abstain"
+  }
+ ]
+}

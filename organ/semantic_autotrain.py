@@ -97,6 +97,10 @@ DEFAULT_GATE_CONFIG = {
     "val_abstain_pos_max": 0.30,
     "new_tool_top1_min": 0.60,
     "new_tool_recall3_min": 0.75,
+    # Keyword-free paraphrase augmentation per synthesized positive row.
+    "kw_aug_per_base": 2,
+    # Rebuild every class from data instead of freezing old class rows.
+    "full_rebuild": False,
 }
 
 _OFF_TOPIC = [
@@ -486,7 +490,73 @@ def _template_action(tpl):
     return "create"
 
 
-def synthesize_spec_examples(tool_spec, per_action=8, include_negatives=True):
+
+_KW_WRAPPERS = (
+    lambda t: "hey, can you %s" % t,
+    lambda t: "please %s" % t,
+    lambda t: "could you %s for me" % t,
+    lambda t: "quick one: %s" % t,
+    lambda t: "%s please" % t,
+    lambda t: "i need you to %s" % t,
+)
+_KW_SYN_VERBS = (
+    (r"^add\b", "put"), (r"^add\b", "grab"), (r"^add\b", "stick"),
+    (r"^add\b", "toss"), (r"^mark\b", "flag"), (r"^mark\b", "set"),
+    (r"^schedule\b", "set up"), (r"^schedule\b", "book"),
+)
+_KW_STRUCTURAL = (
+    (r"^remove (.+?) from (.+)$", r"take \1 off \2"),
+    (r"^add (.+?) to (.+)$", r"put \1 down on \2"),
+)
+_KW_ORDERS = (
+    (r"^(add|put|grab|log) (.+?) (to|from) (.+)$", r"\4 \3, \1 \2"),
+)
+_KW_IMPERATIVE = re.compile(
+    r"^(add|mark|remove|schedule|log|remember|put|grab|stick|toss|"
+    r"flag|set|book|note)\b"
+)
+
+
+def _kw_typo(text, rng):
+    words = [w for w in text.split(" ") if len(w) > 3]
+    if not words:
+        return text
+    w = rng.choice(words)
+    kind = rng.choice(["drop", "swap", "dup"])
+    if kind == "drop":
+        i = rng.randrange(1, len(w) - 1)
+        w2 = w[:i] + w[i + 1:]
+    elif kind == "swap":
+        i = rng.randrange(1, len(w) - 2)
+        w2 = w[:i] + w[i + 1] + w[i] + w[i + 2:]
+    else:
+        i = rng.randrange(1, len(w))
+        w2 = w[:i] + w[i] + w[i:]
+    return text.replace(w, w2, 1)
+
+
+def _kw_transform(text, rng):
+    """One meaning-preserving paraphrase step (wrapper/verb/order/typo)."""
+    r = rng.random()
+    if r < 0.30:
+        if _KW_IMPERATIVE.match(text):
+            return rng.choice(_KW_WRAPPERS)(text)
+        r = 0.55 + rng.random() * 0.15
+    if r < 0.55:
+        pat, rep = rng.choice(_KW_SYN_VERBS)
+        return re.sub(pat, rep, text, count=1)
+    if r < 0.72:
+        for pat, rep in _KW_STRUCTURAL:
+            if re.match(pat, text):
+                return re.sub(pat, rep, text, count=1)
+    if r < 0.90:
+        return _kw_typo(text, rng)
+    for pat, rep in _KW_ORDERS:
+        if re.match(pat, text):
+            return re.sub(pat, rep, text, count=1)
+    return text
+
+def synthesize_spec_examples(tool_spec, per_action=8, include_negatives=True, kw_aug=0):
     """Deterministic labelled rows for a tool spec's actions, plus negatives.
 
     Each row: {text, tool, action, target, template_family, split, intent,
@@ -609,6 +679,30 @@ def synthesize_spec_examples(tool_spec, per_action=8, include_negatives=True):
                 empty_runs += 1
                 if empty_runs > 6:
                     break
+
+    kw_aug = max(0, int(kw_aug))
+    if kw_aug and rows:
+        import random as _random
+        base_pos_rows = list(rows)
+        for i, base in enumerate(base_pos_rows):
+            seed = int(hashlib.sha256(
+                ("%s|%s|%s|%d" % (name, base["action"], base["text"], i)).encode("utf-8")
+            ).hexdigest()[:16], 16)
+            rng = _random.Random(seed)
+            made = 0
+            attempts = 0
+            while made < kw_aug and attempts < kw_aug * 4:
+                attempts += 1
+                t = base["text"]
+                n_steps = 1 + (1 if rng.random() < 0.4 else 0)
+                for _ in range(n_steps):
+                    t = _kw_transform(t, rng)
+                if rng.random() < 0.25:
+                    t = _kw_typo(t, rng)
+                if any(ch in t for ch in "{}") or "\n" in t:
+                    continue
+                if add(t, base["action"], base["template_family"]):
+                    made += 1
 
     if include_negatives:
         for i, text in enumerate(_OFF_TOPIC):
@@ -1052,9 +1146,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
         report["missing_classes"] = missing_classes
         report["removed_classes"] = removed_classes
 
+        rebuild = bool(cfg.get("full_rebuild", False))
         if (
             not missing_classes
             and not removed_classes
+            and not rebuild
             and meta_old.get("registry_digest") == digest
         ):
             return finish("up_to_date", swapped=False, reasons=[])
@@ -1076,7 +1172,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
         old_classes = list(classes_old)
 
         # ---- no new classes: prune removed classes / refresh metadata digest
-        if not missing_classes:
+        if not missing_classes and not rebuild:
             classes = list(desired)
             old_idx = {c: i for i, c in enumerate(old_classes)}
             sel = [old_idx[c] for c in classes]
@@ -1135,10 +1231,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             weights_power = cfg.get("weights_power")
             classes_len = len(classes)
         else:
-            # ---- synthesize examples for missing classes
+            # ---- synthesize examples for missing classes (or all classes on rebuild)
             synth = []
             missing_by_tool = {}
-            for cls in missing_classes:
+            synth_classes = (set(desired) - {"none:none"}) if rebuild else set(missing_classes)
+            for cls in synth_classes:
                 t, a = cls.split(":", 1)
                 missing_by_tool.setdefault(t, []).append(a)
             for t in sorted(missing_by_tool):
@@ -1148,6 +1245,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                     spec,
                     per_action=int(cfg["per_action_examples"]),
                     include_negatives=True,
+                    kw_aug=int(cfg.get("kw_aug_per_base", 0)),
                 )
                 want = set(missing_by_tool[t])
                 for r in rows_t:
@@ -1202,7 +1300,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                     neg_holdout.append(r)
                 else:
                     new_train.append(r)
-            need = set(missing_classes)
+            need = set(synth_classes)
             have_train = {"%s:%s" % (r["tool"], r["action"]) for r in new_train}
             missing_after = sorted(need - have_train)
             for cls in missing_after:
@@ -1259,7 +1357,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                     fixed_W.append(old_W_arr[old_idx_map[c]])
                     fixed_b.append(old_b_arr[old_idx_map[c]])
             frozen = None
-            if fixed_idx:
+            if fixed_idx and not rebuild:
                 frozen = {"idx": fixed_idx,
                           "W": np.asarray(fixed_W, dtype=np.float32),
                           "b": np.asarray(fixed_b, dtype=np.float32)}

@@ -82,7 +82,7 @@ MIN_TEXT_BYTES = 6
 MIN_ALPHA_CHARS = 8
 MIN_DISTINCT_LETTERS = 4
 MAX_SINGLE_CHAR_SHARE = 0.5
-MIN_ALNUM_SHARE = 0.6
+MIN_ALNUM_SHARE = 0.75
 CACHE_SIZE = 512
 
 NORMALIZATION_VERSION = "v2"
@@ -688,11 +688,17 @@ def route_many(texts, tools=None, batch_size=8):
                 return results
             pending = []
             seen = set()
+            # Keep results locally for the whole call: the bounded LRU cache
+            # evicts entries when more than CACHE_SIZE distinct inputs are
+            # batched, so reading back from _CACHE alone would turn early
+            # results into None.
+            resolved = {}
             for norm in norms:
                 if norm is None:
                     continue
                 if norm in _CACHE:
                     _CACHE.move_to_end(norm)
+                    resolved[norm] = _CACHE[norm]
                 elif norm not in seen:
                     seen.add(norm)
                     pending.append(norm)
@@ -703,6 +709,7 @@ def route_many(texts, tools=None, batch_size=8):
                 except Exception:
                     outs = [None] * len(chunk)
                 for norm, res in zip(chunk, outs):
+                    resolved[norm] = res
                     _CACHE[norm] = res
                     if len(_CACHE) > CACHE_SIZE:
                         _CACHE.popitem(last=False)
@@ -711,7 +718,7 @@ def route_many(texts, tools=None, batch_size=8):
                 if norm is None:
                     out.append(None)
                     continue
-                res = _CACHE.get(norm)
+                res = resolved.get(norm)
                 if res is None:
                     out.append(None)
                     continue
