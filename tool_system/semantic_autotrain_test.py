@@ -229,6 +229,13 @@ def _run_gates():
          and labels_ok and lengths_ok and bool(negatives) and deterministic,
          (counts, len(negatives), labels_ok, lengths_ok, deterministic))
 
+    by_sub = {}
+    for r in negatives:
+        by_sub[r.get("subtype", "other")] = by_sub.get(r.get("subtype", "other"), 0) + 1
+    gate("synthesis includes both negation and off-topic negatives",
+         by_sub.get("negation", 0) > 0 and by_sub.get("off_topic", 0) > 0,
+         by_sub)
+
     real_spec = at.load_tools(REGISTRY)["shopping"]
     real_rows = at.synthesize_spec_examples(real_spec, per_action=6, include_negatives=False)
     real_counts = {}
@@ -306,6 +313,15 @@ def _run_gates():
              (v_base.get("all_top1"), v_cand.get("all_top1"),
               v_base.get("conditional_top1"), v_cand.get("conditional_top1"),
               v_cand.get("false_route_rate"), v_cand.get("abstention_rate_positives")))
+
+        neg_eval = gates.get("negatives") or {}
+        gate("held-out negation/off-topic negatives are scored and rejected",
+             neg_eval.get("n", 0) > 0
+             and float(neg_eval.get("false_route_rate", 1.0))
+             <= float(neg_eval.get("limit", 0.05))
+             and ((neg_eval.get("by_subtype") or {}).get("negation") or {}).get("n", 0) > 0
+             and ((neg_eval.get("by_subtype") or {}).get("off_topic") or {}).get("n", 0) > 0,
+             neg_eval)
 
         new_eval = gates.get("new_tool") or {}
         gate("new-tool held-out synthetic templates scored and passed",
