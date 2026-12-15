@@ -144,7 +144,7 @@ def _short_aux_pairs(row, values, base, seq_len):
 
 
 def build_streams(path, seq_len, rng, skipped=None, value_only=False,
-                  want_masks=False, want_aux=False):
+                  want_masks=False, want_aux=False, mask_policy=None):
     """Pack rows into fixed-length streams without ever truncating an example.
 
     A stream is `[EOT]` followed by whole examples, padded with EOT. The old loop
@@ -156,20 +156,31 @@ def build_streams(path, seq_len, rng, skipped=None, value_only=False,
     rather than quietly training on fewer rows than it claims. An empty corpus
     returns no streams rather than indexing an empty pool. With `want_masks` /
     `want_aux`, the return is extended with aligned mask and pointer-target
-    lists, in that order, one per stream.
+    lists, in that order, one per stream. `mask_policy` selects a per-call
+    policy for every stream this call builds (mixed corpora call it once per
+    pool): `full` scores every byte (clean replay), `value` scores slot-value
+    bytes plus terminators, `target` scores the whole target body plus
+    terminators, and `None` keeps the original `value_only` behavior.
     """
     seq_len = int(seq_len)
     if seq_len < 2:
         raise ValueError("seq_len must be >= 2 (an EOT and one byte), got %d"
                          % seq_len)
+    if mask_policy is not None and mask_policy not in ("full", "value", "target"):
+        raise ValueError("mask_policy must be one of full/value/target/None, "
+                         "got %r" % (mask_policy,))
     rows = [json.loads(l_) for l_ in open(path)]
     pool = [enc(r) for r in rows]
-    mask_values = ([_row_values(r) for r in rows] if value_only else None)
+    use_value = bool(value_only or mask_policy == "value")
+    use_target = mask_policy == "target"
+    mask_values = ([_row_values(r) for r in rows] if use_value else None)
     aux_values = ([_row_values(r, infer_unmarked=True) for r in rows]
                   if want_aux else mask_values)
     sup_sets = ([_short_supervised(r, vals)
                  for r, vals in zip(rows, mask_values)]
-                if value_only else None)
+                if use_value else
+                ([_short_supervised(r, []) for r in rows]
+                 if use_target else None))
     streams = []
     masks = []
     auxes = []
@@ -192,7 +203,7 @@ def build_streams(path, seq_len, rng, skipped=None, value_only=False,
             if len(cur) > 1:
                 streams.append(list(cur) + [EOT] * (seq_len - len(cur)))
                 if want_masks:
-                    masks.append(list(cur_mask) if value_only
+                    masks.append(list(cur_mask) if (use_value or use_target)
                                  else [1] * (seq_len - 1))
                 if want_aux:
                     auxes.append(list(cur_aux))
@@ -201,7 +212,7 @@ def build_streams(path, seq_len, rng, skipped=None, value_only=False,
             cur_aux = [-1] * seq_len
         start = len(cur)
         cur.extend(ex)
-        if value_only:
+        if use_value or use_target:
             for token_index in sup_sets[index]:
                 pos = start + token_index - 1
                 if 0 <= pos < seq_len - 1:
@@ -213,7 +224,7 @@ def build_streams(path, seq_len, rng, skipped=None, value_only=False,
     if len(cur) > 1:
         streams.append(list(cur) + [EOT] * (seq_len - len(cur)))
         if want_masks:
-            masks.append(list(cur_mask) if value_only
+            masks.append(list(cur_mask) if (use_value or use_target)
                          else [1] * (seq_len - 1))
         if want_aux:
             auxes.append(list(cur_aux))
