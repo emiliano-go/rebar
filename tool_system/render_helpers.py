@@ -8,9 +8,7 @@ chat text for its branch, or None to fall through - the same contract
 the inline branches had. Imported back into rebar_api so
 `rebar_api._render_b*` paths are unchanged.
 """
-import os
 import random
-import re
 
 from api_text import _kv_md, _since
 

@@ -10,7 +10,8 @@ default /data/ornith-byte/rebar8_slot_v1.pt); a load failure degrades to
 the deterministic parser's fields untouched.
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import os
 import re
@@ -19,7 +20,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
 MAXLEN = 192
-from constants import EOT  # noqa: E402  (model/constants.py, path set above)
+from constants import EOT  # noqa: E402,F401  (model/constants.py, path set above)
 
 _M = None
 
@@ -64,10 +65,11 @@ def _load():
     import torch  # lazy: heavy, CPU-only by design
     import torch.nn as nn
     _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
-    if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+    if os.path.isdir(_ecl):
+        sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6
-    ck = torch.load(ckpt(), map_location="cpu", weights_only=False)
+    ck = torch.load(ckpt(), map_location="cpu", weights_only=True)
     m = Rebar6(d=128, layers=8, levels=4, gdn2=True, use_index=False,
               exact_every=4, moe=True, zp=True)
     m.load_state_dict(ck["model"], strict=False)

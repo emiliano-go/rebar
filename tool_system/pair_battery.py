@@ -16,7 +16,8 @@ overlap, JOIN_STOP-filtered) so its numbers are the honest baseline.
 Frozen at generation time; the scorer never regenerates the battery.
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
@@ -245,7 +246,7 @@ def model_score(items, ckpt_path, device):
     from v6 import Rebar6
     from constants import EOT
     dev = torch.device(device)
-    ck = torch.load(ckpt_path, map_location=dev, weights_only=False)
+    ck = torch.load(ckpt_path, map_location=dev, weights_only=True)
     m = Rebar6(d=128, layers=8, **ck["arm_kw"]).to(dev)
     m.load_state_dict(ck["model"], strict=False)
     if "gates" in ck and hasattr(m, "gates"):

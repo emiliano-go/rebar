@@ -1,23 +1,22 @@
 {
- "scorer": "model:/data/ornith-byte/rebar8_pairs.pt.bak",
- "precision": 0.7666666666666667,
- "recall": 0.575,
- "tp": 23,
- "fp": 7,
- "tn": 29,
- "fn": 17,
+ "precision": 0.2777777777777778,
+ "recall": 0.125,
+ "tp": 5,
+ "fp": 13,
+ "tn": 23,
+ "fn": 35,
  "by_kind": {
   "pos": {
    "n": 40,
-   "ok": 23
+   "ok": 5
   },
   "neg": {
    "n": 16,
-   "ok": 14
+   "ok": 16
   },
   "trap": {
    "n": 20,
-   "ok": 15
+   "ok": 7
   }
  },
  "rows": [
@@ -25,9 +24,8 @@
    "id": "J001",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Headquarters moved last year; the workspace changed accordingly.",
    "record": {
     "title": "office",
@@ -40,7 +38,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Locals celebrate the harvest festival in autumn.",
    "record": {
     "title": "bike",
@@ -51,9 +48,8 @@
    "id": "J003",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Teeth cleaning is covered once a year by the plan.",
    "record": {
     "title": "dentist",
@@ -66,7 +62,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Dental insurance documents the coverage limits.",
    "record": {
     "title": "dentist",
@@ -77,9 +72,8 @@
    "id": "J005",
    "kind": "pos",
    "label": "related",
-   "pred": "unrelated",
-   "ok": false,
-   "model_out": "no",
+   "pred": "related",
+   "ok": true,
    "doc": "Coffee from the cart tastes better after ten.",
    "record": {
     "title": "coffee",
@@ -90,9 +84,8 @@
    "id": "J006",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Blooms for the wedding were ordered weeks in advance.",
    "record": {
     "title": "florist",
@@ -103,9 +96,8 @@
    "id": "J007",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The guest wireless network is called acme-guest.",
    "record": {
     "title": "wifi",
@@ -118,7 +110,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "Siblings get a discount at the family reunion.",
    "record": {
     "title": "sister",
@@ -129,9 +120,8 @@
    "id": "J009",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The pizzeria's margherita uses only fresh basil.",
    "record": {
     "title": "pizza",
@@ -144,7 +134,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The atrium fountain runs on recycled water.",
    "record": {
     "title": "bank",
@@ -157,7 +146,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The gym socks drawer is in the locker room.",
    "record": {
     "title": "gym",
@@ -168,9 +156,8 @@
    "id": "J012",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Coffee training happens in the annex each spring.",
    "record": {
     "title": "coffee",
@@ -183,7 +170,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The archive room requires badge access.",
    "record": {
     "title": "plumber",
@@ -196,7 +182,6 @@
    "label": "unrelated",
    "pred": "related",
    "ok": false,
-   "model_out": "yes",
    "doc": "Wifi history is covered in the networking course.",
    "record": {
     "title": "wifi",
@@ -209,7 +194,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The stained glass windows date from 1920.",
    "record": {
     "title": "doctor",
@@ -222,7 +206,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The animal clinic treats dogs and cats on weekends.",
    "record": {
     "title": "vet",
@@ -233,9 +216,8 @@
    "id": "J017",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Water pressure issues need a pipe professional, not a handyman.",
    "record": {
     "title": "plumber",
@@ -246,9 +228,8 @@
    "id": "J018",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "The breakfast club meets to discuss novels.",
    "record": {
     "title": "breakfast",
@@ -261,7 +242,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The office park has a fountain and benches.",
    "record": {
     "title": "parking",
@@ -274,7 +254,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The treadmill area requires clean sports shoes.",
    "record": {
     "title": "gym",
@@ -285,9 +264,8 @@
    "id": "J021",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Visitors should join the ssid named visitor-access.",
    "record": {
     "title": "wifi",
@@ -300,7 +278,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The salon offers haircuts with a loyalty card.",
    "record": {
     "title": "haircut",
@@ -311,9 +288,8 @@
    "id": "J023",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Office hours for the math faculty end at five.",
    "record": {
     "title": "office",
@@ -324,9 +300,8 @@
    "id": "J024",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Pie with mozzarella and tomato is the house specialty.",
    "record": {
     "title": "pizza",
@@ -337,9 +312,8 @@
    "id": "J025",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "My sibling from Cordoba visits every summer.",
    "record": {
     "title": "brother",
@@ -352,7 +326,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Onboarding documents live in the shared drive.",
    "record": {
     "title": "vet",
@@ -363,9 +336,8 @@
    "id": "J027",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Rideshare receipts should be filed monthly.",
    "record": {
     "title": "uber",
@@ -378,7 +350,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "Overnight stays downtown average ninety a night.",
    "record": {
     "title": "hotel",
@@ -391,7 +362,6 @@
    "label": "related",
    "pred": "related",
    "ok": true,
-   "model_out": "yes",
    "doc": "The workplace occupies the entire fifth floor of Acme Tower.",
    "record": {
     "title": "office",
@@ -402,9 +372,8 @@
    "id": "J030",
    "kind": "pos",
    "label": "related",
-   "pred": "unrelated",
-   "ok": false,
-   "model_out": "no",
+   "pred": "related",
+   "ok": true,
    "doc": "Passengers board the ferry from the northern dock.",
    "record": {
     "title": "ferry",
@@ -417,7 +386,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "Admission for the concert sells out fast.",
    "record": {
     "title": "ticket",
@@ -430,7 +398,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The carpool notice board hangs by reception.",
    "record": {
     "title": "car",
@@ -441,9 +408,8 @@
    "id": "J033",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "The bike messenger plot unfolds in chapter two.",
    "record": {
     "title": "bike",
@@ -456,7 +422,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Vet tech programs enroll in the fall semester.",
    "record": {
     "title": "vet",
@@ -469,7 +434,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Sunsets over the bay draw photographers.",
    "record": {
     "title": "breakfast",
@@ -480,9 +444,8 @@
    "id": "J036",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Flu shots are available at the pharmacy counter.",
    "record": {
     "title": "meds",
@@ -495,7 +458,6 @@
    "label": "unrelated",
    "pred": "related",
    "ok": false,
-   "model_out": "yes",
    "doc": "Pizza art adorns the cafeteria mural.",
    "record": {
     "title": "pizza",
@@ -508,7 +470,6 @@
    "label": "unrelated",
    "pred": "related",
    "ok": false,
-   "model_out": "yes",
    "doc": "The bank of screens in the control room glows blue.",
    "record": {
     "title": "bank",
@@ -521,7 +482,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The medical appointment is covered by the clinic plan.",
    "record": {
     "title": "doctor",
@@ -532,9 +492,8 @@
    "id": "J040",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Financial services are handled at headquarters, not in branch offices.",
    "record": {
     "title": "bank",
@@ -545,9 +504,8 @@
    "id": "J041",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "related",
-   "ok": false,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": true,
    "doc": "The band's new album is called Garage Days.",
    "record": {
     "title": "car",
@@ -558,9 +516,8 @@
    "id": "J042",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Dra. Rodriguez sees patients at the dental clinic on Mondays.",
    "record": {
     "title": "dentist",
@@ -573,7 +530,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The roof deck opens after Memorial Day.",
    "record": {
     "title": "florist",
@@ -586,7 +542,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The loading dock accepts deliveries before six.",
    "record": {
     "title": "gym",
@@ -599,7 +554,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The flower shop on the corner closes at noon.",
    "record": {
     "title": "florist",
@@ -612,7 +566,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Thunderstorms are expected late tonight.",
    "record": {
     "title": "car",
@@ -623,9 +576,8 @@
    "id": "J047",
    "kind": "neg",
    "label": "unrelated",
-   "pred": "related",
-   "ok": false,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": true,
    "doc": "The choir rehearses Wednesdays at seven.",
    "record": {
     "title": "train",
@@ -638,7 +590,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The archive maintains microfilm of old newspapers.",
    "record": {
     "title": "office",
@@ -651,7 +602,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "Fuel for the mower is in the red canister.",
    "record": {
     "title": "gas",
@@ -662,9 +612,8 @@
    "id": "J050",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Sister cities exchange students each autumn.",
    "record": {
     "title": "sister",
@@ -677,7 +626,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The kitchen faucet was replaced in March.",
    "record": {
     "title": "wifi",
@@ -690,7 +638,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The two-wheeler lives in the shed during winter.",
    "record": {
     "title": "bike",
@@ -701,9 +648,8 @@
    "id": "J053",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Ferry tales delight the children at story hour.",
    "record": {
     "title": "ferry",
@@ -716,7 +662,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The commuter rail stops two blocks away.",
    "record": {
     "title": "train",
@@ -727,9 +672,8 @@
    "id": "J055",
    "kind": "neg",
    "label": "unrelated",
-   "pred": "related",
-   "ok": false,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": true,
    "doc": "Accounting closes the books on the fifth business day.",
    "record": {
     "title": "neighbor",
@@ -740,9 +684,8 @@
    "id": "J056",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The tooth doctor recommends flossing twice a day.",
    "record": {
     "title": "dentist",
@@ -755,7 +698,6 @@
    "label": "unrelated",
    "pred": "related",
    "ok": false,
-   "model_out": "yes",
    "doc": "A wedding planner coordinates the florist timeline.",
    "record": {
     "title": "florist",
@@ -766,9 +708,8 @@
    "id": "J058",
    "kind": "pos",
    "label": "related",
-   "pred": "unrelated",
-   "ok": false,
-   "model_out": "no",
+   "pred": "related",
+   "ok": true,
    "doc": "Breakfast is served in the atrium until eleven.",
    "record": {
     "title": "breakfast",
@@ -779,9 +720,8 @@
    "id": "J059",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "My automobile insurance renews every March.",
    "record": {
     "title": "car",
@@ -794,7 +734,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "She pedals her bicycle to the market every Sunday.",
    "record": {
     "title": "bike",
@@ -807,7 +746,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Gas lamps line the historical district.",
    "record": {
     "title": "gas",
@@ -820,7 +758,6 @@
    "label": "related",
    "pred": "unrelated",
    "ok": false,
-   "model_out": "no",
    "doc": "The person next door waters our plants when we travel.",
    "record": {
     "title": "neighbor",
@@ -831,9 +768,8 @@
    "id": "J063",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Train tracks appear in the architectural model.",
    "record": {
     "title": "train",
@@ -844,9 +780,8 @@
    "id": "J064",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Bring the puppy to the pet physician for its shots.",
    "record": {
     "title": "vet",
@@ -857,9 +792,8 @@
    "id": "J065",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The vehicle must be parked in the basement garage, level -2.",
    "record": {
     "title": "car",
@@ -870,9 +804,8 @@
    "id": "J066",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Our immediate neighbours borrowed the ladder yesterday.",
    "record": {
     "title": "neighbor",
@@ -883,9 +816,8 @@
    "id": "J067",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "Ticket revenue funds the museum wing.",
    "record": {
     "title": "ticket",
@@ -896,9 +828,8 @@
    "id": "J068",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Cardio equipment is on the second floor of the sports club.",
    "record": {
     "title": "gym",
@@ -911,7 +842,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The elevator inspection happens each January.",
    "record": {
     "title": "pizza",
@@ -922,9 +852,8 @@
    "id": "J070",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The pipe fitting under the sink was repaired last week.",
    "record": {
     "title": "plumber",
@@ -935,9 +864,8 @@
    "id": "J071",
    "kind": "trap",
    "label": "unrelated",
-   "pred": "unrelated",
-   "ok": true,
-   "model_out": "no",
+   "pred": "related",
+   "ok": false,
    "doc": "The hotel of dictionaries sits in the library corner.",
    "record": {
     "title": "hotel",
@@ -948,9 +876,8 @@
    "id": "J072",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "Salary payments arrive via the institution's transfer system.",
    "record": {
     "title": "bank",
@@ -961,9 +888,8 @@
    "id": "J073",
    "kind": "pos",
    "label": "related",
-   "pred": "unrelated",
-   "ok": false,
-   "model_out": "no",
+   "pred": "related",
+   "ok": true,
    "doc": "The fitness center is open until 10pm on weekdays.",
    "record": {
     "title": "gym",
@@ -976,7 +902,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "Volunteers sort donations on Saturdays.",
    "record": {
     "title": "hotel",
@@ -987,9 +912,8 @@
    "id": "J075",
    "kind": "pos",
    "label": "related",
-   "pred": "related",
-   "ok": true,
-   "model_out": "yes",
+   "pred": "unrelated",
+   "ok": false,
    "doc": "The physician prescribed rest and plenty of water.",
    "record": {
     "title": "doctor",
@@ -1002,7 +926,6 @@
    "label": "unrelated",
    "pred": "unrelated",
    "ok": true,
-   "model_out": "no",
    "doc": "The band plays at the stadium on Fridays.",
    "record": {
     "title": "sister",

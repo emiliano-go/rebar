@@ -3,12 +3,7 @@
 Split out of rebar_api.py; LAST_TRACE is imported back there so the
 turn pipeline and the renderer share the one list object.
 """
-import json
-import os
-import re
-import sys
 import threading
-import time
 
 
 class _LastTrace(threading.local):
