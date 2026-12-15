@@ -123,7 +123,7 @@ def _func_sets(tree):
 
 def _walk_pys(path):
     """Sorted .py file list under a disk dir (capped, count reported)."""
-    allf, out = [], []
+    allf = []
     for r, _, fs in os.walk(path):
         for f in fs:
             if f.endswith(".py"):
@@ -175,18 +175,18 @@ def _scan(corpus, targets):
 def _pairs(funcs, targets):
     """(I, J, rate, n) for corpus-mined co-occurrence pairs."""
     out = []
-    for I in sorted(targets):
-        fns = [s for s in funcs if I in s]
+    for I_ in sorted(targets):
+        fns = [s for s in funcs if I_ in s]
         if len(fns) < MIN_PAIR_FUNCS:
             continue
         jc = Counter()
         for s in fns:
             for j in s:
-                if j != I and j not in STOP:
+                if j != I_ and j not in STOP:
                     jc[j] += 1
         for j, c in jc.most_common(5):
             if c / len(fns) >= PAIR_RATE:
-                out.append((I, j, c / len(fns), len(fns)))
+                out.append((I_, j, c / len(fns), len(fns)))
     return out
 
 
@@ -285,16 +285,16 @@ def hunt(files, text, source=None):
     for (ident, ft, ln, fn) in tocc:
         tfn[fn].add(ident)
     pair_seen = set()
-    for (I, J, rate, n) in pairs:
+    for (I_, J, rate, n) in pairs:
         for fn, ids in tfn.items():
-            if I in ids and J not in ids and (fn, I, J) not in pair_seen:
-                pair_seen.add((fn, I, J))
+            if I_ in ids and J not in ids and (fn, I_, J) not in pair_seen:
+                pair_seen.add((fn, I_, J))
                 flags.append({
-                    "kind": "pair", "ident": I, "pair": J, "func": fn,
+                    "kind": "pair", "ident": I_, "pair": J, "func": fn,
                     "rate": rate, "pair_funcs": n,
                     "note": "corpus functions with %s also contain %s "
                             "in %.0f%% of %d cases; '%s' has %s but no %s"
-                            % (I, J, rate * 100, n, fn, I, J)})
+                            % (I_, J, rate * 100, n, fn, I_, J)})
     flags.sort(key=lambda f: (f.get("line", 0), f.get("ident", "")))
     # confirmed patterns: target occurrences matching corpus dominance
     confirmed = {}

@@ -352,15 +352,15 @@ for base, group in sorted(amb.items()):
             continue
         a_pick = sorted(pool)[0]
         b_pick = rebar_code.rank_templates(pool, base)[0]
-        tgt_lines = [l.strip() for l in
+        tgt_lines = [l_.strip() for l_ in
                      open(tgt, encoding="utf-8").read().splitlines()
-                     if l.strip()]
+                     if l_.strip()]
         if not tgt_lines:
             continue
         def recall(pick, tgt_lines=tgt_lines):
-            out = set(l.strip() for l in
+            out = set(l_.strip() for l_ in
                       open(pick, encoding="utf-8").read().splitlines())
-            return sum(1 for l in tgt_lines if l in out) / len(tgt_lines)
+            return sum(1 for l_ in tgt_lines if l_ in out) / len(tgt_lines)
         recA += recall(a_pick)
         recB += recall(b_pick)
         n += 1

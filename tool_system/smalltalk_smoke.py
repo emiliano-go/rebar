@@ -1,5 +1,7 @@
 """Smoke: smalltalk layer fires on bare greetings only; real requests route."""
-import os, sys, json
+import os
+import sys
+import json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rebartools.tool_ctl as tool_ctl
 
