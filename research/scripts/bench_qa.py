@@ -40,7 +40,6 @@ import torch
 
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
 sys.path.insert(0, "/home/eclipse/Documents/GitHub/rebar")
-from rebarloop_fast import load_model  # noqa: E402
 from v6 import PersistentIndex  # noqa: E402
 from bench_needle import Table16  # noqa: E402
 from bench_reason import load_any  # noqa: E402

@@ -6,9 +6,13 @@ memorisation once the eval split was honest.
     baseline   window W, no memory
     memory     window W, + 1 FastWeightMemory per block, trunk frozen, memory trained
 """
-import argparse, json, sys, time
+import argparse
+import json
+import sys
+import time
 import torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 import fwm
 from rebarloop_fast import load_model
@@ -81,7 +85,8 @@ for step in range(a.steps):
     lg, _ = model(ids, ids_cpu=ids.cpu(), state=st, state_out=st)
     loss = torch.nn.functional.cross_entropy(
         lg.reshape(-1, lg.shape[-1]).float(), tgt.reshape(-1))
-    opt.zero_grad(); loss.backward()
+    opt.zero_grad()
+    loss.backward()
     torch.nn.utils.clip_grad_norm_([p for m in mem for p in m.parameters()], 1.0)
     opt.step()
     if (step + 1) % 200 == 0:

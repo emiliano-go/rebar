@@ -9,7 +9,9 @@ Three points on one curve:
   AUTO hint (section) - the system chooses the hint itself
   passage hint       - oracle, upper bound
 """
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem
@@ -34,9 +36,12 @@ def run(label, hint_fn):
     for it in pairs:
         h = hint_fn(it)
         a = S.answer(it["q"], context=h)
-        if a.abstained: abst += 1
-        elif a.text and a.text.lower() == it["a"].lower(): ok += 1
-        else: wrong += 1
+        if a.abstained:
+            abst += 1
+        elif a.text and a.text.lower() == it["a"].lower():
+            ok += 1
+        else:
+            wrong += 1
     n = len(pairs)
     print("%-22s correct %3d (%.1f%%)  wrong %3d (%.1f%%)  abstain %3d (%.1f%%)"
           % (label, ok, 100*ok/n, wrong, 100*wrong/n, abst, 100*abst/n), flush=True)

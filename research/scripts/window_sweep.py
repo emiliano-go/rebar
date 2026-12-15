@@ -4,10 +4,14 @@ The review's point: 128 bytes is roughly 20-30 English words, small for a byte-l
 paragraph consistency then rests entirely on the slow clock. Same model, same steps, only the window
 differs.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_window import Net
 
 DEV = "cpu"
@@ -33,8 +37,10 @@ def run(window, tr, te):
         ids = tr[rng.integers(0, tr.shape[0], B)]
         lg = m(ids)
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), ids[:, 1:].reshape(-1))
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     m.eval()
     with torch.no_grad():
         tot = n = 0

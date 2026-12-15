@@ -6,10 +6,14 @@ main logits are a pure read-out of the hidden state; the aux head feeds nothing 
 the representation gain survives head removal by construction (verified by the BPB metric,
 which always reads the main head only).
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 import torch.nn as nn
 from arch_rope import Net
 
@@ -34,7 +38,8 @@ class AntNet(nn.Module):
         return torch.nn.functional.linear(h, self.base.emb.weight), self.ant(h)
 
 def run(kind, H, seed, W=0.5):
-    torch.manual_seed(seed); np.random.seed(seed)
+    torch.manual_seed(seed)
+    np.random.seed(seed)
     rng = np.random.default_rng(seed)
     tr, te = corpus()
     net = AntNet() if kind == "ant" else Net(vocab=260, d=128, k_blocks=2, passes=4)
@@ -53,8 +58,10 @@ def run(kind, H, seed, W=0.5):
             la = torch.nn.functional.cross_entropy(aux[:, :-H].reshape(-1, 260),
                                                   ids[:, H:].reshape(-1))
             loss = lm + W * la
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(net.parameters(), 1.0)
+        opt.step()
     net.eval()
     tot = n_ = 0
     with torch.no_grad():

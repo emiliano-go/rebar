@@ -46,7 +46,9 @@ def consolidate(model, bank, ids, targets, steps=300, lr=3e-3, mask=None):
         lg = logits(model, ids)
         loss = torch.nn.functional.cross_entropy(
             lg.reshape(-1, lg.shape[-1]), targets.reshape(-1), ignore_index=-100)
-        loss.backward(); opt.step(); opt.zero_grad()
+        loss.backward()
+        opt.step()
+        opt.zero_grad()
     return float(loss.detach())
 
 

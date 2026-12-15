@@ -9,7 +9,10 @@ footprint, and runs the oracle ablations.
   exact copy         do the returned bytes verify against the document at the claimed offset
   end-to-end         correct answer, verified, not abstained
 """
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rebar_system import RebarSystem
 from common import build_doc
@@ -47,7 +50,7 @@ def main():
             wrong += 1
 
     lat.sort()
-    pct = lambda p: lat[min(len(lat) - 1, int(p * len(lat)))]
+    pct = lambda p: lat[min(len(lat) - 1, int(p * len(lat)))]  # noqa: E731
     print("\n=== END-TO-END on %d held-out questions over 32 MB ===" % n, flush=True)
     print("  answered correctly : %3d/%d = %.1f%%" % (ok, n, 100 * ok / n), flush=True)
     print("  answered wrongly   : %3d/%d = %.1f%%" % (wrong, n, 100 * wrong / n), flush=True)

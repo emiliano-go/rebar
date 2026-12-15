@@ -138,8 +138,8 @@ class SlowPath(nn.Module):
     def step(self, z, mems, patch_idx):
         q = self.wq(z)
         read = torch.zeros_like(q)
-        for l in range(self.levels):
-            read = read + self.gates[l] * (mems[l] @ q)
+        for l_ in range(self.levels):
+            read = read + self.gates[l_] * (mems[l_] @ q)
         lvl = self.level_for(patch_idx)
         k = self.wk(z)
         v = torch.tanh(self.wv(z))          # bounded values: the verified Join A rule

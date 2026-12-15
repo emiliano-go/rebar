@@ -15,10 +15,15 @@ then becomes two numbers: does the loop beat a plain transformer at EQUAL PARAME
 (plain-2 vs loop-2x8), and does it hold when the plain model gets the same layer-execution
 budget with MORE parameters (plain-8 vs loop-2x8)?
 """
-import os, sys, time, json
+import os
+import sys
+import time
+import json
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 DEV = "cpu"
@@ -45,8 +50,10 @@ def run(name, k_blocks, passes, tr, te):
         ids = tr[rng.integers(0, tr.shape[0], B)]
         lg = m(ids)
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), ids[:, 1:].reshape(-1))
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     m.eval()
     with torch.no_grad():
         tot = n = 0

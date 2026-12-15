@@ -66,11 +66,16 @@ print("SWEEP-DONE")
 # The raw rolling hash has STRUCTURED high bits (shared text prefixes => correlated polynomial terms),
 # so truncation collides ~180x more than the random model predicts. A splitmix64 finalizer avalanches
 # the bits; if the random model then holds, mismatch(n bits) ~= entries / 2^n.
-M1 = np.uint64(0xbf58476d1ce4e5b9); M2 = np.uint64(0x94d049bb133111eb)
-S1 = np.uint64(30); S2 = np.uint64(27); S3 = np.uint64(31)
+M1 = np.uint64(0xbf58476d1ce4e5b9)
+M2 = np.uint64(0x94d049bb133111eb)
+S1 = np.uint64(30)
+S2 = np.uint64(27)
+S3 = np.uint64(31)
 def mix(h):
-    h = h ^ (h >> S1); h = h * M1
-    h = h ^ (h >> S2); h = h * M2
+    h = h ^ (h >> S1)
+    h = h * M1
+    h = h ^ (h >> S2)
+    h = h * M2
     return h ^ (h >> S3)
 
 print("\n--- with splitmix64 bit-mixer before truncation ---")
@@ -86,11 +91,14 @@ for w in (48, 40, 32, 28, 24):
     lastw = np.r_[kw[1:] != kw[:-1], True]
     k2, v2 = kw[lastw].copy(), vals_m[lastw].copy()
     hq = mq >> np.uint64(64 - w)
-    i = np.searchsorted(k2, hq); i = np.clip(i, 0, k2.size - 1)
+    i = np.searchsorted(k2, hq)
+    i = np.clip(i, 0, k2.size - 1)
     hit = k2[i] == hq
-    out = np.full(s.size, 255, dtype=np.uint8); out[hit] = v2[i[hit]]
+    out = np.full(s.size, 255, dtype=np.uint8)
+    out[hit] = v2[i[hit]]
     mism = int((out != ans_ref).sum())
-    bpe = w / 8 + 1; mb = k2.size * bpe / 1e6
+    bpe = w / 8 + 1
+    mb = k2.size * bpe / 1e6
     print("%-6d entries %-8d B/entry %-4.1f MB/1MiB %-5.2f x source %-4.2f wrong %d/%d = %.4f%%"
           % (w, k2.size, bpe, mb, mb / src_mb, mism, s.size, 100 * mism / s.size), flush=True)
 print("MIXED-SWEEP-DONE")

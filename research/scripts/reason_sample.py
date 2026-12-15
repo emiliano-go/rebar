@@ -13,7 +13,6 @@ Env: REASON_CKPT (default /tmp/reason_arm.pt)
 import json
 import os
 import random
-import re
 import shutil
 import sys
 import time

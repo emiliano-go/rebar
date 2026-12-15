@@ -17,7 +17,6 @@ Run: venv python reach_probe.py [--max 32768]
 import json
 import sys
 
-import numpy as np
 import torch
 import torch.nn.functional as F
 

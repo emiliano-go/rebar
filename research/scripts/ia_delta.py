@@ -47,7 +47,7 @@ def run(d, n_facts, key_mode, rebind, rule, rng, levels=4):
             w(mems[lvl], keys[i], v2, states[lvl])
             latest[i] = v2
     gates = np.array([1.0, 0.5, 0.25, 0.125])[:levels]
-    L = np.stack([l for l in latest])          # [n, d] expected values, one per key
+    L = np.stack([l_ for l_ in latest])          # [n, d] expected values, one per key
     hit = 0
     for i in range(n_facts):
         q = keys[i]
@@ -72,7 +72,8 @@ if __name__ == "__main__":
                 for seed in (0, 1, 2):
                     rng = np.random.default_rng(seed)
                     rec, fa = run(256, 512, key_mode, rebind, rule, rng)
-                    recs += rec / 3; fas += fa / 3
+                    recs += rec / 3
+                    fas += fa / 3
                     rows.append(dict(keys=key_mode, rebind=rebind, rule=rule, seed=seed, recall=rec, false_ans=fa))
                     print("%-12s %-11s %-8s %-5d %-9.2f %.2f" % (key_mode, rebind, rule, seed, rec, fa), flush=True)
                 print("%-12s %-11s %-8s %-5s %-9.2f %.2f   <-- mean" % (key_mode, rebind, rule, "", recs, fas), flush=True)
@@ -82,11 +83,13 @@ if __name__ == "__main__":
     for r in rows:
         agg.setdefault((r["keys"], r["rebind"], r["rule"]), []).append((r["recall"], r["false_ans"]))
     for (km, rb, rule), v in sorted(agg.items()):
-        rec = sum(x[0] for x in v) / len(v); fa = sum(x[1] for x in v) / len(v)
+        rec = sum(x[0] for x in v) / len(v)
+        fa = sum(x[1] for x in v) / len(v)
         agg[(km, rb, rule)] = (rec, fa)
     for km in ("random", "correlated"):
         for rb in ("none", "occasional", "frequent"):
-            s = agg[(km, rb, "std")]; i = agg[(km, rb, "ia")]
+            s = agg[(km, rb, "std")]
+            i = agg[(km, rb, "ia")]
             print("  %-11s %-11s std %.2f/%.2f -> ia %.2f/%.2f   recall %+.2f, false %+.2f"
                   % (km, rb, s[0], s[1], i[0], i[1], i[0] - s[0], i[1] - s[1]), flush=True)
     print("IA-DELTA-DONE", flush=True)

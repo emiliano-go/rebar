@@ -17,7 +17,8 @@ if __name__ == "__main__":
                 for seed in (0, 1, 2):
                     rng = np.random.default_rng(seed)
                     rec, fa = run(d, n, "correlated", rebind, rule, rng)
-                    recs += rec / 3; fas += fa / 3
+                    recs += rec / 3
+                    fas += fa / 3
                 rows.append(dict(facts=n, per_level=n/4/d, rebind=rebind, rule=rule,
                                  recall=recs, false_ans=fas))
                 print("%-6d %-11s %-5s %-8.2f %.2f" % (n, rebind, rule, recs, fas), flush=True)

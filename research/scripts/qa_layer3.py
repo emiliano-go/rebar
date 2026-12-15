@@ -47,7 +47,7 @@ ALIASES = {
 FORM = {"slew": "slay", "slain": "slay", "smote": "smite", "betrayed": "betray",
         "built": "build", "baptised": "baptise", "baptized": "baptize", "wrestled": "wrestle",
         "knew": "know", "loved": "love", "swallowed": "swallow", "killed": "kill",
-        "defeated": "defeat", "slew": "slay"}
+        "defeated": "defeat"}
 
 def question_parts(q):
     """Returns (verb, entity, direction).

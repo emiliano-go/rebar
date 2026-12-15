@@ -3,8 +3,10 @@
   "Who did Y?"  -> relation triples mined from the text, entity fallback
   "Who is X?"   -> appositive/descriptive predicate extracted from verses naming X
 """
-import re, sys
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import re
+import sys
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 
 verses = [v.strip() for v in open("_paper/kjv.txt", encoding="utf-8").read().split("\n") if v.strip()]
 NAME = r"[A-Z][a-z]+"
@@ -55,8 +57,6 @@ def who_is(q):
     NUMERIC = ("hundred", "thousand", "twenty", "thirty", "forty", "fifty", "sixty",
                "seventy", "eighty", "ninety", "ten", "twelve", "seven", "five", "three",
                "two", "one", "four", "six", "eight", "nine", "eleven")
-    ROLE = re.compile(r"\b(prophet|king|priest|shepherd|father|mother|son|daughter|wife|"
-                      r"husband|servant|man|woman|apostle|disciple|builder|judge|scribe)\b")
     # 1) a role noun in a verse naming X, preferring one close to X
     best = None
     for v in verses:

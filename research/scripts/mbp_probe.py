@@ -10,10 +10,14 @@ previously-learned distribution roughly 4x less at matched final adaptation". KJ
 plus the no-pause baseline. Same seed, steps, model. BPB counts real-byte predictions only, so the
 masked runs are not rewarded for predicting pauses.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 T, B, LR = 256, 8, 6e-4
@@ -32,17 +36,20 @@ def augment(ids, mode):
     if mode == "verse":
         nl = np.where(ids == 10)[0]
         out = np.empty(len(ids) + len(nl) * KPAUSE, dtype=np.int64)
-        src = dst = last = 0
+        dst = last = 0
         for i in nl:
             seg = i + 1 - last
-            out[dst:dst + seg] = ids[last:i + 1]; dst += seg
-            out[dst:dst + KPAUSE] = PAUSE; dst += KPAUSE
+            out[dst:dst + seg] = ids[last:i + 1]
+            dst += seg
+            out[dst:dst + KPAUSE] = PAUSE
+            dst += KPAUSE
             last = i + 1
         out[dst:] = ids[last:]
         return out
 
 def run(mode, masked):
-    torch.manual_seed(0); np.random.seed(0)
+    torch.manual_seed(0)
+    np.random.seed(0)
     rng = np.random.default_rng(0)
     raw = open(KJV, "rb").read()[:2_000_000]
     ids = np.array([b if b < 260 else 32 for b in raw], dtype=np.int64)
@@ -63,8 +70,10 @@ def run(mode, masked):
             lab[lab == PAUSE] = -100
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), lab.reshape(-1),
                                                  ignore_index=-100)
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m_.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m_.parameters(), 1.0)
+        opt.step()
     m_.eval()
     tot = n_ = totr = nr = 0
     with torch.no_grad():
@@ -78,8 +87,10 @@ def run(mode, masked):
                                                    ignore_index=-100, reduction="none")
             v = (lab.reshape(-1) != -100)            # supervised positions
             real = v & (lab.reshape(-1) != PAUSE)     # supervised AND target is a real byte
-            tot += float(ls[v].sum()); n_ += int(v.sum())
-            totr += float(ls[real].sum()); nr += int(real.sum())
+            tot += float(ls[v].sum())
+            n_ += int(v.sum())
+            totr += float(ls[real].sum())
+            nr += int(real.sum())
     # bpb_all includes pause->pause predictions (trivial, deflates the number);
     # bpb_real is the honest metric: real bytes only. For masked runs they coincide.
     return {"bpb_all": round(tot / 0.6931471805599453 / n_, 3),

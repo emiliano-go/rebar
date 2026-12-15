@@ -22,7 +22,6 @@ Two invariants carried over from the rest of this codebase:
     and an attached-but-unused graft leaves the model bit-identical.
 """
 
-import math
 
 import torch
 import torch.nn as nn
@@ -772,16 +771,16 @@ def build(model, rank=16, heads=4, chunk=64, delta=False, whiten=False,
     d = int(getattr(model, "d"))
     ref = next(model.parameters())
     if kind == "gpu_copy":
-        cls = lambda: GpuCopyTable(d, width=max(1, byte_key_width or 16),
+        cls = lambda: GpuCopyTable(d, width=max(1, byte_key_width or 16),  # noqa: E731
                                   vocab=int(getattr(model, "vocab", 260)),
                                   strength=float(copy_strength))
     elif kind == "copy":
-        cls = lambda: CopyTable(d, width=max(1, byte_key_width or 16),
+        cls = lambda: CopyTable(d, width=max(1, byte_key_width or 16),  # noqa: E731
                                  vocab=int(getattr(model, "vocab", 260)),
                                  strength=float(copy_strength),
                                  lookup_last_only=bool(decode_only))
     elif kind == "table":
-        cls = lambda: TableMemory(d, rank=rank, heads=heads, cap=cap,
+        cls = lambda: TableMemory(d, rank=rank, heads=heads, cap=cap,  # noqa: E731
                                    byte_key_width=byte_key_width or 16,
                                    lookahead=lookahead,
                                    distant_bias=distant_bias)

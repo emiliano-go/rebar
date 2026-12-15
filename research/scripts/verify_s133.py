@@ -82,7 +82,8 @@ with torch.no_grad():
     v_now = torch.einsum("bhnr,bhrd->bhnd", kk, S)
     nov = (vv - v_now).pow(2).sum(-1)
     g = torch.sigmoid((nov - open_gate.surprise_tau) / open_gate.surprise_kappa.exp().clamp(min=1e-3))
-    vv2 = vv.clone(); vv2[0, 0] = vv2[0, 0] * 3           # one clearly more novel value
+    vv2 = vv.clone()
+    vv2[0, 0] = vv2[0, 0] * 3           # one clearly more novel value
     nov2 = (vv2 - v_now).pow(2).sum(-1)
     g2 = torch.sigmoid((nov2 - open_gate.surprise_tau) / open_gate.surprise_kappa.exp().clamp(min=1e-3))
 check(float(g2[0, 0].mean()) > float(g[0, 0].mean()),

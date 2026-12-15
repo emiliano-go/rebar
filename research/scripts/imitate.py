@@ -42,7 +42,9 @@ def train(model, bank, pool, steps=200, lr=3e-3, batch=8, rng=None):
         lg = C.logits(model, ids[keep])
         loss = torch.nn.functional.cross_entropy(
             lg.reshape(-1, lg.shape[-1]), tg[keep].reshape(-1), ignore_index=-100)
-        loss.backward(); opt.step(); opt.zero_grad()
+        loss.backward()
+        opt.step()
+        opt.zero_grad()
     return kept_hist
 
 
@@ -57,4 +59,6 @@ def train_distill(model, bank, pool, steps=200, lr=3e-3, batch=8, rng=None):
         lg = C.logits(model, pool["ids"][idx])
         loss = torch.nn.functional.cross_entropy(
             lg.reshape(-1, lg.shape[-1]), pool["targets"][idx].reshape(-1), ignore_index=-100)
-        loss.backward(); opt.step(); opt.zero_grad()
+        loss.backward()
+        opt.step()
+        opt.zero_grad()

@@ -82,7 +82,8 @@ check(torch.allclose(r1, r2, atol=1e-6), "save/load must reproduce the read")
 
 # causality
 with torch.no_grad():
-    changed = x.clone(); changed[:, 24:] = torch.randn(1, 8, D)
+    changed = x.clone()
+    changed[:, 24:] = torch.randn(1, 8, D)
     a, _ = m(x)
     b, _ = m(changed)
 check(torch.allclose(a[:, :24], b[:, :24], rtol=1e-4, atol=1e-4),

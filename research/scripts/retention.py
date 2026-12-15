@@ -9,9 +9,13 @@ then measured on D and on an untouched document D' of the same size.
     damage     CE on D' after the write, against CE on D' with no engram (must stay ~flat)
     rate       retrieved/damage per kB of table, which is what a dream sink costs
 """
-import argparse, json, sys, time
+import argparse
+import json
+import sys
+import time
 import torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 import engram as E
 from rebarloop_fast import load_model
@@ -70,7 +74,8 @@ print(json.dumps({"stage": "baseline", "ce_D": base_D, "ce_D2": base_D2,
 
 for bits in [int(x) for x in a.bits.split(",")]:
     eng = E.build(model, bits=bits)
-    eng.activate(); eng.to(dev)
+    eng.activate()
+    eng.to(dev)
     E.count_initialise(eng, [w[0] for w in windows(D, 8)], model.emb)
     with torch.no_grad():
         eng.gate.fill_(a.gate_init if hasattr(a, "gate_init") else 0.05)
@@ -87,7 +92,9 @@ for bits in [int(x) for x in a.bits.split(",")]:
             lg, _ = model(ids[:, :-1], ids_cpu=ids[:, :-1].cpu())
             loss = torch.nn.functional.cross_entropy(
                 lg.reshape(-1, lg.shape[-1]).float(), ids[:, 1:].reshape(-1))
-            opt.zero_grad(); loss.backward(); opt.step()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
         loss_s = round(time.perf_counter() - t0, 1)
     else:
         loss_s = 0.0

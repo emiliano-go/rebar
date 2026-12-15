@@ -44,7 +44,6 @@ def main():
     ap.add_argument("--backs", default="0,8,40,120,400,800")
     a = ap.parse_args()
 
-    dev = "cuda"
     T = a.seq
     doc, planted = Q.document(1 << 20, a.facts, 1, digits=a.digits)
     corpus = Q.corpus(2 ** 19)
@@ -65,7 +64,8 @@ def main():
                     copy_head=bool(meta.get("copy_head", 0)),
                     token_value=int(meta.get("token_value", 0)))
         for m_, sd in zip(mem, meta["mem"]):
-            m_.load_state_dict(sd); m_.activate()
+            m_.load_state_dict(sd)
+            m_.activate()
         if a.mem_scale is not None:
             for m_ in mem:
                 with torch.no_grad():

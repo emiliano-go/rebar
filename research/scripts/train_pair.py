@@ -51,7 +51,7 @@ def enc(row):
 
 
 def build_streams(path, seq_len):
-    rows = [json.loads(l) for l in open(path)]
+    rows = [json.loads(l_) for l_ in open(path)]
     streams, cur, i = [], [EOT], 0
     while True:
         if i >= len(rows) and len(cur) > 1:
@@ -101,7 +101,7 @@ def main():
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr)
 
     tr_streams, _ = build_streams(a.data + "/train.jsonl", a.seq)
-    va_rows = [json.loads(l) for l in open(a.data + "/val.jsonl")]
+    va_rows = [json.loads(l_) for l_ in open(a.data + "/val.jsonl")]
     print("train streams: %d, val rows: %d" % (len(tr_streams), len(va_rows)))
 
     def val_pass():

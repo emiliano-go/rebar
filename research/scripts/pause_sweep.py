@@ -6,10 +6,14 @@ attributable to compute at ingestion time, not to more context or more data. Thi
 cheapest possible test of "make the model think while reading". Baseline: same model, steps,
 seed, no pause tokens.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 T, B, LR = 256, 8, 6e-4
@@ -29,7 +33,8 @@ def make_pair(ids, every):
     rows, labs = [], []
     for r in ids:
         if every is None:
-            rows.append(r); labs.append(r.clone())
+            rows.append(r)
+            labs.append(r.clone())
         else:
             parts = []
             for i in range(0, r.numel(), every):
@@ -37,38 +42,45 @@ def make_pair(ids, every):
                 if i + every < r.numel():
                     parts.append(torch.tensor([PAUSE]))
             row = torch.cat(parts)
-            lab = row.clone(); lab[row == PAUSE] = -100
-            rows.append(row); labs.append(lab)
+            lab = row.clone()
+            lab[row == PAUSE] = -100
+            rows.append(row)
+            labs.append(lab)
     L = max(len(x) for x in rows)
-    I = torch.full((len(rows), L), 32, dtype=torch.long)
+    I_ = torch.full((len(rows), L), 32, dtype=torch.long)
     La = torch.full((len(rows), L), -100, dtype=torch.long)
     for j, (x, y) in enumerate(zip(rows, labs)):
-        I[j, :len(x)] = x; La[j, :len(y)] = y
-    return I, La
+        I_[j, :len(x)] = x
+        La[j, :len(y)] = y
+    return I_, La
 
 def run(every, tr, te):
-    torch.manual_seed(0); rng = np.random.default_rng(0)
+    torch.manual_seed(0)
+    rng = np.random.default_rng(0)
     m = Net(vocab=260, d=128, k_blocks=2, passes=4)
     opt = torch.optim.AdamW(m.parameters(), lr=LR)
     t0 = time.perf_counter()
     for step in range(1, STEPS + 1):
         ids = tr[rng.integers(0, tr.shape[0], B)]
-        I, La = make_pair(ids, every)
-        lg = m(I)
+        I_, La = make_pair(ids, every)
+        lg = m(I_)
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260),
                                                  La[:, 1:].reshape(-1), ignore_index=-100)
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     m.eval()
     with torch.no_grad():
         tot = n = 0
         for i in range(0, min(te.shape[0], 32), 8):
-            I, La = make_pair(te[i:i + 8], every)
-            lg = m(I)
+            I_, La = make_pair(te[i:i + 8], every)
+            lg = m(I_)
             lt = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260),
                                                     La[:, 1:].reshape(-1), reduction="none")
             mask = La[:, 1:].reshape(-1) != -100
-            tot += float(lt[mask].sum()); n += int(mask.sum())
+            tot += float(lt[mask].sum())
+            n += int(mask.sum())
     bpb = tot / 0.6931471805599453 / n
     label = "no pause" if every is None else "every %d" % every
     print("  %-12s | BPB %.3f | %.0fs" % (label, bpb, time.perf_counter() - t0), flush=True)

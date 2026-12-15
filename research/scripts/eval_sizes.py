@@ -3,7 +3,10 @@
 The review asked for context lengths of 1 / 4 / 8 / 16 / 32 MB with latency and memory reported. The
 KJV is always embedded so the facts are present at every size; stories fill the rest.
 """
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rebar_system import RebarSystem
 from common import build_doc
@@ -26,9 +29,12 @@ for mb in (1, 4, 8, 16, 32):
         t1 = time.perf_counter()
         a = S.answer(it["q"])
         lat.append((time.perf_counter() - t1) * 1000)
-        if a.abstained: abst += 1
-        elif a.text and a.text.lower() == it["a"].lower(): ok += 1
-        else: wrong += 1
+        if a.abstained:
+            abst += 1
+        elif a.text and a.text.lower() == it["a"].lower():
+            ok += 1
+        else:
+            wrong += 1
     lat.sort()
     p99 = lat[min(len(lat) - 1, int(0.99 * len(lat)))]
     n = len(pairs)

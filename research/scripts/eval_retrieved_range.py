@@ -9,7 +9,9 @@ This fills the missing point: an actual retrieval step produces a 1 KB byte rang
 disambiguates inside it. Because the range is verified, a miss must produce a refusal, never a wrong
 answer - so the question is only how much recall the tile index contributes.
 """
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem
@@ -41,10 +43,14 @@ for label, fn in (("top-1 tile range", lambda q: top_tile_range(q, 1)),
     ok = wrong = abst = 0
     for it in pairs:
         a = S.answer(it["q"], within=fn(it["q"]))
-        if a.abstained: abst += 1
-        elif a.text and a.text.lower() == it["a"].lower(): ok += 1
-        else: wrong += 1
-    n = len(pairs); answered = ok + wrong
+        if a.abstained:
+            abst += 1
+        elif a.text and a.text.lower() == it["a"].lower():
+            ok += 1
+        else:
+            wrong += 1
+    n = len(pairs)
+    answered = ok + wrong
     print("%-20s correct %3d (%.1f%%)  wrong %3d (%.1f%%)  abstain %3d (%.1f%%)  precision %.1f%%"
           % (label, ok, 100*ok/n, wrong, 100*wrong/n, abst, 100*abst/n,
              100*ok/answered if answered else 0), flush=True)

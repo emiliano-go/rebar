@@ -4,10 +4,12 @@ An abstention can be right (the document genuinely does not determine the answer
 was there and the system missed it). Counting them together hides which one dominates, and the review
 asked specifically for abstention to be measured rather than assumed correct.
 """
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
-from rebar_system import RebarSystem, parse_question
+from rebar_system import RebarSystem
 
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)

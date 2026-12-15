@@ -7,7 +7,8 @@
   C5 exactness     a known sentence is returned byte-for-byte from the supplied offset
   C6 footprint     index size matches tiles x dims x 2 bytes
 """
-import os, sys
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from rebar_system import RebarSystem
 from eval_system import build_doc
@@ -17,7 +18,8 @@ total = 0
 def check(name, ok, detail=""):
     global fails, total
     total += 1
-    if not ok: fails += 1
+    if not ok:
+        fails += 1
     print("%-14s %-52s %s" % (name, detail, "ok" if ok else "FAIL"), flush=True)
 
 doc, info = build_doc(32)
@@ -56,8 +58,7 @@ else:
     check("C5 exactness", False, "abstained unexpectedly")
 
 # C7: the span must sit exactly where the relation was read, not at any later occurrence of the name
-import re as _re
-from rebar_system import parse_question, VERB_FAMILY
+from rebar_system import parse_question
 ok_adj = tot_adj = 0
 for it in S.doc and [
     {"q": "Who did Ram beget?", "passage": None},

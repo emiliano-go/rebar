@@ -71,7 +71,7 @@ def main():
         return t.rsplit(" >> ", 1)[1].strip() if " >> " in t else t.strip()
 
     # 1. held-out exact accuracy
-    rows = [json.loads(l) for l in open(a.data + "/val.jsonl")]
+    rows = [json.loads(l_) for l_ in open(a.data + "/val.jsonl")]
     t0 = time.time()
     exact = none_ok = none_tot = pos_tot = pos_ok = 0
     for r in rows:

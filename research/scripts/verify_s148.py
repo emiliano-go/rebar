@@ -1,10 +1,10 @@
 """The packed table must not change a single answer, and must cost ~1/10 of the dict."""
 import sys
 
-import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 import packed_table as PT
 from rebarloop_fast import load_model
@@ -70,7 +70,8 @@ def decode(B):
             nxt = lg[:, -1, :].argmax(-1)
             nl = nxt.cpu().tolist()
             for i in range(B):
-                outs[i].append(nl[i]); ctx[i].append(nl[i])
+                outs[i].append(nl[i])
+                ctx[i].append(nl[i])
             step_in = nxt[:, None].clone()
             st = {}
             with torch.no_grad():

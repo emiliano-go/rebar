@@ -14,7 +14,7 @@ Two outputs, because recall alone is misleading: RECALL (does a stored fact come
 FALSE-ANSWER RATE (for a key never stored, does the memory return a confident wrong fact anyway).
 A memory that answers everything is worse than one that abstains.
 """
-import itertools, json, math
+import json
 import numpy as np
 
 WRITE_GATE = 1.0     # beta in  M += beta (v - Mk) k^T

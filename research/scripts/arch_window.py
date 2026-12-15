@@ -4,16 +4,20 @@ The review's point: a 128-byte window is roughly 20-30 English words, which is s
 model, and paragraph-level consistency then rests entirely on the slow clock. It asked for 128 / 512 /
 2048 / full to be compared. This makes the window a parameter so that comparison is one number.
 """
-import torch, torch.nn as nn
+import torch
+import torch.nn as nn
 from arch_rope import rope_tables, apply_rope, HEADS
 
 class Block(nn.Module):
     def __init__(self, d, window=None):
         super().__init__()
         self.window = window
-        self.n1 = nn.LayerNorm(d); self.n2 = nn.LayerNorm(d)
-        self.qkv = nn.Linear(d, 3 * d, bias=False); self.o = nn.Linear(d, d, bias=False)
-        self.up = nn.Linear(d, 4 * d, bias=False); self.down = nn.Linear(4 * d, d, bias=False)
+        self.n1 = nn.LayerNorm(d)
+        self.n2 = nn.LayerNorm(d)
+        self.qkv = nn.Linear(d, 3 * d, bias=False)
+        self.o = nn.Linear(d, d, bias=False)
+        self.up = nn.Linear(d, 4 * d, bias=False)
+        self.down = nn.Linear(4 * d, d, bias=False)
 
     def forward(self, x):
         Bs, Ts, d = x.shape
