@@ -14,6 +14,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      could_be_a_slip, group_rows, misspells_the_store,
                      names_the_store, possessive_tail, qualifier_word,
                      row_noun, slip_readings, subject_word)
+from core_py.spec_evidence import call_grounded
 
 class HandleExecMixin:
     def _semantic_fallback(self, text):
@@ -113,6 +114,16 @@ class HandleExecMixin:
         if mto:
             text = "remove %s from %s" % (mto.group(1), mto.group(2))
             low = text.lower()
+
+        # 3.9b a tool with one declared action is unambiguous when the
+        #      request shares its contract (name plus another content
+        #      term). Without that evidence the global verb classifier
+        #      below keeps its action_not_allowed/no_action refusal, so a
+        #      stray keyword hit cannot turn into a call.
+        declared = t.get("actions") or []
+        if len(declared) == 1 and call_grounded(text, t):
+            self._route_state = (tool, t, declared[0], text, low, _stmt)
+            return None
 
         # 3.95 learned fallback action. Only a route adopted above has
         #      _semantic_action set; a declared action is used directly, and
