@@ -422,6 +422,7 @@ def _refresh_head_locked(state):
     existing model, the route cache is cleared, and a corrupt or
     differently-bound artifact fails closed. The checkpoint is not reloaded.
     """
+    global _STATE
     head_path = _head_path()
     sig = _head_sig(head_path)
     if head_path == state.get("head_path") and sig == state.get("head_sig"):
