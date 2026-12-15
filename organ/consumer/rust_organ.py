@@ -25,9 +25,87 @@ import subprocess
 import sys
 import tempfile
 import threading
+from bisect import bisect_right
+from collections import OrderedDict
 
 _TEXT_EXTS = {".md", ".markdown", ".txt", ".text", ".rst", ".py", ".rs",
               ".json", ".log", ".org"}
+
+
+def _env_int(name, default):
+    try:
+        return max(0, int(os.environ.get(name, default)))
+    except (TypeError, ValueError):
+        return default
+
+
+# Bounded caches: a slice only pays for the chunks it spans, and a long-lived
+# daemon session cannot grow without limit while it serves many documents.
+_CHUNK_CACHE_ENTRIES = _env_int("REBAR_ORGAN_CHUNK_CACHE_ENTRIES", 64)
+_CHUNK_CACHE_BYTES = _env_int("REBAR_ORGAN_CHUNK_CACHE_BYTES", 8 << 20)
+_DOC_CACHE_BYTES = _env_int("REBAR_ORGAN_DOC_CACHE_BYTES", 8 << 20)
+_FETCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_FETCH_CACHE_ENTRIES", 128)
+_FETCH_CACHE_BYTES = _env_int("REBAR_ORGAN_FETCH_CACHE_BYTES", 8 << 20)
+_SEARCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_SEARCH_CACHE_ENTRIES", 16)
+_JOIN_CACHE_ENTRIES = _env_int("REBAR_ORGAN_JOIN_CACHE_ENTRIES", 64)
+
+
+class _LRU:
+    """Small thread-safe LRU with an optional byte budget."""
+
+    def __init__(self, max_entries, max_bytes=None):
+        self._max_entries = max(1, int(max_entries))
+        self._max_bytes = None if max_bytes is None else max(0, int(max_bytes))
+        self._items = OrderedDict()
+        self._bytes = 0
+        self._lock = threading.Lock()
+
+    @staticmethod
+    def _size(value):
+        try:
+            return len(value)
+        except TypeError:
+            return 0
+
+    def get(self, key):
+        with self._lock:
+            try:
+                value = self._items.pop(key)
+            except KeyError:
+                return None
+            self._items[key] = value
+            return value
+
+    def put(self, key, value):
+        size = self._size(value)
+        with self._lock:
+            old = self._items.pop(key, None)
+            if old is not None:
+                self._bytes -= self._size(old)
+            if self._max_bytes is not None and size > self._max_bytes:
+                return
+            while self._items and (
+                    len(self._items) >= self._max_entries
+                    or (self._max_bytes is not None
+                        and self._bytes + size > self._max_bytes)):
+                _, evicted = self._items.popitem(last=False)
+                self._bytes -= self._size(evicted)
+            self._items[key] = value
+            self._bytes += size
+
+    def clear(self):
+        with self._lock:
+            self._items.clear()
+            self._bytes = 0
+
+    def __len__(self):
+        with self._lock:
+            return len(self._items)
+
+    @property
+    def nbytes(self):
+        with self._lock:
+            return self._bytes
 
 
 def _repo_root():
@@ -47,6 +125,11 @@ def default_archive():
     env = os.environ.get("REBAR_ORGAN_RS_ARCHIVE")
     if env:
         return env
+    data_root = os.environ.get("REBAR_DATA_ROOT", "").strip()
+    if data_root:
+        # A suite or deployment that redirects the workspace root must not
+        # fall back to the developer's shared archive in ~/.local/share.
+        return os.path.join(data_root, "organ")
     return os.path.expanduser("~/.local/share/rebar/organ")
 
 
@@ -74,28 +157,93 @@ class VirtualDoc:
     the fetched section bytes -- the same layout the old in-memory
     corpus had, so span offsets stay meaningful. Slicing fetches only
     overlapping chunks from the daemon; decode() materializes the
-    whole corpus (legacy paths only)."""
+    whole corpus (legacy paths only).
 
-    def __init__(self, organ, chunks):
+    Chunk end offsets are kept in a sorted list so a slice costs
+    O(log n + span) instead of walking every chunk. Chunk bytes live in a
+    bounded LRU and a full materialization is memoized only while it fits
+    the document budget, so a big archive still streams.
+
+    Like bytes, a VirtualDoc is not itself locked: callers share one
+    through the docs archive, and ToolCtl serializes turns in-process
+    (``self._lock`` in ``_turn_scope``), so the cache needs no lock of
+    its own. The RustOrgan caches it fetches through are locked."""
+
+    def __init__(self, organ, chunks, cache_entries=None, cache_bytes=None,
+                 doc_cache_bytes=None):
         # chunks: [(vstart, vend, header_bytes, doc_id, version, start, end)]
         self._organ = organ
         self._chunks = chunks
+        # Chunks are built sorted and non-overlapping (ingest.py walks
+        # sections in order), so the end offsets are sorted: bisect
+        # locates the span without touching the chunk list at all.
+        self._ends = [c[1] for c in chunks]
         self._len = chunks[-1][1] if chunks else 0
-        self._cache = {}
+        self._cache_entries = (_CHUNK_CACHE_ENTRIES if cache_entries is None
+                               else max(1, int(cache_entries)))
+        self._cache_max_bytes = (_CHUNK_CACHE_BYTES if cache_bytes is None
+                                 else max(1, int(cache_bytes)))
+        self._doc_cache_bytes = (_DOC_CACHE_BYTES if doc_cache_bytes is None
+                                 else max(0, int(doc_cache_bytes)))
+        self._cache = OrderedDict()
+        self._cache_bytes = 0
+        self._mat = None
+        self._fetches = 0
+        self._cache_hits = 0
+        self._cache_misses = 0
 
     def __len__(self):
         return self._len
 
+    def cache_info(self):
+        return {"entries": len(self._cache), "bytes": self._cache_bytes,
+                "max_entries": self._cache_entries,
+                "max_bytes": self._cache_max_bytes,
+                "hits": self._cache_hits, "misses": self._cache_misses,
+                "fetches": self._fetches,
+                "document_memoized": self._mat is not None}
+
+    def _first_overlap(self, pos):
+        """Index of the first chunk whose end is past ``pos`` (O(log n))."""
+        # ends are sorted, so this is exact for contiguous chunks and safe
+        # across gaps: empty chunks are skipped because end == start <= pos
+        return bisect_right(self._ends, pos)
+
+    def _cache_store(self, idx, data):
+        old = self._cache.pop(idx, None)
+        if old is not None:
+            self._cache_bytes -= len(old)
+        if len(data) > self._cache_max_bytes:
+            return
+        while self._cache and (
+                len(self._cache) >= self._cache_entries
+                or self._cache_bytes + len(data) > self._cache_max_bytes):
+            _, evicted = self._cache.popitem(last=False)
+            self._cache_bytes -= len(evicted)
+        self._cache[idx] = data
+        self._cache_bytes += len(data)
+
     def _chunk_bytes(self, idx):
         data = self._cache.get(idx)
-        if data is None:
-            _vs, _ve, header, doc_id, ver, start, end = self._chunks[idx]
-            data = header + self._organ.fetch_bytes(doc_id, ver, start, end)
-            self._cache[idx] = data
+        if data is not None:
+            self._cache.move_to_end(idx)
+            self._cache_hits += 1
+            return data
+        self._cache_misses += 1
+        _vs, _ve, header, doc_id, ver, start, end = self._chunks[idx]
+        data = header + self._organ.fetch_bytes(doc_id, ver, start, end)
+        self._fetches += 1
+        self._cache_store(idx, data)
         return data
 
     def _materialize(self):
-        return b"".join(self._chunk_bytes(i) for i in range(len(self._chunks)))
+        if self._mat is not None:
+            return self._mat
+        data = b"".join(self._chunk_bytes(i)
+                        for i in range(len(self._chunks)))
+        if self._doc_cache_bytes and len(data) <= self._doc_cache_bytes:
+            self._mat = data
+        return data
 
     # bytes-compatible conveniences for legacy consumers/tests
     __hash__ = object.__hash__
@@ -136,19 +284,28 @@ class VirtualDoc:
             if start >= stop:
                 return b""
             parts = []
-            for idx, (vs, ve, _h, _d, _v, _s, _e) in enumerate(self._chunks):
-                if ve <= start or vs >= stop:
-                    continue
+            idx = self._first_overlap(start)
+            n = len(self._chunks)
+            while idx < n:
+                vs, ve, _h, _d, _v, _s, _e = self._chunks[idx]
+                if vs >= stop:
+                    break
                 data = self._chunk_bytes(idx)
                 lo = max(start, vs) - vs
                 hi = min(stop, ve) - vs
-                parts.append(data[lo:hi])
+                if hi > lo:
+                    parts.append(data[lo:hi])
+                idx += 1
+            if len(parts) == 1:
+                return parts[0]  # single chunk: the span copy is the answer
             return b"".join(parts)
         if isinstance(key, int):
             idx = key % self._len if self._len else key
             if idx < 0 or idx >= self._len:
                 raise IndexError("VirtualDoc index out of range")
-            for ci, (vs, ve, _h, _d, _v, _s, _e) in enumerate(self._chunks):
+            ci = self._first_overlap(idx)
+            if ci < len(self._chunks):
+                vs, ve, _h, _d, _v, _s, _e = self._chunks[ci]
                 if vs <= idx < ve:
                     return self._chunk_bytes(ci)[idx - vs]
             raise IndexError("VirtualDoc index out of range")
@@ -162,6 +319,11 @@ class RustOrgan:
         self._proc = None
         self._lock = threading.Lock()
         self._daemon_failed = False
+        # The archive is immutable per (doc, version, byte range), so these
+        # caches stay valid across daemon restarts; close() releases them.
+        self._fetch_cache = _LRU(_FETCH_CACHE_ENTRIES, _FETCH_CACHE_BYTES)
+        self._search_cache = _LRU(_SEARCH_CACHE_ENTRIES)
+        self._join_cache = _LRU(_JOIN_CACHE_ENTRIES)
 
     @classmethod
     def from_env(cls):
@@ -221,23 +383,36 @@ class RustOrgan:
                 return None
 
     # -- operations --------------------------------------------------------
+    def _invalidate_queries(self):
+        # search/join verdicts depend on archive contents; pending ingests
+        # make cached ones stale (fetch stays valid: it is versioned)
+        self._search_cache.clear()
+        self._join_cache.clear()
+
     def ensure(self):
         if not os.path.exists(os.path.join(self.archive, "manifest.tsv")):
             subprocess.run([self.binary, "init", self.archive],
                            check=True, capture_output=True, text=True)
 
     def search_hits(self, query, k=10, doc_ids=None):
+        key = (query, k, tuple(doc_ids or ()))
+        cached = self._search_cache.get(key)
+        if cached is not None:
+            return [dict(h) for h in cached]
         obj = {"op": "search", "query": query, "k": k}
         if doc_ids:
             obj["scope"] = {"doc_ids": list(doc_ids)}
         resp = self._call(obj)
-        if resp is not None:
-            return resp
-        cmd = [self.binary, "search", self.archive, query, "--k", str(k), "--json"]
-        for d in (doc_ids or []):
-            cmd += ["--doc", d]
-        r = subprocess.run(cmd, check=True, capture_output=True, text=True)
-        return json.loads(r.stdout)
+        if resp is None:
+            cmd = [self.binary, "search", self.archive, query, "--k", str(k), "--json"]
+            for d in (doc_ids or []):
+                cmd += ["--doc", d]
+            r = subprocess.run(cmd, check=True, capture_output=True, text=True)
+            resp = json.loads(r.stdout)
+        hits = list(resp)
+        if all(isinstance(h, dict) for h in hits):
+            self._search_cache.put(key, tuple(dict(h) for h in hits))
+        return hits
 
     def ranked_spans(self, query, k=10, doc_ids=None):
         """[(text, doc_id)] — same shape as consumer_text.ranked_spans,
@@ -248,11 +423,13 @@ class RustOrgan:
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
         if resp is not None:
+            self._invalidate_queries()
             return resp.get("ingested", [])
         self.ensure()
         r = subprocess.run(
             [self.binary, "ingest", self.archive, *[str(p) for p in paths]],
             check=True, capture_output=True, text=True)
+        self._invalidate_queries()
         return r.stdout.strip().splitlines()
 
     def py_stems(self):
@@ -280,6 +457,7 @@ class RustOrgan:
             {"doc_id": d, "content_b64": base64.b64encode(b).decode()}
             for d, b in items]})
         if resp is not None:
+            self._invalidate_queries()
             return resp.get("ingested", [])
         self.ensure()
         lines = []
@@ -294,6 +472,7 @@ class RustOrgan:
             finally:
                 os.unlink(tmp)
             lines.extend(r.stdout.strip().splitlines())
+        self._invalidate_queries()
         return lines
 
     def sections(self):
@@ -305,39 +484,66 @@ class RustOrgan:
         return json.loads(r.stdout)
 
     def fetch_bytes(self, doc_id, version, start, end):
+        key = (doc_id, version, start, end)
+        cached = self._fetch_cache.get(key)
+        if cached is not None:
+            return cached
         resp = self._call({"op": "fetch", "doc_id": doc_id, "version": version,
                            "start": start, "end": end})
         if resp is not None:
-            return base64.b64decode(resp["bytes_b64"])
-        r = subprocess.run([self.binary, "fetch", self.archive,
-                            f"{doc_id}@{version}", str(start), str(end)],
-                           check=True, capture_output=True)
-        return r.stdout
+            data = base64.b64decode(resp["bytes_b64"])
+        else:
+            r = subprocess.run([self.binary, "fetch", self.archive,
+                                f"{doc_id}@{version}", str(start), str(end)],
+                               check=True, capture_output=True)
+            data = r.stdout
+        self._fetch_cache.put(key, data)
+        return data
 
     def join_on_record(self, stems):
         """True/False co-occurrence verdict, or None if unavailable."""
-        resp = self._call({"op": "join_on_record", "stems": sorted(stems)})
+        key = tuple(sorted(stems))
+        cached = self._join_cache.get(key)
+        if cached is not None:
+            return cached
+        resp = self._call({"op": "join_on_record", "stems": list(key)})
         if resp is not None:
-            return bool(resp.get("join"))
+            verdict = bool(resp.get("join"))
+            self._join_cache.put(key, verdict)
+            return verdict
         try:
             r = subprocess.run([self.binary, "join-on-record", self.archive,
-                                *sorted(stems)],
+                                *key],
                                check=True, capture_output=True, text=True)
-            return bool(json.loads(r.stdout).get("join"))
+            verdict = bool(json.loads(r.stdout).get("join"))
+            self._join_cache.put(key, verdict)
+            return verdict
         except Exception:
             return None
 
     def close(self):
-        if self._proc is not None:
+        proc = self._proc
+        self._proc = None
+        if proc is not None:
             try:
-                self._proc.stdin.close()
-                self._proc.wait(timeout=5)
+                proc.stdin.close()
+                proc.wait(timeout=5)
             except Exception:
                 try:
-                    self._proc.kill()
+                    proc.kill()
                 except Exception:
                     pass
-            self._proc = None
+        for cache in (self._fetch_cache, self._search_cache, self._join_cache):
+            try:
+                cache.clear()
+            except Exception:
+                pass
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
 
 def attach_to_ctx(ctx, paths, strip=None):

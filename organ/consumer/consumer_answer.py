@@ -1,3 +1,4 @@
+# ruff: noqa: F405  # star re-exports consumer_text names
 """Middle retrieval helpers and per-type answer branches.
 
 Split out of consumer_extract.py: the disposition/what-is machinery and
@@ -9,10 +10,10 @@ import re
 
 try:
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-    from .consumer_text import *  # noqa: F401,F403
+    from .consumer_text import *  # noqa: F401,F403,F405
 except ImportError:
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-    from consumer_text import *  # noqa: F401,F403
+    from consumer_text import *  # noqa: F401,F403,F405
 
 
 def _sentences(text):
@@ -251,7 +252,7 @@ def whatis_text(tx, ln, hdr=None, depth=False):
     elif not file_header:
         parts.append("**%s**" % head.rstrip(" ."))
     metas = []
-    mv = lambda v: v.replace("`", "").replace("*", "").strip()
+    mv = lambda v: v.replace("`", "").replace("*", "").strip()  # noqa: E731
     if mi.get("Category") and sevv and not cond:
         metas.append("%s rule" % mv(mi["Category"]))
         metas.append("%s severity" % mv(sevv))
