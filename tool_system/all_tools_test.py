@@ -12,7 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import rebartools.server as server
-from rebartools import tool_ctl, paths
+from rebartools import tool_ctl
 
 DATA = "/tmp/all_tools_probe"
 shutil.rmtree(DATA, ignore_errors=True)

@@ -146,12 +146,41 @@ class FakeMCP:
                 {"text": args.get("text"), "at": args.get("at")})
             return {"set": True}
         if name == "calculate":
+            import ast
+            import operator
             import re
             expr = str(args.get("expression") or "")
             self.state["calculations"].append(expr)
             if not re.fullmatch(r"[0-9+\-*/(). ]+", expr):
                 return {"error": "unsupported expression"}
-            return {"result": eval(expr)}
+            ops = {ast.Add: operator.add, ast.Sub: operator.sub,
+                   ast.Mult: operator.mul, ast.Div: operator.truediv,
+                   ast.Pow: operator.pow, ast.USub: operator.neg,
+                   ast.UAdd: operator.pos}
+
+            def walk(node, depth=0):
+                if depth > 32:
+                    raise ValueError("expression too deep")
+                if isinstance(node, ast.Expression):
+                    return walk(node.body, depth + 1)
+                if isinstance(node, ast.Constant) and isinstance(
+                        node.value, (int, float)) and not isinstance(
+                            node.value, bool):
+                    return node.value
+                if isinstance(node, ast.UnaryOp) and type(node.op) in ops:
+                    return ops[type(node.op)](walk(node.operand, depth + 1))
+                if isinstance(node, ast.BinOp) and type(node.op) in ops:
+                    left = walk(node.left, depth + 1)
+                    right = walk(node.right, depth + 1)
+                    if isinstance(node.op, ast.Pow) and abs(right) > 100:
+                        raise ValueError("exponent too large")
+                    return ops[type(node.op)](left, right)
+                raise ValueError("unsupported expression")
+
+            try:
+                return {"result": walk(ast.parse(expr, mode="eval"))}
+            except (ValueError, SyntaxError, ZeroDivisionError, OverflowError) as e:
+                return {"error": "unsupported expression: %s" % e}
         raise KeyError(name)
 
 

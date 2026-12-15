@@ -17,7 +17,8 @@ grammar does not cover parse as no_action - the known tier-2 routing gap,
 measured here against an external benchmark.
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
@@ -90,7 +91,7 @@ def tokens(name, desc):
 
 
 def load_instances(path):
-    return [json.loads(l) for l in open(path) if l.strip()]
+    return [json.loads(l_) for l_ in open(path) if l_.strip()]
 
 
 def gold_map(path):
@@ -238,7 +239,6 @@ def main():
     # with extract_data's own _route_handle, so the grammar prefix is
     # byte-identical to the canonical format the decoder was trained on.
     if os.environ.get("REBAR_CONSTRAIN") == "1":
-        import grammar as _g
         _desc = [{"verb": "calculate", "name": spec["name"],
                   "handle": _ed._route_handle(spec),
                   "anchors": {f: ft.split("@", 1)[1]

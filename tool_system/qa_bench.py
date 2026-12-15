@@ -59,10 +59,26 @@ def run(limit=None):
                 lines.append('')
             open(os.path.join(folder, 's%03d.md' % si), 'w',
                  encoding='utf-8').write('\n'.join(lines))
+        # The organ archive is process-global unless redirected; without
+        # this every benchmark case would ingest into (and read) the live
+        # workspace archive instead of the per-case folder.
+        _old_archive = os.environ.get("REBAR_ORGAN_RS_ARCHIVE")
+        _old_root = os.environ.get("REBAR_DATA_ROOT")
+        os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(folder, "organ")
+        os.environ["REBAR_DATA_ROOT"] = folder
         try:
             ctl._docs_ingest(folder)
         except Exception:
             pass
+        finally:
+            if _old_archive is None:
+                os.environ.pop("REBAR_ORGAN_RS_ARCHIVE", None)
+            else:
+                os.environ["REBAR_ORGAN_RS_ARCHIVE"] = _old_archive
+            if _old_root is None:
+                os.environ.pop("REBAR_DATA_ROOT", None)
+            else:
+                os.environ["REBAR_DATA_ROOT"] = _old_root
         abst = q['question_id'].endswith('_abs')
         r = ctl.handle(q['question'])
         st = r.get('status')
