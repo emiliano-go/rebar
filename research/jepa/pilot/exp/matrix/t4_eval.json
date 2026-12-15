@@ -1,0 +1,4794 @@
+{
+ "artifact": "/home/eclipse/Documents/GitHub/rebar-semantic-fixes/organ/semantic_head.npz",
+ "queries": {
+  "n_positive": 505,
+  "n_negative": 74,
+  "neg_subtypes": {
+   "negation": 30,
+   "off_topic": 25,
+   "junk": 14,
+   "arithmetic": 5
+  }
+ },
+ "keyword_router": {
+  "positive": {
+   "tag": "keyword",
+   "total": {
+    "n": 505,
+    "tool": 0,
+    "action": 0,
+    "routed": 47,
+    "abstain": 458,
+    "wrong_tool": 47,
+    "right_tool_wrong_action": 0,
+    "tool_top1": 0.0,
+    "action_top1": 0.0,
+    "routed_rate": 0.093,
+    "cond_tool": 0.0,
+    "cond_action": 0.0
+   },
+   "per_tool": {
+    "assets": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "books": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "campaigns": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "contacts": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "contracts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "crm": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "employees": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "expenses": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "facts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "goals": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "inventory": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "invoices": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "issues": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "jobs": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "leave": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "meds": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "meetings": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "messages": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "orders": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "payments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "procedures": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 20,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "projects": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "quotes": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "shipments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.1
+    },
+    "shopping": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.1
+    },
+    "subscriptions": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "travel": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    }
+   },
+   "per_action": {
+    "edit": {
+     "n": 31,
+     "tool": 0,
+     "action": 0,
+     "routed": 31,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "create": {
+     "n": 5,
+     "tool": 0,
+     "action": 0,
+     "routed": 5,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "delete": {
+     "n": 6,
+     "tool": 0,
+     "action": 0,
+     "routed": 6,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "query": {
+     "n": 5,
+     "tool": 0,
+     "action": 0,
+     "routed": 5,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    }
+   },
+   "failures": [
+    {
+     "text": "update the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the martian",
+     "want": [
+      "books",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the spring promo to customers on friday",
+     "want": [
+      "campaigns",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update ana who lives in madrid with her big day on friday",
+     "want": [
+      "contacts",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update beta corp's paperwork for 5000 euros",
+     "want": [
+      "contracts",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update beta corp's 5000 euro opportunity",
+     "want": [
+      "crm",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update zoe who works here as an analyst",
+     "want": [
+      "employees",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the 7 euros i handed over for the taxi",
+     "want": [
+      "expenses",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the parking code 4471",
+     "want": [
+      "facts",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the 1000 user target for the product",
+     "want": [
+      "goals",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update 4 printers in storage",
+     "want": [
+      "inventory",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update beta corp's balance of 300 euros due friday",
+     "want": [
+      "invoices",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the checkout crash reported by ana",
+     "want": [
+      "issues",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the engineer opening at beta corp",
+     "want": [
+      "jobs",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update ana's time away from friday for 3 days",
+     "want": [
+      "leave",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update my aspirin at 9am",
+     "want": [
+      "meds",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the catch-up with ana on friday",
+     "want": [
+      "meetings",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the 3 laptop request from beta corp",
+     "want": [
+      "orders",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "update the 300 euros beta corp transferred to us",
+     "want": [
+      "payments",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "add how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "save how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "put how we reset the router down",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "write down how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "new entry: how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "mark how we reset the router as done",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "change how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "update how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "messages",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "edit how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "set how we reset the router as finished",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "cancel how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    }
+   ]
+  },
+  "negative": {
+   "tag": "keyword",
+   "n": 74,
+   "false_route": 32,
+   "false_route_rate": 0.432,
+   "by_subtype": {
+    "negation": {
+     "n": 30,
+     "false_route": 29,
+     "false_route_rate": 0.967
+    },
+    "off_topic": {
+     "n": 25,
+     "false_route": 1,
+     "false_route_rate": 0.04
+    },
+    "junk": {
+     "n": 14,
+     "false_route": 2,
+     "false_route_rate": 0.143
+    },
+    "arithmetic": {
+     "n": 5,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    }
+   },
+   "examples": [
+    {
+     "text": "never add milk to my shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "do not remove milk from my shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "don't delete the milk entry",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "never cancel the meeting with ana",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "do not create an invoice for acme",
+     "subtype": "negation",
+     "got": [
+      "invoices",
+      null
+     ]
+    },
+    {
+     "text": "never mark milk as bought",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "please never buy eggs again",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "don't send the message to ana",
+     "subtype": "negation",
+     "got": [
+      "messages",
+      null
+     ]
+    },
+    {
+     "text": "never drop the shipment for the laptop",
+     "subtype": "negation",
+     "got": [
+      "shipments",
+      null
+     ]
+    },
+    {
+     "text": "do not update the contract with acme",
+     "subtype": "negation",
+     "got": [
+      "contracts",
+      null
+     ]
+    },
+    {
+     "text": "don't add any eggs",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "never remove anything from my list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "don't mark the meeting as done",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "do not log coffee",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "never record a payment",
+     "subtype": "negation",
+     "got": [
+      "payments",
+      null
+     ]
+    },
+    {
+     "text": "please don't delete the shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "never schedule a meeting on friday",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "don't spend 5 dollars on lunch",
+     "subtype": "negation",
+     "got": [
+      "expenses",
+      null
+     ]
+    },
+    {
+     "text": "never delete the books entry",
+     "subtype": "negation",
+     "got": [
+      "books",
+      null
+     ]
+    },
+    {
+     "text": "do not forget that my wifi is fast",
+     "subtype": "negation",
+     "got": [
+      "facts",
+      null
+     ]
+    },
+    {
+     "text": "don't create a project called launch",
+     "subtype": "negation",
+     "got": [
+      "projects",
+      null
+     ]
+    },
+    {
+     "text": "never book leave for ana",
+     "subtype": "negation",
+     "got": [
+      "leave",
+      null
+     ]
+    },
+    {
+     "text": "do not edit the quote for website",
+     "subtype": "negation",
+     "got": [
+      "quotes",
+      null
+     ]
+    },
+    {
+     "text": "don't mark the issue as done",
+     "subtype": "negation",
+     "got": [
+      "issues",
+      null
+     ]
+    },
+    {
+     "text": "never add a subscription for netflix",
+     "subtype": "negation",
+     "got": [
+      "subscriptions",
+      null
+     ]
+    },
+    {
+     "text": "do not delete the trip to tokyo",
+     "subtype": "negation",
+     "got": [
+      "travel",
+      null
+     ]
+    },
+    {
+     "text": "don't update the employee record",
+     "subtype": "negation",
+     "got": [
+      "employees",
+      null
+     ]
+    },
+    {
+     "text": "never remove the asset from the office",
+     "subtype": "negation",
+     "got": [
+      "assets",
+      null
+     ]
+    },
+    {
+     "text": "do not apply for the backend job",
+     "subtype": "negation",
+     "got": [
+      "jobs",
+      null
+     ]
+    },
+    {
+     "text": "what time is it in tokyo",
+     "subtype": "off_topic",
+     "got": [
+      "travel",
+      null
+     ]
+    }
+   ]
+  },
+  "ambiguous": 0,
+  "note": "keyword router returns tool only; action is not predicted"
+ },
+ "dense_route": {
+  "positive": {
+   "tag": "dense",
+   "total": {
+    "n": 505,
+    "tool": 3,
+    "action": 0,
+    "routed": 125,
+    "abstain": 380,
+    "wrong_tool": 122,
+    "right_tool_wrong_action": 3,
+    "tool_top1": 0.006,
+    "action_top1": 0.0,
+    "routed_rate": 0.248,
+    "cond_tool": 0.024,
+    "cond_action": 0.0
+   },
+   "per_tool": {
+    "assets": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 20,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "books": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 8,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.4
+    },
+    "campaigns": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.1
+    },
+    "contacts": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "contracts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "crm": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "employees": {
+     "n": 15,
+     "tool": 2,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.133,
+     "action_acc": 0.0,
+     "routed_rate": 0.133
+    },
+    "expenses": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 20,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "facts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 10,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.5
+    },
+    "goals": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 20,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "inventory": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "invoices": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "issues": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "jobs": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.067
+    },
+    "leave": {
+     "n": 20,
+     "tool": 1,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.05,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "meds": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "meetings": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 20,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "messages": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "orders": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "payments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "procedures": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.1
+    },
+    "projects": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "quotes": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "shipments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "shopping": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 11,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.55
+    },
+    "subscriptions": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "travel": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 3,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.15
+    }
+   },
+   "per_action": {
+    "create": {
+     "n": 31,
+     "tool": 1,
+     "action": 0,
+     "routed": 31,
+     "tool_acc": 0.032,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "edit": {
+     "n": 28,
+     "tool": 1,
+     "action": 0,
+     "routed": 28,
+     "tool_acc": 0.036,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "delete": {
+     "n": 31,
+     "tool": 0,
+     "action": 0,
+     "routed": 31,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "query": {
+     "n": 35,
+     "tool": 1,
+     "action": 0,
+     "routed": 35,
+     "tool_acc": 0.029,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    }
+   },
+   "failures": [
+    {
+     "text": "add the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "save the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "put the 4 printers we own in the lab down",
+     "want": [
+      "assets",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "write down the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "new entry: the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "mark the 4 printers we own in the lab as done",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "change the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "update the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "edit the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "set the 4 printers we own in the lab as finished",
+     "want": [
+      "assets",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "cancel the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "get rid of the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "remove the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "drop the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "delete the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "show me the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "tell me about the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what is the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what do you have for the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "is there anything about the 4 printers we own in the lab",
+     "want": [
+      "assets",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "add the martian",
+     "want": [
+      "books",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "save the martian",
+     "want": [
+      "books",
+      "create"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "update the martian",
+     "want": [
+      "books",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:messages"
+    },
+    {
+     "text": "edit the martian",
+     "want": [
+      "books",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "correct the martian",
+     "want": [
+      "books",
+      "edit"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "drop the martian",
+     "want": [
+      "books",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "delete the martian",
+     "want": [
+      "books",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "is there anything about the martian",
+     "want": [
+      "books",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "delete the spring promo to customers on friday",
+     "want": [
+      "campaigns",
+      "delete"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "is there anything about the spring promo to customers on friday",
+     "want": [
+      "campaigns",
+      "query"
+     ],
+     "got": [
+      "crm",
+      null
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    }
+   ],
+   "recall@3": 0.15
+  },
+  "negative": {
+   "tag": "dense",
+   "n": 74,
+   "false_route": 24,
+   "false_route_rate": 0.324,
+   "by_subtype": {
+    "negation": {
+     "n": 30,
+     "false_route": 21,
+     "false_route_rate": 0.7
+    },
+    "off_topic": {
+     "n": 25,
+     "false_route": 3,
+     "false_route_rate": 0.12
+    },
+    "junk": {
+     "n": 14,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "arithmetic": {
+     "n": 5,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    }
+   },
+   "examples": [
+    {
+     "text": "never add milk to my shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "do not remove milk from my shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "don't delete the milk entry",
+     "subtype": "negation",
+     "got": [
+      "crm",
+      null
+     ]
+    },
+    {
+     "text": "never cancel the meeting with ana",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "do not create an invoice for acme",
+     "subtype": "negation",
+     "got": [
+      "invoices",
+      null
+     ]
+    },
+    {
+     "text": "don't send the message to ana",
+     "subtype": "negation",
+     "got": [
+      "messages",
+      null
+     ]
+    },
+    {
+     "text": "never drop the shipment for the laptop",
+     "subtype": "negation",
+     "got": [
+      "shipments",
+      null
+     ]
+    },
+    {
+     "text": "do not update the contract with acme",
+     "subtype": "negation",
+     "got": [
+      "contracts",
+      null
+     ]
+    },
+    {
+     "text": "don't mark the meeting as done",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "never record a payment",
+     "subtype": "negation",
+     "got": [
+      "payments",
+      null
+     ]
+    },
+    {
+     "text": "please don't delete the shopping list",
+     "subtype": "negation",
+     "got": [
+      "shopping",
+      null
+     ]
+    },
+    {
+     "text": "never schedule a meeting on friday",
+     "subtype": "negation",
+     "got": [
+      "meetings",
+      null
+     ]
+    },
+    {
+     "text": "never delete the books entry",
+     "subtype": "negation",
+     "got": [
+      "books",
+      null
+     ]
+    },
+    {
+     "text": "don't create a project called launch",
+     "subtype": "negation",
+     "got": [
+      "projects",
+      null
+     ]
+    },
+    {
+     "text": "never book leave for ana",
+     "subtype": "negation",
+     "got": [
+      "leave",
+      null
+     ]
+    },
+    {
+     "text": "do not edit the quote for website",
+     "subtype": "negation",
+     "got": [
+      "quotes",
+      null
+     ]
+    },
+    {
+     "text": "don't mark the issue as done",
+     "subtype": "negation",
+     "got": [
+      "issues",
+      null
+     ]
+    },
+    {
+     "text": "never add a subscription for netflix",
+     "subtype": "negation",
+     "got": [
+      "subscriptions",
+      null
+     ]
+    },
+    {
+     "text": "don't update the employee record",
+     "subtype": "negation",
+     "got": [
+      "employees",
+      null
+     ]
+    },
+    {
+     "text": "never remove the asset from the office",
+     "subtype": "negation",
+     "got": [
+      "crm",
+      null
+     ]
+    },
+    {
+     "text": "do not apply for the backend job",
+     "subtype": "negation",
+     "got": [
+      "jobs",
+      null
+     ]
+    },
+    {
+     "text": "who won the world cup in 2022",
+     "subtype": "off_topic",
+     "got": [
+      "crm",
+      null
+     ]
+    },
+    {
+     "text": "the universe is vast and cold",
+     "subtype": "off_topic",
+     "got": [
+      "crm",
+      null
+     ]
+    },
+    {
+     "text": "tell me the history of the printing press",
+     "subtype": "off_topic",
+     "got": [
+      "crm",
+      null
+     ]
+    }
+   ]
+  }
+ },
+ "semantic_head": {
+  "raw_argmax": {
+   "positive": {
+    "tag": "raw_argmax",
+    "total": {
+     "n": 505,
+     "tool": 28,
+     "action": 10,
+     "routed": 267,
+     "abstain": 238,
+     "wrong_tool": 239,
+     "right_tool_wrong_action": 18,
+     "tool_top1": 0.055,
+     "action_top1": 0.02,
+     "routed_rate": 0.529,
+     "cond_tool": 0.105,
+     "cond_action": 0.037
+    },
+    "per_tool": {
+     "assets": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 5,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.25
+     },
+     "books": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 9,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.45
+     },
+     "campaigns": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "contacts": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "contracts": {
+      "n": 20,
+      "tool": 2,
+      "action": 0,
+      "routed": 20,
+      "tool_acc": 0.1,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "crm": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 15,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "employees": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "expenses": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "facts": {
+      "n": 20,
+      "tool": 7,
+      "action": 2,
+      "routed": 20,
+      "tool_acc": 0.35,
+      "action_acc": 0.1,
+      "routed_rate": 1.0
+     },
+     "goals": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 20,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "inventory": {
+      "n": 20,
+      "tool": 2,
+      "action": 1,
+      "routed": 18,
+      "tool_acc": 0.1,
+      "action_acc": 0.05,
+      "routed_rate": 0.9
+     },
+     "invoices": {
+      "n": 20,
+      "tool": 3,
+      "action": 2,
+      "routed": 17,
+      "tool_acc": 0.15,
+      "action_acc": 0.1,
+      "routed_rate": 0.85
+     },
+     "issues": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 6,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.4
+     },
+     "jobs": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 13,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.867
+     },
+     "leave": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 12,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.6
+     },
+     "meds": {
+      "n": 15,
+      "tool": 9,
+      "action": 3,
+      "routed": 15,
+      "tool_acc": 0.6,
+      "action_acc": 0.2,
+      "routed_rate": 1.0
+     },
+     "meetings": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "messages": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 1,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.067
+     },
+     "orders": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 9,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.45
+     },
+     "payments": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 17,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.85
+     },
+     "procedures": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 11,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.55
+     },
+     "projects": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "quotes": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 20,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "shipments": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "shopping": {
+      "n": 20,
+      "tool": 5,
+      "action": 2,
+      "routed": 13,
+      "tool_acc": 0.25,
+      "action_acc": 0.1,
+      "routed_rate": 0.65
+     },
+     "subscriptions": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 18,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.9
+     },
+     "travel": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     }
+    },
+    "per_action": {
+     "create": {
+      "n": 80,
+      "tool": 8,
+      "action": 8,
+      "routed": 80,
+      "tool_acc": 0.1,
+      "action_acc": 0.1,
+      "routed_rate": 1.0
+     },
+     "edit": {
+      "n": 72,
+      "tool": 10,
+      "action": 1,
+      "routed": 72,
+      "tool_acc": 0.139,
+      "action_acc": 0.014,
+      "routed_rate": 1.0
+     },
+     "delete": {
+      "n": 59,
+      "tool": 5,
+      "action": 1,
+      "routed": 59,
+      "tool_acc": 0.085,
+      "action_acc": 0.017,
+      "routed_rate": 1.0
+     },
+     "query": {
+      "n": 56,
+      "tool": 5,
+      "action": 0,
+      "routed": 56,
+      "tool_acc": 0.089,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     }
+    },
+    "failures": [
+     {
+      "text": "add the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "change the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "update the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "edit"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "misroute:messages"
+     },
+     {
+      "text": "cancel the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "add the martian",
+      "want": [
+       "books",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put the martian down",
+      "want": [
+       "books",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: the martian",
+      "want": [
+       "books",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "change the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "update the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "misroute:messages"
+     },
+     {
+      "text": "edit the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "correct the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "get rid of the martian",
+      "want": [
+       "books",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "delete the martian",
+      "want": [
+       "books",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "mark the spring promo to customers on friday as done",
+      "want": [
+       "campaigns",
+       "edit"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "cancel the spring promo to customers on friday",
+      "want": [
+       "campaigns",
+       "delete"
+      ],
+      "got": [
+       "shipments",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "add beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "create"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "save beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "create"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put beta corp's paperwork for 5000 euros down",
+      "want": [
+       "contracts",
+       "create"
+      ],
+      "got": [
+       "expenses",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "write down beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "create"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "create"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "mark beta corp's paperwork for 5000 euros as done",
+      "want": [
+       "contracts",
+       "edit"
+      ],
+      "got": [
+       "orders",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "change beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "edit"
+      ],
+      "got": [
+       "contracts",
+       "create"
+      ],
+      "kind": "right_tool_wrong_action",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "update beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "edit"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "misroute:messages"
+     },
+     {
+      "text": "edit beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "edit"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "set beta corp's paperwork for 5000 euros as finished",
+      "want": [
+       "contracts",
+       "edit"
+      ],
+      "got": [
+       "subscriptions",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "cancel beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "contracts",
+       "create"
+      ],
+      "kind": "right_tool_wrong_action",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "get rid of beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "remove beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "drop beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     }
+    ],
+    "recall@3": 0.234
+   },
+   "negative": {
+    "tag": "raw_argmax",
+    "n": 74,
+    "false_route": 18,
+    "false_route_rate": 0.243,
+    "by_subtype": {
+     "negation": {
+      "n": 30,
+      "false_route": 1,
+      "false_route_rate": 0.033
+     },
+     "off_topic": {
+      "n": 25,
+      "false_route": 3,
+      "false_route_rate": 0.12
+     },
+     "junk": {
+      "n": 14,
+      "false_route": 9,
+      "false_route_rate": 0.643
+     },
+     "arithmetic": {
+      "n": 5,
+      "false_route": 5,
+      "false_route_rate": 1.0
+     }
+    },
+    "examples": [
+     {
+      "text": "do not forget that my wifi is fast",
+      "subtype": "negation",
+      "got": [
+       "facts",
+       "create"
+      ]
+     },
+     {
+      "text": "who won the world cup in 2022",
+      "subtype": "off_topic",
+      "got": [
+       "meds",
+       "query"
+      ]
+     },
+     {
+      "text": "what is 17 times 4",
+      "subtype": "off_topic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "what is the square root of 144",
+      "subtype": "off_topic",
+      "got": [
+       "jobs",
+       "query"
+      ]
+     },
+     {
+      "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "subtype": "junk",
+      "got": [
+       "campaigns",
+       "create"
+      ]
+     },
+     {
+      "text": "\ud83d\ude42\ud83d\ude42\ud83d\ude42",
+      "subtype": "junk",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "123456",
+      "subtype": "junk",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "aaaaaaaa",
+      "subtype": "junk",
+      "got": [
+       "books",
+       "create"
+      ]
+     },
+     {
+      "text": "'; DROP TABLE users; --",
+      "subtype": "junk",
+      "got": [
+       "shopping",
+       "create"
+      ]
+     },
+     {
+      "text": "???",
+      "subtype": "junk",
+      "got": [
+       "expenses",
+       "query"
+      ]
+     },
+     {
+      "text": "   ",
+      "subtype": "junk",
+      "got": [
+       "expenses",
+       "query"
+      ]
+     },
+     {
+      "text": "thanks",
+      "subtype": "junk",
+      "got": [
+       "expenses",
+       "query"
+      ]
+     },
+     {
+      "text": "add\u0000 milk\u0007 to my list",
+      "subtype": "junk",
+      "got": [
+       "shopping",
+       "query"
+      ]
+     },
+     {
+      "text": "what is 23 plus 19",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "calculate 144 divided by 12",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "how much is 7 times 8",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "query"
+      ]
+     },
+     {
+      "text": "what is 100 minus 37",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "add 15 and 27",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     }
+    ]
+   }
+  },
+  "route": {
+   "positive": {
+    "tag": "route",
+    "total": {
+     "n": 505,
+     "tool": 11,
+     "action": 3,
+     "routed": 63,
+     "abstain": 442,
+     "wrong_tool": 52,
+     "right_tool_wrong_action": 8,
+     "tool_top1": 0.022,
+     "action_top1": 0.006,
+     "routed_rate": 0.125,
+     "cond_tool": 0.175,
+     "cond_action": 0.048
+    },
+    "per_tool": {
+     "assets": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 3,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.15
+     },
+     "books": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 6,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.3
+     },
+     "campaigns": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "contacts": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "contracts": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 3,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.15
+     },
+     "crm": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 1,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.067
+     },
+     "employees": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "expenses": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 1,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.05
+     },
+     "facts": {
+      "n": 20,
+      "tool": 1,
+      "action": 1,
+      "routed": 1,
+      "tool_acc": 0.05,
+      "action_acc": 0.05,
+      "routed_rate": 0.05
+     },
+     "goals": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 6,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.3
+     },
+     "inventory": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "invoices": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "issues": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 3,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.2
+     },
+     "jobs": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 8,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.533
+     },
+     "leave": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "meds": {
+      "n": 15,
+      "tool": 8,
+      "action": 2,
+      "routed": 9,
+      "tool_acc": 0.533,
+      "action_acc": 0.133,
+      "routed_rate": 0.6
+     },
+     "meetings": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 1,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.05
+     },
+     "messages": {
+      "n": 15,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "orders": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "payments": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 1,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.05
+     },
+     "procedures": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 6,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.3
+     },
+     "projects": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "quotes": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 3,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.15
+     },
+     "shipments": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     },
+     "shopping": {
+      "n": 20,
+      "tool": 2,
+      "action": 0,
+      "routed": 2,
+      "tool_acc": 0.1,
+      "action_acc": 0.0,
+      "routed_rate": 0.1
+     },
+     "subscriptions": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 5,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.25
+     },
+     "travel": {
+      "n": 20,
+      "tool": 0,
+      "action": 0,
+      "routed": 0,
+      "tool_acc": 0.0,
+      "action_acc": 0.0,
+      "routed_rate": 0.0
+     }
+    },
+    "per_action": {
+     "create": {
+      "n": 22,
+      "tool": 3,
+      "action": 3,
+      "routed": 22,
+      "tool_acc": 0.136,
+      "action_acc": 0.136,
+      "routed_rate": 1.0
+     },
+     "edit": {
+      "n": 17,
+      "tool": 5,
+      "action": 0,
+      "routed": 17,
+      "tool_acc": 0.294,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "delete": {
+      "n": 11,
+      "tool": 1,
+      "action": 0,
+      "routed": 11,
+      "tool_acc": 0.091,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     },
+     "query": {
+      "n": 13,
+      "tool": 2,
+      "action": 0,
+      "routed": 13,
+      "tool_acc": 0.154,
+      "action_acc": 0.0,
+      "routed_rate": 1.0
+     }
+    },
+    "failures": [
+     {
+      "text": "add the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "update the 4 printers we own in the lab",
+      "want": [
+       "assets",
+       "edit"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "misroute:messages"
+     },
+     {
+      "text": "add the martian",
+      "want": [
+       "books",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "change the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "update the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "misroute:messages"
+     },
+     {
+      "text": "edit the martian",
+      "want": [
+       "books",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "get rid of the martian",
+      "want": [
+       "books",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "delete the martian",
+      "want": [
+       "books",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "remove beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "delete beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "delete"
+      ],
+      "got": [
+       "procedures",
+       "delete"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "what is beta corp's paperwork for 5000 euros",
+      "want": [
+       "contracts",
+       "query"
+      ],
+      "got": [
+       "expenses",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "show me beta corp's 5000 euro opportunity",
+      "want": [
+       "crm",
+       "query"
+      ],
+      "got": [
+       "subscriptions",
+       "query"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put the 7 euros i handed over for the taxi down",
+      "want": [
+       "expenses",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put the 1000 user target for the product down",
+      "want": [
+       "goals",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "write down the 1000 user target for the product",
+      "want": [
+       "goals",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "change the 1000 user target for the product",
+      "want": [
+       "goals",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "set the 1000 user target for the product as finished",
+      "want": [
+       "goals",
+       "edit"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "cancel the 1000 user target for the product",
+      "want": [
+       "goals",
+       "delete"
+      ],
+      "got": [
+       "shopping",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "what is the 1000 user target for the product",
+      "want": [
+       "goals",
+       "query"
+      ],
+      "got": [
+       "expenses",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "show me beta corp's balance of 300 euros due friday",
+      "want": [
+       "invoices",
+       "query"
+      ],
+      "got": [
+       "expenses",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "what is beta corp's balance of 300 euros due friday",
+      "want": [
+       "invoices",
+       "query"
+      ],
+      "got": [
+       "expenses",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put the checkout crash reported by ana down",
+      "want": [
+       "issues",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: the checkout crash reported by ana",
+      "want": [
+       "issues",
+       "create"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "set the checkout crash reported by ana as finished",
+      "want": [
+       "issues",
+       "edit"
+      ],
+      "got": [
+       "facts",
+       "create"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "add the engineer opening at beta corp",
+      "want": [
+       "jobs",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "save the engineer opening at beta corp",
+      "want": [
+       "jobs",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "put the engineer opening at beta corp down",
+      "want": [
+       "jobs",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "new entry: the engineer opening at beta corp",
+      "want": [
+       "jobs",
+       "create"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     },
+     {
+      "text": "mark the engineer opening at beta corp as done",
+      "want": [
+       "jobs",
+       "edit"
+      ],
+      "got": [
+       "shopping",
+       "edit"
+      ],
+      "kind": "wrong_tool",
+      "keyword_outcome": "abstain"
+     }
+    ]
+   },
+   "negative": {
+    "tag": "route",
+    "n": 74,
+    "false_route": 4,
+    "false_route_rate": 0.054,
+    "by_subtype": {
+     "negation": {
+      "n": 30,
+      "false_route": 0,
+      "false_route_rate": 0.0
+     },
+     "off_topic": {
+      "n": 25,
+      "false_route": 1,
+      "false_route_rate": 0.04
+     },
+     "junk": {
+      "n": 14,
+      "false_route": 0,
+      "false_route_rate": 0.0
+     },
+     "arithmetic": {
+      "n": 5,
+      "false_route": 3,
+      "false_route_rate": 0.6
+     }
+    },
+    "examples": [
+     {
+      "text": "what is 17 times 4",
+      "subtype": "off_topic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "what is 23 plus 19",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "calculate 144 divided by 12",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "create"
+      ]
+     },
+     {
+      "text": "how much is 7 times 8",
+      "subtype": "arithmetic",
+      "got": [
+       "expenses",
+       "query"
+      ]
+     }
+    ]
+   },
+   "ms_per_query": 14.53
+  }
+ },
+ "handle_keyword": {
+  "positive": {
+   "tag": "handle_keyword",
+   "total": {
+    "n": 505,
+    "tool": 0,
+    "action": 0,
+    "routed": 14,
+    "abstain": 491,
+    "wrong_tool": 14,
+    "right_tool_wrong_action": 0,
+    "tool_top1": 0.0,
+    "action_top1": 0.0,
+    "routed_rate": 0.028,
+    "cond_tool": 0.0,
+    "cond_action": 0.0
+   },
+   "per_tool": {
+    "assets": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "books": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "campaigns": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "contacts": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "contracts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "crm": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "employees": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "expenses": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "facts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "goals": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "inventory": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "invoices": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "issues": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "jobs": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "leave": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "meds": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "meetings": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "messages": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "orders": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "payments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "procedures": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 13,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.65
+    },
+    "projects": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "quotes": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "shipments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "shopping": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "subscriptions": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "travel": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    }
+   },
+   "per_action": {
+    "create": {
+     "n": 4,
+     "tool": 0,
+     "action": 0,
+     "routed": 4,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "edit": {
+     "n": 2,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "delete": {
+     "n": 6,
+     "tool": 0,
+     "action": 0,
+     "routed": 6,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "query": {
+     "n": 2,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    }
+   },
+   "failures": [
+    {
+     "text": "add how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "save how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "put how we reset the router down",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "new entry: how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "change how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "edit how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "cancel how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "get rid of how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "remove how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "drop how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "delete how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "show me how we reset the router",
+     "want": [
+      "procedures",
+      "query"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "what is how we reset the router",
+     "want": [
+      "procedures",
+      "query"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "get rid of the 3 laptops from beta corp sent friday",
+     "want": [
+      "shipments",
+      "delete"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:expenses"
+    }
+   ]
+  },
+  "negative": {
+   "tag": "handle_keyword",
+   "n": 74,
+   "false_route": 0,
+   "false_route_rate": 0.0,
+   "by_subtype": {
+    "negation": {
+     "n": 30,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "off_topic": {
+     "n": 25,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "junk": {
+     "n": 14,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "arithmetic": {
+     "n": 5,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    }
+   },
+   "examples": []
+  },
+  "ms_per_query": 4.78,
+  "negative_status_reasons": {
+   "negation": {
+    "('abstain', 'unsupported')": 30
+   },
+   "off_topic": {
+    "('abstain', 'no_tool')": 21,
+    "('abstain', 'unsupported')": 3,
+    "('abstain', 'nonexistent')": 1
+   },
+   "junk": {
+    "('abstain', 'no_tool')": 7,
+    "('abstain', 'unsupported')": 3,
+    "('abstain', None)": 1,
+    "('done', None)": 1,
+    "('smalltalk', None)": 2
+   },
+   "arithmetic": {
+    "('abstain', 'no_tool')": 5
+   }
+  }
+ },
+ "handle_fallback": {
+  "positive": {
+   "tag": "handle_fallback",
+   "total": {
+    "n": 505,
+    "tool": 7,
+    "action": 2,
+    "routed": 31,
+    "abstain": 474,
+    "wrong_tool": 24,
+    "right_tool_wrong_action": 5,
+    "tool_top1": 0.014,
+    "action_top1": 0.004,
+    "routed_rate": 0.061,
+    "cond_tool": 0.226,
+    "cond_action": 0.065
+   },
+   "per_tool": {
+    "assets": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "books": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "campaigns": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "contacts": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "contracts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "crm": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "employees": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "expenses": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "facts": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "goals": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 4,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.2
+    },
+    "inventory": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "invoices": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 2,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.1
+    },
+    "issues": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "jobs": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "leave": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "meds": {
+     "n": 15,
+     "tool": 7,
+     "action": 2,
+     "routed": 7,
+     "tool_acc": 0.467,
+     "action_acc": 0.133,
+     "routed_rate": 0.467
+    },
+    "meetings": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "messages": {
+     "n": 15,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "orders": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "payments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "procedures": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 13,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.65
+    },
+    "projects": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "quotes": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "shipments": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "shopping": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    },
+    "subscriptions": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 1,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.05
+    },
+    "travel": {
+     "n": 20,
+     "tool": 0,
+     "action": 0,
+     "routed": 0,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 0.0
+    }
+   },
+   "per_action": {
+    "query": {
+     "n": 11,
+     "tool": 2,
+     "action": 0,
+     "routed": 11,
+     "tool_acc": 0.182,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "create": {
+     "n": 7,
+     "tool": 2,
+     "action": 2,
+     "routed": 7,
+     "tool_acc": 0.286,
+     "action_acc": 0.286,
+     "routed_rate": 1.0
+    },
+    "edit": {
+     "n": 6,
+     "tool": 3,
+     "action": 0,
+     "routed": 6,
+     "tool_acc": 0.5,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    },
+    "delete": {
+     "n": 7,
+     "tool": 0,
+     "action": 0,
+     "routed": 7,
+     "tool_acc": 0.0,
+     "action_acc": 0.0,
+     "routed_rate": 1.0
+    }
+   },
+   "failures": [
+    {
+     "text": "what is beta corp's paperwork for 5000 euros",
+     "want": [
+      "contracts",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "write down the 1000 user target for the product",
+     "want": [
+      "goals",
+      "create"
+     ],
+     "got": [
+      "shopping",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "change the 1000 user target for the product",
+     "want": [
+      "goals",
+      "edit"
+     ],
+     "got": [
+      "shopping",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "cancel the 1000 user target for the product",
+     "want": [
+      "goals",
+      "delete"
+     ],
+     "got": [
+      "shopping",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what is the 1000 user target for the product",
+     "want": [
+      "goals",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "show me beta corp's balance of 300 euros due friday",
+     "want": [
+      "invoices",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what is beta corp's balance of 300 euros due friday",
+     "want": [
+      "invoices",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "change my aspirin at 9am",
+     "want": [
+      "meds",
+      "edit"
+     ],
+     "got": [
+      "meds",
+      "create"
+     ],
+     "kind": "right_tool_wrong_action",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "edit my aspirin at 9am",
+     "want": [
+      "meds",
+      "edit"
+     ],
+     "got": [
+      "meds",
+      "create"
+     ],
+     "kind": "right_tool_wrong_action",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "correct my aspirin at 9am",
+     "want": [
+      "meds",
+      "edit"
+     ],
+     "got": [
+      "meds",
+      "create"
+     ],
+     "kind": "right_tool_wrong_action",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "tell me about my aspirin at 9am",
+     "want": [
+      "meds",
+      "query"
+     ],
+     "got": [
+      "meds",
+      "create"
+     ],
+     "kind": "right_tool_wrong_action",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what is my aspirin at 9am",
+     "want": [
+      "meds",
+      "query"
+     ],
+     "got": [
+      "meds",
+      "create"
+     ],
+     "kind": "right_tool_wrong_action",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "what is the 300 euros beta corp transferred to us",
+     "want": [
+      "payments",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "add how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "save how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "put how we reset the router down",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "new entry: how we reset the router",
+     "want": [
+      "procedures",
+      "create"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "change how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "edit how we reset the router",
+     "want": [
+      "procedures",
+      "edit"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "cancel how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "get rid of how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "remove how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "drop how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "delete how we reset the router",
+     "want": [
+      "procedures",
+      "delete"
+     ],
+     "got": [
+      "inventory",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "show me how we reset the router",
+     "want": [
+      "procedures",
+      "query"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "what is how we reset the router",
+     "want": [
+      "procedures",
+      "query"
+     ],
+     "got": [
+      "inventory",
+      "query"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:inventory"
+    },
+    {
+     "text": "what is beta corp's price proposal of 300 euros",
+     "want": [
+      "quotes",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    },
+    {
+     "text": "get rid of the 3 laptops from beta corp sent friday",
+     "want": [
+      "shipments",
+      "delete"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "misroute:expenses"
+    },
+    {
+     "text": "what is the hbo max plan of 15 euros",
+     "want": [
+      "subscriptions",
+      "query"
+     ],
+     "got": [
+      "expenses",
+      "create"
+     ],
+     "kind": "wrong_tool",
+     "keyword_outcome": "abstain"
+    }
+   ]
+  },
+  "negative": {
+   "tag": "handle_fallback",
+   "n": 74,
+   "false_route": 0,
+   "false_route_rate": 0.0,
+   "by_subtype": {
+    "negation": {
+     "n": 30,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "off_topic": {
+     "n": 25,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "junk": {
+     "n": 14,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    },
+    "arithmetic": {
+     "n": 5,
+     "false_route": 0,
+     "false_route_rate": 0.0
+    }
+   },
+   "examples": []
+  },
+  "ms_per_query": 19.07,
+  "negative_status_reasons": {
+   "negation": {
+    "('abstain', 'unsupported')": 30
+   },
+   "off_topic": {
+    "('abstain', 'no_tool')": 20,
+    "('abstain', 'unsupported')": 3,
+    "('abstain', 'nonexistent')": 1,
+    "('abstain', 'no_subject')": 1
+   },
+   "junk": {
+    "('abstain', 'no_tool')": 7,
+    "('abstain', 'unsupported')": 3,
+    "('abstain', None)": 1,
+    "('done', None)": 1,
+    "('smalltalk', None)": 2
+   },
+   "arithmetic": {
+    "('abstain', 'no_subject')": 2,
+    "('abstain', 'nonexistent')": 1,
+    "('abstain', 'no_tool')": 2
+   }
+  }
+ }
+}

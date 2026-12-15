@@ -279,5 +279,78 @@ else:
              and resp.get("tool") == got["tool"],
              (text, r.get("tool"), got, resp))
 
+# ---- 12. B4: keyword tool + rule action None adopts learned action only ----
+def _b4_case(result=None, exc=None, flag=True, route_val="shopping",
+             text="milk on the counter"):
+    set_flag(flag)
+    ctl = new_ctl()
+    ctl.route = lambda t: route_val
+    with FakeSemantic(result=result, exc=exc) as fake:
+        resp = ctl.handle(text)
+    state = getattr(ctl, "_route_state", None)
+    return resp, state, fake.calls
+
+
+resp, state, calls = _b4_case(
+    result={"tool": "shopping", "action": "create",
+            "confidence": 0.9, "margin": 0.8})
+gate("B4: rule no_action + learned same-tool action adopts the action",
+     calls >= 1 and state is not None and state[2] == "create"
+     and resp.get("tool") == "shopping"
+     and resp.get("reason") != "no_action",
+     (calls, resp, state[:3] if state else None))
+
+resp, state, calls = _b4_case(
+    result={"tool": "expenses", "action": "create",
+            "confidence": 0.9, "margin": 0.8})
+gate("B4: learned different tool keeps keyword tool and no_action",
+     calls >= 1 and resp.get("reason") == "no_action"
+     and resp.get("tool") == "shopping",
+     (calls, resp, resp.get("tool")))
+
+resp, state, calls = _b4_case(
+    result={"tool": "shopping", "action": "bogus"})
+gate("B4: learned undeclared action is ignored (no_action kept)",
+     resp.get("reason") == "no_action" and resp.get("tool") == "shopping",
+     (calls, resp))
+
+resp, state, calls = _b4_case(result=None)
+gate("B4: learned abstain keeps no_action",
+     calls >= 1 and resp.get("reason") == "no_action",
+     (calls, resp))
+
+resp, state, calls = _b4_case(exc=RuntimeError("boom"))
+gate("B4: learned exception keeps no_action",
+     calls >= 1 and resp.get("reason") == "no_action",
+     (calls, resp))
+
+resp, state, calls = _b4_case(
+    result={"tool": "shopping", "action": "create",
+            "confidence": 0.9, "margin": 0.8}, flag=False)
+gate("B4: flag off leaves no_action and never calls semantic",
+     calls == 0 and resp.get("reason") == "no_action",
+     (calls, resp))
+
+resp, state, calls = _b4_case(
+    result={"tool": "shopping", "action": "query",
+            "confidence": 0.9, "margin": 0.8},
+    route_val="shopping", text="add milk to my shopping list")
+gate("B4: rule-classified action is not overridden by the learned action",
+     calls == 0 and resp.get("action") == "create"
+     and resp.get("status") == "done", (calls, resp))
+
+# ---- 13. B6: junk/emoji text abstains under the real fallback -------------
+set_flag(True)
+if not sr.available():
+    print("-SKIP junk/emoji abstains under fallback: model/artifact missing")
+else:
+    bad = []
+    for text in ("a" * 120, "🙂🙂🙂", "123456"):
+        ctl = new_ctl()
+        r = ctl.handle(text)
+        if r.get("tool") or r.get("status") != "abstain":
+            bad.append((text[:16], r))
+    gate("B6: junk/emoji text abstains under fallback", not bad, bad)
+
 print("FAILED %d" % len(FAILED) if FAILED else "SEMANTIC-FALLBACK-OK")
 sys.exit(1 if FAILED else 0)
