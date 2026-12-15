@@ -83,5 +83,11 @@ with tempfile.TemporaryDirectory() as tmp:
     gate("an undescribed/multi-action store route is not overridden",
          route == "meetings", route)
 
+with tempfile.TemporaryDirectory() as tmp:
+    ctl = make_ctl(tmp)
+    route = ctl.route("meetings outlook temperature precipitation city")
+    gate("a named described call tool beats an incidental store keyword",
+         route == "weather_outlook", route)
+
 print("SPEC-ROUTE-GATE-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

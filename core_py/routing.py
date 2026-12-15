@@ -542,7 +542,17 @@ class RoutingMixin(RouteRsMixin):
         if _spec_pick:
             names = (getattr(self, "_spec_bm25_cache", {}) or {}).get(
                 "names") or set()
-            if best[0] in names and _spec_pick != best[0]:
+            override = best[0] in names and _spec_pick != best[0]
+            if not override and best[0] not in names:
+                # A described call tool may beat a store tool's incidental
+                # keyword when the caller names one of the call tool's words.
+                name_toks = [w for w in re.split(r"[^a-z0-9]+",
+                                                 _spec_pick.lower())
+                             if len(w) >= 4]
+                override = any(
+                    re.search(r"\b%s\b" % re.escape(w), low)
+                    for w in name_toks)
+            if override:
                 self._route_spec_override = True
                 return _spec_pick
         return best[0]
