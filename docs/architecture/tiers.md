@@ -9,7 +9,16 @@ REBAR answers in tiers. Tier 0 is the engine: deterministic code over the owner'
 | 0 | the engine alone | nothing beyond Python |
 | 1 | the engine, then the intent decoder | torch and a checkpoint |
 
-Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on the machine this was built on, with a graphics card present, the deployment's decode loop runs 684 tokens/s on the processor and 61 on the card, and its resident set is 59 MB against 1,381 MB.
+## Bare-metal host specifications
+
+The processor figures on this page come from two bare-metal Linux hosts. Unless a table says otherwise, it is host A. Neither CPU table links a GPU runtime.
+
+| host | CPU | cores / threads | clock | memory | GPU | OS / kernel | CPython |
+|---|---|---|---|---|---|---|---|
+| A | AMD Ryzen 7 5800X | 8 / 16 | up to 4.85 GHz | 32 GB installed (31 GiB usable) | NVIDIA RTX 3070 (GPU probe only) | Linux 7.3.5-arch1-1, x86_64 | 3.14.10 |
+| B | Intel Core i5-4210U | 2 / 4 | 1.70 GHz | 7.8 GB RAM, 4.0 GB swap | integrated only, not used | Ubuntu 24.04.5, kernel 6.8 | 3.12.3 |
+
+Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A, with its RTX 3070 present, the deployment's decode loop runs 684 tokens/s on the processor and 61 on the card, and its resident set is 59 MB against 1,381 MB.
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and `REBAR_INTENT_CKPT=<path>`. `GET /healthz` and `GET /v1/rebar/cost` report the tier the process is in, read from the process rather than from the unit file: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything.
 
@@ -89,6 +98,8 @@ Those libraries are the cost: the deployment's wheel is `2.14.0+cu130` and about
 
 It is the deployment path: the service selects it when a dump exists that was made from the exact checkpoint it was told to serve.
 
+Measured on host A (AMD Ryzen 7 5800X):
+
 | | torch | Rust |
 |---|---|---|
 | per token, window full (200 keys) | 8.3 ms, 121 tk/s | 1.1 ms, 892 tk/s |
@@ -102,6 +113,8 @@ Both backends are measured on the same machine by `tool_system/throughput_test.p
 ## The window, and what a longer one costs
 
 The window was one number for every dump, `128`, until it became `RB_WINDOW`. It is the one setting a small machine pays for by the byte, so its price is measured rather than derived: `decoder-rs/src/bin/bench.rs` prefills past the window, so the mask actually fills and every row below is the real model.
+
+Measured on host A (AMD Ryzen 7 5800X):
 
 | window | decode per byte | tok/s | resident |
 |---|---|---|---|
@@ -146,16 +159,9 @@ cd decoder-rs && cargo build --release
 
 The dump writes `<checkpoint>.rs.bin` beside the checkpoint plus a sidecar carrying its size and mtime. A checkpoint whose sidecar does not match selects the torch path, so a retrained model cannot be answered from the previous model's arithmetic. `REBAR_DECODER_BACKEND=torch` pins the torch path, and `REBAR_DECODER_RS_LIB` moves the library.
 
-## A second machine
+## A second machine (host B: Intel Core i5-4210U)
 
-The tables above come from an ordinary development machine. The same harness run on a decade-old ultrabook:
-
-| | |
-|---|---|
-| processor | Intel Core i5-4210U, 2 cores and 4 threads, 1.70 GHz |
-| memory | 7.8 GB, 4.0 GB of swap |
-| system | Ubuntu 24.04.5, kernel 6.8, CPython 3.12.3 |
-| command | `python3 tool_system/footprint_test.py` on a copy of this tree |
+The tables above are host A. The same harness run on host B (the Intel Core i5-4210U laptop in the host table): `python3 tool_system/footprint_test.py` on a copy of this tree.
 
 | tier | resident | p50 money / list / count / refusal / small talk |
 |---|---|---|

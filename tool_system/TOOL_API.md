@@ -137,9 +137,21 @@ empty archive.
                                     "detail": "...", "errors": [...]}
     ctl.unregister_tool(name)    → {"status": "done", "action": "unregister",
                                     "archive": ..., "note": records stay on disk}
+    ctl.reconcile_goal(tool, goal, confirm=False)
+                                 → preview: pending_confirm + plan
+                                 → confirm=True: done + verified + records
     ctl.tools                    → {name: spec}   (live, includes hot-registered tools)
 
 Both take the instance lock; safe under concurrent HTTP turns.
+
+A goal is the complete visible record set for one tool, as a list of objects
+keyed by its `item` or `title` field. `reconcile_goal` reads the current
+state, plans only the create/edit/delete operations needed, and re-reads the
+archive after applying them. A preview stores the goal as the controller's
+pending change, so `confirm`/`no` through chat work; `confirm=True` applies
+immediately. Duplicate goal names, duplicate current names, unknown fields,
+and tools that cannot perform a needed action are refused. The HTTP surface is
+`POST /v1/rebar/reconcile` with `{"tool": ..., "goal": [...], "confirm": bool}`.
 
 ### MCP (`rebar_mcp.py`, tools exposed to the harness)
 
@@ -147,6 +159,8 @@ Both take the instance lock; safe under concurrent HTTP turns.
     rebar_unregister_tool(name, user="default")  refuses locked tools
     rebar_list_tools()                           name, keywords, actions, archive, nouns
     rebar_handle(text, user="default")           the chat surface (§2)
+    rebar_reconcile(tool, goal, confirm=False, user="default")
+                                                 structured goal reconciliation
 
 ### Environment
 

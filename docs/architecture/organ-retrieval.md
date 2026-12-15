@@ -47,7 +47,7 @@ Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed p
 
 Scope matching is per section against its document metadata: doc-id list, collections, owners, any-of tags must match; `after:` requires the section's maximum date to be at or after the bound, `before:` requires its minimum date to be at or before the bound (a section with no dates fails a date bound). Out-of-scope sections contribute nothing, whatever their score.
 
-Measured shape on a natural corpus (Ryzen 5800X): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB measures 0.68 s wall.
+Measured shape on a natural corpus (AMD Ryzen 7 5800X): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Bare-metal host specifications and per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB measures 0.68 s wall.
 
 ## Consumer-facing guarantees
 
@@ -127,10 +127,10 @@ Shards are selected before channels run (`router_select`): centroid cosine of th
 
 | Corpus | Machine | Rust ingest | Rust search (median) | Python search | Index RSS class |
 |---|---|---|---|---|---|
-| 11 MB | Ryzen 5800X | 0.16 s | 307 µs | 38,952 µs | about 20 MB at ingest |
-| 114 MB | Ryzen 5800X | 0.68 s wall (July measurement; 1.35 s in the earlier table) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
+| 11 MB | AMD Ryzen 7 5800X | 0.16 s | 307 µs | 38,952 µs | about 20 MB at ingest |
+| 114 MB | AMD Ryzen 7 5800X | 0.68 s wall (July measurement; 1.35 s in the earlier table) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
 
-The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; both are recorded in the changelog. Per-machine tables (including the low-power laptop used for cross-checks) are in the README measured table and [Inference tiers](tiers.md).
+The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; both are recorded in the changelog. Per-machine tables (including the low-power laptop used for cross-checks) are in [Inference tiers](tiers.md), under its bare-metal host specifications.
 
 ## Failure modes worth knowing
 

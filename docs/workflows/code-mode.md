@@ -28,3 +28,5 @@ Scaffolding and generation pass a gate ladder before anything is presented as do
 ## Degradation contract
 
 Every layer degrades to `na` when its inputs are absent: no linter installed, no tests in the tree, no template pool match, no parser for the file kind. The answer names the missing layer instead of approximating it, which is the same abstain-with-reason contract as the record tools, applied to code.
+
+Code mode can be switched off for a deployment with `REBAR_CODE=0`: scaffold, generate, review, and outline turns then fall through to normal routing instead of the code handlers (PR review stays available, it is a separate handler). The toggle is read from the service environment at turn time, so restarting the service with the variable unset re-enables it.

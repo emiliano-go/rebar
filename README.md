@@ -101,12 +101,14 @@ The organ and the model's active context are separate systems on purpose. Increa
 
 ### Measured performance (headline figures)
 
-| Corpus (Ryzen 5800X) | Rust ingest | Python build | Rust search | Python search |
+Measured on a bare-metal AMD Ryzen 7 5800X host: 8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1 (x86_64), CPython 3.14.10. The figures use the processor only; no GPU runtime is linked. The second machine (Intel Core i5-4210U) and per-window tables are in [Inference tiers](https://emiliano-go.github.io/rebar/architecture/tiers/).
+
+| Corpus | Rust ingest | Python build | Rust search | Python search |
 |---|---|---|---|---|
 | 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
 | 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
 
-Decoder repair decode at the trained 128-byte window measures about 857 tokens per second locally (Rust backend). Full tables, second-machine figures, and the inference tier ladder are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
+Decoder repair decode at the trained 128-byte window measures about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend). Full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
 
 ---
 

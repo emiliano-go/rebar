@@ -177,7 +177,7 @@ def fresh(ckpt):
             and os.path.exists(weights_for(ckpt)))
 ```
 
-`scripts/bootstrap.sh` builds all three crates and re-dumps decoder weights from the serving checkpoint every run, which is what keeps the freshness check meaningful. The loaded stepper is keyed by checkpoint identity inside the process, so a promotion or rollback cannot leave the old checkpoint's stepper serving under the new checkpoint's name.
+`scripts/bootstrap.sh` builds `organ-rs` and `decoder-rs` and re-dumps decoder weights from the serving checkpoint every run; `core-rs` is built separately for the fastpath. That is what keeps the freshness check meaningful. The loaded stepper is keyed by checkpoint identity inside the process, so a promotion or rollback cannot leave the old checkpoint's stepper serving under the new checkpoint's name.
 
 ## Environment switches
 
