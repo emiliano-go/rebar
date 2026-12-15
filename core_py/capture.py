@@ -33,7 +33,7 @@ ACCEPTED = "accepted"
 # and took a live turn down, so the engine's literals are checked against this
 # tuple by a test instead of being trusted to stay in step by hand.
 VERDICTS = (ACCEPTED, "rejected", "copy_rejected", "no_proposal",
-            "name_disagreement", "cross_tool")
+            "contract_rejected", "name_disagreement", "cross_tool")
 
 
 def path():

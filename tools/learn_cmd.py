@@ -1,15 +1,15 @@
 """Learn Cmd (ToolCtl mixin)."""
+import copy
 import json
 import os
 import re
-import sys
-import time
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUANTITY_RX, QUERY_VERBS, _ABSENT, _noun_rx, _now_iso)
 from core_py import rebar_access# noqa: F401
 
 from core_py.shared import (HOSTILE_RE, LEARN_DECLINE, NO_STOCK_ADVICE, SECRET_RE, _vocabulary, aggregate_plan, names_the_store, qualifier_word, subject_word)
+from organ import grounding
 
 
 LEARN_TEACH_QUOTED_RE = re.compile(
@@ -145,22 +145,88 @@ class LearnCmdMixin:
     def _learn_path(self):
         return os.path.join(self.data, "learn.json")
 
+    def _learn_read(self):
+        """The store as it is on disk, or none when it is missing/corrupt."""
+        try:
+            with open(self._learn_path()) as f:
+                got = json.load(f)
+            return got if isinstance(got, list) else []
+        except (OSError, ValueError):
+            return []
+
     def _learn_get(self):
         if getattr(self, "_learn_cache", None) is None:
-            if os.path.exists(self._learn_path()):
-                try:
-                    self._learn_cache = json.load(open(self._learn_path()))
-                except ValueError:
-                    self._learn_cache = []
-            else:
-                self._learn_cache = []
+            self._learn_cache = self._learn_read()
+            # the cache's starting point: the save merges against it, so a
+            # concurrent process's entry is not overwritten by a stale copy
+            self._learn_base = copy.deepcopy(self._learn_cache)
         return self._learn_cache
 
+    @staticmethod
+    def _learn_key(entry):
+        try:
+            return json.dumps(entry, sort_keys=True)
+        except (TypeError, ValueError):
+            return repr(entry)
+
+    def _learn_merge(self, base, cache, fresh):
+        """Three-way merge of one learn store.
+
+        The turn lock is shared for readers now, so two processes can both
+        load the store, append to it and save: the second save used to write
+        its stale copy and drop the first process's entry. Entries this
+        process deleted (in base, gone from cache) are removed from the fresh
+        file; entries it added are appended unless the fresh file already has
+        them. Everything another process wrote meanwhile survives.
+        """
+        key = self._learn_key
+        base_keys = [key(e) for e in base]
+        cache_keys = [key(e) for e in cache]
+        deleted = list(base_keys)
+        for k in cache_keys:
+            if k in deleted:
+                deleted.remove(k)
+        unseen = list(base_keys)
+        added = []
+        for e, k in zip(cache, cache_keys):
+            if k in unseen:
+                unseen.remove(k)
+            else:
+                added.append((k, e))
+        out, seen = [], set()
+        for e in fresh:
+            k = key(e)
+            if k in deleted:
+                deleted.remove(k)
+                continue
+            if k in seen:
+                continue
+            seen.add(k)
+            out.append(e)
+        for k, e in added:
+            if k not in seen:
+                seen.add(k)
+                out.append(e)
+        return out
+
     def _learn_save(self):
-        tmp = self._learn_path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(self._learn_cache, f, indent=1)
-        os.replace(tmp, self._learn_path())
+        # One read-modify-write under the cross-process write lock: inside a
+        # turn the lock is held to turn end, outside one it covers this save.
+        self._mark_write()
+        with self._write_guard():
+            fresh = self._learn_read()
+            base = getattr(self, "_learn_base", None)
+            cache = self._learn_cache or []
+            if fresh == base:
+                merged = cache
+            else:
+                merged = self._learn_merge(base or [], cache, fresh)
+            tmp = self._learn_path() + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(merged, f, indent=1)
+            os.replace(tmp, self._learn_path())
+            self._learn_cache = merged
+            self._learn_base = copy.deepcopy(merged)
 
     @staticmethod
     def _learn_clean(s):
@@ -1565,7 +1631,6 @@ class LearnCmdMixin:
         return self._gram_cache
 
     def _copy_ok(self, orig, prop):
-        from rebartools.tool_ctl import ToolCtl
         """The decoder repairs PHRASING, it never invents values. Numbers
         must recur verbatim (a digit bleed like 25 -> 225 is a fabricated
         value, never a repair). Alpha tokens must occur in the original
@@ -1582,8 +1647,7 @@ class LearnCmdMixin:
             if any(ch.isdigit() for ch in p):
                 return False     # a number not in the original is invented
             reach = 2 if len(p) >= 6 else 1
-            if any(self._edit_within(p, o, reach) or
-                   ToolCtl._swap_within(p, o) for o in otoks):
+            if any(grounding.close_within(p, o, reach) for o in otoks):
                 continue
             return False
         # The other direction: a repair may substitute a word, never drop one.
@@ -1604,8 +1668,7 @@ class LearnCmdMixin:
             if any(ch.isdigit() for ch in o):
                 return False     # a dropped quantity changes the ask
             reach = 2 if len(o) >= 6 else 1
-            if any(self._edit_within(o, k, reach) or
-                   ToolCtl._swap_within(o, k) for k in keep):
+            if any(grounding.close_within(o, k, reach) for k in keep):
                 continue
             return False
         return True
@@ -1614,30 +1677,12 @@ class LearnCmdMixin:
     def _swap_within(a, b):
         """Adjacent transposition (waht -> what, sepnt -> spent): the classic
         finger slip. Counts as a copy for gate purposes."""
-        if len(a) != len(b):
-            return False
-        return any(a[:i] + a[i + 1] + a[i] + a[i + 2:] == b
-                   for i in range(len(a) - 1))
+        return grounding.swap_within(a, b)
 
     @staticmethod
     def _edit_within(a, b, k):
         """true when a and b are within k insert/delete/substitute ops."""
-        if a == b:
-            return True
-        if abs(len(a) - len(b)) > k:
-            return False
-        # dynamic programming with early exit; words here are short
-        la, lb = len(a), len(b)
-        prev = list(range(lb + 1))
-        for i in range(1, la + 1):
-            cur = [i] + [0] * lb
-            for j in range(1, lb + 1):
-                cur[j] = min(prev[j] + 1, cur[j - 1] + 1,
-                             prev[j - 1] + (a[i - 1] != b[j - 1]))
-            if min(cur) > k:
-                return False
-            prev = cur
-        return prev[lb] <= k
+        return grounding.edit_within(a, b, k)
 
     def _slot_fill(self, tool, text, fields):
         """Trained slot extractor: copy-only span fills for anchored
@@ -1821,4 +1866,3 @@ class LearnCmdMixin:
             hit["via"] = "subject"
             return hit
         return None
-

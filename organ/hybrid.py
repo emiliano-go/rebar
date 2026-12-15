@@ -25,20 +25,12 @@ the gate then decides as it always did.
 """
 
 from . import pointer, spanselect
+from . import grounding
 
 
 def _lev(a, b):
     """Edit distance, two rows, columns are bytes of the shorter string."""
-    if len(a) < len(b):
-        a, b = b, a
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
-                           prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1]
+    return grounding.edit_distance(a, b)
 
 
 def align(prop, templates):
@@ -57,6 +49,7 @@ def align(prop, templates):
     for tmpl in templates:
         segs = _segments(tmpl)
         vals, cur, ok = [], 0, True
+        slot_at = 0
         for i, (kind, val) in enumerate(segs):
             if kind == "lit":
                 at = prop.find(val, cur)
@@ -119,31 +112,48 @@ def _gate_passes(value, slot, low, toks):
     ("milk" over "mlk"). A value the gate accepts is never replaced -
     on typo'd paraphrases the model's clean value beats the source's
     own typo, and replacing it measured -22 exact on intent val."""
-    if value.lower() in low:
-        return True
-    if slot.kind == "digits":
-        return False
-    reach = 2 if len(value) >= 6 else 1
-    v = value.lower()
-    if any(_lev(v, t) <= reach for t in toks):
-        return True
-    # Adjacent transposition counts as one slip at the gate
-    # (ToolCtl._swap_within): 'milk' over 'mlik' must pass here too, or
-    # hybrid re-picks the typo'd token and un-repairs the decoder's fix
-    # (songe/trace/capture suites, 11/12/26).
-    for t in toks:
-        if len(t) != len(v):
-            continue
-        diff = [i for i in range(len(v)) if v[i] != t[i]]
-        if len(diff) == 2 and diff[1] == diff[0] + 1 \
-                and v[diff[0]] == t[diff[1]] and v[diff[1]] == t[diff[0]]:
-            return True
-    return False
+    return grounding.value_passes_gate(value, slot.kind, low, toks)
 
 
 def _tokens(low):
     import re
     return re.findall(r"[a-z0-9:/]+", low)
+
+
+_STOPWORDS = frozenset("""
+a an the to my on in at for of and or is are was were be been being it this
+that these those i you we he she they me him her us them do does did done
+have has had got get take took off from as with when where what which who
+will would should could can may might must not no yes please thanks today
+tomorrow yesterday now here there about up down out over under after before
+between into onto upon than then so if but because while during by per via
+vs etc
+""".split())
+
+
+def _literals_in(segs):
+    """The template's own words, which are not candidate slot values.
+
+    A source such as "fluoxetine dose taken at 14:30" contains the template
+    word `dose`; without this filter the selector can re-pick that literal as
+    the drug name. The same failure produced `shop` from "when you shop" and
+    `list` from "onto the list". `_STOPWORDS` also removes function words
+    (`a`, `off`, `today`, `got`, `done`) that are never the answer when a
+    content-bearing span exists. The original pool is restored if filtering
+    would leave nothing, so a source whose only span is a stopword still gets
+    the old choice rather than a silent no-op.
+    """
+    words = set()
+    for kind, value in segs:
+        if kind == "lit":
+            words.update(_tokens(value.lower()))
+    return words
+
+
+def _content_ok(span, literals):
+    """Whether a candidate span carries at least one non-literal token."""
+    tokens = _tokens(span.lower()) or [span.lower()]
+    return any(tok not in literals and tok not in _STOPWORDS for tok in tokens)
 
 
 def templates_from_specs(specs):
@@ -217,7 +227,10 @@ def repair(source, prop, templates):
             spans = [s for s in spanselect.candidates(source, slot)
                      if not old.split() or len(s.split()) == len(old.split())]
             if spans:
-                own = lambda s: -_lev(s.lower(), old.lower()) / max(
+                useful = [s for s in spans if _content_ok(s, _literals_in(segs))]
+                if useful:
+                    spans = useful
+                own = lambda s: -_lev(s.lower(), old.lower()) / max(  # noqa: E731
                     len(s), len(old), 1)
                 choice = spanselect.choose(
                     source, slot, own=own,

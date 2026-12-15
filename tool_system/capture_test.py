@@ -77,7 +77,8 @@ chk("accepted repair actually reached a tool",
     r.get("proposed_by") == "rebar_intent" and r.get("status") != "abstain",
     json.dumps(r, indent=2))
 
-# 3. the copy gate rejects an invention; it is journalled as such. These are
+# 3. the contract rejects a wrong template before the copy gate; it is
+#    journalled as such. These are
 #    different words from #2 on purpose: those were repaired and accepted, so
 #    the loop now replays them instead of asking the model again, and they never
 #    reach the copy gate a second time (see songe_loop_test).
@@ -89,21 +90,21 @@ TEXT3 = "add bred to my shopping list"
 ANSWER[TEXT3] = "fetch avocado juice please"
 ctl._intent_fallback(TEXT3, dict(abstain))
 rows = capture.read(JOURNAL)
-chk("copy-rejected row recorded",
-    len(rows) == 2 and rows[-1]["verdict"] == "copy_rejected",
+chk("contract-rejected row recorded",
+    len(rows) == 2 and rows[-1]["verdict"] == "contract_rejected",
     json.dumps(rows[-1:], indent=2))
 
 # 4. a silent decoder is the coverage signal (the model had no words)
-TEXT4 = "wtaer the ferns"
-ANSWER.pop(TEXT4, None)
+TEXT4 = "add sugar to my shopping list"
+ANSWER[TEXT4] = ""
 ctl._intent_fallback(TEXT4, dict(abstain))
 rows = capture.read(JOURNAL)
 chk("no-proposal row recorded",
     len(rows) == 3 and rows[-1]["verdict"] == "no_proposal")
 
 # 5. a copy-clean repair that still fails a gate
-TEXT5 = "water the fern"
-ANSWER[TEXT5] = "water the ferns"
+TEXT5 = "remove zz from my shopping list"
+ANSWER[TEXT5] = "remove zzz from my shopping list"
 ctl._intent_fallback(TEXT5, dict(abstain))
 rows = capture.read(JOURNAL)
 chk("rejected replay recorded",
@@ -114,7 +115,7 @@ chk("rejected replay recorded",
 ctl._intent_fallback(TEXT, dict(abstain))  # a duplicate of #2
 OUT = os.path.join(ROOT, "rows.jsonl")
 n = capture.export(OUT)
-exported = [json.loads(l) for l in open(OUT)]
+exported = [json.loads(l_) for l_ in open(OUT)]
 chk("export keeps only accepted repairs", n == 1, "n=%d" % n)
 chk("export deduped the repeat", len(exported) == 1, json.dumps(exported))
 chk("export row is intent_data shaped",

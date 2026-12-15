@@ -11,7 +11,6 @@ gates - and it must be inspectable:
 The decoder is monkeypatched: no checkpoint, no network, fully
 deterministic.
 """
-import json
 import os
 import shutil
 import sys
@@ -74,9 +73,9 @@ r = ctl.handle("add mlik to my shopping list")
 tr = r.get("fallback_trace") or []
 steps = [e.get("step") for e in tr]
 chk("repair carries a trace", r.get("status") in ("done", "pending_confirm")
-    and len(tr) == 4)
+    and len(tr) == 5)
 chk("trace steps in pipeline order",
-    steps == ["doorman", "intent decoder", "copy gate", "replay"])
+    steps == ["doorman", "intent decoder", "contract", "copy gate", "replay"])
 chk("doorman refusal recorded with reason",
     tr[0].get("verdict") == "abstain"
     and tr[0].get("reason") in ("no_tool", "no_action", "no_subject",
@@ -84,11 +83,13 @@ chk("doorman refusal recorded with reason",
                                 "ambiguous", "unsupported_field"))
 chk("proposal recorded verbatim",
     tr[2 - 1].get("proposal") == "add milk to my shopping list")
+_cgi = steps.index("copy gate")
 chk("copy gate verdict recorded",
-    tr[2].get("verdict", "").startswith("ok"))
+    tr[_cgi].get("verdict", "").startswith("ok"))
+_rpi = steps.index("replay")
 chk("replay outcome recorded",
-    tr[3].get("verdict", "").split(" - ")[0] in ("done", "pending_confirm")
-    and "shopping" in tr[3].get("verdict", ""))
+    tr[_rpi].get("verdict", "").split(" - ")[0] in ("done", "pending_confirm")
+    and "shopping" in tr[_rpi].get("verdict", ""))
 ctl.handle("decline")
 
 # 2. copy gate rejection: the proposal invents a word -> refused, trace says so
