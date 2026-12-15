@@ -17,6 +17,11 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
 from core_py.spec_evidence import call_grounded
 
 class HandleExecMixin:
+    def _prov_mark(self, key, value):
+        stack = getattr(self, "_prov_stack", None)
+        if stack:
+            stack[-1][key] = value
+
     def _semantic_fallback(self, text):
         """Learned router, consulted only where keyword routing abstained.
 
@@ -82,8 +87,15 @@ class HandleExecMixin:
                                             "procedural memory"))
             if doc is not None:
                 return doc
-        tool = ((self._route_correction or {}).get("tool")
-                or self.route(text) or _stmt)
+        _cor_tool = (self._route_correction or {}).get("tool")
+        _route_tool = None if _cor_tool is not None else self.route(text)
+        tool = _cor_tool or _route_tool or _stmt
+        if _cor_tool is not None:
+            self._prov_mark("route", "correction")
+        elif _route_tool is not None:
+            self._prov_mark("route", "doorman")
+        elif _stmt is not None:
+            self._prov_mark("route", "statement")
         if tool is None:
             # A document this install read is somewhere an answer can come from, and
             # nothing had ever asked it. Tried before the abstain and before the
@@ -94,6 +106,7 @@ class HandleExecMixin:
                    or self._recalled_answer(text, ["rebar", "memory:procedural"],
                                             "procedural memory"))
             if doc is not None:
+                self._prov_mark("route", "memory")
                 return doc
             learned = self._semantic_fallback(text)
             if learned is None:
@@ -102,6 +115,7 @@ class HandleExecMixin:
                     r["detail"] = "documents say: %s" % self._docs_note
                 return r
             tool, self._semantic_action = learned
+            self._prov_mark("route", "semantic")
         if isinstance(tool, dict):
             return {"status": "abstain", "reason": "tool_ambiguous",
                     "candidates": tool["ambiguous_tools"]}
@@ -122,6 +136,7 @@ class HandleExecMixin:
         #      stray keyword hit cannot turn into a call.
         declared = t.get("actions") or []
         if len(declared) == 1 and call_grounded(text, t):
+            self._prov_mark("action", "declared")
             self._route_state = (tool, t, declared[0], text, low, _stmt)
             return None
 
@@ -130,6 +145,7 @@ class HandleExecMixin:
         #      anything undeclared falls through to the verb rules below.
         if self._semantic_action is not None:
             if self._semantic_action in t["actions"]:
+                self._prov_mark("action", "semantic")
                 self._route_state = (tool, t, self._semantic_action,
                                      text, low, _stmt)
                 return None
