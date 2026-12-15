@@ -551,7 +551,11 @@ class ExtractionMixin:
             base, anchor = ftype.split("@", 1)
             if base != "value" or "unit" not in anchor.lower():
                 continue
-            um = _UNIT_RE.search(stripped)
+            if "rating" in anchor.lower():
+                um = re.search(r"\b(stars?|points?)\b", stripped, re.I) \
+                    or _UNIT_RE.search(stripped)
+            else:
+                um = _UNIT_RE.search(stripped)
             if um:
                 out[field] = um.group(1).lower()
         # booleans phrased as adjectives/nouns ("detailed", "avoid tolls",

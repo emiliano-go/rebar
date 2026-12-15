@@ -149,6 +149,12 @@ with tempfile.TemporaryDirectory() as tmp:
     gate("from rest binds a zero initial velocity",
          out.get("initial_velocity") == 0, out)
 
+    out = extract_with(
+        {"rating_unit": "value@rating_unit"},
+        "Give it four stars.")
+    gate("rating unit takes stars from a rating phrase",
+         out.get("rating_unit") == "stars", out)
+
     out = ctl.extract(
         "Calculate the result for an object dropped from 100 m.",
         "probe_calc")
