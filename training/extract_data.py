@@ -36,6 +36,7 @@ try:
 except ImportError:  # flat layout (pre-split)
     import tool_ctl
 import intent_data
+from eval_guard import bfcl_eval_ids, bfcl_holdout
 from snips_run import (INTENT_VERBS, field_of, load as snips_load,
                        utt_and_slots, distinctive_tokens)
 import bfcl_run
@@ -151,29 +152,6 @@ def bfcl_specs():
         names_seen.add(spec["name"])
         out[bfcl_name] = (spec, arg_map, dropped)
     return simple, gold, out
-
-
-def bfcl_eval_ids(data=None):
-    """Instance ids bfcl_run evaluates, read from the files it scores.
-
-    Training on these questions trains on the benchmark. Kept as a function over
-    the eval files rather than a hardcoded list so a new eval file is held out
-    without anyone remembering to update this.
-    """
-    data = data or bfcl_run.DATA
-    ids = set()
-    for name in ("BFCL_v3_simple.json", "BFCL_v3_irrelevance.json"):
-        path = os.path.join(data, name)
-        if os.path.exists(path):
-            ids.update(str(inst["id"]) for inst in
-                       bfcl_run.load_instances(path))
-    return ids
-
-
-def bfcl_holdout(instances, eval_ids):
-    """The instances training may use: every eval id is removed."""
-    return [inst for inst in instances
-            if str(inst.get("id")) not in eval_ids]
 
 
 BAD_VAL = re.compile(r"[,.!?;]|\s+(?:and|with|of|for|is|was|given|using|where)\b",

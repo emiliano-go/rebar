@@ -115,10 +115,10 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     names_set: every spec's full name - a description token inside another
     spec's name is not claimable (it would tie that sibling's canonical).
 
-    The model's field grammar allows ONE field per type (one number, one
-    value, one boolean, one keyword named item/title). BFCL functions with
-    more args than that lose the extras - tracked in the return so grading
-    can count 'untypable' honestly instead of skipping."""
+    Unsupported JSON-schema container types (array/dict/tuple/any) are not
+    representable as scalar fields.  They are recorded in ``dropped`` so
+    grading counts required untypable args honestly instead of hiding them
+    behind a field that can never match."""
     name = sanitize(fn["name"])
     # contract v3: the full spec name is a strong keyword - registration
     # enforces name uniqueness, so it can never be claimed by a sibling and
@@ -144,7 +144,7 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     props = (fn.get("parameters") or {}).get("properties") or {}
     for arg, meta in props.items():
         ty = (meta or {}).get("type", "string")
-        if ty in ("integer", "number"):
+        if ty in ("integer", "number", "float"):
             # contract v2: anchored number - "number@base" reads the
             # number named by 'base'; several numbers per call allowed.
             # Anchors lowercase: registration requires a lowercase word,
@@ -158,13 +158,15 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # reserved model field names: keyword semantics (validated)
             fields[arg] = "keyword"
             arg_map[arg] = arg
-        else:
+        elif ty == "string":
             # contract v3: every string arg is an anchored value field
             # ("value@city" parses "city Paris" via _anchored's string
             # branch). The old one-keyword + one-value grammar dropped the
             # 3rd+ string arg (the measured args 5.0% ceiling).
             fields[arg] = "value@" + arg.lower().lstrip("_")
             arg_map[arg] = arg
+        else:
+            dropped.append(arg)
     if not fields:
         fields = {"title": "keyword"}
     name_toks = [t for t in re.split(r"[^a-z0-9]+", name.lower()) if t]

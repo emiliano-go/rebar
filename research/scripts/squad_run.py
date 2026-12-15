@@ -17,18 +17,21 @@ Grading (official SQuAD normalization):
 import json
 import os
 import re
+import shutil
 import string
 import sys
 import tempfile
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+for _p in (os.path.join(ROOT, "model"), os.path.join(ROOT, "organ", "consumer"),
+           os.path.join(ROOT, "organ"), os.path.join(ROOT, "tool_system")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 os.environ.setdefault("REBAR_TOTEM", "0")
 os.environ.setdefault("REBAR_DECODER", "0")
 
-import ingest  # noqa: E402
-import consumer_extract  # noqa: E402
-
-DATA = "/data/squad2_dev.json"
+DATA = os.environ.get("REBAR_SQUAD_DATA", "/data/squad2_dev.json")
 N_PARAS = int(sys.argv[1]) if len(sys.argv) > 1 else 100
 
 
@@ -61,60 +64,75 @@ def em(pred, golds):
 
 
 def main():
+    isolated = None
+    if not os.environ.get("REBAR_ORGAN_RS_ARCHIVE"):
+        isolated = tempfile.mkdtemp(prefix="squad_rebar_")
+        os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(isolated, "organ")
+        os.environ.setdefault("REBAR_DATA_ROOT", isolated)
+    import ingest
+    import consumer_extract
+
     j = json.load(open(DATA))
     paras = []
     for art in j["data"]:
         for p in art["paragraphs"]:
             p["_title"] = art.get("title", "passage")
             paras.append(p)
+            if len(paras) >= N_PARAS:
+                break
         if len(paras) >= N_PARAS:
             break
     ans_n = ans_em = ans_f1 = ans_abstain = 0
     imp_n = imp_ok = imp_fab = 0
     status_ct = {}
-    for p in paras:
-        safe = re.sub(r"[^A-Za-z0-9]+", "_", p["_title"])[:40] or "passage"
-        path = os.path.join(tempfile.mkdtemp(), safe + ".txt")
-        with open(path, "wb") as f:
-            f.write(p["context"].encode())
-        try:
-            doc, L, ctx = ingest.ingest_files([path])
-            for qa in p["qas"]:
-                golds = [a["text"] for a in qa.get("answers", [])]
-                st, val, span = consumer_extract.answer(
-                    qa["question"], L, ctx)
-                status_ct[st] = status_ct.get(st, 0) + 1
-                if qa.get("is_impossible"):
-                    imp_n += 1
-                    if st == "abstain":
-                        imp_ok += 1
+    try:
+        for p in paras:
+            safe = re.sub(r"[^A-Za-z0-9]+", "_", p["_title"])[:40] or "passage"
+            para_dir = tempfile.mkdtemp(prefix="squad_para_")
+            path = os.path.join(para_dir, safe + ".txt")
+            with open(path, "wb") as f:
+                f.write(p["context"].encode())
+            try:
+                doc, L, ctx = ingest.ingest_files([path])
+                for qa in p["qas"]:
+                    golds = [a["text"] for a in qa.get("answers", [])]
+                    st, val, span = consumer_extract.answer(
+                        qa["question"], L, ctx)
+                    status_ct[st] = status_ct.get(st, 0) + 1
+                    if qa.get("is_impossible"):
+                        imp_n += 1
+                        if st == "abstain":
+                            imp_ok += 1
+                        else:
+                            imp_fab += 1
+                            if imp_fab <= 3:
+                                print("FABRICATED %r -> %r" %
+                                      (qa["question"][:60], str(val)[:80]))
                     else:
-                        imp_fab += 1
-                        if imp_fab <= 3:
-                            print("FABRICATED %r -> %r" %
-                                  (qa["question"][:60], str(val)[:80]))
-                else:
-                    ans_n += 1
-                    if st == "abstain":
-                        ans_abstain += 1
-                    else:
-                        v = val if isinstance(val, str) else str(val)
-                        ans_em += em(v, golds)
-                        ans_f1 += f1(v, golds)
-        finally:
-            os.unlink(path)
-    print("paragraphs=%d answerable=%d impossible=%d"
-          % (len(paras), ans_n, imp_n))
-    if ans_n:
-        print("ANSWERABLE: EM %.1f%%  F1 %.1f%%  (abstained on %d/%d = %.1f%%"
-              " - safe misses)"
-              % (100.0 * ans_em / ans_n, 100.0 * ans_f1 / ans_n,
-                 ans_abstain, ans_n, 100.0 * ans_abstain / ans_n))
-    if imp_n:
-        print("IMPOSSIBLE: abstention %d/%d = %.1f%%  fabrications: %d"
-              % (imp_ok, imp_n, 100.0 * imp_ok / imp_n, imp_fab))
-    print("status distribution: %s" % status_ct)
-    print("SQUAD-RUN-DONE")
+                        ans_n += 1
+                        if st == "abstain":
+                            ans_abstain += 1
+                        else:
+                            v = val if isinstance(val, str) else str(val)
+                            ans_em += em(v, golds)
+                            ans_f1 += f1(v, golds)
+            finally:
+                shutil.rmtree(para_dir, ignore_errors=True)
+        print("paragraphs=%d answerable=%d impossible=%d"
+              % (len(paras), ans_n, imp_n))
+        if ans_n:
+            print("ANSWERABLE: EM %.1f%%  F1 %.1f%%  (abstained on %d/%d = %.1f%%"
+                  " - safe misses)"
+                  % (100.0 * ans_em / ans_n, 100.0 * ans_f1 / ans_n,
+                     ans_abstain, ans_n, 100.0 * ans_abstain / ans_n))
+        if imp_n:
+            print("IMPOSSIBLE: abstention %d/%d = %.1f%%  fabrications: %d"
+                  % (imp_ok, imp_n, 100.0 * imp_ok / imp_n, imp_fab))
+        print("status distribution: %s" % status_ct)
+        print("SQUAD-RUN-DONE")
+    finally:
+        if isolated:
+            shutil.rmtree(isolated, ignore_errors=True)
 
 
 if __name__ == "__main__":
