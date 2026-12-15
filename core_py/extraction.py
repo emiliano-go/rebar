@@ -7,6 +7,18 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail)
 
+_VALUE_STOP = (
+    "and|or|with|without|where|when|while|for|given|using|of|in|on|at|to|"
+    "from|by|that|which|who|whose|as|during|within|over|under|between|"
+    "through|about|per|than|if|into|onto|upon|is|are|equals")
+_VALUE_STOP_START = set(_VALUE_STOP.split("|"))
+_UNIT_RE = re.compile(
+    r"\b(inches?|centimeters?|millimeters?|meters?|kilometers?|miles?|"
+    r"feet|foot|ft|cm|mm|km|kg|kilograms?|grams?|pounds?|lbs?|units?|"
+    r"celsius|fahrenheit|kelvin|joules?|liters?|seconds?|minutes?|hours?|"
+    r"days?|years?|degrees?)\b", re.I)
+
+
 def parse_time(t):
     t = t.strip().lower().replace(".", "")
     if t == "noon":
@@ -310,8 +322,82 @@ class ExtractionMixin:
         gen = [w for w in nouns.get("generic", []) if _noun_rx(w).search(low)]
         return {"specific": spec, "generic": gen}
 
+    def _anchor_matches(self, anchor, text):
+        """Spans of an anchor, with plural/morphological variants and a
+        one-slip match for long single words (acceleeration -> acceleration)."""
+        if not anchor:
+            return []
+        low = anchor.lower()
+        spans = set()
+        arx = re.escape(anchor).replace("_", "[_ ]+")
+        for m in re.finditer(r"\b%s(?:s)?\b" % arx, text, re.I):
+            spans.add((m.start(), m.end()))
+        if " " not in anchor and "_" not in anchor:
+            if len(low) >= 5:
+                stem = low[:max(5, int(len(low) * 0.75))]
+                for m in re.finditer(r"[A-Za-z0-9]+", text):
+                    w = m.group(0).lower()
+                    if w == low:
+                        continue
+                    if len(w) >= len(stem) and w.startswith(stem):
+                        spans.add((m.start(), m.end()))
+                    elif len(low) >= 8 and abs(len(w) - len(low)) <= 1 \
+                            and self._edit_le(w, low, 1):
+                        spans.add((m.start(), m.end()))
+        elif "_" in anchor or " " in anchor:
+            parts = [p for p in re.split(r"[_ ]+", low) if p]
+            if len(parts) > 1 and all(len(p) >= 4 for p in parts):
+                pat = r"\b" + r"[_ ]+".join(
+                    re.escape(p) + r"\w*" for p in parts) + r"\b"
+                for m in re.finditer(pat, text, re.I):
+                    spans.add((m.start(), m.end()))
+        return sorted(spans)
+
     @staticmethod
-    def _anchored(base, anchor, text):
+    def _meta_candidates(meta):
+        """Quoted/declared string values for a missing field: schema enums
+        plus values quoted in the parameter description."""
+        out = []
+        if not isinstance(meta, dict):
+            return out
+        for v in meta.get("enum") or []:
+            s = str(v).strip().lower()
+            if s and s not in out:
+                out.append(s)
+        desc = str(meta.get("description") or "").lower()
+        for s in re.findall(r"['\"]([a-z0-9 _-]+)['\"]", desc):
+            s = s.strip()
+            if s and s not in out:
+                out.append(s)
+        return out
+
+    @staticmethod
+    def _bool_presence(base, text):
+        """True when a positive mention of a boolean field's concept occurs.
+
+        Unanchored booleans are often adjectives/nouns ("detailed",
+        "avoid tolls", "including human impact"), not "name true" pairs.
+        A negated mention ("without detailed") is left alone."""
+        low = text.lower().replace("-", " ")
+        tokens = [t for t in re.split(r"[_ ]+", base.lower()) if len(t) >= 4]
+        if not tokens:
+            return False
+        hit = False
+        for token in tokens:
+            stem = token[:5] if len(token) >= 5 else token
+            for m in re.finditer(r"\b%s\w*" % re.escape(stem), low):
+                before = low[max(0, m.start() - 28):m.start()]
+                if re.search(
+                        r"\b(?:without|excluding|exclude|no|not|never)\b"
+                        r"|\b\w+n't\b", before):
+                    continue
+                hit = True
+                break
+            if hit:
+                break
+        return hit
+
+    def _anchored(self, base, anchor, text):
         """(value, start, end) of an anchored field extraction: the value
         named by the anchor word ('base 10', 'a=2', 'location Paris').
         The span covers anchor+value so extract() can strip it."""
@@ -321,39 +407,81 @@ class ExtractionMixin:
         # ('base of 10', 'a=2', 'location: Paris') is allowed, and an
         # underscored arg name matches its spaced spelling
         # ('initial_velocity' <-> 'initial velocity')
-        arx = re.escape(anchor).replace("_", "[_ ]+")
-        for m in re.finditer(r"\b%s\b\s*(?:(?:of|is|=|:)\s*)?" % arx,
-                             text, re.IGNORECASE):
-            rest = text[m.end():]
-            lstripped = rest.lstrip()
-            off = m.end() + (len(rest) - len(lstripped))
+        for a0, a1 in self._anchor_matches(anchor, text):
+            rest = text[a1:]
+            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:)\s*)?"
+                   if base == "number"
+                   else r"\s*(?:(?:of|is|to|equals?|=|:)\s*)?")
+            msep = re.match(sep, rest, re.I)
+            off = a1 + (msep.end() if msep else 0)
+            while off < len(text) and text[off].isspace():
+                off += 1
+            lstripped = text[off:]
+            if not lstripped:
+                continue
             if base == "number":
                 vm = re.match(r"-?\d+(?:\.\d+)?", lstripped)
-                if not vm:
-                    w = re.match(r"[a-z]+", lstripped, re.IGNORECASE)
-                    if w and w.group(0).lower() in NUM_WORDS:
-                        n = NUM_WORDS[w.group(0).lower()]
-                        return (n, m.start(), off + len(w.group(0)))
-            elif base == "boolean":
-                vm = re.match(r"(true|false|yes|no|on|off)\b",
-                              lstripped, re.IGNORECASE)
-            else:
-                vm = re.match(r"[a-z0-9][a-z0-9 .'+-]*?"
-                              r"(?=\s+(?:and|with|where|for|given|using|of)\b"
-                              r"|[,.!?;]|$)",
-                              lstripped, re.IGNORECASE)
-            if vm:
-                vraw = vm.group(0)
-                if base == "number":
-                    f = float(vraw)
+                if vm:
+                    f = float(vm.group(0))
                     v = int(f) if f == int(f) else f
-                elif base == "boolean":
-                    v = vraw.lower() in ("true", "yes", "on")
-                else:
-                    v = vraw.strip()
-                    if not v:
-                        continue
-                return (v, m.start(), off + len(vraw))
+                    return (v, a0, off + len(vm.group(0)))
+                w = re.match(r"[a-z]+", lstripped, re.I)
+                if w and w.group(0).lower() in NUM_WORDS:
+                    return (NUM_WORDS[w.group(0).lower()], a0,
+                            off + len(w.group(0)))
+                continue
+            if base == "boolean":
+                vm = re.match(r"(true|false|yes|no|on|off)\b",
+                              lstripped, re.I)
+                if not vm:
+                    continue
+                v = vm.group(0).lower() in ("true", "yes", "on")
+                return (v, a0, off + len(vm.group(0)))
+            first = re.match(r"[A-Za-z]+", lstripped)
+            if first and first.group(0).lower() in _VALUE_STOP_START:
+                continue
+            if lstripped[0] in "'\"`":
+                q = lstripped[0]
+                end = lstripped.find(q, 1)
+                if end > 1:
+                    v = lstripped[1:end].strip()
+                    if v:
+                        return (v, a0, off + end + 1)
+                continue
+            if not re.match(r"[A-Za-z0-9]", lstripped):
+                continue
+            vm = re.match(
+                r"[^\n,;!?]+?(?=\s+(?:%s)\b|[,;!?]|\.(?:\s|$)|$)"
+                % _VALUE_STOP, lstripped, re.I)
+            if not vm:
+                continue
+            v = vm.group(0).strip()
+            if not v or not re.search(r"[A-Za-z0-9]", v):
+                continue
+            return (v, a0, off + len(vm.group(0)))
+        if base == "value":
+            # suffix-style noun fields ("Santa Clara County", "Louvre
+            # Museum"): the value precedes the anchor. Take the short
+            # phrase before it, stopping at a preposition/stop word.
+            for a0, a1 in self._anchor_matches(anchor, text):
+                prefix = text[:a0].rstrip()
+                words = list(re.finditer(
+                    r"[A-Za-z0-9][A-Za-z0-9.'&/-]*", prefix))
+                picked = []
+                for wm in reversed(words[-4:]):
+                    w = wm.group(0)
+                    if w.lower() in _VALUE_STOP_START \
+                            or w.lower() in ("a", "an", "the"):
+                        break
+                    picked.insert(0, w)
+                    if len(picked) >= 3:
+                        break
+                if picked:
+                    v = " ".join(picked)
+                    if re.search(r"[A-Za-z]", v) and not re.fullmatch(
+                            r"[\d.,-]+", v):
+                        start = prefix.rfind(v)
+                        return (v, start, a1)
         return None
 
     def extract(self, text, tool):
@@ -373,8 +501,47 @@ class ExtractionMixin:
             m = self._anchored(base, anchor, stripped)
             if m is None:
                 continue
+            if base == "value" and anchor.split("_")[-1] in (
+                    "function", "expression", "formula", "equation") \
+                    and isinstance(m[0], str):
+                m = (m[0].replace("^", "**"), m[1], m[2])
             out[field] = m[0]
             stripped = stripped[:m[1]] + " " + stripped[m[2]:]
+        # schema-declared string candidates: enum values or quoted values
+        # from a parameter description ("real"/"all", "list"/"dictionary")
+        lenient_meta = t.get("field_meta") or {}
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            if ftype.split("@", 1)[0] != "value":
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            for cand in self._meta_candidates(meta):
+                if len(cand) < 2:
+                    continue
+                if re.search(r"(?<!\w)%s(?!\w)" % re.escape(cand),
+                             stripped, re.I):
+                    out[field] = cand
+                    break
+        # a field named *unit gets the measurement unit word from the
+        # query ("radius 4 inches" -> unit inches; "10 units" -> units)
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base != "value" or "unit" not in anchor.lower():
+                continue
+            um = _UNIT_RE.search(stripped)
+            if um:
+                out[field] = um.group(1).lower()
+        # booleans phrased as adjectives/nouns ("detailed", "avoid tolls",
+        # "including human impact"), not as "name true"
+        for field, ftype in t["fields"].items():
+            if field in out or not ftype.startswith("boolean@"):
+                continue
+            if self._bool_presence(ftype.split("@", 1)[1], stripped):
+                out[field] = True
         # positional fill (call tools only): unfilled anchored NUMBER
         # fields take the unclaimed numbers in appearance order ("gcd of
         # 12 and 18" -> num1=12, num2=18) - the declaration order is the
@@ -717,4 +884,3 @@ class ExtractionMixin:
         if len(cands) > 1 and top - cands[1][1] >= 2:
             return ("act", [cands[0][0]], [])
         return ("ambiguous", tied, [])
-
