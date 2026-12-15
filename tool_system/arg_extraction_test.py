@@ -137,6 +137,19 @@ with tempfile.TemporaryDirectory() as tmp:
          out.get("acceleration") == 9.8, out)
 
     out = ctl.extract(
+        "Calculate the result when accelerated at a rate of 9.8 m/s^2.",
+        "probe_calc")
+    gate("numeric separator accepts a descriptive rate phrase",
+         out.get("acceleration") == 9.8, out)
+
+    out = extract_with(
+        {"initial_velocity": "number@initial_velocity"},
+        "Calculate the final speed when started from rest and accelerated "
+        "at a rate of 2 m/s^2.")
+    gate("from rest binds a zero initial velocity",
+         out.get("initial_velocity") == 0, out)
+
+    out = ctl.extract(
         "Calculate the result for an object dropped from 100 m.",
         "probe_calc")
     gate("description phrase before the number binds height",

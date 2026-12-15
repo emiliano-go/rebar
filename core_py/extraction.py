@@ -424,7 +424,11 @@ class ExtractionMixin:
         # ('initial_velocity' <-> 'initial velocity')
         for a0, a1 in self._anchor_matches(anchor, text):
             rest = text[a1:]
-            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:)\s*)?"
+            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:|by|with|for)\s+"
+                   r"(?:(?:a|an|the)\s+)?"
+                   r"(?:(?:rate|value|speed|distance|duration|height|mass|"
+                   r"force|temperature|time|amount|factor|number|level|"
+                   r"pressure|volume)\s+)?(?:of\s+)?)?"
                    if base == "number"
                    else r"\s*(?:(?:of|is|to|equals?|=|:)\s*)?")
             msep = re.match(sep, rest, re.I)
@@ -557,6 +561,21 @@ class ExtractionMixin:
                 continue
             if self._bool_presence(ftype.split("@", 1)[1], stripped):
                 out[field] = True
+        # "started from rest" states a zero initial speed; leave the
+        # phrase out of positional number filling.
+        if re.search(r"\b(?:started\s+)?from\s+rest\b|\bat\s+rest\b",
+                     stripped, re.I):
+            for field, ftype in t["fields"].items():
+                if field in out or "@" not in ftype:
+                    continue
+                base, anchor = ftype.split("@", 1)
+                toks = set(re.split(r"[_ ]+", anchor.lower()))
+                if base == "number" and "initial" in toks \
+                        and toks & {"velocity", "speed"}:
+                    out[field] = 0
+            stripped = re.sub(
+                r"\b(?:started\s+)?from\s+rest\b|\bat\s+rest\b",
+                " ", stripped, flags=re.I)
         # role-named string fields take their value from the matching
         # preposition ("from Sydney to Melbourne", "in Boston, MA")
         role_assign = []
