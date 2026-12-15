@@ -324,8 +324,8 @@ class Rebar5(Rebar4):
                 z_final = x.mean(dim=1)
                 if self.zp_w is not None:
                     w = torch.softmax(self.zp_w, dim=0)
-                    z_mix = sum(w[l] * hs[l].mean(dim=1)
-                                for l in range(len(self.blocks)))
+                    z_mix = sum(w[l_] * hs[l_].mean(dim=1)
+                                for l_ in range(len(self.blocks)))
                     z = (1.0 - g["zp"]) * z_final + g["zp"] * z_mix
                 else:
                     z = z_final

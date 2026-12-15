@@ -34,6 +34,51 @@ DEFAULTS = {
     "window": 128,
 }
 
+# Keys Rebar6's constructor takes directly. Anything else in `arm_kw` is
+# either geometry set on the built model or metadata this module does not own.
+CTOR_KEYS = frozenset({
+    "vocab", "d", "layers", "heads", "window", "sinks", "levels", "branch",
+    "gdn2", "use_index", "exact_every", "moe", "zp", "tile", "copy_ngram",
+    "pointer_head", "alpha_open",
+})
+
+# Geometry Rebar6 reads as attributes rather than constructor arguments
+# (training/train_intent.set_geometry sets these after the build). They are
+# applied before the weights load, because a checkpoint's carry, join width,
+# key order and summary slots decide what those weights mean.
+GEOMETRY_KEYS = frozenset({
+    "carry", "win_kv", "key_order", "detach_carry", "sink_tiles",
+    "summary_tiles", "summary_rate", "summary_rates", "recon_weight",
+})
+
+
+def _summary_conv(model, state, recorded):
+    """The compressor a checkpoint's summary_conv.* weights need.
+
+    strict=False would otherwise drop those weights without a word: the model
+    would truncate its carry while the record still said it summarised. Returns
+    None when the checkpoint carries no compressor.
+    """
+    if not any(k.startswith("summary_conv.") for k in state):
+        return None
+    slots = int(recorded.get("summary_tiles", 0) or 0)
+    if slots <= 0:
+        raise ValueError(
+            "checkpoint carries summary_conv weights but arm_kw records no "
+            "summary_tiles: loading it with strict=False would silently drop "
+            "the compressor. Record summary_tiles/summary_rate in arm_kw, or "
+            "strip the weights.")
+    heads = max(1, int(getattr(model.blocks[0], "h", 1) or 1))
+    hd = int(getattr(model, "d", 0)) // heads
+    if hd <= 0:
+        raise ValueError(
+            "cannot size summary_conv: model width %r over %d heads"
+            % (getattr(model, "d", None), heads))
+    from carry import SummaryConv
+    rate = int(recorded.get("summary_rate", 2) or 2)
+    rates = recorded.get("summary_rates") or None
+    return SummaryConv(hd, rate, rates=rates)
+
 
 def load_arm(path, device="cpu"):
     """Return (model, checkpoint dict). Raises FileNotFoundError with the
@@ -50,13 +95,30 @@ def load_arm(path, device="cpu"):
 
     ck = torch.load(path, map_location="cpu", weights_only=True)
     kw = dict(DEFAULTS)
+    geometry = {}
+    ignored = {}
     recorded = ck.get("arm_kw") or {}
     if isinstance(recorded, dict):
-        kw.update({k: v for k, v in recorded.items() if k in DEFAULTS})
+        for key, value in recorded.items():
+            if key in CTOR_KEYS:
+                kw[key] = value
+            elif key in GEOMETRY_KEYS:
+                geometry[key] = value
+            else:
+                # Preserved and reported rather than dropped: a key this
+                # loader does not know is a fact about the arm, and the
+                # caller can see it instead of trusting a silent default.
+                ignored[key] = value
 
     d = kw.pop("d")
     layers = kw.pop("layers")
     model = Rebar6(d=d, layers=layers, **kw)
+    for key, value in geometry.items():
+        setattr(model, key, list(value or []) if key == "summary_rates"
+                else value)
+    conv = _summary_conv(model, ck.get("model") or {}, recorded)
+    if conv is not None:
+        model.summary_conv = conv
     missing, unexpected = model.load_state_dict(ck["model"], strict=False)
 
     gates = ck.get("gates") or {}
@@ -73,7 +135,9 @@ def load_arm(path, device="cpu"):
 
     # A short checkpoint note beats a silent strict=False: an arm that lost
     # its index organs on purpose is expected to report exactly those.
-    ck["_load_report"] = {"missing": list(missing), "unexpected": list(unexpected)}
+    ck["_load_report"] = {"missing": list(missing),
+                          "unexpected": list(unexpected),
+                          "ignored_arm_kw": sorted(ignored)}
     return model, ck
 
 

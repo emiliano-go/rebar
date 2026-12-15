@@ -14,12 +14,10 @@ Components: [1] window+sinks fast path, [2] tile-quantized slow clock,
 (attend all past summaries), [6] shared MoE pool, [7] cross-layer z_p.
 No T x T mask, no unbounded denominator, tanh-saturated slow path.
 """
-import sys
 
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from torch.utils.checkpoint import checkpoint
 
 try:                                   # the training repo, when it is around
     from byte_agent.model import RMSNorm, SwiGLU  # noqa: E402
@@ -176,7 +174,25 @@ class RebarBlock(nn.Module):
             if T <= TILE:
                 idx = torch.arange(T, device=device)
                 causal = idx[None, :] <= idx[:, None]
-                fixed = torch.ones(T, K - T, dtype=torch.bool, device=device)
+                if K > T:
+                    # The carried keys are not an unbounded past: they are the
+                    # previous `carry` keys, and the same window/anchor bound
+                    # the supertile branch applies covers them. A carry wider
+                    # than `window` must not expose bytes the reference
+                    # forward never saw. With window == carry (the default)
+                    # every carried key stays visible and this is the original
+                    # all-visible mask bit for bit.
+                    if getattr(self, "anchor_mode", "block64") == "row":
+                        anchor = idx
+                    else:
+                        anchor = TILE * (idx // TILE)
+                    q = torch.arange(K - T, device=device) - (K - T)
+                    fixed = ((q[None, :] <= idx[:, None])
+                             & (q[None, :] >= anchor[:, None] - self.window))
+                    fixed = fixed | (torch.arange(
+                        K - T, device=device) < self.sinks)[None, :]
+                else:
+                    fixed = torch.ones(T, 0, dtype=torch.bool, device=device)
                 m = torch.cat([fixed, causal], dim=1)
             else:
                 # anchor_mode "row" is the strict sliding band: reach is exactly
@@ -288,11 +304,11 @@ class SlowPath(nn.Module):
         # read after the write: reading first left tile 0's read exactly zero and
         # delayed every read by one tile, making the slow path inert at <= 2048.
         read = torch.zeros_like(q)
-        for l in range(self.levels):
+        for l_ in range(self.levels):
             if read.dim() == 3:
-                read = read + self.gates[l] * torch.einsum("bij,btj->bti", mems[l], q)
+                read = read + self.gates[l_] * torch.einsum("bij,btj->bti", mems[l_], q)
             else:
-                read = read + self.gates[l] * torch.einsum("bij,bj->bi", mems[l], q)
+                read = read + self.gates[l_] * torch.einsum("bij,bj->bi", mems[l_], q)
         # saturation diagnostic: with no decay the delta rule accumulates
         # without bound and the tanh read saturates, which is the failure mode
         # Titans names. Kept as tensors so the per-tile cost is a kernel launch
@@ -376,7 +392,7 @@ class Rebar2(nn.Module):
                     or self.zp_w is not None or self.use_index):
                 if self.zp_w is not None:
                     w = torch.softmax(self.zp_w, dim=0)
-                    z = sum(w[l] * hs[l].mean(dim=1) for l in range(self.layers))
+                    z = sum(w[l_] * hs[l_].mean(dim=1) for l_ in range(self.layers))
                 else:
                     z = x.mean(dim=1)
                 # every persisted memory content is bounded: the bank, the index

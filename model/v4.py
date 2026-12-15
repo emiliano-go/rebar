@@ -107,7 +107,7 @@ class Rebar4(Rebar2):
             if need_z:
                 if self.zp_w is not None:
                     w = torch.softmax(self.zp_w, dim=0)
-                    z = sum(w[l] * hs[l].mean(dim=1) for l in range(len(self.blocks)))
+                    z = sum(w[l_] * hs[l_].mean(dim=1) for l_ in range(len(self.blocks)))
                 else:
                     z = x.mean(dim=1)
                 z = torch.tanh(z)  # bounded before any store (the NaN lesson)

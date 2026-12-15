@@ -97,7 +97,6 @@ class RebarLoop:
             x = x + self.read_vec
         pos = torch.tensor([t], device=dev)
         zero = torch.tensor(0.0, device=dev)
-        newkv = []
         # v6 semantics: a byte sees wbuf(128, completed tiles) + the current
         # tile's bytes so far + itself, up to 192 keys, matching the full
         # forward's (wk_buf + current tile k) concatenation.
@@ -139,8 +138,8 @@ class RebarLoop:
         self.tile_n = 0
         if m.zp_w is not None:
             w = torch.softmax(m.zp_w, dim=0)
-            z = sum(w[l] * self.hs_sums[l] / m.tile
-                    for l in range(self.layers))
+            z = sum(w[l_] * self.hs_sums[l_] / m.tile
+                    for l_ in range(self.layers))
         else:
             z = self.hs_sums.sum(0) / (self.layers * m.tile)
         z = torch.tanh(z)[None]
@@ -173,7 +172,7 @@ def main():
     a = ap.parse_args()
 
     va = TargetDataset("/data/ornith-byte/targets/val-full", seq_len=1024)
-    ck = torch.load(a.ckpt, map_location=dev, weights_only=False)
+    ck = torch.load(a.ckpt, map_location=dev, weights_only=True)
     model = Rebar7(d=128, layers=8, **ck["arm_kw"]).to(dev)
     model.load_state_dict(ck["model"])
     for n, v in ck.get("gates", {}).items():
