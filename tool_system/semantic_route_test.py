@@ -1070,6 +1070,23 @@ print("REF=" + json.dumps({"ok": bool(ok), "ref": res, "rt": rt}))
         gate("route_many cache re-run and tools filter match route()",
              not bad_again and not bad_tools,
              "; ".join(bad_again + bad_tools)[:300] if (bad_again or bad_tools) else None)
+        # >CACHE_SIZE distinct inputs must not lose early results to LRU eviction
+        big_texts = ["add item number %d to my shopping list" % i for i in range(520)]
+        sr.reset_cache()
+        big_single = [sr.route(t) for t in big_texts]
+        sr.reset_cache()
+        big_batch = sr.route_many(big_texts, batch_size=8)
+        bad_big = []
+        if len(big_batch) != len(big_texts):
+            bad_big.append("length %r != %r" % (len(big_batch), len(big_texts)))
+        else:
+            for i, (a, b) in enumerate(zip(big_single, big_batch)):
+                if not _same(a, b):
+                    bad_big.append("idx %d single=%r batch=%r" % (i, a, b))
+                    if len(bad_big) >= 5:
+                        break
+        gate("route_many >512 inputs parity (no cache eviction loss)",
+             not bad_big, "; ".join(bad_big)[:400] if bad_big else None)
         # batched per-query latency
         batch_rows = None
         if rows_m:
