@@ -78,6 +78,25 @@ def main():
     gate("echo long slip dist2 passes",
          echo("add detergent to my shopping list",
               "add detegrent to my shopping list"))
+    scp = ctl._single_clause_prefix
+    gate("single prefix trims hallucinated trailing clause",
+         scp("add milk to my shopping list and what is on my shopping list",
+             "put milk down on my shopping list")
+         == "add milk to my shopping list")
+    gate("single prefix leaves compound input untouched",
+         scp("add milk to my shopping list and mark milk as bought",
+             "add milk and mark it as bought")
+         == "add milk to my shopping list and mark milk as bought")
+    gate("single prefix rejects echo-failing first clause",
+         scp("schedule a meeting with Max on Friday at 2pm and what meetings do i have",
+             "schedule a meeting with Marco on Friday at 2pm")
+         == "schedule a meeting with Max on Friday at 2pm and what meetings do i have")
+    os.environ["REBAR_SINGLE_TAIL"] = "0"
+    gate("single prefix gate can disable",
+         scp("add milk to my shopping list and what is on my shopping list",
+             "put milk down on my shopping list")
+         == "add milk to my shopping list and what is on my shopping list")
+    os.environ.pop("REBAR_SINGLE_TAIL", None)
 
     teo = ctl._trace_echo_ok
     gate("trace ok dependent",
@@ -149,7 +168,7 @@ def main():
     outs0 = D.sample_decode("add milk to my shopping list", k=1, temp=0)
     gate("sample_decode temp=0 does not crash", len(outs0) == 1)
     gate("sample_decode overlong refused",
-         D.sample_decode("x" * 121, k=2) == [])
+         D.sample_decode("x" * (D.MAX_TEXT + 1), k=2) == [])
 
     print("reason_harden_test: %s"
           % ("FAIL " + ", ".join(FAILS) if FAILS else "all gates ok"),

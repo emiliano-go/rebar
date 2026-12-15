@@ -1232,6 +1232,8 @@ class LearnCmdMixin:
             p2 = intent_decoder.decode(right)
         except Exception:
             return [whole]
+        p1 = self._single_clause_prefix(p1, left)
+        p2 = self._single_clause_prefix(p2, right)
         if not p1 or not p2 or p1 == "none" or p2 == "none":
             return [whole]
         t1, t2 = self.route(p1), self.route(p2)
@@ -1395,6 +1397,7 @@ class LearnCmdMixin:
                 prop = voted
         except Exception:
             return None
+        prop = self._single_clause_prefix(prop, text)
         if not prop or prop == "none" or " and " not in prop:
             return None
         if not self._echo_ok(prop, text):
@@ -1478,6 +1481,53 @@ class LearnCmdMixin:
                 return False
         return True
 
+    def _single_clause_prefix(self, prop, text):
+        """Trim a hallucinated trailing clause from a single-request tail.
+
+        The trace arm often emits the right canonical followed by a
+        hallucinated second command ("add iliad ... and add iliad ...")
+        on long single requests. When the user text has no conjunction
+        cue, walk clause boundaries from the start and accept the first
+        prefix that is a complete canonical template AND passes the echo
+        guard. Anything else keeps the original proposal for the normal
+        split/abstain path; compound requests (text contains " and ") are
+        untouched. Gate REBAR_SINGLE_TAIL=0 disables the repair.
+        """
+        if os.environ.get("REBAR_SINGLE_TAIL", "1") == "0":
+            return prop
+        if not isinstance(prop, str) or " and " not in prop \
+                or " and " in text.lower():
+            return prop
+        try:
+            import intent_decoder
+            tmpls = [t for t in intent_decoder.battery_templates()
+                     if t != "none"]
+        except Exception:
+            return prop
+        rx = getattr(self, "_single_clause_rx", None)
+        if rx is None or rx[0] != tuple(tmpls):
+            rx = (tuple(tmpls),
+                  [re.compile("^" + "".join(
+                      ".+?" if re.fullmatch(r"\{[a-z0-9]+\}", part)
+                      else re.escape(part)
+                      for part in re.split(r"(\{[a-z0-9]+\})", t)) + "$")
+                   for t in tmpls])
+            try:
+                self._single_clause_rx = rx
+            except Exception:
+                pass
+        segs = prop.split(" and ")
+        prefix = ""
+        for i, seg in enumerate(segs):
+            prefix = seg if i == 0 else prefix + " and " + seg
+            if i == len(segs) - 1:
+                break
+            p = prefix.strip()
+            if any(r.match(p) for r in rx[1]) \
+                    and self._echo_ok(p, text):
+                return p
+        return prop
+
     def _intent_evidence(self, text):
         """Lexical evidence this text is a (possibly misspelt) request:
         some token within one slip of a canonical-template literal.
@@ -1547,6 +1597,7 @@ class LearnCmdMixin:
                 prop = voted
         except Exception:
             return None
+        prop = self._single_clause_prefix(prop, text)
         if not prop or prop == "none" or not self._echo_ok(prop, text):
             return None
         if " and " in prop:
@@ -2354,4 +2405,3 @@ class LearnCmdMixin:
             hit["via"] = "subject"
             return hit
         return None
-
