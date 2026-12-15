@@ -50,6 +50,7 @@ def _setup_work():
 
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import bench_metrics as _bm  # noqa: E402
 
 # extract_data is imported at module level for its spec-derivation
 # helpers. Its own imports of this module and bfcl_run execute second
@@ -144,8 +145,25 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), "training"))
 import extract_data as _ed  # noqa: E402
 
 
+def slot_matches(f, v, got_vals, got_nums):
+    """(exact, substring) for one slot value against extracted fields."""
+    if f == "place":
+        hit = v in got_vals
+        return hit, hit
+    if f.startswith("number@") and re.match(r"-?\d+(\.\d+)?$", v):
+        hit = any(
+            abs(float(g) - float(v)) < 1e-6
+            for g in got_nums
+            if isinstance(g, (int, float)))
+        return hit, hit
+    exact = v in got_vals
+    substring = exact or any(v in g for g in got_vals if g)
+    return exact, substring
+
+
 def main():
     _setup_work()
+    os.environ.setdefault("REBAR_PROVENANCE", "1")
     ctl = tool_ctl.ToolCtl(user="snips", data=os.path.join(WORK, "data"))
     tools, golds = {}, []
     used_kws = set()
@@ -255,7 +273,9 @@ def main():
         os.environ["REBAR_GRAMMAR_TEMPLATES"] = _gpath
         print("grammar specs: %d" % len(_desc))
 
-    total = route_ok = act_ok = args_ok = 0
+    total = route_ok = act_ok = args_ok = args_exact_ok = 0
+    act_exec = act_prop = 0
+    prov = _bm.make_provenance()
     ladder = {"no_route": 0, "wrong_route": 0, "no_action": 0,
               "wrong_action": 0, "wrong_args": 0}
     slot_hit = Counter()
@@ -263,6 +283,7 @@ def main():
     for intent, text, slots in golds:
         total += 1
         r = ctl.handle(text)
+        _bm.add_provenance(prov, r)
         if r.get("status") == "pending_confirm":
             # the confirm gate is doctrine; the proposal IS the
             # measurement. capture it, then drain so the next
@@ -282,47 +303,40 @@ def main():
                    else "wrong_action"] += 1
             continue
         act_ok += 1
+        if st == "pending_confirm":
+            act_prop += 1
+        elif st == "done" and r.get("action") == "create":
+            act_exec += 1
         rec = (r.get("changes") if st == "pending_confirm"
                else r.get("record")) or {}
         got_vals = [str(v).strip().lower() for v in rec.values()
                     if isinstance(v, str)]
         got_nums = [v for v in rec.values() if isinstance(v, (int, float))]
         ok = True
+        exact_ok = True
         for st_type, val in slots.items():
             f = field_of(st_type)
             v = val.strip().lower()
             if f is None:
                 ok = False
+                exact_ok = False
                 slot_miss[st_type] += 1
                 continue
-            if f.startswith("number@") or f.startswith("date") \
-                    or f == "place":
-                got = None
-                if f == "place":
-                    got = [g for g in got_vals if g == v]
-                elif re.match(r"-?\d+(\.\d+)?$", v):
-                    got = []
-                    for g in got_nums:
-                        try:
-                            if abs(float(g) - float(v)) < 1e-6:
-                                got.append(g)
-                        except (TypeError, ValueError):
-                            pass
-                if got:
-                    slot_hit[st_type] += 1
-                else:
-                    ok = False
-                    slot_miss[st_type] += 1
+            exact, substring = slot_matches(
+                f, v, got_vals, got_nums)
+            if substring:
+                slot_hit[st_type] += 1
             else:
-                if v in got_vals or any(v in g for g in got_vals if g):
-                    slot_hit[st_type] += 1
-                else:
-                    ok = False
-                    slot_miss[st_type] += 1
+                ok = False
+                slot_miss[st_type] += 1
+            if not exact:
+                exact_ok = False
         if ok:
             args_ok += 1
         else:
             ladder["wrong_args"] += 1
+        if exact_ok:
+            args_exact_ok += 1
 
     print("registered=%d/%d" % (len(tools), len(INTENT_VERBS)))
     print("LADDER route:   %d/%d = %.1f%%"
@@ -331,9 +345,31 @@ def main():
           % (act_ok, total, 100.0 * act_ok / max(1, total)))
     print("LADDER args:   %d/%d = %.1f%%"
           % (args_ok, total, 100.0 * args_ok / max(1, total)))
+    print("ACTION split: executed %d/%d, proposals %d/%d"
+          % (act_exec, total, act_prop, total))
+    print("ARGS exact:   %d/%d = %.1f%%"
+          % (args_exact_ok, total, 100.0 * args_exact_ok / max(1, total)))
+    _m = _bm.ladder(route_ok, act_ok, args_ok, total)
+    _m["executed"] = _bm.score(act_exec, total)
+    _m["proposed"] = _bm.score(act_prop, total)
+    _m["args_exact"] = _bm.score(args_exact_ok, total)
+    print("CONDITIONAL action|route=%s args|action=%s args|route=%s"
+          % tuple("%.1f%%" % (100.0 * _m["conditional"][k])
+                  if _m["conditional"][k] is not None else "n/a"
+                  for k in ("action_given_route", "args_given_action",
+                            "args_given_route")))
     print("ladder detail: %s" % ladder)
     print("slot hits: %s" % dict(slot_hit.most_common(10)))
     print("slot misses: %s" % dict(slot_miss.most_common(10)))
+    _out = os.environ.get("SNIPS_JSON")
+    if _out:
+        with open(_out, "w") as fh:
+            json.dump({"registered": len(tools), "n": total,
+                       "route": [route_ok, total],
+                       "action": [act_ok, total],
+                       "args": [args_ok, total],
+                       "ladder": ladder, "metrics": _m,
+                       "provenance": _bm.provenance_summary(prov)}, fh)
     print("SNIPS-RUN-DONE")
 
 

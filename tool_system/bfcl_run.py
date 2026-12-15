@@ -57,6 +57,7 @@ def _setup_work():
 
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+import bench_metrics as _bm  # noqa: E402
 
 # extract_data is imported at module level for its spec-derivation
 # helpers. Its own `import bfcl_run` executes a second copy of this
@@ -272,6 +273,7 @@ def _run_official(simple, irrel, gold):
     "no tool in a 369-tool catalogue matched a word".
     """
     route_ok = act_ok = args_ok = total = untypable = 0
+    prov = _bm.make_provenance()
     ladder = {"no_route": 0, "right_route_no_action": 0, "wrong_route": 0,
               "right_route_wrong_action": 0, "wrong_args": 0}
     for idx, inst in enumerate(simple):
@@ -286,6 +288,7 @@ def _run_official(simple, irrel, gold):
             registry={"tools": [v[0] for v in specs.values()]})
         q = inst["question"][0][0]["content"]
         r = ctl.handle(q)
+        _bm.add_provenance(prov, r)
         total += 1
         if r.get("tool") != spec["name"]:
             ladder["wrong_route" if r.get("tool") else "no_route"] += 1
@@ -321,6 +324,7 @@ def _run_official(simple, irrel, gold):
             registry={"tools": [v[0] for v in specs.values()]})
         q = inst["question"][0][0]["content"]
         r = ctl.handle(q)
+        _bm.add_provenance(prov, r)
         ir_total += 1
         if r.get("status") == "abstain":
             ir_pass += 1
@@ -339,6 +343,12 @@ def _run_official(simple, irrel, gold):
     print("LADDER args:    %d/%d = %.1f%%  (untypable required args: %d)"
           % (args_ok, total, 100.0 * args_ok / max(1, total), untypable))
     print("ladder detail: %s" % ladder)
+    _m = _bm.ladder(route_ok, act_ok, args_ok, total, ir_pass, ir_total)
+    print("CONDITIONAL action|route=%s args|action=%s args|route=%s"
+          % tuple("%.1f%%" % (100.0 * _m["conditional"][k])
+                  if _m["conditional"][k] is not None else "n/a"
+                  for k in ("action_given_route", "args_given_action",
+                            "args_given_route")))
     print("IRRELEVANCE (must call nothing): %d/%d = %.1f%%"
           % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
     print("irrelevance violations: %s"
@@ -348,11 +358,15 @@ def _run_official(simple, irrel, gold):
         with open(_out, "w") as fh:
             json.dump({"protocol": "official", "route": [route_ok, total],
                        "action": [act_ok, total], "args": [args_ok, total],
-                       "irrelevance": [ir_pass, ir_total], "ladder": ladder}, fh)
+                       "irrelevance": [ir_pass, ir_total], "ladder": ladder,
+                       "metrics": _m,
+                       "provenance": _bm.provenance_summary(prov),
+                       "decoder_env": os.environ.get("REBAR_DECODER")}, fh)
 
 
 def main():
     _setup_work()
+    os.environ.setdefault("REBAR_PROVENANCE", "1")
     simple = load_instances(os.path.join(DATA, "BFCL_v3_simple.json"))
     irrel = load_instances(os.path.join(DATA, "BFCL_v3_irrelevance.json"))
     gold = gold_map(os.path.join(DATA, "gold_simple.json"))
@@ -430,6 +444,7 @@ def main():
         print("grammar specs: %d" % len(_desc))
 
     route_ok = act_ok = args_ok = total = untypable = 0
+    prov = _bm.make_provenance()
     ladder = {"no_route": 0, "right_route_no_action": 0, "wrong_route": 0,
               "right_route_wrong_action": 0, "wrong_args": 0}
     for inst in simple:
@@ -438,6 +453,7 @@ def main():
             continue
         q = inst["question"][0][0]["content"]
         r = ctl.handle(q)
+        _bm.add_provenance(prov, r)
         total += 1
         if r.get("tool") != tool_of[bfcl_name]:
             if r.get("tool"):
@@ -503,6 +519,7 @@ def main():
     for inst in irrel:
         q = inst["question"][0][0]["content"]
         r = ctl.handle(q)
+        _bm.add_provenance(prov, r)
         ir_total += 1
         if r.get("status") == "abstain":
             ir_pass += 1
@@ -522,6 +539,12 @@ def main():
     print("LADDER args:    %d/%d = %.1f%%  (untypable required args: %d)"
           % (args_ok, total, 100.0 * args_ok / max(1, total), untypable))
     print("ladder detail: %s" % ladder)
+    _m = _bm.ladder(route_ok, act_ok, args_ok, total, ir_pass, ir_total)
+    print("CONDITIONAL action|route=%s args|action=%s args|route=%s"
+          % tuple("%.1f%%" % (100.0 * _m["conditional"][k])
+                  if _m["conditional"][k] is not None else "n/a"
+                  for k in ("action_given_route", "args_given_action",
+                            "args_given_route")))
     print("IRRELEVANCE (must call nothing): %d/%d = %.1f%%"
           % (ir_pass, ir_total, 100.0 * ir_pass / max(1, ir_total)))
     print("irrelevance violations: %s"
@@ -537,7 +560,10 @@ def main():
                        "route": [route_ok, total], "action": [act_ok, total],
                        "args": [args_ok, total],
                        "irrelevance": [ir_pass, ir_total],
-                       "ladder": ladder, "registered": len(spec_of)}, fh)
+                       "ladder": ladder, "registered": len(spec_of),
+                       "metrics": _m,
+                       "provenance": _bm.provenance_summary(prov),
+                       "decoder_env": os.environ.get("REBAR_DECODER")}, fh)
     print("BFCL-RUN-DONE")
 
 

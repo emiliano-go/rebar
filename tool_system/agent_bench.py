@@ -460,7 +460,8 @@ def run_mcp_atlas_subset(limit=100):
             "discovery_any": any(g in names for g in gold),
             "discovery_first": gold[0] in names,
             "pick_first": picked == gold[0],
-            "gold_recall_at5": len(set(names) & set(gold)) / len(gold),
+            "gold_recall_at5": len(set(names[:5]) & set(gold)) / len(gold),
+            "gold_recall_shortlist": len(set(names) & set(gold)) / len(gold),
             "ms": round((time.perf_counter() - t0) * 1000, 2),
         })
 
@@ -478,6 +479,8 @@ def run_mcp_atlas_subset(limit=100):
         "pick_first": hits("pick_first"),
         "gold_recall_at5": (round(statistics.fmean(
             [r["gold_recall_at5"] for r in rows]), 4) if rows else 0),
+        "gold_recall_shortlist": (round(statistics.fmean(
+            [r["gold_recall_shortlist"] for r in rows]), 4) if rows else 0),
         "latency_med_ms": (round(statistics.median(
             [r["ms"] for r in rows]), 2) if rows else 0),
         "misses": [r for r in rows if not r["pick_first"]][:20],
