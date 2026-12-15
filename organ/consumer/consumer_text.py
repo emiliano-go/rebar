@@ -4,11 +4,12 @@ Split out of consumer_extract.py so each file stays reviewable; the
 extract module imports these names back, so `consumer_extract.X` paths
 used by benches and suites are unchanged.
 """
-import math, os, re, sys
+import os
+import re
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import numpy as np
 import rebar_lang as lang
 
 TILE = 1024
@@ -140,7 +141,7 @@ _VERB_BASE = {
     "moved": "move", "lived": "live", "loved": "love", "hated": "hate",
     "used": "use", "became": "become", "began": "begin", "chose": "choose",
     "drank": "drink", "ate": "eat", "fell": "fall", "felt": "feel",
-    "grew": "grow", "knew": "know", "lost": "lose", "paid": "pay",
+    "grew": "grow", "knew": "know", "lost": "lose",
     "ran": "run", "said": "say", "saw": "see", "spoke": "speak",
     "stood": "stand", "taught": "teach", "thought": "think",
     "understood": "understand",

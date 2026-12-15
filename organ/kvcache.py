@@ -125,6 +125,20 @@ class Stepper:
         """
         return band_end(self.t, self.tile, self.band)
 
+    def _carry_mask(self, T, sinks, kc, dev):
+        """(1,1,T,sinks+kc+T) visibility for a carry the stepper pre-sliced.
+
+        The carry handed to a block starts at visible_from(), so every carried
+        key is one this row may attend. The block's own mask assumes the carry
+        ends at a tile boundary and would re-apply the window locally, hiding
+        the oldest band of keys that were already admitted. Sinks and the
+        in-block causal triangle are the same as the block's rule.
+        """
+        idx = torch.arange(T, device=dev)
+        return torch.cat([
+            torch.ones(T, sinks + kc, dtype=torch.bool, device=dev),
+            idx[None, :] <= idx[:, None]], dim=1)[None, None]
+
     def chunk(self, ids: torch.Tensor) -> torch.Tensor:
         """ids (1, n) -> logits (1, n, vocab), split at band edges."""
         out, i = [], 0
@@ -151,12 +165,20 @@ class Stepper:
         x = m.emb(ids)
         pos = torch.arange(self.t, self.t + ids.shape[1], device=self.dev)
         new = []
+        masks = {}
         for li, blk in enumerate(m.blocks):
             if self.k[li] is None or cut >= self.k[li].shape[2]:
                 wk = wv = None
             else:
                 wk, wv = self.k[li][:, :, cut:], self.v[li][:, :, cut:]
-            x, kk, vv = blk(x, pos, wk, wv)
+            mask = None
+            if wk is not None and wk.shape[2] > blk.window:
+                key = (blk.sinks, wk.shape[2])
+                mask = masks.get(key)
+                if mask is None:
+                    mask = masks[key] = self._carry_mask(
+                        ids.shape[1], blk.sinks, wk.shape[2], self.dev)
+            x, kk, vv = blk(x, pos, wk, wv, mask=mask)
             new.append((kk, vv))
         if self.k[0] is None:
             self.k0 = self.t
@@ -251,6 +273,12 @@ class SlowStepper(Stepper):
     def _close_tile(self):
         m = self.m
         if not self.need_z:
+            # Nothing to summarise on this assembly, but the open tile still
+            # has to close: leaving tile_n at the tile size makes the next
+            # call cross the edge and raise "a call crossed a tile edge".
+            self.tile_sums = None
+            self.tile_x = []
+            self.tile_n = 0
             return
         means = [s / self.tile_n for s in self.tile_sums]
         if getattr(m, "zp_w", None) is not None:
@@ -258,7 +286,7 @@ class SlowStepper(Stepper):
             # read to the final layer alone, same arithmetic as forward()
             sel = m.zp_w[:len(means)]
             w = torch.softmax(sel, dim=0)
-            z_mix = sum(w[l] * means[l] for l in range(len(means)))
+            z_mix = sum(w[l_] * means[l_] for l_ in range(len(means)))
             g_zp = self.g.get("zp", self.one)
             z = (1.0 - g_zp) * means[-1] + g_zp * z_mix
         else:
@@ -314,13 +342,21 @@ class SlowStepper(Stepper):
             self.tile_x = []
             self.tile_n = 0
         new = []
+        masks = {}
         for li, blk in enumerate(m.blocks):
             if self.k[li] is None or cut >= self.k[li].shape[2]:
                 wk = wv = None
             else:
                 wk, wv = self.k[li][:, :, cut:], self.v[li][:, :, cut:]
+            mask = None
+            if wk is not None and wk.shape[2] > blk.window:
+                key = (blk.sinks, wk.shape[2])
+                mask = masks.get(key)
+                if mask is None:
+                    mask = masks[key] = self._carry_mask(
+                        T, blk.sinks, wk.shape[2], self.dev)
             x, kk, vv = blk(x, pos, wk, wv, bank=self._bank_read(), pool=m.pool,
-                            layer=li,
+                            layer=li, mask=mask,
                             g_bank=self.g.get("bank", self.one),
                             g_moe=self.g.get("moe", self.one))
             new.append((kk, vv))
@@ -390,6 +426,9 @@ class SlowStepper(Stepper):
                 ids.shape[0], ids.shape[1], -1).clamp(min=0), attn)
         g = torch.sigmoid(m.ptr_gate(hn))
         p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
+        # Match model/v6.py: copy_dist leaks mass where there is no past
+        # (position 0), so renormalize the mixture before taking logs.
+        p = p / p.sum(dim=-1, keepdim=True).clamp(min=1e-9)
         self._ptr_hist = hist + [(k_cur.detach(), ids.detach())]
         return torch.log(p + 1e-9)
 

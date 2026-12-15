@@ -65,13 +65,13 @@ def child(backend):
     sys.path.insert(0, HERE)
     import intent_decoder
 
-    sync = lambda: None
+    sync = lambda: None  # noqa: E731
     if backend == "rust":
         import decoder_rs
         if decoder_rs.load(intent_decoder._ckpt()) is None:
             raise RuntimeError("the port is not available for this checkpoint")
-        new_stepper = lambda: decoder_rs.load(intent_decoder._ckpt())
-        make = lambda toks: toks
+        new_stepper = lambda: decoder_rs.load(intent_decoder._ckpt())  # noqa: E731
+        make = lambda toks: toks  # noqa: E731
         feed = FEED
     else:
         from kvcache import SlowStepper
@@ -88,8 +88,8 @@ def child(backend):
             m = m.to("cuda")
             dev = "cuda"
             sync = torch.cuda.synchronize
-        new_stepper = lambda: SlowStepper(m)
-        make = lambda toks: torch.tensor([toks], dtype=torch.long, device=dev)
+        new_stepper = lambda: SlowStepper(m)  # noqa: E731
+        make = lambda toks: torch.tensor([toks], dtype=torch.long, device=dev)  # noqa: E731
         feed = torch.tensor([[FEED]], dtype=torch.long, device=dev)
 
     rows = []

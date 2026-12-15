@@ -1,3 +1,4 @@
+# ruff: noqa: F405  # star re-exports consumer_text names
 """Architecture and diagram answers for the consumer QA model.
 
 Split out of consumer_extract.py; re-exported there so existing
@@ -6,9 +7,10 @@ Split out of consumer_extract.py; re-exported there so existing
 import re
 
 try:
-    from .consumer_text import *  # noqa: F401,F403
+    from .consumer_text import *  # noqa: F401,F403,F405
 except ImportError:  # loaded flat (script/test path inserts)
-    from consumer_text import *  # noqa: F401,F403
+    from consumer_text import *  # noqa: F401,F403,F405
+
 
 _DIAG_STRIP = {"diagram", "chart", "flowchart", "graph", "timeline",
                "visualize", "visualise", "draw", "me", "make", "create",

@@ -8,8 +8,9 @@ degrades to the doorman's original refusal and nothing else.
 
 Weights-only doctrine: the model runs WITHOUT the persistent index
 (use_index=False both at train and inference time), so the skill survives a
-fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT
-(defaults to /data/ornith-byte/rebar8_intent.pt).
+fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT,
+then the promoted pointer, then the shipped models/rebar-intent-v3d.pt, then
+the legacy /data/ornith-byte/rebar8_intent.pt fallback.
 
 Two inferences in the same process cost what one costs. The decoder never sees
 the user's records, so a proposal is a function of the text and the weights
@@ -18,7 +19,8 @@ entries, 0 disables). warm() pays the load at boot instead of inside somebody's
 first question.
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import math
@@ -26,6 +28,8 @@ import os
 import sys
 import threading
 import time
+from collections import OrderedDict
+from contextlib import contextmanager
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
@@ -53,15 +57,42 @@ _M = None
 _M_ID = None
 _RS = None      # the loaded rust stepper, or False once it has been refused
 _MISSING = object()
+# rb_features capability bits (organ.decoder_rs.FEATURE_*). Restated so
+# backend routing can name them without importing the Rust module.
+_RS_POINTER, _RS_THINK, _RS_COPY_GATE, _RS_INDEX, _RS_ENGRAM, _RS_SUMMARIES = (
+    256, 512, 1024, 2048, 4096, 8192)
 # A proposal depends on the text and the weights, nothing else: the decoder
 # never sees the user's records, so the same sentence against the same
 # checkpoint is the same answer, and the answer costs about 200ms to produce.
 # The cache is keyed on the checkpoint's own mtime and size so a retrained
 # model cannot answer from the previous model's memory. REBAR_DECODE_CACHE=0
 # turns it off; the default holds the phrasings a person actually repeats.
-_CACHE = {}
+_CACHE = OrderedDict()
 _CACHE_MAX = int(os.environ.get("REBAR_DECODE_CACHE", "512") or 0)
 _STATS = {"hits": 0, "misses": 0}
+
+
+def _lru_get(cache, key, default=None):
+    """Fetch from an OrderedDict LRU, marking the key as recently used."""
+    if key not in cache:
+        return default
+    cache.move_to_end(key)
+    return cache[key]
+
+
+def _lru_put(cache, key, value, maxsize):
+    """Insert into an OrderedDict LRU, evicting the coldest entry.
+
+    A maxsize of 0 disables the cache: the old code cleared the whole dict at
+    capacity, which threw away every hot key because one new answer arrived.
+    """
+    if not maxsize or maxsize <= 0:
+        return
+    if key in cache:
+        cache.move_to_end(key)
+    cache[key] = value
+    while len(cache) > maxsize:
+        cache.popitem(last=False)
 
 # Decode score (needle-style, simplified): the geometric mean of the picked
 # bytes' probabilities over the last fresh decode. A score, not a calibrated
@@ -71,9 +102,79 @@ _STATS = {"hits": 0, "misses": 0}
 # forward ran) or a batched decode (which does not pick byte by byte here).
 _LOGPROBS = []
 _LAST_CONF = None
+# Narration (REBAR_NARRATE=1): per-byte decision trace of the most recent
+# decode, as a JSON-ready dict (organ/narrate.to_dict), or an
+# {"available": False, "reason": ...} stub when the serving path cannot
+# produce one (rust backend, no pointer head, index-checkpoint path).
+# Cached beside _CACHE by the same key so a repeated query narrates
+# identically to how it was judged.
+_LAST_TRACE = None
+_TRACE_CACHE = OrderedDict()
+_TRACE_MAX = int(os.environ.get("REBAR_TRACE_CACHE", "512") or 0)
 window_provider = None  # deployment hook: fn(trained_window) -> window
 _LOAD_LOCK = threading.Lock()
 _DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
+_TORCH_READY = False
+_TORCH_SAVED_THREADS = None
+
+
+def _configure_torch(torch):
+    """Apply the serving thread budget once per process.
+
+    A batch-1 byte decode is a chain of tiny matvecs: one intra-op thread
+    measured faster than the default pool, whose synchronization costs more
+    than the arithmetic returns at this size. REBAR_TORCH_THREADS overrides
+    it, and the batched path (decode_many) can ask for more with
+    REBAR_TORCH_BATCH_THREADS.
+    """
+    global _TORCH_READY, _TORCH_SAVED_THREADS
+    if _TORCH_READY:
+        return
+    try:
+        # Remember the pool torch was built with: the batched forward is the
+        # regime that uses it, so decode_many restores it for its chunks.
+        _TORCH_SAVED_THREADS = int(torch.get_num_threads())
+        n = int(os.environ.get("REBAR_TORCH_THREADS", "1") or 1)
+        torch.set_num_threads(max(1, n))
+    except Exception:
+        pass
+    _TORCH_READY = True
+
+
+@contextmanager
+def _batch_threads(torch):
+    """Use the wide pool for the batched forward, then restore the serving one.
+
+    One intra-op thread is the batch-1 setting; the padded multi-row forward
+    in _decode_chunk is exactly the regime where the pool pays (measured here
+    at 20x or more per row against the same forwards one at a time). The
+    single-row calls inside that comparison take the same pool so the two
+    regimes are measured on equal terms. REBAR_TORCH_BATCH_THREADS overrides
+    it; the default is the pool torch had before serving pinned it.
+    """
+    prev = None
+    try:
+        want = int(os.environ.get("REBAR_TORCH_BATCH_THREADS", "0") or 0)
+        if want <= 0:
+            want = _TORCH_SAVED_THREADS or 0
+        if want > 0 and want != torch.get_num_threads():
+            prev = torch.get_num_threads()
+            torch.set_num_threads(max(1, want))
+        yield
+    finally:
+        if prev is not None:
+            torch.set_num_threads(prev)
+
+
+def _infer(torch):
+    """inference_mode where this torch has it, no_grad otherwise.
+
+    inference_mode drops view/version bookkeeping no_grad keeps, which is the
+    right trade for a decode whose tensors never escape. Callers that hand
+    tensors to a later phase (narration) keep no_grad.
+    """
+    fn = getattr(torch, "inference_mode", None)
+    return fn() if fn is not None else torch.no_grad()
 
 
 def _pointer_path():
@@ -137,7 +238,13 @@ def _ckpt():
     env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
     if env:
         return env
-    return _pointer_ckpt() or "/data/ornith-byte/rebar8_intent.pt"
+    pointed = _pointer_ckpt()
+    if pointed:
+        return pointed
+    shipped = os.path.join(PARENT, "models", "rebar-intent-v3d.pt")
+    if os.path.exists(shipped):
+        return shipped
+    return "/data/ornith-byte/rebar8_intent.pt"
 
 
 def _think_cfg():
@@ -170,46 +277,172 @@ def _think_cfg():
     return (mode, steps, anchor, lo, hi)
 
 
-_ARM_THINK = {}
+_META_CACHE = OrderedDict()
+_META_MAX = int(os.environ.get("REBAR_META_CACHE", "8") or 8)
+# Compatibility aliases: the audit suite resets these by name. They are one
+# metadata cache now, so clearing any of them clears the shared entries.
+_ARM_THINK = _ARM_CACHE = _V7_CACHE = _META_CACHE
 
 
-def _arm_think():
-    """The think config recorded on the checkpoint's arm_kw, or None.
-
-    One weights-only load per checkpoint identity, cached: reading 12 MB
-    of tensors per decode to answer a cache-key question would cost more
-    than the decode.
-    """
-    cid = None
+def _meta_key(ckpt):
+    """Checkpoint identity for the metadata cache: path, mtime and size."""
     try:
-        cid = _ckpt_id()
+        st = os.stat(ckpt)
+        return (ckpt, st.st_mtime_ns, st.st_size)
+    except OSError:
+        return (ckpt, 0, 0)
+
+
+def _think_cfg_of(arm):
+    """The think tuple recorded in an arm_kw dict, or None."""
+    t = arm.get("think") if isinstance(arm, dict) else None
+    if isinstance(t, dict) and str(t.get("mode", "off")) != "off":
+        try:
+            return (str(t["mode"]), int(t.get("steps", 1)),
+                    float(t.get("anchor", 0.0)), t.get("lo"), t.get("hi"))
+        except Exception:
+            return None
+    return None
+
+
+def _meta_from_checkpoint(ck, source="torch"):
+    """The metadata dict every arm/flag question is answered from."""
+    arm = ck.get("arm_kw") if isinstance(ck, dict) else None
+    arm = arm if isinstance(arm, dict) else {}
+    has_ix = _index_state_of(ck) is not None
+    sd = ck.get("model", {}) if isinstance(ck, dict) else {}
+    return {
+        "arm": arm,
+        "flags": (bool(int(arm.get("pointer_head", 0) or 0)),
+                  bool(int(arm.get("trace_format", 0) or 0)), has_ix),
+        "is_v7": any(str(k).startswith("copy_gate.") for k in sd),
+        "think": _think_cfg_of(arm),
+        "summary_tiles": int(arm.get("summary_tiles", 0) or 0),
+        "engram": any(str(k).startswith("engram.") for k in sd),
+        "source": source,
+    }
+
+
+def _index_state_of(ck):
+    """The persistent index a checkpoint carries, under either key.
+
+    "index_state" is what the trainer writes; "index" is the key an older
+    writer used. The dump tool reads both, so the metadata record and the
+    torch loader must too - otherwise a legacy checkpoint is classified as
+    index-less and the index path is silently skipped.
+    """
+    if not isinstance(ck, dict):
+        return None
+    state = ck.get("index_state")
+    if state is None:
+        state = ck.get("index")
+    return state if isinstance(state, dict) else None
+
+
+def _meta_from_sidecar(ckpt):
+    """Metadata from the Rust sidecar, or None when it cannot decide.
+
+    Only a sidecar written for exactly this checkpoint and carrying the
+    feature block is authoritative: an older dump has no arm features, and
+    guessing them would let a stale sidecar pick the backend. The check is
+    the same (size, mtime_ns) identity the Rust path already trusts.
+    """
+    try:
+        from . import decoder_rs
     except Exception:
         return None
-    if cid in _ARM_THINK:
-        return _ARM_THINK[cid]
-    cfg = None
+    meta = decoder_rs.describe(ckpt)
+    if not isinstance(meta, dict):
+        return None
+    # The feature block is v3. An older sidecar can carry a partial one, and
+    # defaulting its missing engram/summary fields to False would let a
+    # feature arm route to Rust without requiring that feature's bit.
+    try:
+        version = int(meta.get("sidecar_version", 0) or 0)
+    except (TypeError, ValueError):
+        version = 0
+    if version < 3:
+        return None
+    key = _meta_key(ckpt)
+    if meta.get("size") != key[2] or meta.get("mtime_ns") != key[1]:
+        return None
+    feats = meta.get("features")
+    if not isinstance(feats, dict):
+        return None
+    if not all(k in feats for k in
+               ("pointer_head", "trace_format", "copy_gate", "index",
+                "engram", "summary_tiles", "think")):
+        return None
+    # The top-level index field and the feature block are written from the
+    # same fact by the dump tool. A sidecar where they disagree was edited or
+    # assembled by hand, so it is not authoritative for either answer.
+    if "index" in meta and bool(meta["index"]) != bool(feats.get("index")):
+        return None
+    arm = meta.get("arm") if isinstance(meta.get("arm"), dict) else {}
+    return {
+        "arm": arm,
+        "flags": (bool(feats.get("pointer_head")),
+                  bool(feats.get("trace_format")),
+                  bool(feats.get("index"))),
+        "is_v7": bool(feats.get("copy_gate")),
+        "think": _think_cfg_of({"think": feats.get("think")}),
+        "summary_tiles": int(arm.get("summary_tiles",
+                                    feats.get("summary_tiles", 0)) or 0),
+        "engram": bool(feats.get("engram")),
+        "source": "sidecar",
+    }
+
+
+def _meta_from_torch(ckpt):
+    """Metadata from one weights-only load, or an empty record on failure."""
     try:
         import torch
-        ck = torch.load(_ckpt(), map_location="cpu", weights_only=True)
+        ck = torch.load(ckpt, map_location="cpu", weights_only=True)
     except Exception:
-        # A torch import that fails partway (e.g. model/compression.py
-        # shadowing stdlib compression on py3.14) leaves a partial module
-        # in sys.modules and poisons every later import in this process;
-        # drop it so _load_now gets its own clean attempt and error.
+        # A torch import that fails partway can leave a partial module in
+        # sys.modules and poison every later import in this process; drop it
+        # so _load_now gets its own clean attempt and error.
         _t = sys.modules.get("torch")
         if _t is not None and not hasattr(_t, "Tensor"):
             del sys.modules["torch"]
-        _ARM_THINK[cid] = None
-        return None
-    try:
-        t = (ck.get("arm_kw") or {}).get("think")
-        if isinstance(t, dict) and str(t.get("mode", "off")) != "off":
-            cfg = (str(t["mode"]), int(t.get("steps", 1)),
-                   float(t.get("anchor", 0.0)), t.get("lo"), t.get("hi"))
-    except Exception:
-        cfg = None
-    _ARM_THINK[cid] = cfg
-    return cfg
+        return {"arm": {}, "flags": (False, False, False), "is_v7": False,
+                "think": None, "summary_tiles": 0, "engram": False,
+                "source": "none"}
+    return _meta_from_checkpoint(ck)
+
+
+def _ckpt_meta(ckpt=None):
+    """Arm/checkpoint metadata, loaded once per checkpoint identity.
+
+    Every consumer - pointer head, trace format, index state, copy gate,
+    think recipe - reads this one record. The Rust sidecar can answer all of
+    it, so a Rust-only process never imports torch to decide its backend;
+    without a complete sidecar the torch load is the fallback and is still
+    shared by every later question.
+    """
+    ckpt = ckpt or _ckpt()
+    key = _meta_key(ckpt)
+    hit = _lru_get(_META_CACHE, key)
+    if hit is not None:
+        return hit
+    meta = _meta_from_sidecar(ckpt)
+    if meta is None:
+        meta = _meta_from_torch(ckpt)
+    _lru_put(_META_CACHE, key, meta, _META_MAX)
+    return meta
+
+
+def _remember_meta(ckpt, ck):
+    """Seed the metadata cache from a checkpoint loaded for its weights."""
+    key = _meta_key(ckpt)
+    # Overwrite: a failed earlier probe may have recorded an empty entry for
+    # this identity, and this load is authoritative.
+    _lru_put(_META_CACHE, key, _meta_from_checkpoint(ck), _META_MAX)
+
+
+def _arm_think():
+    """The think config recorded on the checkpoint's arm_kw, or None."""
+    return _ckpt_meta()["think"]
 
 
 def _effective_think():
@@ -228,6 +461,88 @@ def _think_key():
     return cfg if cfg else ("off",)
 
 
+def _trace_env():
+    """The process trace switch, as one cache/load identity value."""
+    return os.environ.get("REBAR_TRACE", "") == "1"
+
+
+def _grammar_key():
+    """The grammar environment a constrained decode reads, for cache keys.
+
+    _fsm reads these three settings (plus the caller's templates), so an
+    answer produced under one grammar must never be served under another.
+    """
+    return (os.environ.get("REBAR_GRAMMAR_TEMPLATES", ""),
+            os.environ.get("REBAR_GRAMMAR_SEGMENTED", ""),
+            os.environ.get("REBAR_SPAN_INDEX", ""),
+            os.environ.get("REBAR_CANONICAL_TEMPLATES", ""))
+
+
+def _templates_key(templates):
+    """Content identity of a caller's template list, never its id().
+
+    id() is reusable after garbage collection and blind to a mutated list,
+    so an id-keyed cache can answer a different grammar's question with the
+    previous grammar's bytes. The tuple is the content; unhashable entries
+    fall back to their repr.
+    """
+    if not templates:
+        return 0
+    if not isinstance(templates, (list, tuple)):
+        # decode()/decode_prompt() materialize one-shot iterables first
+        # (_templates_once); a direct caller's non-sequence keeps its id as
+        # the conservative key rather than being consumed here.
+        return id(templates)
+    t = tuple(templates)
+    try:
+        hash(t)
+    except TypeError:
+        return repr(t)
+    return t
+
+
+def _templates_once(templates):
+    """Materialize a one-shot template iterable before it is keyed or read.
+
+    An id-keyed generator aliases its own exhausted future: the first decode
+    caches under id(g), and the second call with the same g would hit that
+    answer instead of decoding the (now empty) grammar. A list is copied once
+    here and then used for both the key and _fsm.
+    """
+    if templates is None or isinstance(templates, (list, tuple)):
+        return templates
+    return list(templates)
+
+
+_JSON_CACHE = OrderedDict()
+_JSON_MAX = 16
+
+
+def _json_cached(path):
+    """json.load(path), cached by the file's (mtime_ns, size) identity.
+
+    The grammar and canonical template files are read on every decode and
+    change only when an operator rewrites them, so the stat is the cache key:
+    a rewritten file is a different identity and is re-read, a stale one is
+    never served. Callers must treat the result as read-only.
+    """
+    try:
+        st = os.stat(path)
+    except OSError:
+        return None
+    key = (path, st.st_mtime_ns, st.st_size)
+    hit = _lru_get(_JSON_CACHE, key, _MISSING)
+    if hit is not _MISSING:
+        return hit
+    try:
+        with open(path) as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return None
+    _lru_put(_JSON_CACHE, key, data, _JSON_MAX)
+    return data
+
+
 def _ckpt_id():
     """Checkpoint identity: path plus the file's mtime and size."""
     p = _ckpt()
@@ -238,59 +553,170 @@ def _ckpt_id():
         return (p, 0, 0)
 
 
+def _load_key():
+    """Everything _load_now bakes into the model besides the weights.
+
+    The checkpoint identity covers the arm's recorded config, but the think
+    config and the trace switch are process state that can change after a
+    load. A model kept under the old identity would decode under a recipe
+    the operator already turned off (audit find: naive:2 then off kept
+    n_passes=2, and SlowStepper refused the whole decode).
+    """
+    # The Rust loader reads its precision/window/pool switches once at load
+    # time too. Keeping them out of the cache identity let an old handle serve
+    # with the previous precision or window after an operator changed them.
+    rust_env = tuple(os.environ.get(name, "").strip() for name in (
+        "REBAR_RS_F16", "RB_WINDOW", "RB_POOL", "RB_GEMM", "RB_POOL_GROUP",
+        "RB_NOEXP", "RB_PROFILE",
+    ))
+    return (_ckpt_id(), _think_key(), _trace_env(), rust_env)
+
+
+def _ckpt_arm_flags():
+    """(pointer_head, trace_format, has_index) of the selected checkpoint,
+    cached by checkpoint identity with the rest of its metadata."""
+    try:
+        return _ckpt_meta()["flags"]
+    except Exception:
+        return (False, False, False)
+
+
+def _ckpt_has_pointer():
+    return _ckpt_arm_flags()[0]
+
+
+def _ckpt_is_trace():
+    return _ckpt_arm_flags()[1] or _trace_env()
+
+
+def _ckpt_has_index():
+    """True when the selected checkpoint carries a persistent index state.
+
+    The batched path shares one forward across rows and cannot carry one
+    mutable index table per row; callers that need the index must go
+    through the per-row decode().
+    """
+    return _ckpt_arm_flags()[2]
+
+
+def _rust_required_bits():
+    """The rb_features capability bits this checkpoint's decode needs.
+
+    Each optional feature the arm uses is one bit: pointer head, think,
+    copy gate (only while REBAR_COPYGATE allows it), persistent index,
+    engram and summarised carry. A library that does not report a bit
+    cannot serve that feature, so backend() keeps the torch path.
+    """
+    bits = 0
+    if _ckpt_has_pointer():
+        bits |= _RS_POINTER
+    if _effective_think() is not None:
+        bits |= _RS_THINK
+    if _copygate_on(_ckpt()):
+        bits |= _RS_COPY_GATE
+    if _ckpt_has_index():
+        bits |= _RS_INDEX
+    meta = _ckpt_meta()
+    if meta.get("engram"):
+        bits |= _RS_ENGRAM
+    if int(meta.get("summary_tiles", 0) or 0) > 0:
+        bits |= _RS_SUMMARIES
+    return bits
+
+
+def _rust_caps():
+    """rb_features of the loaded Rust handle, or 0 when it cannot load."""
+    st = _rust()
+    dec = getattr(st, "dec", None)
+    return int(getattr(dec, "features", 0) or 0)
+
+
+def _apply_rust_config(st):
+    """Set the think recipe and feature mask on a Rust handle.
+
+    Called on load and again before every Rust decode: the configuration is
+    not part of a snapshot and REBAR_COPYGATE can change between decodes
+    without changing the handle's cache key. An older library without the
+    setters keeps its defaults, and backend() has already refused any
+    feature it cannot serve.
+    """
+    dec = getattr(st, "dec", None)
+    if dec is None:
+        return
+    set_think = getattr(dec, "set_think", None)
+    if set_think is not None:
+        set_think(_effective_think())
+    set_copygate = getattr(dec, "set_copygate", None)
+    caps = int(getattr(dec, "features", 0) or 0)
+    if set_copygate is not None and caps & _RS_COPY_GATE:
+        set_copygate(os.environ.get("REBAR_COPYGATE", "1") != "0")
+
+
 def backend():
     """Which arithmetic serves the model: 'rust' or 'torch'.
 
     The Rust path is chosen when a dump exists that was made from exactly this
     checkpoint, because that is the only case where the two are known to answer
-    the same thing. REBAR_DECODER_BACKEND=torch pins the old path, and either
-    name can force the choice for a comparison.
+    the same thing, AND the library reports every optional feature the arm
+    needs (rb_features). A feature the library lacks is never approximated:
+    the torch path serves it. REBAR_DECODER_BACKEND=torch pins the old path,
+    and either name can force the choice for a comparison.
     """
     want = os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower()
     if want in ("rust", "torch"):
         return want
-    if _effective_think() is not None:
-        return "torch"   # the rust stepper has no think mode; never silent
-    if _RS is False:
+    if _ckpt_is_trace():
+        return "torch"   # trace hand-off (free prefix, constrained tail)
+    if _sample_temp() > 0:
+        return "torch"   # sampling is torch-only (Best-of-N shadows)
+    # A refusal belongs to the checkpoint identity that earned it: after a
+    # promotion/rollback the new checkpoint may have a fresh dump, and a
+    # process-long False would pin the old answer.
+    if _RS is False and _RS_ID == _load_key():
         return "torch"
-    if _copygate_on(_ckpt()):
-        return "torch"
+    need = _rust_required_bits()
+    if need:
+        caps = _rust_caps()
+        if not caps or (need & ~caps):
+            return "torch"
     try:
         from . import decoder_rs
     except Exception:
         return "torch"
     try:
-        return "rust" if decoder_rs.fresh(_ckpt()) else "torch"
+        if need & _RS_INDEX:
+            ok = decoder_rs.fresh(_ckpt(), allow_index=True)
+        else:
+            ok = decoder_rs.fresh(_ckpt())
+        return "rust" if ok else "torch"
     except Exception:
         return "torch"
 
 
 _RS_ID = None
-_V7_CACHE = {}
 
 
 def _ckpt_is_v7(ckpt):
     """True when the checkpoint carries copy_gate.* weights (Rebar7)."""
     try:
-        st = os.stat(ckpt)
-        key = (ckpt, st.st_mtime_ns, st.st_size)
-    except OSError:
-        return False
-    if key in _V7_CACHE:
-        return _V7_CACHE[key]
-    try:
-        import torch
-        _ck = torch.load(ckpt, map_location="cpu", weights_only=True)
-        _sd = _ck.get("model", {}) if isinstance(_ck, dict) else {}
-        _v7 = any(str(k).startswith("copy_gate.") for k in _sd)
+        return bool(_ckpt_meta(ckpt)["is_v7"])
     except Exception:
-        _v7 = False
-    _V7_CACHE[key] = _v7
-    return _v7
+        return False
 
 
 def _copygate_on(ckpt):
     return os.environ.get("REBAR_COPYGATE", "1") != "0" and _ckpt_is_v7(ckpt)
+
+
+def _copygate_key():
+    """The copy-gate arithmetic a cached answer was produced under.
+
+    REBAR_COPYGATE changes the model's output on a v7 arm, so an answer
+    decoded with the gate on must never be served for a decode with it off.
+    On an arm without copy-gate weights the switch changes nothing and the
+    key stays constant.
+    """
+    return _copygate_on(_ckpt())
 
 
 def _rust():
@@ -298,29 +724,44 @@ def _rust():
     promotion/rollback in a long-lived process must not keep serving the
     previous checkpoint's stepper under the new checkpoint's name."""
     global _RS, _RS_ID
-    cid = _ckpt_id()
-    if _RS is not None and _RS_ID == cid:
+    key = _load_key()   # checkpoint, think recipe and trace switch
+    if _RS is not None and _RS_ID == key:
         return _RS or None
     try:
         from . import decoder_rs
-        _RS = decoder_rs.load(_ckpt()) or False
+        # allow_index: the handle's rb_features decides whether this library
+        # can serve the index; load() refuses when it cannot.
+        _RS = decoder_rs.load(_ckpt(), allow_index=True) or False
+        if _RS:
+            _apply_rust_config(_RS)
     except Exception as e:
         sys.stderr.write("rebar decoder: no rust path (%s)\n" % e)
         _RS = False
-    _RS_ID = cid
+    _RS_ID = key
     return _RS or None
 
 
 def _pick_np(lg, fsm):
     best = _pick_np_raw(lg, fsm)
-    _note_np(lg, best)
+    _note_np(lg, best, fsm)
     return best
 
 
-def _note_np(lg, best):
-    top = max(lg)
-    _LOGPROBS.append(lg[best] - top
-                     - math.log(sum(math.exp(v - top) for v in lg)))
+def _note_np(lg, best, fsm=None):
+    """Record the picked byte's log-softmax over the allowed entries.
+
+    The native rb_step_pick normalizes over the mask it was given, so the
+    Python pickers must use the same normalizer or one decode reports a
+    different confidence depending on which backend served it.
+    """
+    keep = _keep_mask(fsm)
+    vals = lg if keep is None else [lg[i] for i in range(len(lg)) if keep[i]]
+    if not vals:
+        _LOGPROBS.append(0.0)
+        return
+    top = max(vals)
+    _LOGPROBS.append(
+        lg[best] - top - math.log(sum(math.exp(v - top) for v in vals)))
 
 
 def _pick_np_raw(lg, fsm):
@@ -357,27 +798,44 @@ def battery_templates():
     """The shipped model's canonical templates + 'none', parsed from the
     training-data source (no import: intent_data has heavy side effects;
     the regex reads exactly what the generator trains on). A different
-    deployment passes its own templates to Grammar instead."""
+    deployment passes its own templates to Grammar instead.
+
+    The parse is cached by the source file's identity: _fsm asks for it on
+    every constrained decode, and re-reading a training module per byte is
+    what the cache exists to prevent."""
     import re
     override = os.environ.get("REBAR_CANONICAL_TEMPLATES", "")
     if override and os.path.exists(override):
-        with open(override) as fh:
-            loaded = json.load(fh)
+        loaded = _json_cached(override)
+        if loaded is None:
+            raise ValueError("could not read %s" % override)
         templates = loaded if isinstance(loaded, list) else loaded.get("templates", [])
         return list(templates) + ["none"]
     src_path = os.path.join(PARENT, "training", "intent_data.py")
     if not os.path.exists(src_path):
         src_path = os.path.join(PARENT, "intent_data.py")
+    try:
+        st = os.stat(src_path)
+        key = ("battery", src_path, st.st_mtime_ns, st.st_size)
+    except OSError:
+        key = None
+    if key is not None:
+        hit = _lru_get(_JSON_CACHE, key, _MISSING)
+        if hit is not _MISSING:
+            return list(hit)
     with open(src_path) as fh:
         src = fh.read()
     block = src.split("CANONICALS = [", 1)[1].split("\n]", 1)[0]
     templates = re.findall(r'\("([^"]+)"', block)
     if not templates:
         raise RuntimeError("no canonical templates found in intent_data.py")
-    return templates + ["none"]
+    result = templates + ["none"]
+    if key is not None:
+        _lru_put(_JSON_CACHE, key, tuple(result), _JSON_MAX)
+    return result
 
 
-def _fsm(constrain, templates=None):
+def _fsm(constrain, templates=None, source=""):
     """The grammar a constrained decode steps, or None for a free decode.
 
     `templates` (the caller's live registry-derived canonical forms,
@@ -389,29 +847,31 @@ def _fsm(constrain, templates=None):
     """
     if not constrain:
         return None
+    span_index = bool(os.environ.get("REBAR_SPAN_INDEX") == "1" and source)
     if templates:
-        from .grammar import Grammar
-        fsm = Grammar(list(templates))
+        from .grammar import Grammar, SourceGrammar
+        fsm = (SourceGrammar(source, list(templates)) if span_index
+               else Grammar(list(templates)))
         if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
             from .grammar import SegmentedFsm
             return SegmentedFsm(fsm)
         return fsm
     try:
         from .grammar import Grammar
-    except ImportError:  # loaded as a flat module (script mode)
+    except ImportError:
+        # loaded as a flat module (script mode)
         from grammar import Grammar
     tp = os.environ.get("REBAR_GRAMMAR_TEMPLATES", "")
     loaded = None
     if tp and os.path.exists(tp):
-        try:
-            with open(tp) as fh:
-                loaded = json.load(fh)
-        except ValueError:
-            loaded = None
+        loaded = _json_cached(tp)
     if isinstance(loaded, dict) and "bench" in loaded:
         from .grammar import BenchGrammar
         return BenchGrammar(loaded["bench"])
-    fsm = Grammar(loaded if loaded else battery_templates())
+    from .grammar import Grammar, SourceGrammar
+    _base = loaded if loaded else battery_templates()
+    fsm = (SourceGrammar(source, _base) if span_index
+           else Grammar(_base))
     if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
         from .grammar import SegmentedFsm
         return SegmentedFsm(fsm)
@@ -433,24 +893,151 @@ def _load():
     without this, both build a model and one is thrown away after paying for
     it.
     """
-    if _M is not None and _M_ID == _ckpt_id():
+    if _M is not None and _M_ID == _load_key():
         return _M
     with _LOAD_LOCK:
-        if _M is not None and _M_ID == _ckpt_id():
+        if _M is not None and _M_ID == _load_key():
             return _M
         return _load_now()
+
+
+def _engram_class():
+    """model/engram.py's Engram, even when a research script owns the name.
+
+    `research/scripts/engram.py` is a different module with the same
+    basename, so a plain `from engram import Engram` in a process that
+    imported the research reference first would get the additive logit
+    engram instead of the residual one. Load the model module by path under
+    a private name.
+    """
+    name = "_rebar_model_engram"
+    mod = sys.modules.get(name)
+    if mod is None:
+        import importlib.util
+        path = os.path.join(PARENT, "model", "engram.py")
+        spec = importlib.util.spec_from_file_location(name, path)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+    return mod.Engram
+
+
+def _residual_engram_geometry(state):
+    """(tables, dim, bits, d) inferred from engram.* weights, or None.
+
+    The residual engram's state is `engram.tables.<i>.weight` shaped
+    (buckets, dim) plus one `engram.proj.weight` shaped (d, dim * n). The
+    additive logit engram has `engram.proj.<i>.weight` instead and is not
+    this shape; the caller refuses it by name.
+
+    `tables` is the table count, which is also the order count. The actual
+    n-gram orders are not recoverable from weights, so the caller uses the
+    conventional (2, 3, 4, ...) unless arm_kw records them.
+    """
+    tables = {}
+    proj = None
+    for key, value in state.items():
+        key = str(key)
+        if key == "engram.proj.weight":
+            if not hasattr(value, "shape"):
+                return None
+            proj = value
+        elif key.startswith("engram.tables.") and key.endswith(".weight"):
+            try:
+                i = int(key[len("engram.tables."):-len(".weight")])
+            except ValueError:
+                return None
+            if not hasattr(value, "shape"):
+                return None
+            tables[i] = value
+    if not tables or proj is None:
+        return None
+    if sorted(tables) != list(range(len(tables))):
+        return None
+    shape = tuple(tables[0].shape)
+    if len(shape) != 2:
+        return None
+    n_buckets, dim = int(shape[0]), int(shape[1])
+    if n_buckets < 2 or n_buckets & (n_buckets - 1):
+        return None
+    if any(tuple(t.shape) != (n_buckets, dim) for t in tables.values()):
+        return None
+    pshape = tuple(proj.shape)
+    if len(pshape) != 2 or pshape[1] != dim * len(tables) or pshape[0] < 1:
+        return None
+    return {"tables": len(tables), "dim": dim,
+            "bits": n_buckets.bit_length() - 1, "d": int(pshape[0])}
+
+
+def _engram_orders(ckpt, raw, tables):
+    """The n-gram orders for `tables`, recorded by the arm or the fallback.
+
+    Weights cannot say which orders trained the tables. arm_kw's record is
+    used when it is a positive integer list of the right length; otherwise
+    the conventional (2, 3, ...) is used, exactly like the Rust loader. A
+    record that is present but malformed is refused by name rather than
+    silently replaced by the fallback.
+    """
+    if raw is None:
+        return tuple(range(2, 2 + tables))
+    if isinstance(raw, str):
+        raw = [part for part in raw.split(",") if part.strip()]
+    try:
+        nums = [float(o) for o in raw]
+    except (TypeError, ValueError):
+        raise RuntimeError(
+            "checkpoint %s records engram_orders %r that is not a list of "
+            "integers" % (ckpt, raw))
+    if any(not math.isfinite(o) or o != int(o) for o in nums):
+        raise RuntimeError(
+            "checkpoint %s records engram_orders %r that is not a list of "
+            "integers" % (ckpt, raw))
+    orders = [int(o) for o in nums]
+    if any(o < 1 for o in orders):
+        raise RuntimeError(
+            "checkpoint %s records non-positive engram_orders %r"
+            % (ckpt, orders))
+    if len(orders) != tables:
+        # Same fallback as the Rust loader: a stale count is not geometry.
+        return tuple(range(2, 2 + tables))
+    return tuple(orders)
 
 
 def _load_now():
     global _M, _M_ID
     import torch  # lazy: heavy, CPU-only by design
+    _configure_torch(torch)
     _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "..", "eclipse", "src")
-    if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+    if os.path.isdir(_ecl):
+        sys.path.insert(0, _ecl)
     sys.path.insert(0, PARENT)
     from v6 import Rebar6, PersistentIndex
     ckpt = _ckpt()
     ck = torch.load(ckpt, map_location="cpu", weights_only=True)
-    use_ix = "index_state" in ck
+    # Every later arm/flag/think question reads this record, so the load that
+    # is already paid for also answers them instead of a second one.
+    _remember_meta(ckpt, ck)
+    _engram_state = {str(k): v for k, v in (ck.get("model") or {}).items()
+                     if str(k).startswith("engram.")}
+    _engram_geo = None
+    if _engram_state:
+        # The additive logit engram (research/scripts/engram.py) projects each
+        # order straight into the vocabulary; the torch decoder has no output
+        # hook for it, so it is refused rather than dropped by strict=False.
+        _additive = any(k.startswith("engram.proj.")
+                        and len(k.split(".")) > 2
+                        and k.split(".")[2].isdigit() for k in _engram_state)
+        _engram_geo = None if _additive else _residual_engram_geometry(
+            _engram_state)
+        if _engram_geo is None:
+            raise RuntimeError(
+                "checkpoint %s carries engram weights this torch model cannot "
+                "load: the residual engram is engram.tables.<i>.weight plus "
+                "engram.proj.weight, the additive logit engram (engram.proj."
+                "<i>.weight) has no torch hook. Serve an additive one with a "
+                "Rust library that reports the engram feature" % ckpt)
+    _ix_state = _index_state_of(ck)
+    use_ix = _ix_state is not None
     # The window is built in, not tuned later: it sizes the carried keys and
     # the mask. An arm records what it was trained with in arm_kw; the user's
     # setting may ask for more, which is extrapolation and is logged as such.
@@ -465,12 +1052,102 @@ def _load_now():
     for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
         if _k in arm_kw:
             kw[_k] = arm_kw[_k]
+    if int(arm_kw.get("pointer_head", 0) or 0):
+        # The pointer head must be built or load_state_dict(strict=False)
+        # silently drops ptr_* and serving runs trunk-only -- the trained
+        # hybrid's copy path never fired behind this loader (audit find).
+        kw["pointer_head"] = 1
     _is_v7 = any(str(k).startswith("copy_gate.") for k in ck.get("model", {}))
     if _is_v7:
         from v7 import Rebar7
         m = Rebar7(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
     else:
         m = Rebar6(d=int(arm_kw.get("d", 128)), layers=int(arm_kw.get("layers", 8)), **kw)
+    # Geometry lives on the model, not in the constructor: set_geometry
+    # assigns carry/win_kv/copy/summary after build, so a loader that only
+    # restored the pointer arm's two numbers silently served every other
+    # arm at the 128 default (audit find: a 16k carry loaded as 128).
+    if arm_kw.get("carry"):
+        m.carry = int(arm_kw["carry"])
+    if arm_kw.get("win_kv"):
+        m.win_kv = int(arm_kw["win_kv"])
+    _copy_ngram = int(arm_kw.get("copy_ngram", 0) or 0)
+    if _copy_ngram > 0:
+        # Rebar6 builds copy_beta only when its constructor was told the
+        # n-gram width; the loader was not, so the parameter would be
+        # dropped as unexpected and the copy path would never fire.
+        m.copy_ngram = _copy_ngram
+        if not hasattr(m, "copy_beta"):
+            m.copy_beta = torch.nn.Parameter(torch.tensor(30.0))
+    if arm_kw.get("sink_tiles") is not None:
+        m.sink_tiles = int(arm_kw["sink_tiles"])
+    _summary_tiles = int(arm_kw.get("summary_tiles", 0) or 0)
+    _summary_rate = int(arm_kw.get("summary_rate", 2) or 2)
+    _summary_rates = arm_kw.get("summary_rates")
+    if isinstance(_summary_rates, str):
+        _summary_rates = [int(r) for r in _summary_rates.split(",") if r.strip()]
+    _summary_rates = [int(r) for r in (_summary_rates or [])]
+    _has_summary_w = any(str(k).startswith("summary_conv.")
+                        for k in ck.get("model", {}))
+    if _has_summary_w and _summary_tiles <= 0:
+        # strict=False would report these as unexpected and move on, and
+        # the carry would truncate where the checkpoint summarized.
+        raise RuntimeError(
+            "checkpoint %s carries summary_conv weights but arm_kw has no "
+            "summary_tiles: refusing to load a summarised carry as a "
+            "truncating one" % ckpt)
+    if _summary_tiles > 0:
+        # The compressor is a module on the model, so it must exist before
+        # load_state_dict or its weights are dropped as unexpected keys.
+        from v6 import SummaryConv
+        _heads = max(1, int(getattr(m.blocks[0], "h", 1) or 1))
+        _hd = int(m.d) // _heads
+        if _hd <= 0:
+            raise RuntimeError("summary geometry needs a per-head width, "
+                               "got d=%r heads=%r" % (m.d, _heads))
+        m.summary_tiles = _summary_tiles
+        m.summary_rate = _summary_rate
+        m.summary_rates = sorted(set(_summary_rates))
+        m.summary_conv = SummaryConv(_hd, _summary_rate,
+                                     rates=_summary_rates or None)
+        if not _has_summary_w:
+            sys.stderr.write(
+                "rebar decoder: arm records %d summary slots but %s has no "
+                "summary_conv weights; the compressor starts cold\n"
+                % (_summary_tiles, ckpt))
+    m.trace_format = bool(int(arm_kw.get("trace_format", 0) or 0)) \
+        or _trace_env()
+    if _engram_geo is not None:
+        if "engram.gate" not in _engram_state:
+            # The module's gate starts at zero, so strict=False would leave
+            # the trained prior attached but multiplied by zero: present,
+            # active and silent. The Rust loader refuses the same shape.
+            raise RuntimeError(
+                "checkpoint %s carries residual engram tables and projection "
+                "but no engram.gate: refusing to load it with a zero gate"
+                % ckpt)
+        _known = {"engram.proj.weight", "engram.gate"}
+        _stray = [k for k in _engram_state
+                  if k not in _known
+                  and not (k.startswith("engram.tables.")
+                           and k.endswith(".weight"))]
+        if _stray:
+            # strict=False would take the tables and projection and drop the
+            # rest without a word; name what cannot be carried instead.
+            raise RuntimeError(
+                "checkpoint %s carries engram tensors that are not the "
+                "residual engram's tables/proj/gate: %s"
+                % (ckpt, ", ".join(sorted(_stray)[:5])))
+        # The engram is a module on the model, so it must exist before
+        # load_state_dict or its weights are dropped as unexpected keys.
+        # Active from the start: the checkpoint's own gate decides how much it
+        # contributes, and an inactive engram would ignore the trained prior.
+        _orders = _engram_orders(ckpt, arm_kw.get("engram_orders"),
+                                 _engram_geo["tables"])
+        m.engram = _engram_class()(
+            d=_engram_geo["d"], orders=_orders, dim=_engram_geo["dim"],
+            bits=_engram_geo["bits"])
+        m.engram._active = True
     m.load_state_dict(ck["model"], strict=False)
     _tcfg = _effective_think()   # env, else the arm's recorded config
     if _tcfg is not None:
@@ -498,7 +1175,7 @@ def _load_now():
         # with it; a decode mutates it, so each request resets to the
         # trained state first.
         pidx = PersistentIndex(table_bits=18, d=128, device="cpu")
-        _ix = ck["index_state"]
+        _ix = _ix_state
         pidx.table = _ix["table"].clone()
         pidx.seen = _ix["seen"].clone()
         # fp/pos/age ride along since the audit fix; older checkpoints
@@ -513,34 +1190,74 @@ def _load_now():
         base_state = (pidx.table.clone(), pidx.seen.clone(),
                       pidx.fp.clone(), pidx.pos.clone(), pidx.age.clone())
     _M = (m, torch, pidx, base_state)
-    _M_ID = _ckpt_id()
+    _M_ID = _load_key()
     return _M
 
 
 def _pick(torch, lg, fsm):
     pick = _pick_raw(torch, lg, fsm)
-    _LOGPROBS.append(float(lg[pick] - torch.logsumexp(lg.float(), dim=-1)))
+    _LOGPROBS.append(_masked_logprob(torch, lg, pick, fsm))
     return pick
+
+
+def _masked_logprob(torch, lg, pick, fsm):
+    """Log-softmax of `pick` over the same entries the picker allowed.
+
+    rb_step_pick normalizes over its mask, so the torch reference must too:
+    otherwise the same decode reports a different confidence depending on the
+    backend that served it. No allowed entry (an exhausted grammar that the
+    picker answered with EOT) scores 0.0, the log-probability of the only
+    offered byte.
+    """
+    if fsm is None:
+        return float(lg[pick] - torch.logsumexp(lg.float(), dim=-1))
+    allow, term = fsm.allowed()
+    ids = [c for c in allow if c < lg.shape[-1]]
+    if term:
+        for c in (10, EOT):
+            if c < lg.shape[-1] and c not in ids:
+                ids.append(c)
+    if not ids:
+        return 0.0
+    return float(lg[pick] - torch.logsumexp(lg.float()[ids], dim=-1))
+
+
+def _sample_temp():
+    try:
+        return max(0.0, float(os.environ.get("REBAR_DECODE_TEMP", "0") or 0))
+    except ValueError:
+        return 0.0
 
 
 def _pick_raw(torch, lg, fsm):
     """Argmax over the grammar-allowed bytes; termination (EOT/newline) is
     only offered where the FSM sits at a template end, so a constrained
     decode can never emit a malformed or truncated proposal. Plain argmax
-    when no FSM is given."""
+    when no FSM is given. REBAR_DECODE_TEMP>0 samples from the masked
+    distribution instead (Best-of-N shadow experiments; torch path only)."""
     if fsm is None:
-        return int(lg.argmax())
-    allow, term = fsm.allowed()
-    if not allow and not term:
-        return EOT
-    vec = torch.full((lg.shape[-1],), -1e9)
-    ids = [c for c in allow if c < lg.shape[-1]]
-    if ids:
-        vec[ids] = 0.0
-    if term:
-        vec[10] = 0.0
-        vec[EOT] = 0.0
-    return int((lg + vec).argmax())
+        masked = lg
+    else:
+        allow, term = fsm.allowed()
+        if not allow and not term:
+            return EOT
+        # The mask is added to lg, so it must live on lg's device and dtype:
+        # a CPU float32 mask against a GPU logits row makes decode_many fail
+        # on the first constrained byte (audit find, meta repro).
+        vec = torch.full((lg.shape[-1],), -1e9,
+                         dtype=lg.dtype, device=lg.device)
+        ids = [c for c in allow if c < lg.shape[-1]]
+        if ids:
+            vec[ids] = 0.0
+        if term:
+            vec[10] = 0.0
+            vec[EOT] = 0.0
+        masked = lg + vec
+    temp = _sample_temp()
+    if temp > 0:
+        probs = torch.softmax(masked.float() / temp, dim=-1)
+        return int(torch.multinomial(probs, 1).item())
+    return int(masked.argmax())
 
 
 def accepts(text):
@@ -548,8 +1265,83 @@ def accepts(text):
 
     One predicate rather than an inline comparison, so the ceiling can be gated
     at its boundary without loading a model to find out where the boundary is.
+    MAX_TEXT is a byte ceiling (it bounds what the model can see), so the
+    comparison is over UTF-8 bytes: a character count lets a short emoji
+    string through at four bytes per character.
     """
-    return bool(text) and len(text) <= MAX_TEXT
+    if not text:
+        return False
+    raw = text if isinstance(text, (bytes, bytearray)) \
+        else text.encode("utf-8", "replace")
+    return len(raw) <= MAX_TEXT
+
+
+def _narrate_on():
+    return os.environ.get("REBAR_NARRATE", "0") == "1"
+
+
+def _narrate_begin():
+    """Recorder for one traced decode, or an unavailable stub.
+
+    Hooks on the pointer modules plus a wrapper on _pick (under the
+    decode lock, so the patch is private to this decode) capture the
+    actual generation steps -- including grammar masking -- rather than
+    a re-run that might diverge from what was served.
+    """
+    if backend() == "rust":
+        return {"stub": {"available": False,
+                         "reason": "rust backend: no per-byte internals"}}
+    try:
+        m = _load()[0]
+    except Exception as e:
+        return {"stub": {"available": False,
+                         "reason": "model load failed: %s" % e}}
+    if not hasattr(m, "ptr_q"):
+        return {"stub": {"available": False,
+                         "reason": "checkpoint has no pointer head"}}
+    cap = {"k": [], "q": [], "g": []}
+    hooks = [
+        m.ptr_k.register_forward_hook(
+            lambda _m, _i, o: cap["k"].append(o.detach()[0])),
+        m.ptr_q.register_forward_hook(
+            lambda _m, _i, o: cap["q"].append(o.detach()[0])),
+        m.ptr_gate.register_forward_hook(
+            lambda _m, _i, o: cap["g"].append(o.detach()[0])),
+    ]
+    picks = []
+    orig_pick = _pick
+
+    def _rec_pick(torch_, lg, fsm):
+        p = orig_pick(torch_, lg, fsm)
+        conf = float(torch_.softmax(lg.float(), dim=-1)[p]) \
+            if 0 <= p < lg.shape[-1] else 0.0
+        picks.append((int(p), conf))
+        return p
+
+    globals()["_pick"] = _rec_pick
+    return {"cap": cap, "hooks": hooks, "picks": picks,
+            "orig_pick": orig_pick, "model": m}
+
+
+def _narrate_end(state, prompt_ids):
+    if state is None:
+        return None
+    if "stub" in state:
+        return state["stub"]
+    globals()["_pick"] = state["orig_pick"]
+    for h in state["hooks"]:
+        h.remove()
+    try:
+        from . import narrate as _nar
+        picks = [(b, c) for b, c in state["picks"] if b < 256]
+        events = _nar.events_from_caps(
+            state["cap"], float(state["model"].ptr_temp.detach()), picks)
+        d = _nar.to_dict(events, list(prompt_ids))
+        d["available"] = True
+        d["conf_semantics"] = "unmasked softmax prob of the chosen byte"
+        return d
+    except Exception as e:
+        return {"available": False, "reason": "narration failed: %s" % e}
 
 
 def decode(text, max_new=200, constrain=None, templates=None):
@@ -566,38 +1358,63 @@ def decode(text, max_new=200, constrain=None, templates=None):
     grammar (grammar.py): every byte is masked to template-legal
     continuations. Plain-target checkpoints only - a trace-trained model
     would be blocked from emitting its trace prefix."""
-    global _LAST_CONF
+    global _LAST_CONF, _LAST_TRACE
     text = text.strip()
     if not accepts(text):
         return ""
+    templates = _templates_once(templates)
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    narrate = _narrate_on()
+    if not narrate:
+        _LAST_TRACE = None
+    temp = _sample_temp()
+    # A sampled decode is deliberately not cached: the answer is one draw
+    # from a distribution, and returning the previous draw is how
+    # Best-of-N / self-consistency collapses to a single sample (audit
+    # find). Greedy decodes keep the cache.
+    stochastic = temp > 0
     key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
-           id(templates) if templates else 0)
-    hit = _CACHE.get(key, _MISSING)
-    if hit is not _MISSING:
+           _templates_key(templates), temp, narrate, _grammar_key(),
+           _trace_env(), _copygate_key())
+    hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
+    if not stochastic and hit is not _MISSING \
+            and (not narrate or _lru_get(_TRACE_CACHE, key) is not None):
         _STATS["hits"] += 1
         raw, _LAST_CONF = hit
+        _LAST_TRACE = _lru_get(_TRACE_CACHE, key) if narrate else None
         return raw
+    if not stochastic and hit is not _MISSING:
+        _CACHE.pop(key, None)
     _STATS["misses"] += 1
     with _DECODE_LOCK:
-        hit = _CACHE.get(key, _MISSING)   # a caller that waited may have won
-        if hit is not _MISSING:
+        # a caller that waited may have won
+        hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
+        if not stochastic and hit is not _MISSING \
+                and (not narrate or _lru_get(_TRACE_CACHE, key) is not None):
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
+            _LAST_TRACE = _lru_get(_TRACE_CACHE, key) if narrate else None
             return hit[0]
+        if not stochastic and hit is not _MISSING:
+            _CACHE.pop(key, None)
         # Templates kwarg only when supplied: _decode replacements with
         # the older fixed signature (test fakes) must keep working.
-        if templates is not None:
-            raw = _decode(text, max_new, constrain, templates=templates)
-        else:
-            raw = _decode(text, max_new, constrain)
+        _nstate = _narrate_begin() if _narrate_on() else None
+        try:
+            if templates is not None:
+                raw = _decode(text, max_new, constrain, templates=templates)
+            else:
+                raw = _decode(text, max_new, constrain)
+        finally:
+            _prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+            _LAST_TRACE = _narrate_end(_nstate, _prompt)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                         if _LOGPROBS else None)
-        if _CACHE_MAX > 0:
-            if len(_CACHE) >= _CACHE_MAX:
-                _CACHE.clear()
-            _CACHE[key] = (raw, _LAST_CONF)
+        if _LAST_TRACE is not None and not stochastic:
+            _lru_put(_TRACE_CACHE, key, _LAST_TRACE, _TRACE_MAX)
+        if not stochastic:
+            _lru_put(_CACHE, key, (raw, _LAST_CONF), _CACHE_MAX)
         return raw
 
 
@@ -609,23 +1426,32 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
     conditioned v2 path. The user-text ceiling does not apply (the
     prompt carries rendered specs); a hard 8192-byte prompt cap keeps
     prompt+answer inside any window this organ was built with."""
-    global _LAST_CONF
+    global _LAST_CONF, _LAST_TRACE
+    if _narrate_on():
+        _LAST_TRACE = {"available": False,
+                       "reason": "decode_prompt path not traced (v1)"}
+    else:
+        _LAST_TRACE = None
     prompt_ids = list(prompt_ids)
     if not prompt_ids or len(prompt_ids) > 8192:
         return ""
+    templates = _templates_once(templates)
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    temp = _sample_temp()
+    stochastic = temp > 0
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
-           _ckpt_id(), _think_key(), id(templates) if templates else 0)
-    hit = _CACHE.get(key, _MISSING)
-    if hit is not _MISSING:
+           _ckpt_id(), _think_key(), _templates_key(templates), temp,
+           _grammar_key(), _trace_env(), _copygate_key())
+    hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
+    if not stochastic and hit is not _MISSING:
         _STATS["hits"] += 1
         _LAST_CONF = hit[1]
         return hit[0]
     _STATS["misses"] += 1
     with _DECODE_LOCK:
-        hit = _CACHE.get(key, _MISSING)
-        if hit is not _MISSING:
+        hit = _MISSING if stochastic else _lru_get(_CACHE, key, _MISSING)
+        if not stochastic and hit is not _MISSING:
             _STATS["hits"] += 1
             _LAST_CONF = hit[1]
             return hit[0]
@@ -636,10 +1462,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
             raw = _decode("", max_new, constrain, prompt_ids=prompt_ids)
         _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
                       if _LOGPROBS else None)
-        if _CACHE_MAX > 0:
-            if len(_CACHE) >= _CACHE_MAX:
-                _CACHE.clear()
-            _CACHE[key] = (raw, _LAST_CONF)
+        if not stochastic:
+            _lru_put(_CACHE, key, (raw, _LAST_CONF), _CACHE_MAX)
         return raw
 
 
@@ -647,13 +1471,18 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
     """k sampled RAW decodes (trace + tail) at temperature, stepper path.
 
     The reasoning path's self-consistency pool: callers filter and vote.
-    Stepper-only by design - a copy-gate (v7) or index checkpoint needs
-    machinery the sampler does not carry, and returns [] rather than a
-    silently different distribution. Honors the same 120-byte ceiling
-    as decode(); holds _DECODE_LOCK like every other decode.
+    Stepper-only by design - a copy-gate (v7), an index checkpoint, or a
+    think config needs machinery the sampler does not carry, and returns
+    [] rather than a silently different distribution. Honors the same
+    120-byte ceiling as decode(); holds _DECODE_LOCK like every other
+    decode.
     """
     text = text.strip()
     if not accepts(text):
+        return []
+    if _effective_think() is not None:
+        # SlowStepper refuses think sub-steps (kvcache.py); dropping them
+        # here would sample a different distribution than decode() serves.
         return []
     temp = max(0.05, float(temp))
     with _DECODE_LOCK:
@@ -663,7 +1492,7 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
         from .kvcache import SlowStepper
         prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
         outs = []
-        with torch.no_grad():
+        with _infer(torch):
             for _ in range(max(1, int(k))):
                 st = SlowStepper(m, window=int(getattr(m, "window", 128)))
                 row = st.chunk(torch.tensor([prompt],
@@ -671,8 +1500,20 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
                 body = []
                 for _step in range(max_new):
                     p = torch.softmax(row / float(temp), dim=-1)
-                    p[256:] = 0
-                    p = p / p.sum()
+                    if p.shape[-1] > 256:
+                        # Specials are not proposals, but EOT is the stop
+                        # signal: zeroing the whole tail made `nxt == EOT`
+                        # dead and forced every sample to max_new. Keep
+                        # EOT's own mass, drop the rest, renormalise.
+                        _eot = p[EOT] if EOT < p.shape[-1] else None
+                        p = p.clone()
+                        p[256:] = 0
+                        if _eot is not None:
+                            p[EOT] = _eot
+                    _total = p.sum()
+                    if not bool(torch.isfinite(_total)) or float(_total) <= 0:
+                        break
+                    p = p / _total
                     nxt = int(torch.multinomial(p, 1))
                     if nxt in (EOT, 10):
                         break
@@ -692,7 +1533,15 @@ def last_confidence():
     a ranking score, not a calibrated probability of correctness."""
     return _LAST_CONF
 
-_BY_DEVICE = {}
+
+def last_trace():
+    """Narration dict of the most recent decode() (see _LAST_TRACE), or
+    None when narration was off / nothing decoded yet."""
+    return _LAST_TRACE
+
+
+_BY_DEVICE = OrderedDict()
+_BY_DEVICE_MAX = int(os.environ.get("REBAR_DEVICE_CACHE", "2") or 2)
 
 
 def _model_on(device):
@@ -705,8 +1554,8 @@ def _model_on(device):
     if device in ("", "cpu", None):
         m, torch, pidx, base_state = _load()
         return m, torch, base_state
-    _key = (device, _ckpt_id())
-    hit = _BY_DEVICE.get(_key)
+    _key = (device, _load_key())   # a think/trace toggle is a different model
+    hit = _lru_get(_BY_DEVICE, _key)
     if hit is not None:
         return hit
     import copy
@@ -717,8 +1566,9 @@ def _model_on(device):
             "index table across every row in the batch; use decode()")
     copy_of = copy.deepcopy(m).to(device)
     copy_of.eval()
-    _BY_DEVICE[_key] = (copy_of, torch, base_state)
-    return _BY_DEVICE[_key]
+    hit = (copy_of, torch, base_state)
+    _lru_put(_BY_DEVICE, _key, hit, _BY_DEVICE_MAX)
+    return hit
 
 
 def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
@@ -741,9 +1591,32 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     _model_on describes. A batched decode does not make a slow stepper fast, it
     makes the per-row python overhead shared, which is where this audit's cost
     is: ~30 decode steps at batch 1 per row.
+
+    An index checkpoint falls back to per-row decode(): the batched forward
+    would run trunk-only and look right (and off cpu it refuses, because one
+    mutable index table cannot be shared across rows), while decode() resets
+    the trained state and passes the index per row.
     """
+    # The batched forward is the trunk only: no trace hand-off, no sampling,
+    # no persistent index, no pointer/think/copy/summary/engram machinery.
+    # Per-row decode() carries all of them, so anything the Rust path cannot
+    # serve is answered one row at a time rather than by a batched forward
+    # that would silently drop the feature.
     device = (device if device is not None
               else os.environ.get("REBAR_DECODER_DEVICE", "") or "cpu")
+    cpu = device in ("", "cpu", None)
+    need = _rust_required_bits()
+    if _ckpt_is_trace() or _sample_temp() > 0 or _ckpt_has_index() \
+            or (need and (backend() != "rust" or not cpu)):
+        return [decode(t, max_new=max_new, constrain=constrain) for t in texts]
+    if cpu and backend() == "rust":
+        # The Rust stepper is incremental: it carries the prefix instead of
+        # re-forwarding the padded row per byte. Per-row Rust decode is
+        # therefore the same bytes decode() serves and the fast regime for
+        # this checkpoint (the torch chunk path measured 0.06x it), so the
+        # batch machinery is only for the torch fallback.
+        return [decode(t, max_new=max_new, constrain=constrain)
+                for t in texts]
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     texts = [t.strip() for t in texts]
@@ -752,8 +1625,9 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     for i, t in enumerate(texts):
         if not accepts(t):
             continue
-        key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key())
-        hit = _CACHE.get(key, _MISSING)
+        key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
+               _grammar_key(), _trace_env())
+        hit = _lru_get(_CACHE, key, _MISSING)
         if hit is not _MISSING:
             _STATS["hits"] += 1
             out[i] = hit[0]
@@ -773,10 +1647,7 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
                                 constrain, device)
             for (i, _, key), proposal in zip(chunk, got):
                 out[i] = proposal
-                if _CACHE_MAX > 0:
-                    if len(_CACHE) >= _CACHE_MAX:
-                        _CACHE.clear()
-                    _CACHE[key] = (proposal, None)  # batched: no score
+                _lru_put(_CACHE, key, (proposal, None), _CACHE_MAX)
     return out
 
 
@@ -799,7 +1670,7 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     done = [False] * rows_n
     fsm = [_fsm(constrain) for _ in range(rows_n)]
     ar = torch.arange(rows_n, device=device)
-    with torch.no_grad():
+    with _batch_threads(torch), _infer(torch):
         for _ in range(max_new):
             # crop to the longest live row: rows that finished early used
             # to force full-width forwards for the whole chunk (the width
@@ -830,26 +1701,81 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     return [_proposal(o) for o in outs]
 
 
+def _keep_mask(fsm):
+    """The allowed-byte mask `_pick_np_raw` would apply, or None for free decode.
+
+    One rule, two consumers: the Python picker and the native rb_step_pick, so
+    constrained decode cannot drift between the two backends. An exhausted
+    grammar masks down to EOT, which is the byte `_pick_np_raw` returns when
+    nothing is allowed and termination is not offered.
+    """
+    if fsm is None:
+        return None
+    allow, term = fsm.allowed()
+    try:
+        from . import decoder_rs
+        n = decoder_rs.VOCAB
+    except Exception:
+        n = 260
+    keep = bytearray(n)
+    for c in allow:
+        if c < n:
+            keep[c] = 1
+    if term:
+        keep[10] = 1
+        keep[EOT] = 1
+    if not allow and not term:
+        keep[EOT] = 1
+    return keep
+
+
+def _decode_rust(st, prompt, fsm, max_new):
+    """The Rust decode loop: chunk, then one pick per generated byte.
+
+    With rb_step_pick the row never round-trips through Python (`chunk_pick`
+    prefills and picks, `pick` advances one byte); without it the old logits
+    path is unchanged. Both produce the same proposal and the same _LOGPROBS.
+    """
+    if getattr(st, "can_pick", False):
+        nxt, lp = st.chunk_pick(prompt, _keep_mask(fsm))
+        _LOGPROBS.append(lp)
+        out = []
+        for _ in range(max_new):
+            if nxt == EOT or nxt == 10 or nxt >= 256:
+                break
+            out.append(nxt)
+            if fsm is not None and not fsm.step(nxt):
+                break
+            nxt, lp = st.pick(nxt, _keep_mask(fsm))
+            _LOGPROBS.append(lp)
+        return _proposal(out)
+    nxt = _pick_np(st.chunk(prompt), fsm)
+    out = []
+    for _ in range(max_new):
+        if nxt == EOT or nxt == 10 or nxt >= 256:
+            break
+        out.append(nxt)
+        if fsm is not None and not fsm.step(nxt):
+            break
+        nxt = _pick_np(st.byte(nxt), fsm)
+    return _proposal(out)
+
+
 def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
     """One pass through the model. decode() holds the contract and the cache."""
     _LOGPROBS.clear()
-    fsm = _fsm(constrain, templates)
+    fsm = _fsm(constrain, templates, source=text)
     prompt = (list(prompt_ids) if prompt_ids is not None
               else [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX))
     if backend() == "rust" and len(prompt) <= 2048:
         st = _rust()
         if st is not None:
             try:
-                nxt = _pick_np(st.chunk(prompt), fsm)
-                out = []
-                for _ in range(max_new):
-                    if nxt == EOT or nxt == 10 or nxt >= 256:
-                        break
-                    out.append(nxt)
-                    if fsm is not None and not fsm.step(nxt):
-                        break
-                    nxt = _pick_np(st.byte(nxt), fsm)
-                return _proposal(out)
+                # The think recipe and copy-gate switch are process state and
+                # are not part of the handle's snapshot: set them before the
+                # chunk that resets the decode state.
+                _apply_rust_config(st)
+                return _decode_rust(st, prompt, fsm, max_new)
             except Exception as e:
                 sys.stderr.write(
                     "rebar decoder: the rust path failed, falling back (%s)\n"
@@ -863,7 +1789,26 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
             pidx.pos.copy_(base_state[3])
             pidx.age.copy_(base_state[4])
     out = []
-    with torch.no_grad():
+    # Trace hand-off: a trace-trained ckpt emits "derivation >> command";
+    # the grammar FSM must stay off during the free-form prefix and take
+    # over only after the marker, or it masks the derivation away.
+    _trace = bool(getattr(m, "trace_format", False))
+    _seen = [False]
+    _tail = []
+
+    def _fsm_now():
+        return fsm if (fsm is not None and (not _trace or _seen[0])) else None
+
+    def _note(nxt):
+        if _trace and not _seen[0]:
+            _tail.append(nxt)
+            if len(_tail) >= 4 and _tail[-4:] == [32, 62, 62, 32]:
+                _seen[0] = True
+        return _seen[0]
+
+    # Narration hands captured tensors to a later phase, so it keeps no_grad;
+    # a plain decode's tensors never escape and inference_mode is safe.
+    with (_infer(torch) if not _narrate_on() else torch.no_grad()):
         if base_state is None and _effective_think() is None:
             # weights-only doctrine: constant-cost windowed decode. The
             # SlowStepper replays the tile parts (z/bank/slow) per 64-byte
@@ -882,28 +1827,32 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
             def _row(_lg):
                 return _mixer.row(_lg) if _mixer is not None else _lg
             logits = st.chunk(torch.tensor([prompt], dtype=torch.long))
-            nxt = _pick(torch, _row(logits[0, -1]), fsm)
+            nxt = _pick(torch, _row(logits[0, -1]), _fsm_now())
             for _ in range(max_new):
                 if nxt == EOT or nxt == 10 or nxt >= 256:
                     break
+                _was_tail = _seen[0] or not _trace
                 out.append(nxt)
-                if fsm is not None and not fsm.step(nxt):
+                _note(nxt)
+                if fsm is not None and _was_tail and not fsm.step(nxt):
                     break
                 if _mixer is not None:
                     _mixer.observe(nxt)
                 logits = st.byte(torch.tensor([[nxt]], dtype=torch.long))
-                nxt = _pick(torch, _row(logits[0, -1]), fsm)
+                nxt = _pick(torch, _row(logits[0, -1]), _fsm_now())
         else:
             # index-model checkpoint: the index mutates per decode, and the
             # stepper does not carry it, so this path keeps the full forward.
             for _ in range(max_new):
                 ids = torch.tensor([prompt + out], dtype=torch.long)
                 logits, _ = m(ids, ids_cpu=ids, persistent_index=pidx)
-                nxt = _pick(torch, logits[0, -1], fsm)
+                nxt = _pick(torch, logits[0, -1], _fsm_now())
                 if nxt == EOT or nxt == 10 or nxt >= 256:
                     break
+                _was_tail = _seen[0] or not _trace
                 out.append(nxt)
-                if fsm is not None and not fsm.step(nxt):
+                _note(nxt)
+                if fsm is not None and _was_tail and not fsm.step(nxt):
                     break
     return _proposal(out)
 

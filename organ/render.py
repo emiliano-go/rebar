@@ -13,7 +13,6 @@ canonical sentence, from the spec's phrasing table) rides after '@'
 when the spec declares one. Headline fields (item/title) render
 bare: the canonical lead already names them.
 """
-import re
 
 from .decoder import TOOL_PREFIX
 
