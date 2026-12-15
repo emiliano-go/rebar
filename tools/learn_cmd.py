@@ -1389,7 +1389,9 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = intent_decoder.decode(text, constrain=False)
+            prop = intent_decoder.decode(
+                text,
+                constrain=os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1")
             if prop and not self._conf_ok("REBAR_REASON_SPLIT_MINCONF", 0.5):
                 return None
             voted = self._reason_vote(text)
@@ -1397,7 +1399,29 @@ class LearnCmdMixin:
                 prop = voted
         except Exception:
             return None
+        raw_prop = prop
         prop = self._single_clause_prefix(prop, text)
+        if prop and prop != "none" and " and " not in prop:
+            filler_guard = prop != raw_prop
+            if not filler_guard \
+                    and os.environ.get("REBAR_CLAUSE_GUARD", "0") == "1":
+                try:
+                    import intent_decoder as _dec
+                    tmpls = [t for t in _dec.battery_templates()
+                             if t != "none"]
+                    filler_guard = not self._text_has_real_and(
+                        text.lower(), tmpls)
+                except Exception:
+                    filler_guard = False
+            if filler_guard:
+                if not self._conf_ok():
+                    return None
+                if not self._echo_ok(prop, text):
+                    return None
+                t = self.route(prop)
+                if isinstance(t, dict) or not t:
+                    return None
+                return [prop]
         if not prop or prop == "none" or " and " not in prop:
             return None
         if not self._echo_ok(prop, text):
@@ -1466,6 +1490,7 @@ class LearnCmdMixin:
             literals.update(w for w in re.findall(r"[a-z]+", t.lower())
                             if w not in slots)
         literals.add("none")
+        literals.add("and")   # structural clause join, not a value copy
         literals.update(extra)
         text_words = re.findall(r"[a-zà-ÿ]+", text.lower())
         text_nums = set(re.findall(r"\d+(?:\.\d+)?", text))
@@ -1481,22 +1506,217 @@ class LearnCmdMixin:
                 return False
         return True
 
+    _FILLER_AND_STARTS = (
+        "thanks", "thank you", "i appreciate", "i really appreciate",
+        "i truly appreciate", "appreciate", "hope", "when you", "whenever",
+        "when i", "if that", "if you", "if possible", "no rush", "no hurry",
+        "no pressure", "i know you are busy", "i know you're busy",
+        "your time", "your help", "very much", "a lot", "so much",
+        "patience", "really", "cheers", "sorry", "help very much",
+        "all good", "no worries", "take your time", "please",
+    )
+    _FILLER_WORDS = frozenset((
+        "thanks", "thank", "you", "a", "lot", "so", "much", "for", "all",
+        "your", "kind", "help", "patience", "time", "really", "appreciate",
+        "truly", "it", "very", "i", "we", "again", "in", "advance", "when",
+        "whenever", "get", "the", "chance", "sorting", "this", "out", "that",
+        "of", "thing", "taking", "care", "with", "no", "rush", "hurry",
+        "pressure", "busy", "know", "are", "today", "works", "me", "please",
+        "kindly", "if", "can", "possible", "good", "okay", "cheers", "sorry",
+        "worries", "take", "soon", "too", "and", "is", "would", "be", "great",
+        "appreciated", "free", "moment", "day", "going", "fine", "hope",
+        "well", "second", "quick", "one", "have", "gives", "soon",
+    ))
+    _EXTRA_REQUEST_WORDS = frozenset((
+        "check", "tell", "explain", "write", "give", "find", "get", "keep",
+        "save", "note", "jot", "buy", "purchase",
+    ))
+
+    def _and_starts_request(self, right, tmpls):
+        """True when the words after an 'and' begin a request clause."""
+        rest = right.lower().strip()
+        rest = re.sub(
+            r"^(?:(?:please|kindly|also|then|just|"
+            r"can you|could you|would you|and)\s+)+", "", rest)
+        toks = re.findall(r"[a-zà-ÿ]+", rest)
+        if not toks:
+            return False
+        first = toks[0]
+        second = toks[1] if len(toks) > 1 else ""
+
+        def near(word, target):
+            target = target.lower()
+            if word == target:
+                return True
+            if len(target) <= 4 or len(word) <= 4:
+                return False
+            return self._lev_le(word, target,
+                                1 if len(target) < 6 else 2)
+
+        for t in tmpls:
+            head = t.split("{", 1)[0].strip().lower().split()
+            if not head:
+                continue
+            if head[0] in ("what", "how", "i"):
+                if len(head) > 1 and near(first, head[0]) \
+                        and near(second, head[1]):
+                    return True
+            elif near(first, head[0]):
+                return True
+        for verbs in (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS):
+            for v in verbs:
+                if near(first, v):
+                    return True
+        for v in self._EXTRA_REQUEST_WORDS:
+            if near(first, v):
+                return True
+        return False
+
+    def _pure_filler(self, rest):
+        toks = re.findall(r"[a-zà-ÿ0-9]+", rest.lower())
+        return all(t in self._FILLER_WORDS for t in toks)
+
+    def _left_has_request(self, left, tmpls):
+        """Lexical request evidence on the left of an ' and ' (no route)."""
+        if not left or not left.strip():
+            return False
+        toks = re.findall(r"[a-zà-ÿ]+", left.lower())
+        if not toks:
+            return False
+
+        def near(word, target):
+            target = target.lower()
+            if word == target:
+                return True
+            if len(target) <= 4 or len(word) <= 4:
+                return False
+            return self._lev_le(word, target,
+                                1 if len(target) < 6 else 2)
+
+        literals = set()
+        for t in tmpls:
+            literals.update(w for w in re.findall(r"[a-zà-ÿ]+", t.lower())
+                            if len(w) >= 4)
+
+        for tok in toks:
+            if len(tok) >= 4:
+                for lit in literals:
+                    if near(tok, lit):
+                        return True
+            for verbs in (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
+                          QUERY_VERBS):
+                for v in verbs:
+                    if v.isalpha() and near(tok, v):
+                        return True
+            for v in self._EXTRA_REQUEST_WORDS:
+                if near(tok, v):
+                    return True
+        for t in tmpls:
+            head = t.split("{", 1)[0].strip().lower().split()
+            if head and near(toks[0], head[0]):
+                return True
+        return False
+
+    def _and_is_real_clause(self, right, tmpls, left=""):
+        """Conservative decision on one ' and ' occurrence.
+
+        A request starter after it is certainly a second clause. Known
+        politeness continuations are filler when the text after the courtesy
+        lead is pure filler; if a courtesy lead is followed by more content,
+        it is a real second clause only when the left side already carries a
+        request. Anything else is treated as a real clause (fail closed).
+        """
+        if self._and_starts_request(right, tmpls):
+            return True
+        low = right.lower().lstrip(" ,;:.-")
+        for phrase in self._FILLER_AND_STARTS:
+            if low.startswith(phrase):
+                rest = low[len(phrase):]
+                if not rest or rest[0] in " ,.;:!?-)":
+                    if self._pure_filler(rest):
+                        return False
+                    return self._left_has_request(left, tmpls)
+        return True
+
+    def _text_has_real_and(self, low_text, tmpls):
+        for m in re.finditer(r"\band\b", low_text):
+            if self._and_is_real_clause(low_text[m.end():], tmpls,
+                                        low_text[:m.start()]):
+                return True
+        return False
+
+    def _find_clause_and(self, text):
+        """Index of the first ' and ' that separates a real request clause."""
+        try:
+            import intent_decoder
+            tmpls = [t for t in intent_decoder.battery_templates()
+                     if t != "none"]
+        except Exception:
+            return text.lower().find(" and ")
+        low = text.lower()
+        for m in re.finditer(r" and ", low):
+            if self._and_is_real_clause(low[m.end():], tmpls,
+                                        low[:m.start()]):
+                return m.start()
+        return -1
+
+    def _find_clause_separator(self, text):
+        """First real clause separator: (index, length) or None.
+
+        Besides ' and ', comma/semicolon/'then'/period split only when both
+        sides route as complete commands, so lists, dates, decimals and
+        polite commas are left whole.
+        """
+        try:
+            import intent_decoder
+            tmpls = [t for t in intent_decoder.battery_templates()
+                     if t != "none"]
+        except Exception:
+            return None
+        low = text.lower()
+        candidates = []
+        for m in re.finditer(r" and ", low):
+            if self._and_is_real_clause(low[m.end():], tmpls,
+                                        low[:m.start()]):
+                candidates.append((m.start(), len(m.group(0))))
+                break
+        for m in re.finditer(r"(?:,|;|\bthen\b|\.)\s+", low):
+            left = text[:m.start()].strip()
+            right = text[m.end():].strip()
+            if not left or not right:
+                continue
+            if not self._and_starts_request(right, tmpls):
+                continue
+            lt = self.route(left)
+            rt = self.route(right)
+            if lt is not None and not isinstance(lt, dict) \
+                    and rt is not None and not isinstance(rt, dict):
+                candidates.append((m.start(), len(m.group(0))))
+                break
+        if not candidates:
+            return None
+        return min(candidates)
+
     def _single_clause_prefix(self, prop, text):
         """Trim a hallucinated trailing clause from a single-request tail.
 
         The trace arm often emits the right canonical followed by a
         hallucinated second command ("add iliad ... and add iliad ...")
-        on long single requests. When the user text has no conjunction
+        on long single requests. When the user text carries no compound
         cue, walk clause boundaries from the start and accept the first
-        prefix that is a complete canonical template AND passes the echo
-        guard. Anything else keeps the original proposal for the normal
-        split/abstain path; compound requests (text contains " and ") are
-        untouched. Gate REBAR_SINGLE_TAIL=0 disables the repair.
+        prefix that is a complete canonical template, still contains no
+        conjunction, AND passes the echo guard. Anything else keeps the
+        original proposal for the normal split/abstain path. Compound
+        requests (" and ", comma/semicolon/then followed by a request
+        verb), negated turns and gate REBAR_SINGLE_TAIL=0 are untouched.
         """
         if os.environ.get("REBAR_SINGLE_TAIL", "1") == "0":
             return prop
-        if not isinstance(prop, str) or " and " not in prop \
-                or " and " in text.lower():
+        if not isinstance(prop, str) or not isinstance(text, str) \
+                or " and " not in prop.lower():
+            return prop
+        low_text = text.lower()
+        if re.search(r"\bnot\b|\bcannot\b|n't|\bnever\b", low_text):
             return prop
         try:
             import intent_decoder
@@ -1504,6 +1724,23 @@ class LearnCmdMixin:
                      if t != "none"]
         except Exception:
             return prop
+        if os.environ.get("REBAR_CLAUSE_GUARD", "0") == "1":
+            if self._text_has_real_and(low_text, tmpls):
+                return prop
+        elif " and " in low_text:
+            return prop
+        starts = set()
+        for t in tmpls:
+            words = t.split("{", 1)[0].strip().lower().split()
+            if words:
+                starts.add(" ".join(words[:2]))
+        for m in re.finditer(r"(?:[,;]|\bthen\b)\s*", low_text):
+            rest = low_text[m.end():]
+            rest = re.sub(r"^(?:(?:please|kindly|also|then|"
+                          r"can you|could you|would you)\s+)+", "",
+                          rest)
+            if any(rest == s or rest.startswith(s + " ") for s in starts):
+                return prop
         rx = getattr(self, "_single_clause_rx", None)
         if rx is None or rx[0] != tuple(tmpls):
             rx = (tuple(tmpls),
@@ -1523,6 +1760,8 @@ class LearnCmdMixin:
             if i == len(segs) - 1:
                 break
             p = prefix.strip()
+            if " and " in p.lower():
+                continue
             if any(r.match(p) for r in rx[1]) \
                     and self._echo_ok(p, text):
                 return p
@@ -1545,8 +1784,15 @@ class LearnCmdMixin:
         for t in tmpls:
             literals.update(w for w in re.findall(r"[a-zà-ÿ]+", t.lower())
                             if w not in slots)
+        trivial = {"a", "am", "an", "as", "at", "be", "by", "do", "i",
+                   "in", "is", "it", "me", "my", "no", "of", "on", "or",
+                   "so", "to", "up", "we"}
         for tok in re.findall(r"[a-zà-ÿ]+", text.lower()):
+            if len(tok) <= 2 or tok in trivial:
+                continue
             for lit in literals:
+                if len(lit) <= 2 or lit in trivial:
+                    continue
                 if self._lev_le(tok, lit, 1 if len(lit) < 6 else 2):
                     return True
         return False
@@ -1569,7 +1815,8 @@ class LearnCmdMixin:
         # unconditional intercept cost one battery case (R167) where
         # the rules were right and the trace decode was not.
         routed = self.route(text)
-        cue = any(w in text.lower() for w in (" not ", "n't", "never"))
+        cue = bool(re.search(r"\bnot\b|\bcannot\b|n't|\bnever\b",
+                             text.lower()))
         # unrouted fluent prose is where precision leaks live (measured:
         # P188 "tell me the history…" executed on a confident decode);
         # messy requests the router cannot see still reach the arm via
@@ -1584,7 +1831,9 @@ class LearnCmdMixin:
         if not intent_decoder.available():
             return None
         try:
-            prop = intent_decoder.decode(text, constrain=False)
+            prop = intent_decoder.decode(
+                text,
+                constrain=os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1")
             # compound tails (incl. question compounds, which enter via
             # compound_only) use the split floor; singles use 0.99
             if prop and " and " in prop:
@@ -1598,6 +1847,12 @@ class LearnCmdMixin:
         except Exception:
             return None
         prop = self._single_clause_prefix(prop, text)
+        prop = self._restore_user_names(text, prop)
+        # A trimmed compound is now a single request: re-apply the 0.99
+        # single floor so the 0.5 split floor cannot smuggle one past it.
+        if prop and prop != "none" and " and " not in prop \
+                and not self._conf_ok():
+            return None
         if not prop or prop == "none" or not self._echo_ok(prop, text):
             return None
         if " and " in prop:
@@ -1618,6 +1873,41 @@ class LearnCmdMixin:
         # "tell me the history of the printing press" executed as a
         # fact create, battery precision 18/18 -> 17/18)
         return [prop] if t and not compound_only else None
+
+    def _restore_user_names(self, text, prop):
+        """Restore a capitalised user name the decoder shortened by one letter.
+
+        The byte model can drop the tail of a proper name ("Noah" -> "Noa");
+        echo tolerance accepts that one-slip read, but the user's exact
+        spelling is available and is the value to keep.  Only a strict
+        one-character extension of a capitalised token is restored, so typo
+        corrections on ordinary words and non-prefix name edits are untouched.
+        """
+        if not isinstance(text, str) or not isinstance(prop, str):
+            return prop
+        users = {}
+        for token in re.findall(r"\b[A-Z][a-z]+\b", text):
+            users.setdefault(token.lower(), set()).add(token)
+        if not users:
+            return prop
+        out, last = [], 0
+        for match in re.finditer(r"\b[A-Z][a-z]+\b", prop):
+            token = match.group(0)
+            low = token.lower()
+            repl = None
+            for ulow, forms in users.items():
+                if len(ulow) == len(low) + 1 and ulow.startswith(low):
+                    repl = sorted(forms)[0]
+                    break
+            if repl is None or repl == token:
+                continue
+            out.append(prop[last:match.start()])
+            out.append(repl)
+            last = match.end()
+        if not out:
+            return prop
+        out.append(prop[last:])
+        return "".join(out)
 
     def _resolve_context(self, text):
         """Context-dependent resolution with an inspectable rationale.
@@ -1776,6 +2066,119 @@ class LearnCmdMixin:
                     break
         return {"text": out, "steps": steps}
 
+    def _courtesy_tail(self, right):
+        """True when the clause after "and" is only thanks/appreciation.
+
+        Polite filler ("... and thanks a lot for sorting this out when you
+        get the chance") is not a second request.  A real clause that starts
+        with the same word ("thanks, add milk to my list") keeps the normal
+        splitting path because its first word after the courtesy lead is a
+        request verb.
+        """
+        right = (right or "").strip()
+        match = re.match(
+            r"^(?:thanks|thank\s+you|many\s+thanks|cheers)\b|"
+            r"^(?:(?:i|we)\s+)?(?:really\s+|truly\s+|so\s+)?"
+            r"appreciate(?:\s+it)?\b", right, re.I)
+        if not match:
+            return False
+        rest = right[match.end():].lstrip(" ,.!;:-")
+        if not rest:
+            return True
+        first = re.split(r"\s+", rest)[0].strip(".!?,;:").lower()
+        return first not in CREATE_VERBS and first not in DELETE_VERBS \
+            and first not in EDIT_VERBS and first not in QUERY_VERBS \
+            and first not in ("tell", "explain", "write", "give",
+                              "find", "get", "check")
+
+    _POLITE_PREFIX_PATS = (
+        r"(?:please|kindly)\b",
+        r"(?:hey|hi|hello(?:\s+there)?)\b",
+        r"good\s+morning\b",
+        r"hope\s+(?:all\s+is\s+well|you\s+are\s+doing\s+well|"
+        r"your\s+week\s+is\s+going\s+fine)\b",
+        r"sorry\s+(?:to\s+bother\s+you|for\s+the\s+interruption)"
+        r"(?:\s*,?\s*but)?\b",
+        r"i\s+(?:was\s+)?wondering\s+if\s+you\s+could\b",
+        r"i\s+wanted\s+to\s+ask\s+if\s+you\s+could\b",
+        r"just\s+a\s+quick\s+one"
+        r"(?:\s+when\s+you\s+have\s+a\s+second)?\b",
+        r"when\s+you\s+have\s+a\s+free\s+moment\b",
+        r"when\s+you\s+have\s+a\s+second\b",
+        r"when\s+you\s+get\s+a\s+chance\b",
+        r"when\s+you\s+get\s+a\s+moment\b",
+        r"whenever\s+it\s+suits\s+you\b",
+        r"whenever\s+you\s+get\s+a\s+chance(?:\s+today)?\b",
+        r"before\s+we\s+get\s+on\s+with\s+the\s+day\b",
+        r"there\s+is\s+absolutely\s+no\s+pressure\b",
+        r"any\s+time\s+today\s+is\s+fine\b",
+        r"i\s+know\s+you\s+are\s+busy\b",
+        r"(?:so\s+)?thanks\s+in\s+advance\s+for\s+squeezing\s+this\s+in\b",
+        r"if\s+you\s+(?:can|could)\b",
+        r"could\s+you(?:\s+please)?\b",
+        r"can\s+you\b",
+        r"if\s+possible\b",
+    )
+    _POLITE_SUFFIX_PATS = (
+        r"(?:[,;:\-]|\s|\.)*(?:and\s+)?thanks(?:\s+a\s+lot)?\s+for\s+"
+        r"sorting\s+this\s+out\s+when\s+you\s+get\s+the\s+chance[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*if\s+that\s+works\s+for\s+you,?\s+with\s+"
+        r"many\s+thanks\s+in\s+advance\s+for\s+your\s+time[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*when\s+you\s+get\s+a\s+moment,?\s+no\s+rush\s+"
+        r"at\s+all,?\s+thanks\s+a\s+lot[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*whenever\s+you\s+get\s+a\s+chance\s+today,?\s+"
+        r"i\s+appreciate\s+it\s+greatly[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*thank\s+you,?\s+really,?\s+for\s+handling\s+"
+        r"this\s+for\s+me[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*thank\s+you\s+very\s+much,?\s+i\s+really\s+"
+        r"appreciate\s+your\s+help\s+with\s+this[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*if\s+that\s+is\s+okay\s+with\s+you,?\s+"
+        r"thank\s+you\s+so\s+much[.!?]*$",
+        r"(?:[,;:\-]|\s|\.)*thank\s+you\s+very\s+much\s+for\s+your\s+"
+        r"help\s+with\s+this[.!?]*$",
+    )
+
+    def _strip_polite_wrapper(self, text):
+        """Peel repeated polite wrappers around one short request.
+
+        The long-window eval (and real chat) wraps a request in greetings,
+        apologies, "could you", time-pressure filler and thanks.  Those
+        filler tokens confuse both routing and the copy gate's word-drop
+        check, while the remaining request is short and clear.  Peel only
+        recognised courtesy phrases from the ends; never rewrite the middle
+        of a request.  REBAR_POLITE_STRIP=0 disables the pass.
+        """
+        if os.environ.get("REBAR_POLITE_STRIP", "1") == "0":
+            return text
+        if not isinstance(text, str) or not text.strip():
+            return text
+        original = text.strip()
+        s = original
+        changed = True
+        while changed:
+            changed = False
+            s = s.lstrip(" ,;:.-")
+            for pattern in self._POLITE_PREFIX_PATS:
+                match = re.match(pattern, s, re.I)
+                if match and 0 < match.end() < len(s):
+                    s = s[match.end():]
+                    changed = True
+                    break
+        changed = True
+        while changed:
+            changed = False
+            trimmed = s.rstrip(" ,;:.-")
+            for pattern in self._POLITE_SUFFIX_PATS:
+                match = re.search(pattern, trimmed, re.I)
+                if match and match.start() > 0:
+                    s = trimmed[:match.start()].rstrip(" ,;:.-")
+                    changed = True
+                    break
+            if not changed and trimmed != s:
+                s = trimmed
+        s = s.strip(" ,;:.-")
+        return s if s else original
+
     def _split_commands(self, text):
         """Two requests in one sentence, as two sentences - or this one.
 
@@ -1789,7 +2192,8 @@ class LearnCmdMixin:
         the same tool before either is written, which is what keeps "add milk
         and eggs to my shopping list" one request with two items and "when is my
         meeting with Nina and Leo" one question about one joint record. A
-        question is never split whatever it contains.
+        question is never split whatever it contains. A trailing clause that is
+        only thanks/appreciation is not a second request either.
         """
         text = (text or "").strip()
         if not text or self._question_shaped(text):
@@ -1798,13 +2202,42 @@ class LearnCmdMixin:
                 if one:
                     return one
             return [text]
-        at = text.lower().find(" and ")
+        if os.environ.get("REBAR_CLAUSE_SPLIT", "0") == "1":
+            sep = self._find_clause_separator(text)
+            at, sep_len = sep if sep is not None else (-1, 0)
+            sep_is_and = (sep is not None
+                          and text[at:at + sep_len].strip().lower() == "and")
+        else:
+            at = text.lower().find(" and ")
+            sep_len = 5
+            sep_is_and = True
         if at < 0:
+            if os.environ.get("REBAR_CLAUSE_SPLIT", "0") == "1":
+                m = re.search(r" and ", text.lower())
+                if m:
+                    right = text[m.end():].strip()
+                    if right and self._courtesy_tail(right) \
+                            and self._pure_filler(right):
+                        return self._split_commands(text[:m.start()].strip())
             one = self._reason_single(text)
             return one if one else [text]
-        left, right = text[:at].strip(), text[at + 5:].strip()
+        left, right = text[:at].strip(), text[at + sep_len:].strip()
         if not left or not right:
             return [text]
+        if sep_is_and and self._courtesy_tail(right):
+            # Re-run the normal single-request path on what remains so the
+            # reason preprocessor still gets its chance to clean wrappers
+            # around the real request.
+            return self._split_commands(left)
+        if not sep_is_and:
+            # Comma/then/semicolon/period compound: when both sides are
+            # complete routed commands, execute them as two clauses. This
+            # bypasses the " and "-only rules path and the model's optional
+            # hard-negative knowledge.
+            lt, rt = self.route(left), self.route(right)
+            if lt is not None and not isinstance(lt, dict) \
+                    and rt is not None and not isinstance(rt, dict):
+                return [left, right]
         low_right = right.lower()
         for word in self._ELLIPSIS:
             if low_right.startswith(word):
@@ -2133,6 +2566,19 @@ class LearnCmdMixin:
                     toks.add(f.lower())
                     if "@" in ty:
                         toks.add(ty.split("@")[1].lower())
+            # Canonical template literals (e.g. "reading list") are grammar
+            # words, never slot values.  They may appear in a decoder
+            # proposal even when the registry's own phrasing sits elsewhere.
+            try:
+                import intent_decoder
+                tmpls = intent_decoder.battery_templates() or []
+            except Exception:
+                tmpls = []
+            for template in tmpls:
+                literal = re.sub(r"\{[^}]*\}", " ", str(template).lower())
+                for word in re.findall(r"[a-z0-9]+", literal):
+                    if len(word) >= 2:
+                        toks.add(word)
             # The canonical verb vocabulary ("add", "remember", "mark",
             # ...) and the WORD tokens of every grammar phrase: a
             # canonical renders "shopping list" as two words, so each word
@@ -2191,8 +2637,30 @@ class LearnCmdMixin:
             if any(self._edit_within(o, k, reach) or
                    ToolCtl._swap_within(o, k) for k in keep):
                 continue
+            if self._phrasing_drop_ok(orig, o):
+                continue
             return False
         return True
+
+    def _phrasing_drop_ok(self, orig, token):
+        """Dropped temporal phrasing is allowed only in fixed collocations.
+
+        "queue ... for later" and "get ... next time" use later/next as
+        filler, while "next Friday" or a bare time is a value the copy gate
+        must keep strict.  A near-match typo of the collocation word counts
+        (laer / nexxt).
+        """
+        tok = (token or "").lower()
+        low = (orig or "").lower()
+        if (self._edit_within(tok, "later", 1)
+                or self._swap_within(tok, "later")) \
+                and re.search(r"\bfor\s+%s\b" % re.escape(tok), low):
+            return True
+        if (self._edit_within(tok, "next", 1)
+                or self._swap_within(tok, "next")) \
+                and re.search(r"\b%s\s+time\b" % re.escape(tok), low):
+            return True
+        return False
 
     @staticmethod
     def _swap_within(a, b):

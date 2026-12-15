@@ -353,6 +353,9 @@ def _pick_np_raw(lg, fsm):
     return best
 
 
+_TEMPLATES_CACHE = {}
+
+
 def battery_templates():
     """The shipped model's canonical templates + 'none', parsed from the
     training-data source (no import: intent_data has heavy side effects;
@@ -361,20 +364,72 @@ def battery_templates():
     import re
     override = os.environ.get("REBAR_CANONICAL_TEMPLATES", "")
     if override and os.path.exists(override):
+        st = os.stat(override)
+        key = ("override", os.path.abspath(override), st.st_mtime_ns,
+               st.st_size)
+        cached = _TEMPLATES_CACHE.get(key)
+        if cached is not None:
+            return list(cached)
         with open(override) as fh:
             loaded = json.load(fh)
         templates = loaded if isinstance(loaded, list) else loaded.get("templates", [])
-        return list(templates) + ["none"]
+        out = list(templates) + ["none"]
+        _TEMPLATES_CACHE.clear()
+        _TEMPLATES_CACHE[key] = tuple(out)
+        return list(out)
     src_path = os.path.join(PARENT, "training", "intent_data.py")
     if not os.path.exists(src_path):
         src_path = os.path.join(PARENT, "intent_data.py")
+    st = os.stat(src_path)
+    key = ("canonical", os.path.abspath(src_path), st.st_mtime_ns,
+           st.st_size)
+    cached = _TEMPLATES_CACHE.get(key)
+    if cached is not None:
+        return list(cached)
     with open(src_path) as fh:
         src = fh.read()
     block = src.split("CANONICALS = [", 1)[1].split("\n]", 1)[0]
     templates = re.findall(r'\("([^"]+)"', block)
     if not templates:
         raise RuntimeError("no canonical templates found in intent_data.py")
-    return templates + ["none"]
+    out = templates + ["none"]
+    _TEMPLATES_CACHE.clear()
+    _TEMPLATES_CACHE[key] = tuple(out)
+    return list(out)
+
+
+def _tail_mode():
+    return os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1"
+
+
+def _trace_max():
+    try:
+        return max(0, int(os.environ.get("REBAR_TRACE_MAX", "0") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _grammar_key():
+    """Everything that changes the grammar mask, for decode-cache keys."""
+    return (
+        os.environ.get("REBAR_CONSTRAIN_TAIL", "0"),
+        os.environ.get("REBAR_GRAMMAR_DFA", "0"),
+        os.environ.get("REBAR_GRAMMAR_SEGMENTED", "0"),
+        os.environ.get("REBAR_TRACE_MAX", "0"),
+        os.environ.get("REBAR_MAX_CLAUSES", "2"),
+        os.environ.get("REBAR_GRAMMAR_TEMPLATES", ""),
+        os.environ.get("REBAR_CANONICAL_TEMPLATES", ""),
+    )
+
+
+def _tail_fsm(tmpls):
+    from .grammar import CompoundGrammar, TailGrammar
+    try:
+        max_clauses = int(os.environ.get("REBAR_MAX_CLAUSES", "2") or 2)
+    except (TypeError, ValueError):
+        max_clauses = 2
+    inner = CompoundGrammar(list(tmpls), max_clauses=max_clauses)
+    return TailGrammar(inner, trace_max=_trace_max())
 
 
 def _fsm(constrain, templates=None):
@@ -389,9 +444,17 @@ def _fsm(constrain, templates=None):
     """
     if not constrain:
         return None
+    tail = _tail_mode()
+    use_dfa = tail or os.environ.get("REBAR_GRAMMAR_DFA", "0") == "1"
     if templates:
+        tmpls = list(templates)
+        if tail:
+            return _tail_fsm(tmpls)
+        if use_dfa:
+            from .grammar import TrieGrammar, dfa_for
+            return TrieGrammar(dfa_for(tuple(tmpls)))
         from .grammar import Grammar
-        fsm = Grammar(list(templates))
+        fsm = Grammar(tmpls)
         if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
             from .grammar import SegmentedFsm
             return SegmentedFsm(fsm)
@@ -411,7 +474,13 @@ def _fsm(constrain, templates=None):
     if isinstance(loaded, dict) and "bench" in loaded:
         from .grammar import BenchGrammar
         return BenchGrammar(loaded["bench"])
-    fsm = Grammar(loaded if loaded else battery_templates())
+    tmpls = loaded if loaded else battery_templates()
+    if tail:
+        return _tail_fsm(tmpls)
+    if use_dfa:
+        from .grammar import TrieGrammar, dfa_for
+        return TrieGrammar(dfa_for(tuple(tmpls)))
+    fsm = Grammar(tmpls)
     if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
         from .grammar import SegmentedFsm
         return SegmentedFsm(fsm)
@@ -424,6 +493,15 @@ def _proposal(out):
     if " >> " in raw:
         raw = raw.rsplit(" >> ", 1)[1].strip()
     return raw
+
+
+def _finalize(out, fsm):
+    """Proposal plus the strict-tail rule: a constrained tail that did not
+    reach an accepting state (e.g. max_new cut) is rejected as empty."""
+    if fsm is not None and getattr(fsm, "strict", False) \
+            and not fsm.accepts():
+        return ""
+    return _proposal(out)
 
 
 def _load():
@@ -577,7 +655,7 @@ def decode(text, max_new=200, constrain=None, templates=None):
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
-           id(templates) if templates else 0)
+           id(templates) if templates else 0, _grammar_key())
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
@@ -620,7 +698,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
     key = (("prompt", tuple(prompt_ids)), bool(constrain), int(max_new),
-           _ckpt_id(), _think_key(), id(templates) if templates else 0)
+           _ckpt_id(), _think_key(), id(templates) if templates else 0,
+           _grammar_key())
     hit = _CACHE.get(key, _MISSING)
     if hit is not _MISSING:
         _STATS["hits"] += 1
@@ -647,7 +726,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
         return raw
 
 
-def sample_decode(text, k=5, temp=0.7, max_new=320):
+def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
+                  templates=None):
     """k sampled RAW decodes (trace + tail) at temperature, stepper path.
 
     The reasoning path's self-consistency pool: callers filter and vote.
@@ -659,6 +739,8 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
     text = text.strip()
     if not accepts(text):
         return []
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN_SAMPLE", "0") == "1"
     temp = max(0.05, float(temp))
     with _DECODE_LOCK:
         m, torch, _pidx, base_state = _load()
@@ -670,17 +752,34 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
         with torch.no_grad():
             for _ in range(max(1, int(k))):
                 st = SlowStepper(m, window=int(getattr(m, "window", 128)))
+                fsm = _fsm(constrain, templates) if constrain else None
                 row = st.chunk(torch.tensor([prompt],
                                             dtype=torch.long))[0, -1].float()
                 body = []
                 for _step in range(max_new):
                     p = torch.softmax(row / float(temp), dim=-1)
                     p[256:] = 0
-                    p = p / p.sum()
+                    if fsm is not None:
+                        allow, term = fsm.allowed()
+                        ids = [c for c in allow if 0 <= c < 256]
+                        if term:
+                            ids.append(10)
+                        if not ids:
+                            break
+                        mask = torch.zeros_like(p)
+                        mask[torch.tensor(ids, dtype=torch.long,
+                                          device=p.device)] = 1.0
+                        p = p * mask
+                    total = p.sum()
+                    if float(total) <= 0:
+                        break
+                    p = p / total
                     nxt = int(torch.multinomial(p, 1))
                     if nxt in (EOT, 10):
                         break
                     body.append(nxt)
+                    if fsm is not None and not fsm.step(nxt):
+                        break
                     row = st.byte(torch.tensor([[nxt]],
                                                dtype=torch.long))[0, -1].float()
                 outs.append(bytes(body).decode("utf-8", "replace"))
@@ -725,7 +824,8 @@ def _model_on(device):
     return _BY_DEVICE[_key]
 
 
-def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
+def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
+                templates=None):
     """texts -> proposals, several rows per forward pass.
 
     Same contract as decode() - same parser, same stop bytes, same cache, same
@@ -756,7 +856,8 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     for i, t in enumerate(texts):
         if not accepts(t):
             continue
-        key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key())
+        key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
+               id(templates) if templates else 0, _grammar_key())
         hit = _CACHE.get(key, _MISSING)
         if hit is not _MISSING:
             _STATS["hits"] += 1
@@ -774,7 +875,7 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
         for at in range(0, len(work), step):
             chunk = work[at:at + step]
             got = _decode_chunk(m, torch, [t for _, t, _ in chunk], max_new,
-                                constrain, device)
+                                constrain, device, templates=templates)
             for (i, _, key), proposal in zip(chunk, got):
                 out[i] = proposal
                 if _CACHE_MAX > 0:
@@ -784,7 +885,8 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     return out
 
 
-def _decode_chunk(m, torch, texts, max_new, constrain, device):
+def _decode_chunk(m, torch, texts, max_new, constrain, device,
+                  templates=None):
     """Greedy decode of up to `batch` rows in lockstep, right padded.
 
     A row that stops early keeps its cursor where it was and is skipped for the
@@ -801,7 +903,7 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     cur = list(lens)
     outs = [[] for _ in range(rows_n)]
     done = [False] * rows_n
-    fsm = [_fsm(constrain) for _ in range(rows_n)]
+    fsm = [_fsm(constrain, templates) for _ in range(rows_n)]
     ar = torch.arange(rows_n, device=device)
     with torch.no_grad():
         for _ in range(max_new):
@@ -831,7 +933,7 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
                 live += 1
             if not live:
                 break
-    return [_proposal(o) for o in outs]
+    return [_finalize(outs[i], fsm[i]) for i in range(rows_n)]
 
 
 def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
@@ -853,7 +955,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
                     if fsm is not None and not fsm.step(nxt):
                         break
                     nxt = _pick_np(st.byte(nxt), fsm)
-                return _proposal(out)
+                return _finalize(out, fsm)
             except Exception as e:
                 sys.stderr.write(
                     "rebar decoder: the rust path failed, falling back (%s)\n"
@@ -909,7 +1011,7 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None):
                 out.append(nxt)
                 if fsm is not None and not fsm.step(nxt):
                     break
-    return _proposal(out)
+    return _finalize(out, fsm)
 
 
 def available():

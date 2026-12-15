@@ -140,6 +140,7 @@ class HandleCoreMixin:
         refused.
         """
         _prev_call_hooks = getattr(self, "_call_hooks", None)
+        _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
         if hooks is not None or on_turn_start is not None \
                 or on_turn_end is not None or hooks_raise is not None:
             from core_py.hooks import normalise_hooks as _norm_hooks
@@ -155,6 +156,10 @@ class HandleCoreMixin:
                 bad = self._hostile_screen(text)
                 if bad is not None:
                     return bad
+            if hasattr(self, "_strip_polite_wrapper"):
+                stripped = self._strip_polite_wrapper(text)
+                self._wrapper_stripped = stripped != text
+                text = stripped
             # context-dependent sales queries are owned by
             # _multihop_answer (facts-graph walk with cited hops);
             # general context resolution (REBAR_RESOLVE=1) expands
@@ -198,6 +203,13 @@ class HandleCoreMixin:
                              + ("; " + r["note"] if r.get("note") else ""))
         finally:
             self._call_hooks = _prev_call_hooks
+            if _prev_wrapper_stripped is None:
+                try:
+                    del self._wrapper_stripped
+                except AttributeError:
+                    pass
+            else:
+                self._wrapper_stripped = _prev_wrapper_stripped
         # a question the owner has already corrected says so, wherever it was
         # answered from. Some paths never reach the router (a possessive
         # question is answered from the facts store first), and a correction
@@ -446,4 +458,3 @@ class HandleCoreMixin:
             return r
         mode, cands, _near = self._query_state
         return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands, changes)
-

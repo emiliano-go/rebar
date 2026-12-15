@@ -221,23 +221,30 @@ class FallbackMixin:
         trace = _LiveTrace(self._on_event)
         if self._in_fallback:
             return r
+        allowed_reasons = ("no_tool", "no_action",
+                           "no_subject", "no_value",
+                           "action_not_allowed",
+                           # a noun that resolved
+                           # ambiguously or not at all
+                           # ("mark mlik as bought") and a
+                           # value that failed to parse
+                           # ("as bouht") are both
+                           # one-typo repairs the decoder
+                           # can propose; the copy gate
+                           # still screens the proposal,
+                           # and a true ambiguity proposes
+                           # the input verbatim, which the
+                           # fallback skips
+                           "ambiguous",
+                           "unsupported_field")
+        if getattr(self, "_wrapper_stripped", False):
+            # After a long polite wrapper is peeled off, rule routing can
+            # still miss the shortened request as no_record/nonexistent.
+            # Let the decoder propose a canonical repair; the copy gate and
+            # replay still decide whether it is safe to execute.
+            allowed_reasons += ("no_record", "nonexistent")
         if (r.get("status") != "abstain"
-                or r.get("reason") not in ("no_tool", "no_action",
-                                           "no_subject", "no_value",
-                                           "action_not_allowed",
-                                           # a noun that resolved
-                                           # ambiguously or not at all
-                                           # ("mark mlik as bought") and a
-                                           # value that failed to parse
-                                           # ("as bouht") are both
-                                           # one-typo repairs the decoder
-                                           # can propose; the copy gate
-                                           # still screens the proposal,
-                                           # and a true ambiguity proposes
-                                           # the input verbatim, which the
-                                           # fallback skips
-                                           "ambiguous",
-                                           "unsupported_field")):
+                or r.get("reason") not in allowed_reasons):
             return r
         trace.append({"step": "doorman", "verdict": "abstain",
                       "reason": r.get("reason"),
@@ -400,7 +407,16 @@ class FallbackMixin:
             try:
                 from organ.hybrid import repair as _hybrid_repair
                 from organ.decoder import battery_templates as _bt
-                _new, _fixes = _hybrid_repair(text, prop, _tmpls or _bt())
+                _prefer = set()
+                _tspec = (getattr(self, "tools", {}) or {}).get(
+                    r.get("tool") or "")
+                if isinstance(_tspec, dict):
+                    for _kind in ("specific", "generic"):
+                        for _n in ((_tspec.get("nouns") or {}).get(_kind)
+                                   or []):
+                            _prefer.update(str(_n).lower().split())
+                _new, _fixes = _hybrid_repair(
+                    text, prop, _tmpls or _bt(), prefer=_prefer)
                 if _fixes:
                     prop = _new
                     self._funnel("hybrid_repaired", len(_fixes))
@@ -410,6 +426,8 @@ class FallbackMixin:
                                   "proposal": prop})
             except Exception:
                 pass
+        if hasattr(self, "_restore_user_names"):
+            prop = self._restore_user_names(text, prop)
         if not self._copy_ok(text, prop):
             self._funnel("gate_rejected")
             self._capture_event(text, r.get("reason"), "copy_rejected", prop)
@@ -524,4 +542,3 @@ class FallbackMixin:
                                  "refusal stands" % r2.get("reason")})
         r["fallback_trace"] = trace
         return r
-

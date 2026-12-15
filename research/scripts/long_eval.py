@@ -91,7 +91,8 @@ def main():
             continue
         ok = 0
         for t, exp in items:
-            got = D.decode(t, constrain=False)
+            got = D.decode(
+                t, constrain=os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1")
             ok += got.strip() == exp
         print("bucket %s: %d/%d" % (b, ok, len(items)), flush=True)
 

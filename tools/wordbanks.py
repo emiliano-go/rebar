@@ -451,5 +451,7 @@ class WordbanksMixin:
                       "cost", "costs", "costing", "paid", "pay", "charge",
                       "charged", "buy", "bought", "get", "got", "need", "needs",
                       "want", "wants", "add", "added", "log", "logged", "record",
-                      "recorded", "mark", "marked"}
-
+                      "recorded", "mark", "marked", "queue", "queued",
+                      "queueing", "queues", "shell", "shelled", "shelling",
+                      "out", "bucks", "like", "total", "store", "stored",
+                      "storing", "stores"}

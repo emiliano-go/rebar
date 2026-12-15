@@ -583,6 +583,42 @@ ENV_MEANING = {
                                "template-legal continuations (plain-target checkpoints only). "
                                "Measured neutral on BFCL (10/12/26): identical ladder, "
                                "guaranteed-parseable proposals.",
+    "REBAR_CONSTRAIN_TAIL": "1 enables tail-only constrained decoding for "
+                            "trace arms: free derivation until the ' >> ' "
+                            "marker, then a byte-DFA constrained canonical "
+                            "tail (up to REBAR_MAX_CLAUSES clauses joined by "
+                            "' and ', or 'none'). Default 0 preserves free "
+                            "decode.",
+    "REBAR_CONSTRAIN_SAMPLE": "1 applies the configured grammar inside "
+                              "sample_decode (vote path); default 0 keeps "
+                              "unconstrained sampling.",
+    "REBAR_POLITE_STRIP": "0 disables stripping recognised polite wrapper "
+                          "phrases from both ends of a request before "
+                          "routing/splitting; default 1 peels repeated "
+                          "greetings, apologies, time-pressure filler and "
+                          "thanks while leaving the middle untouched.",
+    "REBAR_GRAMMAR_DFA": "1 replaces the per-decode canonical NFA with the "
+                         "shared determinized ByteDFA; default 0 keeps the "
+                         "NFA. Tail mode always uses the DFA.",
+    "REBAR_TRACE_MAX": "In tail mode, force ' >> ' marker completion after N "
+                       "trace bytes; default 0 means no cap.",
+    "REBAR_MAX_CLAUSES": "Maximum clauses in a tail-constrained canonical "
+                         "(single or ' and '-joined); default 2.",
+    "REBAR_CLAUSE_GUARD": "1 replaces the substring ' and ' compound check "
+                          "with the conservative filler-aware clause "
+                          "detector before single-clause repair; default 0 "
+                          "keeps the old substring check.",
+    "REBAR_CLAUSE_SPLIT": "1 chooses the first real request conjunction in "
+                          "_split_commands (skipping polite filler ' and ') "
+                          "and falls back to _reason_single when none; "
+                          "default 0 keeps substring splitting.",
+    "REBAR_GRAMMAR_SEGMENTED": "1 wraps the grammar in SegmentedFsm (free "
+                               "derivation then constrained tail); kept for "
+                               "the older full-grammar path; tail mode wins "
+                               "when both are set.",
+    "REBAR_CANONICAL_TEMPLATES": "Path to a JSON list (or {templates:[...]}) "
+                                 "overriding the canonical templates read "
+                                 "from training/intent_data.py.",
     "REBAR_DATA_ROOT": "Root of the workspace tree; archives, verdict files and "
                        "the journal all hang under it.",
     "REBAR_DEBUG_IRREL": "Prints the irrelevant routing trace when set.",
@@ -596,6 +632,17 @@ ENV_MEANING = {
                            "the tail. 0/unset = argmax decode.",
     "REBAR_REASON_TEMP": "Sampling temperature for _reason_vote "
                          "(default 0.7).",
+    "REBAR_REASON_MINCONF": "Single-request confidence floor for reason "
+                            "intercepts (default 0.99).",
+    "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound reason "
+                                  "intercepts that split/plan (default 0.5).",
+    "REBAR_SINGLE_TAIL": "0 disables the single-clause prefix repair; default "
+                         "1 enables it.",
+    "REBAR_RESOLVE": "1 enables context resolution (aliases/possessive "
+                     "chains) before split/route.",
+    "REBAR_SOURCE_": "Prefix of per-source timeout settings and diagnostics.",
+    "REBAR_SOURCE_DEADLINE_S": "Wall-clock deadline in seconds for a source "
+                               "probe or build step.",
     "REBAR_REASON": "1 lets a trace-trained decoder arm reason over the "
                     "whole turn before splitting (tools/learn_cmd.py "
                     "_reason_split/_reason_single): compound tails split "
