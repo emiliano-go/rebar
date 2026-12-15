@@ -17,6 +17,14 @@ _UNIT_RE = re.compile(
     r"feet|foot|ft|cm|mm|km|kg|kilograms?|grams?|pounds?|lbs?|units?|"
     r"celsius|fahrenheit|kelvin|joules?|liters?|seconds?|minutes?|hours?|"
     r"days?|years?|degrees?)\b", re.I)
+_ALIAS_STOP = {
+    "this", "that", "which", "with", "from", "into", "over", "under",
+    "given", "used", "value", "values", "number", "numbers", "object",
+    "total", "input", "output", "result", "results", "string", "integer",
+    "float", "boolean", "array", "time", "duration", "amount", "count",
+    "default", "optional", "parameter", "specified", "represented", "the",
+    "and", "for", "are", "was", "were", "has", "have", "its", "their",
+}
 
 
 def parse_time(t):
@@ -542,6 +550,46 @@ class ExtractionMixin:
                 continue
             if self._bool_presence(ftype.split("@", 1)[1], stripped):
                 out[field] = True
+        # numeric fields the name anchor missed can be bound by a unique
+        # descriptive word from their schema: "5 seconds" -> time,
+        # "dropped from 100" -> height, "for 6 hours" -> duration.
+        missing_num = [f for f, fty in t["fields"].items()
+                       if "@" in fty and fty.split("@", 1)[0] == "number"
+                       and f not in out]
+        desc_sets = {}
+        for f in missing_num:
+            meta = (lenient_meta.get(f)
+                    if isinstance(lenient_meta, dict) else None)
+            desc = str((meta or {}).get("description") or "").lower()
+            desc_sets[f] = {
+                w for w in re.findall(r"[a-z]+", desc)
+                if len(w) >= 4 and w not in _ALIAS_STOP}
+        for field in list(missing_num):
+            if field in out:
+                continue
+            aliases = []
+            for w in desc_sets.get(field, set()):
+                owners = [g for g in missing_num
+                          if g not in out and w in desc_sets.get(g, set())]
+                if owners == [field]:
+                    aliases.append(w)
+            aliases.sort(key=len, reverse=True)
+            for alias in aliases:
+                rx = re.escape(alias) + (
+                    "" if alias.endswith("s") else r"(?:s)?")
+                m = re.search(
+                    r"(?<![A-Za-z0-9^/])(-?\d+(?:\.\d+)?)\s+%s\b"
+                    % rx, stripped, re.I)
+                if m is None:
+                    m = re.search(
+                        r"\b%s\s+(?:(?:of|is|to|at|from|equals?|=|:)\s*)?"
+                        r"(-?\d+(?:\.\d+)?)" % rx, stripped, re.I)
+                if m is None:
+                    continue
+                v = float(m.group(1))
+                out[field] = int(v) if v == int(v) else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+                break
         # positional fill (call tools only): unfilled anchored NUMBER
         # fields take the unclaimed numbers in appearance order ("gcd of
         # 12 and 18" -> num1=12, num2=18) - the declaration order is the
