@@ -133,6 +133,20 @@ def main():
     r = ask(ctl, "sales of Solar's provider")
     gate("ambiguous provider abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
+    gate("ambiguous provider warns with sources",
+         r.get("warnings") and r["warnings"][0]["kind"] == "conflict"
+         and set(r["warnings"][0]["values"])
+         == {"Solaris LTD", "OtherCorp"}
+         and len(r["warnings"][0]["sources"]) == 2, r)
+    gate("ambiguous provider offers choices", any(
+        a.get("text") == "sales of Solaris LTD"
+        for a in r.get("actions") or [])
+         and any(a.get("text") == "sales of OtherCorp"
+                 for a in r.get("actions") or []), r)
+    gate("conflict answer shows mismatch section",
+         "Warning: your records mismatch:" in str(r.get("answer") or "")
+         and "Solaris LTD" in str(r.get("answer") or "")
+         and "OtherCorp" in str(r.get("answer") or ""), r)
 
     # 7. cycle abstains
     _, ctl = fresh(solar_inv)
@@ -181,6 +195,13 @@ def main():
     gate("untaught alias rationale says inferred", any(
         "inferred" in s and "Solaris LTD" in s
         for s in r.get("rationale") or []), r)
+    gate("answer is a latex sentence",
+         isinstance(r.get("answer"), str) and "$" in r["answer"]
+         and "Solaris LTD" in r["answer"] and "350" in r["answer"], r)
+    gate("persist-alias action offered", any(
+        a.get("action") == "persist_alias"
+        and a.get("from") == "Solar" and a.get("to") == "Solaris LTD"
+        for a in r.get("actions") or []), r)
 
     # 9e. untaught alias + taught relation chain
     _, ctl = fresh(solar_inv + [inv(4, "Helios Group invoice", 70)])
@@ -194,6 +215,13 @@ def main():
     r = ask(ctl, "sales of Solar")
     gate("ambiguous similarity abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
+    gate("ambiguous similarity offers choices", any(
+        a.get("action") == "resolve_choice"
+        and a.get("text") == "sales of Solaris LTD"
+        for a in r.get("actions") or [])
+         and any(a.get("text") == "sales of SolarEast"
+                 for a in r.get("actions") or [])
+         and "Which did you mean" in str(r.get("answer") or ""), r)
 
     # 9g. spreadsheets: provider edge + sales sum from ingested CSVs,
     # untaught alias inferred from the sheet's own entity names
@@ -230,6 +258,54 @@ def main():
     gate("combined rationale cites both", any(
         "sales.csv" in s for s in r.get("rationale") or [])
          and any("invoices for" in s for s in r.get("rationale") or []), r)
+
+    # 9h2. duplicate export across sources counts once; same title at
+    # a different amount warns and keeps the invoice figure
+    root, ctl = fresh([inv(1, "Helios Group invoice", 70)])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "export.csv"), "w").write(
+        "name,amount\nHelios Group invoice,70\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("duplicate export counted once", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+    open(os.path.join(inbox, "export.csv"), "w").write(
+        "name,amount\nHelios Group invoice,71\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("amount mismatch warns, invoice wins",
+         r.get("status") == "done" and sales_of(r) == 70
+         and r.get("warnings")
+         and r["warnings"][0]["kind"] == "duplicate-amount"
+         and r["warnings"][0]["values"] == [70, 71]
+         and "export.csv" in r["warnings"][0]["sources"], r)
+    gate("mismatch answer shows warning section",
+         "Warning: your records mismatch:" in str(r.get("answer") or "")
+         and "invoices.json" in str(r.get("answer") or "")
+         and "export.csv" in str(r.get("answer") or "")
+         and "70" in str(r.get("answer") or "")
+         and "71" in str(r.get("answer") or ""), r)
+
+    # 9h3. stale + unreadable source warnings ride along on a done
+    # answer (old.csv 200 days older than new.csv; broken.json invalid)
+    import time as _time
+    root, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    _old = os.path.join(inbox, "old_sales.csv")
+    open(_old, "w").write("company,revenue\nHelios Group,70\n")
+    _past = _time.time() - 200 * 86400
+    os.utime(_old, (_past, _past))
+    open(os.path.join(inbox, "new_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,30\n")
+    open(os.path.join(inbox, "broken.json"), "w").write("{not json")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("stale source warned", r.get("status") == "done"
+         and sales_of(r) == 100
+         and any(w["kind"] == "stale" and "old_sales.csv" in w["sources"]
+                 for w in r.get("warnings") or []), r)
+    gate("unreadable source warned", any(
+        w["kind"] == "unreadable" and "broken.json" in w["sources"]
+        for w in r.get("warnings") or []), r)
 
     # 9i. prose text source: relation + priced lines in a .txt note
     _, ctl = fresh([])
@@ -318,16 +394,115 @@ def main():
     _conn.execute("CREATE TABLE providers (company TEXT, provider TEXT)")
     _conn.execute("INSERT INTO providers VALUES ('Solaris LTD',"
                   " 'Helios Group')")
-    _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
-    _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
-    _conn.commit()
-    _conn.close()
+    _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL,"
+                  " date TEXT)")
+    _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70,"
+                  " '2026-12-01')")
+    _conn.commit(); _conn.close()
     _name, _err = ctl.databases.connect(_ext, "ops")
     gate("external db connects", _err is None, _err)
     r = ask(ctl, "Give me the sales of Solar's provider")
     gate("connected-db provider sales", r.get("status") == "done"
          and sales_of(r) == 70
          and any("ops#" in s for s in r.get("rationale") or []), r)
+    # parity: the resolver's sum and DatabaseLayer.ask's SUM over the
+    # same connected table must agree (two engines, one number)
+    _r2 = ask(ctl, "what are the sales of Helios Group")
+    _ra = ctl.databases.ask("total revenue")
+    _ev = (_ra.get("evidence") or [{}])[0].get("value")
+    gate("resolver/ask parity", sales_of(_r2) == 70 and _ev == 70,
+         (_r2, _ra))
+
+    # 9n. DB-API connection injected by the harness (no file path):
+    # multisource reads rows off any cursor() connection
+    sys.path.insert(0, os.path.join(
+        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+        "tools"))
+    import multisource as _ms
+    class _Cur:
+        description = None
+        def execute(self, q):
+            if "sqlite_master" in q:
+                self._rows = [("providers",), ("sales",)]
+            elif "providers" in q:
+                self._rows = [("Solaris LTD", "Helios Group")]
+                self.description = [("company",), ("provider",)]
+            else:
+                self._rows = [("Helios Group", 70)]
+                self.description = [("company",), ("revenue",)]
+        def fetchall(self):
+            return self._rows
+    class _Conn:
+        def cursor(self):
+            return _Cur()
+    _e, _s, _n = _ms.scan("/tmp/rebar_multihop_nodata",
+                          databases=[{"name": "fake",
+                                      "connection": _Conn()}])
+    gate("db-api connection edges", any(
+        e[0] == "Solaris LTD" and e[2] == "Helios Group" for e in _e), _e)
+    gate("db-api connection sales", any(
+        x["amount"] == 70.0 for x in _s), _s)
+
+    # 9o. wrapped prose: relation + priced sentences split across
+    # lines inside a paragraph resolve after paragraph reconstruction
+    _, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "prose.txt"), "w").write(
+        "Helios Group is a large conglomerate. Solaris LTD's provider is\n"
+        "Helios Group, according to the registry filing. Helios Group "
+        "sales\nwere 70 last year.\n")
+    r = ask(ctl, "sales of Solar's provider")
+    gate("wrapped prose provider+sales", r.get("status") == "done"
+         and sales_of(r) == 70
+         and any("prose.txt" in s for s in r.get("rationale") or []), r)
+
+    # 9p. identity dedupe by document ref (no shared title), and a
+    # ref match at a different amount warns and keeps the invoice
+    root, ctl = fresh([{"id": "INV-1", "title": "Helios Group invoice",
+                        "amount": 70, "due": "2026-12-01", "done": True}])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "export2.csv"), "w").write(
+        "ref,company,amount,date\nINV-1,Helios Group,70,2026-12-01\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("ref duplicate counted once", r.get("status") == "done"
+         and sales_of(r) == 70, r)
+    open(os.path.join(inbox, "export2.csv"), "w").write(
+        "ref,company,amount,date\nINV-1,Helios Group,71,2026-12-01\n")
+    r = ask(ctl, "what are the sales of Helios Group")
+    gate("ref mismatch warns, invoice wins", sales_of(r) == 70
+         and any(w["kind"] == "duplicate-amount"
+                 and w["values"] == [70, 71]
+                 for w in r.get("warnings") or []), r)
+
+    # 9q. timeout warning: fake clock jumps past the deadline after
+    # the first file (deterministic; scan keeps the first file's rows)
+    _, ctl = fresh([])
+    inbox = os.path.join(root, "users", "default", "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    open(os.path.join(inbox, "a_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,70\n")
+    open(os.path.join(inbox, "b_sales.csv"), "w").write(
+        "company,revenue\nHelios Group,30\n")
+    _ticks = iter([0.0, 0.0, 9999.0, 9999.0, 9999.0])
+    _orig_now = _ms._now
+    _ms._now = lambda: next(_ticks, 9999.0)
+    _mods = [_ms]
+    try:
+        import tools.multisource as _msp
+        _mods.append(_msp)
+        _msp._now = _ms._now
+    except Exception:
+        pass
+    try:
+        r = ask(ctl, "what are the sales of Helios Group")
+    finally:
+        for _m in _mods:
+            _m._now = _orig_now
+    gate("timeout warns partial scan", r.get("status") == "done"
+         and any(w["kind"] == "timeout"
+                 for w in r.get("warnings") or []), r)
 
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)

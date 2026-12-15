@@ -353,6 +353,115 @@ Example trace (the user's case):
            "fact: Solaris LTD provider -> Helios Energy"]
   routed text: "how much did i spend on Helios Energy"
 
+**Source abstraction (phase 3/4, `tools/multisource.py`).** One
+reader over memory records, CSV/JSON/Markdown/text/PDF/SQLite files
+in the documents tree, and harness-provided databases (paths from
+the `DatabaseLayer` manifest or live DB-API connections — the
+harness owns connections, users never name paths). The resolver
+merges edges/sales across all sources with per-source citations,
+dedupes exported-twice sales by record identity (ref, then
+entity+date, then shared title), and warns on conflict,
+duplicate-amount, stale (>90d), unreadable, and scan-timeout
+partial results. Prose relations resolve from paragraph-
+reconstructed text (wrapped sentences included) via explicit
+patterns only. All 28 multihop gates pass; battery unchanged
+169/170 precision 18/18.
+
+**Reasoning limits, stress-measured** (`research/scripts/
+multihop_stress.py`, 19 hard cases, all pass): 5-hop chains (cap
+raised 4→8), provider comparisons and differences ("which has
+more sales, X or Y", "how much more sales of X than Y" — both
+sides walked, figures named), ratio shares ("sales of X as a
+percentage of sales of Y"), month windows and ranges ("in
+November", "last month", "this year", "since June", "between March
+and May", "in Q4" — filtered by due/date, stated in rationale),
+set aggregates ("total sales of Solar and Lunar" sums both
+resolved sides), `$`-formatted amounts, cross-source joins (alias
+fuzzy + sheet edge + DB sales), negation abstains, 3-cycles
+abstain. Remaining ceilings: compound decode quality on messy
+query-compounds (hallucinated second clauses, correctly rejected
+by echo guard — a training-data scale problem, not gating; arm6
+retrains on 12k fresh verified compounds to test exactly that.
+Measured: arm6 (arm5 +1500 steps on rft3, seq 512) scores
+91/133 (compound 30/55, dependent 17/18, negation 20/20, single
+24/40) vs arm5 87/133 (26/55, 18/18, 20/20, 23/40) — compound
++4, dependent −1; val exact 1.000 at step 1500. Battery for
+arm6 measured 169/170, precision 18/18 (gate holds; same
+single R146 field-echo miss as arm5).),
+and sales shapes only (no arbitrary arithmetic over chains beyond
+compare/difference/ratio).
+
+**Intent-arm window (expanding).** The shipped arm trains at
+window 128 and the decoder caps requests at 120 bytes. Measured
+baseline on wrapped held-out singles (`long_eval.py`, cap raised):
+≤120B 5/16 exact, 121–200B **0/16** — the request head falls out
+of the carried window. Clean long requests still work via the
+rules layer at any length; messy long single clauses do not. The
+32k hybrid window belongs to the document/base model, not this
+arm. The decoder now earns its ceiling from the arm window
+(¾·window, committed). Untrained widening datapoint from arm6w's
+runlog start record: arm5 weights at window 512 score val
+exact 0.8667 vs 0.9000 at window 128 — a real but non-fatal
+drop on short val rows, before any fine-tuning. Direct probe
+(arm5 weights, arm_kw window/carry/win_kv set to 512, no
+training; `long_eval.py 8`): ≤120B 2/8 (≈ arm5's 5/16) and
+121–200B **0/8** — untrained widening does not move the long
+bucket at all. RoPE positions beyond 128 are untrained;
+fine-tuning is required, per YaRN/
+LongRoPE's "scaling needs at least light fine-tuning" and
+this repo's earlier 2×-widening collapse.
+
+Measured arm6w (arm5 +1200 steps at seq 1024, window 512, on the
+36,218-row `/tmp/reason_long`): val exact 0.967 on short val; battery
+169/170 recall, 18/18 precision. Old two-bucket eval: ≤120B 4/16,
+121–200B **0/16** vs arm5 5/16, 0/16 — no long-bucket gain. Root
+cause was a data confound, not the window: long rows took whatever
+crossed 150 bytes, and because singles are short and compounds long,
+121–200B rows were 7865 compounds to 90 singles. Length itself
+signalled compound, so long-wrapped singles decoded with a
+hallucinated second clause (e.g. "add neuromancer to my reading
+list and i spent 192 dollars on parking") even though the arm's
+auto-ceiling (384B) carried the whole request.
+
+Fixed `long_data.py`: 8400 long rows in balanced quotas, 1400 per
+(single/compound × 130–199 / 200–299 / 300–380 bytes), same
+deterministic seed, new `/tmp/reason_long_bal`. `long_eval.py` now
+constructs all four buckets (≤120, 121–200, 201–300, 301–380) with
+eval-only wrappers disjoint from training. Re-baselined on that
+eval: arm5 0/16 in every bucket, arm6w 0/16 in every bucket
+(0/16 includes hard typo val singles; comparisons are same-eval,
+same-arm-recipe).
+
+Measured arm6w2 (arm5 +1200 steps at seq 1024, window 512, on the
+36,618-row balanced mix, `/tmp/reason_arm6w2.pt`, weights
+3b8ec5597f3f): val exact 0.933 on short val; battery **169/170 recall,
+18/18 precision**. Four-bucket eval: ≤120B 1/16, 121–200B 2/16,
+201–300B 1/16, 301–380B 2/16 — nonzero in every long bucket where
+arm5 and arm6w were 0/16, but not yet usable accuracy. Failures are
+still mostly hallucinated second clauses on long-wrapped singles
+("add iliad to my reading list and add iliad to my reading list",
+"log my aspirin dose at 9am and remember that my wifi is net5") plus
+wrong field values, i.e. compound decode quality / long-single share
+in the mix, not window visibility (the 384B ceiling carries these
+prompts). No 1024 follow-up until the 512 arm clears the long buckets
+at a useful rate; the next lever is a long-single-heavy replay mix
+(or more steps over the balanced set) with the battery gate.
+
+Serving single-clause repair: `_single_clause_prefix` trims a
+hallucinated trailing clause when the user text has no " and " and the
+first canonical prefix is echo-valid (gate `REBAR_SINGLE_TAIL=0`
+disables). Raw four-bucket eval 6→22/64; battery 169/170, 18/18.
+End-to-end through `handle()` (`long_e2e.py`, fresh seeded ToolCtl per
+case, expected from the canonical tail): **20/64 with repair vs 8/64
+without** (buckets ≤120 8 vs 3, 121–200 6 vs 2, 201–300 4 vs 2,
+301–380 2 vs 1).
+
+Arm6w3 launched (21:58, unit `rebar-arm6w3`): continue arm6w2 for 2400
+steps at seq 1024 / window 512 on `/tmp/reason_long_v3` (31,055 rows:
+15,054 single / 15,054 compound / 947 none; 16,002 long rows balanced
+130–380B; long share 51.5%; val 720 incl. 120 long rows). Gates after
+training: long buckets, long_e2e, battery.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
@@ -363,3 +472,52 @@ Example trace (the user's case):
 - Serving cost is real: K sub-steps multiply decoder latency (K=4 sweep
   wall 126s vs plain-path battery 4s end-to-end); `think_steps=1` / env
   unset is bit-identical and free.
+
+## 15/12/2026: constrained tail, clause detector, hard-negative arm
+
+Instrumentation: `research/scripts/paired_eval.py` (exact McNemar, Wilson,
+Fisher, Newcombe RD, BH q) reproduces the old ON/OFF pair: b=14 c=2,
+exact p=0.004181 (paired 59 items; 5 gold-abstain rows excluded). Old
+unpaired Fisher p=0.01766. `research/scripts/val_v4.py` removed 13 exact
+and 2 normalized train leaks from val (585 clean + 120 long = 705; head
+15 short + 15 long).
+
+Track 1 (flags off by default): `ByteDFA`/`TrieGrammar`/`CompoundGrammar`/
+`TailGrammar` in `organ/grammar.py` (byte-level deterministic tail after
+` >> `, max 2 clauses joined by ` and ` or `none`; EOT masked during
+trace; strict accepting finish), decoder cache/finish wiring, reason paths
+opt-in via `REBAR_CONSTRAIN_TAIL=1`; `REBAR_GRAMMAR_DFA` accelerates plain
+paths. arm6w3 with `REBAR_CONSTRAIN_TAIL=1`: long_eval 10/16, 10/16,
+10/16, 9/16; battery 169/170 recall, 18/18 precision; long_e2e 27/59
+(equal to the then-baseline 27/59). `grammar_dfa_test.py` and
+`grammar_utf8_test.py` pass; no regression, so default remains 0.
+
+Track 3 (flags off by default): conservative filler/left-request detector
+in `tools/learn_cmd.py` (`REBAR_CLAUSE_GUARD`, `REBAR_CLAUSE_SPLIT`),
+repaired `_reason_split` wiring, and `and` treated as structural in
+`_echo_ok` (comma/then compounds with canonical `and` tail now pass the
+echo gate). Correctness gates: 0/110 val compounds and 0/1793 sampled
+train compounds misclassified as filler; 0/13 negation wrong trims;
+49/56 long_data and 81/81 long_eval wrapper pairs repaired; 4/4 battery
+precision-with-and blocked; detector p95 ~0.31 ms. Controlled end-to-end
+with polite-wrapper stripping disabled (same code, `REBAR_POLITE_STRIP=0`):
+guard+split 35/59 vs base 35/59 (b=c=0; identical on this suite); with
+polite strip on: 49/59 vs 49/59. Default remains 0 (no measured gain on
+the suite after polite-strip normalization; kept as opt-in).
+
+Track 2: `research/scripts/hard_neg.py` generated 2,391 validated rows
+(S 1,194 with `and` in slot values, C 998 comma/then/semicolon/period
+compounds, N 199 abstain; S2 mark/remove-with-and dropped because the
+doorman abstains on those; quotas reallocated) plus 164 held-out eval
+rows (`hard_neg_eval.py`). Mix v4 at `/tmp/reason_long_v4`: 33,446 rows
+(15,053 short + 16,002 long + 2,391 hard; 7.2% hard), val 705 (head
+15 short + 15 long). arm6w4 trained from arm6w2 1,200 steps (~113 min):
+battery 169/170 recall but **17/18 precision** (P187 "please write a
+limerick about databases" leaks as meds query); long_eval **4/16, 5/16,
+4/16, 8/16**; long_e2e **48/59** vs arm6w3 49/59 with polite strip on
+(exact McNemar p=1, b=1 c=2). Hard-negative eval: 66/164 vs 63/164
+baseline; C completion 26.25% vs 8.75% (target >=50% fails), S hit
+39.1% vs 57.8%, S split 1.56% vs 3.125%, N false split 0% vs 5%.
+**Decision: reject arm6w4 as default (battery precision + long_eval +
+C-completion gates fail); keep data/checkpoint as a negative result.**
+Final defaults: tail/DFA/clause guard/clause split all 0 (opt-in).
