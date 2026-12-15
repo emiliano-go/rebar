@@ -28,7 +28,7 @@ jobs:
       - name: Refresh the changelog page from its single source at the root
         run: cp CHANGELOG.md docs/changelog.md
       - name: Build the site
-        run: zensical build
+        run: python -m zensical build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
