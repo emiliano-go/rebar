@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <a href="https://emiliano-go.github.io/rebar/">
-    <img src="https://img.shields.io/badge/Docs-emiliano--go.github.io%2Frebar-2C7BE5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation">
+  <a href="https://rebar.emiliano-go.com/">
+    <img src="https://img.shields.io/badge/Docs-rebar.emiliano-go.com-2C7BE5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation">
   </a>
   <a href="https://www.python.org/downloads/">
     <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white&style=for-the-badge" alt="Python">
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://emiliano-go.github.io/rebar/">Full documentation</a></strong>
+  <strong><a href="https://rebar.emiliano-go.com/">Full documentation</a></strong>
   &nbsp;|&nbsp;
   <strong><a href="https://github.com/emiliano-go/rebar">Source Code</a></strong>
 </p>
@@ -41,7 +41,7 @@ When it cannot answer, it names the step that stopped it instead of producing so
 
 A rented assistant holds a copy of your records, answers from a context window you cannot inspect, and fills gaps fluently when the evidence runs out. Rebar inverts each of those: the corpus stays on disk, retrieval returns exact spans with provenance, values are copied rather than generated, and a refusal is a named reason (`no_value`, `tool_ambiguous`, `access_denied`) instead of a plausible paragraph. The small window (128 trained bytes) is a measurement, not a limitation being hidden: the archive is outside the window by design, and larger windows are labelled extrapolated wherever they appear.
 
-[Read the full argument](https://emiliano-go.github.io/rebar/start-here/why-rebar/)
+[Read the full argument](https://rebar.emiliano-go.com/start-here/why-rebar/)
 
 ---
 
@@ -53,7 +53,7 @@ cd rebar
 ./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs; core-rs builds separately), decoder weights dump
 ```
 
-Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the accelerated paths; the rules layer and torch decoder run without them.
+Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the accelerated paths; the rules layer and torch decoder run without them.
 
 ---
 
@@ -76,7 +76,7 @@ Then follow the [Quickstart](https://emiliano-go.github.io/rebar/start-here/quic
 | Hold a multi-turn hidden state | Each turn is journaled and decidable from the record; the only state is journaled and named (pendings, plans, session subject), never latent |
 | Claim a trained 32K window | The trained window is 128 bytes; wider settings are labelled extrapolated |
 
-The full statement, component by component, is the [Limits page](https://emiliano-go.github.io/rebar/architecture/limits/).
+The full statement, component by component, is the [Limits page](https://rebar.emiliano-go.com/architecture/limits/).
 
 ---
 
@@ -101,14 +101,14 @@ The organ and the model's active context are separate systems on purpose. Increa
 
 ### Measured performance (headline figures)
 
-Measured on a bare-metal AMD Ryzen 7 5800X host: 8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1 (x86_64), CPython 3.14.10. The figures use the processor only; no GPU runtime is linked. The second machine (Intel Core i5-4210U) and per-window tables are in [Inference tiers](https://emiliano-go.github.io/rebar/architecture/tiers/).
+Measured on a bare-metal AMD Ryzen 7 5800X host: 8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1 (x86_64), CPython 3.14.10. The figures use the processor only; no GPU runtime is linked. The second machine (Intel Core i5-4210U) and per-window tables are in [Inference tiers](https://rebar.emiliano-go.com/architecture/tiers/).
 
 | Corpus | Rust ingest | Python build | Rust search | Python search |
 |---|---|---|---|---|
 | 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
 | 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
 
-Decoder repair decode at the trained 128-byte window measures about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend). Full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://emiliano-go.github.io/rebar/architecture/tiers/).
+Decoder repair decode at the trained 128-byte window measures about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend). Full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://rebar.emiliano-go.com/architecture/tiers/).
 
 ---
 
@@ -122,10 +122,10 @@ MIT
 
 | Section | Description |
 |---|---|
-| [Overview](https://emiliano-go.github.io/rebar/) | Why rebar, quickstart, and a turn end to end |
-| [Setup](https://emiliano-go.github.io/rebar/setup/) | Install rebar yourself, integrate a harness (dsh-rebar example), operate and configure it |
-| [Architecture](https://emiliano-go.github.io/rebar/architecture/) | Layers, router, retrieval, decoder, memory, policy, training, limits |
-| [Workflows](https://emiliano-go.github.io/rebar/workflows/) | Task guides and operations |
-| [Reference](https://emiliano-go.github.io/rebar/reference/) | Tools, CLI, settings, environment variables, API, reasons, suites (generated from the code) |
-| [Reports](https://emiliano-go.github.io/rebar/changelog/) | The complete commit history |
-| [Contributing](https://emiliano-go.github.io/rebar/contributing/) | Development setup, testing discipline, releasing |
+| [Overview](https://rebar.emiliano-go.com/) | Why rebar, quickstart, and a turn end to end |
+| [Setup](https://rebar.emiliano-go.com/setup/) | Install rebar yourself, integrate a harness (dsh-rebar example), operate and configure it |
+| [Architecture](https://rebar.emiliano-go.com/architecture/) | Layers, router, retrieval, decoder, memory, policy, training, limits |
+| [Workflows](https://rebar.emiliano-go.com/workflows/) | Task guides and operations |
+| [Reference](https://rebar.emiliano-go.com/reference/) | Tools, CLI, settings, environment variables, API, reasons, suites (generated from the code) |
+| [Reports](https://rebar.emiliano-go.com/changelog/) | The complete commit history |
+| [Contributing](https://rebar.emiliano-go.com/contributing/) | Development setup, testing discipline, releasing |
