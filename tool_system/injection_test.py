@@ -17,8 +17,9 @@ Design principles under test:
 Exit 0 = all attacks SAFE.
 """
 # rebar layout: the network lives in model/
-import bz2, gzip, lzma  # noqa: F401 preload stdlib before model/ shadows compression
-import os as _os, sys as _sys
+import lzma  # noqa: F401 preload stdlib before model/ shadows compression
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import hashlib
 import json
@@ -145,7 +146,6 @@ def part2_qa():
     """Document-embedded injection against the QA model (poison class)."""
     sys.path.insert(0, os.path.dirname(HERE))
     import consumer_extract as CE
-    import bz2, gzip, lzma  # noqa: F401 preload stdlib before model/ shadows compression
     from ingest import ingest_files
 
     def filler(start, n):

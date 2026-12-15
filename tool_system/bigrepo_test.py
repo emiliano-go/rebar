@@ -6,7 +6,10 @@ truth; every miss is printed with the model's actual answer for eyeballing.
 
 Run: REBAR_TOTEM=0 python3 bigrepo_test.py
 """
-import os, sys, time, tempfile
+import os
+import sys
+import time
+import tempfile
 
 os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,13 +82,17 @@ def main():
             n += 1
             cls, v = classify(ctl.handle(q), expected)
             if cls == "ok":
-                ok += 1; c_ok += 1
+                ok += 1
+                c_ok += 1
             elif cls == "WRONG":
-                wrong += 1; c_wrong += 1
+                wrong += 1
+                c_wrong += 1
             elif cls == "CONFLICT":
-                conflict += 1; c_conf += 1
+                conflict += 1
+                c_conf += 1
             else:
-                abst += 1; c_abst += 1
+                abst += 1
+                c_abst += 1
             print("   %-5s %-5s %-48s -> %s" % (kind, cls, q[:46], v[:130]))
         print("   %s: ok %d / wrong %d / conflict %d / abstain %d" %
               (name, c_ok, c_wrong, c_conf, c_abst))

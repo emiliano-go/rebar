@@ -40,10 +40,12 @@ def check(name, cond, note=""):
 
 
 def main():
-    sibling = os.path.join(os.path.dirname(ROOT), "rebar-mcp")
-    if not os.path.isdir(sibling):
-        print("SKIP suite_runner_test.py: no sibling at %s" % sibling)
-        return 0
+    local_registry = os.path.join(ROOT, "tool_system", "rebartools",
+                                  "tools_registry.json")
+    if not os.path.isfile(local_registry):
+        print("FAIL suite_runner_test.py: no vendored registry at %s"
+              % local_registry)
+        return 1
 
     # Deliberately no PYTHONPATH: the runner has to supply it. Every invocation below
     # passes --no-record, because the runner records into the shared `measured.json` by
@@ -92,27 +94,31 @@ def main():
     # The third way the table read wrong: a suite that needs torch counted as a
     # broken suite when the interpreter had none. Under an interpreter without
     # it the runner must say SKIP and name the module, and still exit 0.
+    # Hermetic missing-module fixture: a suite importing a module that
+    # cannot exist, so the SKIP path is exercised regardless of which
+    # real suites pass or fail today.
+    fake = os.path.join(ROOT, "tool_system", "zz_missing_module_test.py")
+    with open(fake, "w") as fh:
+        fh.write("raise ModuleNotFoundError(\"No module named 'torch'\")\n")
     try:
         p2 = subprocess.run(
             [sys.executable, os.path.join(ROOT, "run_suites.py"), "-k",
-             "pair_join", "--no-record"],
+             "zz_missing_module", "--no-record"],
             cwd=ROOT, env=env, timeout=300, text=True,
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     except subprocess.TimeoutExpired:
         check("a suite needing a missing module is reported", False,
               "timed out after 300s")
+        os.unlink(fake)
         return 1
+    os.unlink(fake)
     out2 = p2.stdout or ""
-    row = [ln for ln in out2.splitlines() if "pair_join_test.py" in ln][:1]
-    if re.search(r"pair_join_test\.py\s+PASS", out2):
-        # an interpreter that has torch runs it for real, and then it must pass
-        check("under an interpreter with torch the suite passes", True, row)
-    else:
-        check("a suite needing a missing module is reported SKIP, not FAIL",
-              re.search(r"pair_join_test\.py\s+SKIP", out2) is not None
-              and "needs torch" in out2, row)
-        check("a skipped suite does not fail the run", p2.returncode == 0,
-              "exit %s" % p2.returncode)
+    row = [ln for ln in out2.splitlines() if "zz_missing_module_test.py" in ln][:1]
+    check("a suite needing a missing module is reported SKIP, not FAIL",
+          re.search(r"zz_missing_module_test\.py\s+SKIP", out2) is not None
+          and "needs torch" in out2, row)
+    check("a skipped suite does not fail the run", p2.returncode == 0,
+          "exit %s" % p2.returncode)
 
     # The deadline has to hold for a suite that leaks a child. This one spawns a
     # sleep that inherits its stdout and exits immediately: the pipe stays open,

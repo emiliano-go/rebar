@@ -9,7 +9,6 @@ Run with the sibling tools repo on the path:
 
     PYTHONPATH=tool_system python3 memory_import_test.py
 """
-import json
 import os
 import sys
 import tempfile

@@ -8,11 +8,9 @@ question differently the second time.
 Run with the venv python:
     REBAR_TOTEM=0 python tool_system/phase2_test.py
 """
-import json
 import os
 import sys
 import tempfile
-import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -21,7 +19,6 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ.pop("REBAR_DECODER", None)
 
 import rebartools.jsonl as jsonl
-import rebartools.tool_ctl as tool_ctl
 from rebartools.tool_ctl import ToolCtl, _one_edit, _one_slip
 
 PASS = FAIL = 0

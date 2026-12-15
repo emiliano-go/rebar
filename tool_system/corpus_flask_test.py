@@ -6,7 +6,6 @@ the official flaskr tutorial app with a coherent rename map, then prove
 the renamed app by EXECUTION - the app factory builds and the renamed
 TEST SUITE passes against the renamed app.
 """
-import json
 import os
 import shutil
 import subprocess
@@ -98,10 +97,10 @@ gate("F2c template paths renamed coherently",
 gate("F2d sql coherent: code and schema agree on the post table",
      "FROM post p" in rev
      and "CREATE TABLE post" in files.get("reviews_app/flaskr/schema.sql", ""),
-     [l for l in rev.splitlines() if "FROM" in l][:3])
+     [l_ for l_ in rev.splitlines() if "FROM" in l_][:3])
 gate("F2e functions renamed",
      "def get_post(" in rev and 'Blueprint("reviews"' in rev,
-     [l for l in rev.splitlines() if l.startswith("def ")][:8])
+     [l_ for l_ in rev.splitlines() if l_.startswith("def ")][:8])
 
 # ---- F3: extract and EXECUTE - the app factory must build ----
 for out_path, code in files.items():

@@ -41,8 +41,8 @@ BEES = {
     "description": "Hives and the honey each one gave.",
 }
 
-reg = json.load(open(os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "..", "rebar-mcp", "rebartools", "tools_registry.json")))
+reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 "rebartools", "tools_registry.json")))
 reg["tools"].append(BEES)
 
 ctl = tool_ctl.ToolCtl(user="probe", data=DATA, registry=reg)
@@ -132,8 +132,8 @@ gate("the declared store still lists its own rows",
 #    asks for the extreme over the column, which is what the live archive did
 #    with a row whose item was literally "expense".
 DATA2 = tempfile.mkdtemp(prefix="declared_generic_")
-reg2 = json.load(open(os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), "..", "rebar-mcp", "rebartools", "tools_registry.json")))
+reg2 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                  "rebartools", "tools_registry.json")))
 ctl2 = tool_ctl.ToolCtl(user="probe", data=DATA2, registry=reg2)
 json.dump([{"id": "l1", "item": "lunch", "amount": 25.0,
             "date": "2026-05-01"},

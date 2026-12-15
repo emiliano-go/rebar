@@ -20,7 +20,6 @@ shutil.copy(rb_paths.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
-import rebartools.tool_ctl as tool_ctl
 
 FAILS = []
 

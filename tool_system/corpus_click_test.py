@@ -73,8 +73,8 @@ gate("C1d groups and decorators renamed coherently",
      "def vessel():" in code and "@vessel.command" in code
      and "def torpedo():" in code and "@torpedo.command" in code
      and "@ship.command" not in code,
-     [l for l in code.splitlines() if l.startswith("def ")
-      or ".command(" in l][:8])
+     [l_ for l_ in code.splitlines() if l_.startswith("def ")
+      or ".command(" in l_][:8])
 
 # ---- C2: extract and EXECUTE the renamed CLI ----
 for out_path, c in files.items():

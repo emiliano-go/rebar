@@ -50,7 +50,7 @@ def py_files(*dirs):
     return out
 
 
-SHIMS = {"consumer_answer.py", "consumer_arch.py", "consumer_bench.py",
+SHIMS = {"consumer_answer.py", "consumer_arch.py",
          "consumer_extract.py", "consumer_text.py", "ingest.py",
          "kvcache.py", "rebar_system.py"}
 

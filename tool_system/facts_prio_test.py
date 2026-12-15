@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """facts-vs-archive precedence gates: a taught personal fact outranks the
 loaded document archive for possessive what-is questions, and only those."""
-import os, json, shutil, sys, tempfile
+import os
+import json
+import shutil
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

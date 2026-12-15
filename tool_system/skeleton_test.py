@@ -56,13 +56,14 @@ gate("S2l provenance: changed lines counted",
 # S7: every output line is template-identical or an explicit substitution
 sub = {"check": "audit"}
 def subbed(line):
-    out, in_tok, cur = [], "", ""
-    import re as _re
+    out, cur = [], ""
     for ch in line:
         if ch.isalnum() or ch == "_":
             cur += ch
         else:
-            out.append(sub.get(cur, cur)); out.append(ch); cur = ""
+            out.append(sub.get(cur, cur))
+            out.append(ch)
+            cur = ""
     out.append(sub.get(cur, cur))
     return "".join(out)
 tplset = set(tpl.splitlines())

@@ -41,7 +41,6 @@ TMP_DATA = TMP + "/data"
 os.environ["REBAR_DATA_ROOT"] = TMP_DATA
 
 import rebartools.tool_ctl as tool_ctl
-import rebar_api
 
 BOOKS = os.environ.get("REBAR_BOOKS") or os.path.expanduser("~/Documents/Books")
 
