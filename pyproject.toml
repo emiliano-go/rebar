@@ -13,11 +13,21 @@ authors = [{ name = "Emiliano", url = "https://github.com/emiliano-go" }]
 
 [project.urls]
 Homepage = "https://github.com/emiliano-go/rebar"
-Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/ARCHITECTURE.md"
+Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/architecture/index.md"
+
+[tool.pytest.ini_options]
+# Only the centralized meta layer is pytest-collected. The 162 regression
+# suites are standalone scripts run by run_suites.py (subprocess isolation,
+# SKIP-on-missing-module); collecting them here would execute them at
+# import time under the wrong contract.
+testpaths = ["tests"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+# research/jepa holds frozen experiment scripts and reports whose style is not
+# part of the runtime lint contract.
+extend-exclude = ["research/jepa"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W"]

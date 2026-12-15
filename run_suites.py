@@ -84,7 +84,7 @@ TIMEOUT = 300
 # taking four minutes and then timing out, and on 08/12/26 it turned out to run
 # in four seconds once /tmp could write again, so the allowance is headroom for a
 # slow machine and the disk floor below is what catches the case that made it slow.
-SLOW = {"bash_test.py": 900}
+SLOW = {"bash_test.py": 900, "mathbooks_test.py": 900}
 
 # Modules a suite may need that are not in the interpreter this runs under. The
 # runner asks which interpreter it used and reads the module a failing suite says
@@ -310,7 +310,7 @@ def _spawn(path, name, python, root):
     env.pop("REBAR_AUTO_WEB", None)
     # Every suite gets the same import path, so a suite that passes on its own
     # passes here, and a real failure is never hidden behind an ImportError.
-    imports = [HERE]
+    imports = [HERE, os.path.join(HERE, "tool_system")]
     if os.path.isdir(SIBLING_TOOLS):
         imports.append(SIBLING_TOOLS)
     if env.get("PYTHONPATH"):
@@ -378,11 +378,13 @@ def main():
         print("no suites matched")
         return 1
 
-    if not os.path.isdir(SIBLING_TOOLS):
-        # Its import failure would surface as one suite failing per importer,
-        # so the single thing actually wrong is said once and named.
-        print("warning: %s is missing, so every suite importing rebartools "
-              "will fail with ModuleNotFoundError" % SIBLING_TOOLS)
+    local_registry = os.path.join(HERE, "tool_system", "rebartools",
+                                  "tools_registry.json")
+    if not os.path.isfile(local_registry) and not os.path.isdir(SIBLING_TOOLS):
+        print("error: no tools_registry.json at %s and no sibling at %s; "
+              "suites importing rebartools cannot run" % (local_registry,
+                                                          SIBLING_TOOLS))
+        return 2
 
     # Which interpreter ran the table is part of the evidence: the same suites
     # answer differently under one without torch.

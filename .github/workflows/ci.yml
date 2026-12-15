@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/ruff-action@v3
+      - name: Ruff lint (fatal)
+        run: ruff check .
+
+  meta-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pytest
+      - name: Centralized meta layer (suite registry, size ratchet, allowlist honesty)
+        run: python -m pytest tests/ -q
+      - name: Generated reference docs are current
+        run: python tool_system/gen_docs.py --check
+
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: CPU torch and optional document deps
+        run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy scikit-learn
+      - name: Fast suites (no network, no checkpoints)
+        shell: bash
+        run: |
+          set -o pipefail
+          set +e
+          python run_suites.py --python python 2>&1 | tee suites.log
+          echo "${PIPESTATUS[0]}" > suites.rc
+      - name: Fail on runner crash or failures outside the known baseline
+        run: |
+          python3 - <<'EOF'
+          import os, re, sys
+
+          def known_names():
+              path = "tests/known_failures.txt"
+              return {ln.split("#")[0].strip() for ln in open(path)
+                      if ln.split("#")[0].strip()}
+
+          log = open("suites.log", encoding="utf-8", errors="replace").read()
+          rc = int(open("suites.rc").read().strip()) if os.path.exists("suites.rc") else 1
+          summary = re.findall(r"(\d+) suites, (\d+) passed, (\d+) skipped, (\d+) failed", log)
+          if not summary:
+              print("runner did not emit its summary line; exit=%s" % rc)
+              sys.exit(1)
+          suites, passed, skipped, failed = map(int, summary[-1])
+          failed_names = {
+              m.group(1).rsplit("/", 1)[-1]
+              for m in re.finditer(r"^(\S+\.py)\s+FAIL\b", log, re.M)
+          }
+          known = known_names()
+          new = sorted(failed_names - known)
+          stale = sorted(known - failed_names)
+          print("runner: %d suites, %d passed, %d skipped, %d failed, exit=%d"
+                % (suites, passed, skipped, failed, rc))
+          print("known-baseline failures:", sorted(failed_names & known))
+          print("stale known entries (now passing):", stale)
+          print("NEW failures:", new)
+          if failed != len(failed_names):
+              print("failure count does not match parsed failure rows")
+              sys.exit(1)
+          if rc not in (0, 1):
+              print("runner crashed with exit %d" % rc)
+              sys.exit(1)
+          sys.exit(1 if new else 0)
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suites-log
+          path: |
+            suites.log
+            suites.rc
+            docs/_generated/measured.json
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: core-rs tests
+        working-directory: core-rs
+        run: cargo test
+      - name: decoder-rs tests
+        working-directory: decoder-rs
+        run: cargo test
+      - name: organ-rs tests
+        working-directory: organ-rs
+        run: cargo test

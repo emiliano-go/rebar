@@ -1,0 +1,16 @@
+# Files over the 1000-line cap at baseline (2026-12-13). Ratchet: CI fails
+# on any NEW overflow; shrink a file past the cap and delete its line here.
+model/v6.py
+core_py/shared.py
+tools/learn_cmd.py
+tool_system/rebar_api.py
+tool_system/mcp_client.py
+training/train_intent.py
+organ/decoder.py
+calc/business.py
+tool_system/gen_docs.py
+organ/semantic_autotrain.py   # reviewed: background retrain controller stays one cohesive module
+tool_system/proactive.py     # reviewed: proactive detector/scheduler stays one cohesive module
+tool_system/semantic_route_test.py  # reviewed: hardening regression matrix
+tool_system/rust_features_test.py   # reviewed: Rust feature parity matrix
+tool_system/decoder_audit_test.py   # reviewed: decoder audit matrix
