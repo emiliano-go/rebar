@@ -175,5 +175,23 @@ with tempfile.TemporaryDirectory() as tmp:
     gate("substance role takes the noun after of",
          out.get("substance") == "water", out)
 
+    out = extract_with(
+        {"restaurant_name": "value@restaurant_name"},
+        "Book a table at Luigi's Italian Kitchen.")
+    gate("venue role takes the place after at",
+         out.get("restaurant_name") == "Luigi's Italian Kitchen", out)
+
+    out = extract_with(
+        {"date": "value@date"},
+        "What is the weather tomorrow?")
+    gate("date role takes an explicit temporal phrase",
+         out.get("date") == "tomorrow", out)
+
+    out = extract_with(
+        {"start_time": "value@start_time"},
+        "Schedule a meeting at 5:30 pm.")
+    gate("time role takes an explicit clock phrase",
+         out.get("start_time") == "5:30 pm", out)
+
 print("ARG-EXTRACTION-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
