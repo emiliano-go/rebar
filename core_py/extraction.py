@@ -1,11 +1,8 @@
 """Typed extraction and resolution (ToolCtl mixin)."""
-import json
 import math
-import os
 import re
 
-from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, WEEK,
-                     _one_slip,
+from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _one_slip,
                      RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail)
@@ -479,7 +476,6 @@ class ExtractionMixin:
         Lexical identity, weighted by rarity and position, is what a person's own
         records can support.
         """
-        import math
         self._rank_calls = getattr(self, "_rank_calls", 0) + 1
         stop = set(("the", "and", "for", "with", "that", "this", "what",
                     "which", "who", "when", "where", "how", "was", "were",

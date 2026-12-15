@@ -1,10 +1,7 @@
 """Handle gates: machine requests, stock, pending confirm, ask-backs,
 rewrites, early commands and model layers (ToolCtl mixin)."""
-import json
 import os
 import re
-import sys
-import time
 
 from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
@@ -46,6 +43,8 @@ class HandleGatesMixin:
             if pure_confirm(text):
                 p = self.pending
                 self.pending = None
+                if p["action"] == "reconcile_goal":
+                    return self._goal_execute(p["tool"], p["goal"])
                 if p["action"] == "edit":
                     rec = self.do_edit(p["tool"], p["record"], p["changes"])
                     return self._plan_after_write(
@@ -268,6 +267,8 @@ class HandleGatesMixin:
             import rebar_code
         except ImportError:
             rebar_code = _ABSENT
+        if os.environ.get("REBAR_CODE", "1") == "0":
+            rebar_code = _ABSENT   # code mode toggled off: outline/review quiet
         try:
             import rebar_pr
         except ImportError:
@@ -521,4 +522,3 @@ class HandleGatesMixin:
                 "records": recs or [], "count": 1,
                 "note": "kept: %s = %s. Ask for it and I will read it back "
                         "with the day you said it." % (thing, qty)}
-

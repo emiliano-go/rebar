@@ -56,7 +56,7 @@ def chosen(entries, question):
 
 def main():
     root = tempfile.mkdtemp(prefix="calc-sources-")
-    counts = scenario.write(root, rows=400, seed=11, year=2026)
+    scenario.write(root, rows=400, seed=11, year=2026)
     entries = sources.scan(root)
     by_name = {entry["name"]: entry for entry in entries}
 

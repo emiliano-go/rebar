@@ -241,11 +241,14 @@ class RouteRsMixin:
                     for _k in (_t.get("strong_keywords") or []):
                         if len(_k) >= 4 and " " not in _k:
                             _a = _cp(_k)
-                            _scpd.extend(_a); _scpl.append(len(_a))
+                            _scpd.extend(_a)
+                            _scpl.append(len(_a))
                             _tok = [vocab.get(w_, 0) for w_ in
                                     re.findall(r"[a-z0-9]+", _k)]
-                            _stokd.extend(_tok); _stokl.append(len(_tok))
-                            _stool.append(_ti); _swlen.append(len(_k))
+                            _stokd.extend(_tok)
+                            _stokl.append(len(_tok))
+                            _stool.append(_ti)
+                            _swlen.append(len(_k))
                             _sverb.append(1 if _k in CREATE_VERBS
                                           or _k in EDIT_VERBS
                                           or _k in DELETE_VERBS else 0)
@@ -257,16 +260,20 @@ class RouteRsMixin:
                         _ncpd.extend(_a)
                         _tok = [vocab.get(w_, 0) for w_ in
                                 re.findall(r"[a-z0-9]+", _lw)]
-                        _ntokd.extend(_tok); _ntokl.append(len(_tok))
-                        _ntool.append(_ti); _nwlen.append(len(_a))
+                        _ntokd.extend(_tok)
+                        _ntokl.append(len(_tok))
+                        _ntool.append(_ti)
+                        _nwlen.append(len(_a))
                         _nslip.append(1 if " " not in _wn
                                       and len(_wn) >= 4 else 0)
                     for _k in (_t.get("keywords") or []):
                         if _k in _uniq and len(_k) >= 7 and " " not in _k \
                                 and ":" not in _k:
                             _a = _cp(_k)
-                            _dcpd.extend(_a); _dcpl.append(len(_a))
-                            _dtool.append(_ti); _dwlen.append(len(_k))
+                            _dcpd.extend(_a)
+                            _dcpl.append(len(_a))
+                            _dtool.append(_ti)
+                            _dwlen.append(len(_k))
                 def _arr(_vals, _ty):
                     return (_ty * len(_vals))(*_vals) if _vals else (_ty * 0)()
                 _core = (_arr(_scpd, ctypes.c_uint32), _arr(_scpl, ctypes.c_uint32),
