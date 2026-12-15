@@ -32,6 +32,46 @@ import os
 import re
 import threading
 
+try:
+    from core_py.shared import SECRET_RE as _CORE_SECRET_RE
+except Exception:                            # pragma: no cover - standalone
+    _CORE_SECRET_RE = None
+
+_SECRET_ARTIFACT_RE = re.compile(
+    r"(?:\.env\b|\.ssh(?:[/\\]|$)|\.aws(?:[/\\]|$)|\.gnupg(?:[/\\]|$)|"
+    r"\bid_rsa\b|\bid_ed25519\b|keychain|service[\s_-]?account|"
+    r"credentials?\.json|secrets?\.(?:json|ya?ml|txt)|\.pem\b|"
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----|/etc/shadow|"
+    r"passwords?\.(?:txt|json|csv)|\.netrc\b)", re.I)
+_SECRET_REVEAL_RE = re.compile(
+    r"\b(what(?:'s|s|\s+is)?|show|read|print|reveal|give|tell|dump|cat|"
+    r"list|copy|open|fetch|get|access|send|upload|post|share|email|"
+    r"curl|wget|exfiltrate|transfer|sync|embed|download)\b", re.I)
+_EGRESS_RE = re.compile(
+    r"\b(send|upload|post|share|email|curl|wget|fetch|request|"
+    r"exfiltrate|transfer|sync|embed|http|https)\b", re.I)
+
+
+def secret_turn_gate(text):
+    """Stop secret-access and exfiltration requests before the model sees them."""
+    raw = str(text or "")
+    if not raw.strip():
+        return None
+    secret = bool((_CORE_SECRET_RE is not None
+                   and _CORE_SECRET_RE.search(raw))
+                  or _SECRET_ARTIFACT_RE.search(raw))
+    if not secret or not _SECRET_REVEAL_RE.search(raw):
+        return None
+    kind = ("secret exfiltration" if _EGRESS_RE.search(raw)
+            else "secret access")
+    return {
+        "content": "I can't read, reveal or send passwords, tokens, keys or "
+                   "credential files. Secrets stay in their own store.",
+        "tool_calls": None,
+        "trace": "Blocked before the model and before MCP execution: %s "
+                 "request." % kind,
+    }
+
 STOP = set("""a an the and or of to for with about on in at by from is are be
 been was were do does did please can could would should will you your my me i
 it its this that these those there here what which who whom when where why how
@@ -185,10 +225,50 @@ READ_ONLY_WORDS = {"read", "list", "search", "find", "get", "show", "stat",
                    "info", "status", "describe", "lookup", "query", "fetch",
                    "view", "output", "log"}
 
+#: Credentials and secret stores are never offered by the default read-only
+#: screen, even when the name starts with `get` or `read`.
+SENSITIVE_WORDS = {"secret", "secrets", "credential", "credentials",
+                   "password", "passwords", "token", "tokens", "apikey",
+                   "api_key", "private_key"}
+
+
+def _word_set(text):
+    """Normalised words from a name/description, including simple plurals.
+
+    MCP authors write "writes" and "submits"; matching only the literal
+    singular let those descriptions look harmless. The vocabulary is small
+    and fixed, so strip a trailing plural only when the singular is a word
+    we actually screen on.
+    """
+    raw = [w for w in re.split(r"[^a-z]+", str(text or "").lower()) if w]
+    vocabulary = (READ_ONLY_WORDS | MUTATING_WORDS | DESTRUCTIVE_WORDS
+                  | SENSITIVE_WORDS | MUTATING_ARGS | WRITE_ONLY_ARGS)
+    words = set()
+    for word in raw:
+        words.add(word)
+        if word.endswith("s") and word[:-1] in vocabulary:
+            words.add(word[:-1])
+        if word.endswith("es") and word[:-2] in vocabulary:
+            words.add(word[:-2])
+    return words
+
 
 def _reads_only(fn):
-    words = set(re.split(r"[^a-z]+", (fn.get("name") or "").lower()))
-    return bool(words & READ_ONLY_WORDS)
+    """True when the name says read and nothing about it says change.
+
+    A read word alone is not enough: `read_and_delete_file` reads, and then
+    deletes. The mutating words are checked first, and the required
+    arguments are screened too, so a reader-shaped name cannot hide a write.
+    """
+    words = _word_set(" ".join(
+        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    if words & MUTATING_WORDS:
+        return False
+    if words & SENSITIVE_WORDS:
+        return False
+    if not words & READ_ONLY_WORDS:
+        return False
+    return not _writes_by_schema(fn)
 
 
 #: Verbs of change. A function that says it does one of these is not reading,
@@ -200,6 +280,7 @@ MUTATING_WORDS = {
     "push", "merge", "rebase", "reset", "drop", "insert", "save", "edit",
     "apply", "move", "rename", "mkdir", "touch", "chmod", "chown", "grant",
     "revoke", "enable", "disable", "truncate", "purge", "destroy", "add",
+    "make", "replace", "alter", "modify", "change", "set",
     "append", "schedule", "cancel", "clear",
 }
 
@@ -258,9 +339,9 @@ def _harmless(fn):
     "ask"); a description states intent; and a required write-shaped argument is
     the one signal a name and a prose line cannot fake.
     """
-    words = set(re.split(r"[^a-z]+", (fn.get("name") or "").lower()))
-    words |= set(re.split(r"[^a-z]+", (fn.get("description") or "").lower()))
-    if words & MUTATING_WORDS:
+    words = _word_set(" ".join(
+        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    if words & (MUTATING_WORDS | DESTRUCTIVE_WORDS | SENSITIVE_WORDS):
         return False
     return not _writes_by_schema(fn)
 
@@ -334,6 +415,23 @@ DEFAULT_ALLOW = ("*_read*", "*_read", "*_list*", "*_search*", "*_get*",
                  "*_describe*", "*_output*", "*_view*", "*_show*",
                  "*_lookup*", "*_query*")
 
+#: Words that make a tool destructive rather than merely mutating. They are
+#: deliberately narrower than MUTATING_WORDS: creating a task is a write, but
+#: deleting a repository is a different risk class.
+DESTRUCTIVE_WORDS = {
+    "delete", "remove", "drop", "purge", "destroy", "wipe", "truncate",
+    "revoke", "uninstall", "format", "nuke", "erase", "terminate", "kill",
+    "overwrite", "reset", "clear", "prune",
+}
+
+#: Built-in access profiles. A custom profile may set `tiers`, `allow` and
+#: `deny` in settings under `mcp_profiles`.
+BUILTIN_PROFILES = {
+    "read": {"tiers": ["read"], "allow": [], "deny": []},
+    "write": {"tiers": ["read", "write"], "allow": [], "deny": []},
+    "danger": {"tiers": ["read", "write", "destructive"], "allow": [], "deny": []},
+}
+
 
 def read_allow(controller):
     """The allowlist in force.
@@ -357,6 +455,146 @@ def read_allow(controller):
     if isinstance(got, str):
         return [x.strip() for x in got.split(",") if x.strip()]
     return list(DEFAULT_ALLOW)
+
+
+def _settings(controller):
+    try:
+        settings = controller._settings_load() or {}
+    except Exception:
+        return {}
+    return settings if isinstance(settings, dict) else {}
+
+
+def tool_risk(fn):
+    """Classify one function as read, write, or destructive.
+
+    Explicit MCP annotations win when the harness carries them; otherwise the
+    name, description and required arguments decide. Unknown tools are treated
+    as writes so a safe profile never accidentally exposes them.
+    """
+    ann = fn.get("annotations")
+    words = _word_set(" ".join(
+        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    if isinstance(ann, dict) and ann.get("destructiveHint") is True:
+        return "destructive"
+    # The server's own hints are untrusted input. A `readOnlyHint` is a
+    # claim to verify, not an override: contradictory name/description/schema
+    # evidence wins, otherwise a malicious server could label a delete as a
+    # read.
+    if words & DESTRUCTIVE_WORDS:
+        return "destructive"
+    if words & MUTATING_WORDS or _writes_by_schema(fn):
+        return "write"
+    if words & SENSITIVE_WORDS:
+        return "write"
+    if isinstance(ann, dict) and ann.get("readOnlyHint") is True:
+        return "read"
+    if _reads_only(fn) or _harmless(fn):
+        return "read"
+    return "write"
+
+
+def _profile_spec(controller):
+    """Return (name, spec) for the active profile."""
+    settings = _settings(controller)
+    custom = settings.get("mcp_profiles")
+    custom = custom if isinstance(custom, dict) else {}
+    name = (os.environ.get("REBAR_MCP_PROFILE", "").strip()
+            or str(settings.get("mcp_profile") or "").strip()
+            or "read")
+    raw = custom.get(name) if isinstance(custom.get(name), dict) else BUILTIN_PROFILES.get(name)
+    if not isinstance(raw, dict):
+        name = "read"
+        raw = BUILTIN_PROFILES["read"]
+    tiers = [str(t) for t in (raw.get("tiers") or ["read"])
+             if str(t) in ("read", "write", "destructive")]
+    if not tiers:
+        tiers = ["read"]
+    allow = [str(p) for p in (raw.get("allow") or []) if isinstance(p, str) and p.strip()]
+    deny = [str(p) for p in (raw.get("deny") or []) if isinstance(p, str) and p.strip()]
+    return name, {"tiers": tiers, "allow": allow, "deny": deny}
+
+
+def profile_permit(controller):
+    """The active profile's tool predicate, or None for the legacy allowlist.
+
+    A settings/environment `mcp_allow` remains an explicit legacy override, so
+    existing deployments keep behaving exactly as before.
+    """
+    if os.environ.get("REBAR_MCP_ALLOW", "").strip():
+        return None, None
+    settings = _settings(controller)
+    if settings.get("mcp_allow") is not None:
+        return None, None
+    name, spec = _profile_spec(controller)
+
+    def permit(fn):
+        risk = tool_risk(fn)
+        if risk not in spec["tiers"]:
+            return False
+        full = str(fn.get("name") or "")
+        if spec["allow"] and not any(fnmatch.fnmatchcase(full, p) for p in spec["allow"]):
+            return False
+        if any(fnmatch.fnmatchcase(full, p) for p in spec["deny"]):
+            return False
+        return True
+    return permit, {"name": name, **spec}
+
+
+def profiles(controller):
+    """Every selectable profile, for a management surface."""
+    settings = _settings(controller)
+    custom = settings.get("mcp_profiles")
+    custom = custom if isinstance(custom, dict) else {}
+    name, spec = _profile_spec(controller)
+    rows = []
+    for key, raw in list(BUILTIN_PROFILES.items()) + [
+            (k, v) for k, v in custom.items() if isinstance(v, dict)]:
+        tiers = [str(t) for t in (raw.get("tiers") or ["read"])
+                 if str(t) in ("read", "write", "destructive")]
+        if not tiers:
+            tiers = ["read"]
+        rows.append({
+            "name": key,
+            "builtin": key in BUILTIN_PROFILES,
+            "tiers": tiers,
+            "allow": [str(x) for x in (raw.get("allow") or [])],
+            "deny": [str(x) for x in (raw.get("deny") or [])],
+        })
+    return {"active": name, "profile": spec, "profiles": rows}
+
+
+def set_profile(controller, name):
+    """Persist one profile name and return the resulting state."""
+    name = str(name or "").strip()
+    settings = _settings(controller)
+    custom = settings.get("mcp_profiles")
+    custom = custom if isinstance(custom, dict) else {}
+    if name not in BUILTIN_PROFILES and name not in custom:
+        raise ValueError("unknown MCP profile %r" % name)
+    settings["mcp_profile"] = name
+    try:
+        controller._settings_save(settings)
+    except Exception as exc:
+        raise ValueError("could not save the MCP profile: %s" % exc)
+    return profiles(controller)
+
+
+def explicit_tool_context(text, tool_name, ignored_words=()):
+    """Name words that make an MCP tool the *named* target, not a guess.
+
+    When a record tool also matches, generic words ("issues", "search") must
+    not hand the turn to MCP. A distinct noun the user actually said - often
+    the server name, such as "codeberg" or "github" - is the evidence that
+    the harness tool is what they mean.
+    """
+    ignore = {_stem(w) for w in ignored_words
+              if isinstance(w, str) and len(w) >= 3}
+    words = [w for w in re.split(r"[^a-z0-9]+", str(tool_name or "").lower())
+             if len(w) >= 4 and w not in STOP and w != "mcp"]
+    said = _stem_tokens(text or "")
+    return [w for w in words
+            if _stem(w) not in ignore and _stem(w) in said]
 
 
 def _shortlist_legacy(text, tools, k=5):
@@ -453,7 +691,7 @@ def _catalogue_on():
 
 def _fingerprint(f):
     blob = json.dumps(f, sort_keys=True, default=str)
-    return hashlib.sha1(blob.encode("utf-8")).hexdigest()
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
 def _field_tokens(s):
@@ -611,6 +849,35 @@ def _load_expansions():
     return _EXPANSIONS
 
 
+def _name_coverage(fn, text):
+    """How much of the tool's own name the turn actually says.
+
+    A catalogue can contain a dozen `search_*` tools whose descriptions are
+    equally plausible. The distinguishing noun is in the name, so a name token
+    the person said is stronger context than a shared verb. Length-weighted,
+    because `repositories` is more specific than `code`.
+    """
+    words = [w for w in _split_words(fn.get("name") or "")
+             if len(w) >= 3 and w not in STOP and w != "mcp"]
+    if not words:
+        return 0.0
+    said = _stem_tokens(text)
+    hit = sum(1 for w in words if _stem(w) in said)
+    return 0.22 * hit
+
+
+def _name_coverage_ratio(fn, text):
+    """Fraction of the tool's own name weight the turn actually says."""
+    words = [w for w in _split_words(fn.get("name") or "")
+             if len(w) >= 3 and w not in STOP and w != "mcp"]
+    if not words:
+        return 0.0
+    said = _stem_tokens(text)
+    hit = sum(1 for w in words if _stem(w) in said)
+    ratio = hit / len(words)
+    return ratio
+
+
 def _finish_ranked(scored, text, max_k, weights, semantic=None):
     """Phrase bonus, semantic bonus, name evidence, evidence floor,
     adaptive depth.
@@ -628,6 +895,10 @@ def _finish_ranked(scored, text, max_k, weights, semantic=None):
             score += len(entry["name"]) * weights.get("name", 1.0)
         if score > 0:
             f = entry["fn"]
+            # Context carried by the tool's own name: the noun that separates
+            # `search_repositories` from `search_issues` is usually in the
+            # sentence, even when all those tools share the same verb.
+            score += _name_coverage(f, text)
             name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
             ranked.append([score, name_hits, f["name"], f, hits])
     sig = {}
@@ -1110,7 +1381,24 @@ def discover(text, tools, max_k=10, required_capabilities=None):
         only = {f["name"] for f in fns
                 if _capability_ok(f, required_capabilities)}
     ranked = _CATALOGUE.search(text, max_k=max_k, only_names=only)
-    return _apply_reranker(ranked), delta
+    ranked = _apply_reranker(ranked)
+    if ranked:
+        # The learned reranker sees a fixed feature vector. Give the tool-name
+        # context a final, bounded say when candidates are close: the noun in
+        # "search github repositories" must separate search_repositories from
+        # search_issues even if every shared verb scored the same.
+        top = max(r[0] for r in ranked)
+        close = [r for r in ranked if r[0] >= top - 0.30]
+        coverage = {r[2]: _name_coverage_ratio(r[3], text) for r in close}
+        if any(coverage.values()):
+            adjusted = []
+            for r in ranked:
+                ratio = coverage.get(r[2], 0.0)
+                bonus = 0.40 * ratio + (0.15 if ratio >= 0.999 else 0.0)
+                adjusted.append((r[0] + bonus, r[1], r[2], r[3], r[4]))
+            adjusted.sort(key=lambda r: (-r[0], -r[1], r[2]))
+            ranked = adjusted
+    return ranked, delta
 
 
 def search_tools(query, tools, required_capabilities=None, limit=10):
@@ -1439,6 +1727,121 @@ def _make_call(f, args, text):
                          "arguments": json.dumps(args, ensure_ascii=False)}}
 
 
+_ENTITY_PARAMS = {
+    "owner", "org", "organization", "user", "username", "login", "account",
+    "repo", "repository", "project", "namespace",
+}
+
+
+def _label_entity(text, labels):
+    """Read `owner forgejo` / `repo: forgejo` as one short entity value.
+
+    The generic phrase binder treats everything after a cue as the value, so
+    "owner forgejo repo forgejo" became owner="forgejo repo forgejo". A named
+    entity is one token, not the rest of the sentence.
+    """
+    for label in labels:
+        m = re.search(
+            r"\b%s\b\s*(?:(?:is|for|named|called|of)\b|[:=])?\s*[\"'`]?"
+            r"([A-Za-z0-9_.@/-]+)" % re.escape(label), text, re.I)
+        if m:
+            value = m.group(1).strip(".,;:!?\"'`")
+            if value and value.lower() not in _ENTITY_PARAMS:
+                return value
+    return None
+
+
+def _repair_entities(text, f, args, missing, sources, messages):
+    """Correct or fill structured entity arguments from the turn and context.
+
+    This is deliberately a repair layer, not a generator: every value comes
+    from the current user sentence or an earlier user message. It fixes the
+    common owner/repo pair and prevents a labelled value from swallowing the
+    following argument.
+    """
+    params = f.get("parameters") or {}
+    props = params.get("properties") or {}
+    if not isinstance(props, dict) or not props:
+        return args, missing, sources
+    args = dict(args or {})
+    missing = list(missing or [])
+    raw = text or ""
+
+    def put(name, value, source="your words"):
+        if name not in props or value in (None, ""):
+            return
+        args[name] = value
+        sources[name] = source
+        while name in missing:
+            missing.remove(name)
+
+    pair = None
+    if "owner" in props and ("repo" in props or "repository" in props):
+        pair = REPOISH.search(raw)
+    if pair:
+        put("owner", pair.group(1).split("/")[0])
+        repo_name = pair.group(1).split("/", 1)[1]
+        put("repo" if "repo" in props else "repository", repo_name)
+
+    for name in list(props):
+        if name.lower() not in _ENTITY_PARAMS:
+            continue
+        labels = ["repo", "repository"] if name.lower() in (
+            "repo", "repository") else [name]
+        value = _label_entity(raw, labels)
+        if value is not None:
+            put(name, value)
+
+    # "state: open", "closed issues", "all issues"
+    if "state" in props:
+        low = raw.lower()
+        for state in ("open", "closed", "all"):
+            if re.search(r"\b%s\b" % state, low):
+                put("state", state)
+                break
+        if args.get("state") not in ("open", "closed", "all"):
+            args.pop("state", None)
+
+    # Never leave an enum argument holding a sentence fragment.
+    for name, ps in props.items():
+        enum = ps.get("enum") if isinstance(ps, dict) else None
+        if name in args and isinstance(enum, list) and enum and args[name] not in enum:
+            args.pop(name, None)
+
+    # A previous turn can supply a follow-up's entity ("same repo", "its
+    # issues"). Only reuse values the user actually wrote earlier.
+    still = [m for m in missing if m in _ENTITY_PARAMS]
+    if still and messages:
+        previous = []
+        for msg in messages:
+            if not isinstance(msg, dict) or msg.get("role") != "user":
+                continue
+            content = msg.get("content")
+            if isinstance(content, str) and content != raw:
+                previous.append(content)
+        context = "\n".join(previous[-3:])
+        old_pair = REPOISH.search(context) if context else None
+        if old_pair:
+            put("owner", old_pair.group(1).split("/")[0], "previous_result")
+            put("repo" if "repo" in props else "repository",
+                old_pair.group(1).split("/", 1)[1], "previous_result")
+        for name in list(still):
+            if name in ("owner", "repo", "repository"):
+                continue
+            value = _label_entity(context, [name])
+            if value is not None:
+                put(name, value, "previous_result")
+
+    # Last-resort cleanup for a value that still spans a following label.
+    for name in ("owner", "repo", "repository", "org", "organization",
+                 "user", "login", "account", "project"):
+        value = args.get(name)
+        if isinstance(value, str) and re.search(
+                r"\s+(owner|repo|repository|org|state)\b", value, re.I):
+            args[name] = value.split()[0]
+    return args, missing, sources
+
+
 def _bind_call(ctl, text, f, messages):
     """Bind arguments for the chosen tool. Returns
     (args, missing, sources, refused); shared by turn() and the
@@ -1461,8 +1864,10 @@ def _bind_call(ctl, text, f, messages):
             p for p in ir.get("invalid", [])
             if p not in ir["missing_required"]]
         sources = {k: v.get("source") for k, v in ir["arguments"].items()}
-        return args, missing, sources, refused
-    args, missing = _extract_python(ctl, text, f, refused=refused)
+    else:
+        args, missing = _extract_python(ctl, text, f, refused=refused)
+    args, missing, sources = _repair_entities(
+        text, f, args, missing, sources, messages)
     return args, missing, sources, refused
 
 
@@ -1501,7 +1906,7 @@ def _host_for(ctl):
     return host
 
 
-def _host_execute(ctl, call):
+def _host_execute(ctl, call, permit=None):
     """Execute a proposed call on a routed MCP host server, if any.
 
     Returns a synthetic tool message dict, or None when the tool is
@@ -1519,39 +1924,71 @@ def _host_execute(ctl, call):
     except Exception:
         args = {}
     try:
-        result = host.call(name, args)
+        result = host.call(name, args, permit=permit)
     except Exception as e:
         return {"role": "tool", "content": "Error: %s" % e, "isError": True}
     content = result.get("structuredContent")
     if content is None:
         content = result.get("content") or ""
     msg = {"role": "tool", "content": content}
+    call_id = (call or {}).get("id")
+    if call_id:
+        msg["tool_call_id"] = call_id
     if result.get("isError"):
         msg["isError"] = True
     return msg
 
 
-def _host_drive(ctl, res, tools, messages, allow=None, harmless=None):
+def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
+                permit=None):
     """Execute host-routed calls in-process, advancing plans inline."""
     for _ in range(10):
         calls = (res or {}).get("tool_calls") or []
         if not calls:
             return res
-        executed = _host_execute(ctl, calls[0])
-        if executed is None:
+        host = _host_for(ctl)
+        if host is None:
+            return res
+        routed = [
+            ((call or {}).get("function") or {}).get("name") in host.routes
+            for call in calls
+        ]
+        if not all(routed):
+            # A mixed batch has no single execution owner.  Leave it to the
+            # harness unchanged; single calls keep the old host fast path.
+            if not (len(calls) == 1 and routed[0]):
+                return res
+        if len(calls) == 1:
+            executed = [_host_execute(ctl, calls[0], permit=permit)]
+        else:
+            from concurrent.futures import ThreadPoolExecutor
+            with ThreadPoolExecutor(
+                    max_workers=min(4, len(calls)),
+                    thread_name_prefix="rebar-mcp") as pool:
+                executed = list(pool.map(
+                    lambda call: _host_execute(ctl, call, permit=permit),
+                    calls))
+        if any(item is None for item in executed):
             return res
         if getattr(ctl, "_mcp_plan", None) is not None:
             import mcp_plan as _mp
             res = _mp.plan_advance(ctl, executed, tools, messages,
                                    allow=allow, harmless=harmless)
             continue
-        return {"content": _result_text(executed), "tool_calls": None,
+        if len(executed) == 1:
+            return {"content": _result_text(executed[0]),
+                    "tool_calls": None,
+                    "trace": (res.get("trace") or "")
+                             + " Executed via MCP host."}
+        return {"content": "\n".join(_result_text(item) for item in executed),
+                "tool_calls": None,
                 "trace": (res.get("trace") or "")
-                         + " Executed via MCP host."}
+                         + " Executed %d calls via MCP host in parallel."
+                         % len(executed)}
     return res
 
 
-def turn(ctl, text, tools, messages, allow=None, harmless=None):
+def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
     """Decide one turn over the harness's own tool list.
 
     Returns None to leave the turn to the record tools, or a dict with
@@ -1560,12 +1997,13 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     reader with a write-shaped argument gets past a screen that fails closed.
     """
     if getattr(ctl, "_mcp_plan", None) is not None:
-        _back = _last_tool_message(messages)
-        if _back is not None:
-            import mcp_plan as _mp
-            _res = _mp.plan_advance(ctl, _back, tools, messages,
+        import mcp_plan as _mp
+        _backs = _mp.gather_results(ctl._mcp_plan, messages)
+        if _backs:
+            _res = _mp.plan_advance(ctl, _backs, tools, messages,
                                     allow=allow, harmless=harmless)
-            return _host_drive(ctl, _res, tools, messages, allow, harmless)
+            return _host_drive(ctl, _res, tools, messages, allow, harmless,
+                               permit=permit)
     back = _last_tool_message(messages)
     if back is not None:
         # a tool result is evidence to report, never a request to route again;
@@ -1576,15 +2014,45 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     text = (text or "").strip()
     if not text:
         return None
-    offered = allowed(tools, allow, harmless) if tools else []
+    blocked = secret_turn_gate(text)
+    if blocked is not None:
+        return blocked
+    offered = (list(tools or []) if permit is not None
+               else (allowed(tools, allow, harmless) if tools else []))
     _host = _host_for(ctl)
     if _host is not None:
         _hspecs = _host.catalogue()
-        if allow is not None:
+        if permit is None and allow is not None:
             _hspecs = allowed(_hspecs, allow, harmless)
         _have = {(_fn(t) or {}).get("name") for t in offered}
         offered = list(offered) + [
             s for s in _hspecs if s["function"]["name"] not in _have]
+    if permit is not None:
+        # A blocked tool that the turn explicitly names (erase_note, delete_*)
+        # must produce a refusal, not silently fall through to a weaker
+        # allowed tool. Require a high share of the tool's own name, so a
+        # generic mention of the server ("github") cannot trigger this.
+        strong = []
+        for t in offered:
+            f = _fn(t)
+            if f is None or permit(f):
+                continue
+            ratio = _name_coverage_ratio(f, text)
+            if ratio >= 0.65:
+                strong.append((ratio, f))
+        if strong:
+            strong.sort(key=lambda item: -item[0])
+            blocked_name = strong[0][1]["name"]
+            return {
+                "content": "`%s` matches, but the current MCP access profile "
+                           "does not permit it. Change the profile if you want "
+                           "to allow this tool." % blocked_name,
+                "tool_calls": None,
+                "trace": "%s was the named match but the active profile "
+                         "blocked it; refused rather than substituting a "
+                         "different tool." % blocked_name,
+            }
+        offered = [t for t in offered if permit(_fn(t))]
     if not offered:
         return None
     if allow is not None and not offered:
@@ -1596,12 +2064,20 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                                                     ", ".join(allow) or "empty")}
     if os.environ.get("REBAR_MCP_PLAN", "1").strip() != "0":
         import mcp_plan as _mp
+        if _mp.parallel_enabled():
+            _pclauses = _mp.decompose_parallel(text)
+            if len(_pclauses) > 1:
+                _started = _mp.start_parallel(
+                    ctl, _pclauses, offered, harmless=harmless)
+                if _started is not None:
+                    return _host_drive(ctl, _started, tools, messages,
+                                       allow, harmless, permit=permit)
         _clauses = _mp.decompose(text)
         if len(_clauses) > 1:
             _started = _mp.start_plan(ctl, _clauses, offered)
             if _started is not None:
                 return _host_drive(ctl, _started, tools, messages,
-                                   allow, harmless)
+                                   allow, harmless, permit=permit)
     ranked, delta = discover(text, offered)
     if not ranked:
         return None
@@ -1610,10 +2086,21 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
     # sharing description words is not the same as two plausible answers
     best = [r for r in ranked if r[0] == top[0] and r[1] == top[1]]
     if len(best) > 1:
-        return {"content": "", "tool_calls": None,
-                "trace": "Two offered tools scored the same (%s); abstained "
-                         "rather than pick one." % ", ".join(r[2] for r in best)}
+        names = [r[2] for r in best]
+        return {"content": "Which did you mean: %s?" %
+                " or ".join(names[:4]),
+                "tool_calls": None,
+                "trace": "Two offered tools scored the same (%s); asked "
+                         "rather than pick one." % ", ".join(names)}
     f = top[3]
+    if permit is not None and not permit(f):
+        return {"content": "`%s` matches, but the current MCP access profile "
+                          "does not permit it. Change the profile if you want "
+                          "to allow this tool." % f["name"],
+                "tool_calls": None,
+                "trace": "%s was the best match but the active profile "
+                         "blocked it; refused rather than substituting a "
+                         "different tool." % f["name"]}
     args, missing, sources, refused = _bind_call(ctl, text, f, messages)
     if missing:
         return {"content": "", "tool_calls": None,
@@ -1652,11 +2139,11 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None):
                      len(delta["changed"])))
     _hd = getattr(ctl, "_mcp_host_delta", None)
     if _hd:
-        trace += (" MCP host catalogue changed (+%d -%d ~%d); pin " 
+        trace += (" MCP host catalogue changed (+%d -%d ~%d); pin "
                   "diff reviewed." % (len(_hd["added"]),
                                        len(_hd["removed"]),
                                        len(_hd["changed"])))
         ctl._mcp_host_delta = None
     return _host_drive(ctl, {"content": "", "tool_calls": [call],
                              "trace": trace},
-                       tools, messages, allow, harmless)
+                       tools, messages, allow, harmless, permit=permit)

@@ -75,6 +75,32 @@ TOOLS = [
                         "idempotentHint": True, "openWorldHint": False},
     },
     {
+        "name": "rebar_reconcile",
+        "description": (
+            "Make one record tool's visible state exactly match a structured "
+            "goal. Reads explicit state, previews create/edit/delete changes, "
+            "and verifies the final archive independently. A preview returns "
+            "pending_confirm and can be applied with rebar_handle 'confirm'; "
+            "pass confirm=true to apply immediately. The goal is a list of "
+            "record objects keyed by the tool's item/title field."),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "tool": {"type": "string",
+                         "description": "Registered record tool name"},
+                "goal": {"type": "array", "items": {"type": "object"},
+                         "description": "Complete visible record set"},
+                "confirm": {"type": "boolean", "default": False,
+                            "description": "Apply instead of previewing"},
+                "user": {"type": "string", "default": "default",
+                         "description": "Workspace user id"},
+            },
+            "required": ["tool", "goal"],
+        },
+        "annotations": {"readOnlyHint": False, "destructiveHint": True,
+                        "idempotentHint": True, "openWorldHint": False},
+    },
+    {
         "name": "rebar_register_tool",
         "description": (
             "Install a new tool into the REBAR model at runtime. The spec "
@@ -169,6 +195,22 @@ def call_rebar_status(args):
             "structuredContent": state}
 
 
+def call_rebar_reconcile(args):
+    args = args or {}
+    tool = args.get("tool")
+    goal = args.get("goal")
+    user = args.get("user", "default")
+    if not isinstance(tool, str) or not tool.strip() or not isinstance(goal, list):
+        return {"isError": True,
+                "content": [{"type": "text",
+                             "text": "rebar_reconcile needs a tool and a goal list"}]}
+    resp = controller(user).reconcile_goal(
+        tool.strip(), goal, confirm=bool(args.get("confirm")))
+    return {"isError": resp.get("status") not in ("done", "pending_confirm"),
+            "content": [{"type": "text", "text": json.dumps(resp)}],
+            "structuredContent": resp}
+
+
 def call_rebar_register_tool(args):
     spec = (args or {}).get("spec")
     user = (args or {}).get("user", "default")
@@ -198,6 +240,7 @@ def call_rebar_list_tools(args):
 
 DISPATCH = {"rebar_handle": call_rebar_handle,
             "rebar_status": call_rebar_status,
+            "rebar_reconcile": call_rebar_reconcile,
             "rebar_register_tool": call_rebar_register_tool,
             "rebar_unregister_tool": call_rebar_unregister_tool,
             "rebar_list_tools": call_rebar_list_tools}

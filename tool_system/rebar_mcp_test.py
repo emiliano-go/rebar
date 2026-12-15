@@ -80,6 +80,12 @@ try:
     names = [t["name"] for t in r["result"]["tools"]]
     check("M1 tools/list", "rebar_handle" in names and "rebar_status" in names,
           str(names))
+    r = tool("rebar_reconcile", {"user": "recon", "tool": "shopping",
+                                 "goal": [{"item": "milk", "qty": 1}],
+                                 "confirm": True})
+    check("M1 reconcile creates a verified goal",
+          r.get("status") == "done" and r.get("verified") is True
+          and r.get("count") == 1, r)
 
     # M2 small talk through MCP
     r = tool("rebar_handle", {"text": "Hi"})

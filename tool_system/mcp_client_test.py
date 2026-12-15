@@ -4,7 +4,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "eclipse", "src")
-if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
 
 import mcp_client as mc
 from rebartools.tool_ctl import ToolCtl
@@ -449,13 +450,7 @@ _fm = [{"role": "user", "content": "x"},
        {"role": "assistant", "content": "", "tool_calls": _c1},
        {"role": "tool", "content": "Error: permission denied"}]
 _got = mc.turn(ctl, _PTEXT, TOOLS, _fm, allow=["*"])
-_cat_check("plan retries failed step once",
-           bool((_got or {}).get("tool_calls")), _got)
-_fm2 = _fm + [{"role": "assistant", "content": "",
-               "tool_calls": (_got or {}).get("tool_calls") or []},
-              {"role": "tool", "content": "Error: permission denied"}]
-_got = mc.turn(ctl, _PTEXT, TOOLS, _fm2, allow=["*"])
-_cat_check("plan stops after second failure",
+_cat_check("plan stops when retry re-binds the same failing call",
            not ((_got or {}).get("tool_calls"))
            and "stopped" in ((_got or {}).get("content") or ""), _got)
 
@@ -465,5 +460,48 @@ _got = mc.turn(ctl, "anything", TOOLS,
 _cat_check("tool result not truncated at 500",
            len((_got or {}).get("content") or "") > 500,
            len((_got or {}).get("content") or ""))
+
+# parallel batches through turn()
+os.environ["REBAR_MCP_PARALLEL"] = "1"
+try:
+    _P2 = "read the file /etc/hostname and read the file /etc/os-release"
+    _got = mc.turn(ctl, _P2, TOOLS,
+                   [{"role": "user", "content": _P2}], allow=["*"])
+    _p1 = (_got or {}).get("tool_calls") or []
+    _cat_check("turn: parallel batch emits two independent calls",
+               len(_p1) == 2
+               and all(c["function"]["name"] == "filesystem_read_file"
+                       for c in _p1), _got)
+    _pm = [{"role": "user", "content": _P2},
+           {"role": "assistant", "content": "", "tool_calls": _p1}]
+    for _c in _p1:
+        _path = json.loads(_c["function"]["arguments"])["path"]
+        _pm.append({"role": "tool", "tool_call_id": _c["id"],
+                    "content": "body from " + _path})
+    _got = mc.turn(ctl, _P2, TOOLS, _pm, allow=["*"])
+    _body = (_got or {}).get("content") or ""
+    _cat_check("turn: parallel batch completes with both results",
+               not ((_got or {}).get("tool_calls"))
+               and "body from /etc/hostname" in _body
+               and "body from /etc/os-release" in _body, _got)
+
+    _W2 = ("add an event to the calendar with summary party. "
+           "add an event to the calendar with summary lunch")
+    _got = mc.turn(ctl, _W2, TOOLS,
+                   [{"role": "user", "content": _W2}], allow=["*"])
+    _cat_check("turn: write clauses stay sequential by default",
+               len((_got or {}).get("tool_calls") or []) == 1, _got)
+    _mp._clear(ctl)
+
+    _A2 = "open an issue titled login bug and assign to sam"
+    _got = mc.turn(ctl, _A2, TOOLS,
+                   [{"role": "user", "content": _A2}], allow=["*"])
+    _ac = (_got or {}).get("tool_calls") or []
+    _cat_check("turn: an and-argument request stays one call",
+               len(_ac) == 1
+               and _ac[0]["function"]["name"] == "github_create_issue"
+               and "sam" in _ac[0]["function"]["arguments"], _got)
+finally:
+    os.environ.pop("REBAR_MCP_PARALLEL", None)
 
 print("\n%d case(s) failed" % fails)
