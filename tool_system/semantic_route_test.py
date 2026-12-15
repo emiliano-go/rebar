@@ -1099,6 +1099,179 @@ print("REF=" + json.dumps({"ok": bool(ok), "ref": res, "rt": rt}))
         gate("route_many cache re-run and tools filter match route()", False, tb[:300])
         gate("route_many batch per-query latency <= 60 ms", False, tb[:300])
 
+    # Gate 17: OOD junk text (repeated character, emoji-only, bare digits) abstains.
+    if real_artifact and os.path.isfile(CKPT):
+        try:
+            bad_junk = []
+            for t in ("a" * 120, "🙂🙂🙂", "123456", "aaaaaaaa"):
+                try:
+                    res, err = route_object(sr, t)
+                except Exception as e:
+                    bad_junk.append("%r raised %r" % (t[:16], e))
+                    continue
+                if err is not None or res is not None:
+                    bad_junk.append("%r -> %r" % (
+                        t[:16], res if err is None else repr(err)))
+            gate("OOD junk text (repeat/emoji/digits) abstains", not bad_junk,
+                 "; ".join(bad_junk)[:300] if bad_junk else None)
+            many = sr.route_many(["a" * 120, "🙂🙂🙂", "123456"])
+            gate("route_many abstains on OOD junk too",
+                 isinstance(many, list) and len(many) == 3
+                 and all(x is None for x in many), many)
+        except Exception:
+            tb = traceback.format_exc(limit=2).replace("\n", " ")
+            gate("OOD junk text (repeat/emoji/digits) abstains", False, tb[:300])
+            gate("route_many abstains on OOD junk too", False, tb[:300])
+    else:
+        skip("OOD junk text (repeat/emoji/digits) abstains",
+             "real artifact/checkpoint absent")
+        skip("route_many abstains on OOD junk too",
+             "real artifact/checkpoint absent")
+
+    # Gate 18: hot artifact swap (in-process and cross-process) without reset_cache.
+    if real_artifact and os.path.isfile(CKPT):
+        import shutil as _sh
+
+        def _write_swapped_head(dst):
+            import numpy as np
+            with np.load(dst, allow_pickle=False) as z:
+                data = {k: np.asarray(z[k]) for k in z.files}
+            data["W"] = np.zeros_like(np.asarray(data["W"], dtype=np.float32))
+            data["b"] = np.zeros_like(np.asarray(data["b"], dtype=np.float32))
+            rawm = data["meta"]
+            if getattr(rawm, "shape", None) == ():
+                rawm = rawm.item()
+            meta_text = rawm.decode("utf-8") if isinstance(
+                rawm, (bytes, bytearray)) else str(rawm)
+            meta_obj = json.loads(meta_text)
+            pol = dict(meta_obj.get("decision_policy") or {})
+            pol.update({"tau": 0.999, "margin_tau": 0.9})
+            meta_obj["decision_policy"] = pol
+            data["meta"] = np.array(json.dumps(meta_obj))
+            tmp = dst + ".swapped.npz"
+            np.savez(tmp, **data)
+            os.replace(tmp, dst)
+
+        try:
+            swap_path = os.path.join(tmpdir, "swap_head.npz")
+            _sh.copyfile(head_used, swap_path)
+            old_head_env = os.environ.get("REBAR_SEMANTIC_HEAD")
+            os.environ["REBAR_SEMANTIC_HEAD"] = swap_path
+            sr.reset_cache()
+            probe = None
+            for t in EXAMPLES:
+                res, err = route_object(sr, t)
+                if err is None and res is not None:
+                    probe = t
+                    break
+            if probe is None:
+                skip("artifact swap in-process reloads head without reset_cache",
+                     "no EXAMPLES text routes on this artifact")
+                skip("artifact swap cross-process reloads head without reset_cache",
+                     "no EXAMPLES text routes on this artifact")
+            else:
+                r0, _ = route_object(sr, probe)
+                loads = {"n": 0}
+                orig_load = sr._load_head
+
+                def _counting_load(path):
+                    loads["n"] += 1
+                    return orig_load(path)
+
+                sr._load_head = _counting_load
+                try:
+                    pre = loads["n"]
+                    r1, _ = route_object(sr, probe)
+                    r2, _ = route_object(sr, probe)
+                    no_reload_ok = (loads["n"] == pre
+                                    and triple(r1) == triple(r0)
+                                    and triple(r2) == triple(r0))
+                    _write_swapped_head(swap_path)
+                    r3, _ = route_object(sr, probe)
+                    after_ok = (r3 is None and loads["n"] == pre + 1)
+                finally:
+                    sr._load_head = orig_load
+                gate("artifact swap in-process reloads head without reset_cache",
+                     no_reload_ok and after_ok,
+                     "loads=%d r0=%r r1=%r r2=%r r3=%r"
+                     % (loads["n"], r0, r1, r2, r3))
+            # Restore env before the cross-process check uses an explicit path.
+            if old_head_env is None:
+                os.environ.pop("REBAR_SEMANTIC_HEAD", None)
+            else:
+                os.environ["REBAR_SEMANTIC_HEAD"] = old_head_env
+            sr.reset_cache()
+            if probe is not None:
+                xpath = os.path.join(tmpdir, "xproc_head.npz")
+                _sh.copyfile(head_used, xpath)
+                ready = os.path.join(tmpdir, "xproc.ready")
+                go = os.path.join(tmpdir, "xproc.go")
+                for f in (ready, go):
+                    try:
+                        os.remove(f)
+                    except OSError:
+                        pass
+                script = r"""
+import json, os, sys, time
+sys.path.insert(0, %(root)r)
+import organ.semantic_route as sr
+text = %(text)r
+r1 = sr.route(text)
+open(%(ready)r, "w").write("1")
+limit = time.time() + 90
+while not os.path.exists(%(go)r):
+    if time.time() > limit:
+        break
+    time.sleep(0.02)
+r2 = sr.route(text)
+print("AFTER=" + json.dumps({"r1": r1, "r2": r2}))
+""" % {"root": ROOT, "text": probe, "ready": ready, "go": go}
+                env = dict(os.environ)
+                env["REBAR_SEMANTIC_HEAD"] = xpath
+                proc = subprocess.Popen([sys.executable, "-c", script],
+                                        cwd=ROOT, env=env,
+                                        stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE, text=True)
+                saw_ready = False
+                t_end = time.time() + 120
+                while time.time() < t_end:
+                    if os.path.exists(ready):
+                        saw_ready = True
+                        break
+                    if proc.poll() is not None:
+                        break
+                    time.sleep(0.05)
+                if saw_ready:
+                    _write_swapped_head(xpath)
+                    open(go, "w").write("1")
+                try:
+                    out, errout = proc.communicate(timeout=90)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    out, errout = proc.communicate()
+                line = [ln for ln in (out or "").splitlines()
+                        if ln.startswith("AFTER=")]
+                ok_x = False
+                detail_x = "ready=%r rc=%r out=%r err=%r" % (
+                    saw_ready, proc.returncode, (out or "")[-120:],
+                    (errout or "")[-120:])
+                if saw_ready and line:
+                    info = json.loads(line[-1][len("AFTER="):])
+                    ok_x = (isinstance(info.get("r1"), dict)
+                            and info.get("r2") is None)
+                    detail_x = "r1=%r r2=%r" % (info.get("r1"), info.get("r2"))
+                gate("artifact swap cross-process reloads head without reset_cache",
+                     ok_x, detail_x)
+        except Exception:
+            tb = traceback.format_exc(limit=2).replace("\n", " ")
+            gate("artifact swap in-process reloads head without reset_cache", False, tb[:300])
+            gate("artifact swap cross-process reloads head without reset_cache", False, tb[:300])
+    else:
+        skip("artifact swap in-process reloads head without reset_cache",
+             "real artifact/checkpoint absent")
+        skip("artifact swap cross-process reloads head without reset_cache",
+             "real artifact/checkpoint absent")
+
     try:
         import shutil
         shutil.rmtree(tmpdir, ignore_errors=True)

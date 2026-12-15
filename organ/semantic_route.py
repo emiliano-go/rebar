@@ -73,6 +73,16 @@ MAX_TEXT_BYTES = WINDOW_BYTES - 1 - SUFFIX_BYTES  # 120
 # normalization; 3-4 byte fragments like "sql" or "json" are out of the
 # learned text distribution and route on noise, so they abstain.
 MIN_TEXT_BYTES = 6
+# Out-of-distribution text gate, calibrated below the training distribution:
+# val positives (normalized) have >= 13 alphabetic chars, >= 10 distinct
+# letters, >= 0.857 alphanumeric share and a busiest character at <= 0.304
+# of the compact text. The bounds leave margin under those minima and reject
+# junk such as one repeated letter, emoji-only strings, or bare digits, which
+# otherwise land on a confident class.
+MIN_ALPHA_CHARS = 8
+MIN_DISTINCT_LETTERS = 4
+MAX_SINGLE_CHAR_SHARE = 0.5
+MIN_ALNUM_SHARE = 0.6
 CACHE_SIZE = 512
 
 NORMALIZATION_VERSION = "v2"
@@ -148,6 +158,40 @@ def _text_too_long(norm):
 
 def _text_too_short(norm):
     return len(norm.encode("utf-8", errors="replace")) < MIN_TEXT_BYTES
+
+
+def _text_low_quality(norm):
+    """True for OOD junk the head was never trained to abstain from.
+
+    Requires enough letters, enough distinct letters, a minimum share of
+    alphanumeric characters, and no single character dominating the text.
+    """
+    letters = [c for c in norm if c.isalpha()]
+    if len(letters) < MIN_ALPHA_CHARS:
+        return True
+    if len(set(letters)) < MIN_DISTINCT_LETTERS:
+        return True
+    compact = norm.replace(" ", "")
+    if not compact:
+        return True
+    counts = {}
+    for c in compact:
+        counts[c] = counts.get(c, 0) + 1
+    if max(counts.values()) / len(compact) > MAX_SINGLE_CHAR_SHARE:
+        return True
+    alnum = sum(1 for c in compact if c.isalnum())
+    if alnum / len(compact) < MIN_ALNUM_SHARE:
+        return True
+    return False
+
+
+def _head_sig(path):
+    """Cheap identity of the artifact file for cross-process swap detection."""
+    try:
+        st = os.stat(path)
+        return (path, st.st_mtime_ns, st.st_size, st.st_ino)
+    except OSError:
+        return None
 
 
 def _head_path():
@@ -369,14 +413,47 @@ def _load_model(ckpt_path):
     return model
 
 
+def _refresh_head_locked(state):
+    """Reload only the head when the artifact file changed since it was loaded.
+
+    Another process may atomically replace the artifact (the auto-retrain
+    path does exactly that). Steady state is one stat() per call; when the
+    path or the file identity changed, the head is reloaded against the
+    existing model, the route cache is cleared, and a corrupt or
+    differently-bound artifact fails closed. The checkpoint is not reloaded.
+    """
+    head_path = _head_path()
+    sig = _head_sig(head_path)
+    if head_path == state.get("head_path") and sig == state.get("head_sig"):
+        return state
+    try:
+        head = _load_head(head_path)
+        _verify_ckpt_binding(head["ckpt_binding"], _ckpt_path())
+        refreshed = dict(head)
+        refreshed.update({
+            "model": state["model"],
+            "handle": state["handle"],
+            "captured": state["captured"],
+            "head_path": head_path,
+            "head_sig": sig,
+        })
+        _STATE = refreshed
+        _CACHE.clear()
+        return refreshed
+    except Exception:
+        _drop_state()
+        return None
+
+
 def _ensure_locked():
     global _STATE
     if _STATE is not None:
-        return _STATE
+        return _refresh_head_locked(_STATE)
     try:
         os.environ.setdefault("OMP_NUM_THREADS", "1")
         ckpt_path = _ckpt_path()
-        head = _load_head(_head_path())
+        head_path = _head_path()
+        head = _load_head(head_path)
         _verify_ckpt_binding(head["ckpt_binding"], ckpt_path)
         model = _load_model(ckpt_path)
         captured = []
@@ -386,7 +463,9 @@ def _ensure_locked():
 
         handle = model.norm.register_forward_hook(_hook)
         state = dict(head)
-        state.update({"model": model, "handle": handle, "captured": captured})
+        state.update({"model": model, "handle": handle, "captured": captured,
+                      "head_path": head_path,
+                      "head_sig": _head_sig(head_path)})
         _STATE = state
         return state
     except Exception:
@@ -526,7 +605,8 @@ def route(text, tools=None):
     Malformed inputs and load failures never raise.
     """
     norm = normalize_text(text)
-    if norm is None or _text_too_short(norm) or _text_too_long(norm) or _negated(norm):
+    if norm is None or _text_too_short(norm) or _text_too_long(norm) \
+            or _negated(norm) or _text_low_quality(norm):
         return None
     allowed = None
     if tools is not None:
@@ -591,7 +671,8 @@ def route_many(texts, tools=None, batch_size=8):
         norms = []
         for t in items:
             norm = normalize_text(t)
-            if norm is None or _text_too_short(norm) or _text_too_long(norm) or _negated(norm):
+            if norm is None or _text_too_short(norm) or _text_too_long(norm) \
+                    or _negated(norm) or _text_low_quality(norm):
                 norms.append(None)
             else:
                 norms.append(norm)
