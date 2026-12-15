@@ -65,7 +65,11 @@ _TOOL_CUES = {
         r"\bspen[dt]\b", r"\bspending\b", r"\bexpenses?\b", r"\bpaid\b",
         r"\bcost\b", r"\bdollars?\b", r"\bbucks?\b", r"\bmoney\s+went\s+out\b",
     ),
-    "meetings": (r"\bmeetings?\b", r"\bschedule\b", r"\bcalendar\b"),
+    "meetings": (
+        r"\bmeetings?\b", r"\bschedule\b", r"\bcalendar\b",
+        r"\b(?:see|meet)\s+(?!how\b|what\b|when\b|where\b|if\b|the\b)"
+        r"[a-z]{2,}",
+    ),
     "meds": (
         r"\bmeds?\b", r"\bmedication\b", r"\bmedicine\b", r"\bdose\b",
         r"\btook\b", r"\bpills?\b",
@@ -80,7 +84,7 @@ _MARK_RE = re.compile(r"\bmark\b.*\bas\b|\b(bought|purchased|check\s+off)\b",
 _QUERY_RE = re.compile(
     r"\b(what(?:'s|s)?|how\s+much|how\s+many|show|read|which|did\s+i|"
     r"do\s+i|total|summary|anything|left\s+to\s+buy)\b", re.I)
-_SCHEDULE_RE = re.compile(r"\bschedule\b|\bmeeting\b", re.I)
+_SCHEDULE_RE = re.compile(r"\bschedule\b|\bmeeting\b|\bsee\b|\bmeet\b", re.I)
 _REMEMBER_RE = re.compile(r"\bremember\b", re.I)
 _LOG_RE = re.compile(r"\b(log|took|take\s+my)\b", re.I)
 _ADD_RE = re.compile(
@@ -112,10 +116,22 @@ def _is_secret(text):
     return bool(_SECRET_RE.search(_clip(text)))
 
 
+def _near_any(text, words, k=1):
+    toks = _tokens(text)
+    return any(grounding.close_within(tok, word, k)
+               for tok in toks for word in words)
+
+
 def _tool_from_text(text):
     low = _clip(text)
     hits = [tool for tool, cues in _TOOL_CUES.items()
             if any(re.search(cue, low) for cue in cues)]
+    if _near_any(low, ("remember", "store", "save"), 1) \
+            and re.search(r"\b(?:this|that|my)\b", low) \
+            and "facts" not in hits:
+        hits.append("facts")
+    if _near_any(low, ("queue", "queued"), 1) and "books" not in hits:
+        hits.append("books")
     if len(hits) == 1:
         return hits[0]
     if len(hits) > 1:
@@ -140,7 +156,9 @@ def _action_hint(tool, text):
     if tool == "expenses":
         if _QUERY_RE.search(low):
             return "query"
-        if _ADD_RE.search(low):
+        if _ADD_RE.search(low) \
+                or _near_any(low, ("dollar", "dollars", "buck", "bucks"), 2) \
+                or re.search(r"\b\d+(?:[.,]\d+)?\b", low):
             return "record"
         return None
     if tool == "meetings":
@@ -158,11 +176,13 @@ def _action_hint(tool, text):
     if tool == "books":
         if _QUERY_RE.search(low):
             return "query"
-        if _ADD_RE.search(low):
+        if _ADD_RE.search(low) \
+                or _near_any(low, ("queue", "queued"), 1):
             return "add"
         return None
     if tool == "facts":
-        if _REMEMBER_RE.search(low):
+        if _REMEMBER_RE.search(low) \
+                or _near_any(low, ("remember", "store", "save"), 1):
             return "remember"
         return None
     return None
@@ -359,7 +379,8 @@ def check_slots(source, proposal, template):
         if slot in {"t", "time", "d", "date"}:
             vt = _tokens(value)
             it = iter(src_tokens)
-            if not all(any(tok == x for x in it) for tok in vt):
+            if not all(any(tok == x or grounding.close_within(tok, x)
+                           for x in it) for tok in vt):
                 return False, "slot %s reordered or altered" % slot, []
     return True, None, []
 

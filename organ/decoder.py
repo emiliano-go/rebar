@@ -469,13 +469,17 @@ def _trace_env():
 def _grammar_key():
     """The grammar environment a constrained decode reads, for cache keys.
 
-    _fsm reads these three settings (plus the caller's templates), so an
+    _fsm reads these settings (plus the caller's templates), so an
     answer produced under one grammar must never be served under another.
     """
     return (os.environ.get("REBAR_GRAMMAR_TEMPLATES", ""),
             os.environ.get("REBAR_GRAMMAR_SEGMENTED", ""),
             os.environ.get("REBAR_SPAN_INDEX", ""),
-            os.environ.get("REBAR_CANONICAL_TEMPLATES", ""))
+            os.environ.get("REBAR_CANONICAL_TEMPLATES", ""),
+            os.environ.get("REBAR_CONSTRAIN_TAIL", "0"),
+            os.environ.get("REBAR_GRAMMAR_DFA", "0"),
+            os.environ.get("REBAR_TRACE_MAX", "0"),
+            os.environ.get("REBAR_MAX_CLAUSES", "2"))
 
 
 def _templates_key(templates):
@@ -835,6 +839,27 @@ def battery_templates():
     return result
 
 
+def _tail_mode():
+    return os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1"
+
+
+def _trace_max():
+    try:
+        return max(0, int(os.environ.get("REBAR_TRACE_MAX", "0") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def _tail_fsm(tmpls):
+    from .grammar import CompoundGrammar, TailGrammar
+    try:
+        max_clauses = int(os.environ.get("REBAR_MAX_CLAUSES", "2") or 2)
+    except (TypeError, ValueError):
+        max_clauses = 2
+    inner = CompoundGrammar(list(tmpls), max_clauses=max_clauses)
+    return TailGrammar(inner, trace_max=_trace_max())
+
+
 def _fsm(constrain, templates=None, source=""):
     """The grammar a constrained decode steps, or None for a free decode.
 
@@ -848,10 +873,18 @@ def _fsm(constrain, templates=None, source=""):
     if not constrain:
         return None
     span_index = bool(os.environ.get("REBAR_SPAN_INDEX") == "1" and source)
+    tail = _tail_mode()
+    use_dfa = bool(tail or os.environ.get("REBAR_GRAMMAR_DFA", "0") == "1")
     if templates:
+        tmpls = list(templates)
+        if tail:
+            return _tail_fsm(tmpls)
+        if use_dfa:
+            from .grammar import TrieGrammar, dfa_for
+            return TrieGrammar(dfa_for(tuple(tmpls)))
         from .grammar import Grammar, SourceGrammar
-        fsm = (SourceGrammar(source, list(templates)) if span_index
-               else Grammar(list(templates)))
+        fsm = (SourceGrammar(source, tmpls) if span_index
+               else Grammar(tmpls))
         if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
             from .grammar import SegmentedFsm
             return SegmentedFsm(fsm)
@@ -870,6 +903,11 @@ def _fsm(constrain, templates=None, source=""):
         return BenchGrammar(loaded["bench"])
     from .grammar import Grammar, SourceGrammar
     _base = loaded if loaded else battery_templates()
+    if tail:
+        return _tail_fsm(_base)
+    if use_dfa:
+        from .grammar import TrieGrammar, dfa_for
+        return TrieGrammar(dfa_for(tuple(_base)))
     fsm = (SourceGrammar(source, _base) if span_index
            else Grammar(_base))
     if os.environ.get("REBAR_GRAMMAR_SEGMENTED") == "1":
@@ -1467,7 +1505,8 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None):
         return raw
 
 
-def sample_decode(text, k=5, temp=0.7, max_new=320):
+def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
+                  templates=None):
     """k sampled RAW decodes (trace + tail) at temperature, stepper path.
 
     The reasoning path's self-consistency pool: callers filter and vote.
@@ -1484,6 +1523,8 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
         # SlowStepper refuses think sub-steps (kvcache.py); dropping them
         # here would sample a different distribution than decode() serves.
         return []
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN_SAMPLE", "0") == "1"
     temp = max(0.05, float(temp))
     with _DECODE_LOCK:
         m, torch, _pidx, base_state = _load()
@@ -1495,6 +1536,7 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
         with _infer(torch):
             for _ in range(max(1, int(k))):
                 st = SlowStepper(m, window=int(getattr(m, "window", 128)))
+                fsm = _fsm(constrain, templates) if constrain else None
                 row = st.chunk(torch.tensor([prompt],
                                             dtype=torch.long))[0, -1].float()
                 body = []
@@ -1510,6 +1552,17 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
                         p[256:] = 0
                         if _eot is not None:
                             p[EOT] = _eot
+                    if fsm is not None:
+                        allow, term = fsm.allowed()
+                        ids = [c for c in allow if 0 <= c < 256]
+                        if term:
+                            ids.append(10)
+                        if not ids:
+                            break
+                        mask = torch.zeros_like(p)
+                        mask[torch.tensor(ids, dtype=torch.long,
+                                          device=p.device)] = 1.0
+                        p = p * mask
                     _total = p.sum()
                     if not bool(torch.isfinite(_total)) or float(_total) <= 0:
                         break
@@ -1518,6 +1571,8 @@ def sample_decode(text, k=5, temp=0.7, max_new=320):
                     if nxt in (EOT, 10):
                         break
                     body.append(nxt)
+                    if fsm is not None and not fsm.step(nxt):
+                        break
                     row = st.byte(torch.tensor([[nxt]],
                                                dtype=torch.long))[0, -1].float()
                 outs.append(bytes(body).decode("utf-8", "replace"))
@@ -1571,7 +1626,8 @@ def _model_on(device):
     return hit
 
 
-def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
+def decode_many(texts, max_new=200, constrain=None, batch=32, device=None,
+                templates=None):
     """texts -> proposals, several rows per forward pass.
 
     Same contract as decode() - same parser, same stop bytes, same cache, same
@@ -1608,14 +1664,16 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
     need = _rust_required_bits()
     if _ckpt_is_trace() or _sample_temp() > 0 or _ckpt_has_index() \
             or (need and (backend() != "rust" or not cpu)):
-        return [decode(t, max_new=max_new, constrain=constrain) for t in texts]
+        return [decode(t, max_new=max_new, constrain=constrain,
+                       templates=templates) for t in texts]
     if cpu and backend() == "rust":
         # The Rust stepper is incremental: it carries the prefix instead of
         # re-forwarding the padded row per byte. Per-row Rust decode is
         # therefore the same bytes decode() serves and the fast regime for
         # this checkpoint (the torch chunk path measured 0.06x it), so the
         # batch machinery is only for the torch fallback.
-        return [decode(t, max_new=max_new, constrain=constrain)
+        return [decode(t, max_new=max_new, constrain=constrain,
+                       templates=templates)
                 for t in texts]
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
@@ -1626,7 +1684,7 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
         if not accepts(t):
             continue
         key = (t, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
-               _grammar_key(), _trace_env())
+               _templates_key(templates), _grammar_key(), _trace_env())
         hit = _lru_get(_CACHE, key, _MISSING)
         if hit is not _MISSING:
             _STATS["hits"] += 1
@@ -1644,14 +1702,15 @@ def decode_many(texts, max_new=200, constrain=None, batch=32, device=None):
         for at in range(0, len(work), step):
             chunk = work[at:at + step]
             got = _decode_chunk(m, torch, [t for _, t, _ in chunk], max_new,
-                                constrain, device)
+                                constrain, device, templates=templates)
             for (i, _, key), proposal in zip(chunk, got):
                 out[i] = proposal
                 _lru_put(_CACHE, key, (proposal, None), _CACHE_MAX)
     return out
 
 
-def _decode_chunk(m, torch, texts, max_new, constrain, device):
+def _decode_chunk(m, torch, texts, max_new, constrain, device,
+                  templates=None):
     """Greedy decode of up to `batch` rows in lockstep, right padded.
 
     A row that stops early keeps its cursor where it was and is skipped for the
@@ -1668,7 +1727,7 @@ def _decode_chunk(m, torch, texts, max_new, constrain, device):
     cur = list(lens)
     outs = [[] for _ in range(rows_n)]
     done = [False] * rows_n
-    fsm = [_fsm(constrain) for _ in range(rows_n)]
+    fsm = [_fsm(constrain, templates) for _ in range(rows_n)]
     ar = torch.arange(rows_n, device=device)
     with _batch_threads(torch), _infer(torch):
         for _ in range(max_new):
