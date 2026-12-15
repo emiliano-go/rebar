@@ -223,6 +223,8 @@ When the harness sends its own tools array with each HTTP turn, rebar can route 
 | `REBAR_MCP_EXPANSIONS` | on | `0` disables learned expansions files (absent or rejected files are inert either way). |
 | `REBAR_MCP_SEMANTIC` | on | `0` disables the semantic layer in catalogue ranking. |
 | `REBAR_MCP_PLAN` | on | `0` disables plan-shaped multi-step handling over harness tools. |
+| `REBAR_MCP_PARALLEL` | off | `1` groups independent read-only harness tool calls into one batch so the harness can run them concurrently. |
+| `REBAR_MCP_PARALLEL_WRITES` | off | `1` lets write and destructive calls join a parallel batch; leave unset to keep writes sequential. |
 | `REBAR_MCP_APPROVED_DEFAULTS` | off | Treats the shipped defaults as approved for the turn. |
 
 Default with nothing configured (`allow is None`) is **reads only**: a function qualifies only when its name, description, and required arguments all say it changes nothing, screened against mutating verbs and write-shaped schemas. The shipped pattern list (`*_read*`, `*_list*`, `*_search*`, `*_get*`, `get_*`, `*_find*`, `*_stat*`, `*_info*`, `*_status*`, `*_describe*`, `*_output*`, `*_view*`, `*_show*`, `*_lookup*`, `*_query*`) lives in code so a fresh clone gets exactly the reviewed list a git change can review.
@@ -406,7 +408,7 @@ With a key configured, add `-H "Authorization: Bearer <REBAR_API_KEY>"` to every
 
 ## Multi-user and multi-workspace setups
 
-- **HTTP:** one process serves one `REBAR_CHAT_USER` workspace for chat turns. Run one process per user (different ports and data roots), or accept the single shared user. The workspace is `<REBAR_DATA_ROOT>/users/<user>/`; sharing a data root across processes is safe only across distinct users: the turn lock is per-process, so two processes serving the same user can race the same archives.
+- **HTTP:** one process serves one `REBAR_CHAT_USER` workspace for chat turns. Run one process per user (different ports and data roots), or accept the single shared user. The workspace is `<REBAR_DATA_ROOT>/users/<user>/`; turns take a cross-process `fcntl.flock` on `<data>/users/<user>/.turn.lock`, so same-user processes serialize their turns. On platforms without `fcntl` the lock degrades to the in-process lock and the limitation is logged at startup.
 - **MCP:** the `user` argument selects the workspace per call and controllers are cached per user, so one server process serves many users with pendings intact per user.
 - **Embedded:** construct one `ToolCtl` per user. Instances never touch another user's files, and the user id must come from your server side, never from message text.
 

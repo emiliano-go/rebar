@@ -101,7 +101,7 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 
 ## Where the numbers come from
 
-Everything in the table above was measured on a Ryzen machine with no GPU: 1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts, 14.8 MB resident for the rules layer, and about 39 MB for the decoder above a 518 MB PyTorch baseline.
+Everything in the table above was measured on an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with no GPU used: 1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts, 14.8 MB resident for the rules layer, and about 39 MB for the decoder above a 518 MB PyTorch baseline.
 ## Grafts, the persistent index, and the v6 additions
 
 The base shape above is `Rebar5`/`Rebar6` (`model/v6.py` over `model/v5.py`). Around the blocks sit **grafts**, each with a learned identity gate (`GraftGates`, `alpha_open`): the memory bank, the persistent index, the slow (carry) path, the MoE pool, and zero-point normalization (`zp`). A graft that is off contributes identity, and switching one on in training cannot change the shape of a checkpoint that loads without it, because gates are built for every graft the checkpoint actually carries.

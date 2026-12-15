@@ -6,7 +6,7 @@ Five choices look strange from outside: computing on the processor when the mach
 
 ## 1. The processor first, with a GPU path that exists
 
-The machine this was developed on has an RTX 3070 in it, and the served path does not use it. Measured on that machine by `tool_system/throughput_test.py`, same model, same bytes, batch of one, each runtime in its own process:
+The development machine is an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with an NVIDIA RTX 3070 present; the served path does not use the card. Measured on that machine by `tool_system/throughput_test.py`, same model, same bytes, batch of one, each runtime in its own process:
 
 | what runs | processor | graphics card |
 |---|---|---|
@@ -19,7 +19,7 @@ The card loses every row, and the reason is arithmetic against overhead: 3.08 mi
 
 The approved escape hatch is built and is not this loop: `model/rebarloop.py` and `model/rebarloop_fast.py` run on CUDA with static shapes, a ring-buffer KV window and one set of permanently shaped kernels, specifically so the whole step can be captured as a CUDA graph. That is the shape where a card pays, one graph covering many tokens with no per-operation launch, and it is what the research and training runs use. The comparison in the table above is the deployment's own per-operation loop, which is the honest comparison for the deployment's own workload.
 
-Two further reasons, both about installation rather than speed. The Rust port links nothing but libc, so the served decoder has no CUDA runtime to satisfy and no driver version to track; and the second machine this system was measured on is a 2014 ultrabook with no card in it at all, which is not a corner case but the target class. See [TIERS.md](../architecture/tiers.md) for that machine's figures.
+Two further reasons, both about installation rather than speed. The Rust port links nothing but libc, so the served decoder has no CUDA runtime to satisfy and no driver version to track; and the second machine this system was measured on is an Intel Core i5-4210U laptop (2 cores / 4 threads, 1.70 GHz, 7.8 GB RAM, 4.0 GB swap, Ubuntu 24.04.5, kernel 6.8, CPython 3.12.3) with integrated graphics only, which is not a corner case but the target class. See [Inference tiers](../architecture/tiers.md) for that machine's figures.
 
 What it costs: single-thread throughput and nothing else. There is no batch scaling, and a deployment that served many people at once would want the graphed path for exactly the reason the single-request path does not.
 
@@ -72,7 +72,7 @@ What it costs: it abstains far more often than a large model would, and eleven b
 | the whole organ, resident | 54 to 55 MB | the serving process's `/proc` |
 | the card's runtime, resident | 1,380 MB | `throughput_test.py` |
 
-Every figure here is a consequence of the four choices above rather than a target: a byte-level model needs no tokenizer table, a 128-wide 8-layer stack is 3 million parameters, a carried window is 200 keys, a corpus on disk is not resident, and a decoder with no runtime behind it is 54 MB instead of 555. The ladder that results is in [TIERS.md](../architecture/tiers.md): the engine at 22 MB, the model tier at 54 MB and the whole organ at 54 to 55 MB, because the tier that answers is most of what the process holds.
+Every figure here is a consequence of the four choices above rather than a target: a byte-level model needs no tokenizer table, a 128-wide 8-layer stack is 3 million parameters, a carried window is 200 keys, a corpus on disk is not resident, and a decoder with no runtime behind it is 54 MB instead of 555. The ladder that results is in [Inference tiers](../architecture/tiers.md): the engine at 22 MB, the model tier at 54 MB and the whole organ at 54 to 55 MB, because the tier that answers is most of what the process holds.
 
 What it costs, stated plainly: reach, world knowledge and coverage. This is an organ that answers about your records and refuses the rest, not a general assistant. And the limit that remains open: a 1999-class machine is still not measured, and with the model tier at 54 MB rather than the 528 MB it used to be, memory is no longer the reason it would be ruled out.
 

@@ -31,6 +31,7 @@ Rebar configures through environment variables, not files: there is no config fi
 |---|---|---|
 | `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
 | `REBAR_INTENT_CKPT` | distill pointer, else `/data/ornith-byte/rebar8_intent.pt` | Pinning a specific arm for a service or bench, overriding the promotion pointer. Fresh installs must set this explicitly (bootstrap's demo does): the compiled-in final fallback is the maintainer's local path, not the downloaded `models/` arm. |
+| `REBAR_CODE` | `1` | Code mode (scaffold/generate/review/outline handlers). `0` disables code mode turns; normal routing answers instead. |
 | `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
