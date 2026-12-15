@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Gate suite for organ/semantic_autotrain.py (gated background auto-retrain).
+
+Pins the contract:
+
+- registry_digest is canonical (stable under dict order, changes on add /
+  remove / modify of routing-relevant tool fields);
+- update_status reports up_to_date vs needs_retrain (with missing tools and
+  missing actions) and error for an unreadable artifact;
+- synthesize_spec_examples is deterministic, labels every action, emits
+  valid-length normalized texts, includes fixed negatives, and rejects specs
+  without name/actions;
+- retrain on a temporary copy of the artifact with a synthetic new tool
+  ("gadgets"): passes gates, swaps atomically, records a rollback copy, the
+  new classes appear and organ.semantic_route loads/routes the new tool, old
+  val gates still pass, rollback restores the previous artifact;
+- a failing gate rejects the candidate and leaves the artifact byte-identical;
+- schedule_update returns immediately, a second concurrent call no-ops via the
+  lockfile, the job finishes and status.json is observable;
+- the default organ/semantic_head.npz is never modified by this suite.
+
+Run from the repo root (or with .venv/bin/python):
+    .venv/bin/python tool_system/semantic_autotrain_test.py
+
+Skips when the checkpoint, feature cache or artifact is absent.
+"""
+import copy
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import traceback
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)
+if HERE not in sys.path:
+    sys.path.insert(0, HERE)
+
+ART = os.path.join(ROOT, "organ", "semantic_head.npz")
+CKPT = os.path.join(ROOT, "models", "rebar-intent-v3d.pt")
+FEATURES = os.path.join(ROOT, "research", "jepa", "pilot", "features_v3.npz")
+REGISTRY = os.path.join(ROOT, "tool_system", "rebartools", "tools_registry.json")
+VAL = os.path.join(ROOT, "research", "jepa", "data", "val.jsonl")
+
+FAILS = []
+SKIPPED = []
+
+GADGETS = {
+    "name": "gadgets",
+    "actions": ["create", "query"],
+    "description": "Gadgets owned, with a name and a place.",
+    "keywords": ["gadget", "gadgets", "sprocket", "widget"],
+    "strong_keywords": ["gadget", "gadgets"],
+    "nouns": {"specific": ["sprocket", "widget", "lever"], "generic": ["gadget", "device"]},
+    "phrasing": [
+        ["add {item} to my gadgets", {"place": "in {v}"}],
+        ["what is in my gadgets", {}],
+    ],
+    "fields": {"item": "keyword", "place": "place"},
+}
+
+
+def gate(name, ok, detail=None):
+    if ok:
+        print("-OK %s" % name)
+    else:
+        FAILS.append(name)
+        print("-FAILED %s%s" % (name, "" if detail is None else ": %s" % detail))
+
+
+def skip(name, why):
+    SKIPPED.append(name)
+    print("-SKIP %s: %s" % (name, why))
+
+
+def _sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _artifact_classes(path):
+    import numpy as np
+
+    with np.load(path, allow_pickle=False) as z:
+        classes = [str(c) for c in z["classes"].tolist()]
+        raw = z["meta"]
+        if getattr(raw, "shape", None) == ():
+            raw = raw.item()
+        meta = json.loads(str(raw))
+    return classes, meta
+
+
+def _inject_registry_digest(src_artifact, dst_artifact, digest):
+    """Write a temp artifact copy whose meta carries the given registry digest."""
+    import numpy as np
+
+    with np.load(src_artifact, allow_pickle=False) as z:
+        arrays = {k: z[k] for k in z.files}
+    raw = arrays["meta"]
+    if getattr(raw, "shape", None) == ():
+        raw = raw.item()
+    meta = json.loads(str(raw))
+    meta["registry_digest"] = digest
+    arrays["meta"] = np.array(json.dumps(meta, sort_keys=True))
+    with open(dst_artifact, "wb") as fh:
+        np.savez(fh, **arrays)
+
+
+def _base_tools(at, artifact_path=ART):
+    """Covered tools from the registry, with actions restricted to the artifact."""
+    classes, _meta = _artifact_classes(artifact_path)
+    classes = set(classes)
+    full = at.load_tools(REGISTRY)
+    covered = sorted({c.split(":", 1)[0] for c in classes if c != "none:none"})
+    out = {}
+    for name in covered:
+        spec = copy.deepcopy(full.get(name) or {"name": name})
+        spec["actions"] = [a for a in (spec.get("actions") or [])
+                           if "%s:%s" % (name, a) in classes]
+        out[name] = spec
+    return out
+
+
+def _run_gates():
+    from organ import semantic_autotrain as at
+
+    base_tools = _base_tools(at)
+    tools_map = dict(base_tools)
+    tools_map["gadgets"] = copy.deepcopy(GADGETS)
+
+    # ---------------------------------------------------------- digest / status
+    d0 = at.registry_digest(base_tools)
+    reordered = {k: base_tools[k] for k in reversed(list(base_tools))}
+    stable = at.registry_digest(reordered) == d0
+    added = dict(base_tools)
+    added["gadgets"] = copy.deepcopy(GADGETS)
+    removed = {k: v for k, v in base_tools.items() if k != sorted(base_tools)[0]}
+    mod_desc = copy.deepcopy(base_tools)
+    first = sorted(base_tools)[0]
+    mod_desc[first]["description"] = str(mod_desc[first].get("description") or "") + " changed"
+    mod_act = copy.deepcopy(base_tools)
+    mod_act[first]["actions"] = list(mod_act[first].get("actions") or []) + ["archive"]
+    gate("registry_digest stable and detects add/remove/modify",
+         stable
+         and at.registry_digest(added) != d0
+         and at.registry_digest(removed) != d0
+         and at.registry_digest(mod_desc) != d0
+         and at.registry_digest(mod_act) != d0,
+         "stable=%s add/removed/modified=%s/%s/%s" % (
+             stable, at.registry_digest(added) != d0,
+             at.registry_digest(removed) != d0,
+             at.registry_digest(mod_desc) != d0))
+
+    # real artifact against the full live registry -> needs_retrain
+    full = at.load_tools(REGISTRY)
+    st = at.update_status(full, ART)
+    gate("update_status real artifact vs full registry needs_retrain",
+         st.get("status") == "needs_retrain"
+         and bool(st.get("missing_tools"))
+         and bool(st.get("missing_classes"))
+         and isinstance(st.get("digest"), str),
+         st.get("status"),)
+
+    tmpdir = tempfile.mkdtemp(prefix="semantic_autotrain_test_")
+    tmp_art = os.path.join(tmpdir, "artifact_with_digest.npz")
+    try:
+        _inject_registry_digest(ART, tmp_art, d0)
+        st_up = at.update_status(base_tools, tmp_art)
+        gate("update_status reports up_to_date when digest and classes match",
+             st_up.get("status") == "up_to_date" and not st_up.get("missing_tools")
+             and not st_up.get("missing_classes"), st_up.get("status"))
+
+        st_add = at.update_status(tools_map, tmp_art)
+        gate("update_status detects a new tool",
+             st_add.get("status") == "needs_retrain"
+             and st_add.get("missing_tools") == ["gadgets"]
+             and "gadgets:create" in st_add.get("missing_classes", []),
+             (st_add.get("status"), st_add.get("missing_tools")))
+
+        mod = copy.deepcopy(base_tools)
+        mod["books"]["actions"] = list(mod["books"].get("actions") or []) + ["delete"]
+        st_act = at.update_status(mod, tmp_art)
+        gate("update_status detects a missing action on a covered tool",
+             st_act.get("status") == "needs_retrain"
+             and st_act.get("missing_actions", {}).get("books") == ["delete"],
+             (st_act.get("status"), st_act.get("missing_actions")))
+
+        st_mod = at.update_status(mod_desc, tmp_art)
+        gate("update_status detects a modified spec (digest mismatch)",
+             st_mod.get("status") == "needs_retrain"
+             and st_mod.get("digest_ok") is False
+             and not st_mod.get("missing_tools"),
+             (st_mod.get("status"), st_mod.get("digest_ok")))
+
+        st_err = at.update_status(base_tools, os.path.join(tmpdir, "absent.npz"))
+        gate("update_status reports error for an unreadable artifact",
+             st_err.get("status") == "error", st_err.get("status"))
+    finally:
+        shutil.rmtree(tmpdir, ignore_errors=True)
+
+    # --------------------------------------------------------------- synthesis
+    rows = at.synthesize_spec_examples(copy.deepcopy(GADGETS), per_action=8)
+    counts = {}
+    for r in rows:
+        if r["source"] == "spec_synthesis":
+            counts[r["action"]] = counts.get(r["action"], 0) + 1
+    positives = [r for r in rows if r["source"] == "spec_synthesis"]
+    negatives = [r for r in rows if r["source"] == "spec_synthesis_negative"]
+    lengths_ok = all(
+        6 <= len(r["text"].encode("utf-8")) <= 120 for r in rows
+    )
+    labels_ok = all(
+        r["tool"] == "gadgets" and r["action"] in ("create", "query")
+        for r in positives
+    ) and all(r["tool"] == "none" and r["action"] == "none" for r in negatives)
+    deterministic = rows == at.synthesize_spec_examples(copy.deepcopy(GADGETS), per_action=8)
+    gate("synthesize_spec_examples covers every action deterministically",
+         counts.get("create", 0) >= 8 and counts.get("query", 0) >= 8
+         and labels_ok and lengths_ok and bool(negatives) and deterministic,
+         (counts, len(negatives), labels_ok, lengths_ok, deterministic))
+
+    real_spec = at.load_tools(REGISTRY)["shopping"]
+    real_rows = at.synthesize_spec_examples(real_spec, per_action=6, include_negatives=False)
+    real_counts = {}
+    for r in real_rows:
+        real_counts[r["action"]] = real_counts.get(r["action"], 0) + 1
+    gate("synthesize_spec_examples covers a real registry tool",
+         all(real_counts.get(a, 0) >= 6 for a in ("create", "edit", "delete", "query")),
+         real_counts)
+
+    bad = 0
+    for spec in ({"actions": ["create"]}, {"name": "x", "actions": []}):
+        try:
+            at.synthesize_spec_examples(spec)
+        except ValueError:
+            bad += 1
+    gate("synthesize_spec_examples rejects specs without name/actions", bad == 2, bad)
+
+    # ---------------------------------------------------------- retrain + swap
+    have_model = os.path.exists(CKPT) and os.path.exists(FEATURES) and os.path.exists(ART)
+    if not have_model:
+        for name in ("retrain end-to-end", "rollback", "failing gate", "schedule_update"):
+            skip(name, "checkpoint, feature cache or artifact absent")
+        return
+
+    work = tempfile.mkdtemp(prefix="semantic_autotrain_e2e_")
+    try:
+        art = os.path.join(work, "artifact.npz")
+        shutil.copyfile(ART, art)
+        old_sha = _sha256(art)
+        old_status_sha = _sha256(ART)
+        t0 = time.time()
+        res = at.retrain(tools_map, artifact_path=art, out_dir=os.path.join(work, "out"))
+        wall = round(time.time() - t0, 1)
+        gate("retrain swaps atomically on passing gates",
+             res.get("status") == "swapped" and res.get("swapped") is True
+             and not res.get("reasons"),
+             (res.get("status"), res.get("reasons"), wall))
+        new_sha = _sha256(art)
+        gate("swapped artifact is a new file", new_sha != old_sha, (old_sha[:12], new_sha[:12]))
+
+        classes_new, meta_new = _artifact_classes(art)
+        gate("retrained artifact adds the new tool classes",
+             "gadgets:create" in classes_new and "gadgets:query" in classes_new
+             and "gadgets" in (meta_new.get("tools") or []),
+             [c for c in classes_new if c.startswith("gadgets")])
+
+        gates = res.get("gates") or {}
+        v_base = (gates.get("val") or {}).get("baseline") or {}
+        v_cand = (gates.get("val") or {}).get("candidate") or {}
+        v_ok = (
+            gates.get("passed") is True
+            and v_cand.get("all_top1", 0) >= v_base.get("all_top1", 1)
+            and v_cand.get("conditional_top1", 0) >= v_base.get("conditional_top1", 1)
+            and v_cand.get("false_route_rate", 1) <= 0.05
+            and v_cand.get("abstention_rate_positives", 1) <= 0.30
+        )
+        gate("old val gates still pass after retrain", v_ok,
+             (v_base.get("all_top1"), v_cand.get("all_top1"),
+              v_base.get("conditional_top1"), v_cand.get("conditional_top1"),
+              v_cand.get("false_route_rate"), v_cand.get("abstention_rate_positives")))
+
+        new_eval = gates.get("new_tool") or {}
+        gate("new-tool held-out synthetic templates scored and passed",
+             new_eval.get("n", 0) > 0 and new_eval.get("top1", 0) >= 0.60
+             and new_eval.get("recall@3", 0) >= 0.75, new_eval)
+
+        # runtime module sees the retrained artifact
+        import organ.semantic_route as sr
+
+        os.environ["REBAR_SEMANTIC_HEAD"] = art
+        sr.reset_cache()
+        try:
+            avail = sr.available()
+            r_create = sr.route("add sprocket to my gadgets", tools=tools_map)
+            r_query = sr.route("what is in my gadgets", tools=tools_map)
+        finally:
+            os.environ.pop("REBAR_SEMANTIC_HEAD", None)
+            sr.reset_cache()
+        gate("semantic_route loads the retrained artifact and routes the new tool",
+             avail and isinstance(r_create, dict) and r_create.get("tool") == "gadgets"
+             and isinstance(r_query, dict) and r_query.get("tool") == "gadgets",
+             (avail, r_create, r_query))
+
+        st_after = at.update_status(tools_map, art)
+        gate("update_status is up_to_date after the swap",
+             st_after.get("status") == "up_to_date", st_after.get("status"))
+
+        backup = res.get("rollback_path")
+        ok_backup = bool(backup) and os.path.exists(backup) and _sha256(backup) == old_sha
+        rb = at.rollback(art, backup) if ok_backup else {}
+        gate("rollback restores the previous artifact atomically",
+             ok_backup and rb.get("swapped") is True and _sha256(art) == old_sha,
+             (backup, rb.get("status")))
+
+        # ------------------------------------------------------ failing gate path
+        art2 = os.path.join(work, "artifact_fail.npz")
+        shutil.copyfile(ART, art2)
+        sha_before = _sha256(art2)
+        res2 = at.retrain(tools_map, artifact_path=art2,
+                          out_dir=os.path.join(work, "out_fail"),
+                          gate_config={"new_tool_top1_min": 1.01})
+        gate("failing gate rejects and leaves artifact byte-identical",
+             res2.get("status") == "rejected" and res2.get("swapped") is False
+             and bool(res2.get("reasons")) and _sha256(art2) == sha_before,
+             (res2.get("status"), res2.get("reasons"), _sha256(art2) == sha_before))
+
+        # ---------------------------------------------------------- schedule job
+        art3 = os.path.join(work, "artifact_sched.npz")
+        shutil.copyfile(ART, art3)
+        out3 = os.path.join(work, "out_sched")
+        cfg = {"steps": 5, "per_action_examples": 4, "new_tool_top1_min": 1.01}
+        t0 = time.time()
+        sched = at.schedule_update(tools_map, artifact_path=art3, out_dir=out3,
+                                   gate_config=cfg)
+        dt = time.time() - t0
+        gate("schedule_update returns without blocking the caller",
+             sched.get("scheduled") is True and dt < 1.0, (sched.get("scheduled"), dt))
+
+        sched2 = at.schedule_update(tools_map, artifact_path=art3, out_dir=out3,
+                                    gate_config=cfg)
+        gate("second concurrent schedule_update no-ops via the lockfile",
+             sched2.get("scheduled") is False and sched2.get("reason") == "already_running",
+             sched2.get("reason"))
+
+        deadline = time.time() + 180
+        final = {}
+        while time.time() < deadline:
+            final = at.job_status(out3)
+            if final.get("state") in ("swapped", "rejected", "error", "up_to_date") \
+                    and not final.get("running"):
+                break
+            time.sleep(0.2)
+        status_path = os.path.join(out3, "status.json")
+        gate("scheduled job finishes and its status is observable",
+             final.get("state") in ("swapped", "rejected", "error", "up_to_date")
+             and not final.get("running") and os.path.exists(status_path)
+             and not os.path.exists(os.path.join(out3, "autotrain.lock")),
+             (final.get("state"), final.get("running")))
+
+        # --------------------------------------------------- default untouched
+        gate("default organ/semantic_head.npz was never modified",
+             _sha256(ART) == old_status_sha, "hash changed")
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def main():
+    if not os.path.exists(os.path.join(ROOT, "organ", "semantic_autotrain.py")):
+        print("-SKIP all: organ/semantic_autotrain.py is not present")
+        print("SEMANTIC-AUTOTRAIN-SKIPPED")
+        return 0
+    before = _sha256(ART) if os.path.exists(ART) else None
+    try:
+        _run_gates()
+    except Exception:
+        traceback.print_exc()
+        gate("suite raised", False, "see traceback above")
+    if before is not None and os.path.exists(ART):
+        gate("default organ/semantic_head.npz unchanged across the whole suite",
+             _sha256(ART) == before, "hash changed")
+
+    # CLI status smoke
+    if os.path.exists(ART):
+        try:
+            r = subprocess.run(
+                [sys.executable, "-m", "organ.semantic_autotrain", "status",
+                 "--artifact", ART],
+                cwd=ROOT, capture_output=True, text=True, timeout=120,
+            )
+            data = json.loads(r.stdout) if r.stdout.strip() else {}
+            gate("CLI status prints JSON with a status",
+                 r.returncode == 0 and data.get("status") in ("up_to_date", "needs_retrain"),
+                 (r.returncode, r.stdout[:120], r.stderr[-120:]))
+        except Exception as exc:
+            gate("CLI status prints JSON with a status", False, repr(exc))
+
+    if FAILS:
+        print("SEMANTIC-AUTOTRAIN-FAILED %d" % len(FAILS))
+        return 1
+    print("SEMANTIC-AUTOTRAIN-OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
