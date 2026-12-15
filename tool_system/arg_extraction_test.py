@@ -188,6 +188,12 @@ with tempfile.TemporaryDirectory() as tmp:
          out.get("date") == "tomorrow", out)
 
     out = extract_with(
+        {"timerange": "value@timerange"},
+        "What is the weather in 6 weeks?")
+    gate("date role takes an explicit relative range",
+         out.get("timerange") == "in 6 weeks", out)
+
+    out = extract_with(
         {"start_time": "value@start_time"},
         "Schedule a meeting at 5:30 pm.")
     gate("time role takes an explicit clock phrase",
