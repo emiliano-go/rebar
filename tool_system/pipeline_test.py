@@ -3,7 +3,6 @@
 dependencies, validation, editor ops, host/harness execution,
 scheduling, and pattern suggestions. Hermetic."""
 import datetime
-import json
 import os
 import sys
 import tempfile
@@ -24,6 +23,7 @@ def check(name, cond, extra=""):
         fails += 1
 
 
+import mcp_client as mc  # noqa: E402
 import mcp_host  # noqa: E402
 import pipeline as pl  # noqa: E402
 from core_py.hooks import TurnContext  # noqa: E402
@@ -72,6 +72,21 @@ check("validate passes a sound pipeline", v["valid"], v)
 v = pl.validate_pipeline(pipe, permitted={"lookup"})
 check("validate enforces permissions",
       any("not permitted" in x for x in v["violations"]), v)
+bad = {"name": "bad", "steps": [
+    {"id": "s1", "tool": "a", "args": {}, "depends_on": [], "retries": 99},
+    {"id": "s2", "tool": "b", "args": {}, "depends_on": ["s9"],
+     "condition": {"step": "s1", "reslt_ok": True}}]}
+v = pl.validate_pipeline(bad)
+check("validate catches unbounded retries",
+      any("retries" in x for x in v["violations"]), v)
+check("validate catches malformed condition",
+      any("malformed condition" in x for x in v["violations"]), v)
+bad2 = {"name": "bad2", "steps": [
+    {"id": "s1", "tool": "a", "args": {}, "depends_on": []},
+    {"id": "s2", "tool": "b", "args": {"x": "${s1}"}, "depends_on": []}]}
+v = pl.validate_pipeline(bad2)
+check("validate catches template without declared dependency",
+      any("without a declared dependency" in x for x in v["violations"]), v)
 
 # --- editor ops ---
 p2 = pl.build_pipeline([], name="ed")
@@ -183,6 +198,44 @@ try:
     r = pl.run_pipeline(ctl, pipe2, specs=specs, results={"s1": "done text"})
     check("resume completes after harness result",
           r["status"] == "done" and r["results"]["s2"] == "done text", r)
+    # malformed condition fails closed (step skipped, never executed)
+    pipe_cond = {"name": "cond", "version": 1, "steps": [
+        {"id": "s1", "tool": "text_echo", "args": {"text": "6"},
+         "depends_on": []},
+        {"id": "s2", "tool": "text_echo", "args": {"text": "nope"},
+         "depends_on": ["s1"],
+         "condition": {"step": "s1", "reslt_ok": True}}]}
+    r = pl.run_pipeline(ctl, pipe_cond)
+    check("malformed condition skips step (fail closed)",
+          r["status"] == "done" and r["skipped"] == ["s2"]
+          and r["results"].get("s2") == "", r)
+    # unresolved template fails before execution
+    pipe_t = {"name": "tpl", "version": 1, "steps": [
+        {"id": "s1", "tool": "text_echo", "args": {"text": "${s9}"},
+         "depends_on": []}]}
+    r = pl.run_pipeline(ctl, pipe_t)
+    check("unresolved template fails before execution",
+          r["status"] == "failed" and r.get("failed_step") == "s1"
+          and "unresolved" in r.get("reason", ""), r)
+    # identical retry failure breaks instead of replaying retries
+    _calls = [0]
+    _orig_exec = mc._host_execute
+
+    def _boom(_ctl, _call):
+        _calls[0] += 1
+        return {"role": "tool", "content": "Error: boom", "isError": True}
+
+    mc._host_execute = _boom
+    try:
+        pipe_r = {"name": "retry", "version": 1, "steps": [
+            {"id": "s1", "tool": "text_echo", "args": {"text": "x"},
+             "depends_on": [], "retries": 3}]}
+        r = pl.run_pipeline(ctl, pipe_r)
+    finally:
+        mc._host_execute = _orig_exec
+    check("identical retry failure stops after one retry",
+          r["status"] == "failed" and _calls[0] == 2
+          and r.get("attempts") == 2 and "boom" in r.get("error", ""), (r, _calls))
     # save / load roundtrip
     path = pl.save_pipeline(ctl, pipe, "calc")
     check("save/load roundtrip",
