@@ -148,9 +148,14 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
         used_kws.add(t)
     if not kws:
         return None
-    fields, arg_map, dropped = {}, {}, []
+    fields, arg_map, dropped, field_meta = {}, {}, [], {}
     props = (fn.get("parameters") or {}).get("properties") or {}
     for arg, meta in props.items():
+        if isinstance(meta, dict):
+            fm = {k: meta[k] for k in ("description", "enum", "default")
+                  if k in meta}
+            if fm:
+                field_meta[arg] = fm
         ty = (meta or {}).get("type", "string")
         if ty in ("integer", "number", "float"):
             # contract v2: anchored number - "number@base" reads the
@@ -187,7 +192,8 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             "actions": ["create"], "fields": fields,
             "id_prefix": "b%d" % idx,
             "nouns": {"specific": name_toks[:6], "generic": []},
-            "description": fn.get("description", "")}
+            "description": fn.get("description", ""),
+            "field_meta": field_meta}
     return spec, arg_map, dropped
 
 

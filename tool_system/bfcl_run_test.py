@@ -24,7 +24,8 @@ fn = {
             "weight": {"type": "float"},
             "count": {"type": "integer"},
             "flag": {"type": "boolean"},
-            "label": {"type": "string"},
+            "label": {"type": "string",
+                      "description": "Label: 'red' or 'blue'."},
             "title": {"type": "string"},
             "tags": {"type": "array"},
             "options": {"type": "dict"},
@@ -53,6 +54,9 @@ gate("supported args keep their arg_map entries",
      arg_map)
 gate("description is carried into the tool spec",
      spec.get("description") == "probe", spec.get("description"))
+gate("parameter metadata is carried into field_meta",
+     (spec.get("field_meta") or {}).get("label", {}).get("description")
+     == "Label: 'red' or 'blue'.", spec.get("field_meta"))
 
 inst_specs = B._instance_specs([fn])
 gate("instance specs keep only the provided function",
