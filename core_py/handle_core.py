@@ -262,6 +262,18 @@ class HandleCoreMixin:
                     return win
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
+                # personal-history questions with my/our skip the ordinary
+                # docs gate because the tool pipeline owns records; when
+                # no record answers, the loaded archive is the last
+                # grounded source for a first-person span.
+                if (isinstance(r, dict) and r.get("status") == "abstain"
+                        and hasattr(self, "_personal_memory_question")
+                        and self._personal_memory_question(text)
+                        and (self.docs is not None
+                             or os.path.exists(self._docs_manifest_path()))):
+                    da = self._docs_answer(text, memory_only=True)
+                    if da is not None:
+                        return da
                 self._route_correction = None
                 if isinstance(r, dict) and isinstance(r.get("tool"), str):
                     # which tool answered, so a correction next turn knows

@@ -622,7 +622,24 @@ class DocsMixin:
             return None
         return self._docs_ingest(path, bool(DOCS_ALL_RE.search(text)))
 
-    def _docs_answer(self, text, depth=False):
+    def _personal_memory_question(self, text):
+        """A first-person question whose answer may live in the archive.
+
+        Possessive tool questions ("show my reminders") are excluded by
+        shape: this only names interrogative first-person turns, which
+        the ordinary docs gate deliberately leaves to the tool pipeline.
+        """
+        low = (text or "").strip().lower()
+        if not re.search(
+                r"\b(?:i|i'm|i've|i'd|i'll|my|me|mine|we|we're|we've|"
+                r"our|us)\b", low):
+            return False
+        return bool(re.match(
+            r"^(?:what|which|who|whom|where|when|why|how|did|do|does|"
+            r"is|are|was|were|can|could|would|should|have|has|had|"
+            r"i|my|we|our)\b", low))
+
+    def _docs_answer(self, text, depth=False, memory_only=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
         abstain -> None with the reason stashed for the final no_tool note."""
         # read gate: a principal may be barred from the archive entirely
@@ -684,8 +701,17 @@ class DocsMixin:
             else:
                 q = "what is %s" % self._docs_topic
         try:
-            status, value, span = ce.answer(q, self.docs["L"], self.docs["ctx"],
-                                            depth=depth)
+            if memory_only:
+                status, value, span = ce.answer_memory(
+                    q, self.docs.get("doc") or self.docs["ctx"].get("doc"))
+            else:
+                status, value, span = ce.answer(
+                    q, self.docs["L"], self.docs["ctx"], depth=depth)
+                if status == "abstain":
+                    mstatus, mvalue, mspan = ce.answer_memory(
+                        q, self.docs.get("doc") or self.docs["ctx"].get("doc"))
+                    if mstatus == "answer":
+                        status, value, span = mstatus, mvalue, mspan
         except Exception as e:
             sys.stderr.write("rebar docs answer failed: %s\n" % e)
             self._docs_note = "docs layer error: %s" % e

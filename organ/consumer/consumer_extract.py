@@ -44,6 +44,7 @@ try:
     from .consumer_text import *  # noqa: F401,F403,F405
     from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from .consumer_span import minimal_span
+    from .consumer_memory import memory_span
 except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -56,6 +57,7 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_text import *  # noqa: F401,F403,F405
     from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from consumer_span import minimal_span
+    from consumer_memory import memory_span
 
 
 def _choice_candidates(q):
@@ -221,6 +223,15 @@ def answer_span(q, L, ctx, depth=False):
     if short is None:
         return ("abstain", "no phrase-level answer span", None)
     return ("answer", short, span)
+
+
+def answer_memory(q, doc):
+    """Personal-history fallback over the ingested archive text."""
+    hit = memory_span(q, doc)
+    if hit is None:
+        return ("abstain", "no personal-memory span", None)
+    value, sentence = hit
+    return ("answer", value, (sentence, "memory"))
 
 if __name__ == "__main__":
     import tempfile
