@@ -1,3 +1,4 @@
+# ruff: noqa: F401  # legacy re-exports of shared symbols
 """Generic tool layer - controller-side tool routing and execution.
 
 TOOL CONTRACT (what a registry entry in tools_registry.json must declare;
@@ -86,6 +87,7 @@ from core_py.extraction import ExtractionMixin
 from tools.docs_layer import DOCS_NO, DOCS_YES, DocsMixin
 from tools.plan_layer import COND_STOP, COND_TAIL_RE, PLAN_CMD, PlanMixin
 from tools.research_cmd import ResearchMixin
+from tools.goal_layer import GoalReconcileMixin
 from core_py.shared_words import _kw_rx, _name_forms, asks_on_hand, corrected_statement, declares_stock  # noqa: F401
 from core_py.shared import (WEB_RE, _lesson_subject_phrase,
                      BUILTIN_SPECS, CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
@@ -475,7 +477,8 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
               CrudMixin, ExtractionMixin, RoutingMixin, LearningMixin,
               RoutinesMixin, JobsMixin, LearnCmdMixin, HandleCoreMixin,
               RegistryApiMixin, FallbackMixin, HandleGatesMixin,
-              HandleExecMixin, WordbanksMixin, HookRegistryMixin):
+              HandleExecMixin, WordbanksMixin, HookRegistryMixin,
+              GoalReconcileMixin):
     def __init__(self, user="default", data=None, registry=None,
                  policy=None, hooks=(), on_turn_start=None,
                  on_turn_end=None, hooks_raise=True):
@@ -494,6 +497,10 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         self.root = data or DATA
         self.data = os.path.join(self.root, "users", user)
         os.makedirs(self.data, exist_ok=True)
+        try:
+            os.chmod(self.data, 0o700)
+        except OSError:
+            pass
         if registry is not None:
             self.registry = registry
             # an injected registry is a bench: it never touches the shared
@@ -511,7 +518,14 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
                 continue  # validate_tool below refuses it; never provision outside
             ap = os.path.join(self.data, _arch)
             if not os.path.exists(ap):
-                json.dump([], open(ap, "w"))
+                try:
+                    fd = os.open(ap, os.O_WRONLY | os.O_CREAT | os.O_EXCL,
+                                 0o600)
+                except FileExistsError:
+                    pass
+                else:
+                    with os.fdopen(fd, "w") as fh:
+                        json.dump([], fh)
         errs_all = {}
         names = []
         for t in self.registry["tools"]:
@@ -573,6 +587,40 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
         # access control: enforcement lives at the choke points, the
         # policy decides. SafePolicy fails closed on any misbehavior.
         self.policy = rebar_access.SafePolicy(policy)
+        try:
+            if (self._settings_load() or {}).get("rebar_record") is True:
+                self.ensure_record_hook()
+        except Exception:
+            pass
+        # Opt-in: if the registry changed while the process was down, let the
+        # trained router catch up in the background. The env guard runs first
+        # so the default path imports nothing and stays exactly as fast.
+        if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") == "1":
+            self._semantic_autotrain_init()
+
+    def ensure_record_hook(self):
+        """Install the pipeline recorder once recording is requested.
+
+        The hook itself checks `rebar_record` on every turn, so enabling it is
+        enough; disabling the setting leaves the hook inert without requiring
+        a controller restart.
+        """
+        try:
+            import pipeline as _pipeline
+        except Exception:
+            return False
+        if any(type(h).__name__ == "_Recorder"
+               for h in (self._hooks or ())):
+            return True
+        try:
+            with self._hooks_lock:
+                if not any(type(h).__name__ == "_Recorder"
+                           for h in (self._hooks or ())):
+                    self._hooks = tuple(self._hooks or ()) + (
+                        _pipeline.record_hook(self),)
+            return True
+        except Exception:
+            return False
 
     # ---------- runtime settings ------------------------------------
     # One small JSON file next to the data root: the choices that must

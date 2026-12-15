@@ -1,15 +1,12 @@
 """Handle execution: routing, extraction, create and query dispatch
 (ToolCtl mixin)."""
-import json
 import os
 import re
-import sys
-import time
 
 from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
                      LEARN_WITH_RE, NONAME_GEN, PUT_OFF_RE, QUERY_VERBS,
-                     QUESTION_SHAPE, REQ_FIELDS, RE_MONEY, SECRET_RE,
+                     REQ_FIELDS, RE_MONEY, SECRET_RE,
                      _question_shape,
                      TAKE_OFF_RE, UNSUPPORTED, _date_words, _has_word,
                      _noun_rx, _owned_lesson, _verb_hit, _verb_positions,
@@ -19,7 +16,35 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      row_noun, slip_readings, subject_word)
 
 class HandleExecMixin:
+    def _semantic_fallback(self, text):
+        """Learned router, consulted only where keyword routing abstained.
+
+        Off unless REBAR_SEMANTIC_FALLBACK=1, so nothing above this call pays
+        for the import or the model load. Never raises: an unavailable or
+        failing module leaves the caller on the unchanged no_tool path. The
+        result is adopted only when the live registry declares both the tool
+        and the action it produced.
+        """
+        if os.environ.get("REBAR_SEMANTIC_FALLBACK") != "1":
+            return None
+        try:
+            from organ import semantic_route
+            if not semantic_route.available():
+                return None
+            got = semantic_route.route(text, tools=self.tools)
+            if not isinstance(got, dict):
+                return None
+            tool = got.get("tool")
+            action = got.get("action")
+            t = self.tools.get(tool)
+            if t is None or action not in (t.get("actions") or ()):
+                return None
+            return tool, action
+        except Exception:
+            return None
+
     def _handle_route(self, text, low, _raw):
+        self._semantic_action = None
         self._route_correction = self._corrected_tool(_raw)
 
         # 3.5 unsupported phrasings (parts that do not exist own these)
@@ -69,10 +94,13 @@ class HandleExecMixin:
                                             "procedural memory"))
             if doc is not None:
                 return doc
-            r = {"status": "abstain", "reason": "no_tool"}
-            if self._docs_note:
-                r["detail"] = "documents say: %s" % self._docs_note
-            return r
+            learned = self._semantic_fallback(text)
+            if learned is None:
+                r = {"status": "abstain", "reason": "no_tool"}
+                if self._docs_note:
+                    r["detail"] = "documents say: %s" % self._docs_note
+                return r
+            tool, self._semantic_action = learned
         if isinstance(tool, dict):
             return {"status": "abstain", "reason": "tool_ambiguous",
                     "candidates": tool["ambiguous_tools"]}
@@ -85,6 +113,16 @@ class HandleExecMixin:
         if mto:
             text = "remove %s from %s" % (mto.group(1), mto.group(2))
             low = text.lower()
+
+        # 3.95 learned fallback action. Only a route adopted above has
+        #      _semantic_action set; a declared action is used directly, and
+        #      anything undeclared falls through to the verb rules below.
+        if self._semantic_action is not None:
+            if self._semantic_action in t["actions"]:
+                self._route_state = (tool, t, self._semantic_action,
+                                     text, low, _stmt)
+                return None
+            self._semantic_action = None
 
         # 4. classify action from CRUD verbs (inflection-tolerant).
         #    a request that STARTS with a query word is a query regardless
@@ -847,4 +885,3 @@ class HandleExecMixin:
         except Exception:                       # pragma: no cover - defensive
             return None
         return got if isinstance(got, str) else None
-
