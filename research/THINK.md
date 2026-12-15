@@ -447,6 +447,21 @@ prompts). No 1024 follow-up until the 512 arm clears the long buckets
 at a useful rate; the next lever is a long-single-heavy replay mix
 (or more steps over the balanced set) with the battery gate.
 
+Serving single-clause repair: `_single_clause_prefix` trims a
+hallucinated trailing clause when the user text has no " and " and the
+first canonical prefix is echo-valid (gate `REBAR_SINGLE_TAIL=0`
+disables). Raw four-bucket eval 6→22/64; battery 169/170, 18/18.
+End-to-end through `handle()` (`long_e2e.py`, fresh seeded ToolCtl per
+case, expected from the canonical tail): **20/64 with repair vs 8/64
+without** (buckets ≤120 8 vs 3, 121–200 6 vs 2, 201–300 4 vs 2,
+301–380 2 vs 1).
+
+Arm6w3 launched (21:58, unit `rebar-arm6w3`): continue arm6w2 for 2400
+steps at seq 1024 / window 512 on `/tmp/reason_long_v3` (31,055 rows:
+15,054 single / 15,054 compound / 947 none; 16,002 long rows balanced
+130–380B; long share 51.5%; val 720 incl. 120 long rows). Gates after
+training: long buckets, long_e2e, battery.
+
 ## What "thinking" can and cannot mean for this system
 
 - It cannot create values: the echo/copy gate and replay still judge every
