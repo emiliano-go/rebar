@@ -61,8 +61,8 @@ else
 fi
 VPY="$VENV/bin/python"
 VPIP="$VENV/bin/pip"
-"$VPIP" install --quiet numpy || true   # torch warns loudly without it
-"$VPIP" install --quiet scikit-learn || true   # document turns lazy-import it (docs layer)
+"$VPIP" install --quiet numpy   # torch warns loudly without it
+"$VPIP" install --quiet scikit-learn   # document turns lazy-import it (docs layer)
 
 # ----------------------------------------------------------------- 3. torch
 say "torch, CPU build"
@@ -84,9 +84,11 @@ say "rebartools, the record tools"
 if "$VPY" -c 'import rebartools' >/dev/null 2>&1 && [ "$FORCE" = 0 ]; then
   ok "already installed"
 else
-  "$VPIP" install --quiet "git+https://github.com/emiliano-go/rebar-mcp" \
+  REBARTOOLS_COMMIT="76d8f0102b4d5cd773d563be8a161b20a636a1e4"
+  "$VPIP" install --quiet \
+    "git+https://github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}" \
     || die "could not install rebartools; check network access to github.com"
-  ok "installed from github.com/emiliano-go/rebar-mcp"
+  ok "installed rebartools from github.com/emiliano-go/rebar-mcp@${REBARTOOLS_COMMIT}"
 fi
 
 # ------------------------------------------------------------------ 5. arm

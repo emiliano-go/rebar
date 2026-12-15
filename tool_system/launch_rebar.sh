@@ -1,18 +1,24 @@
 #!/bin/bash
 # Canonical REBAR API launcher (production, port 8791).
-# Env is set HERE - no shell chain var passing. Exec'd into python so the
-# listening PID is this script's process with exactly this environment.
-cd /home/eclipse/Documents/GitHub/rebar/tool_system || exit 1
-set -a
-source /home/eclipse/.dsh/.env
-set +a
-export REBAR_API_PORT=8791
-export REBAR_DATA_ROOT=/data/rebar/tool_data
-export REBAR_TOTEM=1
-# memory lives in ~/.rebar/memory, beside the owner's other data
-# (totem_client's default); set REBAR_TOTEM_PROJECT only to move it
-# intent decoder fallback: the trained byte model proposes canonical
-# rephrasings when the doorman refuses; proposals replay through every gate
-export REBAR_DECODER=1
-export REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt
-exec /home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python rebar_api.py
+# Paths derive from this script; override via environment as needed.
+set -euo pipefail
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOT="$(cd "$HERE/.." && pwd)"
+cd "$HERE"
+if [ -n "${REBAR_ENV_FILE:-}" ] && [ -f "$REBAR_ENV_FILE" ]; then
+  set -a
+  # shellcheck disable=SC1090
+  source "$REBAR_ENV_FILE"
+  set +a
+fi
+export REBAR_API_PORT="${REBAR_API_PORT:-8791}"
+export REBAR_DATA_ROOT="${REBAR_DATA_ROOT:-$ROOT/tool_system/rebartools/tool_data}"
+export REBAR_TOTEM="${REBAR_TOTEM:-1}"
+# memory lives in ~/.rebar/memory by default; set REBAR_TOTEM_PROJECT to move it
+export REBAR_DECODER="${REBAR_DECODER:-1}"
+export REBAR_INTENT_CKPT="${REBAR_INTENT_CKPT:-$ROOT/models/rebar-intent-v3d.pt}"
+PY="${REBAR_PYTHON:-$ROOT/.venv/bin/python}"
+if [ ! -x "$PY" ]; then
+  PY="${PYTHON:-python3}"
+fi
+exec "$PY" rebar_api.py
