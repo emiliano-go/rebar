@@ -38,7 +38,6 @@ Run: python3 bench.py                # prints a table and a JSON summary
 """
 import json
 import os
-import shutil
 import sys
 import time
 

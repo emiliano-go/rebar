@@ -20,7 +20,6 @@ import copy
 import json
 import os
 import random
-import statistics
 import sys
 import time
 
@@ -518,7 +517,6 @@ def gen_tasks(reg, scale, seed):
            if t["name"] not in {d["name"] for d in DOMAINS}
            and t["name"] != "facts"]
     tasks = []
-    start = 2026, 12, 15
 
     def d(i):
         return "2026-12-%02d" % (15 + (i % 12))
@@ -723,7 +721,6 @@ def run_scale(scale, seed):
             continue
         if ph in ("confirm", "decline"):
             ok = (r.get("status") == ("done" if ph == "confirm" else "declined"))
-            key = "decline_ok" if ph == "decline" else None
             if ph == "decline":
                 res["decline_n"] += 1
                 res["decline_ok"] += int(ok)
@@ -804,7 +801,6 @@ def run_scale(scale, seed):
     # verify edit effects + deletes on disk
     arch_dir = os.path.join(root, "users", "bench")
     edit_checked = edit_ok = 0
-    del_checked = del_ok = 0
     for t in reg["tools"]:
         ap = os.path.join(arch_dir, t["archive"])
         if not os.path.exists(ap):

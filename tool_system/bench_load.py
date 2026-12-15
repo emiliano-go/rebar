@@ -87,8 +87,8 @@ class Driver:
                           "Content-Type": "application/json"})
 
     def metrics(self):
-        code = self.call("/metrics", headers={"Authorization": "Bearer %s" % self.key},
-                         record=False)
+        self.call("/metrics", headers={"Authorization": "Bearer %s" % self.key},
+                  record=False)
         # call() does not return the body, so read it again when it is cheap:
         # /metrics is tiny and this keeps the driver stateless
         req = urllib.request.Request(self.url + "/metrics",
