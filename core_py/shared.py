@@ -377,7 +377,8 @@ NO_STOCK_ADVICE = (
 LEARN_DECLINE = {"wait", "no", "never mind", "nevermind", "cancel", "stop",
                  "forget it", "skip", "none", "nothing", "nvm",
                  "hold on", "hold on a moment", "hold", "hang on",
-                 "later", "not yet", "not now", "wait a moment"}
+                 "later", "not yet", "not now", "wait a moment",
+                 "decline", "deny", "reject", "dismiss"}
 
 
 SECRET_RE = re.compile(r"\b(password|passwd|pwd|passcode|pin code|pincode"
@@ -988,7 +989,8 @@ STOCK_UNITS = frozenset(
 
 
 _DECLINE_HEAD = {"wait", "hold", "hang", "stop", "cancel", "forget", "nvm",
-                 "no", "never", "later", "skip"}
+                 "no", "never", "later", "skip", "decline", "deny",
+                 "reject", "dismiss"}
 
 
 _DECLINE_SOFT = {"let", "me", "think", "about", "it", "a", "moment", "sec",
