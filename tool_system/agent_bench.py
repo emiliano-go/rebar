@@ -36,6 +36,7 @@ Exit code 0 when a report was produced. Scores are data, not gates;
 ablation_run.py compares reports across env variants.
 """
 import argparse
+import hashlib
 import json
 import os
 import statistics
@@ -468,6 +469,13 @@ def run_mcp_atlas_subset(limit=100):
     def hits(key):
         return [sum(1 for r in rows if r.get(key)), len(rows)]
 
+    def is_holdout(task):
+        return int(hashlib.sha1(
+            str(task).encode("utf-8")).hexdigest()[:2], 16) % 5 == 0
+
+    hold = [r for r in rows if is_holdout(r.get("id", ""))]
+    hold_hits = lambda key: [
+        sum(1 for r in hold if r.get(key)), len(hold)]
     return {
         "source": path,
         "rich_specs": bool(_load_rich_specs()),
@@ -481,6 +489,15 @@ def run_mcp_atlas_subset(limit=100):
             [r["gold_recall_at5"] for r in rows]), 4) if rows else 0),
         "gold_recall_shortlist": (round(statistics.fmean(
             [r["gold_recall_shortlist"] for r in rows]), 4) if rows else 0),
+        "holdout": {
+            "n": len(hold),
+            "discovery_any": hold_hits("discovery_any"),
+            "discovery_first": hold_hits("discovery_first"),
+            "pick_first": hold_hits("pick_first"),
+            "gold_recall_at5": (round(statistics.fmean(
+                [r["gold_recall_at5"] for r in hold]), 4)
+                if hold else 0),
+        },
         "latency_med_ms": (round(statistics.median(
             [r["ms"] for r in rows]), 2) if rows else 0),
         "misses": [r for r in rows if not r["pick_first"]][:20],
@@ -573,10 +590,12 @@ def main(argv=None):
         if a is not None:
             print("MCP-ATLAS n=%d discovery_any=%s discovery_first=%s "
                   "pick_first=%s recall@5=%.4f latency_med=%.2fms "
-                  "errors=%d"
+                  "errors=%d holdout_n=%d holdout_pick=%s holdout_recall@5=%.4f"
                   % (a["n"], a["discovery_any"], a["discovery_first"],
                      a["pick_first"], a["gold_recall_at5"],
-                     a["latency_med_ms"], a["errors"]))
+                     a["latency_med_ms"], a["errors"],
+                     a["holdout"]["n"], a["holdout"]["pick_first"],
+                     a["holdout"]["gold_recall_at5"]))
     if "bench" in only:
         b = subset("bench", run_bench_subset)
         if b is not None:
