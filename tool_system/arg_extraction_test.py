@@ -163,5 +163,17 @@ with tempfile.TemporaryDirectory() as tmp:
     gate("location role keeps a comma-separated place phrase",
          out.get("location") == "Boston, Massachusetts", out)
 
+    out = extract_with(
+        {"artist": "value@artist"},
+        "Play some songs by Taylor Swift.")
+    gate("artist role takes the name after by",
+         out.get("artist") == "Taylor Swift", out)
+
+    out = extract_with(
+        {"substance": "value@substance"},
+        "What is the melting point of water at one atmosphere?")
+    gate("substance role takes the noun after of",
+         out.get("substance") == "water", out)
+
 print("ARG-EXTRACTION-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

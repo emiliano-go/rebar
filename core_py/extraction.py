@@ -441,6 +441,19 @@ class ExtractionMixin:
             m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
             if m:
                 return (clean(m.group(1)), m.start(1), m.end(1))
+        if toks & {"artist", "singer", "band", "author", "writer",
+                   "director", "actor", "actress", "performer", "composer",
+                   "creator", "company", "organization", "brand"}:
+            m = re.search(r"\b(?:by|from)\s+" + cap, text)
+            if m:
+                return (clean(m.group(1)), m.start(1), m.end(1))
+        if toks & {"substance", "material", "chemical", "element",
+                   "compound", "metal", "gas", "liquid", "solution"}:
+            m = re.search(
+                r"\bof\s+(?:(?:a|an|the)\s+)?"
+                r"(?:[\d.,]+\s*[a-z]*\s+)?([a-z][a-z-]+)", text, re.I)
+            if m:
+                return (m.group(1).strip(" ,.;"), m.start(1), m.end(1))
         return None
 
     def _anchored(self, base, anchor, text):
