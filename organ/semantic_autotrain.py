@@ -112,6 +112,36 @@ _OFF_TOPIC = [
     "write a poem about the sea",
 ]
 
+# Negated commands are no-intent even though they name a tool's vocabulary and
+# values. They are train-side only: fixed strings, never drawn from a held-out
+# split. Retrain validation holds some of them out (see gates below).
+_NEGATION_NEGATIVES = [
+    "never add milk to my shopping list",
+    "do not remove milk from my shopping list",
+    "don't delete the milk entry",
+    "never cancel the meeting with ana",
+    "do not create an invoice for acme",
+    "never mark milk as bought",
+    "please never buy eggs again",
+    "don't send the message to ana",
+    "never drop the shipment for the laptop",
+    "do not update the contract with acme",
+    "don't add any eggs",
+    "never remove anything from my list",
+    "don't mark the meeting as done",
+    "do not log coffee",
+    "never record a payment",
+    "please don't delete the shopping list",
+    "never schedule a meeting on friday",
+    "do not text ana",
+    "don't spend 5 dollars on lunch",
+    "never delete the books entry",
+    "do not forget that my wifi is fast",
+    "don't create a project called launch",
+    "never book leave for ana",
+    "do not edit the quote for website",
+]
+
 _ACTION_PATTERNS = {
     "create": [
         "add {n} to my {tool}",
@@ -594,6 +624,24 @@ def synthesize_spec_examples(tool_spec, per_action=8, include_negatives=True):
                 "template_family": "auto_neg:%d" % (i % 3),
                 "split": "train",
                 "intent": "none",
+                "subtype": "off_topic",
+                "args": {},
+                "source": "spec_synthesis_negative",
+            })
+        for i, text in enumerate(_NEGATION_NEGATIVES):
+            norm = _normalize(text)
+            if not norm or norm in seen:
+                continue
+            seen.add(norm)
+            rows.append({
+                "text": norm,
+                "tool": "none",
+                "action": "none",
+                "target": "none",
+                "template_family": "auto_neg_neg:%d" % (i % 3),
+                "split": "train",
+                "intent": "none",
+                "subtype": "negation",
                 "args": {},
                 "source": "spec_synthesis_negative",
             })
@@ -1099,14 +1147,14 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 rows_t = synthesize_spec_examples(
                     spec,
                     per_action=int(cfg["per_action_examples"]),
-                    include_negatives=bool(new_tool),
+                    include_negatives=True,
                 )
                 want = set(missing_by_tool[t])
                 for r in rows_t:
                     if r["source"] == "spec_synthesis":
                         if r["tool"] == t and r["action"] in want:
                             synth.append(r)
-                    elif r["source"] == "spec_synthesis_negative" and new_tool:
+                    elif r["source"] == "spec_synthesis_negative":
                         synth.append(r)
             old_norms = set()
             # The old fit texts are known once features are loaded; build the
@@ -1138,6 +1186,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
 
             hold_mod = max(2, int(cfg["holdout_mod"]))
             holdout = []
+            neg_holdout = []
             new_train = []
             seen_new = set()
             for r in synth:
@@ -1148,6 +1197,9 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 if r["source"] == "spec_synthesis" \
                         and (_family_index(r["template_family"]) % hold_mod) == hold_mod - 1:
                     holdout.append(r)
+                elif r["source"] == "spec_synthesis_negative" \
+                        and (_family_index(r["template_family"]) % hold_mod) == hold_mod - 1:
+                    neg_holdout.append(r)
                 else:
                     new_train.append(r)
             need = set(missing_classes)
@@ -1169,10 +1221,13 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                              % ", ".join(still_missing)],
                 )
 
-            new_texts = [r["text"] for r in new_train] + [r["text"] for r in holdout]
+            new_texts = ([r["text"] for r in new_train]
+                         + [r["text"] for r in holdout]
+                         + [r["text"] for r in neg_holdout])
             X_new = _embed_texts(feat, new_texts)
             X_new_train = X_new[:len(new_train)]
-            X_hold = X_new[len(new_train):]
+            X_hold = X_new[len(new_train):len(new_train) + len(holdout)]
+            X_neg_hold = X_new[len(new_train) + len(holdout):]
 
             old_texts_all = [r["text"] for r in old_fit_rows] + val_texts
             X_old_all = _load_old_features(feat, old_texts_all, cache_path)
@@ -1335,9 +1390,62 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 if missing_classes:
                     reasons.append("no held-out synthetic templates for the new classes")
 
+            # ---- gates: held-out negation/off-topic negatives
+            neg_eval = {"n": 0, "false_route": 0, "false_route_rate": 0.0,
+                        "by_subtype": {}, "limit": float(cfg.get("neg_frr_limit", 0.05))}
+            if len(neg_holdout):
+                Wn = np.asarray(head["W"], dtype=np.float64)
+                bn = np.asarray(head["b"], dtype=np.float64)
+                scores_neg = ((X_neg_hold - mu) / sd) @ Wn.T + bn
+                probs_neg = th.softmax(scores_neg)
+                order_neg = np.argsort(-probs_neg, axis=1)
+                top_neg = order_neg[:, 0]
+                p1_neg = probs_neg[np.arange(len(top_neg)), top_neg]
+                p2_neg = (probs_neg[np.arange(len(top_neg)), order_neg[:, 1]]
+                          if probs_neg.shape[1] > 1 else np.zeros(len(top_neg)))
+                routed_neg = (top_neg != none_idx) & (p1_neg >= float(tau)) & (
+                    (p1_neg - p2_neg) >= float(margin_tau))
+                # Runtime route() screens leading negations before the head is
+                # consulted; the held-out negation rows are judged by the same
+                # combined policy, while off-topic rows must be refused by the
+                # head itself.
+                runtime_routed = routed_neg.copy()
+                try:
+                    from organ.semantic_route import _negated as _sr_negated
+                    for i, r in enumerate(neg_holdout):
+                        nrm = _normalize(r["text"]) or ""
+                        if _sr_negated(nrm):
+                            runtime_routed[i] = False
+                except Exception:
+                    pass
+                neg_eval = {
+                    "n": len(neg_holdout),
+                    "false_route": int(runtime_routed.sum()),
+                    "false_route_rate": round(float(runtime_routed.mean()), 4),
+                    "raw_model_false_route": int(routed_neg.sum()),
+                    "raw_model_false_route_rate": round(float(routed_neg.mean()), 4),
+                    "by_subtype": {},
+                    "limit": float(cfg.get("neg_frr_limit", 0.05)),
+                }
+                for st in sorted({r.get("subtype", "other") for r in neg_holdout}):
+                    mask = np.array([r.get("subtype", "other") == st for r in neg_holdout])
+                    n_st = int(mask.sum())
+                    neg_eval["by_subtype"][st] = {
+                        "n": n_st,
+                        "false_route": int(runtime_routed[mask].sum()),
+                        "false_route_rate": round(
+                            float(runtime_routed[mask].sum()) / max(1, n_st), 4),
+                    }
+                if float(runtime_routed.mean()) > float(neg_eval["limit"]):
+                    reasons.append(
+                        "negation/off-topic held-out false-route rate %s > %s"
+                        % (round(float(runtime_routed.mean()), 4), float(neg_eval["limit"]))
+                    )
+
             gates = {
                 "val": {"baseline": base_metrics, "candidate": cand_metrics},
                 "new_tool": new_eval,
+                "negatives": neg_eval,
                 "removed_classes": removed_classes,
                 "passed": not reasons,
                 "reasons": reasons,
@@ -1345,7 +1453,9 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             synth_info = {
                 "rows_total": len(synth), "train": len(new_train),
                 "holdout": len(holdout),
-                "split": {"train": len(new_train), "holdout": len(holdout)},
+                "neg_holdout": len(neg_holdout),
+                "split": {"train": len(new_train), "holdout": len(holdout),
+                          "neg_holdout": len(neg_holdout)},
             }
             n_new_train = len(new_train)
             n_holdout = len(holdout)
