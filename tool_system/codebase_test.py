@@ -17,7 +17,10 @@ Scoring per question: CORRECT (answer contains a ground-truth substring),
 CONFLICT (model reports several values), WRONG (answered, no expected
 substring - printed for eyeballing), ABSTAIN (fell through to the pipeline).
 """
-import os, sys, tempfile, json
+import os
+import sys
+import tempfile
+import json
 
 os.environ["REBAR_TOTEM"] = "0"
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -113,12 +116,12 @@ def main():
             if res is None:
                 print("%-12s %s INGEST FAILED" % (repo, arm))
                 continue
-            c, l = res["C"], res["L"]
+            c, l_ = res["C"], res["L"]
             print("%-12s %s C: %d ok / %d wrong / %d conflict / %d abstain   "
                   "L: %d ok / %d wrong / %d conflict / %d abstain"
                   % (repo, arm, c["CORRECT"], c["WRONG"], c["CONFLICT"],
-                     c["ABSTAIN"], l["CORRECT"], l["WRONG"], l["CONFLICT"],
-                     l["ABSTAIN"]))
+                     c["ABSTAIN"], l_["CORRECT"], l_["WRONG"], l_["CONFLICT"],
+                     l_["ABSTAIN"]))
     print("CODEBASE-TEST-DONE")
 
 

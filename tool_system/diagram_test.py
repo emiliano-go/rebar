@@ -13,7 +13,6 @@ Evidence classes:
   5. rendering     - rebar_api.render fences the mermaid and names the source.
 Run with the venv python (numpy+sklearn). Exit 0 iff all gates green.
 """
-import json
 import os
 import shutil
 import sys
@@ -106,7 +105,7 @@ def main():
          and r.get("subject") == "r097", r)
 
     # --- rendering ---
-    d = c.handle("what is r097")
+    c.handle("what is r097")
     r = c.handle("make a diagram explaining it")
     txt = rebar_api.render(r)
     gate("render-mermaid",

@@ -4,9 +4,7 @@ gates need the consumer model).
 
 Env: REBAR_TOTEM=0 (hermetic), isolated data root.
 """
-import json
 import os
-import shutil
 import sys
 import tempfile
 

@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """facts compound-topic gates: consecutive nouns form one topic so a bare
 noun fact can never collide with (or supersede) a compound one."""
-import os, shutil, sys, tempfile
+import os
+import shutil
+import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

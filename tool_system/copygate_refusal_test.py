@@ -29,7 +29,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(HERE)),
                                 "rebar-mcp"))
 _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "eclipse", "src")
-if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
 
 import mcp_client as mc
 from rebartools.tool_ctl import ToolCtl
@@ -161,7 +162,7 @@ def main():
     # The trace is the person's only account of the turn, so it may not claim more than
     # the gate enforced. A dropped value was covered by "every argument came from your
     # words" - true of the arguments, false of the turn (section 2.29).
-    wrap = lambda inner: {"type": "function", "function": inner}
+    wrap = lambda inner: {"type": "function", "function": inner}  # noqa: E731
     stubbed = "log 129 for the plumber, note it was urgent"
     real_phrase, real_cues = mc._phrase, mc.FIELD_CUES
     try:

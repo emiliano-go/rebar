@@ -47,7 +47,6 @@ def main():
     rec = ctl.do_create("shopping", {"item": "cable", "qty": 2})
     check("a create answers with the record", bool(rec and rec.get("id")),
           rec.get("id") if isinstance(rec, dict) else rec)
-    rid = rec["id"]
     ctl.do_delete("shopping", rec)
 
     c = totem_client.TotemClient(project=store)

@@ -16,8 +16,12 @@ from datetime import date, timedelta
 # the fixture date is RELATIVE to today: a hardcoded date rots, and when it
 # rotted this suite's 'false' case silently became true (the write then
 # polluted the two later assertions, so four cases failed at once)
-TOMORROW = (date.today() + timedelta(days=1)).strftime("%d/%m/%y")
-TOMORROW_ISO = (date.today() + timedelta(days=1)).strftime("%Y-%m-%d")
+# run_suites pins REBAR_BASE_DATE; fixtures must use the same day the
+# condition engine resolves against, or the relative date drifts over time
+BASE = (date.fromisoformat(os.environ["REBAR_BASE_DATE"])
+        if os.environ.get("REBAR_BASE_DATE") else date.today())
+TOMORROW = (BASE + timedelta(days=1)).strftime("%d/%m/%y")
+TOMORROW_ISO = (BASE + timedelta(days=1)).strftime("%Y-%m-%d")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/tmp/rebar_if_test"
@@ -29,7 +33,6 @@ shutil.copy(rb_paths.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
-import rebartools.tool_ctl as tool_ctl
 
 FAILS = []
 

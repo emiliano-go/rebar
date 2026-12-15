@@ -27,7 +27,6 @@ os.environ["REBAR_TOTEM_PROJECT"] = STORE
 
 import rebar_api  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
-from totem_client import TotemClient  # noqa: E402
 
 fails = 0
 

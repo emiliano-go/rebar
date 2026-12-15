@@ -264,7 +264,8 @@ def main():
                  " 'Helios Group')")
     conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
     conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
-    conn.commit(); conn.close()
+    conn.commit()
+    conn.close()
     r = ask(ctl, "sales of Solar's provider")
     gate("sqlite provider+sales", r.get("status") == "done"
          and sales_of(r) == 70
@@ -319,7 +320,8 @@ def main():
                   " 'Helios Group')")
     _conn.execute("CREATE TABLE sales (company TEXT, revenue REAL)")
     _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70)")
-    _conn.commit(); _conn.close()
+    _conn.commit()
+    _conn.close()
     _name, _err = ctl.databases.connect(_ext, "ops")
     gate("external db connects", _err is None, _err)
     r = ask(ctl, "Give me the sales of Solar's provider")

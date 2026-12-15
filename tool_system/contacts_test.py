@@ -122,7 +122,7 @@ check(r, {"status": "done", "records": title_of("ana")},
 
 # journal: 3 creates + 1 confirmed edit = 4 entries, no more
 with open(os.path.join(DATA, "journal_contacts.jsonl")) as fh:
-    entries = [json.loads(l) for l in fh if l.strip()]
+    entries = [json.loads(l_) for l_ in fh if l_.strip()]
 check({"v": len(entries)}, {"v": 4},
       "journal has exactly 4 entries (decline wrote nothing)")
 

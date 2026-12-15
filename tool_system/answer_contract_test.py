@@ -38,8 +38,7 @@ def gate(name, ok, note=""):
         fails += 1
 
 
-with open(os.path.join(ROOT, "..", "rebar-mcp", "rebartools",
-                       "tools_registry.json")) as fh:
+with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as fh:
     shipped = json.load(fh)["tools"]
 by_name = {t["name"]: t for t in shipped}
 

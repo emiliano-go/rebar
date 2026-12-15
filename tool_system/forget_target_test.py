@@ -14,7 +14,6 @@ demonstrative ("delete that") still binds to the record the last turn touched,
 because that is the sentence the rule was written for. A missed binding asks a
 question; a wrong binding deletes something.
 """
-import json
 import os
 import sys
 import tempfile
