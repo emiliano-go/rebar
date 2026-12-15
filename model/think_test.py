@@ -17,7 +17,7 @@ import os
 import sys
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
-# model/ as sys.path[0] (script dir) shadows stdlib compression for bz2
+# model/ as sys.path[0] (script dir) can shadow stdlib modules
 # during torch's import on py3.14; torch is loaded in main() before the
 # script dir goes back on sys.path.
 sys.path = [p for p in sys.path if os.path.abspath(p or ".") != _HERE]
@@ -39,7 +39,7 @@ def main():
     except Exception as e:  # a suite run without torch still reports
         print("think: skipped, %s: %s" % (type(e).__name__, e))
         return 0
-    sys.path.insert(0, _HERE)  # after torch: model/compression.py shadow
+    sys.path.insert(0, _HERE)  # after torch: avoid model/ module shadowing
     from v6 import Rebar6
 
     torch.manual_seed(7)
@@ -88,6 +88,54 @@ def main():
     out = fwd()
     gate("damped (whole stack) K=3 finite and moves logits",
          bool(torch.isfinite(out).all()) and float((base - out).abs().max()) > 0)
+
+    # Clean loop recurrence: zero-init residual and input-injection gates.
+    ml = Rebar6(d=32, layers=4, levels=4, gdn2=True, use_index=False,
+                exact_every=4, moe=True, zp=True, loop=True)
+    ml.eval()
+
+    def lfwd():
+        with torch.no_grad():
+            out, _ = ml(ids, ids_cpu=ids)
+        return out
+
+    gate("loop model exposes loop_gate/loop_inject/loop_proj and default does not",
+         hasattr(ml, "loop_gate") and hasattr(ml, "loop_inject")
+         and hasattr(ml, "loop_proj")
+         and not hasattr(m, "loop_gate"))
+    base_loop = lfwd()
+    ml.think_mode, ml.think_steps = "loop", 1
+    gate("loop K=1 bit-identical to off",
+         float((base_loop - lfwd()).abs().max()) == 0.0)
+    for k in (2, 4):
+        ml.think_mode, ml.think_steps = "loop", k
+        gate("loop K=%d with zero gates bit-identical to off" % k,
+             float((base_loop - lfwd()).abs().max()) == 0.0)
+    ml.think_steps = 4
+    ml.loop_inject[0].data.fill_(0.05)
+    out = lfwd()
+    gate("loop K=4 with a moved injection gate is finite and moves logits",
+         bool(torch.isfinite(out).all())
+         and float((base_loop - out).abs().max()) > 0)
+    ml.think_steps = 1
+    gate("loop K=1 ignores trained loop parameters",
+         float((base_loop - lfwd()).abs().max()) == 0.0)
+    ml.think_steps = 10
+    try:
+        lfwd()
+        gate("loop K above gate budget raises", False, "no exception")
+    except ValueError as why:
+        gate("loop K above gate budget raises", "loop gates" in str(why),
+             str(why))
+    reset()
+    m.think_mode, m.think_steps = "loop", 2
+    try:
+        fwd()
+        gate("loop K>1 without loop parameters raises", False, "no exception")
+    except ValueError as why:
+        gate("loop K>1 without loop parameters raises",
+             "loop=True" in str(why), str(why))
+    reset()
 
     for name, kw in (("bogus mode", {"think_mode": "ponder"}),
                      ("steps 0", {"think_mode": "damped_layer",

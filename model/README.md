@@ -12,8 +12,8 @@ next-byte scores.
 | `rebarloop.py`, `rebarloop_fast.py` | Generation loops, plain and graph-captured |
 | `rebar_system.py` | The engine assembled from the parts above |
 | `copyfix2.py` | Copy-path decoding fixes |
-| `consumer_extract.py` | Typed extraction for consumer questions |
-| `consumer_bench.py` | The corpus `consumer_extract.py` reads as its fixture |
+| `../organ/consumer/consumer_extract.py` | Typed extraction for consumer questions (consumer layer) |
+| `../organ/consumer/bench_data.py` | Shared consumer corpus fixture (replaces the retired `consumer_bench.py`) |
 | `ingest_test.py`, `lexical_parity_test.py` | Unit suites for the two modules above |
 
 ## Import convention
@@ -29,10 +29,12 @@ _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), 
 No `__init__.py` on purpose: the modules are loaded flat, exactly as the
 training runs and the engine load them.
 
-## Two modules read source files as data
+## One module reads source files as data
 
-`consumer_extract.py` execs a block out of `consumer_bench.py`, and
 `tool_system/grammar.py` parses `CANONICALS` out of `training/intent_data.py`.
-Both are deliberate: the fixture and the grammar must stay identical to the
-generator, so both read the source instead of importing something with side
-effects. Moving either file breaks a reader, so change both together.
+This is deliberate: the grammar must stay identical to the generator, so it
+reads the source instead of importing something with side effects. Moving
+`training/intent_data.py` breaks that reader, so change both together.
+
+The consumer corpus fixture moved to `organ/consumer/bench_data.py`; the old
+`model/consumer_bench.py` and `model/compression.py` modules are retired.

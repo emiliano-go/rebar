@@ -1,8 +1,8 @@
 """Bench corpus fixtures (DOCS/doc/BENCH/SPANS) shared by the consumer
-bench harness and consumer_text's QA fixtures. Extracted from
-consumer_bench.py 10/12/26: loading it must not exec a slice of a
-script (which printed corpus stats at import and hid the fixtures'
-real home)."""
+bench harness and consumer_text's QA fixtures. This is the fixture home
+after the former consumer_bench.py was retired (10/12/26): loading it must
+not exec a slice of a script (which printed corpus stats at import and hid
+the fixtures' real home)."""
 import re
 import numpy as np
 
@@ -56,7 +56,8 @@ def filler(seed, n):
 # boundary made the tile holding most of its terms count as a miss.
 parts, seed, SPANS, off = [], 100, [], 0
 for header, body in DOCS:
-    parts.append(filler(seed, 150)); seed += 1
+    parts.append(filler(seed, 150))
+    seed += 1
     blob = "### %s\n%s" % (header, body)
     start = off + len(parts[-1]) + 2
     SPANS.append((start, start + len(blob), header))
@@ -111,4 +112,3 @@ def expand(q):
         for suf in ("s", "ed", "ing"):
             out.add(t + suf)
     return " ".join(out)
-

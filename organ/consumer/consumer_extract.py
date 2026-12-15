@@ -1,4 +1,6 @@
-"""E1c: typed extraction for consumer questions, measured against consumer_bench. v5.
+# ruff: noqa: F401,F405  # star re-exports consumer names
+"""E1c: typed extraction for consumer questions, measured on the shared consumer
+corpus in bench_data.py (formerly consumer_bench.py). v5.
 
 v4 held-out lesson (consumer_fresh.py, second archive, prototype untouched): 2/10 ok, 0 wrong,
 8 safe gaps. The gaps decompose into four measured classes:
@@ -27,7 +29,8 @@ generalization check - authored with knowledge of the machinery, so it validates
 and content transfer, not phrasing independence.
 """
 
-import math, os, re, sys
+import os
+import re
 
 try:
     from .consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
@@ -36,9 +39,9 @@ try:
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
                                  _answer_whatis, q_list, resolve_bare_number)
-    from .consumer_arch import *  # noqa: F401,F403
+    from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-    from .consumer_text import *  # noqa: F401,F403
+    from .consumer_text import *  # noqa: F401,F403,F405
     from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
 except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
@@ -46,11 +49,12 @@ except ImportError:  # loaded flat (script/test path inserts)
                                  _answer_ident, _answer_list, _answer_money,
                                  _answer_count, _answer_name, _answer_sum,
                                  _answer_verify,
-                                 _answer_whatis, q_list, resolve_bare_number)
-    from consumer_arch import *  # noqa: F401,F403
+                                 _answer_whatis, resolve_bare_number)
+    from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
-    from consumer_text import *  # noqa: F401,F403
+    from consumer_text import *  # noqa: F401,F403,F405
     from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+
 
 def _choice_candidates(q):
     out, seen = [], set()
@@ -231,12 +235,16 @@ if __name__ == "__main__":
             if kind in ("abstain", "conflict"):
                 good = (it["type"] == "unanswerable" and kind == "abstain") or \
                        (it["type"].endswith("(conflict)") and kind == "conflict")
-                if good: ok += 1
-                else: abst += 1
+                if good:
+                    ok += 1
+                else:
+                    abst += 1
             else:
                 good = all(k in str(val) for k in keys) if keys else (str(val) in g or g in str(val))
-                if good: ok += 1
-                else: wrong += 1
+                if good:
+                    ok += 1
+                else:
+                    wrong += 1
             print("%-58s %-9s %s" % (it["q"][:58], kind, str(val)[:46]))
         print("-" * 110)
         print("ok %d | wrong %d | abstained %d | model-only %d | total %d" % (ok, wrong, abst, na, len(BENCH)))
