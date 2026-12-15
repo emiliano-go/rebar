@@ -1,0 +1,642 @@
+{
+  "selection": "train-only grouped 5-fold CV over template_family; max OOF top1_all subject to FRR<=0.05 and abstain_pos<=0.30, tie macro",
+  "features": "concat(l2(h[-1]), l2(h.mean(0))) 256-d, pre-norm last layer (model.norm)",
+  "aug_stats": {
+    "typo_pos": 2531,
+    "typo_none": 718,
+    "midneg": 372
+  },
+  "configs": [
+    {
+      "tau": 0.56,
+      "margin_tau": 0.02,
+      "routing_precision": 0.9461,
+      "routing_recall_positives": 0.7706,
+      "routing_f1": 0.8494,
+      "abstention_rate": 0.3513,
+      "abstention_precision": 0.5523,
+      "abstention_recall_negatives": 0.953,
+      "abstention_rate_positives": 0.1974,
+      "false_route_rate_negatives": 0.047,
+      "positives_top1_all": 0.8202,
+      "routed_accuracy": 0.9461,
+      "top1_all": 0.8395,
+      "macro_recall_excl_none": 0.6317,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 144,
+          "recall": 0.9028
+        },
+        {
+          "class": "books:query",
+          "n": 12,
+          "recall": 0.0833
+        },
+        {
+          "class": "expenses:create",
+          "n": 372,
+          "recall": 0.9892
+        },
+        {
+          "class": "expenses:query",
+          "n": 60,
+          "recall": 0.7167
+        },
+        {
+          "class": "facts:create",
+          "n": 180,
+          "recall": 0.9444
+        },
+        {
+          "class": "meds:create",
+          "n": 384,
+          "recall": 1.0
+        },
+        {
+          "class": "meds:query",
+          "n": 12,
+          "recall": 0.0
+        },
+        {
+          "class": "meetings:create",
+          "n": 384,
+          "recall": 1.0
+        },
+        {
+          "class": "meetings:query",
+          "n": 12,
+          "recall": 0.3333
+        },
+        {
+          "class": "shopping:create",
+          "n": 372,
+          "recall": 0.8199
+        },
+        {
+          "class": "shopping:delete",
+          "n": 360,
+          "recall": 0.5917
+        },
+        {
+          "class": "shopping:edit",
+          "n": 360,
+          "recall": 0.4972
+        },
+        {
+          "class": "shopping:query",
+          "n": 12,
+          "recall": 0.3333
+        }
+      ],
+      "conditional_top1_routed_pos": 0.9602,
+      "weights_power": 0.0,
+      "use_aug": false,
+      "k_folds": 5,
+      "families": 113,
+      "fit_rows": 3345,
+      "wall_s": 6.3
+    },
+    {
+      "tau": 0.5,
+      "margin_tau": 0.3,
+      "routing_precision": 0.9458,
+      "routing_recall_positives": 0.7601,
+      "routing_f1": 0.8429,
+      "abstention_rate": 0.3599,
+      "abstention_precision": 0.5374,
+      "abstention_recall_negatives": 0.9501,
+      "abstention_rate_positives": 0.2091,
+      "false_route_rate_negatives": 0.0499,
+      "positives_top1_all": 0.8288,
+      "routed_accuracy": 0.9458,
+      "top1_all": 0.8416,
+      "macro_recall_excl_none": 0.6508,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 144,
+          "recall": 0.9097
+        },
+        {
+          "class": "books:query",
+          "n": 12,
+          "recall": 0.0833
+        },
+        {
+          "class": "expenses:create",
+          "n": 372,
+          "recall": 0.9892
+        },
+        {
+          "class": "expenses:query",
+          "n": 60,
+          "recall": 0.8167
+        },
+        {
+          "class": "facts:create",
+          "n": 180,
+          "recall": 0.9778
+        },
+        {
+          "class": "meds:create",
+          "n": 384,
+          "recall": 1.0
+        },
+        {
+          "class": "meds:query",
+          "n": 12,
+          "recall": 0.0
+        },
+        {
+          "class": "meetings:create",
+          "n": 384,
+          "recall": 1.0
+        },
+        {
+          "class": "meetings:query",
+          "n": 12,
+          "recall": 0.3333
+        },
+        {
+          "class": "shopping:create",
+          "n": 372,
+          "recall": 0.8145
+        },
+        {
+          "class": "shopping:delete",
+          "n": 360,
+          "recall": 0.5917
+        },
+        {
+          "class": "shopping:edit",
+          "n": 360,
+          "recall": 0.5278
+        },
+        {
+          "class": "shopping:query",
+          "n": 12,
+          "recall": 0.4167
+        }
+      ],
+      "conditional_top1_routed_pos": 0.9611,
+      "weights_power": 0.75,
+      "use_aug": false,
+      "k_folds": 5,
+      "families": 113,
+      "fit_rows": 3345,
+      "wall_s": 5.2
+    },
+    {
+      "tau": 0.54,
+      "margin_tau": 0.24,
+      "routing_precision": 0.9511,
+      "routing_recall_positives": 0.7451,
+      "routing_f1": 0.8356,
+      "abstention_rate": 0.3761,
+      "abstention_precision": 0.5143,
+      "abstention_recall_negatives": 0.9501,
+      "abstention_rate_positives": 0.2294,
+      "false_route_rate_negatives": 0.0499,
+      "positives_top1_all": 0.83,
+      "routed_accuracy": 0.9511,
+      "top1_all": 0.8404,
+      "macro_recall_excl_none": 0.6511,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 144,
+          "recall": 0.8958
+        },
+        {
+          "class": "books:query",
+          "n": 12,
+          "recall": 0.0833
+        },
+        {
+          "class": "expenses:create",
+          "n": 372,
+          "recall": 0.9892
+        },
+        {
+          "class": "expenses:query",
+          "n": 60,
+          "recall": 0.8167
+        },
+        {
+          "class": "facts:create",
+          "n": 180,
+          "recall": 0.9833
+        },
+        {
+          "class": "meds:create",
+          "n": 384,
+          "recall": 1.0
+        },
+        {
+          "class": "meds:query",
+          "n": 12,
+          "recall": 0.0
+        },
+        {
+          "class": "meetings:create",
+          "n": 384,
+          "recall": 0.9974
+        },
+        {
+          "class": "meetings:query",
+          "n": 12,
+          "recall": 0.3333
+        },
+        {
+          "class": "shopping:create",
+          "n": 372,
+          "recall": 0.8011
+        },
+        {
+          "class": "shopping:delete",
+          "n": 360,
+          "recall": 0.6028
+        },
+        {
+          "class": "shopping:edit",
+          "n": 360,
+          "recall": 0.5444
+        },
+        {
+          "class": "shopping:query",
+          "n": 12,
+          "recall": 0.4167
+        }
+      ],
+      "conditional_top1_routed_pos": 0.9669,
+      "weights_power": 1.0,
+      "use_aug": false,
+      "k_folds": 5,
+      "families": 113,
+      "fit_rows": 3345,
+      "wall_s": 5.3
+    },
+    {
+      "tau": 0.48,
+      "margin_tau": 0.16,
+      "routing_precision": 0.9288,
+      "routing_recall_positives": 0.7963,
+      "routing_f1": 0.8575,
+      "abstention_rate": 0.3606,
+      "abstention_precision": 0.6708,
+      "abstention_recall_negatives": 0.9514,
+      "abstention_rate_positives": 0.1592,
+      "false_route_rate_negatives": 0.0486,
+      "positives_top1_all": 0.8277,
+      "routed_accuracy": 0.9288,
+      "top1_all": 0.8491,
+      "macro_recall_excl_none": 0.6358,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 282,
+          "recall": 0.7766
+        },
+        {
+          "class": "books:query",
+          "n": 23,
+          "recall": 0.0
+        },
+        {
+          "class": "expenses:create",
+          "n": 723,
+          "recall": 0.9876
+        },
+        {
+          "class": "expenses:query",
+          "n": 114,
+          "recall": 0.7193
+        },
+        {
+          "class": "facts:create",
+          "n": 355,
+          "recall": 0.8141
+        },
+        {
+          "class": "meds:create",
+          "n": 742,
+          "recall": 0.9987
+        },
+        {
+          "class": "meds:query",
+          "n": 23,
+          "recall": 0.2609
+        },
+        {
+          "class": "meetings:create",
+          "n": 750,
+          "recall": 1.0
+        },
+        {
+          "class": "meetings:query",
+          "n": 24,
+          "recall": 0.125
+        },
+        {
+          "class": "shopping:create",
+          "n": 722,
+          "recall": 0.7521
+        },
+        {
+          "class": "shopping:delete",
+          "n": 711,
+          "recall": 0.7032
+        },
+        {
+          "class": "shopping:edit",
+          "n": 704,
+          "recall": 0.6278
+        },
+        {
+          "class": "shopping:query",
+          "n": 22,
+          "recall": 0.5
+        }
+      ],
+      "conditional_top1_routed_pos": 0.9471,
+      "weights_power": 0.0,
+      "use_aug": true,
+      "k_folds": 5,
+      "families": 129,
+      "fit_rows": 6966,
+      "wall_s": 12.1
+    },
+    {
+      "tau": 0.48,
+      "margin_tau": 0.3,
+      "routing_precision": 0.9464,
+      "routing_recall_positives": 0.7815,
+      "routing_f1": 0.8561,
+      "abstention_rate": 0.3842,
+      "abstention_precision": 0.6293,
+      "abstention_recall_negatives": 0.9509,
+      "abstention_rate_positives": 0.191,
+      "false_route_rate_negatives": 0.0491,
+      "positives_top1_all": 0.8456,
+      "routed_accuracy": 0.9464,
+      "top1_all": 0.853,
+      "macro_recall_excl_none": 0.6781,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 282,
+          "recall": 0.8298
+        },
+        {
+          "class": "books:query",
+          "n": 23,
+          "recall": 0.0
+        },
+        {
+          "class": "expenses:create",
+          "n": 723,
+          "recall": 0.9876
+        },
+        {
+          "class": "expenses:query",
+          "n": 114,
+          "recall": 0.8421
+        },
+        {
+          "class": "facts:create",
+          "n": 355,
+          "recall": 0.8563
+        },
+        {
+          "class": "meds:create",
+          "n": 742,
+          "recall": 0.9987
+        },
+        {
+          "class": "meds:query",
+          "n": 23,
+          "recall": 0.3913
+        },
+        {
+          "class": "meetings:create",
+          "n": 750,
+          "recall": 1.0
+        },
+        {
+          "class": "meetings:query",
+          "n": 24,
+          "recall": 0.0833
+        },
+        {
+          "class": "shopping:create",
+          "n": 722,
+          "recall": 0.7493
+        },
+        {
+          "class": "shopping:delete",
+          "n": 711,
+          "recall": 0.737
+        },
+        {
+          "class": "shopping:edit",
+          "n": 704,
+          "recall": 0.6577
+        },
+        {
+          "class": "shopping:query",
+          "n": 22,
+          "recall": 0.6818
+        }
+      ],
+      "conditional_top1_routed_pos": 0.966,
+      "weights_power": 0.75,
+      "use_aug": true,
+      "k_folds": 5,
+      "families": 129,
+      "fit_rows": 6966,
+      "wall_s": 13.4
+    },
+    {
+      "tau": 0.54,
+      "margin_tau": 0.32,
+      "routing_precision": 0.9518,
+      "routing_recall_positives": 0.7677,
+      "routing_f1": 0.8499,
+      "abstention_rate": 0.3985,
+      "abstention_precision": 0.6063,
+      "abstention_recall_negatives": 0.9503,
+      "abstention_rate_positives": 0.2104,
+      "false_route_rate_negatives": 0.0497,
+      "positives_top1_all": 0.8554,
+      "routed_accuracy": 0.9518,
+      "top1_all": 0.8552,
+      "macro_recall_excl_none": 0.6963,
+      "per_class_recall": [
+        {
+          "class": "books:create",
+          "n": 282,
+          "recall": 0.8475
+        },
+        {
+          "class": "books:query",
+          "n": 23,
+          "recall": 0.0
+        },
+        {
+          "class": "expenses:create",
+          "n": 723,
+          "recall": 0.9862
+        },
+        {
+          "class": "expenses:query",
+          "n": 114,
+          "recall": 0.8684
+        },
+        {
+          "class": "facts:create",
+          "n": 355,
+          "recall": 0.8761
+        },
+        {
+          "class": "meds:create",
+          "n": 742,
+          "recall": 0.9987
+        },
+        {
+          "class": "meds:query",
+          "n": 23,
+          "recall": 0.4348
+        },
+        {
+          "class": "meetings:create",
+          "n": 750,
+          "recall": 1.0
+        },
+        {
+          "class": "meetings:query",
+          "n": 24,
+          "recall": 0.1667
+        },
+        {
+          "class": "shopping:create",
+          "n": 722,
+          "recall": 0.7396
+        },
+        {
+          "class": "shopping:delete",
+          "n": 711,
+          "recall": 0.7679
+        },
+        {
+          "class": "shopping:edit",
+          "n": 704,
+          "recall": 0.6847
+        },
+        {
+          "class": "shopping:query",
+          "n": 22,
+          "recall": 0.6818
+        }
+      ],
+      "conditional_top1_routed_pos": 0.9722,
+      "weights_power": 1.0,
+      "use_aug": true,
+      "k_folds": 5,
+      "families": 129,
+      "fit_rows": 6966,
+      "wall_s": 13.4
+    }
+  ],
+  "chosen": {
+    "tau": 0.54,
+    "margin_tau": 0.32,
+    "routing_precision": 0.9518,
+    "routing_recall_positives": 0.7677,
+    "routing_f1": 0.8499,
+    "abstention_rate": 0.3985,
+    "abstention_precision": 0.6063,
+    "abstention_recall_negatives": 0.9503,
+    "abstention_rate_positives": 0.2104,
+    "false_route_rate_negatives": 0.0497,
+    "positives_top1_all": 0.8554,
+    "routed_accuracy": 0.9518,
+    "top1_all": 0.8552,
+    "macro_recall_excl_none": 0.6963,
+    "per_class_recall": [
+      {
+        "class": "books:create",
+        "n": 282,
+        "recall": 0.8475
+      },
+      {
+        "class": "books:query",
+        "n": 23,
+        "recall": 0.0
+      },
+      {
+        "class": "expenses:create",
+        "n": 723,
+        "recall": 0.9862
+      },
+      {
+        "class": "expenses:query",
+        "n": 114,
+        "recall": 0.8684
+      },
+      {
+        "class": "facts:create",
+        "n": 355,
+        "recall": 0.8761
+      },
+      {
+        "class": "meds:create",
+        "n": 742,
+        "recall": 0.9987
+      },
+      {
+        "class": "meds:query",
+        "n": 23,
+        "recall": 0.4348
+      },
+      {
+        "class": "meetings:create",
+        "n": 750,
+        "recall": 1.0
+      },
+      {
+        "class": "meetings:query",
+        "n": 24,
+        "recall": 0.1667
+      },
+      {
+        "class": "shopping:create",
+        "n": 722,
+        "recall": 0.7396
+      },
+      {
+        "class": "shopping:delete",
+        "n": 711,
+        "recall": 0.7679
+      },
+      {
+        "class": "shopping:edit",
+        "n": 704,
+        "recall": 0.6847
+      },
+      {
+        "class": "shopping:query",
+        "n": 22,
+        "recall": 0.6818
+      }
+    ],
+    "conditional_top1_routed_pos": 0.9722,
+    "weights_power": 1.0,
+    "use_aug": true,
+    "k_folds": 5,
+    "families": 129,
+    "fit_rows": 6966,
+    "wall_s": 13.4
+  },
+  "wall_s": 182.5
+}

@@ -1,0 +1,17 @@
+keyword_hit_300_calls {"off_s": 0.255, "on_s": 0.246, "overhead_per_call_us": -32.1, "route_state": ["shopping", {"name": "shopping", "keywords": ["shopping", "list", "buy", "shop", "groceries", "grocery", "milk", "eggs", "bread", "soap", "juice", "apples", "butter", "detergent", "bought"], "archive": "shopping.json", "actions": ["create", "edit", "delete", "query"], "id_prefix": "s", "fields": {"item": "keyword", "qty
+abstain_path {"torch_before": false, "torch_after": true, "first_s": 0.938, "p50_s": 0.0, "first_result": {"status": "abstain", "reason": "no_tool"}}
+missing_artifact {"status": "abstain", "reason": "no_tool", "detail": "", "s": 0.003}
+missing_ckpt {"status": "abstain", "reason": "no_tool", "detail": "", "s": 0.004}
+corrupt_artifact {"status": "abstain", "reason": "no_tool", "detail": "", "s": 0.003}
+ckpt_mismatch {"status": "abstain", "reason": "no_tool", "detail": "", "s": 0.012}
+route_raises {"status": "abstain", "reason": "no_tool", "tool": null, "action": null, "route_state": [null]}
+ghost_tool {"status": "abstain", "reason": "no_tool", "tool": null, "action": null, "route_state": [null]}
+invalid_action {"status": "abstain", "reason": "no_tool", "tool": null, "action": null, "route_state": [null]}
+valid_learned_adoption {"status": "abstain", "reason": "nonexistent", "tool": "shopping", "action": null, "route_state": ["shopping", {"name": "shopping", "keywords": ["shopping", "list", "buy", "shop", "groceries", "grocery", "milk", "eggs", "bread", "soap", "juice", "apples", "butter", "detergent", "bought"], "archive": "shopping.json", "actions": ["create", "edit", "delete", "query"], "id_prefix": "s", "fields": {"it
+removed_from_live_tools {"status": "abstain", "reason": "no_tool", "tool": null, "action": null, "route_state": [null]}
+ambiguous_priority {"status": "abstain", "reason": "tool_ambiguous", "candidates": ["shopping", "books"], "fallback_called": false}
+personal_statement_probe {"stmt": "facts"}
+edge_negatives {"cases": {"''": {"status": "abstain", "reason": "no_tool", "s": 0.055}, "'   '": {"status": "abstain", "reason": "no_tool", "s": 0.001}, "'\\x00\\x01\\x02'": {"status": "abstain", "reason": "no_tool", "s": 0.0}, "'\ud83d\ude42\ud83d\ude42\ud83d\ude42'": {"status": "abstain", "reason": "no_value", "s": 0.012}, "'the sky is blue'": {"status": "abstain", "reason": "no_tool", "s": 0.013}, "'translate
+stale_after_swap {"before_status": "abstain", "before_reason": "no_tool", "after_swap_no_reset_reason": "no_tool", "after_reset_reason": "no_tool"}
+concurrency_fallback {"errors": [], "n_results": 32, "statuses": {"('abstain', 'unsupported')": 16, "('abstain', 'no_tool')": 16}}
+DONE

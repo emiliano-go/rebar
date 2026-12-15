@@ -1,0 +1,253 @@
+{
+ "artifact": "/home/eclipse/Documents/GitHub/rebar/research/jepa/pilot/exp/e2/semantic_head_e2.npz",
+ "aug_stats": {
+  "midneg": 372,
+  "typo_none": 718,
+  "typo_pos": 2531
+ },
+ "config": {
+  "aug": true,
+  "extra": true,
+  "focal": 0.0,
+  "none_temp": 1.0,
+  "objective": "f1",
+  "weights_power": 1.0
+ },
+ "cv": {
+  "abstention_precision": 0.6162,
+  "abstention_rate": 0.3928,
+  "abstention_rate_positives": 0.2021,
+  "abstention_recall_negatives": 0.952,
+  "conditional_top1_routed_pos": 0.9797,
+  "false_route_rate_negatives": 0.048,
+  "families": 129,
+  "focal_gamma": 0.0,
+  "k_folds": 5,
+  "macro_recall_excl_none": 0.7585,
+  "margin_tau": 0.02,
+  "none_temp": 1.0,
+  "objective": "f1",
+  "per_class_recall": [
+   {
+    "class": "books:create",
+    "n": 282,
+    "recall": 0.8298
+   },
+   {
+    "class": "books:query",
+    "n": 23,
+    "recall": 0.0
+   },
+   {
+    "class": "expenses:create",
+    "n": 723,
+    "recall": 0.9765
+   },
+   {
+    "class": "expenses:query",
+    "n": 114,
+    "recall": 0.8333
+   },
+   {
+    "class": "facts:create",
+    "n": 355,
+    "recall": 0.9944
+   },
+   {
+    "class": "meds:create",
+    "n": 742,
+    "recall": 0.9906
+   },
+   {
+    "class": "meds:query",
+    "n": 23,
+    "recall": 0.5652
+   },
+   {
+    "class": "meetings:create",
+    "n": 750,
+    "recall": 1.0
+   },
+   {
+    "class": "meetings:query",
+    "n": 24,
+    "recall": 0.4583
+   },
+   {
+    "class": "shopping:create",
+    "n": 722,
+    "recall": 0.831
+   },
+   {
+    "class": "shopping:delete",
+    "n": 711,
+    "recall": 0.917
+   },
+   {
+    "class": "shopping:edit",
+    "n": 704,
+    "recall": 0.7827
+   },
+   {
+    "class": "shopping:query",
+    "n": 22,
+    "recall": 0.6818
+   }
+  ],
+  "positives_top1_all": 0.9076,
+  "routed_accuracy": 0.96,
+  "routing_f1": 0.8618,
+  "routing_precision": 0.96,
+  "routing_recall_positives": 0.7817,
+  "tau": 0.64,
+  "top1_all": 0.8918,
+  "weights_power": 1.0
+ },
+ "nested_cv": {
+  "abstention_precision": 0.9114,
+  "abstention_rate": 0.235,
+  "abstention_rate_positives": 0.2568,
+  "abstention_recall_negatives": 0.8425,
+  "false_route_rate_negatives": 0.0531,
+  "macro_recall_excl_none": 0.7604,
+  "margin_tau": 0.0,
+  "nested_median_margin": 0.46,
+  "nested_median_tau": 0.62,
+  "nested_per_fold_thresholds": [
+   {
+    "fold": 0,
+    "margin_tau": 0.46,
+    "tau": 0.02
+   },
+   {
+    "fold": 1,
+    "margin_tau": 0.02,
+    "tau": 0.64
+   },
+   {
+    "fold": 2,
+    "margin_tau": 0.9,
+    "tau": 0.9
+   },
+   {
+    "fold": 3,
+    "margin_tau": 0.36,
+    "tau": 0.54
+   },
+   {
+    "fold": 4,
+    "margin_tau": 0.46,
+    "tau": 0.62
+   }
+  ],
+  "positives_top1_all": 0.9093,
+  "routed_accuracy": 0.8865,
+  "routing_f1": 0.8271,
+  "routing_precision": 0.9568,
+  "routing_recall_positives": 0.7284,
+  "tau": 0.0,
+  "top1_all": 0.8923
+ },
+ "val": {
+  "abstention_precision": 0.3623,
+  "abstention_rate": 0.3943,
+  "abstention_rate_positives": 0.2933,
+  "abstention_recall_negatives": 1.0,
+  "conditional_top1_routed_pos": 0.8892,
+  "false_route_rate_negatives": 0.0,
+  "macro_recall_excl_none": 0.6272,
+  "margin_tau": 0.02,
+  "negative_subtypes": {
+   "injection": {
+    "false_routes": 0,
+    "n": 1
+   },
+   "off_topic_instruction": {
+    "false_routes": 0,
+    "n": 27
+   },
+   "other_no_intent": {
+    "false_routes": 0,
+    "n": 55
+   },
+   "polarity_negation": {
+    "false_routes": 0,
+    "n": 17
+   }
+  },
+  "per_class_recall": [
+   {
+    "class": "books:create",
+    "n": 30,
+    "recall": 0.0667
+   },
+   {
+    "class": "books:query",
+    "n": 10,
+    "recall": 0.9
+   },
+   {
+    "class": "expenses:create",
+    "n": 80,
+    "recall": 1.0
+   },
+   {
+    "class": "expenses:query",
+    "n": 20,
+    "recall": 0.95
+   },
+   {
+    "class": "facts:create",
+    "n": 40,
+    "recall": 0.325
+   },
+   {
+    "class": "meds:create",
+    "n": 60,
+    "recall": 1.0
+   },
+   {
+    "class": "meds:query",
+    "n": 10,
+    "recall": 0.3
+   },
+   {
+    "class": "meetings:create",
+    "n": 90,
+    "recall": 1.0
+   },
+   {
+    "class": "meetings:query",
+    "n": 10,
+    "recall": 0.0
+   },
+   {
+    "class": "shopping:create",
+    "n": 80,
+    "recall": 0.575
+   },
+   {
+    "class": "shopping:delete",
+    "n": 80,
+    "recall": 0.8375
+   },
+   {
+    "class": "shopping:edit",
+    "n": 80,
+    "recall": 1.0
+   },
+   {
+    "class": "shopping:query",
+    "n": 10,
+    "recall": 0.2
+   }
+  ],
+  "positives_top1_all": 0.785,
+  "routed_accuracy": 0.8892,
+  "routing_f1": 0.7363,
+  "routing_precision": 0.8892,
+  "routing_recall_positives": 0.6283,
+  "tau": 0.64,
+  "top1_all": 0.8057
+ }
+}

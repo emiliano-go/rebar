@@ -1,0 +1,153 @@
+{
+ "baselines": {
+  "hashed_ngram_router_acc": 0.7083333333333334,
+  "hashed_ngram_1nn": 0.7383333333333333,
+  "linear_probe_frozen_acc": 0.6,
+  "frozen_1nn_acc": 0.44666666666666666
+ },
+ "runs": {
+  "unsup_nosig_noclip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 0.93,
+   "train_ms_per_step": 15.5,
+   "final_loss": 0.0009,
+   "first_loss": 0.1488,
+   "var": 0.001,
+   "erank": 50.3,
+   "classes": 13,
+   "probe_acc": 0.465,
+   "head_cls_acc": 0.08833333104848862,
+   "1nn_acc": 0.4483333333333333,
+   "recall": {
+    "R@1": 0.0004166666666666667,
+    "R@5": 0.0020833333333333333,
+    "R@10": 0.0025
+   },
+   "val_pair_recall": {
+    "R@1": 0.0875,
+    "R@5": 0.5025
+   }
+  },
+  "unsup_nosig_clip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 1.08,
+   "train_ms_per_step": 18.0,
+   "final_loss": 0.0009,
+   "first_loss": 0.1488,
+   "var": 0.001,
+   "erank": 50.3,
+   "classes": 13,
+   "probe_acc": 0.465,
+   "head_cls_acc": 0.08833333104848862,
+   "1nn_acc": 0.4483333333333333,
+   "recall": {
+    "R@1": 0.0004166666666666667,
+    "R@5": 0.0020833333333333333,
+    "R@10": 0.0025
+   },
+   "val_pair_recall": {
+    "R@1": 0.0875,
+    "R@5": 0.5025
+   }
+  },
+  "unsup_sig_noclip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 5.06,
+   "train_ms_per_step": 84.3,
+   "final_loss": 0.0011,
+   "first_loss": 0.1495,
+   "var": 0.001,
+   "erank": 50.4,
+   "classes": 13,
+   "probe_acc": 0.5316666666666666,
+   "head_cls_acc": 0.09666666388511658,
+   "1nn_acc": 0.4633333333333333,
+   "recall": {
+    "R@1": 0.0004166666666666667,
+    "R@5": 0.0016666666666666668,
+    "R@10": 0.002916666666666667
+   },
+   "val_pair_recall": {
+    "R@1": 0.0925,
+    "R@5": 0.5025
+   }
+  },
+  "unsup_sig_clip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 5.0,
+   "train_ms_per_step": 83.3,
+   "final_loss": 0.0011,
+   "first_loss": 0.1495,
+   "var": 0.001,
+   "erank": 50.4,
+   "classes": 13,
+   "probe_acc": 0.5316666666666666,
+   "head_cls_acc": 0.09666666388511658,
+   "1nn_acc": 0.4633333333333333,
+   "recall": {
+    "R@1": 0.0004166666666666667,
+    "R@5": 0.0016666666666666668,
+    "R@10": 0.002916666666666667
+   },
+   "val_pair_recall": {
+    "R@1": 0.0925,
+    "R@5": 0.5025
+   }
+  },
+  "sup_sig_noclip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 3.95,
+   "train_ms_per_step": 65.9,
+   "final_loss": 0.115,
+   "first_loss": 2.7691,
+   "var": 0.54,
+   "erank": 7.0,
+   "classes": 13,
+   "probe_acc": 0.555,
+   "head_cls_acc": 0.6066666841506958,
+   "1nn_acc": 0.5966666666666667,
+   "recall": {
+    "R@1": 0.0,
+    "R@5": 0.0008333333333333334,
+    "R@10": 0.0016666666666666668
+   },
+   "val_pair_recall": {
+    "R@1": 0.0775,
+    "R@5": 0.4825
+   }
+  },
+  "sup_sig_clip": {
+   "steps": 60,
+   "batch": 256,
+   "train_s": 3.14,
+   "train_ms_per_step": 52.3,
+   "final_loss": 0.0998,
+   "first_loss": 2.7691,
+   "var": 0.528,
+   "erank": 7.0,
+   "classes": 13,
+   "probe_acc": 0.6133333333333333,
+   "head_cls_acc": 0.6200000047683716,
+   "1nn_acc": 0.615,
+   "recall": {
+    "R@1": 0.0,
+    "R@5": 0.0008333333333333334,
+    "R@10": 0.0025
+   },
+   "val_pair_recall": {
+    "R@1": 0.0725,
+    "R@5": 0.5025
+   }
+  }
+ },
+ "encode_s": 89.5074074268341,
+ "n_train": 2400,
+ "n_val": 600,
+ "n_pair_train": 1500,
+ "n_pair_val": 400
+}

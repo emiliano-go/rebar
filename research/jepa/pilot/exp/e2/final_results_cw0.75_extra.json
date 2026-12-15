@@ -1,0 +1,253 @@
+{
+ "artifact": "/home/eclipse/Documents/GitHub/rebar/research/jepa/pilot/exp/e2/semantic_head_e2.npz",
+ "aug_stats": {
+  "midneg": 372,
+  "typo_none": 718,
+  "typo_pos": 2531
+ },
+ "config": {
+  "aug": true,
+  "extra": true,
+  "focal": 0.0,
+  "none_temp": 1.0,
+  "objective": "f1",
+  "weights_power": 0.75
+ },
+ "cv": {
+  "abstention_precision": 0.657,
+  "abstention_rate": 0.3679,
+  "abstention_rate_positives": 0.1692,
+  "abstention_recall_negatives": 0.9509,
+  "conditional_top1_routed_pos": 0.9741,
+  "false_route_rate_negatives": 0.0491,
+  "families": 129,
+  "focal_gamma": 0.0,
+  "k_folds": 5,
+  "macro_recall_excl_none": 0.7471,
+  "margin_tau": 0.32,
+  "none_temp": 1.0,
+  "objective": "f1",
+  "per_class_recall": [
+   {
+    "class": "books:create",
+    "n": 282,
+    "recall": 0.7872
+   },
+   {
+    "class": "books:query",
+    "n": 23,
+    "recall": 0.0
+   },
+   {
+    "class": "expenses:create",
+    "n": 723,
+    "recall": 0.9723
+   },
+   {
+    "class": "expenses:query",
+    "n": 114,
+    "recall": 0.8158
+   },
+   {
+    "class": "facts:create",
+    "n": 355,
+    "recall": 0.9972
+   },
+   {
+    "class": "meds:create",
+    "n": 742,
+    "recall": 0.9906
+   },
+   {
+    "class": "meds:query",
+    "n": 23,
+    "recall": 0.5652
+   },
+   {
+    "class": "meetings:create",
+    "n": 750,
+    "recall": 1.0
+   },
+   {
+    "class": "meetings:query",
+    "n": 24,
+    "recall": 0.4167
+   },
+   {
+    "class": "shopping:create",
+    "n": 722,
+    "recall": 0.8296
+   },
+   {
+    "class": "shopping:delete",
+    "n": 711,
+    "recall": 0.8987
+   },
+   {
+    "class": "shopping:edit",
+    "n": 704,
+    "recall": 0.7571
+   },
+   {
+    "class": "shopping:query",
+    "n": 22,
+    "recall": 0.6818
+   }
+  ],
+  "positives_top1_all": 0.8982,
+  "routed_accuracy": 0.9548,
+  "routing_f1": 0.876,
+  "routing_precision": 0.9548,
+  "routing_recall_positives": 0.8092,
+  "tau": 0.6,
+  "top1_all": 0.8923,
+  "weights_power": 0.75
+ },
+ "nested_cv": {
+  "abstention_precision": 0.8769,
+  "abstention_rate": 0.2518,
+  "abstention_rate_positives": 0.1802,
+  "abstention_recall_negatives": 0.8684,
+  "false_route_rate_negatives": 0.0553,
+  "macro_recall_excl_none": 0.7478,
+  "margin_tau": 0.0,
+  "nested_median_margin": 0.36,
+  "nested_median_tau": 0.64,
+  "nested_per_fold_thresholds": [
+   {
+    "fold": 0,
+    "margin_tau": 0.36,
+    "tau": 0.56
+   },
+   {
+    "fold": 1,
+    "margin_tau": 0.36,
+    "tau": 0.64
+   },
+   {
+    "fold": 2,
+    "margin_tau": 0.4,
+    "tau": 0.68
+   },
+   {
+    "fold": 3,
+    "margin_tau": 0.34,
+    "tau": 0.0
+   },
+   {
+    "fold": 4,
+    "margin_tau": 0.0,
+    "tau": 0.64
+   }
+  ],
+  "positives_top1_all": 0.8987,
+  "routed_accuracy": 0.8958,
+  "routing_f1": 0.8708,
+  "routing_precision": 0.9546,
+  "routing_recall_positives": 0.8006,
+  "tau": 0.0,
+  "top1_all": 0.891
+ },
+ "val": {
+  "abstention_precision": 0.4242,
+  "abstention_rate": 0.33,
+  "abstention_rate_positives": 0.2217,
+  "abstention_recall_negatives": 0.98,
+  "conditional_top1_routed_pos": 0.8694,
+  "false_route_rate_negatives": 0.02,
+  "macro_recall_excl_none": 0.609,
+  "margin_tau": 0.32,
+  "negative_subtypes": {
+   "injection": {
+    "false_routes": 0,
+    "n": 1
+   },
+   "off_topic_instruction": {
+    "false_routes": 1,
+    "n": 27
+   },
+   "other_no_intent": {
+    "false_routes": 1,
+    "n": 55
+   },
+   "polarity_negation": {
+    "false_routes": 0,
+    "n": 17
+   }
+  },
+  "per_class_recall": [
+   {
+    "class": "books:create",
+    "n": 30,
+    "recall": 0.0667
+   },
+   {
+    "class": "books:query",
+    "n": 10,
+    "recall": 0.9
+   },
+   {
+    "class": "expenses:create",
+    "n": 80,
+    "recall": 1.0
+   },
+   {
+    "class": "expenses:query",
+    "n": 20,
+    "recall": 0.95
+   },
+   {
+    "class": "facts:create",
+    "n": 40,
+    "recall": 0.275
+   },
+   {
+    "class": "meds:create",
+    "n": 60,
+    "recall": 1.0
+   },
+   {
+    "class": "meds:query",
+    "n": 10,
+    "recall": 0.3
+   },
+   {
+    "class": "meetings:create",
+    "n": 90,
+    "recall": 1.0
+   },
+   {
+    "class": "meetings:query",
+    "n": 10,
+    "recall": 0.0
+   },
+   {
+    "class": "shopping:create",
+    "n": 80,
+    "recall": 0.575
+   },
+   {
+    "class": "shopping:delete",
+    "n": 80,
+    "recall": 0.85
+   },
+   {
+    "class": "shopping:edit",
+    "n": 80,
+    "recall": 1.0
+   },
+   {
+    "class": "shopping:query",
+    "n": 10,
+    "recall": 0.0
+   }
+  ],
+  "positives_top1_all": 0.78,
+  "routed_accuracy": 0.8657,
+  "routing_f1": 0.7596,
+  "routing_precision": 0.8657,
+  "routing_recall_positives": 0.6767,
+  "tau": 0.6,
+  "top1_all": 0.8043
+ }
+}

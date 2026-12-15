@@ -1,0 +1,40 @@
+{
+  "artifact": "/home/eclipse/Documents/GitHub/rebar/research/jepa/pilot/exp/e1/head_best.npz",
+  "bytes": 29056,
+  "val": {
+    "cv": {
+      "families": 113,
+      "fold_sizes": [
+        669,
+        669,
+        669,
+        669,
+        669
+      ],
+      "frr_limit": 0.05,
+      "k_folds": 5,
+      "oof_frr": 0.047,
+      "oof_recall@3": 0.959,
+      "oof_routing_f1": 0.8494,
+      "oof_top1": 0.8395
+    },
+    "cv_feasible": true,
+    "margin_tau": 0.0,
+    "tau": 0.56,
+    "temperature": 1.0,
+    "val_abstain_pos": 0.1683,
+    "val_cond_top1": 0.862,
+    "val_false_route": 0.01,
+    "val_false_route_other": 0.012,
+    "val_false_route_polarity": 0.0,
+    "val_macro_recall": 0.6,
+    "val_positives_top1": 0.795,
+    "val_recall@3": 0.9529,
+    "val_routing_f1": 0.7836,
+    "val_routing_precision": 0.862,
+    "val_routing_recall_pos": 0.7183,
+    "val_tool_top1": 0.84,
+    "val_tool_top1_pos": 0.8233,
+    "val_top1_allrow": 0.8157
+  }
+}

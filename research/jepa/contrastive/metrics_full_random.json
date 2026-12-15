@@ -1,0 +1,75 @@
+{
+  "raw": {
+    "lin_top1": 0.9282814614343707,
+    "lin_rec5": 0.993234100135318,
+    "knn20_top1": 0.9844384303112313,
+    "knn5_rec5": 0.996617050067659,
+    "eff_rank": 68.28395080566406,
+    "mean_pair_cos": 0.9793258309364319,
+    "std_dim": 0.37799859046936035,
+    "linear_train_s": 1.9788990020751953
+  },
+  "latency_ms": {
+    "linear_probe": 0.004719489486888051,
+    "knn": 0.375174020009581
+  },
+  "n_train": 9836,
+  "n_val": 1478,
+  "classes": [
+    "books.create",
+    "books.query",
+    "expenses.create",
+    "expenses.query",
+    "facts.create",
+    "meds.create",
+    "meds.query",
+    "meetings.create",
+    "meetings.query",
+    "none",
+    "shopping.create",
+    "shopping.delete",
+    "shopping.edit",
+    "shopping.query"
+  ],
+  "extract_s": 270.6464629173279,
+  "supcon": [
+    {
+      "temp": 0.05,
+      "train_s": 11.829503774642944,
+      "final_loss": 3.679251790046692,
+      "head_lin_top1": 0.9945872801082544,
+      "head_lin_rec5": 1.0,
+      "head_knn20_top1": 0.993234100135318,
+      "head_knn5_rec5": 0.9972936400541272,
+      "head_rank": 13.773847579956055,
+      "head_mean_cos": 0.5273372530937195,
+      "lin_probe_s": 0.6476185321807861
+    },
+    {
+      "temp": 0.1,
+      "train_s": 13.258097887039185,
+      "final_loss": 3.7036723494529724,
+      "head_lin_top1": 0.9891745602165088,
+      "head_lin_rec5": 1.0,
+      "head_knn20_top1": 0.9878213802435724,
+      "head_knn5_rec5": 0.9939106901217862,
+      "head_rank": 11.210149765014648,
+      "head_mean_cos": 0.14642561972141266,
+      "lin_probe_s": 1.0175127983093262
+    },
+    {
+      "temp": 0.2,
+      "train_s": 17.353183031082153,
+      "final_loss": 3.809583103656769,
+      "head_lin_top1": 0.983085250338295,
+      "head_lin_rec5": 0.9979702300405954,
+      "head_knn20_top1": 0.9851150202976996,
+      "head_knn5_rec5": 0.993234100135318,
+      "head_rank": 11.809591293334961,
+      "head_mean_cos": 0.009646755643188953,
+      "lin_probe_s": 1.2813687324523926
+    }
+  ],
+  "best_temp": 0.05,
+  "total_s": 65.61306428909302
+}

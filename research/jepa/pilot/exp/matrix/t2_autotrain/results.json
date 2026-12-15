@@ -1,0 +1,271 @@
+{
+ "default_registry_vs_shipped_artifact": {
+  "status": "needs_retrain",
+  "missing_tools": [
+   "assets",
+   "campaigns",
+   "contacts",
+   "contracts",
+   "crm",
+   "employees",
+   "goals",
+   "inventory",
+   "invoices",
+   "issues",
+   "jobs",
+   "leave",
+   "messages",
+   "orders",
+   "payments",
+   "procedures",
+   "projects",
+   "quotes",
+   "shipments",
+   "subscriptions",
+   "travel"
+  ],
+  "missing_actions": {
+   "books": [
+    "delete",
+    "edit"
+   ],
+   "expenses": [
+    "delete",
+    "edit"
+   ],
+   "facts": [
+    "delete",
+    "edit",
+    "query"
+   ],
+   "meds": [
+    "edit"
+   ],
+   "meetings": [
+    "delete",
+    "edit"
+   ]
+  },
+  "missing_classes": [
+   "assets:create",
+   "assets:delete",
+   "assets:edit",
+   "assets:query",
+   "books:delete",
+   "books:edit",
+   "campaigns:create",
+   "campaigns:delete",
+   "campaigns:edit",
+   "campaigns:query",
+   "contacts:create",
+   "contacts:edit",
+   "contacts:query",
+   "contracts:create",
+   "contracts:delete",
+   "contracts:edit",
+   "contracts:query",
+   "crm:create",
+   "crm:edit",
+   "crm:query",
+   "employees:create",
+   "employees:edit",
+   "employees:query",
+   "expenses:delete",
+   "expenses:edit",
+   "facts:delete",
+   "facts:edit",
+   "facts:query",
+   "goals:create",
+   "goals:delete",
+   "goals:edit",
+   "goals:query",
+   "inventory:create",
+   "inventory:delete",
+   "inventory:edit",
+   "inventory:query",
+   "invoices:create",
+   "invoices:delete",
+   "invoices:edit",
+   "invoices:query",
+   "issues:create",
+   "issues:edit",
+   "issues:query",
+   "jobs:create",
+   "jobs:edit",
+   "jobs:query",
+   "leave:create",
+   "leave:delete",
+   "leave:edit",
+   "leave:query",
+   "meds:edit",
+   "meetings:delete",
+   "meetings:edit",
+   "messages:create",
+   "messages:edit",
+   "messages:query",
+   "orders:create",
+   "orders:delete",
+   "orders:edit",
+   "orders:query",
+   "payments:create",
+   "payments:delete",
+   "payments:edit",
+   "payments:query",
+   "procedures:create",
+   "procedures:delete",
+   "procedures:edit",
+   "procedures:query",
+   "projects:create",
+   "projects:delete",
+   "projects:edit",
+   "projects:query",
+   "quotes:create",
+   "quotes:delete",
+   "quotes:edit",
+   "quotes:query",
+   "shipments:create",
+   "shipments:delete",
+   "shipments:edit",
+   "shipments:query",
+   "subscriptions:create",
+   "subscriptions:delete",
+   "subscriptions:edit",
+   "subscriptions:query",
+   "travel:create",
+   "travel:delete",
+   "travel:edit",
+   "travel:query"
+  ],
+  "digest_ok": false
+ },
+ "autoroute_init_default_registry": {
+  "elapsed": 4.0,
+  "files": [
+   "status.json"
+  ],
+  "status_state": "rejected",
+  "status_reason": "['too many missing classes: 88 > 64']",
+  "stdout": "",
+  "stderr": ""
+ },
+ "autoroute_killed_lock_left": {
+  "exists_lock": false
+ },
+ "unregister_only_retrain": {
+  "status": "rejected",
+  "reasons": [
+   "val abstain on positives 0.6817 > 0.3"
+  ],
+  "wall": 16.45,
+  "artifact_unchanged": true,
+  "missing_tools": [],
+  "missing_classes": [
+   "books:delete",
+   "books:edit",
+   "expenses:delete",
+   "expenses:edit",
+   "meds:edit",
+   "meetings:delete",
+   "meetings:edit"
+  ]
+ },
+ "unregister_only_update_status_after": {
+  "status": "needs_retrain",
+  "missing_tools": [],
+  "missing_classes": [
+   "books:delete",
+   "books:edit",
+   "expenses:delete",
+   "expenses:edit",
+   "meds:edit",
+   "meetings:delete",
+   "meetings:edit"
+  ]
+ },
+ "malformed_registrations": {
+  "responses": {
+   "missing_name": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "s": 0.0
+   },
+   "bad_name_upper": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "s": 0.0
+   },
+   "path_traversal": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "s": 0.0
+   },
+   "no_actions": {
+    "status": "abstain",
+    "reason": "no_tool",
+    "s": 0.0
+   }
+  },
+  "new_files": [],
+  "outside_evil_exists": false
+ },
+ "brace_injection_synth": {
+  "n": 26,
+  "wall": 0.0,
+  "sample": [
+   "add {__class__} to my {__class__} {__class__} {__class__}",
+   "add {x} to my {x} {x} {x}",
+   "add ok to my ok ok ok",
+   "add thing to my thing thing thing in madrid",
+   "add zzz to my zzz zzz zzz in rome"
+  ],
+  "labels": [
+   "create",
+   "create",
+   "create",
+   "create",
+   "create"
+  ],
+  "braces_in_output": 4
+ },
+ "huge_spec_synth_200actions_500templates": {
+  "n": 1600,
+  "wall": 0.009
+ },
+ "digest_stability": {
+  "equal": true
+ },
+ "schedule_lock_stale": {
+  "busy": {
+   "scheduled": false,
+   "reason": "already_running",
+   "lock_path": "/tmp/t2sched_k48n68x5/out/autotrain.lock",
+   "status_path": "/tmp/t2sched_k48n68x5/out/status.json"
+  },
+  "stale_scheduled": true,
+  "stale_scheduled2": true,
+  "after_status": "rejected",
+  "lock_exists_after": false,
+  "status_file_exists": true
+ },
+ "schedule_job_failure": {
+  "scheduled": true,
+  "state": "error",
+  "error": "['ValueError: This file contains pickled (object) data. If you trust the file you can load it unsafely using the `allow_pickle=` keyword argument or `",
+  "lock_removed": true,
+  "artifact_exists": true,
+  "artifact_bytes": "b'not an npz'"
+ },
+ "schedule_readonly_outdir_direct": {
+  "exception": "PermissionError(13, 'Permission denied')"
+ },
+ "rollback": {
+  "status": "restored",
+  "swapped": true,
+  "restored_equals_backup": true
+ },
+ "legacy_artifact_status": {
+  "status": "needs_retrain",
+  "missing_tools": [],
+  "digest_ok": false
+ }
+}
