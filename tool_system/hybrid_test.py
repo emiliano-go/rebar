@@ -93,6 +93,22 @@ if meet:
          "isla" in new and "friday" in new and fixes == [("ravi", "isla")],
          (new, fixes))
 
+# ---- template literals/stopwords are not slot values ----------------------
+new, fixes = repair("120 dollars for medicine today",
+                    "i spent 120 dollars on taxi", TMPLS)
+gate("a stopword/template candidate does not outrank the slot value",
+     new == "i spent 120 dollars on medicine"
+     and fixes == [("taxi", "medicine")], (new, fixes))
+new, fixes = repair("take harina off the list",
+                    "remove honey from my shopping list", TMPLS)
+gate("a literal word from the sentence is not re-picked as the value",
+     new == "remove harina from my shopping list"
+     and fixes == [("honey", "harina")], (new, fixes))
+new, fixes = repair("flag azafrán as purchased", "mark salt as bought", TMPLS)
+gate("a template 'as' does not shadow an accented value",
+     new == "mark azafrán as bought" and fixes == [("salt", "azafrán")],
+     (new, fixes))
+
 # ---- passthrough cases -----------------------------------------------------
 new, fixes = repair("add miel to my shopping list",
                     "some sentence no template covers", TMPLS)
@@ -143,6 +159,41 @@ _ctl._hybrid_values = {"miel"}
 gate("a hybrid-re-picked value is a named novel noun on replay",
      _ctl._novel_noun("add miel to my shopping list", "shopping", _spec)
      == "miel")
+
+# ---- deterministic reranking of sampled proposals -------------------------
+from organ.rerank import best as _rerank_best, parse_proposal as _parse_prop, rank as _rerank_rank  # noqa: E402
+
+_rt = ["add {item} to my shopping list"]
+_rsrc = "add miel to my shopping list"
+_rprops = ["add miel to my shopping list", "add milk to my shopping list",
+           "add miel to list", ""]
+_ranked = _rerank_rank(_rsrc, _rprops, _rt)
+gate("reranking keeps only grammar-valid grounded proposals",
+     _ranked == ["add miel to my shopping list"], _ranked)
+gate("the best valid proposal is the grounded source span",
+     _rerank_best(_rsrc, _rprops, _rt) == "add miel to my shopping list")
+gate("reranking returns None when every candidate fails verification",
+     _rerank_best(_rsrc, ["add milk elsewhere", "add zzzz to my shopping list"],
+                  _rt) is None)
+gate("a supplied copy gate can reject an otherwise valid candidate",
+     _rerank_best(_rsrc, ["add miel to my shopping list"], _rt,
+                  copy_ok=lambda _s, _p: False) is None)
+gate("the raw trace tail is stripped to the canonical proposal",
+     _parse_prop("tool shopping >> add miel to my shopping list")
+     == "add miel to my shopping list")
+
+# ---- span-index constrained grammar --------------------------------------
+from organ.grammar import SourceGrammar  # noqa: E402
+
+_sg = SourceGrammar("add miel to my shopping list", _rt)
+gate("source grammar accepts a grounded value",
+     _sg.feed("add miel to my shopping list"))
+_sg2 = SourceGrammar("add miel to my shopping list", _rt)
+gate("source grammar rejects a value byte absent from source candidates",
+     not _sg2.feed("add zzz to my shopping list"))
+_sg3 = SourceGrammar("", _rt)
+gate("source grammar falls back to the free slot class when no span exists",
+     _sg3.feed("add milk to my shopping list") and _sg3.fallbacks > 0)
 
 print("HYBRID-DONE %d pass, %d fail" % (passed, failed))
 sys.exit(1 if failed else 0)

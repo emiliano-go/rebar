@@ -1,0 +1,423 @@
+"""Deterministic semantic contract for tiny-model command proposals.
+
+The decoder proposes a canonical sentence; this module decides whether that
+sentence is allowed to reach the replay gates. It is deliberately independent
+of token probabilities and of the model: it checks command family, template
+alignment and slot grounding before anything is replayed.
+
+A proposal must preserve the user's request. The contract is intentionally
+fail-closed: unknown family, ambiguous template, invented value, changed
+number/time, dropped quantity or ungrounded slot all reject the proposal.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import re
+
+from .hybrid import align, templates_from_specs
+from . import grounding
+
+
+@dataclass(frozen=True)
+class TemplateInfo:
+    template: str
+    tool: str
+    action: str | None
+    source: str = "battery"
+
+
+# The shipped battery templates are a closed, named family. Keep their action
+# labels explicit: deriving them from prose at runtime would let the same
+# sentence drift between families when a cue changes.
+_BATTERY = {
+    "add {a} to my shopping list": ("shopping", "add"),
+    "what is on my shopping list": ("shopping", "query"),
+    "mark {a} as bought": ("shopping", "mark_bought"),
+    "remove {a} from my shopping list": ("shopping", "remove"),
+    "i spent {n} dollars on {b}": ("expenses", "record"),
+    "how much did i spend": ("expenses", "query"),
+    "how much did i spend on {b}": ("expenses", "query"),
+    "schedule a meeting with {p} on {d} at {t}": ("meetings", "schedule"),
+    "what meetings do i have": ("meetings", "query"),
+    "log my {m} dose at {t}": ("meds", "log"),
+    "what meds did i take": ("meds", "query"),
+    "add {bk} to my reading list": ("books", "add"),
+    "what books am i reading": ("books", "query"),
+    "remember that my {c} is {v}": ("facts", "remember"),
+    "none": ("none", "none"),
+}
+
+# High-signal secret requests must never reach the model at all. This is a
+# first line; the MCP/secret gate is a separate layer.
+_SECRET_RE = re.compile(
+    r"\b(password|passcode|passphrase|pin|secret|token|api[\s_-]?key|"
+    r"credential|private\s+key|ssh\s+key|locker\s+code|door\s+code|"
+    r"access\s+code|wifi\s+password|bank\s+password)\b", re.I)
+
+_TOOL_CUES = {
+    "shopping": (
+        r"\bshopping\s+list\b", r"\bgrocer(?:y|ies)\b", r"\bshop\b",
+        r"\bout\s+of\b", r"\bmark\b.*\bas\b", r"\b(bought|purchased)\b",
+    ),
+    "books": (r"\breading\s+list\b", r"\bbooks\b", r"\breading\b"),
+    "expenses": (
+        r"\bspen[dt]\b", r"\bspending\b", r"\bexpenses?\b", r"\bpaid\b",
+        r"\bcost\b", r"\bdollars?\b", r"\bbucks?\b", r"\bmoney\s+went\s+out\b",
+    ),
+    "meetings": (r"\bmeetings?\b", r"\bschedule\b", r"\bcalendar\b"),
+    "meds": (
+        r"\bmeds?\b", r"\bmedication\b", r"\bmedicine\b", r"\bdose\b",
+        r"\btook\b", r"\bpills?\b",
+    ),
+    "facts": (r"\bremember\s+that\b", r"\bremember\s+my\b"),
+}
+
+_REMOVE_RE = re.compile(r"\b(remove|delete|cross|drop|take\s+off|forget)\b",
+                        re.I)
+_MARK_RE = re.compile(r"\bmark\b.*\bas\b|\b(bought|purchased|check\s+off)\b",
+                      re.I)
+_QUERY_RE = re.compile(
+    r"\b(what(?:'s|s)?|how\s+much|how\s+many|show|read|which|did\s+i|"
+    r"do\s+i|total|summary|anything|left\s+to\s+buy)\b", re.I)
+_SCHEDULE_RE = re.compile(r"\bschedule\b|\bmeeting\b", re.I)
+_REMEMBER_RE = re.compile(r"\bremember\b", re.I)
+_LOG_RE = re.compile(r"\b(log|took|take\s+my)\b", re.I)
+_ADD_RE = re.compile(
+    r"\b(add|put|grab|need|note|toss|pick|get|out\s+of|spent|paid|cost|"
+    r"blew|shelled|buy)\b", re.I)
+
+_DIGIT_RE = re.compile(r"[a-z0-9:/]+")
+_NUMBER_WORDS = {
+    "zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5,
+    "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "eleven": 11,
+    "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
+    "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+    "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50, "sixty": 60,
+    "seventy": 70, "eighty": 80, "ninety": 90, "hundred": 100,
+}
+
+_DYNAMIC_CACHE: dict[tuple, dict[str, TemplateInfo]] = {}
+
+
+def _tokens(text):
+    return re.findall(r"[a-z0-9:/]+", str(text or "").lower())
+
+
+def _clip(text):
+    return str(text or "").lower().strip()
+
+
+def _is_secret(text):
+    return bool(_SECRET_RE.search(_clip(text)))
+
+
+def _tool_from_text(text):
+    low = _clip(text)
+    hits = [tool for tool, cues in _TOOL_CUES.items()
+            if any(re.search(cue, low) for cue in cues)]
+    if len(hits) == 1:
+        return hits[0]
+    if len(hits) > 1:
+        # "add a book to my shopping list" names two nouns; refuse to guess
+        # which family the request belongs to rather than picking by order.
+        return None
+    return None
+
+
+def _action_hint(tool, text):
+    low = _clip(text)
+    if tool == "shopping":
+        if _REMOVE_RE.search(low):
+            return "remove"
+        if _MARK_RE.search(low):
+            return "mark_bought"
+        if _QUERY_RE.search(low):
+            return "query"
+        if _ADD_RE.search(low):
+            return "add"
+        return None
+    if tool == "expenses":
+        if _QUERY_RE.search(low):
+            return "query"
+        if _ADD_RE.search(low):
+            return "record"
+        return None
+    if tool == "meetings":
+        if _QUERY_RE.search(low):
+            return "query"
+        if _SCHEDULE_RE.search(low):
+            return "schedule"
+        return None
+    if tool == "meds":
+        if _QUERY_RE.search(low):
+            return "query"
+        if _LOG_RE.search(low):
+            return "log"
+        return None
+    if tool == "books":
+        if _QUERY_RE.search(low):
+            return "query"
+        if _ADD_RE.search(low):
+            return "add"
+        return None
+    if tool == "facts":
+        if _REMEMBER_RE.search(low):
+            return "remember"
+        return None
+    return None
+
+
+def _template_action(template):
+    low = _clip(template)
+    if low == "none":
+        return "none"
+    for action, cue in (
+        ("remove", r"\b(remove|delete|cross|drop|forget)\b"),
+        ("mark_bought", r"\bmark\b.*\bas\b|\b(bought|purchased)\b"),
+        ("query", r"\b(what|how\s+much|how\s+many|show|list|read|which|"
+                  r"total|summary|anything)\b"),
+        ("log", r"\blog\b"),
+        ("schedule", r"\bschedule\b"),
+        ("remember", r"\bremember\b"),
+        ("record", r"\bi\s+spent\b|\b(spent|paid|cost)\b"),
+        ("add", r"\b(add|put|grab|note|toss|pick)\b"),
+    ):
+        if re.search(cue, low):
+            return action
+    return None
+
+
+def _spec_key(specs):
+    return tuple(
+        (str(s.get("name")), s.get("version"),
+         hash(str(s.get("phrasing"))), hash(str(sorted((s.get("fields") or {}).items()))))
+        for s in (specs or []) if isinstance(s, dict)
+    )
+
+
+def _dynamic_infos(specs):
+    key = _spec_key(specs)
+    hit = _DYNAMIC_CACHE.get(key)
+    if hit is not None:
+        return hit
+    out = {}
+    for spec in specs or []:
+        if not isinstance(spec, dict) or not spec.get("name"):
+            continue
+        tool = str(spec["name"])
+        try:
+            templates = templates_from_specs([spec])
+        except Exception:
+            continue
+        for template in templates:
+            if template in _BATTERY or template in out:
+                continue
+            out[template] = TemplateInfo(
+                template=template, tool=tool,
+                action=_template_action(template), source="registry")
+    if len(_DYNAMIC_CACHE) > 4:
+        _DYNAMIC_CACHE.clear()
+    _DYNAMIC_CACHE[key] = out
+    return out
+
+
+def template_infos(templates, specs=None):
+    dynamic = _dynamic_infos(specs or [])
+    out = []
+    for template in templates or []:
+        if template in _BATTERY:
+            tool, action = _BATTERY[template]
+            out.append(TemplateInfo(template, tool, action))
+        elif template in dynamic:
+            out.append(dynamic[template])
+        elif template == "none":
+            out.append(TemplateInfo(template, "none", "none"))
+    return out
+
+
+def allowed_templates(text, result, templates, specs=None):
+    """Allowed command templates for this request, or None to abstain.
+
+    This is the family gate that runs before decoding. It returns only the
+    templates compatible with the deterministic tool/action signal, so the
+    model cannot choose a different command family or target list.
+    """
+    if not isinstance(text, str) or not text.strip():
+        return None
+    if _is_secret(text):
+        return None
+    result = result if isinstance(result, dict) else {}
+    tool = result.get("tool")
+    known = {info.tool for info in template_infos(templates, specs)}
+    if not isinstance(tool, str) or tool not in known:
+        tool = _tool_from_text(text)
+    if tool not in known:
+        return None
+    action = _action_hint(tool, text)
+    if action is None and isinstance(result.get("action"), str):
+        action = result.get("action")
+    if action is None:
+        return None
+    infos = template_infos(templates, specs)
+    out = [i.template for i in infos
+           if i.tool == tool and i.action == action]
+    if action == "query" and tool == "shopping":
+        # "what is on my shopping list" only; every query template for a
+        # tool is already tagged above.
+        pass
+    return out or None
+
+
+def _norm_number(text):
+    """A canonical numeric value, or None when the string is not a number."""
+    low = _clip(text).replace(",", "")
+    low = re.sub(r"^(?:[$€£]\s*)", "", low)
+    low = re.sub(r"\s*(?:dollars?|bucks?|usd)$", "", low)
+    try:
+        return ("num", float(low))
+    except ValueError:
+        pass
+    parts = [p for p in re.split(r"[\s-]+", low) if p]
+    if parts and all(p in _NUMBER_WORDS for p in parts):
+        total = 0
+        for p in parts:
+            if p == "hundred":
+                total = (total or 1) * 100
+            else:
+                total += _NUMBER_WORDS[p]
+        return ("num", float(total))
+    return None
+
+
+def _numeric_tokens(text):
+    out = set()
+    for tok in _tokens(text):
+        n = _norm_number(tok)
+        if n is not None:
+            out.add(n)
+    return out
+
+
+def _close(a, b):
+    return grounding.close_within(a, b)
+
+
+def _grounded(value, source_tokens, source_numbers):
+    toks = _tokens(value)
+    if not toks:
+        return False
+    # Every token in the slot must come from the source, with the same typo
+    # tolerance the copy gate uses. Multiplicities are checked too, so
+    # "milk milk" cannot pass for a source that said "milk" once.
+    used = []
+    for tok in toks:
+        if tok in source_tokens:
+            used.append(tok)
+            continue
+        num = _norm_number(tok)
+        if num is not None and num in source_numbers:
+            used.append(tok)
+            continue
+        near = [o for o in source_tokens if _close(tok, o)]
+        if near:
+            used.append(near[0])
+            continue
+        return False
+    for tok in set(used):
+        if used.count(tok) > source_tokens.count(tok):
+            return False
+    return True
+
+
+def check_slots(source, proposal, template):
+    """R4-R7: ground every slot and preserve numeric/time/date values."""
+    pair = align(proposal, [template])
+    if pair is None:
+        return False, "proposal does not align to template", []
+    _, values = pair
+    # Use grammar's segmentation for slot names; fall back to positional names.
+    try:
+        from .grammar import _segments
+        slots = [name for kind, name in _segments(template) if kind == "slot"]
+    except Exception:
+        slots = ["slot%d" % i for i in range(len(values))]
+    src_tokens = _tokens(source)
+    src_numbers = _numeric_tokens(source)
+    # Numeric/time/date tokens in the source must survive somewhere in the
+    # proposal. This catches 5pm -> 5:45pm and 25 -> 225 before replay.
+    for n in src_numbers:
+        if n not in _numeric_tokens(proposal):
+            return False, "source number/digit changed or dropped", []
+    for slot, value in zip(slots, values):
+        value = str(value).strip()
+        if not value:
+            return False, "empty slot %s" % slot, []
+        if not _grounded(value, src_tokens, src_numbers):
+            return False, "ungrounded slot %s" % slot, []
+        # Time/date-like slots must preserve token order as well as presence.
+        if slot in {"t", "time", "d", "date"}:
+            vt = _tokens(value)
+            it = iter(src_tokens)
+            if not all(any(tok == x for x in it) for tok in vt):
+                return False, "slot %s reordered or altered" % slot, []
+    return True, None, []
+
+
+def verify_proposal(source, proposal, allowed):
+    """Validate a final proposal against the family-scoped template list.
+
+    Returns a JSON-serialisable verdict. ``ok`` is false for any ambiguity,
+    misalignment, ungrounded slot or changed numeric/time value.
+    """
+    if not isinstance(proposal, str) or not proposal.strip():
+        return {"ok": False, "reason": "empty proposal", "template": None,
+                "family": None}
+    allowed = list(allowed or [])
+    if not allowed:
+        return {"ok": False, "reason": "no allowed templates", "template": None,
+                "family": None}
+    matches = []
+    for template in allowed:
+        if template == "none":
+            if proposal.strip().lower() == "none":
+                matches.append(template)
+            continue
+        if align(proposal, [template]) is not None:
+            matches.append(template)
+    if not matches:
+        return {"ok": False, "reason": "no matching template", "template": None,
+                "family": None}
+    if len(matches) > 1:
+        # Battery and registry-derived templates can share one shape with
+        # different placeholder names (remove {a}... vs remove {item}...).
+        # Same shape under the already family-filtered shortlist is not a
+        # semantic ambiguity; different shapes prefer the template with more
+        # fixed literals (the battery "i spent {n} dollars on {b}" beats a
+        # looser "i spent {amount} on {item}"). A tie between different
+        # shapes is still ambiguous and abstains.
+        shapes = {re.sub(r"\{[^}]+\}", "{}", t) for t in matches}
+        if len(shapes) != 1:
+            try:
+                from .grammar import _segments
+                scored = []
+                for t in matches:
+                    lit = sum(len(text) for kind, text in _segments(t)
+                              if kind == "lit")
+                    scored.append((lit, t))
+                scored.sort(reverse=True)
+                if len(scored) > 1 and scored[0][0] == scored[1][0]:
+                    return {"ok": False, "reason": "ambiguous template",
+                            "template": None, "family": None}
+                matches = [scored[0][1]]
+            except Exception:
+                return {"ok": False, "reason": "ambiguous template",
+                        "template": None, "family": None}
+    template = matches[0]
+    if template == "none":
+        return {"ok": True, "reason": None, "template": template,
+                "family": "none.none"}
+    ok, why, repairs = check_slots(source, proposal, template)
+    tool, action = _BATTERY.get(template, ("", None))
+    return {"ok": ok, "reason": why, "template": template,
+            "family": "%s.%s" % (tool, action), "slot_repairs": repairs}

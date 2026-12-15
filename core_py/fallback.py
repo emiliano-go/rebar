@@ -1,9 +1,7 @@
 """Fallback (ToolCtl mixin)."""
-import json
 import os
 import re
 import sys
-import time
 
 
 from core_py.shared import _ABSENT
@@ -147,7 +145,8 @@ class FallbackMixin:
             import rebar_code
         except ImportError:
             rebar_code = _ABSENT
-        if skeleton.GEN_RE.search(text) or skeleton.SCAF_RE.search(text):
+        if os.environ.get("REBAR_CODE", "1") != "0" and (
+                skeleton.GEN_RE.search(text) or skeleton.SCAF_RE.search(text)):
             if self.docs is None:
                 self._docs_reload()
             if self.docs is None:
@@ -179,9 +178,9 @@ class FallbackMixin:
         #     files by deterministic risk, 'todo list' inventories
         #     TODO/FIXME markers.
         try:
-            import rebar_pr
+            import rebar_pr  # noqa: F401
         except ImportError:
-            rebar_pr = _ABSENT
+            pass
         return None
 
 
@@ -300,6 +299,7 @@ class FallbackMixin:
                 return r
             self._funnel("attempted")
             _tmpls = None
+            _specs0 = []
             try:
                 # Live registry-derived canonical templates (benchmarks
                 # step 3): constrained decode over battery-only shapes
@@ -321,6 +321,20 @@ class FallbackMixin:
                     _tmpls = _cache0[1]
             except Exception:
                 _tmpls = None
+            try:
+                from organ.contract import allowed_templates as _allowed_templates
+                _allowed = _allowed_templates(text, r, _tmpls or [], _specs0)
+            except Exception as e:
+                r["fallback_trace"] = trace + [
+                    {"step": "contract", "verdict": "error: %s" % e}]
+                return r
+            if not _allowed:
+                self._funnel("family_rejected")
+                trace.append({"step": "contract",
+                              "verdict": "no compatible command family"})
+                r["fallback_trace"] = trace
+                return r
+            _tmpls = _allowed
             if os.environ.get("REBAR_DECODER_V2") == "1" \
                     and hasattr(intent_decoder, "decode_prompt"):
                 from organ.render import build_prompt as _bp
@@ -338,6 +352,8 @@ class FallbackMixin:
                 except TypeError:
                     prop = intent_decoder.decode(text)
             if prop:
+                self._turn_trace = getattr(intent_decoder, "last_trace",
+                                           lambda: None)()
                 self._funnel("proposed")
         except Exception as e:
             sys.stderr.write("rebar intent decoder failed: %s\n" % e)
@@ -345,11 +361,14 @@ class FallbackMixin:
                 {"step": "intent decoder", "verdict": "error: %s" % e}]
             return r
         _conf = getattr(intent_decoder, "last_confidence", lambda: None)()
-        try:
-            _floor = float(os.environ.get("REBAR_DECODER_MIN_CONFIDENCE")
-                           or 0.98)
-        except ValueError:
-            _floor = 0.0
+        _raw_floor = os.environ.get("REBAR_DECODER_MIN_CONFIDENCE")
+        if _raw_floor is None or not str(_raw_floor).strip():
+            _floor = 0.98
+        else:
+            try:
+                _floor = float(_raw_floor)
+            except (TypeError, ValueError):
+                _floor = 0.98   # a malformed floor must not disable the gate
         _low = _conf is not None and _conf < _floor
         if not prop or prop.strip().lower() == text.strip().lower() or _low:
             self._funnel("low_conf" if _low else "no_proposal")
@@ -410,6 +429,29 @@ class FallbackMixin:
                                   "proposal": prop})
             except Exception:
                 pass
+        try:
+            from organ.contract import verify_proposal as _verify_proposal
+            _verdict = _verify_proposal(text, prop, _tmpls or [])
+        except Exception as e:
+            _verdict = {"ok": False, "reason": "contract error: %s" % e}
+        if not _verdict.get("ok"):
+            self._funnel("contract_rejected")
+            self._capture_event(text, r.get("reason"), "contract_rejected", prop)
+            trace.append({"step": "contract",
+                          "verdict": "rejected - %s" % _verdict.get("reason"),
+                          "proposal": prop})
+            gp = (self._guess_pending(r.get("tool"), text)
+                  if r.get("reason") in ("no_subject", "ambiguous") else None)
+            if gp is not None:
+                gp["fallback_trace"] = trace + [
+                    {"step": "guess", "verdict": "asked about the one name "
+                                                 "these words are a slip from"}]
+                return gp
+            r["fallback_trace"] = trace
+            return r
+        trace.append({"step": "contract",
+                      "verdict": "ok - %s" % _verdict.get("family"),
+                      "proposal": prop})
         if not self._copy_ok(text, prop):
             self._funnel("gate_rejected")
             self._capture_event(text, r.get("reason"), "copy_rejected", prop)
@@ -524,4 +566,3 @@ class FallbackMixin:
                                  "refusal stands" % r2.get("reason")})
         r["fallback_trace"] = trace
         return r
-
