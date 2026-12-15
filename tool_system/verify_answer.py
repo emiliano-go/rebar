@@ -19,8 +19,7 @@ import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REGISTRY = os.path.join(os.path.dirname(os.path.dirname(HERE)),
-                        "rebar-mcp", "rebartools", "tools_registry.json")
+REGISTRY = os.path.join(HERE, "rebartools", "tools_registry.json")
 
 
 def project(spec, rec):
@@ -56,7 +55,16 @@ def main():
         return 0
 
     failed = 0
+    skipped = 0
     for cite in cites:
+        # A Totem memory is not a tool-archive record: it has no tool, no
+        # archive and no digest to reproduce, so it cannot be checked here.
+        # Skipping it is honest; counting it as a mismatch is not.
+        if str(cite.get("source") or "").lower() == "totem":
+            print("SKIP %s: Totem citation, not verifiable from the tool "
+                  "archive" % cite.get("id"))
+            skipped += 1
+            continue
         tool = cite.get("tool")
         spec = specs.get(tool) or {}
         archive = spec.get("archive")
@@ -83,7 +91,9 @@ def main():
             continue
         print("OK %s %s" % (label, archive))
 
-    print("\n%d citations, %d failed" % (len(cites), failed))
+    print("\n%d citations, %d failed%s"
+          % (len(cites), failed,
+             (", %d skipped" % skipped) if skipped else ""))
     return 1 if failed else 0
 
 

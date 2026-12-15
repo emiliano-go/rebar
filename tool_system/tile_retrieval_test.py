@@ -2,7 +2,6 @@
 ranked_spans over the real ingest path. Identifiers, dates and
 version markers that the BM25 tokenizer drops must still retrieve."""
 import os
-import shutil
 import sys
 import tempfile
 

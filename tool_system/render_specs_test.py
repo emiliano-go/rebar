@@ -21,8 +21,8 @@ def gate(name, cond, note=""):
 
 
 REG = json.load(open(os.path.join(
-    os.path.dirname(os.path.abspath(__file__)), "..", "..",
-    "rebar-mcp", "rebartools", "tools_registry.json")))
+    os.path.dirname(os.path.abspath(__file__)), "rebartools",
+    "tools_registry.json")))
 by_name = {t["name"]: t for t in REG["tools"]}
 
 inv = render_spec(by_name["invoices"])
