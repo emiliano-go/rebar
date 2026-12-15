@@ -62,5 +62,33 @@ gate("unmatched question shape abstains",
                   "**p.txt**\n\nThe Normans gave their name to Normandy.") is
      None)
 
+gate("word-meaning question returns the stated meaning",
+     minimal_span(
+         "What was the original meaning of the word Norman?",
+         '**p.txt**\n\nThe name Normans comes from Old Norse to mean '
+         '"Norseman, Viking".') == "Norseman, Viking")
+gate("example question returns the listed examples when the type matches",
+     minimal_span(
+         "What is an example of an NP-intermediate problem?",
+         "**p.txt**\n\nThe graph isomorphism problem and the discrete "
+         "logarithm problem are examples of problems believed to be "
+         "NP-intermediate.") ==
+     "graph isomorphism problem and the discrete logarithm problem")
+gate("a negated example question abstains",
+     minimal_span(
+         "What is not an example of an NP-intermediate problem?",
+         "**p.txt**\n\nGraph isomorphism and discrete logarithm are examples "
+         "of problems believed to be NP-intermediate.") is None)
+gate("county-list question returns the list category",
+     minimal_span(
+         "What are Los Angeles, Orange and San Diego?",
+         "**p.txt**\n\nIts counties of Los Angeles, Orange, and San Diego "
+         "are the most populous in the state.") == "counties")
+gate("where question returns the place when the sentence names the subject",
+     minimal_span(
+         "Where are Jersey and Guernsey?",
+         "**p.txt**\n\nThe legal systems of Jersey and Guernsey survive "
+         "in the Channel Islands.") == "Channel Islands")
+
 print("QA-SPAN-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
