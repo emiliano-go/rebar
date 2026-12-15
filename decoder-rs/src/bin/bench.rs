@@ -84,10 +84,16 @@ fn main() {
         "decode           {decode} bytes  {:.1} ms  = {:.3} ms/byte  ({:.0} tok/s)",
         decode_s * 1000.0,
         per(decode_s, decode),
-        if decode_s > 0.0 { decode as f64 / decode_s } else { 0.0 }
+        if decode_s > 0.0 {
+            decode as f64 / decode_s
+        } else {
+            0.0
+        }
     );
     println!("resident         {:.1} MB (VmHWM)", resident_mb());
     if prefill < window {
-        println!("note             the prefill is shorter than the window, so the mask never filled");
+        println!(
+            "note             the prefill is shorter than the window, so the mask never filled"
+        );
     }
 }

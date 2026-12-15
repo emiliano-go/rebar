@@ -568,7 +568,7 @@ fn bind_array(
 // ---------- FFI entry ----------
 
 #[no_mangle]
-pub extern "C" fn rb_bind_arguments(
+pub unsafe extern "C" fn rb_bind_arguments(
     spec: *const u8,
     spec_len: usize,
     text: *const u8,
@@ -780,14 +780,16 @@ mod bind_tests {
         let mut out_buf: *mut u8 = std::ptr::null_mut();
         let mut out_len: usize = 0;
         let today = b"2026-12-13";
-        let rc = rb_bind_arguments(
-            spec_bytes.as_ptr(), spec_bytes.len(),
-            text.as_ptr(), text.len(),
-            prev_blob.as_ptr(), prev_blob.len(), prev_off.as_ptr(), prevs.len(),
-            if allow_def { 1 } else { 0 },
-            today.as_ptr(), today.len(),
-            &mut out_buf, &mut out_len,
-        );
+        let rc = unsafe {
+            rb_bind_arguments(
+                spec_bytes.as_ptr(), spec_bytes.len(),
+                text.as_ptr(), text.len(),
+                prev_blob.as_ptr(), prev_blob.len(), prev_off.as_ptr(), prevs.len(),
+                if allow_def { 1 } else { 0 },
+                today.as_ptr(), today.len(),
+                &mut out_buf, &mut out_len,
+            )
+        };
         assert_eq!(rc, 0);
         let bytes = unsafe { std::slice::from_raw_parts(out_buf, out_len) }.to_vec();
         let v: Value = serde_json::from_slice(&bytes).unwrap();
@@ -875,14 +877,16 @@ mod bind_tests {
         let today = b"2026-12-13";
         let mut out_buf: *mut u8 = std::ptr::null_mut();
         let mut out_len: usize = 0;
-        let rc = rb_bind_arguments(
-            spec.as_ptr(), spec.len(),
-            text.as_ptr(), 300_000,
-            std::ptr::null(), 0, std::ptr::null(), 0,
-            0,
-            today.as_ptr(), today.len(),
-            &mut out_buf, &mut out_len,
-        );
+        let rc = unsafe {
+            rb_bind_arguments(
+                spec.as_ptr(), spec.len(),
+                text.as_ptr(), 300_000,
+                std::ptr::null(), 0, std::ptr::null(), 0,
+                0,
+                today.as_ptr(), today.len(),
+                &mut out_buf, &mut out_len,
+            )
+        };
         assert_eq!(rc, -4);
     }
 

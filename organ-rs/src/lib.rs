@@ -664,6 +664,9 @@ pub struct Archive {
     root: PathBuf,
     nshards: usize,
     versions: FastMap<(String, u32), DocMeta>,
+    // highest version per doc id, kept in step with `versions` so the ingest
+    // hot path is O(1) per item instead of scanning every stored version
+    latest: FastMap<String, u32>,
     shards: Vec<Shard>,
     learned: Option<learned::LearnedModel>,
     sheets: Vec<sheet::Workbook>,
@@ -716,6 +719,7 @@ impl Archive {
         let nshards = read_cfg(root).unwrap_or(DEFAULT_SHARDS).max(1);
         let mut arch = Archive {
             root: root.to_path_buf(), nshards, versions: FastMap::default(),
+            latest: FastMap::default(),
             shards: (0..nshards).map(|_| Shard::default()).collect(),
             learned: None, sheets: Vec::new(), defer_save: false, dirty_shards: HashSet::new(),
             vocab: Vocab::default(), vocab_saved: std::sync::atomic::AtomicUsize::new(0),
@@ -752,7 +756,14 @@ impl Archive {
             }
         }
         let _ = arch.manifest_fp();
-        let exp_fps: Vec<u64> = (0..nshards).map(|si| docset_fp(&arch.expected_shard_docs(si))).collect();
+        // group the latest docs by shard once instead of re-sorting the whole
+        // latest set for every shard
+        let mut expected: Vec<Vec<DocMeta>> = (0..nshards).map(|_| Vec::new()).collect();
+        for meta in arch.latest_docs() {
+            let si = arch.shard_of(&meta.id);
+            expected[si].push(meta);
+        }
+        let exp_fps: Vec<u64> = expected.iter().map(|docs| docset_fp(docs)).collect();
         let root_ref = &arch.root;
         let try_load = |si: usize| -> Option<Shard> {
             if force_rebuild_all { return None; }
@@ -831,6 +842,7 @@ impl Archive {
             Err(e) => return Err(e.into()),
         };
         self.versions.clear();
+        self.latest.clear();
         for (ln, line) in text.lines().enumerate() {
             if line.is_empty() { continue; }
             let f: Vec<&str> = line.split('\t').collect();
@@ -848,20 +860,39 @@ impl Archive {
             if f.len() >= 9 { meta.kind = f[8].parse().unwrap_or(KIND_TEXT); }
             self.versions.insert((meta.id.clone(), version), meta);
         }
+        self.rebuild_latest();
         Ok(())
     }
 
-    fn latest_docs(&self) -> Vec<DocMeta> {
-        let mut latest: HashMap<String, DocMeta> = HashMap::new();
-        // deterministic: iterate versions map (order irrelevant, sorted after)
-        let mut all: Vec<&DocMeta> = self.versions.values().collect();
-        all.sort_by(|a, b| a.id.cmp(&b.id).then(a.version.cmp(&b.version)));
-        for m in all {
-            let e = latest.entry(m.id.clone()).or_insert_with(|| m.clone());
-            if m.version > e.version { *e = m.clone(); }
+    fn rebuild_latest(&mut self) {
+        self.latest.clear();
+        for (id, version) in self.versions.keys() {
+            let slot = self.latest.entry(id.clone()).or_insert(0);
+            if *version > *slot { *slot = *version; }
         }
-        let mut docs: Vec<DocMeta> = latest.into_values().collect();
-        docs.sort_by(|a, b| a.id.cmp(&b.id));
+    }
+
+    fn note_version(&mut self, id: &str, version: u32) {
+        match self.latest.get_mut(id) {
+            Some(slot) if *slot >= version => {}
+            Some(slot) => *slot = version,
+            None => { self.latest.insert(id.to_string(), version); }
+        }
+    }
+
+    fn latest_of(&self, id: &str) -> Option<&DocMeta> {
+        let version = *self.latest.get(id)?;
+        self.versions.get(&(id.to_string(), version))
+    }
+
+    fn latest_docs(&self) -> Vec<DocMeta> {
+        let mut docs: Vec<DocMeta> = Vec::with_capacity(self.latest.len());
+        for (id, version) in &self.latest {
+            if let Some(meta) = self.versions.get(&(id.clone(), *version)) {
+                docs.push(meta.clone());
+            }
+        }
+        docs.sort_unstable_by(|a, b| a.id.cmp(&b.id));
         docs
     }
     pub fn docs(&self) -> Vec<DocMeta> { self.latest_docs() }
@@ -986,7 +1017,7 @@ impl Archive {
     }
 
     fn next_version(&self, id: &str) -> u32 {
-        self.versions.keys().filter(|(i, _)| i == id).map(|(_, v)| *v).max().map(|v| v + 1).unwrap_or(1)
+        self.latest.get(id).map(|v| v + 1).unwrap_or(1)
     }
 
     pub fn ingest(&mut self, src: &Path, doc_id: Option<&str>) -> Result<DocMeta> {
@@ -998,13 +1029,13 @@ impl Archive {
             src.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_else(|| "doc".into())
         });
         let id = slugify(&raw_id);
-        let existed = self.versions.keys().any(|(i, _)| *i == id);
+        let existed = self.latest.contains_key(&id);
         // dedup: identical content + metadata to the latest version returns
         // it unchanged (repeated consumer ingest of the same paths must not
         // pile up versions)
         {
             let (n, h) = fingerprint_of(src)?;
-            if let Some(latest) = self.latest_docs().iter().find(|m| m.id == id) {
+            if let Some(latest) = self.latest_of(&id) {
                 if latest.len == n && latest.fingerprint == h && latest.kind == KIND_TEXT
                     && latest.collection == sanitize_field(&opts.collection)
                     && latest.owner == sanitize_field(&opts.owner)
@@ -1020,6 +1051,7 @@ impl Archive {
         meta.owner = sanitize_field(&opts.owner);
         meta.tags = sanitize_tags(&opts.tags);
         self.versions.insert((id.clone(), version), meta.clone());
+        self.note_version(&id, version);
         self.write_manifest()?;
         let si = self.shard_of(&id);
         if existed {
@@ -1148,6 +1180,7 @@ impl Archive {
                         Ok(Ok((pi, meta, frag, fterms))) => {
                             received += 1;
                             self.versions.insert((meta.id.clone(), meta.version), meta.clone());
+                            self.note_version(&meta.id, meta.version);
                             results[preps[pi].idx] = Some(meta.clone());
                             self.merge_fragment(meta, frag, &fterms, &mut affected);
                         }
@@ -1179,6 +1212,7 @@ impl Archive {
                 let mut f = File::open(&dest)?;
                 frag.index_stream(0, &mut f, &mut lvocab)?;
                 self.versions.insert((meta.id.clone(), meta.version), meta.clone());
+                self.note_version(&meta.id, meta.version);
                 results[pr.idx] = Some(meta.clone());
                 self.merge_fragment(meta, frag, &lvocab.terms, &mut affected);
             }
@@ -1248,7 +1282,7 @@ impl Archive {
             });
             let id = slugify(&raw);
             let (n, h) = fps[idx];
-            let dedup = self.latest_docs().iter().find(|m| m.id == id)
+            let dedup = self.latest_of(&id)
                 .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
                     && m.collection == sanitize_field(&it.opts.collection)
                     && m.owner == sanitize_field(&it.opts.owner)
@@ -1258,7 +1292,7 @@ impl Archive {
                 results[idx] = Some(meta);
                 continue;
             }
-            if self.versions.keys().any(|(i, _)| *i == id) {
+            if self.latest.contains_key(&id) {
                 fallback_serial = true;
             }
             if !seen_ids.insert(id.clone()) {
@@ -1285,7 +1319,7 @@ impl Archive {
         for (idx, it) in items.iter().enumerate() {
             let id = slugify(&it.doc_id);
             let (n, h) = (it.data.len() as u64, fnv_hash(&it.data));
-            let dedup = self.latest_docs().iter().find(|m| m.id == id)
+            let dedup = self.latest_of(&id)
                 .filter(|m| m.len == n && m.fingerprint == h && m.kind == KIND_TEXT
                     && m.collection == sanitize_field(&it.opts.collection)
                     && m.owner == sanitize_field(&it.opts.owner)
@@ -1295,7 +1329,7 @@ impl Archive {
                 results[idx] = Some(meta);
                 continue;
             }
-            if self.versions.keys().any(|(i, _)| *i == id) {
+            if self.latest.contains_key(&id) {
                 fallback_serial = true;
             }
             if !seen_ids.insert(id.clone()) {
@@ -1425,7 +1459,7 @@ impl Archive {
         let bytes = std::fs::read(src)?;
         {
             let h = fnv_hash(&bytes);
-            if let Some(latest) = self.latest_docs().iter().find(|m| m.id == id) {
+            if let Some(latest) = self.latest_of(&id) {
                 if latest.len == bytes.len() as u64 && latest.fingerprint == h && latest.kind == KIND_SHEET {
                     return Ok(latest.clone());
                 }
@@ -1447,6 +1481,7 @@ impl Archive {
         meta.owner = sanitize_field(&opts.owner);
         meta.tags = sanitize_tags(&opts.tags);
         self.versions.insert((id.clone(), version), meta.clone());
+        self.note_version(&id, version);
         self.write_manifest()?;
         // persist parsed workbook
         std::fs::create_dir_all(self.root.join(SHEETS_DIR))?;
@@ -1465,6 +1500,7 @@ impl Archive {
         let id = if self.versions.keys().any(|(i, _)| i == doc_id) { doc_id.to_string() } else { slugify(doc_id) };
         let before = self.versions.len();
         self.versions.retain(|(i, _), _| *i != id);
+        self.latest.remove(&id);
         let removed = before - self.versions.len();
         if removed == 0 { return Err(msg(format!("no such document: {doc_id}"))); }
         self.write_manifest()?;
@@ -1482,17 +1518,44 @@ impl Archive {
         Ok(removed)
     }
 
-    pub fn fetch(&self, r: &SourceRef) -> Result<Vec<u8>> {
+    fn check_ref(&self, r: &SourceRef) -> Result<&DocMeta> {
         let meta = self.versions.get(&(r.doc_id.clone(), r.version))
             .ok_or_else(|| msg(format!("no such version: {}@v{}", r.doc_id, r.version)))?;
         if r.end > meta.len || r.start > r.end {
             return Err(msg(format!("range {}..{} outside {}@v{} ({} bytes)",
                 r.start, r.end, r.doc_id, r.version, meta.len)));
         }
+        Ok(meta)
+    }
+
+    pub fn fetch(&self, r: &SourceRef) -> Result<Vec<u8>> {
+        self.check_ref(r)?;
         let mut f = File::open(self.doc_path(&r.doc_id, r.version))?;
         f.seek(SeekFrom::Start(r.start))?;
         let mut out = vec![0u8; (r.end - r.start) as usize];
         f.read_exact(&mut out)?;
+        Ok(out)
+    }
+
+    /// Fetch many ranges in one pass: each (doc, version) file is opened
+    /// once and its handle is reused for every range from that document.
+    /// Results keep the input order; each range is validated like `fetch`.
+    pub fn fetch_many(&self, refs: &[SourceRef]) -> Result<Vec<Vec<u8>>> {
+        let mut out: Vec<Vec<u8>> = Vec::with_capacity(refs.len());
+        let mut open: FastMap<(&str, u32), File> = FastMap::default();
+        for r in refs {
+            self.check_ref(r)?;
+            let f = match open.entry((r.doc_id.as_str(), r.version)) {
+                std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+                std::collections::hash_map::Entry::Vacant(e) => {
+                    e.insert(File::open(self.doc_path(&r.doc_id, r.version))?)
+                }
+            };
+            f.seek(SeekFrom::Start(r.start))?;
+            let mut buf = vec![0u8; (r.end - r.start) as usize];
+            f.read_exact(&mut buf)?;
+            out.push(buf);
+        }
         Ok(out)
     }
 
@@ -2574,6 +2637,29 @@ mod tests {
         std::fs::write(&p, content).unwrap();
         p
     }
+    fn meta_tuples(docs: &[DocMeta]) -> Vec<(String, u32, u64, u64)> {
+        docs.iter().map(|m| (m.id.clone(), m.version, m.len, m.fingerprint)).collect()
+    }
+    // independent of the `latest` index: fold every stored version
+    fn brute_latest(arch: &Archive) -> Vec<DocMeta> {
+        let mut latest: HashMap<String, DocMeta> = HashMap::new();
+        for m in arch.versions.values() {
+            match latest.get(&m.id) {
+                Some(e) if e.version >= m.version => {}
+                _ => { latest.insert(m.id.clone(), m.clone()); }
+            }
+        }
+        let mut docs: Vec<DocMeta> = latest.into_values().collect();
+        docs.sort_by(|a, b| a.id.cmp(&b.id));
+        docs
+    }
+    fn blob_items() -> Vec<IngestBlob> {
+        (0..40).map(|i| IngestBlob {
+            doc_id: format!("doc{i:02}"),
+            data: format!("# Doc {i}\nthe shared phrase needle{i} appears here with body {i}\n").into_bytes(),
+            opts: IngestOptions::default(),
+        }).collect()
+    }
 
     #[test]
     fn tokenize_unicode_and_ids() {
@@ -2648,6 +2734,77 @@ mod tests {
         let bytes = arch.fetch(&old).unwrap();
         assert!(String::from_utf8_lossy(&bytes).contains("walnut"));
         assert!(arch.fetch(&SourceRef { version: 99, ..old }).is_err());
+    }
+    #[test]
+    fn fetch_many_matches_fetch_in_input_order() {
+        let base = tmpdir("fetchmany");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "guide.md", "# Alpha\nplain intro text here\n# Beta\nthe plumber charge is 42 dollars\n# Gamma\nunrelated closing words\n");
+        put(&src, "other.md", "# Delta\nanother document about oak shelves\n# Epsilon\nclosing section\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["guide.md", "other.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        // interleave the two documents (so one handle per doc is reused across
+        // the other doc's ranges) and repeat a range: order and content must
+        // still match fetch one-for-one
+        let sections = arch.sections();
+        let guide: Vec<SourceRef> = sections.iter().filter(|r| r.doc_id == "guide").cloned().collect();
+        let other: Vec<SourceRef> = sections.iter().filter(|r| r.doc_id == "other").cloned().collect();
+        assert!(guide.len() > 1 && !other.is_empty());
+        let mut refs: Vec<SourceRef> = Vec::new();
+        for i in 0..guide.len().max(other.len()) {
+            if let Some(r) = guide.get(i) { refs.push(r.clone()); }
+            if let Some(r) = other.get(i) { refs.push(r.clone()); }
+        }
+        refs.push(guide[0].clone());
+        // an empty range is valid and reads no bytes
+        refs.push(SourceRef { start: guide[0].start, end: guide[0].start, ..guide[0].clone() });
+        let many = arch.fetch_many(&refs).unwrap();
+        assert_eq!(many.len(), refs.len());
+        for (r, got) in refs.iter().zip(&many) {
+            assert_eq!(got, &arch.fetch(r).unwrap(), "{r:?}");
+        }
+        assert!(many.last().unwrap().is_empty());
+        assert!(arch.fetch_many(&[]).unwrap().is_empty());
+        // identical validation/errors as the single fetch
+        let bad = SourceRef { doc_id: "guide".into(), version: 1, start: 0, end: u64::MAX, section: String::new() };
+        assert_eq!(arch.fetch_many(std::slice::from_ref(&bad)).unwrap_err().to_string(),
+                   arch.fetch(&bad).unwrap_err().to_string());
+        let missing = SourceRef { version: 99, ..refs[0].clone() };
+        assert_eq!(arch.fetch_many(std::slice::from_ref(&missing)).unwrap_err().to_string(),
+                   arch.fetch(&missing).unwrap_err().to_string());
+    }
+    #[test]
+    fn ingest_many_versions_and_latest_index_stay_in_step() {
+        let base = tmpdir("ingestmany");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let a = put(&src, "a.md", "# A\nfirst version of alpha\n");
+        let b = put(&src, "b.md", "# B\nanother document entirely\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let opts = IngestOptions::default();
+        let first = arch.ingest_many(&[
+            IngestItem::new(a.clone(), None, opts.clone()),
+            IngestItem::new(b.clone(), None, opts.clone()),
+        ]).unwrap();
+        assert_eq!(first.iter().map(|m| m.version).collect::<Vec<_>>(), vec![1, 1]);
+        assert_eq!(meta_tuples(&arch.latest_docs()), meta_tuples(&brute_latest(&arch)));
+
+        // one changed file sends the batch down the serial path: the changed
+        // doc bumps, the untouched one still dedups to its existing version
+        std::fs::write(&a, "# A\nsecond version of alpha changed\n").unwrap();
+        let second = arch.ingest_many(&[
+            IngestItem::new(a.clone(), None, opts.clone()),
+            IngestItem::new(b.clone(), None, opts),
+        ]).unwrap();
+        assert_eq!(second[0].version, 2);
+        assert_eq!(second[1].version, 1);
+        assert_eq!(arch.next_version("a"), 3);
+        assert_eq!(arch.latest_of("b").map(|m| m.version), Some(1));
+        assert_eq!(meta_tuples(&arch.latest_docs()), meta_tuples(&brute_latest(&arch)));
+
+        // the rebuilt index on reopen agrees with the manifest fold
+        let arch2 = Archive::open(&arch.root).unwrap();
+        assert_eq!(meta_tuples(&arch2.latest_docs()), meta_tuples(&brute_latest(&arch2)));
+        assert_eq!(arch2.next_version("a"), 3);
     }
     #[test]
     fn abstains_when_nothing_matches() {
@@ -3003,5 +3160,74 @@ same content every time here\n");
         assert!(arch.verify_ref(&hit.source).is_ok());
         std::fs::write(root.join("documents/d.v1.bin"), b"# A\ntampered text here!!!\n").unwrap();
         assert!(arch.verify_ref(&hit.source).is_err());
+    }
+
+    #[test]
+    fn latest_index_matches_bruteforce_across_versions() {
+        let base = tmpdir("latestidx");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        let f = put(&src, "d.md", "# D\nfirst content version here\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&f, None).unwrap();
+        std::fs::write(&f, "# D\nsecond content version here changed\n").unwrap();
+        arch.ingest(&f, None).unwrap();
+        arch.ingest(&put(&src, "other.md", "# O\nanother document entirely\n"), None).unwrap();
+        assert_eq!(meta_tuples(&arch.latest_docs()), meta_tuples(&brute_latest(&arch)));
+        assert_eq!(arch.next_version("d"), 3);
+        assert_eq!(arch.latest_of("d").map(|m| m.version), Some(2));
+
+        // reopen rebuilds the index from the manifest alone
+        let mut arch2 = Archive::open(&arch.root).unwrap();
+        assert_eq!(meta_tuples(&arch2.latest_docs()), meta_tuples(&brute_latest(&arch2)));
+        assert_eq!(arch2.next_version("d"), 3);
+
+        // delete drops the id from the index (all its versions go)
+        arch2.delete("d").unwrap();
+        assert!(arch2.latest_of("d").is_none());
+        assert_eq!(arch2.next_version("d"), 1);
+        assert_eq!(meta_tuples(&arch2.latest_docs()), meta_tuples(&brute_latest(&arch2)));
+    }
+
+    #[test]
+    fn ingest_blobs_bulk_preserves_order_dedup_and_versions() {
+        let base = tmpdir("blobbingest");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        let expected: Vec<Vec<u8>> = blob_items().into_iter().map(|it| it.data).collect();
+        let metas = arch.ingest_blobs(blob_items()).unwrap();
+        assert_eq!(metas.len(), expected.len());
+        for (i, m) in metas.iter().enumerate() {
+            assert_eq!(m.id, format!("doc{i:02}"));
+            assert_eq!(m.version, 1);
+            let got = arch.fetch(&SourceRef { doc_id: m.id.clone(), version: m.version,
+                start: 0, end: m.len, section: String::new() }).unwrap();
+            assert_eq!(got, expected[i]);
+        }
+        assert_eq!(arch.versions.len(), expected.len());
+        assert_eq!(arch.latest.len(), expected.len());
+        assert_eq!(meta_tuples(&arch.latest_docs()), meta_tuples(&brute_latest(&arch)));
+
+        // identical batch: fingerprint dedup returns the same versions
+        let again = arch.ingest_blobs(blob_items()).unwrap();
+        assert!(again.iter().all(|m| m.version == 1));
+        assert_eq!(arch.versions.len(), expected.len());
+
+        // changed content for one id: serial fallback bumps only that doc
+        let changed = vec![IngestBlob {
+            doc_id: "doc07".into(),
+            data: b"# Doc 7\ncompletely different replacement body\n".to_vec(),
+            opts: IngestOptions::default(),
+        }];
+        let bumped = arch.ingest_blobs(changed).unwrap();
+        assert_eq!(bumped[0].version, 2);
+        assert_eq!(arch.next_version("doc07"), 3);
+        assert_eq!(arch.latest_of("doc07").map(|m| m.version), Some(2));
+        assert_eq!(meta_tuples(&arch.latest_docs()), meta_tuples(&brute_latest(&arch)));
+
+        // retrieval serves the bulk-indexed content
+        let hits = arch.search("needle39", 5);
+        assert!(hits.iter().any(|h| h.source.doc_id == "doc39"), "{hits:?}");
+        // and the index survives a reopen
+        let arch2 = Archive::open(&arch.root).unwrap();
+        assert_eq!(meta_tuples(&arch2.latest_docs()), meta_tuples(&brute_latest(&arch2)));
     }
 }
