@@ -42,6 +42,11 @@ SPEC = {
         "case_number": "value@case_number",
         "size": "value@size",
         "gene": "value@gene",
+        "start_location": "value@start_location",
+        "end_location": "value@end_location",
+        "origin": "value@origin",
+        "destination": "value@destination",
+        "location": "value@location",
     },
     "field_meta": {
         "root_type": {
@@ -64,6 +69,17 @@ SPEC = {
     "nouns": {"specific": ["probe"], "generic": []},
     "description": "Run a probe calculation",
 }
+
+
+def extract_with(fields, query):
+    spec = dict(SPEC)
+    spec["fields"] = {"title": "keyword"}
+    spec["fields"].update(fields)
+    spec["field_meta"] = {}
+    with tempfile.TemporaryDirectory() as d:
+        ctl = ToolCtl(user="args", data=d, registry={"tools": [spec]})
+        return ctl.extract(query, "probe_calc")
+
 
 with tempfile.TemporaryDirectory() as tmp:
     ctl = ToolCtl(user="args", data=tmp, registry={"tools": [SPEC]})
@@ -125,6 +141,27 @@ with tempfile.TemporaryDirectory() as tmp:
         "probe_calc")
     gate("description phrase before the number binds height",
          out.get("height") == 100, out)
+
+    out = extract_with(
+        {"start_location": "value@start_location",
+         "end_location": "value@end_location"},
+        "Get directions from Sydney to Melbourne using the fastest route.")
+    gate("from/to roles bind start and end locations",
+         out.get("start_location") == "Sydney"
+         and out.get("end_location") == "Melbourne", out)
+
+    out = extract_with(
+        {"origin": "value@origin", "destination": "value@destination"},
+        "Find the distance between New York City and Washington D.C.")
+    gate("between roles bind origin and destination",
+         out.get("origin") == "New York City"
+         and out.get("destination") == "Washington D.C.", out)
+
+    out = extract_with(
+        {"location": "value@location"},
+        "Find the library in Boston, Massachusetts with English books.")
+    gate("location role keeps a comma-separated place phrase",
+         out.get("location") == "Boston, Massachusetts", out)
 
 print("ARG-EXTRACTION-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

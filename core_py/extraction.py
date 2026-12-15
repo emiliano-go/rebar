@@ -405,6 +405,44 @@ class ExtractionMixin:
                 break
         return hit
 
+    @staticmethod
+    def _role_value(anchor, text):
+        """Prepositional fallback for role-named string fields: from/to
+        origin and destination, and in/at/near locations."""
+        low = anchor.lower()
+        toks = set(re.split(r"[_ ]+", low))
+        def clean(v):
+            v = v.strip(" ,;")
+            if v.endswith(".") and not re.search(r"[A-Z]\.$", v):
+                v = v.rstrip(".")
+            return v
+        cap = (r"([A-Z][A-Za-z0-9.'-]*"
+               r"(?:\s*,\s*[A-Z][A-Za-z0-9.'-]*)?"
+               r"(?:\s+[A-Z][A-Za-z0-9.'-]*){0,3})")
+        start = bool(toks & {"start", "origin", "from", "source",
+                             "departure", "begin", "starting"})
+        end = bool(toks & {"end", "destination", "dest", "target",
+                           "arrival", "ending"})
+        if start:
+            m = re.search(r"\bfrom\s+" + cap, text)
+            if m:
+                return (clean(m.group(1)), m.start(1), m.end(1))
+            m = re.search(r"\bbetween\s+" + cap + r"\s+and\s+" + cap, text)
+            if m:
+                return (clean(m.group(1)), m.start(1), m.end(1))
+        if end:
+            m = re.search(r"\bto\s+" + cap, text)
+            if m:
+                return (clean(m.group(1)), m.start(1), m.end(1))
+            m = re.search(r"\bbetween\s+" + cap + r"\s+and\s+" + cap, text)
+            if m:
+                return (clean(m.group(2)), m.start(2), m.end(2))
+        if toks & {"location", "place", "city", "address"}:
+            m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
+            if m:
+                return (clean(m.group(1)), m.start(1), m.end(1))
+        return None
+
     def _anchored(self, base, anchor, text):
         """(value, start, end) of an anchored field extraction: the value
         named by the anchor word ('base 10', 'a=2', 'location Paris').
@@ -550,6 +588,21 @@ class ExtractionMixin:
                 continue
             if self._bool_presence(ftype.split("@", 1)[1], stripped):
                 out[field] = True
+        # role-named string fields take their value from the matching
+        # preposition ("from Sydney to Melbourne", "in Boston, MA")
+        role_assign = []
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, anchor = ftype.split("@", 1)
+            if base != "value":
+                continue
+            rv = self._role_value(anchor, stripped)
+            if rv is not None:
+                role_assign.append((field, rv))
+        for field, rv in sorted(role_assign, key=lambda x: -x[1][1]):
+            out[field] = rv[0]
+            stripped = stripped[:rv[1]] + " " + stripped[rv[2]:]
         # numeric fields the name anchor missed can be bound by a unique
         # descriptive word from their schema: "5 seconds" -> time,
         # "dropped from 100" -> height, "for 6 hours" -> duration.
