@@ -112,7 +112,14 @@ def stream_hits(model, ids, bidx, tile=None, sub=8, keys=None):
     """
     tile = tile or model.tile
     B, T = ids.shape
-    if keys is None:
+    # A caller-supplied `keys` is a scanned window, not a stream head: its
+    # opening positions have real 8-grams that reach into the previous
+    # window, so the p >= 7 store floor (which exists only to keep pack_keys'
+    # -1 head sentinels out of the table) must not be applied. Sentinel keys
+    # can still appear anywhere in a scanned window (padded columns are
+    # masked to -1), so they are filtered explicitly instead.
+    scanned = keys is not None
+    if not scanned:
         keys = model.pack_keys(ids)
     hits = torch.zeros(B, T, device=ids.device)
     nbs = torch.zeros(B, T, dtype=torch.long, device=ids.device)
@@ -130,11 +137,14 @@ def stream_hits(model, ids, bidx, tile=None, sub=8, keys=None):
             #    p < T-1 mirrors copyfix.py: the last stream position has
             #    no next byte. Middle-of-tile last positions DO store
             #    (their next byte is the next tile's first byte).
-            p_lo = max(c0, 7)
+            p_lo = c0 if scanned else max(c0, 7)
             p_hi = min(c1, T - 1)
             if p_hi > p_lo:
                 wk = keys[:, p_lo:p_hi].reshape(-1)
                 nbv = ids[:, p_lo + 1:p_hi + 1].reshape(-1)
+                if scanned:
+                    real = wk != -1
+                    wk, nbv = wk[real], nbv[real]
                 bidx.store(wk, nbv)
     return hits, nbs
 

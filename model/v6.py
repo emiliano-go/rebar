@@ -1,3 +1,4 @@
+# ruff: noqa: F401  # re-exports carry helpers used by tests
 """REBAR v6, persistent cross-stream index + predictive-coding loss + sleep.
 
 Three changes over v5, each from a measured diagnosis:
@@ -34,10 +35,10 @@ from functools import partial
 from torch.utils.checkpoint import checkpoint
 
 _ecl = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "eclipse", "src")
-if os.path.isdir(_ecl): sys.path.insert(0, _ecl)
+if os.path.isdir(_ecl):
+    sys.path.insert(0, _ecl)
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from v5 import Rebar5  # noqa: E402
-from v2 import TILE   # noqa: E402
 
 
 def _tmean(t, v):
@@ -223,6 +224,7 @@ class Rebar6(Rebar5):
     def __init__(self, *args, **kw):
         copy_ngram = int(kw.pop("copy_ngram", 0) or 0)
         pointer_head = int(kw.pop("pointer_head", 0) or 0)
+        loop = int(kw.pop("loop", 0) or 0)
         super().__init__(*args, **kw)
         self.k_ahead = 4
         self.pc_head = nn.Linear(self.d, self.d, bias=False)
@@ -253,6 +255,18 @@ class Rebar6(Rebar5):
             nn.init.zeros_(self.ptr_gate.weight)
             nn.init.zeros_(self.ptr_gate.bias)
             self.ptr_temp = nn.Parameter(torch.tensor(8.0))
+        # Zero-init residual recurrence. K=1 (and K>1 before training) is the
+        # plain stack bit for bit; each later pass can mix in a gated residual
+        # plus a learned injection of the original tile input. The projection
+        # starts as the identity so the injection gates have a non-zero signal
+        # from the first step while still adding nothing until they move.
+        self.loop_enabled = bool(loop)
+        if self.loop_enabled:
+            self.loop_max = 8
+            self.loop_gate = nn.Parameter(torch.zeros(self.loop_max, self.d))
+            self.loop_inject = nn.Parameter(torch.zeros(self.loop_max, self.d))
+            self.loop_proj = nn.Linear(self.d, self.d, bias=False)
+            nn.init.eye_(self.loop_proj.weight)
 
     def pack_keys(self, ids):
         """(B,T) -> (B,T) int64: trailing n-gram key, n = `key_order`.
@@ -449,7 +463,7 @@ class Rebar6(Rebar5):
 
     def _tile_embed(self, S, t0, t1, emb_override, persistent_index):
         ids, B, dev = S["ids"], S["B"], S["dev"]
-        valid, g, one = S["valid"], S["g"], S["one"]
+        g, one = S["g"], S["one"]
         keys, t_off, lg_adds = S["keys"], S["t_off"], S["lg_adds"]
         read_vec = S["read_vec"]
         x = (self.emb(ids[:, t0:t1]) if emb_override is None
@@ -462,7 +476,6 @@ class Rebar6(Rebar5):
         _eng = getattr(self, "engram", None)
         if _eng is not None:
             x = _eng.apply(x, ids[:, t0:t1])
-        vt = None if valid is None else valid[:, t0:t1]
         if self.slow is not None:
             # gated: a graft the model can switch off has to appear in the
             # graph, otherwise its gate is decoration (see probe_gategrad)
@@ -479,7 +492,7 @@ class Rebar6(Rebar5):
             seen = seen.view(B, t1 - t0, 1)
             if t_off + t0 == 0 and t1 >= 7:
                 # stream-head positions 0..6 have partial (zero-padded)
-                # keys whose most-significant byte IS the current byte, 
+                # keys whose most-significant byte IS the current byte,
                 # they alias any stored 8-gram ending in it (audit F5).
                 seen[:, :7] = 0.0
             if getattr(self, "index_val", "tile") == "byte":
@@ -501,7 +514,7 @@ class Rebar6(Rebar5):
         return x
 
     def _tile_blocks(self, S, x, t0, t1, pos_off):
-        ids, B, T, dev = S["ids"], S["B"], S["T"], S["dev"]
+        ids, B, dev = S["ids"], S["B"], S["dev"]
         valid, t_off = S["valid"], S["t_off"]
         bank, wbufs, g, zero = S["bank"], S["wbufs"], S["g"], S["zero"]
         mem, mem_states = S["mem"], S["mem_states"]
@@ -516,6 +529,10 @@ class Rebar6(Rebar5):
         # each byte costs more serial compute and no parameter is added.
         # Default 1 leaves every existing run bit-identical.
         npass = int(getattr(self, "n_passes", 1))
+        if npass < 1:
+            raise ValueError(
+                f"n_passes={npass} must be >= 1: a pass count of zero would "
+                f"run no block stack at all")
         # Depth sharing (method 2) + reuse (method 4), measured together in
         # spike_weights/arms: one block applied 8 times gave 7x fewer parameters for
         # +4.7% bits-per-byte, while a shared low-rank basis (method 3) cost +23% at
@@ -579,7 +596,8 @@ class Rebar6(Rebar5):
                 keep = torch.cat(
                     [torch.ones(B, ns + kc, dtype=torch.bool,
                                 device=dev), vt], dim=1)
-                if base.dim() == 2:      # the v2 builder indexes (T, K)
+                if base.dim() == 2:
+                    # the v2 builder indexes (T, K)
                     base = base[None, None]
                 m = base & keep[:, None, None, :]
             call = partial(blk, bank=bank, pool=self.pool, layer=li,
@@ -627,8 +645,16 @@ class Rebar6(Rebar5):
             for _pass in range(npass if tmode == "naive" else 1):
                 x, hs, newkv = _run_stack(x)
             return x, hs, newkv
+        if tmode == "loop":
+            K = int(getattr(self, "think_steps", 1))
+            if K < 1:
+                raise ValueError(f"think_steps={K} must be >= 1")
+            if K == 1:
+                return _run_stack(x)
+            return self._run_loops(_run_stack, x, K)
         if tmode not in ("damped", "damped_layer"):
-            raise ValueError(f"think_mode={tmode!r} must be off|naive|damped|damped_layer")
+            raise ValueError(
+                f"think_mode={tmode!r} must be off|naive|loop|damped|damped_layer")
         K = int(getattr(self, "think_steps", 1))
         beta = float(getattr(self, "think_anchor", 0.0))
         if K < 1 or not 0.0 <= beta <= 1.0:
@@ -673,8 +699,39 @@ class Rebar6(Rebar5):
             newkv.append((k, v))
         return x, hs, newkv
 
+    def _run_loops(self, run_stack, x, K):
+        """Fixed-K residual recurrence with per-loop input injection.
+
+        The first pass is the plain stack. Each later pass reads a normalised
+        state (the stack was trained on embedding-scale input; its own residual
+        output overflows the next pass), then blends a gated residual and a
+        gated projection of the original tile input. K=1 never reaches here.
+        """
+        if not getattr(self, "loop_enabled", False):
+            raise ValueError(
+                "think_mode='loop' needs a model built with loop=True")
+        if K - 1 > self.loop_max:
+            raise ValueError(
+                f"think_steps={K} needs {K - 1} loop gates, model has "
+                f"{self.loop_max}")
+        x0 = x
+        injected = self.loop_proj(x0)
+        x, hs, newkv = run_stack(x0)
+        # Keep the side state from the plain pass: the extra passes refine the
+        # residual stream for this tile's logits, but the KV/slow-path carry
+        # stays the one the untrained plain stack produced. Carrying the
+        # normalised extra pass's KV made K>1 lose the baseline behaviour even
+        # at zero gates and drove the training CE to ~17.
+        base_hs, base_newkv = hs, newkv
+        for step in range(1, K):
+            y, hs, newkv = run_stack(self.norm(x))
+            gate = self.loop_gate[step - 1].view(1, 1, -1)
+            inject = self.loop_inject[step - 1].view(1, 1, -1)
+            x = x + gate * (y - x) + inject * injected
+        return x, base_hs, base_newkv
+
     def _tile_join(self, S, newkv):
-        wbufs, dev = S["wbufs"], S["dev"]
+        wbufs = S["wbufs"]
         for li, (k, v) in enumerate(newkv):
             wk_buf, wv_buf = wbufs[li]
             wk = torch.cat([wk_buf, k], dim=2) if wk_buf is not None else k
@@ -755,7 +812,7 @@ class Rebar6(Rebar5):
                 # == len(blocks) this is exactly the original softmax
                 sel = self.zp_w[:len(hs)]
                 w = torch.softmax(sel, dim=0)
-                z_mix = sum(w[l] * _tmean(hs[l], vt) for l in range(len(hs)))
+                z_mix = sum(w[l_] * _tmean(hs[l_], vt) for l_ in range(len(hs)))
                 z_last = (_tmean(hs[-1], vt) if hs else _tmean(x, vt))
                 g_zp = g.get("zp", one)
                 z = (1.0 - g_zp) * z_last + g_zp * z_mix
@@ -786,7 +843,7 @@ class Rebar6(Rebar5):
             local = torch.arange(t1 - t0, device=dev)
             # a position whose trailing key_order-1 bytes are not in the
             # stream has a sentinel key, so it must not be stored
-            keep = (local % TILE) >= (int(getattr(self, "key_order", 8)) - 1)
+            keep = (local % self.tile) >= (int(getattr(self, "key_order", 8)) - 1)
             mode = getattr(self, "index_val", "tile")
             if mode in ("next", "logit", "byte"):
                 # Position-local value: the byte that FOLLOWED the key, as
@@ -832,15 +889,17 @@ class Rebar6(Rebar5):
                     persistent_index.store(
                         wk.reshape(-1), vals.reshape(-1, vals.shape[-1]),
                         positions=(t_off + t0 + sel)[_cols])
-            elif (t1 - t0) % TILE == 0 and hs:
-                nsub = (t1 - t0) // TILE
-                sub = [hh.view(B, nsub, TILE, self.d).mean(dim=2) for hh in hs]
+            elif (t1 - t0) % self.tile == 0 and hs:
+                nsub = (t1 - t0) // self.tile
+                sub = [hh.view(B, nsub, self.tile, self.d).mean(dim=2)
+                       for hh in hs]
                 if self.zp_w is not None:
                     w = torch.softmax(self.zp_w, dim=0)
-                    z_sub = sum(w[l] * sub[l] for l in range(len(sub)))
+                    z_sub = sum(w[l_] * sub[l_] for l_ in range(len(sub)))
                 else:
                     z_sub = sub[-1]
-                zs = torch.tanh(z_sub)[:, (local // TILE)[keep]].reshape(-1, self.d)
+                zs = torch.tanh(z_sub)[:, (local // self.tile)[keep]].reshape(
+                    -1, self.d)
             else:
                 nsel = int(keep.sum())
                 zs = z.detach().unsqueeze(1).expand(B, nsel, self.d).reshape(-1, self.d)
@@ -881,11 +940,17 @@ class Rebar6(Rebar5):
             # concurrent forwards on one model would interleave histories, so
             # callers must serialize (the trainer and decoder lock do).
             B, T = ids.shape
-            if state is None or not state.get("_ptr_started"):
-                self._ptr_hist = []
-                if state is not None:
+            if state is not None:
+                if not state.get("_ptr_started"):
+                    state["_ptr_hist"] = []
                     state["_ptr_started"] = True
-            hist = getattr(self, "_ptr_hist", []) or []
+                hist = state.get("_ptr_hist", []) or []
+            else:
+                # A stateless call (eval, repfill) has no past to continue:
+                # its ids already carry the whole sequence. Reusing the
+                # module's history here made two identical calls differ and
+                # grow the history without bound.
+                hist = []
             # Frozen-trunk phases set _ptr_detach_h: detach before the norm
             # so the trunk's activation graph is freed at forward exit
             # (chunk=0 at long seq stays light) while ptr_* still train.
@@ -926,8 +991,41 @@ class Rebar6(Rebar5):
                 out.scatter_add_(
                     2, cand.unsqueeze(1).expand(B, _qe - _qs, -1).clamp(min=0),
                     _attn)
-                return out
+                # Auxiliary pointer supervision (--ptr-aux-weight): when the
+                # trainer has set ptr_aux_full (global source position per
+                # query position, -1 = unsupervised), the CE of the pointer
+                # distribution at the true source joins the loss directly.
+                # Without it the pointer learns only through the diluted
+                # mixture gradient. Key index j sits at global position
+                # key0 + j, key0 = this call's t_off minus the carried past.
+                aux = torch.zeros((), device=qb.device, dtype=torch.float32)
+                cnt = torch.zeros((), device=qb.device, dtype=torch.float32)
+                src = getattr(self, "ptr_aux_full", None)
+                if src is not None and (
+                        not torch.is_tensor(src) or src.dim() != 2
+                        or src.shape[0] != B or src.device != qb.device):
+                    src = None
+                if src is not None:
+                    _t0 = int(S["t_off"])
+                    _key0 = _t0 - (keys_.shape[1] - T)
+                    _gq = (_t0 + _qs) + torch.arange(
+                        _qe - _qs, device=qb.device)
+                    _tg = torch.full((B, _qe - _qs), -1,
+                                     dtype=torch.long, device=qb.device)
+                    _in = (_gq >= 0) & (_gq < src.shape[1])
+                    if bool(_in.any()):
+                        _tg[:, _in] = src[:, _gq[_in]]
+                    _ki = _tg - _key0
+                    _valid = ((_tg >= 0) & (_ki >= 0)
+                              & (_ki < keys_.shape[1]))
+                    if bool(_valid.any()):
+                        _p = _attn.gather(
+                            2, _ki.clamp(min=0).unsqueeze(-1)).squeeze(-1)
+                        aux = -torch.log(_p[_valid] + 1e-9).sum()
+                        cnt = _valid.float().sum()
+                return out, aux, cnt
 
+            _aux_parts = []
             for _qs in range(0, T, 1024):
                 _qe = min(T, _qs + 1024)
                 if getattr(self, "grad_ckpt", False) and self.training \
@@ -939,16 +1037,28 @@ class Rebar6(Rebar5):
                     # even with the blocks checkpointed. Recompute per
                     # block in the backward; only the (block x vocab)
                     # outputs are retained. Inference never pays this.
-                    _blk = checkpoint(
+                    _blk, _aux, _cnt = checkpoint(
                         _ptr_block, q[:, _qs:_qe], keys, _qs, _qe,
                         use_reentrant=False)
                 else:
-                    _blk = _ptr_block(q[:, _qs:_qe], keys, _qs, _qe)
+                    _blk, _aux, _cnt = _ptr_block(q[:, _qs:_qe], keys, _qs, _qe)
                 copy_dist[:, _qs:_qe] = copy_dist[:, _qs:_qe] + _blk
+                _aux_parts.append((_aux, _cnt))
+            if _aux_parts:
+                self._ptr_aux_sum = sum(p[0] for p in _aux_parts)
+                self._ptr_aux_cnt = sum(p[1] for p in _aux_parts)
             g = torch.sigmoid(self.ptr_gate(hn))
             p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
+            # copy_dist rows sum to 1 only where a past exists; at stream
+            # position 0 the mixture would leak (1-g) of its mass to
+            # nothing (measured 0.5 at the zero-init gate). Renormalize:
+            # no past means the trunk's distribution, unscaled.
+            p = p / p.sum(dim=-1, keepdim=True).clamp(min=1e-9)
             logits = torch.log(p + 1e-9)
-            self._ptr_hist = hist + [(k_cur.detach(), ids.detach())]
+            new_hist = hist + [(k_cur.detach(), ids.detach())]
+            self._ptr_hist = new_hist
+            if state is not None:
+                state["_ptr_hist"] = new_hist
         # Host-side copy table hands the model a byte to favour. One scatter, no host round-trip
         # beyond a (B,) index, which is what makes batched decode fast.
         if force_byte is not None:

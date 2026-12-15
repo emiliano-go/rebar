@@ -67,7 +67,6 @@ class RollingIndex:
         ta = b"the answer is 42 and more text follows here pad pad"
         self.add_tile(ta, z1)
         # the SAME passage re-appears SHIFTED by 3 bytes in a later tile
-        tb = b"xyz the answer is 42 and more text follows here pad pad q"
         shifted = self.lookup(b"...xyz the answer is 42 and more")   # trailing 8-gram
         assert shifted is not None and torch.allclose(shifted, z1), "shifted lookup failed"
         # multi-continuation: another tile shares an 8-gram, later -> wins

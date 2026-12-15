@@ -283,7 +283,7 @@ class FastLoop:
         self.tile_n = 0
         if m.zp_w is not None:
             w = torch.softmax(m.zp_w, dim=0)
-            z = sum(w[l] * self.hs[:, l] / self.tile for l in range(self.L))
+            z = sum(w[l_] * self.hs[:, l_] / self.tile for l_ in range(self.L))
         else:
             z = self.hs.mean(1) / self.tile
         z = torch.tanh(z)
@@ -389,7 +389,7 @@ class FastLoop:
 
 
 def load_model(path="/data/ornith-byte/rebar8_v7.pt"):
-    ck = torch.load(path, map_location=dev, weights_only=False)
+    ck = torch.load(path, map_location=dev, weights_only=True)
     # The checkpoint names its own architecture: Rebar6 arms carry `overrides`
     # and no arm_kw, Rebar7 arms carry arm_kw. Reading the arch from the file is
     # the difference between loading final_ts.pt and a KeyError.
