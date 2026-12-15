@@ -13,11 +13,15 @@ so it is worth a controlled miniature:
 
 Same model, same data, same step budget. Only the training signal differs. Held-out key sets.
 """
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+import numpy as np
+import torch
 from arch_rope import Net
 
 DEV = "cuda" if torch.cuda.is_available() else "cpu"
@@ -56,14 +60,15 @@ def batch(rng, repeat, n):
         else:
             for i in range(start):          # regime B: only the answer span is supervised
                 lab[i] = -100
-        ids.append(toks); spans.append(lab)
+        ids.append(toks)
+        spans.append(lab)
     mx = max(len(x) for x in ids)
-    I = torch.full((n, mx), 32, dtype=torch.long)
+    I_ = torch.full((n, mx), 32, dtype=torch.long)
     L = torch.full((n, mx), -100, dtype=torch.long)
     for i, (x, y) in enumerate(zip(ids, spans)):
-        I[i, :len(x)] = torch.tensor(x)
+        I_[i, :len(x)] = torch.tensor(x)
         L[i, :len(y)] = torch.tensor(y)
-    return I.to(DEV), L.to(DEV)
+    return I_.to(DEV), L.to(DEV)
 
 def answer_weight(repeat):
     return 10.0 if repeat else 1.0
@@ -74,13 +79,15 @@ def evaluate(m, repeat, n=64, seed=999):
     m.eval()
     with torch.no_grad():
         for _ in range(n):
-            kv = make_set(rng); q = KEYS[rng.integers(0, len(KEYS))]
+            kv = make_set(rng)
+            q = KEYS[rng.integers(0, len(KEYS))]
             p, full = build(kv, q, repeat)
             cur = torch.tensor([[min(259, b) for b in p.encode()]], device=DEV)
             gold = kv[q]
             out = []
             for _ in range(len(gold)):
-                nx = int(m(cur)[0, -1].argmax()); out.append(nx)
+                nx = int(m(cur)[0, -1].argmax())
+                out.append(nx)
                 cur = torch.cat([cur[:, 1:], torch.tensor([[nx]], device=DEV)], 1)
             hit += bytes(out).decode("latin-1") == gold
     return hit / n
@@ -90,19 +97,20 @@ def train(repeat, steps=STEPS):
     rng = np.random.default_rng(0)
     m = Net(vocab=260, d=128, k_blocks=2, passes=2).to(DEV)
     opt = torch.optim.AdamW(m.parameters(), lr=LR)
-    w = answer_weight(repeat)
     t0 = time.perf_counter()
     for step in range(1, steps + 1):
-        I, L = batch(rng, repeat, B)
-        lg = m(I)
+        I_, L = batch(rng, repeat, B)
+        lg = m(I_)
         loss_tok = torch.nn.functional.cross_entropy(
             lg[:, :-1].reshape(-1, 260), L[:, 1:].reshape(-1), ignore_index=-100, reduction="none")
         mask = (L[:, 1:].reshape(-1) != -100)
         # mean over SUPERVISED tokens only. Multiplying an all-token mean by a constant only rescales
         # the gradient (and so the effective learning rate) - it does not reweight anything.
         loss = loss_tok[mask].mean() if mask.any() else loss_tok.mean()
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
         if step % 1000 == 0:
             print("  %-14s step %5d loss %.3f  acc %.2f  (%.0fs)"
                   % ("repeat+weight" if repeat else "plain CE", step, float(loss),

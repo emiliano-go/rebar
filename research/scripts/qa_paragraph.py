@@ -5,8 +5,8 @@ COMPOSED. What makes it read as thought rather than copying is that half the cla
 facts that appear in no single verse: how many verses name him, which people he is mentioned beside,
 and which of his deeds are distinctive rather than ubiquitous.
 """
-import re, sys
-from collections import Counter, defaultdict
+import re
+from collections import Counter
 
 verses = [v.strip() for v in open("_paper/kjv.txt", encoding="utf-8").read().split("\n") if v.strip()]
 NAME = re.compile(r"\b([A-Z][a-z]{2,})\b")

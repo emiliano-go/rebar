@@ -10,10 +10,14 @@ them:
 
 Same model, same task (4 keys, 1-digit values), same steps, same seed.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 DEV = "cpu"
@@ -32,28 +36,34 @@ def build(kv, q, repeat):
     return p, p + kv[q]
 
 def batch(rng, repeat, mask, n):
-    I, L = [], []
+    I_, L = [], []
     for _ in range(n):
-        kv = mk(rng); q = KEYS[rng.integers(0, len(KEYS))]
+        kv = mk(rng)
+        q = KEYS[rng.integers(0, len(KEYS))]
         p, full = build(kv, q, repeat)
         t = [min(259, b) for b in full.encode()]
         lab = list(t)
         if mask:
             for i in range(len(p)):
                 lab[i] = -100
-        I.append(t); L.append(lab)
-    mx = max(len(x) for x in I)
-    Ti = torch.full((n, mx), 32, dtype=torch.long); Tl = torch.full((n, mx), -100, dtype=torch.long)
-    for i, (x, y) in enumerate(zip(I, L)):
-        Ti[i, :len(x)] = torch.tensor(x); Tl[i, :len(y)] = torch.tensor(y)
+        I_.append(t)
+        L.append(lab)
+    mx = max(len(x) for x in I_)
+    Ti = torch.full((n, mx), 32, dtype=torch.long)
+    Tl = torch.full((n, mx), -100, dtype=torch.long)
+    for i, (x, y) in enumerate(zip(I_, L)):
+        Ti[i, :len(x)] = torch.tensor(x)
+        Tl[i, :len(y)] = torch.tensor(y)
     return Ti, Tl
 
 def evaluate(m, repeat, n=64):
-    rng = np.random.default_rng(999); hit = 0
+    rng = np.random.default_rng(999)
+    hit = 0
     m.eval()
     with torch.no_grad():
         for _ in range(n):
-            kv = mk(rng); q = KEYS[rng.integers(0, len(KEYS))]
+            kv = mk(rng)
+            q = KEYS[rng.integers(0, len(KEYS))]
             p, _ = build(kv, q, repeat)
             cur = torch.tensor([[min(259, b) for b in p.encode()]])
             nx = int(m(cur)[0, -1].argmax())
@@ -61,19 +71,22 @@ def evaluate(m, repeat, n=64):
     return hit / n
 
 def cell(repeat, mask):
-    torch.manual_seed(0); rng = np.random.default_rng(0)
+    torch.manual_seed(0)
+    rng = np.random.default_rng(0)
     m = Net(vocab=260, d=128, k_blocks=2, passes=2)
     opt = torch.optim.AdamW(m.parameters(), lr=LR)
     t0 = time.perf_counter()
     for step in range(1, STEPS + 1):
-        I, L = batch(rng, repeat, mask, B)
-        lg = m(I)
+        I_, L = batch(rng, repeat, mask, B)
+        lg = m(I_)
         lt = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), L[:, 1:].reshape(-1),
                                                ignore_index=-100, reduction="none")
         mk_ = (L[:, 1:].reshape(-1) != -100)
         loss = lt[mk_].mean() if mk_.any() else lt.mean()
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     return evaluate(m, repeat), time.perf_counter() - t0
 
 if __name__ == "__main__":

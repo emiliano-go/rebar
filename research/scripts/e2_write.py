@@ -19,8 +19,11 @@ operations:
 Everything greedy (deterministic) except one labelled temperature-0.8 sample.
 Outputs saved to e2_write.json after every part so a timeout loses nothing.
 """
-import json, os, sys, time
-import numpy as np, torch
+import json
+import os
+import sys
+import time
+import torch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SW = os.path.join(HERE, "spike_weights")
@@ -32,8 +35,8 @@ torch.set_grad_enabled(False)
 CKPT = os.path.join(SW, "pretrain40_rope_mix.pt")
 OUT = os.path.join(HERE, "e2_write.json")
 
-tok = lambda s: [b if b < 260 else 32 for b in s.encode("latin-1", "ignore")]
-untok = lambda ids: bytes(i if i < 256 else 32 for i in ids).decode("latin-1")
+tok = lambda s: [b if b < 260 else 32 for b in s.encode("latin-1", "ignore")]  # noqa: E731
+untok = lambda ids: bytes(i if i < 256 else 32 for i in ids).decode("latin-1")  # noqa: E731
 
 def load():
     m = Net(vocab=260, d=1280, k_blocks=2, passes=6)

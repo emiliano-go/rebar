@@ -1,7 +1,11 @@
 """Batched decode speed with the graft in decode-only mode."""
-import sys, time
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-import numpy as np, torch, bench_qa as Q, fwm
+import sys
+import time
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
+import torch
+import bench_qa as Q
+import fwm
 from rebarloop_fast import load_model
 
 dev = "cuda"
@@ -30,9 +34,9 @@ def run(B):
         rows.append(bytes(b" " * (T - len(pre)) + pre))
     ids = torch.tensor([[b if b < 260 else 32 for b in r] for r in rows],
                        dtype=torch.long, device=dev)
-    got = [[] for _ in range(B)]
     steps = 0
-    torch.cuda.synchronize(); t0 = time.perf_counter()
+    torch.cuda.synchronize()
+    t0 = time.perf_counter()
     for _ in range(NB):
         st = {"mem": [None] * (len(model.blocks) - 1) + [table]}
         with torch.no_grad():
@@ -43,7 +47,6 @@ def run(B):
         ids = torch.cat([ids[:, 1:], nxt[:, None]], dim=1)
     torch.cuda.synchronize()
     dt = time.perf_counter() - t0
-    ok = sum(1 for p, r in zip(planted[:B], rows) if True)
     return dt, steps
 
 for B in (1, 32, 128):

@@ -1,8 +1,10 @@
 """Can Rebar7 WRITE, or can it only copy? Free generation from a short prompt."""
 import sys
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import torch
 from rebarloop_fast import FastLoop, load_model

@@ -4,7 +4,6 @@ Same mapping, same answers. The dict costs 98.7 bytes/entry because every key is
 object; packed it is 8 bytes (hash) + 1 byte (value). A 64-bit hash over 16 bytes has no expected
 collision at these sizes, and the build VERIFIES that rather than assuming it.
 """
-import sys
 import numpy as np
 
 W = 16
@@ -30,8 +29,6 @@ def build(doc):
     last = np.r_[np.nonzero(first)[0][1:] - 1, hs.size - 1]
     keys, vals = hs[last], ns[last]
     # a 64-bit hash collision would silently merge two windows; refuse to build if one happened
-    distinct_windows = np.unique(arr[:-W + 1].view(np.uint8).reshape(-1, W), axis=0).shape[0] \
-        if False else None
     return keys, vals
 
 

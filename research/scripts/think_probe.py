@@ -7,10 +7,13 @@
    If thinking AHEAD helps the next-byte task, main-task BPB drops at equal steps against
    the same-seed baseline.
 """
-import os, sys, time
+import os
+import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 import torch.nn as nn
 from arch_rope import Net
 
@@ -31,7 +34,8 @@ def make_pair(ids, every):
     rows, labs = [], []
     for r in ids:
         if every is None:
-            rows.append(r); labs.append(r.clone())
+            rows.append(r)
+            labs.append(r.clone())
         else:
             parts = []
             for i in range(0, r.numel(), every):
@@ -39,14 +43,17 @@ def make_pair(ids, every):
                 if i + every < r.numel():
                     parts.append(torch.tensor([PAUSE]))
             row = torch.cat(parts)
-            lab = row.clone(); lab[row == PAUSE] = -100
-            rows.append(row); labs.append(lab)
+            lab = row.clone()
+            lab[row == PAUSE] = -100
+            rows.append(row)
+            labs.append(lab)
     L = max(len(x) for x in rows)
-    I = torch.full((len(rows), L), 32, dtype=torch.long)
+    I_ = torch.full((len(rows), L), 32, dtype=torch.long)
     La = torch.full((len(rows), L), -100, dtype=torch.long)
     for j, (x, y) in enumerate(zip(rows, labs)):
-        I[j, :len(x)] = x; La[j, :len(y)] = y
-    return I, La
+        I_[j, :len(x)] = x
+        La[j, :len(y)] = y
+    return I_, La
 
 class AntNet(nn.Module):
     """arch_rope Net plus an anticipation head: hidden state at t predicts byte at t+8."""
@@ -65,35 +72,39 @@ def eval_bpb(model, te, every, anticipate=False):
     tot = n = 0
     with torch.no_grad():
         for i in range(0, min(te.shape[0], 32), 8):
-            I, La = make_pair(te[i:i + 8], every)
-            out = model(I)
+            I_, La = make_pair(te[i:i + 8], every)
+            out = model(I_)
             lg = out[0] if anticipate else out
             mask = La[:, 1:].reshape(-1) != -100
             lt = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260),
                                                     La[:, 1:].reshape(-1), reduction="none")
-            tot += float(lt[mask].sum()); n += int(mask.sum())
+            tot += float(lt[mask].sum())
+            n += int(mask.sum())
     return tot / 0.6931471805599453 / n
 
 def train(model, tr, every, anticipate):
-    torch.manual_seed(0); rng = np.random.default_rng(0)
+    torch.manual_seed(0)
+    rng = np.random.default_rng(0)
     opt = torch.optim.AdamW(model.parameters(), lr=LR)
     for step in range(1, STEPS + 1):
         model.train()
         ids = tr[rng.integers(0, tr.shape[0], B)]
-        I, La = make_pair(ids, every)
+        I_, La = make_pair(ids, every)
         if anticipate:
-            main, aux = model(I)
+            main, aux = model(I_)
             lm = torch.nn.functional.cross_entropy(main[:, :-1].reshape(-1, 260),
                                                     La[:, 1:].reshape(-1), ignore_index=-100)
             la = torch.nn.functional.cross_entropy(aux[:, :-8].reshape(-1, 260),
-                                                    I[:, 8:].reshape(-1), ignore_index=32)
+                                                    I_[:, 8:].reshape(-1), ignore_index=32)
             loss = lm + 0.5 * la
         else:
-            lg = model(I)
+            lg = model(I_)
             loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260),
                                                       La[:, 1:].reshape(-1), ignore_index=-100)
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+        opt.step()
     return model
 
 if __name__ == "__main__":

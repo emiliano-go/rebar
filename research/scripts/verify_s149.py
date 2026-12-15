@@ -1,7 +1,9 @@
 """Phase 5 checks: 5.1 consolidate, 5.2 imitate, 5.3 dream, 5.4 gate, 5.5 transfer."""
 import sys
-import numpy as np, torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import numpy as np
+import torch
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import consolidate as C
 import dream as D
 import imitate as I

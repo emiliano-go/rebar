@@ -8,9 +8,13 @@ not frequency and the engram is the wrong graft.
 Trunk frozen. Only the engram trains. Reported: overall CE, CE on digit targets only, and
 the fraction of digit positions whose argmax is a digit.
 """
-import argparse, json, sys, time
+import argparse
+import json
+import sys
+import time
 import torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 import engram as E
 from rebarloop_fast import load_model
@@ -89,7 +93,10 @@ torch.manual_seed(0)
 
 
 def measure():
-    tot = 0.0; nd = 0; dce = 0.0; dok = 0
+    tot = 0.0
+    nd = 0
+    dce = 0.0
+    dok = 0
     for ids, tgt in FIXED:
         with torch.no_grad():
             lg, _ = model(ids, ids_cpu=ids.cpu())
@@ -98,7 +105,8 @@ def measure():
             tot += float(ce.mean())
             dm = (tgt >= 48) & (tgt <= 57)
             if dm.any():
-                dce += float(ce[dm].sum()); nd += int(dm.sum())
+                dce += float(ce[dm].sum())
+                nd += int(dm.sum())
                 dok += int((lg.argmax(-1)[dm] == tgt[dm]).sum())
     return {"ce": round(tot / len(FIXED), 4),
             "digit_ce": round(dce / max(nd, 1), 4),
@@ -115,7 +123,9 @@ for step in range(1, a.steps + 1):
     lg, _ = model(ids, ids_cpu=ids.cpu())
     loss = torch.nn.functional.cross_entropy(
         lg.reshape(-1, lg.shape[-1]).float(), tgt.reshape(-1))
-    opt.zero_grad(); loss.backward(); opt.step()
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
     if step % 100 == 0:
         print(json.dumps({"step": step, "loss": round(float(loss), 4),
                           "s": round(time.perf_counter() - t0, 1)}), flush=True)

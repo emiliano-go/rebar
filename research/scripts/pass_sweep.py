@@ -7,10 +7,14 @@ swept. This trains one model per pass count under identical conditions and repor
 Fixed: d=128, 2 distinct blocks, same 1,200 steps, same seed, same batches.
 Variable: how many times the two blocks are applied.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 DEV = "cpu"
@@ -36,8 +40,10 @@ def run(passes, tr, te):
         ids = tr[rng.integers(0, tr.shape[0], B)]
         lg = m(ids)
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), ids[:, 1:].reshape(-1))
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     m.eval()
     with torch.no_grad():
         tot = n = 0

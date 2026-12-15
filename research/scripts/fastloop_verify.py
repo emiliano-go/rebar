@@ -1,7 +1,7 @@
 """Is the graph path CORRECT, or just fast?"""
 import sys
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-import torch
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 from rebarloop_fast import FastLoop, load_model
 
 model = load_model("/data/ornith-byte/runs/copy_w2048.pt")

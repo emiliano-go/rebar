@@ -1,5 +1,8 @@
 """Flat vs two-level retrieval: recall and latency on question queries."""
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from common import build_doc, gold_tile
 from hierarchical_index import HierIndex
@@ -7,7 +10,9 @@ from hierarchical_index import HierIndex
 DIR = os.path.dirname(os.path.abspath(__file__))
 doc, _ = build_doc(32)
 tile = 1024
-t0 = time.perf_counter(); H = HierIndex(tile, 64).build(doc); build_s = time.perf_counter() - t0
+t0 = time.perf_counter()
+H = HierIndex(tile, 64).build(doc)
+build_s = time.perf_counter() - t0
 print("built: %d tiles, %d sections in %.1f s" % (H.n_tiles, H.n_sections, build_s), flush=True)
 
 pairs = json.load(open(os.path.join(DIR, "spike_weights/qa_expanded.json")))["test"][:150]
@@ -16,9 +21,11 @@ def score(fn, k, label):
     hit = tot = 0
     for it in pairs:
         g = gold_tile(doc, it, tile)
-        if g is None: continue
+        if g is None:
+            continue
         got = fn(it["q"], k)
-        hit += int(g in got); tot += 1
+        hit += int(g in got)
+        tot += 1
     return hit, tot
 
 print("\n%-22s %-10s %s" % ("method", "recall@1", "recall@5"), flush=True)

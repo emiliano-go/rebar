@@ -4,9 +4,14 @@ The gate used 18 held-out examples. This builds a real set: every "[Name] ... ve
 in the KJV, questions from both directions, and a 1k held-out split. Training stops when the
 held-out score stops improving, and reports the plateau rather than whichever epoch looked best.
 """
-import json, re, sys, time
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-import numpy as np, torch
+import json
+import re
+import sys
+import time
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
+import numpy as np
+import torch
 from rebarloop_fast import load_model
 
 AP_DEV = "cuda"
@@ -35,7 +40,8 @@ for v in verses:
                 continue
             rows.append({"q": q, "p": passage, "s": start, "e": start + len(target), "a": target})
 print("pairs mined: %d" % len(rows), flush=True)
-rng = np.random.default_rng(0); rng.shuffle(rows)
+rng = np.random.default_rng(0)
+rng.shuffle(rows)
 n = len(rows)
 n_te = min(1000, n // 5)
 test, train = rows[:n_te], rows[n_te:]
@@ -63,7 +69,8 @@ def batch(items):
     for i, r in enumerate(items):
         seq = (r["q"] + "\n" + r["p"]).encode("ascii", "ignore")
         a = torch.tensor([b if b < 260 else 32 for b in seq], dtype=torch.long, device=AP_DEV)
-        ids[i, :a.numel()] = a; mask[i, :a.numel()] = True
+        ids[i, :a.numel()] = a
+        mask[i, :a.numel()] = True
         st[i] = len(r["q"]) + 1 + r["s"]
         en[i] = len(r["q"]) + 1 + r["e"] - 1
     return ids, mask, st, en
@@ -91,7 +98,9 @@ for step in range(1, 6001):
     lg = head(CAP["h"])
     loss = (torch.nn.functional.cross_entropy(lg[:, :, 0].masked_fill(~mask, -1e9), st)
             + torch.nn.functional.cross_entropy(lg[:, :, 1].masked_fill(~mask, -1e9), en)) / 2
-    opt.zero_grad(); loss.backward(); opt.step()
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
     if step % 250 == 0:
         acc = evaluate(test)
         print("step %5d loss %.3f held-out %.3f (%.0fs)" % (step, float(loss.detach()), acc,

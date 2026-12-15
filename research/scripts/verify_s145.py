@@ -50,7 +50,8 @@ check(c > 0.6, "with one candidate the read must return it, cos %.3f" % c)
 
 # --- causal: changing a FUTURE byte must not change an earlier read
 with torch.no_grad():
-    x2 = x.clone(); x2[0, W + 2] += 5.0
+    x2 = x.clone()
+    x2[0, W + 2] += 5.0
     r2, _ = m(x2, ids=ids)
 # only positions BEFORE the perturbed one may be unchanged; everything after may change
 check(torch.allclose(r[:, :W + 2], r2[:, :W + 2], atol=1e-5),

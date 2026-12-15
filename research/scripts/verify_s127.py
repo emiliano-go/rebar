@@ -83,7 +83,9 @@ loss0 = loss1 = None
 for step in range(400):
     pred = look(tok)[:, -1]
     loss = torch.nn.functional.cross_entropy(pred, tgt)
-    opt.zero_grad(); loss.backward(); opt.step()
+    opt.zero_grad()
+    loss.backward()
+    opt.step()
     if step == 0:
         loss0 = loss.detach().item()
     loss1 = loss.detach().item()

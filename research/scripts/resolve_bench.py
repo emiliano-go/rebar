@@ -21,7 +21,6 @@ Usage: REBAR_DECODER=1 REBAR_INTENT_CKPT=<arm> [REBAR_REASON=1]
 import json
 import os
 import random
-import re
 import shutil
 import sys
 

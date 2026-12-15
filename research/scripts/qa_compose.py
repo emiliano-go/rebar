@@ -5,8 +5,7 @@ For a person, gather three kinds of data and compose one sentence:
   relations  "X the father of Y" / "Y the son of X"     -> (father of, Y)
   deeds      "X healed a lame man"                      -> "healed a lame man"
 """
-import re, sys
-from collections import defaultdict
+import re
 
 verses = [v.strip() for v in open("_paper/kjv.txt", encoding="utf-8").read().split("\n") if v.strip()]
 NAME = r"[A-Z][a-z]+"
@@ -85,7 +84,8 @@ def profile(name):
         seen, uniq = set(), []
         for x in out[k]:
             if x not in seen:
-                seen.add(x); uniq.append(x)
+                seen.add(x)
+                uniq.append(x)
         out[k] = uniq
     return out
 

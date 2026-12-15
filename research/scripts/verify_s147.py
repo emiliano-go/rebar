@@ -5,10 +5,10 @@ decode returns. Rows are independent, so any difference is a bug in the batching
 """
 import sys
 
-import numpy as np
 import torch
 
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 from rebarloop_fast import load_model
 
@@ -54,7 +54,8 @@ def decode(rows):
             nxt = lg[:, -1, :].argmax(-1)
             nl = nxt.cpu().tolist()
             for i in range(len(rows)):
-                outs[i].append(nl[i]); ctx[i].append(nl[i])
+                outs[i].append(nl[i])
+                ctx[i].append(nl[i])
             st = {}
             with torch.no_grad():
                 model(torch.tensor([[x] for x in nl], dtype=torch.long, device=dev),

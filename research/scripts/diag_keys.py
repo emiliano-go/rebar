@@ -1,8 +1,10 @@
 """How parallel are the keys the memory writes? The number that explains the 120-byte ceiling."""
 import sys
 import torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
-import bench_qa as Q, fwm
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
+import bench_qa as Q
+import fwm
 from rebarloop_fast import load_model
 
 dev = "cuda"

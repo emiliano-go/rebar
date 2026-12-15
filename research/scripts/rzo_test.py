@@ -27,8 +27,8 @@ N_SAMPLES = 4
 SIGMA = 0.05
 LR = 3e-4
 
-rows = [json.loads(l) for l in open(DATA + "/train.jsonl")]
-val = [json.loads(l) for l in open(DATA + "/val.jsonl")]
+rows = [json.loads(l_) for l_ in open(DATA + "/train.jsonl")]
+val = [json.loads(l_) for l_ in open(DATA + "/val.jsonl")]
 
 
 def streams(rs, seq=SEQ):
@@ -138,9 +138,9 @@ for i in range(STEPS):
     grad = torch.zeros_like(theta)
     tot = 0.0
     for _ in range(N_SAMPLES):
-        l = loss_at(theta + SIGMA * z, i)
-        tot += l
-        grad += l * z
+        l_ = loss_at(theta + SIGMA * z, i)
+        tot += l_
+        grad += l_ * z
     theta -= (LR / (N_SAMPLES * SIGMA)) * grad
     if (i + 1) % 60 == 0:
         print("  rzo  %d/%d loss %.4f (%.0fs)"

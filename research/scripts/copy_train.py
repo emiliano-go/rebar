@@ -24,7 +24,6 @@ model was trained on, so the copy circuit is not bought with the language model.
 """
 import argparse
 import json
-import math
 import sys
 import time
 
@@ -207,7 +206,7 @@ def main():
     text = torch.as_tensor(
         [[b if b < 260 else PAD for b in corpus[:a.seq]]], dtype=torch.long).to(dev)
     ev_rng = torch.Generator().manual_seed(999)
-    fixed_eval = batch(ev_rng, corpus, 64, a.seq, a.max_filler)
+    _ = batch(ev_rng, corpus, 64, a.seq, a.max_filler)
 
     before = evaluate(model, torch.Generator().manual_seed(999), corpus, a.seq,
                       a.max_filler, text=text)

@@ -42,7 +42,7 @@ def fam(r):
     return r["target"].split(" | ")[0].replace("tool ", "").strip()
 
 
-rows = [json.loads(l) for l in open(DATA + "/train.jsonl")]
+rows = [json.loads(l_) for l_ in open(DATA + "/train.jsonl")]
 A = [r for r in rows if fam(r) in A_CATS]
 B = [r for r in rows if fam(r) in B_CATS]
 print("A rows %d  B rows %d" % (len(A), len(B)), flush=True)

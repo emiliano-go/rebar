@@ -54,9 +54,9 @@ print("\nthreshold frontier (t: pos_ok/40 trap_ok/20 neg_ok/16):")
 best = None
 for t in [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45, 0.5,
           0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95]:
-    pos = sum(1 for k, l, p, _ in rows if k == "pos" and p >= t)
-    trap = sum(1 for k, l, p, _ in rows if k == "trap" and p < t)
-    neg = sum(1 for k, l, p, _ in rows if k == "neg" and p < t)
+    pos = sum(1 for k, l_, p, _ in rows if k == "pos" and p >= t)
+    trap = sum(1 for k, l_, p, _ in rows if k == "trap" and p < t)
+    neg = sum(1 for k, l_, p, _ in rows if k == "neg" and p < t)
     tag = ""
     if pos >= 34 and trap == 20:
         tag = "  <== GATE MET"

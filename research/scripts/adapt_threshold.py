@@ -57,9 +57,9 @@ def pair_metrics(tpl, tgt):
     renamable-only (structure matches, names differ - reachable by rename),
     structural residual (no structural match - closed to copy+rename)."""
     T, G = lines_of(tpl), lines_of(tgt)
-    traw = Counter(l for l, _ in T)
+    traw = Counter(l_ for l_, _ in T)
     tc = Counter(c for _, c in T)
-    graw = Counter(l for l, _ in G)
+    graw = Counter(l_ for l_, _ in G)
     gc = Counter(c for _, c in G)
     raw = sum((traw & graw).values())
     cn = sum((tc & gc).values())
@@ -128,7 +128,6 @@ def main():
         "qwik": os.path.join(vite, "template-qwik/src/app.jsx"),
         "lit": os.path.join(vite, "template-lit/src/my-element.js"),
         "vanilla": os.path.join(vite, "template-vanilla/src/counter.js"),
-        "preact": os.path.join(vite, "template-preact/src/app.jsx"),
         "react-ts": os.path.join(vite, "template-react-ts/src/App.tsx"),
     }
     pool = list(apps.values())
@@ -142,7 +141,6 @@ def main():
     # idiom isolation: does VOLUME of wrong-idiom examples substitute for
     # ONE idiom-matching example? react's ceiling with react-ts in the pool
     # vs without (pool = 7 wrong-idiom templates).
-    twin = {"react": "react-ts", "react-ts": "react"}
     print("\nidiom isolation - react target, pool variants:")
     for label, poolvar in (
             ("with react-ts twin", pool),

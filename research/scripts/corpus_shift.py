@@ -6,7 +6,11 @@ entirely different text, names and vocabulary. Same generator, same question typ
 controller, same guards. If the precision claims survive here they are properties of the
 pipeline; if not, they are properties of the KJV.
 """
-import json, os, random, re, sys
+import json
+import os
+import random
+import re
+import sys
 from collections import defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))

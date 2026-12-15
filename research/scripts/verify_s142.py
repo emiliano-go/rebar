@@ -50,10 +50,12 @@ for k in (4, 6):
     with torch.no_grad():
         base = mk.value(vsrc(x, k))
         # perturbing t+k-1 must change the value at t
-        near = x.clone(); near[0, 30 + k - 1] += 5.0
+        near = x.clone()
+        near[0, 30 + k - 1] += 5.0
         r_near = mk.value(vsrc(near, k))
         # perturbing t+k must NOT
-        far = x.clone(); far[0, 30 + k] += 5.0
+        far = x.clone()
+        far[0, 30 + k] += 5.0
         r_far = mk.value(vsrc(far, k))
     check(float((r_near[0, 30] - base[0, 30]).abs().max()) > 1e-5,
           "k=%d: value at t must see t+k-1" % k)
@@ -63,7 +65,8 @@ for k in (4, 6):
 # the whole memory must still run, and a read far from the write is unaffected by the write's future
 m6 = fwm.FastWeightMemory(D, rank=R, heads=H, chunk=C, delta=True, lookahead=6).eval()
 with torch.no_grad():
-    m6.out.weight.normal_(0, 0.05); m6.scale.fill_(1.0)
+    m6.out.weight.normal_(0, 0.05)
+    m6.scale.fill_(1.0)
     a, _ = m6(x)
 check(bool(torch.isfinite(a).all()), "the memory must run with lookahead on")
 

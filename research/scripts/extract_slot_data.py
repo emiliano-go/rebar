@@ -82,8 +82,8 @@ def snips_rows():
 
 def bfcl_rows():
     rows = []
-    insts = [json.loads(l) for l in
-             open(os.path.join(BFCL, "BFCL_v3_simple.json")) if l.strip()]
+    insts = [json.loads(l_) for l_ in
+             open(os.path.join(BFCL, "BFCL_v3_simple.json")) if l_.strip()]
     gold = {}
     for line in open(os.path.join(BFCL, "gold_simple.json")):
         if line.strip():
@@ -110,9 +110,9 @@ def bfcl_rows():
                 keep.append([s, e, k])
                 last_end = e
         rows.append({"text": q, "spans": keep})
-    for inst in [json.loads(l) for l in
+    for inst in [json.loads(l_) for l_ in
                  open(os.path.join(BFCL, "BFCL_v3_irrelevance.json"))
-                 if l.strip()]:
+                 if l_.strip()]:
         rows.append({"text": inst["question"][0][0]["content"],
                      "spans": []})
     return rows

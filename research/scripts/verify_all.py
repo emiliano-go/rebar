@@ -3,7 +3,9 @@
 This exists so that "the review has been implemented" is a checkable statement rather than a summary.
 Each entry maps a review item to the script that can fail.
 """
-import os, subprocess, sys
+import os
+import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PY = "/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python"
@@ -30,7 +32,7 @@ for label, script, cwd in CHECKS:
         continue
     r = subprocess.run([PY, "-u", script], cwd=cwd, capture_output=True, text=True, timeout=3600,
                        env={**os.environ, "CUDA_VISIBLE_DEVICES": ""})
-    tail = [l for l in r.stdout.strip().splitlines() if "checks" in l.lower()]
+    tail = [l_ for l_ in r.stdout.strip().splitlines() if "checks" in l_.lower()]
     rows.append((label, "PASS" if r.returncode == 0 else "FAIL", tail[-1] if tail else ""))
 
 print("%-4s %-74s %s" % ("", "review item", "result"))

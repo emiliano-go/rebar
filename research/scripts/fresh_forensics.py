@@ -16,9 +16,13 @@ P1  first-char on all 399 held-out with EMPTY and with MISMATCHED passage
 P2  the subagent's novel-name probe, on the fresh model: 30 invented names,
     first-char + 16-byte greedy generation
 """
-import json, os, sys, time
+import json
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
 import torch
 from arch_rope import Net
 
@@ -29,7 +33,8 @@ KJV_TEST = data["test"]
 
 ck = torch.load(CKPT, map_location="cpu", weights_only=False)
 m = Net()
-m.load_state_dict(ck["model"]); del ck
+m.load_state_dict(ck["model"])
+del ck
 m.eval()
 print("fresh checkpoint loaded (%d held-out items)" % len(KJV_TEST), flush=True)
 
@@ -66,7 +71,8 @@ def generate(prompts, nbytes=16):
             lg = m(X)
         for i, s in enumerate(seqs):
             b = int(lg[i, len(s) - 1].argmax())
-            outs[i].append(b); s.append(b)
+            outs[i].append(b)
+            s.append(b)
     return [bytes(o).decode("latin-1", "ignore") for o in outs]
 
 # --- P1: does the fresh model read the passage on held-out items? ------------

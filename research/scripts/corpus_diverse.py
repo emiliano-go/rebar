@@ -4,7 +4,8 @@ The first corpus failed because 498 paragraphs shared three templates, so the mo
 templates. Here every paragraph is assembled from a random mix of ~24 patterns, and the held-out split
 is by PATTERN, so a test sentence frame has never been seen in training.
 """
-import json, random
+import json
+import random
 from collections import Counter
 import qa_paragraph as QP
 

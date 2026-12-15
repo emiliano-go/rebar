@@ -10,9 +10,13 @@ Each row is
 and the model must complete "The pending ticket is ". Sweeping S gives the state capacity
 of a given window, which is the quantity a goal-track design depends on.
 """
-import argparse, json, sys
-import numpy as np, torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import argparse
+import json
+import sys
+import numpy as np
+import torch
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 from rebarloop_fast import load_model
 import fwm
@@ -27,7 +31,8 @@ ap.add_argument("--rows", type=int, default=32)
 ap.add_argument("--seq", type=int, default=4096)
 a = ap.parse_args()
 
-dev = "cuda"; T = a.seq
+dev = "cuda"
+T = a.seq
 model = load_model(a.ckpt)
 if a.window > 0:
     for blk in model.blocks:
@@ -77,7 +82,8 @@ def run(span: int):
         cue = b"The calibration token for Henderson-%d is " % i
         head = cue + tid + b".\n" + filler(span, i)
         tail = head + b"\n" + cue
-        rows.append(pad(tail)); want.append(tid)
+        rows.append(pad(tail))
+        want.append(tid)
     got = Q.run_arm(lambda r: Q.graft_step(model, r, None), np.stack(rows), 6,
                     lambda k, lg: (None, None))
     ok = sum(g[:6] == w for g, w in zip(got["answers"], want))

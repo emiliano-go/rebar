@@ -5,10 +5,13 @@ same surface pattern, so this builds a synthetic document - invented names, inve
 and asks questions about it. It is the cheapest check that what was built is a mechanism and not a
 Bible-shaped hack.
 """
-import os, random, sys
+import os
+import random
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 from rebar_system import RebarSystem
 
@@ -17,7 +20,8 @@ def name(rng, used):
     while True:
         n = "".join(rng.choice(ALPHA) for _ in range(rng.randint(4, 8))).capitalize()
         if n not in used:
-            used.add(n); return n
+            used.add(n)
+            return n
 
 def build(seed=0, n=300, filler=40):
     rng = random.Random(seed)

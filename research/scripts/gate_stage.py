@@ -12,16 +12,24 @@ Changes vs the first gate measurement (0.1253):
   version could "complete" into the subject itself, which is a guaranteed false completion
 - the trie reads the FULL passage, not the 180-char window the model saw
 """
-import json, os, re, sys, time
+import json
+import os
+import re
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
 import torch
 from arch_rope import Net
 
 MAXLEN = 320
 ck = torch.load(os.path.join(HERE, "spike_weights", "qa_fresh.pt"),
                 map_location="cpu", weights_only=False)
-m = Net(); m.load_state_dict(ck["model"]); del ck; m.eval()
+m = Net()
+m.load_state_dict(ck["model"])
+del ck
+m.eval()
 KJV_TEST = json.load(open(os.path.join(HERE, "spike_weights", "qa_expanded.json")))["test"]
 print("fresh checkpoint loaded (%d items)" % len(KJV_TEST), flush=True)
 
@@ -53,7 +61,8 @@ def next_chars(inputs, chunk=48):
         for i, x in enumerate(batch):
             p = torch.softmax(lg[i, len(x) - 1].float(), -1)
             b = int(p.argmax())
-            chars.append(chr(b)); probs.append(float(p[b]))
+            chars.append(chr(b))
+            probs.append(float(p[b]))
     return chars, probs
 
 items = KJV_TEST
@@ -84,7 +93,8 @@ comp = [""] * len(items)
 for i in range(len(items)):
     cc = cands(i, c1[i])
     if len(cc) == 1:
-        comp[i] = cc[0]; stage[i] = 1
+        comp[i] = cc[0]
+        stage[i] = 1
 amb2 = [i for i in range(len(items))
         if len(cands(i, c1[i])) > 1]
 nocand = sum(1 for i in range(len(items)) if len(cands(i, c1[i])) == 0)
@@ -98,7 +108,8 @@ if amb2:
     for j, i in enumerate(amb2):
         cc = cands(i, c1[i] + c2[j])
         if len(cc) == 1:
-            comp[i] = cc[0]; stage[i] = 2
+            comp[i] = cc[0]
+            stage[i] = 2
         elif len(cc) > 1:
             amb3.append((i, c2[j]))
 # ---- stage 3: third character ----
@@ -107,7 +118,8 @@ if amb3:
     for j, (i, cc2) in enumerate(amb3):
         cc = cands(i, c1[i] + cc2 + c3[j])
         if len(cc) == 1:
-            comp[i] = cc[0]; stage[i] = 3
+            comp[i] = cc[0]
+            stage[i] = 3
 print("stages: 1-char %d | 2-char %d | 3-char %d | still-ambiguous %d"
       % (sum(1 for s in stage if s == 1), sum(1 for s in stage if s == 2),
          sum(1 for s in stage if s == 3), len(amb3)), flush=True)

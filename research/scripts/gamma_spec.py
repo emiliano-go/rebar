@@ -14,7 +14,8 @@ gamma < 0.36 : heavy-tailed, binarise at matched bytes and win
 Reported per matrix, then the share below each threshold, plus the footprint the
 checkpoint would have at 0.3 and 1.0 BPW if the same distribution held at scale.
 """
-import json, math, sys
+import json
+import sys
 import torch
 
 CKPT = sys.argv[1] if len(sys.argv) > 1 else "/data/ornith-byte/runs/copy_ft3.pt"

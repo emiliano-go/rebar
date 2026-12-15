@@ -61,7 +61,8 @@ check(not torch.allclose(k0, k1),
 # causality still holds with modulation on
 with torch.no_grad():
     p, _ = m2(x, pos=torch.arange(0, 16))
-    changed = x.clone(); changed[:, 10:] = torch.randn(1, 6, D)
+    changed = x.clone()
+    changed[:, 10:] = torch.randn(1, 6, D)
     q2, _ = m2(changed, pos=torch.arange(0, 16))
 check(torch.allclose(p[:, :10], q2[:, :10], rtol=1e-4, atol=1e-4),
       "position t must not see anything after t with modulation on")

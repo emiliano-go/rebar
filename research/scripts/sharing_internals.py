@@ -9,11 +9,14 @@ The review asked three questions before the weight-shared design is taken as set
 Compared against an unshared control with the SAME compute: 2 blocks x 4 passes vs 8 blocks x 1 pass,
 both 8 block-applications per token, same width.
 """
-import os, sys, time
+import os
+import sys
+import time
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
-import arch_rope
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
+import numpy as np
+import torch
 from arch_rope import Net
 
 DEV = "cpu"
@@ -50,8 +53,10 @@ def train(m, tr, te, tag):
         ids = tr[rng.integers(0, tr.shape[0], B)]
         lg = m(ids)
         loss = torch.nn.functional.cross_entropy(lg[:, :-1].reshape(-1, 260), ids[:, 1:].reshape(-1))
-        opt.zero_grad(); loss.backward()
-        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
+        opt.step()
     m.eval()
     with torch.no_grad():
         tot = n = 0
@@ -95,7 +100,9 @@ def diagnostics(m, te):
         opt = torch.optim.Adam(head.parameters(), lr=1e-2)
         for _ in range(60):
             loss = torch.nn.functional.cross_entropy(head(hh), tgt)
-            opt.zero_grad(); loss.backward(); opt.step()
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
         with torch.no_grad():
             v = float(torch.nn.functional.cross_entropy(head(hh), tgt)) / 0.6931471805599453
         print("    after %d applications: %.3f bpb" % (i + 1, v), flush=True)

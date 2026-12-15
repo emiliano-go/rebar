@@ -1,6 +1,4 @@
 """Phase 5.4: a night may not be promoted unless it improves, and a bad night must roll back."""
-import copy, hashlib
-import torch
 
 
 class SleepGate:

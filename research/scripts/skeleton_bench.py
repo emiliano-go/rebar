@@ -18,7 +18,6 @@ Run: python3 skeleton_bench.py
 """
 import ast
 import difflib
-import io
 import os
 import re
 import sys

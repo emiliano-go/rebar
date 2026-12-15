@@ -6,9 +6,14 @@ then reported, a number fitted on the test set. This fits it on one half and sco
 the other, which is the only way to know whether the right strength generalises or is
 an artifact of the questions.
 """
-import argparse, json, sys, time
-import numpy as np, torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import argparse
+import json
+import sys
+import time
+import numpy as np
+import torch
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 from rebarloop_fast import load_model
 from v6 import PersistentIndex
@@ -24,16 +29,18 @@ ap.add_argument("--grid", default="4,20,50,100,200,400,800")
 ap.add_argument("--ckpt", default="/data/ornith-byte/runs/ro_next2_fixed.pt")
 a = ap.parse_args()
 
-NOCOPY = lambda k, lg: (None, None)
+NOCOPY = lambda k, lg: (None, None)  # noqa: E731
 
 doc, planted = Q.document(a.total, a.facts, 1)
 rows, _cues = Q.windows(doc, planted, Q.__dict__.get("SEQ", 1024))
 model = load_model(a.ckpt)
 model.use_index = True          # the checkpoint's arm leaves it off
-model.index_val = "byte"; model.key_order = a.key_order
+model.index_val = "byte"
+model.key_order = a.key_order
 pi = PersistentIndex(table_bits=a.bits, d=1, device=dev, ways=a.ways)
 
-step = 4096; st = {}
+step = 4096
+st = {}
 t0 = time.perf_counter()
 with torch.no_grad():
     starts = list(range(0, len(doc) - step + 1, step))

@@ -25,7 +25,8 @@ Loop (Zelikman et al. STaR, NeurIPS'22; Yuan et al. RFT, EMNLP'23):
 Serving/training afterwards (separate step, existing trainer):
   training/train_intent.py --ckpt ../rebar/models/rebar-intent-v3d.pt \
     --out /tmp/reason_arm3.pt --data /tmp/reason_rft_data \
-    --steps 2000 --batch 8 --seq 512 --lr 1e-4 --val-every 500
+    --steps 2000 --batch 8 --seq 512 --lr 1e-4 --val-every 500 \
+    --save-every 250
 
 Env: REASON_CKPT (sampler arm, default /tmp/reason_arm2.pt)
      MINE_COMP=600 MINE_NEG=200 SAMPLE_K=8 SAMPLE_K_RAT=4 SAMPLE_TEMP=0.8

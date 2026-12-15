@@ -15,7 +15,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from copyfix import CopyGate, stream_hits, mixed_log_probs  # noqa: E402
-from codecopy_eval import (REPOS, CKPT, GATE, stream_of, files_of,  # noqa: E402
+from codecopy_eval import (REPOS, CKPT, stream_of, files_of,  # noqa: E402
                            populate, snapshot, restore, run_repo)
 from runcopyfix import load_model  # noqa: E402
 from v6 import PersistentIndex  # noqa: E402

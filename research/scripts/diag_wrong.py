@@ -1,5 +1,7 @@
 """Which questions does the tile-fallback path answer WRONGLY, and why?"""
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem, parse_question

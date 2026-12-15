@@ -4,7 +4,9 @@ The controller returns confidence = (agreeing verified spans)/(all verified span
 means anything, accuracy should rise with it, and a threshold should be defensible. If it does not,
 the field is decoration and should not be used to gate answers.
 """
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem

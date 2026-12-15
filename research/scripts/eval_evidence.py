@@ -4,7 +4,9 @@ The review distinguishes four things and asks for evidence correctness separatel
 correct while citing the wrong passage - the same name occurs in several verses - and that is a
 different failure from answering wrongly. This separates them.
 """
-import json, os, sys, time
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem

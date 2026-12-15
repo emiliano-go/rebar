@@ -4,17 +4,19 @@
   C2 learning  4-key recall is actually learned by plain CE
   C3 contrast  the repetition+answer-only intervention is measured against plain CE, not assumed
 """
-import json, os, sys
+import json
+import os
+import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, "spike_weights"))
-import numpy as np, torch
-from arch_rope import Net
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "spike_weights"))
 
 DEV = "cpu"
 fails = 0
 def check(name, ok, detail=""):
     global fails
-    if not ok: fails += 1
+    if not ok:
+        fails += 1
     print("%-12s %-56s %s" % (name, detail, "ok" if ok else "FAIL"), flush=True)
 
 res = json.load(open(os.path.join(HERE, "recall_training.json")))

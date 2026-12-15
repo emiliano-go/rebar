@@ -14,9 +14,13 @@ alive across a long context? Two conditions, identical total length and identica
 If refreshed holds at S = 8k/16k while plain collapses, then a 16k/32k harness budget buys
 real capability, not by widening attention, but by keeping the track inside reach.
 """
-import argparse, json, sys
-import numpy as np, torch
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import argparse
+import json
+import sys
+import numpy as np
+import torch
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import bench_qa as Q
 from rebarloop_fast import load_model
 import fwm
@@ -36,7 +40,8 @@ ap.add_argument("--spans", default="2048,8192,16384")
 ap.add_argument("--refresh", type=int, default=1000)
 a = ap.parse_args()
 
-dev = "cuda"; T = a.seq
+dev = "cuda"
+T = a.seq
 model = load_model(a.ckpt)
 for blk in model.blocks:
     blk.window = a.window
@@ -90,11 +95,13 @@ def build(refresh: bool, span: int):
                 take = min(a.refresh, left)
                 body += prose(take, i * 131 + k)
                 body += b"\nREMINDER: " + fact
-                left -= take; k += 1
+                left -= take
+                k += 1
             tail = fact + bytes(body) + b"\n" + cue
         else:
             tail = fact + prose(span, i * 131) + b"\n" + cue
-        rows.append(pad(tail)); want.append(code)
+        rows.append(pad(tail))
+        want.append(code)
     return np.stack(rows), want
 
 for span in [int(x) for x in a.spans.split(",")]:

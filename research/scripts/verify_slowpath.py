@@ -12,7 +12,8 @@ from slowpath_capacity import run
 fails = 0
 def check(name, ok, detail=""):
     global fails
-    if not ok: fails += 1
+    if not ok:
+        fails += 1
     print("%-13s %-56s %s" % (name, detail, "ok" if ok else "FAIL"), flush=True)
 
 rng = np.random.default_rng(7)

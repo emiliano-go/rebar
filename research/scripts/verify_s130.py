@@ -69,7 +69,9 @@ def run(delta, steps=300, lr=3e-3):
         den = torch.einsum("bthr,bhr->bth", q, z).unsqueeze(-1).clamp(min=1e-3)
         pred = readout((num / den).reshape(1, PAIRS, D))
         loss = torch.nn.functional.mse_loss(pred.reshape(PAIRS, HD), vals)
-        opt.zero_grad(); loss.backward(); opt.step()
+        opt.zero_grad()
+        loss.backward()
+        opt.step()
     with torch.no_grad():
         _r, (S, z) = mem(seq)
         q = fwm._feature(mem.query(probe)).view(1, PAIRS, HEADS, RANK)

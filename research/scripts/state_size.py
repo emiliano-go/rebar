@@ -1,6 +1,8 @@
 """What does the state actually cost, measured rather than assumed."""
-import sys, sys as _s, tracemalloc
-sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src"); sys.path.insert(0, ".")
+import sys
+import tracemalloc
+sys.path.insert(0, "/home/eclipse/Documents/GitHub/eclipse/src")
+sys.path.insert(0, ".")
 import numpy as np
 
 W = 16

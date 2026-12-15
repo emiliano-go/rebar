@@ -3,7 +3,9 @@
 A range that is RIGHT should raise the answer rate. A range that is WRONG must only produce refusals,
 never confident wrong answers - that is the property free-text hints broke (wrong answers 5% -> 41.5%).
 """
-import json, os, sys
+import json
+import os
+import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from eval_system import build_doc
 from rebar_system import RebarSystem
@@ -28,10 +30,14 @@ for label, fn in (("no hint", lambda it: None),
     ok = wrong = abst = 0
     for it in pairs:
         a = S.answer(it["q"], within=fn(it))
-        if a.abstained: abst += 1
-        elif a.text and a.text.lower() == it["a"].lower(): ok += 1
-        else: wrong += 1
-    n = len(pairs); answered = ok + wrong
+        if a.abstained:
+            abst += 1
+        elif a.text and a.text.lower() == it["a"].lower():
+            ok += 1
+        else:
+            wrong += 1
+    n = len(pairs)
+    answered = ok + wrong
     print("%-14s correct %3d (%.1f%%)  wrong %3d (%.1f%%)  abstain %3d (%.1f%%)  precision %.1f%%"
           % (label, ok, 100*ok/n, wrong, 100*wrong/n, abst, 100*abst/n,
              100*ok/answered if answered else 0), flush=True)
