@@ -119,7 +119,7 @@ def main():
         [sys.executable, os.path.join(TRAIN, "stage_verdict.py"),
          "--ckpt", ckpt, "--reference", ref, "--dry-run"],
         capture_output=True, text=True)
-    lines = [l for l in out.stdout.splitlines() if l.strip().startswith("$")]
+    lines = [l_ for l_ in out.stdout.splitlines() if l_.strip().startswith("$")]
     gate("a dry run exits 0", out.returncode == 0, out.stderr[-300:])
     gate("and prints exactly three commands", len(lines) == 3, lines)
     gate("with no short figure invented for the ruling",

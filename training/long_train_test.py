@@ -97,7 +97,7 @@ def _part1(S):
     S["used"] = 1 + S["budget"] + 1 + len(S["q"]) + len(T.TOOL_PREFIX) + len(S["t"]) + 2
     gate("the layout uses exactly the sequence, byte for byte", S["used"] == SEQ,
          (S["used"], SEQ))
-    S["ids"], S["mask"] = T.long_example(S["row"], SEQ, random.Random(0))
+    S["ids"], S["mask"], _aux = T.long_example(S["row"], SEQ, random.Random(0))
     gate("a built example is the sequence length", len(S["ids"]) == SEQ, len(S["ids"]))
     gate("its mask is one shorter than the ids", len(S["mask"]) == SEQ - 1, len(S["mask"]))
 
@@ -122,8 +122,8 @@ def _part1(S):
         S["vq"], S["vt"] = S["vr"]["question"], S["vr"]["target"]
         S["vb"] = T.long_budget(SEQ, S["vq"], S["vt"])
         S["plen"] = S["vb"] + 1 + len(S["vq"]) + len(T.TOOL_PREFIX)
-        S["_"], S["whole"] = T.long_example(S["vr"], SEQ, random.Random(0))
-        S["_"], S["asked"] = T.long_example(S["vr"], SEQ, random.Random(0), value_only=True)
+        S["_"], S["whole"], _aux = T.long_example(S["vr"], SEQ, random.Random(0))
+        S["_"], S["asked"], _aux = T.long_example(S["vr"], SEQ, random.Random(0), value_only=True)
         S["vbody"] = S["vt"].encode("utf-8")
         S["want"] = set()
         for S["value"] in S["vr"]["values"]:
@@ -145,9 +145,9 @@ def _part1(S):
         # would leave it no gradient at all, so it keeps the whole target
         S["plain"] = dict(S["vr"])
         S["plain"]["values"] = []
-        S["_"], S["fallback"] = T.long_example(S["plain"], SEQ, random.Random(0),
+        S["_"], S["fallback"], _aux = T.long_example(S["plain"], SEQ, random.Random(0),
                                      value_only=True)
-        S["_"], S["normal"] = T.long_example(S["plain"], SEQ, random.Random(0))
+        S["_"], S["normal"], _aux = T.long_example(S["plain"], SEQ, random.Random(0))
         gate("a row with nothing to read keeps the whole target when asked "
              "for values", S["fallback"] == S["normal"], (sum(S["fallback"]), sum(S["normal"])))
 
@@ -186,7 +186,7 @@ def _part1(S):
     S["short"] = dict(S["row"])
     S["short"]["text"] = S["row"]["text"][:300].replace("\n", " ")
     S["short"]["answer_at"] = 100
-    S["one"], S["m"] = T.long_example(S["short"], SEQ, random.Random(1))
+    S["one"], S["m"], _aux = T.long_example(S["short"], SEQ, random.Random(1))
     S["piece"] = T.long_slice(S["short"]["text"], S["budget"], 100, random.Random(1))
     gate("a short document is presented whole",
          S["piece"] == S["short"]["text"], (len(S["piece"]), len(S["short"]["text"])))

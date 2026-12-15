@@ -29,7 +29,6 @@ Usage:
 import argparse
 import json
 import os
-import statistics
 import sys
 import tempfile
 import time

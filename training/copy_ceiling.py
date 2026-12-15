@@ -328,15 +328,15 @@ def _setup(a):
         blk.window = a.window
     model.eval()
 
-    rows = [json.loads(l) for l in open(a.val, encoding="utf-8")]
+    rows = [json.loads(l_) for l_ in open(a.val, encoding="utf-8")]
     return model, dev, carry, pidx, rows
 
 
-def _print_report(a, value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width):
+def _print_report(a, value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width, rows_total=0, rows_no_value=0, rows_no_span=0):
     if value is None:
         print("no row carried a value to rank: %d rows, %d without values, "
               "%d whose value was not in the target"
-              % (len(rows), rows_no_value, rows_no_span))
+              % (rows_total, rows_no_value, rows_no_span))
         return 2
 
     print("copy ceiling: %s at window %d, depth %.2f, %d rows scored"
@@ -644,7 +644,7 @@ def main():
     value = rank_buckets(value_ranks)
     template = rank_buckets(template_ranks)
     _args = (value, template, first_ranks, per_family, rows_scored, tf_exact, div_value, div_template, greedy_exact, spans_copied, rows_copied_for_grounding, spans_copied_ok_g, spans_copied_ok_p, rows_grounded_ok, rows_plain_ok, spans_computed, span_ranks, span_candidates, selector_hits, selector_considered, boundary_hits, boundary_pool, spans_outside_width)
-    rc = _print_report(a, *_args)
+    rc = _print_report(a, *_args, len(rows), rows_no_value, rows_no_span)
     if rc:
         return rc
     return _write_report(a, carry, *_args)

@@ -22,6 +22,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import resource
 import sys
 import time
 
@@ -32,6 +33,44 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 from train_intent import load_model  # noqa: E402
+
+
+def sync(dev):
+    """Wait for the device's queued work, on the device that has a queue.
+
+    A CPU build of torch has no CUDA context to synchronize; calling
+    `torch.cuda.synchronize()` there is at best a no-op and at worst an error,
+    which made the probe unusable on the machine this repository is developed
+    on. Wall time on the CPU is the work itself, so there is nothing to wait for.
+    """
+    if dev == "cuda":
+        torch.cuda.synchronize()
+
+
+def reset_peak(dev):
+    """Start a fresh peak measurement, on the counter that exists."""
+    if dev == "cuda":
+        torch.cuda.empty_cache()
+        torch.cuda.reset_peak_memory_stats()
+
+
+def peak_rss_gb():
+    """Peak resident set of this process, in GB.
+
+    `ru_maxrss` is kilobytes on Linux and bytes on macOS, which is the kind of
+    unit difference that makes a memory table wrong by a factor of a thousand.
+    """
+    raw = float(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+    # Linux reports KiB, so bytes is raw * 1024 and GB is bytes / 1e9; the
+    # previous raw / 1e6 treated a KiB as a kB and read every peak 2.4% low.
+    return raw / 1e9 if sys.platform == "darwin" else raw * 1024 / 1e9
+
+
+def peak_gb(dev):
+    """The peak the device can report: allocator bytes on CUDA, RSS on CPU."""
+    if dev == "cuda":
+        return torch.cuda.max_memory_allocated() / 1e9
+    return peak_rss_gb()
 
 
 def reach_of(window, win_kv, slots=0, rate=2):
@@ -115,9 +154,10 @@ def one(window: int, ckpt: str, batch: int, dev: str,
     seq = ((seq + 63) // 64) * 64
     torch.manual_seed(seed)
     x = torch.randint(0, 256, (batch, seq), device=dev)
-    torch.cuda.empty_cache()
-    torch.cuda.reset_peak_memory_stats()
+    opt = torch.optim.AdamW(model.parameters(), lr=1e-4)
+    reset_peak(dev)
     t0 = time.perf_counter()
+    cpu0 = time.process_time()
     if chunk:
         st = {}
         total = 0.0
@@ -132,8 +172,13 @@ def one(window: int, ckpt: str, batch: int, dev: str,
                 xc[:, 1:].reshape(-1))
             loss.backward()
             total += float(loss.detach())
-            model.zero_grad(set_to_none=True)
             del logits, loss
+        # One optimizer step per sequence, after every chunk's gradient is
+        # accumulated: that is what train_intent's chunked_loss does, and
+        # stepping inside the loop charged the probe one AdamW update per chunk
+        # (64 of them at 32k with --chunk 512) instead of one.
+        opt.step()
+        opt.zero_grad(set_to_none=True)
         loss = total
     else:
         logits, _st = model(x, ids_cpu=x.cpu(), persistent_index=pidx)
@@ -141,8 +186,11 @@ def one(window: int, ckpt: str, batch: int, dev: str,
             logits[:, :-1].reshape(-1, logits.shape[-1]).float(),
             x[:, 1:].reshape(-1))
         loss.backward()
-    torch.cuda.synchronize()
+        opt.step()
+        opt.zero_grad(set_to_none=True)
+    sync(dev)
     ms = (time.perf_counter() - t0) * 1000.0
+    cpu_s = time.process_time() - cpu0
     slots = int(getattr(model, "summary_tiles", 0) or 0)
     rate = int(getattr(model, "summary_rate", 2) or 2)
     reach, legal = reach_of(window, getattr(model, "win_kv", 0), slots, rate)
@@ -162,8 +210,13 @@ def one(window: int, ckpt: str, batch: int, dev: str,
         "batch": batch,
         "chunk": chunk,
         "ms": round(ms, 1),
+        "cpu_s": round(cpu_s, 3),
         "ms_per_byte": round(ms / (seq * batch), 4),
-        "peak_gb": round(torch.cuda.max_memory_allocated() / 1e9, 2),
+        # CUDA reports allocator bytes, the CPU has only the process's RSS. The
+        # kind is named because the two are not the same measurement.
+        "peak_gb": round(peak_gb(dev), 2),
+        "peak_kind": "cuda" if dev == "cuda" else "rss",
+        "rss_gb": round(peak_rss_gb(), 2),
         "loss": round(float(loss.detach()) if torch.is_tensor(loss) else loss, 4),
         # What a 200 MB epoch would take at this rate, forward and backward both.
         "epoch_200mb_hours": round(ms / (seq * batch) * 200e6 / 3.6e6, 1),

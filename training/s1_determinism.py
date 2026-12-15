@@ -44,7 +44,8 @@ def train(a, tag, out):
            "--seq", str(a.seq), "--seed", str(a.seed),
            "--device", a.device, "--no-val",
            "--ckpt", a.ckpt, "--data", a.data,
-           "--out", out, "--runlog", a.runlog, "--tag", tag]
+           "--out", out, "--runlog", a.runlog, "--tag", tag,
+           "--save-every", str(max(1, a.steps // 2))]
     done = subprocess.run(cmd, capture_output=True, text=True, timeout=a.timeout)
     if done.returncode != 0:
         print(done.stdout[-1500:])
@@ -100,7 +101,7 @@ def main():
     for tag in ("a", "b"):
         recorded = runs[tag]["weights_sha256"]
         loaded = torch.load(runs[tag]["out"], map_location="cpu",
-                            weights_only=False)
+                            weights_only=True)
         actual = train_intent.weights_sha256(loaded["model"])
         gate("the record for run %s matches its checkpoint" % tag,
              recorded == actual, (recorded[:16], actual[:16]))

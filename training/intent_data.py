@@ -391,23 +391,48 @@ def verify_combo(canon, kw):
 
 
 def verify_key(canon, kw):
-    """The outcome-relevant dims of a (canonical, kwargs) combo."""
+    """The outcome-relevant dims of a (canonical, kwargs) combo.
+
+    Every value the canonical writes into the record belongs in the key. The
+    caller caches one verified boolean per key, so a field left out lets one
+    combo's verdict vouch for another that differs only in that field - a
+    meeting with a different person, a fact with a different value.
+    """
     if canon in ("mark {a} as bought", "remove {a} from my shopping list",
                  "add {a} to my shopping list"):
         return (canon, kw["a"])
     if canon == "i spent {n} dollars on {b}":
-        return (canon, kw["b"])
+        return (canon, kw["b"], kw["n"])
     if canon == "how much did i spend on {b}":
         return (canon, kw["b"])
     if canon == "schedule a meeting with {p} on {d} at {t}":
-        return (canon, _date_class(kw["d"]), _time_class(kw["t"]))
+        return (canon, kw["p"], norm_date(kw["d"]) or kw["d"],
+                norm_time(kw["t"]) or kw["t"])
     if canon == "log my {m} dose at {t}":
-        return (canon, kw["m"], _time_class(kw["t"]))
+        return (canon, kw["m"], norm_time(kw["t"]) or kw["t"])
     if canon == "add {bk} to my reading list":
         return (canon, kw["bk"])
     if canon == "remember that my {c} is {v}":
-        return (canon, kw["c"])
+        return (canon, kw["c"], kw["v"])
     return (canon,)
+
+
+def failure_report(bad):
+    """The canonical-check failures as printable lines.
+
+    `bad` holds canonicals, and an older report unpacked each one as a pair, so
+    the first failure raised ValueError inside the failure path and hid the list
+    it was meant to print. Both a bare canonical and a (canonical, reason) pair
+    are accepted so the report cannot crash on its own input.
+    """
+    lines = ["CANONICAL CHECK FAILURES:"]
+    for item in bad:
+        if isinstance(item, tuple):
+            canon, reason = item
+        else:
+            canon, reason = item, "verify_combo returned False"
+        lines.append("  %r -> %s" % (canon, reason))
+    return lines
 
 
 def fill(t, rng):
@@ -560,10 +585,12 @@ def check_canonicals():
               "c": "wifi", "v": "net5"}
         try:
             ok = verify_combo(canon, kw)
-        except Exception:
+            reason = "verify_combo returned False"
+        except Exception as exc:
             ok = False
+            reason = repr(exc)
         if not ok:
-            bad.append(canon)
+            bad.append((canon, reason))
     return bad
 
 
@@ -571,9 +598,8 @@ def main():
     rng = random.Random(1234)
     bad = check_canonicals()
     if bad:
-        print("CANONICAL CHECK FAILURES:")
-        for t, r in bad:
-            print("  %r -> %s" % (t, r))
+        for line in failure_report(bad):
+            print(line)
         sys.exit(1)
     print("canonical check: all %d targets route" % len(CANONICALS))
 

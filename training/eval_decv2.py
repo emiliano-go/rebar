@@ -27,7 +27,7 @@ import intent_decoder as dec  # noqa: E402
 def main():
     path = sys.argv[1]
     limit = int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    rows = [json.loads(l) for l in open(path)]
+    rows = [json.loads(l_) for l_ in open(path)]
     if limit:
         rows = rows[:limit]
     stats = {}
