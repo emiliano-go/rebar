@@ -17,10 +17,9 @@ Questions this layer answers deterministically:
 A question it cannot map to declared roles is refused naming what is
 declared, never guessed at the nearest column.
 """
-import calendar
 import datetime
 import csv as csvmod
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal
 import json
 import os
 import re
@@ -147,13 +146,15 @@ class DatabaseLayer:
         for j, col in enumerate(header):
             vals = [r[j] for r in body if j < len(r) and r[j] != ""]
             if vals and all(re.match(r"\d{4}-\d{2}-\d{2}", v) for v in vals):
-                roles[col] = "date"; types[col] = "TEXT"
+                roles[col] = "date"
+                types[col] = "TEXT"
             elif vals and all(re.match(r"-?\d+(\.\d+)?$", v.strip())
                               for v in vals):
                 roles[col] = "measure"
                 types[col] = "REAL" if any("." in v for v in vals) else "INTEGER"
             else:
-                roles[col] = "dimension"; types[col] = "TEXT"
+                roles[col] = "dimension"
+                types[col] = "TEXT"
         tmppath = dbpath + ".tmp%d" % os.getpid()
         for suffix in ("", "-wal", "-shm"):
             try:
@@ -377,7 +378,7 @@ class DatabaseLayer:
                               {str(k): v for k, v in
                                conn.execute(qsql, wparams)}))
             (la, da), (lb, db_) = per_q[0], per_q[1]
-            lines, grows = [], []
+            grows = []
             for k in sorted(set(da) | set(db_)):
                 a, b = da.get(k, 0) or 0, db_.get(k, 0) or 0
                 pct = ((b - a) / a * 100.0) if a else None

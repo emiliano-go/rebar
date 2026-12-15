@@ -1,8 +1,8 @@
 """Learning (ToolCtl mixin)."""
+import copy
 import json
 import os
 import re
-import sys
 import time
 
 
@@ -174,18 +174,21 @@ class LearningMixin:
     def _repairs_path(self):
         return os.path.join(self.data, "learned_repairs.json")
 
+    def _repairs_read(self):
+        rows = {}
+        try:
+            with open(self._repairs_path()) as fh:
+                got = json.load(fh)
+            if isinstance(got, dict):
+                rows = got
+        except (OSError, ValueError):
+            rows = {}
+        return rows
+
     def _repairs_get(self):
         if getattr(self, "_repairs_cache", None) is None:
-            rows = {}
-            if os.path.exists(self._repairs_path()):
-                try:
-                    with open(self._repairs_path()) as fh:
-                        got = json.load(fh)
-                    if isinstance(got, dict):
-                        rows = got
-                except (ValueError, OSError):
-                    rows = {}
-            self._repairs_cache = rows
+            self._repairs_cache = self._repairs_read()
+            self._repairs_base = copy.deepcopy(self._repairs_cache)
         return self._repairs_cache
 
     @staticmethod
@@ -241,11 +244,33 @@ class LearningMixin:
                 .get("repair"))
 
     def _save_repairs(self):
-        tmp = self._repairs_path() + ".tmp"
-        with open(tmp, "w") as fh:
-            json.dump(self._repairs_cache, fh, indent=1, sort_keys=True)
-            fh.write("\n")
-        os.replace(tmp, self._repairs_path())
+        # One read-modify-write under the cross-process write lock: inside a
+        # turn the lock is held to turn end, outside one it covers this save.
+        self._mark_write()
+        with self._write_guard():
+            fresh = self._repairs_read()
+            base = getattr(self, "_repairs_base", None)
+            cache = self._repairs_cache or {}
+            if fresh == base:
+                merged = cache
+            else:
+                base = base or {}
+                # keys this process forgot stay gone; keys it added or
+                # changed win over the fresh copy, everything else survives
+                merged = dict(fresh)
+                for k in base:
+                    if k not in cache:
+                        merged.pop(k, None)
+                for k, v in cache.items():
+                    if base.get(k) != v:
+                        merged[k] = v
+            tmp = self._repairs_path() + ".tmp"
+            with open(tmp, "w") as fh:
+                json.dump(merged, fh, indent=1, sort_keys=True)
+                fh.write("\n")
+            os.replace(tmp, self._repairs_path())
+            self._repairs_cache = merged
+            self._repairs_base = copy.deepcopy(merged)
 
     def _remember_repair(self, text, repair, tool):
         """Keep a repaired phrasing, once the gates have accepted the repair.
@@ -884,4 +909,3 @@ class LearningMixin:
             if len(words) > 1:
                 out.update(words[:-1])
         return out
-

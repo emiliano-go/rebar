@@ -22,7 +22,6 @@ def _aware(stamp):
     compare one of those with anything. A naive stamp means this machine's own
     clock, so the offset it ends up carrying is this machine's.
     """
-    import datetime
     if not stamp:
         return None
     try:
@@ -42,7 +41,6 @@ def _now_aware():
     raises and takes the query with it. An event says when it happened in
     absolute time, so it carries the offset the machine runs in.
     """
-    import datetime
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
 
@@ -54,7 +52,6 @@ def _now_stamp():
     ever changed. The journal and the `created` fields keep the readable stamp;
     validity windows take this one.
     """
-    import datetime
     return datetime.datetime.now().isoformat(timespec="microseconds")
 
 
@@ -68,7 +65,6 @@ def _now_window():
     and be told no, leaving the replaced value open-ended and answering questions
     about now.
     """
-    import datetime
     return datetime.datetime.now().astimezone().isoformat(
         timespec="microseconds")
 
@@ -82,7 +78,6 @@ def _older(left, right):
     not the same as ancient, and a window whose start nobody wrote down cannot be
     shown to open before a date.
     """
-    import datetime
 
     def got(stamp):
         if not stamp:
@@ -479,7 +474,6 @@ class CrudMixin:
         that changed is written again as new memories, which is the honest
         result of a document changing underneath the store.
         """
-        import datetime
         c = self._totem()
         if c is None:
             return {"written": 0, "files_skipped": 0, "failed": 0,

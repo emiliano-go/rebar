@@ -2,14 +2,13 @@
 import json
 import os
 import re
-import sys
 import time
 
 from core_py import capture# noqa: F401
 
 
 from tools import db_tool# noqa: F401
-from core_py.shared import (BUILTIN_SPECS, LEARN_STOP, WEEK, WEB_RE, _ABSENT,
+from core_py.shared import (BUILTIN_SPECS, LEARN_STOP, WEB_RE, _ABSENT,
                      _lesson_subject_phrase, _noun_rx)
 
 

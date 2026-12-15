@@ -219,9 +219,21 @@ class HandleCoreMixin:
                         % cor.get("tool"))
             r["note"] = said if not r.get("note") else \
                 "%s; %s" % (r["note"], said)
+        # narration of the decoder proposal this turn (REBAR_NARRATE=1):
+        # rides the same result dict to API/MCP structuredContent, so the
+        # JSON a caller receives carries the per-byte decision trace.
+        _tr = getattr(self, "_turn_trace", None)
+        self._turn_trace = None
+        if _tr is not None and isinstance(r, dict) and not r.get("trace"):
+            r["trace"] = _tr
         return r
     def _handle_turn(self, text, files=None, on_event=None):
-        with self._lock, self._turn_lock():
+        # `_turn_scope` keeps the in-process turn lock (turn state lives on
+        # the instance) but takes the cross-process lock SHARED: read-only
+        # turns in other processes no longer queue behind this one's decoder
+        # or web I/O. The first mutation upgrades to an exclusive write lock
+        # before it loads anything (see RegistryApiMixin._turn_scope).
+        with self._turn_scope():
             self._on_event = on_event
             try:
                 # received uploads (harness-staged read-only copies) are
@@ -446,4 +458,3 @@ class HandleCoreMixin:
             return r
         mode, cands, _near = self._query_state
         return self._handle_final(text, low, tool, t, action, fields, ident_text, mode, cands, changes)
-

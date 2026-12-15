@@ -11,6 +11,7 @@ import json
 import os
 import shutil
 import sys
+import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = "/tmp/rebar_suites/registry_api"
@@ -167,7 +168,96 @@ gate("chat removal confirms then removes",
       d3.get("status") == "done" and "vinyl" not in ctl.tools, d3)
 q2 = ctl.handle("what vinyl do i have")
 gate("removed tool no longer routes",
-      q2.get("status") == "abstain", q2)
+     q2.get("status") == "abstain", q2)
+
+# ---- concurrent registrations: reload under the registry lock ----
+
+
+def conc_spec(n):
+    return {"name": n, "keywords": [n], "archive": n + ".json",
+            "actions": ["query"], "id_prefix": "c" + n[-1],
+            "fields": {"item": "keyword"},
+            "nouns": {"specific": [n + "thing"], "generic": [n]}}
+
+
+r1 = tool_ctl.ToolCtl(user="alice", data=ROOT)
+r2 = tool_ctl.ToolCtl(user="alice", data=ROOT)
+reg_errors = []
+
+
+def _register(inst, n):
+    try:
+        res = inst.register_tool(conc_spec(n))
+        if res.get("status") != "done":
+            reg_errors.append((n, res))
+    except Exception as e:
+        reg_errors.append((n, repr(e)))
+
+
+threads = [threading.Thread(target=_register, args=(r1, "conc1")),
+           threading.Thread(target=_register, args=(r2, "conc2"))]
+for t in threads:
+    t.start()
+for t in threads:
+    t.join()
+disk_names = {t.get("name")
+              for t in json.load(open(os.environ["REBAR_REGISTRY_FILE"]))
+              ["tools"]}
+gate("two instances registering at once both land",
+     not reg_errors and {"conc1", "conc2"} <= disk_names, reg_errors)
+
+# ---- a failed registry save must not half-apply the mutation ----
+reg_before = open(os.environ["REBAR_REGISTRY_FILE"]).read()
+orig_save = r1._save_registry
+
+
+def _refuse_save():
+    raise OSError("disk full")
+
+
+r1._save_registry = _refuse_save
+try:
+    try:
+        r1.register_tool(conc_spec("rollbackone"))
+    except OSError:
+        pass
+finally:
+    r1._save_registry = orig_save
+gate("a failed register rolls the in-memory registry back",
+     "rollbackone" not in r1.tools
+     and not any(t.get("name") == "rollbackone"
+                 for t in r1.registry["tools"]))
+gate("a failed register removes its provisional archive",
+     not os.path.exists(os.path.join(r1.data, "rollbackone.json")))
+gate("a failed register leaves the registry file unchanged",
+     open(os.environ["REBAR_REGISTRY_FILE"]).read() == reg_before)
+
+r1._save_registry = _refuse_save
+try:
+    try:
+        r1.unregister_tool("shopping")
+    except OSError:
+        pass
+finally:
+    r1._save_registry = orig_save
+gate("a failed unregister keeps the registry and tools in step",
+     "shopping" in r1.tools
+     and any(t.get("name") == "shopping" for t in r1.registry["tools"]))
+
+try:
+    import fcntl as _fcntl
+except ImportError:
+    _fcntl = None
+if _fcntl is not None:
+    _fh = open(os.environ["REBAR_REGISTRY_FILE"] + ".lock", "a+")
+    try:
+        _fcntl.flock(_fh.fileno(), _fcntl.LOCK_EX | _fcntl.LOCK_NB)
+        _free = True
+    except OSError:
+        _free = False
+    finally:
+        _fh.close()
+    gate("the registry lock is free after a failed mutation", _free)
 
 # ---- renderer ----
 reg_resp = ctl.register_tool({"name": "rendererx", "keywords": ["rx"],
@@ -180,7 +270,7 @@ txt = rebar_api.render(reg_resp)
 gate("renderer names the registered tool", "rendererx" in txt, txt)
 ctl.unregister_tool("rendererx")
 
-NGATES = 30
+NGATES = 36
 print("\n%d gates, %d failed" % (NGATES, fail))
 print("REGISTRY-API-DONE fail=%d" % fail)
 sys.exit(1 if fail else 0)

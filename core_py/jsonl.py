@@ -44,6 +44,10 @@ def append(path, row, limit=None):
     line = row if isinstance(row, str) else json.dumps(row, ensure_ascii=False)
     with open(path, "a") as fh:
         fh.write(line + "\n")
+    try:
+        os.chmod(path, 0o600)
+    except OSError:
+        pass
     return path
 
 
