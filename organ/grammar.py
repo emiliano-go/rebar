@@ -98,18 +98,33 @@ class Grammar:
                 "(organ.decoder.battery_templates() is the shipped "
                 "model's source), so the organ never reads training "
                 "data on its own")
+        templates = list(templates)
         self.tmpl = [_segments(t) for t in templates]
+        # A complete no-slot template that is a literal prefix of a longer
+        # template ("how much did i spend" vs "... on {b}") may continue;
+        # every other completed template is terminal, so another template's
+        # greedy slot branch cannot keep absorbing bytes after the command.
+        self._extendable = {
+            i for i, t in enumerate(templates)
+            if "{" not in t
+            and any(j != i and u.startswith(t)
+                    for j, u in enumerate(templates))}
         self.state = {(i, 0, 0, False) for i in range(len(self.tmpl))}
 
     #, queries -------------------------------------------------------
 
     def allowed(self):
         """(byte set, termination allowed) at the current state."""
+        done = {tid for tid, seg, pos, core in self.state
+                if seg >= len(self.tmpl[tid])}
+        if done - self._extendable:
+            return set(), True
         out, term = set(), False
         for tid, seg, pos, core in self.state:
+            if tid in done:
+                continue
             segs = self.tmpl[tid]
             if seg >= len(segs):
-                term = True
                 continue
             kind, val = segs[seg]
             if kind == "lit":
@@ -129,7 +144,7 @@ class Grammar:
                             out.update(ord(c) for c in _class_for(nval))
                     else:
                         term = True  # value slot ends the template
-        return out, term
+        return out, term or bool(done)
 
     def accepts(self):
         """True when at least one position finished its template - either a
@@ -148,8 +163,14 @@ class Grammar:
 
     def step(self, b):
         """Consume byte b. Returns False when every position died."""
+        done = {tid for tid, seg, pos, core in self.state
+                if seg >= len(self.tmpl[tid])}
+        if done - self._extendable:
+            return False
         nxt = set()
         for tid, seg, pos, core in self.state:
+            if tid in done:
+                continue
             segs = self.tmpl[tid]
             if seg >= len(segs):
                 continue  # finished positions do not consume
@@ -425,3 +446,263 @@ class SegmentedFsm:
 
     def accepts(self):
         return self._matched >= len(self.MARKER) and self.inner.accepts()
+
+
+_DFA_CACHE = {}
+
+
+class ByteDFA:
+    """Immutable determinized byte DFA over canonical templates.
+
+    Determinization uses Grammar itself as the language oracle so there is
+    exactly one definition of the canonical language. Templates are fixed for
+    the lifetime of the DFA; a decode holds only an integer state id.
+    """
+
+    def __init__(self, templates):
+        self.templates = tuple(templates)
+        g = Grammar(self.templates)
+        self._states = []
+        self._masks = []
+        self._trans = []
+        index = {}
+
+        def intern(nfa_state):
+            key = frozenset(nfa_state)
+            sid = index.get(key)
+            if sid is None:
+                sid = len(self._states)
+                index[key] = sid
+                self._states.append(key)
+                self._masks.append(None)
+                self._trans.append(None)
+            return sid
+
+        start = intern(g.state)
+        self.start = start
+        sid = 0
+        while sid < len(self._states):
+            if self._trans[sid] is not None:
+                sid += 1
+                continue
+            nfa = self._states[sid]
+            g.state = set(nfa)
+            allow, term = g.allowed()
+            ids = tuple(sorted(byte for byte in allow
+                               if 0 <= byte < 256))
+            self._masks[sid] = (ids, bool(term))
+            transitions = {}
+            for b in ids:
+                g.state = set(nfa)
+                if g.step(b):
+                    nxt = frozenset(g.state)
+                    nsid = index.get(nxt)
+                    if nsid is None:
+                        nsid = len(self._states)
+                        index[nxt] = nsid
+                        self._states.append(nxt)
+                        self._masks.append(None)
+                        self._trans.append(None)
+                    transitions[b] = nsid
+            self._trans[sid] = transitions
+            sid += 1
+        self._num_states = len(self._states)
+
+    def mask(self, sid):
+        if sid is None or sid >= self._num_states:
+            return (), False
+        return self._masks[sid]
+
+    def step(self, sid, b):
+        if sid is None or sid >= self._num_states:
+            return None
+        return self._trans[sid].get(b)
+
+    def accepts(self, sid):
+        if sid is None or sid >= self._num_states:
+            return False
+        return self._masks[sid][1]
+
+    def __len__(self):
+        return self._num_states
+
+
+def dfa_for(templates):
+    """Cached ByteDFA for a template sequence (fresh list identity ignored)."""
+    key = tuple(templates)
+    dfa = _DFA_CACHE.get(key)
+    if dfa is None:
+        dfa = ByteDFA(key)
+        if len(_DFA_CACHE) >= 4:
+            _DFA_CACHE.clear()
+        _DFA_CACHE[key] = dfa
+    return dfa
+
+
+def longest_tail(templates):
+    """Conservative max bytes for a canonical tail (longest template + slot)."""
+    return max([len(t) for t in templates] + [0]) + 80
+
+
+class TrieGrammar:
+    """Per-decode cursor over a shared ByteDFA; same interface as Grammar."""
+
+    __slots__ = ("dfa", "sid")
+
+    def __init__(self, dfa):
+        self.dfa = dfa
+        self.sid = dfa.start
+
+    def allowed(self):
+        return self.dfa.mask(self.sid)
+
+    def step(self, b):
+        self.sid = self.dfa.step(self.sid, b)
+        return self.sid is not None
+
+    def accepts(self):
+        return self.dfa.accepts(self.sid)
+
+    def feed(self, text):
+        self.sid = self.dfa.start
+        for b in text.encode():
+            if not self.step(b):
+                return False
+        return self.accepts()
+
+
+class TailGrammar:
+    """Free derivation trace, then a constrained canonical tail.
+
+    The marker is b" >> ". During the trace EOT (256) and newline (10) are
+    masked out, so the model cannot terminate without emitting a tail. After
+    the marker the inner grammar constrains the canonical command and
+    termination is legal only when it accepts. A trace cap can force marker
+    completion after N trace bytes.
+    """
+
+    MARKER = b" >> "
+    strict = True
+
+    def __init__(self, inner, trace_max=0):
+        self.inner = inner
+        self.trace_max = max(0, int(trace_max or 0))
+        self._matched = 0
+        self._trace_len = 0
+        self._trace_bytes = tuple(b for b in range(256) if b != 10)
+        self._in_tail = False
+
+    def allowed(self):
+        if not self._in_tail:
+            if self.trace_max and self._trace_len >= self.trace_max:
+                return (self.MARKER[self._matched],), False
+            return self._trace_bytes, False
+        return self.inner.allowed()
+
+    def step(self, b):
+        if not self._in_tail:
+            if b == 10 or b >= 256:
+                return False
+            self._trace_len += 1
+            if b == self.MARKER[self._matched]:
+                self._matched += 1
+            else:
+                self._matched = 1 if b == self.MARKER[0] else 0
+            if self._matched >= len(self.MARKER):
+                self._in_tail = True
+            return True
+        if b in (10, 256):
+            return self.inner.accepts()
+        return self.inner.step(b)
+
+    def accepts(self):
+        return self._in_tail and self.inner.accepts()
+
+
+class CompoundGrammar:
+    """Live byte cursor for canonical tails up to max_clauses templates joined
+    by b" and " (plus the single-word "none" option).
+
+    This is a small NFA over the determinized base ByteDFA: a template-ending
+    state can either terminate or start the separator branch, while a final
+    slot may keep consuming value bytes. No upfront determinization of the
+    cross product is done (that exploded for all template pairs); only the
+    branches active along the actual decode are carried.
+    """
+
+    MARKER = b" and "
+
+    def __init__(self, templates, max_clauses=2):
+        self.base = dfa_for([t for t in templates if t != "none"])
+        self.max_clauses = max(1, int(max_clauses or 2))
+        self._start_state = frozenset({("tpl", self.base.start, 0),
+                                       ("none", 0, 0)})
+        self.state = set(self._start_state)
+
+    def _allowed_state(self):
+        allow, term = set(), False
+        for typ, a, b in self.state:
+            if typ == "tpl":
+                sid, clauses = a, b
+                ids, t = self.base.mask(sid)
+                allow.update(ids)
+                if t:
+                    term = True
+                    if clauses + 1 < self.max_clauses:
+                        allow.add(self.MARKER[0])
+            elif typ == "sep":
+                pos = a
+                if pos < len(self.MARKER):
+                    allow.add(self.MARKER[pos])
+            else:  # none literal, only valid as the first single clause
+                pos = a
+                if pos < 4:
+                    allow.add(b"none"[pos])
+                else:
+                    term = True
+        return tuple(sorted(allow)), term
+
+    def allowed(self):
+        return self._allowed_state()
+
+    def step(self, b):
+        nxt = set()
+        for typ, a, c in self.state:
+            if typ == "tpl":
+                sid, clauses = a, c
+                ids, t = self.base.mask(sid)
+                ns = self.base.step(sid, b)
+                if ns is not None:
+                    nxt.add(("tpl", ns, clauses))
+                if t and clauses + 1 < self.max_clauses \
+                        and b == self.MARKER[0]:
+                    nxt.add(("sep", 1, clauses + 1))
+            elif typ == "sep":
+                pos, completed = a, c
+                if pos < len(self.MARKER) and b == self.MARKER[pos]:
+                    if pos + 1 == len(self.MARKER):
+                        nxt.add(("tpl", self.base.start, completed))
+                    else:
+                        nxt.add(("sep", pos + 1, completed))
+            else:  # none
+                pos = a
+                if pos < 4 and b == b"none"[pos]:
+                    nxt.add(("none", pos + 1, 0))
+        self.state = nxt
+        return bool(nxt)
+
+    def accepts(self):
+        for typ, a, b in self.state:
+            if typ == "tpl":
+                if self.base.mask(a)[1]:
+                    return True
+            elif typ == "none" and a >= 4:
+                return True
+        return False
+
+    def feed(self, text):
+        self.state = set(self._start_state)
+        for b in text.encode():
+            if not self.step(b):
+                return False
+        return self.accepts()

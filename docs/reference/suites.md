@@ -23,7 +23,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bash_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): SKIP bash fixtures absent (/tmp/bash) - clone the bash tree there to run | Strategy comparison on the real bash corpus (examples + manual): |
 | `tool_system/batch_decode_test.py` | changed since it was recorded (organ/decoder.py): BATCH-DECODE-OK: 5 gate(s), 0 failed | Does a batched decode answer what a single-row decode answers? |
 | `tool_system/bench_cost_test.py` | FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
-| `tool_system/bench_discard_test.py` | changed since it was recorded (organ/decoder.py): FAILS: 0 | A model call that answered nothing is a category, not a blank. |
+| `tool_system/bench_discard_test.py` | changed since it was recorded (organ/decoder.py, tool_system/rebar_api.py): FAILS: 0 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
@@ -39,39 +39,40 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/corpus_click_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): SKIP corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
 | `tool_system/corpus_flask_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): SKIP corpus_flask_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_flask_test - lever 1.2: a THIRD real corpus (flask repo). |
 | `tool_system/correction_phrasing_test.py` | CORRECTION-PHRASING-DONE fails=0 | A correction phrased the way a person corrects is still a correction. |
-| `tool_system/cost_report_test.py` | COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
+| `tool_system/cost_report_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): COST-REPORT-OK | What a turn costs is measured, and the claim it supports is checked. |
 | `tool_system/declaration_test.py` | DECLARATION-DONE | A tool that exists only as a declaration, used in plain words. |
 | `tool_system/declared_dimension_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): DECLARED-DIMENSION-OK | A tool declared from the contract answers the three shapes people ask. |
 | `tool_system/decoder_ceiling_test.py` | CEILING-OK: 0 gate(s) failed | The decoder's input ceiling: 120 bytes by default, settable for measurement. |
 | `tool_system/decoder_rs_test.py` | changed since it was recorded (organ/decoder.py, organ/kvcache.py): decoder-rs: FAILED | The Rust port is a port only if it proposes what the torch path proposes. |
 | `tool_system/decoder_v2_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): DECODER-V2-FAILED | Decoder v2 serving path (fallback): env-gated schema-rendered prompt. |
-| `tool_system/diagram_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
+| `tool_system/diagram_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): DIAGRAM-TEST 11/11 | Diagram follow-up over the docs layer ("full session" context). |
 | `tool_system/distill_test.py` | changed since it was recorded (organ/decoder.py): distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
-| `tool_system/docs_save_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
-| `tool_system/docs_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILED: diff question, name question | Docs model end-to-end: a folder of files becomes durable context. |
+| `tool_system/docs_save_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): DOCS-SAVE-DONE: 0 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
+| `tool_system/docs_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): FAILED: diff question, name question | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
 | `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): INTERVAL-OK: 0 gate(s) failed | The reading gate's resolution: what a column of 110 rows can and cannot say. |
-| `tool_system/fact_dated_test.py` | DONE | A fact the owner dates began when they said it did, not when they said it. |
-| `tool_system/fact_history_test.py` | FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
+| `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
+| `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
 | `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
 | `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FACTS-PRIO-FAILED | facts-vs-archive precedence gates: a taught personal fact outranks the |
 | `tool_system/facts_recall_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 unexpected | Recall of a taught fact whose topic the shared registry has never heard of. |
-| `tool_system/facts_subject_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
+| `tool_system/facts_subject_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
 | `tool_system/facts_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/gen_docs_test.py` | 21 doc(s) checked, 1 fail(s) (exit 1) | The docs are a claim about the code, so they are tested like one. |
-| `tool_system/grammar_utf8_test.py` | GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
+| `tool_system/grammar_dfa_test.py` | not recorded | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
+| `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/hallucination_measure_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
 | `tool_system/hallucination_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/hardening_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
-| `tool_system/help_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
+| `tool_system/help_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hooks_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): HOOKS-OK fails=0 | Turn hooks: observe or shape every decision (browser-use#1028 shape, |
-| `tool_system/hunt_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
+| `tool_system/hunt_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
 | `tool_system/hybrid_test.py` | changed since it was recorded (core_py/handle_core.py, model/v6.py): HYBRID-DONE 15 pass, 0 fail | Hybrid slot filling (organ/hybrid.py) through its own gates. |
 | `tool_system/if_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): IF-TEST-DONE | Conditional plans: 'if <condition>, (then) <action>' resolves at parse. |
 | `tool_system/injection_test.py` | changed since it was recorded (core_py/handle_core.py, organ/consumer/consumer_extract.py): INJECTION-DONE | Adversarial prompt-injection / jailbreak suite (both parts). |
@@ -82,19 +83,19 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/layering_test.py` | LAYERING-OK | Layering gate: imports flow downward only. |
 | `tool_system/learn_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): LEARN-TEST-DONE fails=2 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
-| `tool_system/list_question_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): LIST-QUESTION-OK | Asking for the list you keep is not asking about a subject nobody has. |
+| `tool_system/list_question_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): LIST-QUESTION-OK | Asking for the list you keep is not asking about a subject nobody has. |
 | `tool_system/long_tasks_test.py` | LONGTASKS-OK: 0 gate(s) failed | The three shapes that are not single-needle retrieval, and one family that was lost. |
 | `tool_system/loop_measure_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
-| `tool_system/mathbooks_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILED: en doc-find: integration by parts -> the Solutions Manual, en theorem whatis: MVT answered from the calculus book, es cross-language subject refuses honestly, no fabrication | MATH-BOOKS QA battery for the REBAR consumer QA model. |
+| `tool_system/mathbooks_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): FAILED: en doc-find: integration by parts -> the Solutions Manual, en theorem whatis: MVT answered from the calculus book, es cross-language subject refuses honestly, no fabrication | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 case(s) failed | - |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
-| `tool_system/memory_asof_test.py` | MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
+| `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
-| `tool_system/memory_import_test.py` | MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
-| `tool_system/memory_paraphrase_test.py` | MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
-| `tool_system/memory_recall_test.py` | MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
-| `tool_system/memory_surface_test.py` | MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
+| `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
+| `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
+| `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
+| `tool_system/memory_surface_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): MEMORY-SURFACE-OK | What the model remembers is inspectable, and the four systems share one name. |
 | `tool_system/memory_systems_test.py` | MEMORY-SYSTEMS-OK | Four memory systems, one store, four things that stay distinguishable. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded (core_py/handle_core.py, model/v6.py): MIXINS-DONE fails=0 | The engine decomposition contract. |
@@ -113,29 +114,29 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/pipeline_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 fail(s) | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
 | `tool_system/plan_and_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
-| `tool_system/plan_test.py` | PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
+| `tool_system/plan_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
 | `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/proactive_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/procedural_answer_test.py` | PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
-| `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
-| `tool_system/rebardev_test.py` | REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
-| `tool_system/rebarpr_test.py` | REBARPR-TEST-DONE | rebar_pr + outline suite. |
-| `tool_system/registry_api_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): KeyError: 'vinyl' | Registry API battery - the user-facing tool-creation controller. |
+| `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
+| `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
+| `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
+| `tool_system/registry_api_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): KeyError: 'vinyl' | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
-| `tool_system/registry_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
+| `tool_system/registry_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
 | `tool_system/render_specs_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
-| `tool_system/render_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
+| `tool_system/render_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): RENDER-TEST-DONE | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
-| `tool_system/research_db_test.py` | RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
+| `tool_system/research_db_test.py` | changed since it was recorded (tool_system/rebar_api.py, tool_system/ui_page.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
 | `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/routing_names_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
-| `tool_system/scaffold_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
+| `tool_system/scaffold_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/skeleton_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded (core_py/handle_core.py, model/v6.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): SONGE-LOOP-OK (0 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
@@ -150,14 +151,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/throughput_test.py` | changed since it was recorded (organ/decoder.py, organ/kvcache.py): THROUGHPUT-OK | Tokens per second, per backend, each measured in its own process. |
 | `tool_system/tile_retrieval_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): 0 fail(s) | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
 | `tool_system/totem_containment_test.py` | FAILS: 0 | Starting the memory store does not write into the caller's world. |
-| `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
+| `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
 | `tool_system/totem_store_test.py` | store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_test.py` | changed since it was recorded (core_py/handle_core.py, organ/decoder.py): TRACE-TEST PASS | Decision-trace regression tests. |
-| `tool_system/verify_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
-| `tool_system/websearch_test.py` | changed since it was recorded (core_py/handle_core.py, tools/docs_layer.py): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
+| `tool_system/verify_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
+| `tool_system/websearch_test.py` | changed since it was recorded (core_py/handle_core.py, tool_system/rebar_api.py): WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
 | `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST FAIL (15/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
 | `model/lang_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py): LANG-TEST PASS | One install, one language: the pack is chosen at start and refuses quietly. |
@@ -168,9 +169,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 18/18 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-153 files: 47 clean, 3 not clean, 0 skipped, 100 changed since recorded, 2 never recorded, 1 recorded by the sibling package.
+154 files: 34 clean, 3 not clean, 0 skipped, 113 changed since recorded, 3 never recorded, 1 recorded by the sibling package.
 
-4 of the 47 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 34 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

@@ -472,3 +472,52 @@ training: long buckets, long_e2e, battery.
 - Serving cost is real: K sub-steps multiply decoder latency (K=4 sweep
   wall 126s vs plain-path battery 4s end-to-end); `think_steps=1` / env
   unset is bit-identical and free.
+
+## 15/12/2026: constrained tail, clause detector, hard-negative arm
+
+Instrumentation: `research/scripts/paired_eval.py` (exact McNemar, Wilson,
+Fisher, Newcombe RD, BH q) reproduces the old ON/OFF pair: b=14 c=2,
+exact p=0.004181 (paired 59 items; 5 gold-abstain rows excluded). Old
+unpaired Fisher p=0.01766. `research/scripts/val_v4.py` removed 13 exact
+and 2 normalized train leaks from val (585 clean + 120 long = 705; head
+15 short + 15 long).
+
+Track 1 (flags off by default): `ByteDFA`/`TrieGrammar`/`CompoundGrammar`/
+`TailGrammar` in `organ/grammar.py` (byte-level deterministic tail after
+` >> `, max 2 clauses joined by ` and ` or `none`; EOT masked during
+trace; strict accepting finish), decoder cache/finish wiring, reason paths
+opt-in via `REBAR_CONSTRAIN_TAIL=1`; `REBAR_GRAMMAR_DFA` accelerates plain
+paths. arm6w3 with `REBAR_CONSTRAIN_TAIL=1`: long_eval 10/16, 10/16,
+10/16, 9/16; battery 169/170 recall, 18/18 precision; long_e2e 27/59
+(equal to the then-baseline 27/59). `grammar_dfa_test.py` and
+`grammar_utf8_test.py` pass; no regression, so default remains 0.
+
+Track 3 (flags off by default): conservative filler/left-request detector
+in `tools/learn_cmd.py` (`REBAR_CLAUSE_GUARD`, `REBAR_CLAUSE_SPLIT`),
+repaired `_reason_split` wiring, and `and` treated as structural in
+`_echo_ok` (comma/then compounds with canonical `and` tail now pass the
+echo gate). Correctness gates: 0/110 val compounds and 0/1793 sampled
+train compounds misclassified as filler; 0/13 negation wrong trims;
+49/56 long_data and 81/81 long_eval wrapper pairs repaired; 4/4 battery
+precision-with-and blocked; detector p95 ~0.31 ms. Controlled end-to-end
+with polite-wrapper stripping disabled (same code, `REBAR_POLITE_STRIP=0`):
+guard+split 35/59 vs base 35/59 (b=c=0; identical on this suite); with
+polite strip on: 49/59 vs 49/59. Default remains 0 (no measured gain on
+the suite after polite-strip normalization; kept as opt-in).
+
+Track 2: `research/scripts/hard_neg.py` generated 2,391 validated rows
+(S 1,194 with `and` in slot values, C 998 comma/then/semicolon/period
+compounds, N 199 abstain; S2 mark/remove-with-and dropped because the
+doorman abstains on those; quotas reallocated) plus 164 held-out eval
+rows (`hard_neg_eval.py`). Mix v4 at `/tmp/reason_long_v4`: 33,446 rows
+(15,053 short + 16,002 long + 2,391 hard; 7.2% hard), val 705 (head
+15 short + 15 long). arm6w4 trained from arm6w2 1,200 steps (~113 min):
+battery 169/170 recall but **17/18 precision** (P187 "please write a
+limerick about databases" leaks as meds query); long_eval **4/16, 5/16,
+4/16, 8/16**; long_e2e **48/59** vs arm6w3 49/59 with polite strip on
+(exact McNemar p=1, b=1 c=2). Hard-negative eval: 66/164 vs 63/164
+baseline; C completion 26.25% vs 8.75% (target >=50% fails), S hit
+39.1% vs 57.8%, S split 1.56% vs 3.125%, N false split 0% vs 5%.
+**Decision: reject arm6w4 as default (battery precision + long_eval +
+C-completion gates fail); keep data/checkpoint as a negative result.**
+Final defaults: tail/DFA/clause guard/clause split all 0 (opt-in).

@@ -119,12 +119,12 @@ def _gate_passes(value, slot, low, toks):
     ("milk" over "mlk"). A value the gate accepts is never replaced -
     on typo'd paraphrases the model's clean value beats the source's
     own typo, and replacing it measured -22 exact on intent val."""
-    if value.lower() in low:
-        return True
-    if slot.kind == "digits":
-        return False
-    reach = 2 if len(value) >= 6 else 1
     v = value.lower()
+    if slot.kind == "digits":
+        return v in toks
+    if v in low:
+        return True
+    reach = 2 if len(value) >= 6 else 1
     if any(_lev(v, t) <= reach for t in toks):
         return True
     # Adjacent transposition counts as one slip at the gate
@@ -185,7 +185,7 @@ def templates_from_specs(specs):
     return uniq
 
 
-def repair(source, prop, templates):
+def repair(source, prop, templates, prefer=None):
     """`prop` with gate-failing slot values re-picked from `source`.
 
     Returns (new_prop, repairs) where repairs lists (old, new) per replaced
@@ -198,6 +198,7 @@ def repair(source, prop, templates):
     got = align(prop, templates)
     if got is None or not source:
         return prop, []
+    prefer_set = {str(word).lower() for word in (prefer or ())}
     segs, vals = got
     low = source.lower()
     toks = _tokens(low)
@@ -217,8 +218,12 @@ def repair(source, prop, templates):
             spans = [s for s in spanselect.candidates(source, slot)
                      if not old.split() or len(s.split()) == len(old.split())]
             if spans:
-                own = lambda s: -_lev(s.lower(), old.lower()) / max(
-                    len(s), len(old), 1)
+                def own(s, _old=old):
+                    score = -_lev(s.lower(), _old.lower()) / max(
+                        len(s), len(_old), 1)
+                    if s.lower() in prefer_set:
+                        score += 2.0
+                    return score
                 choice = spanselect.choose(
                     source, slot, own=own,
                     boundary=_boundary(source, suffix), spans=spans)

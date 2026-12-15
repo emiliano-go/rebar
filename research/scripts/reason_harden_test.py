@@ -78,6 +78,9 @@ def main():
     gate("echo long slip dist2 passes",
          echo("add detergent to my shopping list",
               "add detegrent to my shopping list"))
+    gate("echo treats and as structural clause join",
+         echo("add milk to my shopping list and mark milk as bought",
+              "add milk to my shopping list, mark milk as bought"))
     scp = ctl._single_clause_prefix
     gate("single prefix trims hallucinated trailing clause",
          scp("add milk to my shopping list and what is on my shopping list",
@@ -91,12 +94,241 @@ def main():
          scp("schedule a meeting with Max on Friday at 2pm and what meetings do i have",
              "schedule a meeting with Marco on Friday at 2pm")
          == "schedule a meeting with Max on Friday at 2pm and what meetings do i have")
+    gate("single prefix skips negated turn",
+         scp("add milk to my shopping list and mark milk as bought",
+             "mark milk as bought not add milk")
+         == "add milk to my shopping list and mark milk as bought")
+    gate("single prefix skips comma-separated compound",
+         scp("add milk to my shopping list and schedule a meeting with Ana on Friday at 2pm",
+             "add milk to my shopping list, schedule a meeting with Ana on Friday at 2pm")
+         == "add milk to my shopping list and schedule a meeting with Ana on Friday at 2pm")
+    gate("single prefix never returns a conjunction",
+         scp("add milk and eggs to my shopping list and add iliac 3",
+             "put milk eggs down on my shopping list")
+         == "add milk and eggs to my shopping list and add iliac 3")
+
+    guard_saved = os.environ.get("REBAR_CLAUSE_GUARD")
+    os.environ["REBAR_CLAUSE_GUARD"] = "1"
+    filler_text = ("thanks in advance, I know you are busy, and I really "
+                   "appreciate it, put milk down on my shopping list")
+    guard_prop = "add milk to my shopping list and what is on my shopping list"
+    gate("clause guard trims filler-and wrapped single",
+         scp(guard_prop, filler_text) == "add milk to my shopping list")
+    gate("clause guard keeps real compound with and",
+         scp("add milk to my shopping list and mark milk as bought",
+             "add milk to my shopping list and mark milk as bought")
+         == "add milk to my shopping list and mark milk as bought")
+    gate("clause guard keeps joint-value single",
+         scp("remember that my dentist is Ana and Leo and what is on my shopping list",
+             "remember that my dentist is Ana and Leo")
+         == "remember that my dentist is Ana and Leo and what is on my shopping list")
+    gate("clause guard find_clause_and filler is -1",
+         ctl._find_clause_and(filler_text) == -1)
+    gate("clause guard find_clause_and real compound",
+         ctl._find_clause_and("add milk to my shopping list and mark milk as bought")
+         == len("add milk to my shopping list"))
+    split_saved = os.environ.get("REBAR_CLAUSE_SPLIT")
+    reason_saved = os.environ.get("REBAR_REASON")
+    os.environ["REBAR_CLAUSE_SPLIT"] = "1"
+    os.environ["REBAR_REASON"] = "0"
+    try:
+        gate("clause split comma compound",
+             len(ctl._split_commands(
+                 "add bread to my shopping list, mark bread as bought")) == 2)
+        gate("clause split then compound",
+             len(ctl._split_commands(
+                 "log my aspirin dose at 9am then add dune to my reading list"))
+             == 2)
+        gate("clause split keeps comma list single",
+             ctl._split_commands(
+                 "add milk, bread and eggs to my shopping list")
+             == ["add milk, bread and eggs to my shopping list"])
+        gate("clause split keeps polite comma single",
+             ctl._split_commands(
+                 "hello, hope you are doing well, could you add bread to my shopping list")
+             == ["hello, hope you are doing well, could you add bread to my shopping list"])
+    finally:
+        if split_saved is None:
+            os.environ.pop("REBAR_CLAUSE_SPLIT", None)
+        else:
+            os.environ["REBAR_CLAUSE_SPLIT"] = split_saved
+        if reason_saved is None:
+            os.environ.pop("REBAR_REASON", None)
+        else:
+            os.environ["REBAR_REASON"] = reason_saved
+    guard_real_avail, guard_real_decode = D.available, D.decode
+    guard_real_conf = D.last_confidence
+    guard_env = {k: os.environ.get(k) for k in (
+        "REBAR_REASON", "REBAR_DECODER", "REBAR_REASON_MINCONF",
+        "REBAR_REASON_SPLIT_MINCONF", "REBAR_REASON_SAMPLES",
+        "REBAR_SINGLE_TAIL")}
+    D.available = lambda: True
+    D.decode = lambda text, **kw: "add milk to my shopping list"
+    D.last_confidence = lambda: 0.999
+    os.environ["REBAR_REASON"] = "1"
+    os.environ["REBAR_DECODER"] = "1"
+    os.environ["REBAR_REASON_MINCONF"] = "0.99"
+    os.environ["REBAR_REASON_SPLIT_MINCONF"] = "0.5"
+    os.environ.pop("REBAR_REASON_SAMPLES", None)
+    os.environ.pop("REBAR_SINGLE_TAIL", None)
+    gate("clause guard _reason_split executes filler-and single",
+         ctl._reason_split(filler_text) == ["add milk to my shopping list"])
+    D.available, D.decode, D.last_confidence = (
+        guard_real_avail, guard_real_decode, guard_real_conf)
+    for k, v in guard_env.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+    if guard_saved is None:
+        os.environ.pop("REBAR_CLAUSE_GUARD", None)
+    else:
+        os.environ["REBAR_CLAUSE_GUARD"] = guard_saved
+
     os.environ["REBAR_SINGLE_TAIL"] = "0"
     gate("single prefix gate can disable",
          scp("add milk to my shopping list and what is on my shopping list",
              "put milk down on my shopping list")
          == "add milk to my shopping list and what is on my shopping list")
     os.environ.pop("REBAR_SINGLE_TAIL", None)
+
+    saved_reason = os.environ.get("REBAR_REASON")
+    os.environ["REBAR_REASON"] = "0"
+    try:
+        courtesy_parts = ctl._split_commands(
+            "add milk to my shopping list and thanks a lot for sorting "
+            "this out when you get the chance")
+    finally:
+        if saved_reason is None:
+            os.environ.pop("REBAR_REASON", None)
+        else:
+            os.environ["REBAR_REASON"] = saved_reason
+    gate("courtesy and-tail is not a second request",
+         courtesy_parts == ["add milk to my shopping list"], courtesy_parts)
+    gate("courtesy tail keeps a real request after thanks",
+         not ctl._courtesy_tail("thanks, add milk to my shopping list"))
+    gate("courtesy tail recognizes appreciation",
+         ctl._courtesy_tail("thank you so much for your help with this"))
+    gate("courtesy tail rejects a non-request and-clause",
+         not ctl._courtesy_tail("eggs to my shopping list"))
+
+    gate("polite wrapper stripped around short request",
+         ctl._strip_polite_wrapper(
+             "good morning, hope all is well, could you shopping list: "
+             "toothpaste")
+         == "shopping list: toothpaste")
+    gate("repeated polite wrapper stripped to request",
+         ctl._strip_polite_wrapper(
+             "sorry to bother you, but could you  I know you are busy, so "
+             "thanks in advance for squeezing this in,hello there, hope you "
+             "are doing well - when you have a free moment, could you please "
+             "log my melatonin dsoe at 1pm - thank you very much, I really "
+             "appreciate your help with this")
+         == "log my melatonin dsoe at 1pm")
+    gate("courtesy tail stripped but request kept",
+         ctl._strip_polite_wrapper(
+             "i was wondering if you could please add vinegar to my shopping "
+             "list, and thanks a lot for sorting this out when you get the "
+             "chance")
+         == "add vinegar to my shopping list")
+    gate("plain request is untouched by wrapper strip",
+         ctl._strip_polite_wrapper("add milk and eggs to my shopping list")
+         == "add milk and eggs to my shopping list")
+    saved_strip = os.environ.get("REBAR_POLITE_STRIP")
+    os.environ["REBAR_POLITE_STRIP"] = "0"
+    try:
+        gate("polite wrapper strip gate can disable",
+             ctl._strip_polite_wrapper(
+                 "good morning, hope all is well, could you shopping list: "
+                 "toothpaste")
+             == "good morning, hope all is well, could you shopping list: "
+                "toothpaste")
+    finally:
+        if saved_strip is None:
+            os.environ.pop("REBAR_POLITE_STRIP", None)
+        else:
+            os.environ["REBAR_POLITE_STRIP"] = saved_strip
+
+    gate("copy gate accepts queue-for-later paraphrase",
+         ctl._copy_ok("queue up hyperion for laer",
+                      "add hyperion to my reading list"))
+    gate("copy gate accepts shelled-out money paraphrase",
+         ctl._copy_ok("sheelled out 34 bucks for water",
+                      "i spent 34 dollars on water"))
+    gate("copy gate accepts next-time shopping paraphrase",
+         ctl._copy_ok("get honey nexxt time you shop",
+                      "add honey to my shopping list"))
+    gate("copy gate accepts schedule-like query typo",
+         ctl._copy_ok("what's my scheudle lkie",
+                      "what meetings do i have"))
+    gate("copy gate keeps next in a date strict",
+         not ctl._copy_ok("schedule meeting next friday",
+                          "schedule meeting friday"))
+    gate("copy gate still rejects dropped value",
+         not ctl._copy_ok("queue up hyperion for later",
+                          "add iliad to my reading list"))
+    gate("copy gate accepts total-of-expenses paraphrase",
+         ctl._copy_ok("total of my expensess", "how much did i spend"))
+    gate("copy gate accepts store-this-as-remember paraphrase",
+         ctl._copy_ok("sotre this: my bikke is a red trek",
+                      "remember that my bike is a red trek"))
+    gate("truncated proper name is restored from user text",
+         ctl._restore_user_names(
+             "book timee with Noah 12/12/26 at 6pm",
+             "schedule a meeting with Noa on 12/12/26 at 6pm")
+         == "schedule a meeting with Noah on 12/12/26 at 6pm")
+    gate("dose is not mistaken for the boolean done field",
+         ctl.extract("log my voltaren dose at 8am", "meds").get("done")
+         is None)
+    gate("mistyped took does not become an item modifier",
+         ctl._label_phrase("tok insulin at 9am today", "insulin")
+         == "insulin")
+    from organ import hybrid as _hybrid
+    from organ.decoder import battery_templates as _bt
+    _tmpls = _bt() + _hybrid.templates_from_specs(
+        (getattr(ctl, "registry", {}) or {}).get("tools") or [])
+    gate("hybrid repairs a substring number to the whole number",
+         _hybrid.repair("my movie was 72 dolalrs",
+                        "i spent 7 dollars on movie", _tmpls)[0]
+         == "i spent 72 dollars on movie")
+    gate("hybrid prefers a known noun on an invented item slot",
+         _hybrid.repair("groceries cost me 215 dollars",
+                        "i spent 215 dollars on coffee", _tmpls,
+                        prefer={"groceries"})[0]
+         == "i spent 215 dollars on groceries")
+
+    # Wiring + confidence floor: a compound proposal trimmed to a single
+    # must clear the 0.99 single floor, not only the 0.5 compound floor.
+    real_available, real_decode = D.available, D.decode
+    real_conf = D.last_confidence
+    saved_env = {k: os.environ.get(k) for k in (
+        "REBAR_REASON", "REBAR_DECODER", "REBAR_REASON_MINCONF",
+        "REBAR_REASON_SPLIT_MINCONF", "REBAR_REASON_SAMPLES",
+        "REBAR_SINGLE_TAIL")}
+    compound_prop = ("add milk to my shopping list and "
+                     "what is on my shopping list")
+    D.available = lambda: True
+    D.decode = lambda text, **kw: compound_prop
+    D.last_confidence = lambda: 0.6
+    os.environ["REBAR_REASON"] = "1"
+    os.environ["REBAR_DECODER"] = "1"
+    os.environ["REBAR_REASON_MINCONF"] = "0.99"
+    os.environ["REBAR_REASON_SPLIT_MINCONF"] = "0.5"
+    os.environ.pop("REBAR_REASON_SAMPLES", None)
+    os.environ.pop("REBAR_SINGLE_TAIL", None)
+    gate("single prefix trim rechecks 0.99 floor",
+         ctl._reason_single("put milk down on my shopping list") is None)
+    D.last_confidence = lambda: 0.999
+    gate("single prefix trim wired into _reason_single",
+         ctl._reason_single("put milk down on my shopping list")
+         == ["add milk to my shopping list"])
+    D.available, D.decode, D.last_confidence = (
+        real_available, real_decode, real_conf)
+    for k, v in saved_env.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
 
     teo = ctl._trace_echo_ok
     gate("trace ok dependent",
