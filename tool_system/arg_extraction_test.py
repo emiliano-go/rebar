@@ -33,6 +33,7 @@ SPEC = {
         "function": "value@function",
         "acceleration": "number@acceleration",
         "time": "number@time",
+        "height": "number@height",
         "detailed": "boolean@detailed",
         "include_owner": "boolean@include_owner",
         "full_text": "boolean@full_text",
@@ -52,6 +53,12 @@ SPEC = {
         "function": {
             "type": "string",
             "description": "The polynomial function as a string."},
+        "time": {
+            "type": "integer",
+            "description": "The time in seconds that the object has been in motion."},
+        "height": {
+            "type": "integer",
+            "description": "The height from which the object is dropped."},
     },
     "id_prefix": "pr",
     "nouns": {"specific": ["probe"], "generic": []},
@@ -72,6 +79,8 @@ with tempfile.TemporaryDirectory() as tmp:
          out.get("function") == "3x**2 + 2x - 1", out)
     gate("morphological anchor matches accelerating -> acceleration",
          out.get("acceleration") == 2, out)
+    gate("unique description unit binds a missing numeric field",
+         out.get("time") == 5, out)
     gate("description-declared enum is not invented without query evidence",
          out.get("root_type") == "all", out)
 
@@ -110,6 +119,12 @@ with tempfile.TemporaryDirectory() as tmp:
         "probe_calc")
     gate("one-slip anchor spelling binds the number",
          out.get("acceleration") == 9.8, out)
+
+    out = ctl.extract(
+        "Calculate the result for an object dropped from 100 m.",
+        "probe_calc")
+    gate("description phrase before the number binds height",
+         out.get("height") == 100, out)
 
 print("ARG-EXTRACTION-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
