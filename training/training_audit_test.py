@@ -286,6 +286,50 @@ def _part_short_value_masks():
                    for i, flag in enumerate(masks2[0]) if flag]
         gate("a row without slot values supervises its target and terminator",
              scored2 == list(b"none") + [10, IB.EOT], scored2)
+        full_s, _rows_f, full_m, full_aux = IB.build_streams(
+            path, 128, None, want_masks=True, want_aux=True,
+            mask_policy="full")
+        gate("full replay masks every position",
+             all(flag == 1 for m in full_m for flag in m)
+             and len(full_s) == len(full_m) == len(full_aux))
+        target_s, _rows_t, target_m, target_aux = IB.build_streams(
+            path, 128, None, want_masks=True, want_aux=True,
+            mask_policy="target")
+        scored_t = [target_s[0][i + 1]
+                    for i, flag in enumerate(target_m[0]) if flag]
+        gate("target-policy streams score the whole target, not the prompt",
+             scored_t == (list(b"mark membrillo as bought") + [10, IB.EOT]
+                          + list(b"add milk to my shopping list")
+                          + [10, IB.EOT]), scored_t)
+        gate("target-policy pointer aux stays aligned",
+             len(target_aux[0]) == 128
+             and any(v >= 0 for v in target_aux[0])
+             and all(target_s[0][q + 1] == target_s[0][src + 1]
+                     for q, src in ((i, v) for i, v in enumerate(target_aux[0])
+                                    if v >= 0)), target_aux[0][:8])
+        value_s, _rows_v, value_m = IB.build_streams(
+            path, 128, None, want_masks=True, mask_policy="value")
+        gate("value-policy masks match the existing value-only masks",
+             value_m == masks, (value_m, masks))
+
+
+def _part_short_mix_flags():
+    print("short mix flags: defaults and CLI values")
+    old = sys.argv
+    try:
+        sys.argv = ["train_intent.py", "--save-every", "1"]
+        a, _ap, _carry = T._parse_args()
+        gate("short mix defaults are off",
+             a.replay_share == 0.0 and a.oov_full_share == 0.0
+             and a.replay_data == "")
+        sys.argv = ["train_intent.py", "--save-every", "1", "--replay-share",
+                    "0.4", "--oov-full-share", "0.1", "--replay-data", "/tmp/r"]
+        b, _ap, _carry = T._parse_args()
+        gate("short mix CLI flags reach the trainer",
+             b.replay_share == 0.4 and b.oov_full_share == 0.1
+             and b.replay_data == "/tmp/r")
+    finally:
+        sys.argv = old
 
 
 def _part_verify_key():
@@ -333,6 +377,7 @@ def main():
     for part in (_part_summary_rates, _part_think_arm, _part_index_roundtrip,
                  _part_battery_path, _part_bfcl_holdout, _part_long_slice,
                  _part_build_streams, _part_short_value_masks,
+                 _part_short_mix_flags,
                  _part_verify_key, _part_failure_report):
         part()
         print()

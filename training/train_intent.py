@@ -41,6 +41,7 @@ DATA = "/data/ornith-byte/intent"
 
 
 from intent_build import build_streams, enc, long_budget, long_example, long_slice, long_pool, value_mask  # noqa: F401 (re-exported)
+import intent_mix  # noqa: E402
 from run_record import rows_digest, run_record  # noqa: E402,F401
 
 
@@ -989,7 +990,22 @@ def _parse_args():
     ap.add_argument("--oov-share", type=float, default=0.0,
                     help="target fraction of training streams drawn from the "
                          "OOV pool (0 disables; e.g. 0.2 oversamples OOV rows to "
-                         "20%% of stream draws)")
+                         "20%% of stream draws). Legacy runs (new mix flags off) "
+                         "follow --value-only-short; with --replay-share or "
+                         "--oov-full-share set, this is the OOV value-only pool "
+                         "and --oov-full-share selects whole-target OOV streams")
+    ap.add_argument("--replay-share", type=float, default=0.0,
+                    help="fraction of the final short-stream mix drawn from a "
+                         "clean full-target replay pool (all bytes scored, "
+                         "prompt included); 0 disables")
+    ap.add_argument("--replay-data", default="",
+                    help="directory holding the clean replay train.jsonl; "
+                         "defaults to --data")
+    ap.add_argument("--oov-full-share", type=float, default=0.0,
+                    dest="oov_full_share",
+                    help="fraction of the final short-stream mix drawn from OOV "
+                         "rows supervised on the whole target body (prompt "
+                         "unscored); 0 disables")
     ap.add_argument("--no-val", action="store_true",
                     help="skip the validation passes; for a gate that compares "
                          "arithmetic rather than accuracy")
@@ -1226,8 +1242,33 @@ def _prepare(a, ap, carry):
 
     _skipped = []
     _short_value_only = bool(getattr(a, "value_only_short", False))
+    _oov_share = float(getattr(a, "oov_share", 0.0) or 0.0)
+    _replay_share = float(getattr(a, "replay_share", 0.0) or 0.0)
+    _oov_full_share = float(getattr(a, "oov_full_share", 0.0) or 0.0)
+    if not (0.0 <= _oov_share < 1.0):
+        ap.error("--oov-share must be in [0, 1), got %r" % _oov_share)
+    for _name, _val in (("--replay-share", _replay_share),
+                        ("--oov-full-share", _oov_full_share)):
+        if not (0.0 <= _val < 1.0):
+            ap.error("%s must be in [0, 1), got %r" % (_name, _val))
+    _new_mix = bool(_replay_share or _oov_full_share)
+    if _new_mix and _oov_share + _replay_share + _oov_full_share >= 1.0:
+        ap.error("--oov-share + --replay-share + --oov-full-share must be "
+                 "< 1.0, got %.4f"
+                 % (_oov_share + _replay_share + _oov_full_share))
 
-    def _build_short_streams(path):
+    def _build_short_streams(path, mask_policy=None):
+        if mask_policy is not None:
+            _kwargs = dict(value_only=(mask_policy == "value"),
+                           want_masks=True, mask_policy=mask_policy)
+            if want_aux:
+                streams, _, masks, aux = build_streams(
+                    path, a.seq, None, skipped=_skipped, want_aux=True,
+                    **_kwargs)
+                return streams, masks, aux
+            streams, _, masks = build_streams(
+                path, a.seq, None, skipped=_skipped, **_kwargs)
+            return streams, masks, None
         if _short_value_only and want_aux:
             streams, _, masks, aux = build_streams(
                 path, a.seq, None, skipped=_skipped,
@@ -1245,8 +1286,54 @@ def _prepare(a, ap, carry):
         streams, _ = build_streams(path, a.seq, None, skipped=_skipped)
         return streams, None, None
 
-    tr_streams, tr_masks, tr_aux = _build_short_streams(
-        a.data + "/train.jsonl")
+    if _new_mix:
+        _short_pools = {}
+
+        def _add_pool(name, path, policy):
+            if not _os.path.exists(path):
+                ap.error("%s: missing %s" % (name, path))
+            streams, masks, aux = _build_short_streams(
+                path, mask_policy=policy)
+            if not streams:
+                ap.error("%s %s produced no training streams at seq %d"
+                         % (name, path, a.seq))
+            _short_pools[name] = (streams, masks, aux)
+
+        _base_policy = "value" if _short_value_only else "full"
+        _add_pool("base", _os.path.join(a.data, "train.jsonl"),
+                  _base_policy)
+        _shares = {}
+        if _replay_share > 0:
+            _replay_dir = getattr(a, "replay_data", "") or a.data
+            _add_pool("replay",
+                      _os.path.join(_replay_dir, "train.jsonl"), "full")
+            _shares["replay"] = _replay_share
+        if _oov_share > 0 or _oov_full_share > 0:
+            _oov_dir = getattr(a, "oov_data", "") or a.data
+            _oov_path = _os.path.join(_oov_dir, "train_oov.jsonl")
+            if _oov_share > 0:
+                _add_pool("oov_value", _oov_path, "value")
+                _shares["oov_value"] = _oov_share
+            if _oov_full_share > 0:
+                _add_pool("oov_full", _oov_path, "target")
+                _shares["oov_full"] = _oov_full_share
+        _order, _counts = intent_mix.mix_pools(
+            {name: pool[0] for name, pool in _short_pools.items()},
+            _shares, a.seed + 3)
+        tr_streams = [_short_pools[name][0][index]
+                      for name, index in _order]
+        tr_masks = [_short_pools[name][1][index]
+                    for name, index in _order]
+        tr_aux = ([_short_pools[name][2][index]
+                   for name, index in _order] if want_aux else None)
+        print("short mix: base %d, %s (total %d)"
+              % (len(_short_pools["base"][0]),
+                 ", ".join("%s %d" % (name, _counts.get(name, 0))
+                           for name in sorted(_shares)),
+                 len(tr_streams)))
+    else:
+        tr_streams, tr_masks, tr_aux = _build_short_streams(
+            a.data + "/train.jsonl")
     if _skipped:
         print("train streams: skipped %d example(s) longer than %d bytes"
               % (len(_skipped), a.seq))
@@ -1254,10 +1341,7 @@ def _prepare(a, ap, carry):
         ap.error("--data %s produced no training streams at seq %d: every "
                  "example is empty or longer than the sequence"
                  % (a.data, a.seq))
-    _oov_share = float(getattr(a, "oov_share", 0.0) or 0.0)
-    if not (0.0 <= _oov_share < 1.0):
-        ap.error("--oov-share must be in [0, 1), got %r" % _oov_share)
-    if _oov_share > 0:
+    if not _new_mix and _oov_share > 0:
         _oov_dir = getattr(a, "oov_data", "") or a.data
         _oov_path = _os.path.join(_oov_dir, "train_oov.jsonl")
         if not _os.path.exists(_oov_path):
