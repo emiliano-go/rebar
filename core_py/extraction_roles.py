@@ -65,12 +65,26 @@ def role_value(anchor, text):
                "weekday", "month"}:
         m = re.search(
             r"\b(?:today|tomorrow|yesterday|tonight"
+            r"|now|the day after tomorrow"
             r"|this\s+(?:morning|afternoon|evening|weekend|week|month"
-            r"|year)"
+            r"|year|spring|summer|autumn|fall|winter)"
             r"|next\s+(?:week|weekend|month|year|monday|tuesday"
-            r"|wednesday|thursday|friday|saturday|sunday)"
+            r"|wednesday|thursday|friday|saturday|sunday|january"
+            r"|february|march|april|may|june|july|august|september"
+            r"|october|november|december)"
             r"|monday|tuesday|wednesday|thursday|friday|saturday"
-            r"|sunday|weekend)\b", text, re.I)
+            r"|sunday|weekend"
+            r"|(?:in|within)\s+\d+\s+(?:minutes?|hours?|days?|weeks?"
+            r"|months?|years?)"
+            r"|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)"
+            r"\s+from now"
+            r"|\d{1,2}(?::\d{2})?\s*(?:am|pm)"
+            r"|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten"
+            r"|eleven|twelve)\s*(?:am|pm)"
+            r"|(?:january|february|march|april|may|june|july|august"
+            r"|september|october|november|december)\s+\d{1,2}"
+            r"(?:,?\s+\d{4})?"
+            r"|\d{1,2}/\d{1,2}/\d{2,4})\b", text, re.I)
         if m:
             return (m.group(0).strip(" ,.;"), m.start(), m.end())
         m = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
