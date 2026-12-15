@@ -23,8 +23,8 @@ _api = _get_api()
 
 
 def _tick_loop():
-    """Standing jobs: fire due jobs every 60s. Failures
-    degrade to a log line - the tick must never kill the API."""
+    """Standing jobs and proactive pipelines: fire due work every 60s.
+    Failures degrade to a log line - the tick must never kill the API."""
     while True:
         time.sleep(60)
         try:
@@ -33,6 +33,9 @@ def _tick_loop():
                 sys.stderr.write("job tick %s %s -> %s\n"
                                  % (r.get("job"), r.get("kind"),
                                     r.get("status")))
+            if runs.get("runs"):
+                import proactive as _proactive
+                _proactive.record_job_runs(_api.ctl(), runs)
         except Exception as e:
             # The type and the consequence, because the line this replaced
             # read `job tick failed: 'schedule'` for a day: it named neither
@@ -40,6 +43,17 @@ def _tick_loop():
             # records had stopped every standing job in silence.
             sys.stderr.write("job tick failed: %s: %s - no job ran this "
                              "minute\n" % (type(e).__name__, e))
+        try:
+            import proactive as _proactive
+            result = _proactive.tick(_api.ctl())
+            for action in result.get("actions", []):
+                sys.stderr.write(
+                    "proactive tick %s %s -> %s\n"
+                    % (action.get("id"), action.get("action"),
+                       action.get("status") or action.get("valid")))
+        except Exception as e:
+            sys.stderr.write("proactive tick failed: %s: %s\n"
+                             % (type(e).__name__, e))
 
 
 class Server(ThreadingHTTPServer):
