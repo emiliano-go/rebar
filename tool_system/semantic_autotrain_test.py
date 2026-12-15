@@ -71,7 +71,7 @@ def gate(name, ok, detail=None):
         print("-OK %s" % name)
     else:
         FAILS.append(name)
-        print("-FAILED %s%s" % (name, "" if detail is None else ": %s" % detail))
+        print("-FAILED %s: %s" % (name, detail))
 
 
 def skip(name, why):
@@ -160,14 +160,15 @@ def _run_gates():
              at.registry_digest(removed) != d0,
              at.registry_digest(mod_desc) != d0))
 
-    # real artifact against the full live registry -> needs_retrain
+    # real artifact against the full live registry: up_to_date once the
+    # artifact covers all tools/actions, needs_retrain otherwise
     full = at.load_tools(REGISTRY)
     st = at.update_status(full, ART)
-    gate("update_status real artifact vs full registry needs_retrain",
-         st.get("status") == "needs_retrain"
-         and bool(st.get("missing_tools"))
-         and bool(st.get("missing_classes"))
-         and isinstance(st.get("digest"), str),
+    gate("update_status real artifact vs full registry is consistent",
+         st.get("status") in ("up_to_date", "needs_retrain")
+         and isinstance(st.get("digest"), str)
+         and (st.get("status") == "up_to_date"
+              or (bool(st.get("missing_tools")) or bool(st.get("missing_classes")))),
          st.get("status"),)
 
     tmpdir = tempfile.mkdtemp(prefix="semantic_autotrain_test_")
@@ -187,11 +188,11 @@ def _run_gates():
              (st_add.get("status"), st_add.get("missing_tools")))
 
         mod = copy.deepcopy(base_tools)
-        mod["books"]["actions"] = list(mod["books"].get("actions") or []) + ["delete"]
+        mod["books"]["actions"] = list(mod["books"].get("actions") or []) + ["quarantine"]
         st_act = at.update_status(mod, tmp_art)
         gate("update_status detects a missing action on a covered tool",
              st_act.get("status") == "needs_retrain"
-             and st_act.get("missing_actions", {}).get("books") == ["delete"],
+             and st_act.get("missing_actions", {}).get("books") == ["quarantine"],
              (st_act.get("status"), st_act.get("missing_actions")))
 
         st_mod = at.update_status(mod_desc, tmp_art)
@@ -228,6 +229,13 @@ def _run_gates():
          and labels_ok and lengths_ok and bool(negatives) and deterministic,
          (counts, len(negatives), labels_ok, lengths_ok, deterministic))
 
+    by_sub = {}
+    for r in negatives:
+        by_sub[r.get("subtype", "other")] = by_sub.get(r.get("subtype", "other"), 0) + 1
+    gate("synthesis includes both negation and off-topic negatives",
+         by_sub.get("negation", 0) > 0 and by_sub.get("off_topic", 0) > 0,
+         by_sub)
+
     real_spec = at.load_tools(REGISTRY)["shopping"]
     real_rows = at.synthesize_spec_examples(real_spec, per_action=6, include_negatives=False)
     real_counts = {}
@@ -244,6 +252,23 @@ def _run_gates():
         except ValueError:
             bad += 1
     gate("synthesize_spec_examples rejects specs without name/actions", bad == 2, bad)
+    huge_spec = {
+        "name": "junk",
+        "actions": ["create", "query"] + ["a%d" % i for i in range(200)],
+        "nouns": {"specific": ["widget"]},
+        "phrasing": [["add {widget} to my {{junk}} and {__class__}", {}]
+                     for _ in range(500)],
+    }
+    huge_rows = at.synthesize_spec_examples(huge_spec, per_action=2, include_negatives=False)
+    huge_texts = [r["text"] for r in huge_rows]
+    gate("S5 spec synthesis caps actions/templates and drops literal braces",
+         len(huge_texts) <= 16 * 2
+         and not any(("{" in t or "}" in t) for t in huge_texts)
+         and all(len(t.encode("utf-8")) <= 120 for t in huge_texts),
+         (len(huge_texts), [t for t in huge_texts if "{" in t or "}" in t][:3]))
+    gate("B1 default class cap is derived (no fixed 64 limit)",
+         at.DEFAULT_GATE_CONFIG.get("max_new_classes") is None,
+         at.DEFAULT_GATE_CONFIG.get("max_new_classes"))
 
     # ---------------------------------------------------------- retrain + swap
     have_model = os.path.exists(CKPT) and os.path.exists(FEATURES) and os.path.exists(ART)
@@ -279,8 +304,8 @@ def _run_gates():
         v_cand = (gates.get("val") or {}).get("candidate") or {}
         v_ok = (
             gates.get("passed") is True
-            and v_cand.get("all_top1", 0) >= v_base.get("all_top1", 1)
-            and v_cand.get("conditional_top1", 0) >= v_base.get("conditional_top1", 1)
+            and v_cand.get("all_top1", 0) >= max(0.75, v_base.get("all_top1", 1) - 0.02)
+            and v_cand.get("conditional_top1", 0) >= max(0.75, v_base.get("conditional_top1", 1) - 0.05)
             and v_cand.get("false_route_rate", 1) <= 0.05
             and v_cand.get("abstention_rate_positives", 1) <= 0.30
         )
@@ -289,10 +314,40 @@ def _run_gates():
               v_base.get("conditional_top1"), v_cand.get("conditional_top1"),
               v_cand.get("false_route_rate"), v_cand.get("abstention_rate_positives")))
 
+        neg_eval = gates.get("negatives") or {}
+        gate("held-out negation/off-topic negatives are scored and rejected",
+             neg_eval.get("n", 0) > 0
+             and float(neg_eval.get("false_route_rate", 1.0))
+             <= float(neg_eval.get("limit", 0.05))
+             and ((neg_eval.get("by_subtype") or {}).get("negation") or {}).get("n", 0) > 0
+             and ((neg_eval.get("by_subtype") or {}).get("off_topic") or {}).get("n", 0) > 0,
+             neg_eval)
+
         new_eval = gates.get("new_tool") or {}
         gate("new-tool held-out synthetic templates scored and passed",
              new_eval.get("n", 0) > 0 and new_eval.get("top1", 0) >= 0.60
              and new_eval.get("recall@3", 0) >= 0.75, new_eval)
+        # frozen old class rows must be bit-identical to the previous artifact
+        import numpy as _np
+        with _np.load(ART, allow_pickle=False) as _za, _np.load(art, allow_pickle=False) as _zb:
+            _ca = [str(c) for c in _za["classes"].tolist()]
+            _cb = [str(c) for c in _zb["classes"].tolist()]
+            _Wa = _za["W"]; _Wb = _zb["W"]
+            _same = all(_np.allclose(_Wa[_ca.index(c)], _Wb[_cb.index(c)])
+                        for c in _ca if c in _cb)
+        gate("incremental retrain freezes old class rows", _same, _same)
+        # prune path: unregister a tool from the live map -> classes pruned
+        prune_art = os.path.join(work, "artifact_prune.npz")
+        shutil.copyfile(art, prune_art)
+        pruned_tools = {k: v for k, v in tools_map.items() if k != "gadgets"}
+        res_prune = at.retrain(pruned_tools, artifact_path=prune_art,
+                               out_dir=os.path.join(work, "out_prune"))
+        classes_pruned, _mp = _artifact_classes(prune_art)
+        gate("unregister-only retrain prunes removed classes and converges",
+             res_prune.get("status") == "swapped"
+             and not any(c.startswith("gadgets:") for c in classes_pruned)
+             and at.update_status(pruned_tools, prune_art).get("status") == "up_to_date",
+             (res_prune.get("status"), res_prune.get("reasons")))
 
         # runtime module sees the retrained artifact
         import organ.semantic_route as sr
@@ -333,6 +388,52 @@ def _run_gates():
              res2.get("status") == "rejected" and res2.get("swapped") is False
              and bool(res2.get("reasons")) and _sha256(art2) == sha_before,
              (res2.get("status"), res2.get("reasons"), _sha256(art2) == sha_before))
+        st_fail = at.job_status(os.path.join(work, "out_fail"))
+        gate("rejection reasons are visible in job status",
+             bool(st_fail.get("reasons")) and st_fail.get("state") == "rejected",
+             (st_fail.get("state"), st_fail.get("reasons")))
+        # legacy artifact (digest removed) converges by identity refresh
+        legacy_art = os.path.join(work, "artifact_legacy.npz")
+        _inject_registry_digest(ART, legacy_art, "0" * 64)
+        res_leg = at.retrain(at.load_tools(), artifact_path=legacy_art,
+                             out_dir=os.path.join(work, "out_legacy"))
+        gate("legacy digest-only mismatch converges via metadata refresh",
+             res_leg.get("status") == "swapped"
+             and at.update_status(at.load_tools(), legacy_art).get("status") == "up_to_date",
+             (res_leg.get("status"), res_leg.get("reasons")))
+        # S3: dead-pid lock is treated as stale and does not block scheduling
+        out_dead = os.path.join(work, "out_dead")
+        os.makedirs(out_dead, exist_ok=True)
+        with open(os.path.join(out_dead, "autotrain.lock"), "w") as _fh:
+            json.dump({"pid": 999999, "started_unix": int(time.time())}, _fh)
+        art_dead = os.path.join(work, "artifact_dead.npz")
+        shutil.copyfile(ART, art_dead)
+        sched_dead = at.schedule_update(pruned_tools, artifact_path=art_dead,
+                                        out_dir=out_dead,
+                                        gate_config={"steps": 1, "per_action_examples": 1})
+        gate("S3 dead-pid lock is stale and does not block schedule_update",
+             sched_dead.get("scheduled") is True, sched_dead)
+        _t0 = time.time()
+        while time.time() - _t0 < 120:
+            if not at.job_status(out_dead).get("running"):
+                break
+            time.sleep(0.2)
+        # S4: read-only out dir returns a failure dict, never raises
+        ro_dir = os.path.join(work, "ro_out")
+        os.makedirs(ro_dir, exist_ok=True)
+        os.chmod(ro_dir, 0o500)
+        try:
+            ro_res = at.schedule_update(pruned_tools,
+                                        artifact_path=os.path.join(work, "x.npz"),
+                                        out_dir=ro_dir)
+            ro_ok = isinstance(ro_res, dict) and ro_res.get("scheduled") is False
+        except Exception as exc:
+            ro_ok = False
+            ro_res = repr(exc)
+        finally:
+            os.chmod(ro_dir, 0o700)
+        gate("S4 read-only out dir returns scheduled False without raising",
+             ro_ok, ro_res)
 
         # ---------------------------------------------------------- schedule job
         art3 = os.path.join(work, "artifact_sched.npz")

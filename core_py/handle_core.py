@@ -15,6 +15,24 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
 
 from core_py import rebar_access# noqa: F401
 
+def _control_char_response(text):
+    """Refuse C0/C1 control characters in a request.
+
+    Tabs, newlines and carriage returns stay legal: the harness sends
+    newline-delimited plan/JSON documents through handle(). Every other
+    control byte is junk or an attempt to smuggle bytes past routing;
+    semantic_route's normalize_text would strip them, so doing the same
+    here would silently reinterpret an action the user did not type.
+    """
+    for ch in text or "":
+        code = ord(ch)
+        if ((code < 0x20 and ch not in "\t\n\r") or code == 0x7f
+                or 0x80 <= code <= 0x9f):
+            return {"status": "abstain", "reason": "unsupported",
+                    "note": "control characters are not accepted in a "
+                            "request"}
+    return None
+
 class HandleCoreMixin:
     def _handle_parts(self, clauses, files=None, on_event=None):
         """Several requests in one turn, each answered and checked on its own.
@@ -119,7 +137,15 @@ class HandleCoreMixin:
             verbs = set(CREATE_VERBS) | set(EDIT_VERBS) \
                 | set(DELETE_VERBS) | set(QUERY_VERBS) \
                 | {"register", "jot down", "note down", "tick",
-                   "arrange", "organise", "organize"}
+                   "arrange", "organise", "organize",
+                   # action verbs the shared CRUD lists omit (T3: "don't send
+                   # the message to ana" used to reach messages:create): only
+                   # negated requests naming one of these are refused, while
+                   # "never mind"/"do not worry"/"don't know" stay untouched
+                   "send", "buy", "purchase", "text", "email", "call",
+                   "message", "write", "post", "pause", "resume", "start",
+                   "stop", "pay", "transfer", "apply", "apply for",
+                   "rate", "review", "track", "count", "share"}
             for t in (getattr(self, "tools", None) or {}).values():
                 for vs in (t.get("verbs") or {}).values():
                     verbs.update(vs)
@@ -140,12 +166,16 @@ class HandleCoreMixin:
         refused.
         """
         _prev_call_hooks = getattr(self, "_call_hooks", None)
+        _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
         if hooks is not None or on_turn_start is not None \
                 or on_turn_end is not None or hooks_raise is not None:
             from core_py.hooks import normalise_hooks as _norm_hooks
             self._call_hooks = (_norm_hooks(hooks, on_turn_start,
                                             on_turn_end), hooks_raise)
         try:
+            _ctrl = _control_char_response(text)
+            if _ctrl is not None:
+                return _ctrl
             # whole-turn hostile screen BEFORE clause splitting: a hostile
             # clause beside a valid one must not let the valid half execute
             # as a "partial" success (the compound path below would).
@@ -155,6 +185,10 @@ class HandleCoreMixin:
                 bad = self._hostile_screen(text)
                 if bad is not None:
                     return bad
+            if hasattr(self, "_strip_polite_wrapper"):
+                stripped = self._strip_polite_wrapper(text)
+                self._wrapper_stripped = stripped != text
+                text = stripped
             # context-dependent sales queries are owned by
             # _multihop_answer (facts-graph walk with cited hops);
             # general context resolution (REBAR_RESOLVE=1) expands
@@ -198,6 +232,13 @@ class HandleCoreMixin:
                              + ("; " + r["note"] if r.get("note") else ""))
         finally:
             self._call_hooks = _prev_call_hooks
+            if _prev_wrapper_stripped is None:
+                try:
+                    del self._wrapper_stripped
+                except AttributeError:
+                    pass
+            else:
+                self._wrapper_stripped = _prev_wrapper_stripped
         # a question the owner has already corrected says so, wherever it was
         # answered from. Some paths never reach the router (a possessive
         # question is answered from the facts store first), and a correction
@@ -384,6 +425,9 @@ class HandleCoreMixin:
         return ctx.result
 
     def _handle_inner(self, text, ctx=None):
+        _ctrl = _control_char_response(text)
+        if _ctrl is not None:
+            return _ctrl
         # a correction announces itself first, and the announcement is stripped
         # before anything reads the sentence: every detector that decides what the
         # sentence IS anchors on where it starts

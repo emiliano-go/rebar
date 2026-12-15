@@ -85,9 +85,9 @@ def value_passes_gate(value, slot_kind, low, toks):
     verbatim digits, and alpha words get the shared typo tolerance.
     """
     value = str(value).lower()
+    if slot_kind == "digits":
+        return value in toks
     if value in low:
         return True
-    if slot_kind == "digits":
-        return False
     reach = 2 if len(value) >= 6 else 1
     return any(close_within(value, t, reach) for t in toks)

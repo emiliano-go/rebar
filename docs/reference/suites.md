@@ -61,16 +61,17 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_runtime.py, tool_system/api_views.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded: FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
 | `tool_system/fact_window_test.py` | FACT-WINDOW-DONE fails=0 | A correction replaces a value without leaving both values true. |
-| `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_exec.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
-| `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_exec.py): FACTS-PRIO-DONE | facts-vs-archive precedence gates: a taught personal fact outranks the |
-| `tool_system/facts_recall_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_exec.py): 0 unexpected | Recall of a taught fact whose topic the shared registry has never heard of. |
-| `tool_system/facts_subject_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_exec.py): FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
-| `tool_system/facts_test.py` | changed since it was recorded (core_py/fallback.py, core_py/handle_exec.py): FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
+| `tool_system/facts_compound_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FACTS-COMPOUND-DONE | facts compound-topic gates: consecutive nouns form one topic so a bare |
+| `tool_system/facts_prio_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FACTS-PRIO-DONE | facts-vs-archive precedence gates: a taught personal fact outranks the |
+| `tool_system/facts_recall_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): 0 unexpected | Recall of a taught fact whose topic the shared registry has never heard of. |
+| `tool_system/facts_subject_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FACTS-SUBJECT-OK | A lesson about someone other than its owner keeps that person's name. |
+| `tool_system/facts_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FACTS-DONE | Memory-layer learning battery (the songe loop minus weight writes). |
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded: FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/gen_docs_test.py` | 42 doc(s) checked, 2 fail(s) (exit 1) | The docs are a claim about the code, so they are tested like one. |
 | `tool_system/goal_layer_test.py` | not recorded | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
+| `tool_system/grammar_dfa_test.py` | not recorded | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/grounding_parity_test.py` | not recorded | Parity test: copy gate, hybrid gate and contract share one grounding rule. |
 | `tool_system/hallucination_measure_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): FAILS: 0 | How often REBAR invents an answer, as a number rather than a claim. |
@@ -194,7 +195,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | changed since it was recorded: SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-179 files: 29 clean, 1 not clean, 0 skipped, 128 changed since recorded, 20 never recorded, 1 recorded by the sibling package.
+180 files: 29 clean, 1 not clean, 0 skipped, 128 changed since recorded, 21 never recorded, 1 recorded by the sibling package.
 
 4 of the 29 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

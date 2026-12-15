@@ -15,4 +15,4 @@ An arm is published only after it earns it: the frozen battery must hold (recall
 
 ## The site
 
-`zensical build` must pass clean before any push that touches `docs/`. The deploy workflow (`.github/workflows/docs.yml`) builds on every push to `master` and deploys to GitHub Pages; a custom domain, when one is chosen, attaches at the repository Pages settings and in `site_url` in `zensical.toml`.
+`python3 -m zensical build --strict` must pass clean before any push that touches `docs/`. The deploy workflow (`.github/workflows/docs.yml`) builds on every push to `master` and deploys to GitHub Pages. The site is served at `https://rebar.emiliano-go.com/`, carried by `docs/CNAME` and `site_url` in `zensical.toml`; the repository Pages settings must keep the same custom domain. A Cloudflare Pages build uses the command `python3 -m pip install -r requirements-docs.txt && cp CHANGELOG.md docs/changelog.md && python3 -m zensical build --strict` with `site` as the output directory.

@@ -195,7 +195,7 @@ def templates_from_specs(specs):
     return uniq
 
 
-def repair(source, prop, templates):
+def repair(source, prop, templates, prefer=None):
     """`prop` with gate-failing slot values re-picked from `source`.
 
     Returns (new_prop, repairs) where repairs lists (old, new) per replaced
@@ -208,6 +208,7 @@ def repair(source, prop, templates):
     got = align(prop, templates)
     if got is None or not source:
         return prop, []
+    prefer_set = {str(word).lower() for word in (prefer or ())}
     segs, vals = got
     low = source.lower()
     toks = _tokens(low)
@@ -230,8 +231,12 @@ def repair(source, prop, templates):
                 useful = [s for s in spans if _content_ok(s, _literals_in(segs))]
                 if useful:
                     spans = useful
-                own = lambda s: -_lev(s.lower(), old.lower()) / max(  # noqa: E731
-                    len(s), len(old), 1)
+                def own(s, _old=old):
+                    score = -_lev(s.lower(), _old.lower()) / max(
+                        len(s), len(_old), 1)
+                    if s.lower() in prefer_set:
+                        score += 2.0
+                    return score
                 choice = spanselect.choose(
                     source, slot, own=own,
                     boundary=_boundary(source, suffix), spans=spans)

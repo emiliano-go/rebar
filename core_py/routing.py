@@ -195,6 +195,7 @@ class RoutingMixin(RouteRsMixin):
         if not m:
             return noun
         words = [w.strip(",.!?;:'\"()") for w in low[:m.start()].split()]
+        verb_starts = CREATE_VERBS + EDIT_VERBS + DELETE_VERBS + QUERY_VERBS
         mods = []
         for i in range(len(words) - 1, -1, -1):
             w = words[i]
@@ -202,7 +203,10 @@ class RoutingMixin(RouteRsMixin):
                     or w in self.LABEL_STOP or w in self.QUANT_WORDS \
                     or w in CREATE_VERBS or w in EDIT_VERBS \
                     or w in DELETE_VERBS or w in QUERY_VERBS or w in WEEK \
-                    or w in ("down", "up", "off", "out"):
+                    or w in ("down", "up", "off", "out") \
+                    or (len(w) >= 3 and any(
+                        " " not in v and self._edit_le(w, v, 1)
+                        for v in verb_starts)):
                 # particles of phrase verbs ("jot down milk") are grammar,
                 # not modifiers - the walk stops at the particle
                 break

@@ -30,6 +30,12 @@ import os
 import re
 import sqlite3
 import subprocess
+import time
+
+
+def _now():
+    """Clock seam for scan deadlines (tests substitute a fake)."""
+    return time.time()
 
 MAX_FILES = 200
 MAX_BYTES = 5_000_000
@@ -49,8 +55,22 @@ _REL_KV = re.compile(
     r"^(.+?)\s+(provider|vendor|supplier|parent|owner)\s*[:=]\s*(.+)$",
     re.I)
 _SALES_LINE = re.compile(
-    r"^(.+?)\s+(?:sales|revenue)\s+(?:was|is|of)?\s*\$?\s*"
+    r"^(.+?)\s+(?:sales|revenue)\s+(?:was|is|of|were|are)?\s*\$?\s*"
     r"([\d,]+(?:\.\d+)?)\s*$", re.I)
+# sentence-level variants for paragraph prose (relations buried
+# mid-text after paragraph reconstruction in _text_rows)
+_REL_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)'s\s+"
+    r"(provider|vendor|supplier|seller|parent|owner)\s+is\s+"
+    r"([A-Za-z][A-Za-z0-9 ]{1,60}?)(?:[.;]|$)", re.I)
+_KV_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)\s+"
+    r"(provider|vendor|supplier|parent|owner)\s*[:=]\s*"
+    r"([A-Za-z][A-Za-z0-9 ]{1,60}?)(?:[.;]|$)", re.I)
+_SALES_SENT = re.compile(
+    r"(?:^|[.;]\s*)([A-Za-z][A-Za-z0-9 ]{1,60}?)\s+"
+    r"(?:sales|revenue)\s+(?:was|is|of|were|are)?\s*\$?\s*"
+    r"([\d,]+(?:\.\d+)?)", re.I)
 
 
 def _money(value):
@@ -85,23 +105,37 @@ def _text_rows(path, cite):
             lines = fh.read().splitlines()
     except OSError:
         return []
-    rows, table = [], []
+    rows, table, para = [], [], []
+
+    def _flush_para():
+        if para:
+            rows.append({"_text": _norm_text(" ".join(para)),
+                         "_cite": cite})
+            para.clear()
+
+    def _flush_table():
+        if table:
+            rows.extend(_table_to_rows(table, cite))
+            table.clear()
+
     for ln in lines:
         s = _norm_text(ln).strip()
         if s.startswith("|") and s.endswith("|") and s.count("|") >= 3:
+            _flush_para()
             cells = [c.strip() for c in s.strip("|").split("|")]
             if all(set(c) <= set("-: ") for c in cells):
                 continue  # separator row
             table.append(cells)
+        elif not s:
+            _flush_para()
+            _flush_table()
         elif table:
-            rows.extend(_table_to_rows(table, cite))
-            table = []
-            if s:
-                rows.append({"_text": s, "_cite": cite})
-        elif s:
-            rows.append({"_text": s, "_cite": cite})
-    if table:
-        rows.extend(_table_to_rows(table, cite))
+            _flush_table()
+            para.append(s)
+        else:
+            para.append(s)
+    _flush_para()
+    _flush_table()
     return rows
 
 
@@ -118,7 +152,29 @@ def _table_to_rows(table, cite):
     return out
 
 
+_CACHE = {}
+
+
 def load_rows(path):
+    """Cached wrapper: rows keyed by (realpath, mtime, size), so a
+    re-scan after an edit re-reads, and an unchanged PDF is the
+    expensive parse paid once per process, not once per turn."""
+    try:
+        key = (os.path.realpath(path), os.path.getmtime(path),
+               os.path.getsize(path))
+    except OSError:
+        key = None
+    if key is not None and key in _CACHE:
+        return [dict(r) for r in _CACHE[key]]
+    rows = _load_rows_uncached(path)
+    if key is not None:
+        if len(_CACHE) > 512:
+            _CACHE.clear()
+        _CACHE[key] = [dict(r) for r in rows]
+    return rows
+
+
+def _load_rows_uncached(path):
     """All rows of one file as dicts with a `_cite` source label."""
     cite = os.path.basename(path)
     ext = os.path.splitext(path)[1].lower()
@@ -192,7 +248,7 @@ def _db_entries(databases):
     {name: {"path": ...}}, a plain {name: path-or-spec} dict, or an
     iterable of (name, path) pairs / {"name", "path"} dicts.
     """
-    out = []
+    out = []  # (label, ("path", abspath) | ("conn", connection, tables|None))
     if databases is None:
         return out
     dbs = getattr(databases, "dbs", databases)
@@ -204,24 +260,94 @@ def _db_entries(databases):
         for e in dbs:
             if isinstance(e, dict):
                 items.append((e.get("name") or e.get("path"),
-                              e.get("path")))
+                              e))
             elif isinstance(e, (tuple, list)) and len(e) >= 2:
                 items.append((e[0], e[1]))
             else:
                 items.append((str(e), str(e)))
-    for name, path in items:
-        if path:
-            out.append((str(name), os.path.abspath(str(path))))
+    for name, spec in items:
+        if isinstance(spec, dict):
+            conn = spec.get("connection")
+            if conn is not None:
+                out.append((str(name),
+                            ("conn", conn, spec.get("tables"))))
+            elif spec.get("path"):
+                out.append((str(name),
+                            ("path", os.path.abspath(str(spec["path"])))))
+        elif hasattr(spec, "cursor"):
+            out.append((str(name), ("conn", spec, None)))
+        elif spec:
+            out.append((str(name),
+                        ("path", os.path.abspath(str(spec)))))
     return out
 
 
-def scan(data_dir, databases=None):
+def _rows_from_connection(conn, label, tables=None):
+    """Rows from any DB-API connection the harness injected.
+
+    Table discovery tries sqlite_master first, then falls back to the
+    harness-declared table list. Column names come from
+    cursor.description, lowercased like every other source.
+    """
+    rows = []
+    try:
+        cur = conn.cursor()
+        if not tables:
+            try:
+                cur.execute("SELECT name FROM sqlite_master "
+                            "WHERE type='table' "
+                            "AND name NOT LIKE 'sqlite_%'")
+                tables = [r[0] for r in cur.fetchall()]
+            except Exception:
+                tables = []
+        for t in tables:
+            try:
+                cur.execute('SELECT * FROM "%s" LIMIT %d'
+                            % (str(t).replace('"', '""'), MAX_ROWS))
+                cols = [str(d[0]).strip().lower()
+                        for d in (cur.description or [])]
+                for rec in cur.fetchall():
+                    row = dict(zip(cols, rec))
+                    row["_cite"] = "%s#%s" % (label, t)
+                    rows.append(row)
+            except Exception:
+                continue
+    except Exception:
+        return []
+    return rows
+
+
+def scan(data_dir, databases=None, meta=None, deadline_s=None):
     """(edges, sales, names) over every readable file under
     <data_dir>/documents plus harness-provided databases. Edges are
     (entity_lower, relation_word, value, citation); sales entries are
     {"cite", "texts", "amount"}; names are entity strings. A database
-    already scanned as a file (same realpath) is not read twice."""
+    already scanned as a file (same realpath) is not read twice.
+    `meta`, when a dict is passed, collects skipped files
+    ({"skipped": [(cite, reason)]}, non-empty files with no readable
+    rows), per-citation mtimes ({"cite_mtime": {cite: epoch}}), and a
+    "timed_out" flag when the per-scan deadline (REBAR_SOURCE_
+    DEADLINE_S, default 10s) cuts the walk short."""
     edges, sales, names = [], [], []
+    if meta is not None:
+        meta.setdefault("skipped", [])
+        meta.setdefault("cite_mtime", {})
+    if deadline_s is None:
+        try:
+            deadline_s = float(os.environ.get("REBAR_SOURCE_DEADLINE_S",
+                                              "10"))
+        except ValueError:
+            deadline_s = 10.0
+    budget = float(deadline_s)
+    t0 = _now()
+
+    def _over_budget():
+        if budget > 0 and _now() - t0 > budget:
+            if meta is not None:
+                meta["timed_out"] = True
+            return True
+        return False
+
     root = os.path.join(data_dir or "", "documents")
     files = []
     for dp, _dn, fns in os.walk(root):
@@ -230,17 +356,49 @@ def scan(data_dir, databases=None):
                 files.append(os.path.join(dp, fn))
     seen = set()
     for path in files[:MAX_FILES]:
+        if _over_budget():
+            break
         seen.add(os.path.realpath(path))
-        for row in load_rows(path):
-            cite = row.get("_cite") or os.path.basename(path)
+        cite0 = os.path.basename(path)
+        if meta is not None:
+            try:
+                meta["cite_mtime"][cite0] = os.path.getmtime(path)
+            except OSError:
+                pass
+        try:
+            frows = load_rows(path)
+        except Exception as e:
+            frows = []
+            if meta is not None:
+                meta["skipped"].append((cite0, str(e)[:80]))
+        if meta is not None and not frows:
+            try:
+                if os.path.getsize(path) > 0:
+                    meta["skipped"].append((cite0, "no readable rows"))
+            except OSError:
+                pass
+        for row in frows:
+            cite = row.get("_cite") or cite0
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))
             names.extend(_names_in(row))
-    for label, path in _db_entries(databases):
-        if os.path.realpath(path) in seen:
-            continue
-        seen.add(os.path.realpath(path))
-        for row in _read_sqlite(path, label):
+    for label, spec in _db_entries(databases):
+        if _over_budget():
+            break
+        kind = spec[0]
+        if kind == "path":
+            if os.path.realpath(spec[1]) in seen:
+                continue
+            seen.add(os.path.realpath(spec[1]))
+            if meta is not None:
+                try:
+                    meta["cite_mtime"][label] = os.path.getmtime(spec[1])
+                except OSError:
+                    pass
+            db_rows = _read_sqlite(spec[1], label)
+        else:
+            db_rows = _rows_from_connection(spec[1], label, spec[2])
+        for row in db_rows:
             cite = row.get("_cite") or label
             sales.extend(_sales_entries(row, cite))
             edges.extend(_edge_entries(row, cite))
@@ -274,6 +432,13 @@ def _edge_entries(row, cite):
         if m:
             out.append((m.group(1).strip(), m.group(2).lower(),
                         m.group(3).strip().strip("."), cite))
+        else:
+            for m in _REL_SENT.finditer(text):
+                out.append((m.group(1).strip(), m.group(2).lower(),
+                            m.group(3).strip().strip("."), cite))
+            for m in _KV_SENT.finditer(text):
+                out.append((m.group(1).strip(), m.group(2).lower(),
+                            m.group(3).strip().strip("."), cite))
     return out
 
 
@@ -287,7 +452,20 @@ def _sales_entries(row, cite):
         ev = str(row.get(ent) or "").strip()
         if amt is not None and ev:
             texts = [str(v) for v in row.values() if isinstance(v, str)]
-            out.append({"cite": cite, "texts": texts, "amount": amt})
+            _date = next((str(row.get(h)).strip()
+                          for h in ("date", "due", "day", "period",
+                                    "issued")
+                          if h in heads
+                          and str(row.get(h) or "").strip()),
+                         None)
+            _ref = next((str(row.get(h)).strip()
+                         for h in ("id", "invoice", "invoice_no",
+                                   "order", "ref", "number", "no")
+                         if h in heads
+                         and str(row.get(h) or "").strip()),
+                        None)
+            out.append({"cite": cite, "texts": texts, "amount": amt,
+                        "entity": ev, "date": _date, "ref": _ref})
         return out
     text = str(row.get("_text") or "").strip()
     if text:
@@ -296,7 +474,15 @@ def _sales_entries(row, cite):
             amt = _money(m.group(2))
             if amt is not None:
                 out.append({"cite": cite, "texts": [text],
-                            "amount": amt})
+                            "amount": amt,
+                            "entity": m.group(1).strip()})
+        else:
+            for m in _SALES_SENT.finditer(text):
+                amt = _money(m.group(2))
+                if amt is not None:
+                    out.append({"cite": cite, "texts": [text],
+                                "amount": amt,
+                                "entity": m.group(1).strip()})
     return out
 
 
@@ -313,4 +499,11 @@ def _names_in(row):
         m = _REL_LINE.match(text) or _REL_KV.match(text)
         if m:
             out += [m.group(1).strip(), m.group(3).strip().strip(".")]
+        else:
+            for m in _REL_SENT.finditer(text):
+                out += [m.group(1).strip(),
+                        m.group(3).strip().strip(".")]
+            for m in _KV_SENT.finditer(text):
+                out += [m.group(1).strip(),
+                        m.group(3).strip().strip(".")]
     return out

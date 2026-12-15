@@ -5,7 +5,7 @@
 [project]
 site_name = "rebar"
 site_description = "Personal AI on a machine you own: answers computed from your own files, naming the step that stopped it when it cannot."
-site_url = "https://emiliano-go.github.io/rebar/"
+site_url = "https://rebar.emiliano-go.com/"
 docs_dir = "docs"
 site_dir = "site"
 
