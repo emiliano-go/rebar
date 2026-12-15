@@ -90,7 +90,7 @@ fn pairs_digits(chars: &[u32], lo: usize, hi: usize, ascii_only: bool, out: &mut
 /// kind: 0=any, 1=word, 2=digits. Returns 0 on success; on success
 /// *out_ptr owns a buffer of *out_len u32s (free with rb_free_u32).
 #[no_mangle]
-pub extern "C" fn rb_candidates(
+pub unsafe extern "C" fn rb_candidates(
     chars: *const u32,
     len: usize,
     lo: u32,
@@ -129,7 +129,7 @@ pub extern "C" fn rb_candidates(
 /// in the text). Rolling-hash n-gram set over the text + exact verify
 /// on hash hits, so collisions cannot false-positive.
 #[no_mangle]
-pub extern "C" fn rb_route_match(
+pub unsafe extern "C" fn rb_route_match(
     text: *const u32,
     text_len: usize,
     kw_data: *const u32,
@@ -208,7 +208,7 @@ pub extern "C" fn rb_route_match(
 /// a leaked u32 array (caller frees with rb_free_u32). Same results
 /// as rb_route_match without rehashing every keyword per call.
 #[no_mangle]
-pub extern "C" fn rb_route_match_idx(
+pub unsafe extern "C" fn rb_route_match_idx(
     text: *const u32,
     text_len: usize,
     hashes: *const u64,
@@ -292,7 +292,7 @@ pub extern "C" fn rb_route_match_idx(
 }
 
 #[no_mangle]
-pub extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
+pub unsafe extern "C" fn rb_free_u8(ptr: *mut u8, len: usize) {
     if ptr.is_null() {
         return;
     }
@@ -376,7 +376,7 @@ fn damerau_le1(a: &[u32], b: &[u32]) -> bool {
 /// 396 tools, profiled 11/12/26). Adjacent transposition is distance 1
 /// under Damerau, so this also covers _swap_within.
 #[no_mangle]
-pub extern "C" fn rb_slip_batch(
+pub unsafe extern "C" fn rb_slip_batch(
     text_data: *const u32,
     text_lens: *const u32,
     n_text: usize,
@@ -427,7 +427,7 @@ pub extern "C" fn rb_slip_batch(
 /// so the Python side splits one buffer instead of indexing a
 /// per-query hit array in ctypes.
 #[no_mangle]
-pub extern "C" fn rb_slip_strings(
+pub unsafe extern "C" fn rb_slip_strings(
     text_data: *const u32,
     text_lens: *const u32,
     n_text: usize,
@@ -491,7 +491,7 @@ fn text_lens_to_total(lens: *const u32, n: usize) -> usize {
 /// matching as rb_route_match (rolling hash + exact verify); the
 /// caller keeps the matched set for strong-exact bookkeeping.
 #[no_mangle]
-pub extern "C" fn rb_route_score(
+pub unsafe extern "C" fn rb_route_score(
     text: *const u32,
     text_len: usize,
     kw_data: *const u32,
@@ -566,7 +566,7 @@ pub extern "C" fn rb_route_score(
 }
 
 #[no_mangle]
-pub extern "C" fn rb_free_f32(ptr: *mut f32, len: usize) {
+pub unsafe extern "C" fn rb_free_f32(ptr: *mut f32, len: usize) {
     if ptr.is_null() {
         return;
     }
@@ -583,7 +583,7 @@ pub extern "C" fn rb_free_f32(ptr: *mut f32, len: usize) {
 /// noun paths and stored-title lookup stay with the caller.
 /// All outputs have length n_tools.
 #[no_mangle]
-pub extern "C" fn rb_route_core(
+pub unsafe extern "C" fn rb_route_core(
     text_ids: *const u32,
     text_len: usize,
     t_cp: *const u32,
@@ -1039,7 +1039,7 @@ fn leak_cp(v: Vec<u32>, out_ptr: *mut *mut u32) -> usize {
 /// then one merge prompt per topic boundary. Strings returned as one
 /// codepoint buffer + offsets (n_out + 1 entries).
 #[no_mangle]
-pub extern "C" fn rb_compose_plan(
+pub unsafe extern "C" fn rb_compose_plan(
     titles_cp: *const u32,
     titles_cp_len: usize,
     title_lens: *const u32,
@@ -1108,7 +1108,7 @@ pub extern "C" fn rb_compose_plan(
 /// final sentence lifted as the topic conclusion), and grounded
 /// merge paragraphs between topics. Output: one codepoint buffer.
 #[no_mangle]
-pub extern "C" fn rb_compose_assemble(
+pub unsafe extern "C" fn rb_compose_assemble(
     titles_cp: *const u32,
     titles_cp_len: usize,
     title_lens: *const u32,
@@ -1204,7 +1204,7 @@ pub extern "C" fn rb_compose_assemble(
 mod bind;
 
 #[no_mangle]
-pub extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
+pub unsafe extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
     if ptr.is_null() {
         return;
     }
@@ -1245,7 +1245,7 @@ fn cat_dice(a: &[u8], b: &[u8]) -> f32 {
 /// query strings ride in query_blob for fuzzy matching.
 /// Outputs per entry: score, matched-token hits, fuzzy-name flag.
 #[no_mangle]
-pub extern "C" fn rb_catalogue_score(
+pub unsafe extern "C" fn rb_catalogue_score(
     vocab_blob: *const u8,
     vocab_blob_len: usize,
     vocab_off: *const u32,
@@ -1482,24 +1482,26 @@ mod cat_tests {
         let mut scores = vec![0f32; n_entries];
         let mut hits = vec![0u32; n_entries];
         let mut fuzzy = vec![0u8; n_entries];
-        let rc = rb_catalogue_score(
-            blob.as_ptr(),
-            blob.len(),
-            voff.as_ptr(),
-            vocab.len(),
-            fields.as_ptr(),
-            fields.len(),
-            field_off.as_ptr(),
-            n_entries,
-            qids.as_ptr(),
-            qblob.as_ptr(),
-            qblob.len(),
-            qoff.as_ptr(),
-            qtoks.len(),
-            scores.as_mut_ptr(),
-            hits.as_mut_ptr(),
-            fuzzy.as_mut_ptr(),
-        );
+        let rc = unsafe {
+            rb_catalogue_score(
+                blob.as_ptr(),
+                blob.len(),
+                voff.as_ptr(),
+                vocab.len(),
+                fields.as_ptr(),
+                fields.len(),
+                field_off.as_ptr(),
+                n_entries,
+                qids.as_ptr(),
+                qblob.as_ptr(),
+                qblob.len(),
+                qoff.as_ptr(),
+                qtoks.len(),
+                scores.as_mut_ptr(),
+                hits.as_mut_ptr(),
+                fuzzy.as_mut_ptr(),
+            )
+        };
         assert_eq!(rc, 0);
         (scores, hits, fuzzy)
     }
@@ -1552,12 +1554,14 @@ mod cat_tests {
         let mut scores = [0f32; 1];
         let mut hits = [0u32; 1];
         let mut fuzzy = [0u8; 1];
-        let rc = rb_catalogue_score(
-            blob.as_ptr(), blob.len(), off.as_ptr(), 1,
-            fields.as_ptr(), fields.len(), foff.as_ptr(), 8193,
-            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
-            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
-        );
+        let rc = unsafe {
+            rb_catalogue_score(
+                blob.as_ptr(), blob.len(), off.as_ptr(), 1,
+                fields.as_ptr(), fields.len(), foff.as_ptr(), 8193,
+                qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+                scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+            )
+        };
         assert_eq!(rc, -4);
     }
 
@@ -1573,12 +1577,14 @@ mod cat_tests {
         let mut scores = [0f32; 1];
         let mut hits = [0u32; 1];
         let mut fuzzy = [0u8; 1];
-        let rc = rb_catalogue_score(
-            blob.as_ptr(), blob.len(), off.as_ptr(), 2,
-            fields.as_ptr(), fields.len(), foff.as_ptr(), 1,
-            qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
-            scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
-        );
+        let rc = unsafe {
+            rb_catalogue_score(
+                blob.as_ptr(), blob.len(), off.as_ptr(), 2,
+                fields.as_ptr(), fields.len(), foff.as_ptr(), 1,
+                qids.as_ptr(), qblob.as_ptr(), qblob.len(), qoff.as_ptr(), 1,
+                scores.as_mut_ptr(), hits.as_mut_ptr(), fuzzy.as_mut_ptr(),
+            )
+        };
         assert_eq!(rc, -4);
     }
 

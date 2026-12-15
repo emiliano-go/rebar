@@ -3,11 +3,11 @@
 //!
 //! Verdict (measured, RB_WINDOW=128, rebar8_intent): mechanism correct
 //! (generated streams byte-identical), but not a win for this model -
-//! local Ryzen 0.72x (k=8) / 0.92x (k=32), solsticio i5-4210U 1.18x
+//! AMD Ryzen 7 5800X 0.72x (k=8) / 0.92x (k=32), Intel Core i5-4210U 1.18x
 //! (k=8) / 0.89x (k=32), i.e. breakeven within run-to-run load noise.
 //! Draft acceptance is ~52%/token (~2.8 tok/iter at k=8) and verify
 //! chunks of 4-9 tokens pay full gemm packing per chunk, which only
-//! amortizes at chunk>=64 (9644 vs 2370 tok/s single-step locally).
+//! amortizes at chunk>=64 (9644 vs 2370 tok/s single-step on the Ryzen 7 5800X).
 //! A learned draft with >80% acceptance at len>=16 could revisit
 //! this; prompt lookup cannot. step_all/snapshot/restore are kept
 //! as the reusable verification substrate for such a draft.
@@ -20,7 +20,9 @@ use std::time::Instant;
 fn argmax(v: &[f32]) -> u16 {
     let mut best = 0usize;
     for i in 1..v.len() {
-        if v[i] > v[best] { best = i; }
+        if v[i] > v[best] {
+            best = i;
+        }
     }
     best as u16
 }
@@ -82,8 +84,12 @@ fn main() {
         logits = d.step(&[nxt]);
     }
     let seq_s = t0.elapsed().as_secs_f64();
-    println!("sequential: {} tok in {:.3} s = {:.0} tok/s",
-             gen_len, seq_s, gen_len as f64 / seq_s);
+    println!(
+        "sequential: {} tok in {:.3} s = {:.0} tok/s",
+        gen_len,
+        seq_s,
+        gen_len as f64 / seq_s
+    );
 
     // --- speculative loop (prompt-lookup draft, batched verify)
     d.reset();
@@ -144,10 +150,16 @@ fn main() {
         }
     }
     let spec_s = t0.elapsed().as_secs_f64();
-    let same = history.len() >= stream.len()
-        && history[..stream.len()] == stream[..];
-    println!("speculative: {} tok in {:.3} s = {:.0} tok/s (iters={} accepted={} stream_match={})",
-             generated, spec_s, generated as f64 / spec_s, iters, accepted_total, same);
+    let same = history.len() >= stream.len() && history[..stream.len()] == stream[..];
+    println!(
+        "speculative: {} tok in {:.3} s = {:.0} tok/s (iters={} accepted={} stream_match={})",
+        generated,
+        spec_s,
+        generated as f64 / spec_s,
+        iters,
+        accepted_total,
+        same
+    );
     println!("speedup: {:.2}x", seq_s / spec_s);
     if !same {
         let n = stream.len();

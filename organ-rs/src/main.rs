@@ -317,11 +317,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 
 
 fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
+    // batch the span reads: one open per document instead of one per hit
+    let refs: Vec<SourceRef> = hits.iter().map(|h| h.source.clone()).collect();
+    let texts = arch.fetch_many(&refs)?;
     let mut out = String::from("[");
-    for (idx, h) in hits.iter().enumerate() {
+    for (idx, (h, bytes)) in hits.iter().zip(texts.iter()).enumerate() {
         if idx > 0 { out.push(','); }
-        let bytes = arch.fetch(&h.source)?;
-        let text = String::from_utf8_lossy(&bytes);
+        let text = String::from_utf8_lossy(bytes);
         let (text, truncated) = match text.char_indices().nth(2000) {
             Some((cut, _)) => (&text[..cut], true),
             None => (&text[..], false),
@@ -708,3 +710,48 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tmp_base(name: &str) -> std::path::PathBuf {
+        let base = std::env::temp_dir().join(format!("rebar_organ_{name}_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        base
+    }
+
+    #[test]
+    fn hits_json_keeps_hit_order_spans_and_truncation() {
+        let base = tmp_base("hits_json");
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        std::fs::write(src.join("a.md"), "# A\nneedle one in alpha\n# B\nneedle two in alpha\n").unwrap();
+        std::fs::write(src.join("b.md"), "# C\nneedle three in beta\n").unwrap();
+        let long = format!("# Long\n{}\n", "needle ".repeat(500));
+        std::fs::write(src.join("long.md"), long).unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["a.md", "b.md", "long.md"] {
+            arch.ingest(&src.join(n), None).unwrap();
+        }
+        let hits = arch.search("needle", 10);
+        assert!(hits.len() >= 4, "{hits:?}");
+        let json = hits_json(&arch, &hits).unwrap();
+        let parsed = parse_json(&json).unwrap();
+        let arr = parsed.as_arr().unwrap();
+        assert_eq!(arr.len(), hits.len());
+        for (v, h) in arr.iter().zip(&hits) {
+            assert_eq!(v.get("doc_id").and_then(|x| x.as_str()), Some(h.source.doc_id.as_str()));
+            assert_eq!(v.get("version").and_then(|x| x.as_usize()), Some(h.source.version as usize));
+            assert_eq!(v.get("start").and_then(|x| x.as_usize()), Some(h.source.start as usize));
+            assert_eq!(v.get("end").and_then(|x| x.as_usize()), Some(h.source.end as usize));
+            let bytes = arch.fetch(&h.source).unwrap();
+            let text = String::from_utf8_lossy(&bytes);
+            let expected: String = text.chars().take(2000).collect();
+            assert_eq!(v.get("text").and_then(|x| x.as_str()), Some(expected.as_str()));
+            let truncated = matches!(v.get("truncated"), Some(Json::Bool(true)));
+            assert_eq!(truncated, text.chars().count() > 2000);
+        }
+        assert!(matches!(parse_json(&hits_json(&arch, &[]).unwrap()).unwrap(), Json::Arr(a) if a.is_empty()));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}
