@@ -43,6 +43,7 @@ try:
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
     from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+    from .consumer_span import minimal_span
 except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -54,6 +55,7 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
     from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
+    from consumer_span import minimal_span
 
 
 def _choice_candidates(q):
@@ -207,6 +209,18 @@ def answer(q, L, ctx, depth=False):
     if t == "whatis":
         return _answer_whatis(q, ctx, depth, stems, spans)
     return ("abstain", "unknown question type", None)
+
+
+def answer_span(q, L, ctx, depth=False):
+    """Extractive answer view: return a minimal phrase when the answer
+    text contains a clear question-shaped span, else abstain."""
+    status, value, span = answer(q, L, ctx, depth=depth)
+    if status != "answer":
+        return status, value, span
+    short = minimal_span(q, value)
+    if short is None:
+        return ("abstain", "no phrase-level answer span", None)
+    return ("answer", short, span)
 
 if __name__ == "__main__":
     import tempfile

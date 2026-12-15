@@ -94,9 +94,12 @@ def main():
                 f.write(p["context"].encode())
             try:
                 doc, L, ctx = ingest.ingest_files([path])
+                _answer = (consumer_extract.answer_span
+                           if os.environ.get("REBAR_SQUAD_SPAN", "1") != "0"
+                           else consumer_extract.answer)
                 for qa in p["qas"]:
                     golds = [a["text"] for a in qa.get("answers", [])]
-                    st, val, span = consumer_extract.answer(
+                    st, val, span = _answer(
                         qa["question"], L, ctx)
                     status_ct[st] = status_ct.get(st, 0) + 1
                     if qa.get("is_impossible"):
