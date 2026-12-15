@@ -25,12 +25,11 @@ list, so add/remove during a call never disturbs it in flight.
 Hooks must be fast and non-blocking - a slow hook slows its turn.
 """
 import threading
-import time
 import uuid
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional, Protocol, Sequence, Union
+from typing import Any, Callable, Optional, Protocol
 
 
 @dataclass(eq=False)

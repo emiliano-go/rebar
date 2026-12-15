@@ -1021,6 +1021,15 @@ def slips_apart(a, b):
 
 
 
-from core_py.shared_words import *  # noqa: E402,F401
-from core_py.shared_words import _slip, _vocabulary, store_forms  # noqa: E402,F401
-
+from core_py.shared_words import (  # noqa: E402,F401
+    ASPECT_WORDS, BASE_DATE, COMPARE_Q, COUNT_Q,
+    DATE_WORDS, FUNCTION_WORDS, GROUP_Q, MAX_Q,
+    MIN_Q, NOT_ON_HAND_WORDS, ON_HAND_Q, PARENT,
+    POSSESSIVE_STOP_WORDS, QUALIFIER_Q, SHAPE_WORDS, SHAPING_WORDS,
+    SUM_Q, TOPIC_TAIL_WORDS, WEEK, _CORRECTION_NO,
+    _CORRECTION_NO_MINE, _CORRECTION_SOFT, _base_week, _kw_rx,
+    _name_forms, _slip, _vocabulary, aggregate_plan,
+    asks_on_hand, corrected_statement, declares_stock, misspells_the_store,
+    names_the_store, possessive_tail, qualifier_word, store_forms,
+    subject_word,
+)

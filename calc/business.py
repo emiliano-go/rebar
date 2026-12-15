@@ -951,7 +951,6 @@ def resolve(query, table):
                                % ", ".join(str(y) for y in years))
             year = years[0]
         first, last = out["first"], out["last"]
-        last_day = min(last[1], calendar.monthrange(year, last[0])[1])
         start = datetime.date(year, first[0], first[1])
         end_year = out.get("end_year") or (year + 1 if (last[0], last[1]) <
                                            (first[0], first[1]) else year)
