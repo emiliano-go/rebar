@@ -102,8 +102,11 @@ reg["tools"].append(base_entry())  # second 'contacts'
 tmp = os.path.join(HERE, "_tmp_registry.json")
 with open(tmp, "w") as fh:
     json.dump(reg, fh)
-orig_reg = tool_ctl.REG
-tool_ctl.REG = tmp
+# ToolCtl reads the path through core_py.shared at construction time;
+# `tool_ctl.REG` is only a compatibility view (module __getattr__), so
+# assigning it does not redirect the engine.
+orig_reg = tool_ctl._shared.REG
+tool_ctl._shared.REG = tmp
 try:
     tool_ctl.ToolCtl(data=ROOT)
     fail += 1
@@ -116,7 +119,7 @@ except ValueError as e:
         fail += 1
         print("FAIL  duplicate tool name -> wrong error: %s" % e)
 finally:
-    tool_ctl.REG = orig_reg
+    tool_ctl._shared.REG = orig_reg
     os.remove(tmp)
 
 print("contract validation: %d cases, %d failed" % (len(CASES) + 1, fail))
