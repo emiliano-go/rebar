@@ -16,7 +16,6 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(HERE))
 
 import codegate  # noqa: E402
-import skeleton  # noqa: E402
 
 FASTAPI = "/tmp/fastapi"
 VITE = "/tmp/vite/packages/create-vite"
@@ -74,7 +73,6 @@ codegate._CACHE.pop("pf", None)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import tempfile  # noqa: E402
-import json  # noqa: E402
 
 tmp = tempfile.mkdtemp(prefix="rebar_gate_test_")
 os.environ["REBAR_TOTEM"] = "0"

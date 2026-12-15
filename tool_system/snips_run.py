@@ -15,7 +15,8 @@ them, and a pending_confirm proposal IS a correct extraction (the
 confirm gate is doctrine, the proposal is the slot value).
 """
 # rebar layout: the network lives in model/
-import os as _os, sys as _sys
+import os as _os
+import sys as _sys
 _sys.path.insert(0, _os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "..", "model"))
 import json
 import os
@@ -139,6 +140,7 @@ def field_of(slot_type):
 # safety) but above main() (its transitive module-level WORK wipes must
 # not destroy a live data directory mid-run)
 sys.path.insert(0, os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), "training"))
 import extract_data as _ed  # noqa: E402
 
 
@@ -220,7 +222,7 @@ def main():
             fields["rest"] = "value"
         if not fields:
             fields = {"title": "keyword"}
-        spec = {"name": intent, "keywords": kws,
+        spec = {"name": snake, "keywords": kws,
                 "strong_keywords": strong,
                 "verbs": {"create": INTENT_VERBS[intent]},
                 "archive": "snips_%s.json" % intent,
@@ -240,7 +242,6 @@ def main():
     # extract_data's own _route_handle - byte-identical to the training
     # canonical prefix.
     if os.environ.get("REBAR_CONSTRAIN") == "1":
-        import grammar as _g
         _desc = [{"verb": _ed.INTENT_VERBS[k][0],
                   "name": re.sub(r"(?<=[a-z])(?=[A-Z])", "_", k).lower(),
                   "handle": _ed._route_handle(tools[k], 4),
@@ -269,7 +270,7 @@ def main():
             r = dict(r)
             r["changes"] = (ctl.pending or {}).get("changes") or {}
             ctl.handle("wait")
-        if r.get("tool") != intent:
+        if r.get("tool") != tools[intent]["name"]:
             ladder["wrong_route" if r.get("tool") else "no_route"] += 1
             continue
         route_ok += 1

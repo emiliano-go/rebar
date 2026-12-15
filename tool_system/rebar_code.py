@@ -473,8 +473,8 @@ def verify_tests(files):
         out = {"ok": ok, "summary": txt.strip().splitlines()[-1]
                if txt.strip() else ""}
         if not ok:
-            tail = [l for l in txt.splitlines() if l.startswith("E ")
-                    or l.startswith("FAILED") or "assert" in l][:4]
+            tail = [l_ for l_ in txt.splitlines() if l_.startswith("E ")
+                    or l_.startswith("FAILED") or "assert" in l_][:4]
             out["excerpt"] = " | ".join(tail)[:400] or txt[-200:]
         return out
 
@@ -512,7 +512,6 @@ def scaffold_cegis(files, text):
     resp = skeleton.scaffold(files, text)
     if not isinstance(resp, dict) or resp.get("status") != "done":
         return resp
-    gate = resp.get("gate")
     seg = skeleton.parse_renames(text)
     vals = skeleton.parse_values(text)
     everywhere = bool(skeleton.EVERYWHERE_RE.search(text))

@@ -99,8 +99,8 @@ def verify_python(code):
         rc, txt = _run(pf + [path])
         out["undefined"] = (rc == 0)
         if rc != 0:
-            out["errors"] += ["pyflakes: " + l
-                              for l in txt.splitlines()[:8]]
+            out["errors"] += ["pyflakes: " + l_
+                              for l_ in txt.splitlines()[:8]]
     finally:
         os.unlink(path)
     return out

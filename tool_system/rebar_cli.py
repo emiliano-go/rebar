@@ -20,7 +20,6 @@ import json
 import os
 import shutil
 import socket
-import subprocess
 import sys
 import tarfile
 import tempfile
@@ -133,7 +132,6 @@ def cmd_doctor(args):
     line(sys.version_info >= (3, 9), "python", sys.version.split()[0])
     try:
         import torch  # noqa: F401
-        import torch
         line(True, "torch", torch.__version__)
     except Exception as e:
         line(False, "torch", "not importable (%s); rules-only is fine, the "
