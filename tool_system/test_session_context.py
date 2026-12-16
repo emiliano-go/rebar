@@ -144,6 +144,63 @@ chk("C14 ordinary question not swallowed by organ",
     "context" not in out.lower() or "france" in out.lower(),
     out[:120].replace("\n", " "))
 
+# C15. a referent three turns back still resolves: the store keeps
+# MAX_TURNS rows, not the last five role entries, so two unrelated
+# questions between the item and "add that" do not evict it.
+sc.record_turn("sess3", "add hair spray to my shopping list",
+               "confirm to add it", tool="shopping", subject="hair spray")
+sc.record_turn("sess3", "what day is it today", "no tool for that")
+sc.record_turn("sess3", "how many meetings do I have", "nothing on record")
+turns = sc.merge_turns(sc.recent_rows("sess3"), [])
+out = sc.resolve_referent("add that to my shopping list too", turns)
+chk("C15 referent three turns back resolves",
+    out == "add hair spray to my shopping list too", out)
+
+# C16. an ambiguous referent is not guessed: two items in the newest turn
+# leave the sentence exactly as it was.
+out = sc.resolve_referent("remove it",
+                          [("assistant", "options:\n- milk\n- bread")])
+chk("C16 ambiguous referent not guessed", out == "remove it", out)
+
+# C16b. a pronoun in a sentence that acts on nothing is not a referent.
+out = sc.resolve_referent("what day is it today", turns)
+chk("C16b non-action pronoun untouched", out == "what day is it today", out)
+
+# C18. the turn being answered is not its own referent: the harness sends the
+# current user message inside `messages`, so drop_current must exclude it.
+msgs = [{"role": "user", "content": "add hair spray to my shopping list"},
+        {"role": "user", "content": "add that to my shopping list too"}]
+kept = sc.compact_preamble(msgs, drop_current=True)
+chk("C18 drop_current excludes the current turn",
+    kept and kept[-1] == ("user", "add hair spray to my shopping list"),
+    repr(kept))
+
+# C19. a reference word stored in a row is never an entity: the row for
+# "add that ..." records subject "that" when the engine could not name it,
+# and counting it would make the newest turn ambiguous.
+rows = [{"user": "add hair spray to my shopping list", "assistant": "ok",
+         "subject": "hair spray"},
+        {"user": "add that to my shopping list too", "assistant": "?",
+         "subject": "that"}]
+out = sc.resolve_referent("add that to my shopping list too", rows)
+chk("C19 reference word never becomes an entity",
+    out == "add hair spray to my shopping list too", out)
+
+# C17. the store survives a process restart: a fresh interpreter reads the
+# same JSON file from disk and resolves the same referent.
+import subprocess  # noqa: E402
+code = (
+    "import sys; sys.path.insert(0, %r); import session_context as sc; "
+    "sc.STORE = %r; "
+    "t = sc.merge_turns(sc.recent_rows('sess3'), []); "
+    "print(sc.resolve_referent('add that to my list too', t))"
+    % (HERE, sc.STORE))
+proc = subprocess.run([sys.executable, "-c", code],
+                      capture_output=True, text=True, timeout=60)
+chk("C17 store survives a fresh process",
+    proc.stdout.strip() == "add hair spray to my list too",
+    proc.stdout.strip() + proc.stderr[-120:])
+
 print()
 print("session_context_test: %s (%d fail)" %
       ("PASS" if fails == 0 else "FAIL", fails))

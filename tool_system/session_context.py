@@ -7,7 +7,12 @@ turns, (b) rewrites ordinals/pronouns in the current message to the
 entity they refer to (rule-based, conservative, no second model), and
 (c) persists per-session turns to .rebar/session_context.json so the
 organ (tools/learn_cmd.py::get_session_context) and future turns share
-the same memory.
+the same memory. Each stored row keeps the turn text, the tool that
+answered it, the subject/entity and a timestamp, bounded at MAX_TURNS.
+
+This memory only resolves what the person referred to (ordinals,
+pronouns). It never answers a question about the archive's contents:
+the archive and the tool pipeline remain the only source of answers.
 """
 import hashlib
 import json
@@ -28,8 +33,21 @@ _ORDINAL_RE = re.compile(
     r"record|thing)\b", re.I)
 _PRONOUN_RE = re.compile(r"\b(?:it|that|this|them|those|that one|"
                          r"this one|the one)\b", re.I)
-_ADD_RE = re.compile(r"\b(?:add|buy|order|get|put)\s+([A-Za-z][\w-]*)",
-                     re.I)
+# A pronoun is only a referent in a sentence that acts on something. Without
+# this, "what day is it today" had "it" rewritten to the last shopping item.
+_ACTION_RE = re.compile(
+    r"\b(?:add|buy|order|get|put|remove|delete|update|change|move|set|mark|"
+    r"create|edit|cancel|complete|rename|schedule|book|log|record|drop)\b",
+    re.I)
+# A noun phrase, not one word: "add hair spray to my list" names the item
+# "hair spray", and stopping at the first token resolved later turns to
+# "hair". The lookahead is the conservative boundary (preposition, owner,
+# article, punctuation, end).
+_ADD_RE = re.compile(
+    r"\b(?:add|buy|order|get|put|remove|delete)\s+"
+    r"([A-Za-z][\w-]*(?:\s+[A-Za-z][\w-]*){0,3}?)"
+    r"(?=\s+(?:to|on|in|into|for|at|from|with|and|my|our|the|a|an|too|"
+    r"please)\b|[,.!?]|$)", re.I)
 _LIST_ITEM_RE = re.compile(
     r"(?:item:\s*|title:\s*|\*\*item:\*\*\s*|`)([A-Za-z][\w-]*)", re.I)
 _BULLET_RE = re.compile(r"^\s*[-*•]\s+(.+?)\s*$", re.M)
@@ -49,10 +67,22 @@ def _clean(text):
     return text[:240]
 
 
-def compact_preamble(messages, limit=5):
-    """Last `limit` real turns as 'role: text' lines (harness noise out)."""
+def compact_preamble(messages, limit=5, drop_current=False):
+    """Last `limit` real turns as 'role: text' lines (harness noise out).
+
+    `drop_current` removes the turn being answered: the harness appends the
+    current user message to `messages`, and keeping it would make the
+    message its own referent ("add that" -> candidate "that").
+    """
+    msgs = list(messages or [])
+    if drop_current:
+        for i in range(len(msgs) - 1, -1, -1):
+            m = msgs[i]
+            if isinstance(m, dict) and m.get("role") == "user":
+                del msgs[i]
+                break
     turns = []
-    for m in messages or []:
+    for m in msgs:
         role = m.get("role") if isinstance(m, dict) else None
         if role not in ("user", "assistant"):
             continue
@@ -63,11 +93,43 @@ def compact_preamble(messages, limit=5):
     return turns[-limit:]
 
 
-def candidates(turns):
-    """Ordered candidate entities from prior turns, deduped, order kept."""
-    out, seen = [], set()
-    for role, text in turns:
+def _flat_turns(turns):
+    """(turn_index, role, text, subject) for pairs and stored rows alike.
+
+    A stored row is one turn: its user text and assistant text share the
+    index, and `subject` is the entity the engine actually recorded for it.
+    """
+    idx = 0
+    for t in turns or []:
+        if isinstance(t, dict):
+            subj = t.get("subject")
+            if t.get("user"):
+                yield idx, "user", t["user"], subj
+            if t.get("assistant"):
+                yield idx, "assistant", t["assistant"], None
+            idx += 1
+        elif isinstance(t, (list, tuple)) and len(t) >= 2:
+            yield idx, t[0], t[1], None
+            idx += 1
+
+
+# "add that to my list" must not make "that" an entity: a reference word is
+# not a thing, and counting it would make the newest turn look ambiguous.
+_NOT_ENTITY = {"that", "this", "it", "them", "those", "one", "the", "a", "an",
+               "something", "anything", "more", "same"}
+
+
+def _entity_ok(word):
+    return bool(word) and word.split()[0].lower() not in _NOT_ENTITY
+
+
+def _candidate_marks(turns):
+    """(entity, turn_index) in order, deduped by entity, first mark wins."""
+    marks, seen = [], set()
+    for idx, role, text, subject in _flat_turns(turns):
         found = []
+        if subject:
+            found.append(subject)
         if role == "user":
             found += _ADD_RE.findall(text)
         for m in _LIST_ITEM_RE.finditer(text):
@@ -79,10 +141,15 @@ def candidates(turns):
                     found.append(w)
         for w in found:
             k = w.lower()
-            if k not in seen:
+            if _entity_ok(w) and k not in seen:
                 seen.add(k)
-                out.append(w)
-    return out
+                marks.append((w, idx))
+    return marks
+
+
+def candidates(turns):
+    """Ordered candidate entities from prior turns, deduped, order kept."""
+    return [w for w, _idx in _candidate_marks(turns)]
 
 
 def resolve_referent(text, turns):
@@ -119,8 +186,17 @@ def resolve_referent(text, turns):
         nn = ordinal_n(m.group(1))
         if nn and 1 <= nn <= len(cands):
             return text[:m.start()] + cands[nn - 1] + text[m.end():]
-    if _PRONOUN_RE.search(text):
-        return _PRONOUN_RE.sub(cands[-1], text, count=1)
+    # A pronoun is rewritten only when the sentence acts on something and the
+    # newest turn holds exactly one candidate. Two items in the same turn are
+    # ambiguous: guessing the last one would silently edit the wrong record,
+    # so the text is left as today's behaviour leaves it.
+    if _PRONOUN_RE.search(text) and _ACTION_RE.search(text):
+        marks = _candidate_marks(turns)
+        if marks:
+            last_idx = marks[-1][1]
+            newest = {w.lower() for w, i in marks if i == last_idx}
+            if len(newest) == 1:
+                return _PRONOUN_RE.sub(marks[-1][0], text, count=1)
     return text
 
 
@@ -162,16 +238,72 @@ def _save(data):
         pass
 
 
-def record_turn(session_id, user_text, assistant_text):
-    """Append one turn durably; keep the last MAX_TURNS per session."""
+def subject_from_result(result, user_text=""):
+    """The entity a turn was about, from the engine's result or the text.
+
+    The engine already names it ("changes": {"item": "hair spray"}), so the
+    store keeps that rather than re-guessing the phrase later.
+    """
+    if isinstance(result, dict):
+        changes = result.get("changes")
+        if isinstance(changes, dict):
+            for key in ("item", "title", "label", "name", "subject",
+                        "value", "date"):
+                v = changes.get(key)
+                if isinstance(v, str) and v.strip():
+                    return v.strip()[:80]
+        for key in ("subject", "item", "title", "label"):
+            v = result.get(key)
+            if isinstance(v, str) and v.strip():
+                return v.strip()[:80]
+    m = _ADD_RE.search(user_text or "")
+    return m.group(1) if m else None
+
+
+def record_turn(session_id, user_text, assistant_text, tool=None,
+                subject=None):
+    """Append one turn durably; keep the last MAX_TURNS per session.
+
+    Each row is (turn text, tool, subject/entity, timestamp). Memory here
+    only resolves what the person referred to; it never answers a question
+    about the archive's contents.
+    """
     if not session_id:
         return
     data = _load()
     rows = data.get(session_id) or []
-    rows.append({"user": _clean(user_text),
-                 "assistant": _clean(assistant_text), "ts": time.time()})
+    row = {"user": _clean(user_text),
+           "assistant": _clean(assistant_text), "ts": time.time()}
+    if tool:
+        row["tool"] = str(tool)[:40]
+    if subject:
+        row["subject"] = _clean(subject)[:80]
+    rows.append(row)
     data[session_id] = rows[-MAX_TURNS:]
     _save(data)
+
+
+def recent_rows(session_id, limit=MAX_TURNS):
+    """The last `limit` stored rows (dicts) for one session."""
+    return list((_load().get(session_id) or [])[-limit:])
+
+
+def merge_turns(rows, preamble, limit=MAX_TURNS):
+    """Stored rows first, then the harness preamble, bounded at MAX_TURNS.
+
+    The store is what survives the harness dropping history, so it is never
+    truncated away in favour of the preamble: a referent three unrelated
+    turns back must still be visible.
+    """
+    merged = [r for r in (rows or []) if isinstance(r, dict)][-limit:]
+    flat = set()
+    for r in merged:
+        if r.get("user"):
+            flat.add(("user", r["user"]))
+        if r.get("assistant"):
+            flat.add(("assistant", r["assistant"]))
+    extra = [p for p in (preamble or []) if p not in flat]
+    return merged + extra[-5:]
 
 
 def stored_turns(session_id, limit=5):

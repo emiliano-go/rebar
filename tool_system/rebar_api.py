@@ -606,7 +606,9 @@ class Handler(BaseHTTPRequestHandler):
         """
         _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
         _sc_sid = session_id_of(req.get("messages")) or _sc_sid
-        _sc_turns = _sc.compact_preamble(req.get("messages"))
+        _sc_turns = _sc.merge_turns(
+            _sc.recent_rows(_sc_sid),
+            _sc.compact_preamble(req.get("messages"), drop_current=True))
         original = extract_user_text(req.get("messages"))
         text = _sc.resolve_referent(original, _sc_turns)
         if text != original:
@@ -648,7 +650,10 @@ class Handler(BaseHTTPRequestHandler):
                 emit_event(ev)
         ptok = len(text.encode("utf-8", "replace"))
         try:
-            _sc.record_turn(_sc_sid, text, out)
+            _sc.record_turn(
+                _sc_sid, original, out,
+                tool=(r.get("tool") if isinstance(r, dict) else None),
+                subject=_sc.subject_from_result(r, original))
         except Exception:
             pass
         return finish_turn(req, stream, model, sse, live_parts,
@@ -917,6 +922,7 @@ class Handler(BaseHTTPRequestHandler):
                   emit_event, cid_holder, created_holder):
         LAST_TRACE.set_user(CHAT_USER)
         text = ""
+        original = ""
         ptok = 0
         r = None
         t0 = time.time()
@@ -933,10 +939,10 @@ class Handler(BaseHTTPRequestHandler):
             # over the hash of the first user message, which two different
             # sessions with the same opening line would share.
             _sc_sid = session_id_of(req.get("messages")) or _sc_sid
-            _sc_turns = _sc.compact_preamble(req.get("messages"))
-            _sc_stored = _sc.stored_turns(_sc_sid)
-            if _sc_stored and _sc_stored != _sc_turns:
-                _sc_turns = (_sc_stored + _sc_turns)[-5:]
+            _sc_turns = _sc.merge_turns(
+                _sc.recent_rows(_sc_sid),
+                _sc.compact_preamble(req.get("messages"), drop_current=True))
+            original = text
             text = _sc.resolve_referent(text, _sc_turns)
             _say("in", text)
             if mcp_client is not None:
@@ -951,18 +957,6 @@ class Handler(BaseHTTPRequestHandler):
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
             # words, this returns None and the model behaves as it always has.
-            import os as _os
-            if _os.environ.get("REBAR_MCP_TRACE") == "1":
-                sys.stderr.write("mcp trace: %s\n" % json.dumps(req.get("tools") or [])[:4000])
-                try:
-                    import api_mcp_turn as _amt
-                    _p, _prof = _amt.mcp_client.profile_permit(ctl())
-                    _kept = [t for t in (req.get("tools") or [])
-                             if _p is None or _p(_amt.mcp_client._fn(t))]
-                    sys.stderr.write("mcp trace: permitted=%s\n" % [
-                        (_amt.mcp_client._fn(t) or {}).get("name") for t in _kept])
-                except Exception as _e:
-                    sys.stderr.write("mcp trace failed: %s\n" % _e)
             got = _mcp_turn(ctl(), text, req.get("tools") or [],
                             req.get("messages") or [])
             if got is not None and (got.get("tool_calls")
@@ -1049,7 +1043,10 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             out = "Internal error: %s" % e
         try:
-            _sc.record_turn(_sc_sid, text, out)
+            _sc.record_turn(
+                _sc_sid, original, out,
+                tool=(r.get("tool") if isinstance(r, dict) else None),
+                subject=_sc.subject_from_result(r, original))
         except Exception:
             pass
         return {"early": None, "out": out, "r": r,
