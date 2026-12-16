@@ -188,11 +188,14 @@ def serve():
 
 def promote(path):
     """Point the runtime at a checkpoint, remembering what served before."""
-    p = os.path.abspath(os.path.expanduser(str(path or "").strip()))
-    if not p:
-        return {"ok": False, "reason": "no path given"}
+    given = str(path or "").strip()
+    if not given:
+        return {"ok": False, "reason": "no checkpoint path given"}
+    p = os.path.abspath(os.path.expanduser(given))
     if not os.path.exists(p):
         return {"ok": False, "reason": "no checkpoint at %s" % p}
+    if os.path.isdir(p):
+        return {"ok": False, "reason": "checkpoint path is a directory: %s" % p}
     cur = pointer()
     d = {"ckpt": p, "previous": str(cur.get("ckpt") or ""), "since": _now()}
     _write_pointer(d)
@@ -222,6 +225,7 @@ def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     cmd = argv[0] if argv else "status"
     opt = {}
+    pos = []
     i = 1
     while i < len(argv):
         if argv[i].startswith("--") and i + 1 <= len(argv):
@@ -232,6 +236,8 @@ def main(argv=None):
                 i += 2
                 continue
             opt[key] = ""
+        else:
+            pos.append(argv[i])
         i += 1
     if cmd == "rows":
         got = rows(journal=opt.get("journal") or None,
@@ -256,8 +262,24 @@ def main(argv=None):
         print(json.dumps(rep, indent=2))
         return 0 if rep["promote"] else 1
     if cmd == "promote":
-        print(json.dumps(promote(opt.get("path") or ""), indent=2))
-        return 0
+        given = []
+        if pos:
+            given.append(pos[0])
+        if opt.get("path"):
+            given.append(opt["path"])
+        resolved = []
+        for g in given:
+            p = os.path.abspath(os.path.expanduser(g))
+            if p not in resolved:
+                resolved.append(p)
+        if len(pos) > 1 or len(resolved) > 1:
+            rep = {"ok": False,
+                   "reason": "one checkpoint path expected, got: %s"
+                             % ", ".join(given)}
+        else:
+            rep = promote(resolved[0] if resolved else "")
+        print(json.dumps(rep, indent=2))
+        return 0 if rep["ok"] else 1
     if cmd == "rollback":
         print(json.dumps(rollback(), indent=2))
         return 0
