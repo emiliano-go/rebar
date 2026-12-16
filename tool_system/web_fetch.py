@@ -432,6 +432,22 @@ TRAILING_CLAUSE = re.compile(
 COPULA = re.compile(
     r"^(?P<subj>.+?)\s+(?P<cop>is|are|was|were)\s+(?P<rest>.+)$", re.I)
 
+# A stuttered definition repeats its copula or its subject: "X is is Y",
+# "X is (X) is Y", "X is , also known as A, is Y", "X is x is Y". The repair
+# keeps every content word and only drops a stopword copula or adds an
+# appositive "or"; the content-token gate still decides whether it is honest.
+STUTTER_COPULA = re.compile(
+    r"^(?P<subject>.+?)\s+is\s+is\s+(?P<rest>.+)$", re.I)
+STUTTER_PAREN = re.compile(
+    r"^(?P<subject>.+?)\s+is\s+(?P<aside>\([^)]*\))\s+is\s+(?P<rest>.+)$",
+    re.I)
+STUTTER_COMMA = re.compile(
+    r"^(?P<subject>.+?)\s+is\s*,\s*(?P<aside>[^,]+)\s+is\s+(?P<rest>.+)$",
+    re.I)
+STUTTER_SUBJECT = re.compile(
+    r"^(?P<subject>.+?)\s+is\s+(?P<second>[A-Za-z][^,]*?)\s+is\s+"
+    r"(?P<rest>.+)$", re.I)
+
 
 def _content_tokens(text):
     """Lowercased words minus stopwords: what a claim is about."""
@@ -472,6 +488,51 @@ def _reorder_parts(sentence):
             rest.group("core").strip(), rest.group("clause").strip().rstrip("."))
 
 
+def _repair_copula(sentence):
+    """One stutter-free form of a claim, or "" when there is no stutter.
+
+    Every repair is built only from words already in the sentence: a
+    duplicated copula is dropped, a parenthetical aside is moved next to its
+    subject, or a repeated subject becomes an appositive. The candidate must
+    pass the same content-token gate as every other rendering, so a repair
+    that loses or substitutes a content word is refused.
+    """
+    s = (sentence or "").strip()
+    if not s:
+        return ""
+    m = STUTTER_COPULA.match(s)
+    if m:
+        cand = "%s is %s" % (m.group("subject").strip(),
+                             m.group("rest").strip())
+        if _gate(cand, s):
+            return cand
+    m = STUTTER_PAREN.match(s)
+    if m:
+        cand = "%s %s is %s" % (m.group("subject").strip(),
+                                m.group("aside").strip(),
+                                m.group("rest").strip())
+        if _gate(cand, s):
+            return cand
+    m = STUTTER_COMMA.match(s)
+    if m:
+        cand = "%s, %s, is %s" % (m.group("subject").strip(),
+                                   m.group("aside").strip(),
+                                   m.group("rest").strip())
+        if _gate(cand, s):
+            return cand
+    m = STUTTER_SUBJECT.match(s)
+    if m:
+        subject = m.group("subject").strip()
+        second = m.group("second").strip()
+        if _norm(second) != _norm(subject):
+            second = second[:1].upper() + second[1:]
+            cand = "%s, or %s, is %s" % (subject, second,
+                                         m.group("rest").strip())
+            if _gate(cand, s):
+                return cand
+    return ""
+
+
 def _realisations(sentence, first=False):
     """Every honest shape of one claim, verbatim first.
 
@@ -483,16 +544,18 @@ def _realisations(sentence, first=False):
     s = (sentence or "").strip().rstrip(" .")
     if not s:
         return []
-    forms = [s]
-    parts = _reorder_parts(s)
+    repaired = _repair_copula(s)
+    base = repaired or s
+    forms = [base]
+    parts = _reorder_parts(base)
     if parts:
         subj, cop, core, clause = parts
         forms.append("%s, %s, %s %s" % (subj, clause, cop, core))
         forms.append("%s %s %s, %s" % (subj, cop, core, clause))
         forms.append("%s, %s %s %s" % (clause[:1].upper() + clause[1:],
                                       subj, cop, core))
-        if first:
-            forms.extend(op + s for op in OPENERS)
+    if first and (parts or repaired):
+        forms.extend(op + base for op in OPENERS)
     out = []
     for f in forms:
         if f not in out and _gate(f, s):
