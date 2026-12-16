@@ -316,18 +316,44 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
 }
 
 
+/// The JSON hit text carries at most this many characters of its section.
+const EXCERPT_CHARS: usize = 2000;
+/// A char is at most 4 bytes, so this prefix always holds EXCERPT_CHARS chars.
+const EXCERPT_FETCH_BYTES: u64 = EXCERPT_CHARS as u64 * 4 + 4;
+
+/// The byte range actually read to build a hit's excerpt.
+///
+/// A section can be a whole long document (a 60 MB file with no headings is
+/// one section), and fetching it in full to emit 2 KB of text is what makes a
+/// long-document query cost hundreds of milliseconds and hundreds of MB of
+/// transient allocation. `fetch` reads exact byte ranges, so the read is
+/// bounded here once, for every caller of `hits_json`.
+fn excerpt_ref(s: &SourceRef) -> SourceRef {
+    SourceRef {
+        doc_id: s.doc_id.clone(),
+        version: s.version,
+        start: s.start,
+        end: s.end.min(s.start.saturating_add(EXCERPT_FETCH_BYTES)),
+        section: s.section.clone(),
+    }
+}
+
 fn hits_json(arch: &Archive, hits: &[rebar_organ::Hit]) -> Result<String, Box<dyn std::error::Error>> {
-    // batch the span reads: one open per document instead of one per hit
-    let refs: Vec<SourceRef> = hits.iter().map(|h| h.source.clone()).collect();
+    // batch the span reads: one open per document instead of one per hit,
+    // and only the excerpt prefix of each section (see excerpt_ref)
+    let refs: Vec<SourceRef> = hits.iter().map(|h| excerpt_ref(&h.source)).collect();
     let texts = arch.fetch_many(&refs)?;
     let mut out = String::from("[");
     for (idx, (h, bytes)) in hits.iter().zip(texts.iter()).enumerate() {
         if idx > 0 { out.push(','); }
         let text = String::from_utf8_lossy(bytes);
-        let (text, truncated) = match text.char_indices().nth(2000) {
+        let (text, cut) = match text.char_indices().nth(EXCERPT_CHARS) {
             Some((cut, _)) => (&text[..cut], true),
             None => (&text[..], false),
         };
+        // the section can continue past the fetched prefix even when the
+        // prefix itself held fewer than EXCERPT_CHARS chars
+        let truncated = cut || h.source.end.saturating_sub(h.source.start) > bytes.len() as u64;
         let chans: Vec<String> = h.channels.iter().map(|c| json_str(c)).collect();
         out.push_str(&format!(
             "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"score\":{:.6},\"channels\":[{}],\"truncated\":{},\"text\":{}}}",
@@ -713,6 +739,38 @@ fn b64_decode(s: &str) -> Result<Vec<u8>, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::alloc::{GlobalAlloc, Layout, System};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Counts live bytes so a test can prove a read stayed bounded.
+    struct Counting;
+    static LIVE: AtomicUsize = AtomicUsize::new(0);
+    static PEAK: AtomicUsize = AtomicUsize::new(0);
+    unsafe impl GlobalAlloc for Counting {
+        unsafe fn alloc(&self, l: Layout) -> *mut u8 {
+            let p = System.alloc(l);
+            if !p.is_null() {
+                let live = LIVE.fetch_add(l.size(), Ordering::Relaxed) + l.size();
+                PEAK.fetch_max(live, Ordering::Relaxed);
+            }
+            p
+        }
+        unsafe fn dealloc(&self, p: *mut u8, l: Layout) {
+            LIVE.fetch_sub(l.size(), Ordering::Relaxed);
+            System.dealloc(p, l)
+        }
+        unsafe fn realloc(&self, p: *mut u8, l: Layout, new: usize) -> *mut u8 {
+            let q = System.realloc(p, l, new);
+            if !q.is_null() {
+                LIVE.fetch_sub(l.size(), Ordering::Relaxed);
+                let live = LIVE.fetch_add(new, Ordering::Relaxed) + new;
+                PEAK.fetch_max(live, Ordering::Relaxed);
+            }
+            q
+        }
+    }
+    #[global_allocator]
+    static COUNTING: Counting = Counting;
 
     fn tmp_base(name: &str) -> std::path::PathBuf {
         let base = std::env::temp_dir().join(format!("rebar_organ_{name}_{}", std::process::id()));
@@ -752,6 +810,55 @@ mod tests {
             assert_eq!(truncated, text.chars().count() > 2000);
         }
         assert!(matches!(parse_json(&hits_json(&arch, &[]).unwrap()).unwrap(), Json::Arr(a) if a.is_empty()));
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn hits_json_reads_only_the_excerpt_prefix() {
+        let base = tmp_base("hits_json_prefix");
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        // one heading, one section, ~1.5 MB of prose: a stand-in for a long
+        // document whose only section is the whole file
+        let long = format!("# Long\n{}", "needle alpha beta gamma delta epsilon\n".repeat(40000));
+        std::fs::write(src.join("long.md"), long).unwrap();
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("long.md"), None).unwrap();
+        let hits = arch.search("needle", 5);
+        assert!(!hits.is_empty());
+        let big = hits.iter()
+            .find(|h| h.source.end - h.source.start > EXCERPT_FETCH_BYTES)
+            .expect("a section longer than the excerpt budget");
+        let r = excerpt_ref(&big.source);
+        assert_eq!(r.start, big.source.start);
+        assert_eq!(r.end, big.source.start + EXCERPT_FETCH_BYTES);
+        assert_eq!(r.doc_id, big.source.doc_id);
+        assert_eq!(r.version, big.source.version);
+        assert_eq!(r.section, big.source.section);
+        // the emitted text is unchanged by the bounded read: still exactly
+        // the first EXCERPT_CHARS chars of the full section, and `truncated`
+        // still reports that the section has more
+        let json = hits_json(&arch, &hits).unwrap();
+        let parsed = parse_json(&json).unwrap();
+        let arr = parsed.as_arr().unwrap();
+        assert_eq!(arr.len(), hits.len());
+        // ... and it got there without reading the section into memory: the
+        // bytes fetched for the excerpt stay bounded by EXCERPT_FETCH_BYTES,
+        // so a second call allocates a few KB, not the whole section
+        let live0 = LIVE.load(Ordering::Relaxed);
+        PEAK.store(live0, Ordering::Relaxed);
+        let _ = hits_json(&arch, &hits).unwrap();
+        let peak = PEAK.load(Ordering::Relaxed) - live0;
+        assert!(peak < 400_000,
+                "hits_json allocated {peak} bytes for a {} byte section",
+                big.source.end - big.source.start);
+        for (v, h) in arr.iter().zip(&hits) {
+            let full = String::from_utf8_lossy(&arch.fetch(&h.source).unwrap()).into_owned();
+            let expected: String = full.chars().take(EXCERPT_CHARS).collect();
+            assert_eq!(v.get("text").and_then(|x| x.as_str()), Some(expected.as_str()));
+            let truncated = matches!(v.get("truncated"), Some(Json::Bool(true)));
+            assert_eq!(truncated, full.chars().count() > EXCERPT_CHARS);
+        }
         let _ = std::fs::remove_dir_all(&base);
     }
 }
