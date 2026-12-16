@@ -12,12 +12,20 @@ pipelines through the Phase 5 runner). Every card carries its
 journal evidence; every action is recorded back into the journal.
 """
 import datetime
+import contextlib
+try:                     # POSIX only; the lock degrades to in-process there
+    import fcntl
+except ImportError:      # pragma: no cover - non-POSIX host
+    fcntl = None
 import hashlib
 import json
 import os
 import re
+import sys
+import tempfile
 
 import pipeline as pl
+import run_ledger
 
 STATE_NAME = "proactive_state.json"
 TASKS_NAME = "proactive_tasks.json"
@@ -50,8 +58,52 @@ def _save_state(ctl, state):
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    with open(path, "w") as fh:
-        json.dump(state, fh, indent=1, sort_keys=True)
+    # Written whole and renamed into place: a tick killed mid-write used to
+    # leave an unparseable state file, which _load_state reads as "no state"
+    # and every schedule silently disappears.
+    fd, tmp = tempfile.mkstemp(prefix=".state-", suffix=".tmp", dir=parent or ".")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(state, fh, indent=1, sort_keys=True)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
+@contextlib.contextmanager
+def _tick_lock(ctl):
+    """Serialise proactive ticks across threads and processes.
+
+    Two ticks that both read the state see the same pipeline as due and both
+    run it: the second overwrites the first's last_run with a later value and
+    its own run's writes interleave with the first's. One lock around the whole
+    load-run-save makes a due pipeline run once per due instant.
+    """
+    path = os.path.join(getattr(ctl, "data", ".") or ".", ".tick.lock")
+    fh = open(path, "a+")
+    locked = False
+    try:
+        try:
+            if fcntl is None:
+                raise OSError("fcntl unavailable")
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            locked = True
+        except Exception as e:
+            sys.stderr.write("rebar: proactive tick lock unavailable (%s)\n" % e)
+        yield
+    finally:
+        if locked:
+            try:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+            except Exception:
+                pass
+        fh.close()
 
 
 def _pattern_id(steps):
@@ -227,6 +279,11 @@ def tick(ctl, specs=None, now=None):
     now = now or datetime.datetime.now(datetime.timezone.utc)
     if mode == "observe":
         return {"mode": mode, "actions": []}
+    with _tick_lock(ctl):
+        return _tick_locked(ctl, specs, now, mode)
+
+
+def _tick_locked(ctl, specs, now, mode):
     state = _load_state(ctl)
     actions = []
     changed = False
@@ -243,6 +300,10 @@ def tick(ctl, specs=None, now=None):
             due = pl.is_due(pipe, st.get("last_run"), now)
         except Exception:
             due = False
+        if not due and st.get("pending"):
+            # a paused run whose harness result has arrived is not due by the
+            # schedule, but it still has to be resumed
+            due = True
         if not due:
             continue
         if mode == "prepare":
@@ -254,18 +315,48 @@ def tick(ctl, specs=None, now=None):
                             "action": "prepared", "valid": verdict["valid"],
                             "violations": verdict["violations"]})
             continue
+        resumed = st.get("pending")
+        prior = dict(resumed.get("results") or {}) if resumed else None
+        # The slot a run makes true is this pipeline at this due instant. Two
+        # ticks that both see it due, or a tick after a crash before the state
+        # save, hit the same key: the ledger runs it once and resumes it.
+        gate = run_ledger.RunGate(getattr(ctl, "data", ".") or ".",
+                                  st["pipeline"])
+        key = run_ledger.slot_key(st["pipeline"], st.get("last_run") or "never")
         try:
-            result = pl.run_pipeline(ctl, pipe, specs=specs)
+            result = pl.run_pipeline(ctl, pipe, specs=specs, results=prior,
+                                     gate=gate, key=key)
         except Exception as e:
             result = {"status": "failed", "reason": str(e)}
         entry = {"id": pid, "pipeline": st["pipeline"], "action": "act",
                  "status": result.get("status")}
-        if result.get("status") == "awaiting_harness":
-            entry["pending_call"] = result.get("call")
         actions.append(entry)
-        st["last_run"] = now.isoformat(timespec="seconds")
-        state[pid] = st
-        changed = True
+        if result.get("status") == "awaiting_harness":
+            # A run that stopped for the harness has not happened yet. Keeping
+            # its pending call only in the transient tick reply lost it on the
+            # next tick and let a loop pipeline advance last_run as if it had
+            # run, so the pause a person is expected to resolve never came back.
+            st["pending"] = {"call": result.get("call"),
+                             "pending": result.get("pending"),
+                             "due": st.get("last_run"),
+                             "results": result.get("results") or {}}
+            entry["pending_call"] = result.get("call")
+            state[pid] = st
+            changed = True
+            continue
+        if result.get("status") == "awaiting_harness" and prior is not None \
+                and resumed.get("pending") == result.get("pending"):
+            # the same harness step is still unanswered: keep waiting rather
+            # than re-pausing forever or losing the stored progress
+            entry["still_waiting"] = True
+            continue
+        if result.get("status") != "failed":
+            # A failed run leaves the slot due, so the next tick retries it
+            # instead of marking it done and never running it again.
+            st.pop("pending", None)
+            st["last_run"] = now.isoformat(timespec="seconds")
+            state[pid] = st
+            changed = True
         pl.record_entry(ctl, {"tool": "pipeline", "action": "run",
                               "args": {"pipeline": st["pipeline"]},
                               "status": result.get("status"),

@@ -80,6 +80,27 @@ check("prepare mode validates due pipeline",
       len(r["actions"]) == 1 and r["actions"][0]["action"] == "prepared"
       and r["actions"][0]["valid"] is True, r)
 
+# act tick with a failing pipeline must leave the slot due so the next tick
+# retries it, instead of advancing last_run and never running it again
+ctlF = ToolCtl(user="protestF", data=tempfile.mkdtemp())
+ctlF._settings_load = lambda: {"rebar_proactive_mode": "act"}
+pl.save_pipeline(ctlF, {"name": "failing", "version": 1, "steps": [
+    {"id": "s1", "tool": "no_such_tool", "args": {}, "depends_on": []}],
+    "schedule": {"every": "day", "at": "00:00"}})
+stateF = {"pat": {"state": "scheduled", "pipeline": "failing",
+                  "schedule": {"every": 60}, "last_run": None}}
+pa._save_state(ctlF, stateF)
+whenF = datetime.datetime(2026, 12, 16, 0, 0, tzinfo=datetime.timezone.utc)
+r1 = pa.tick(ctlF, now=whenF)
+r2 = pa.tick(ctlF, now=whenF + datetime.timedelta(minutes=1))
+check("failed act run stays due",
+      r1["actions"][0]["status"] == "failed"
+      and len(r2["actions"]) == 1 and r2["actions"][0]["id"] == "pat",
+      (r1, r2))
+check("failed act run leaves last_run unset",
+      (pa._load_state(ctlF).get("pat") or {}).get("last_run") is None,
+      pa._load_state(ctlF))
+
 # --- wired recording hook and local act execution ---
 ctl2 = ToolCtl(user="protest2", data=tempfile.mkdtemp())
 ctl2._settings_save({"rebar_record": True})

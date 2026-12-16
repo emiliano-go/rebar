@@ -65,6 +65,18 @@ cycle = {"name": "c", "steps": [
 v = pl.validate_pipeline(cycle)
 check("validate catches dependency cycle", not v["valid"]
       and any("cycle" in x for x in v["violations"]), v)
+missing = {"name": "m", "steps": [
+    {"id": "s1", "tool": "a", "args": {}, "depends_on": ["s9"]}]}
+v = pl.validate_pipeline(missing)
+check("missing dependency is not reported as a cycle", not v["valid"]
+      and any("unknown dependency s9" in x for x in v["violations"])
+      and not any("cycle" in x for x in v["violations"]), v)
+r = pl.run_pipeline(None, missing)
+check("run names the missing dependency", r["status"] == "failed"
+      and r["reason"] == "unknown dependency s9", r)
+r = pl.run_pipeline(None, cycle)
+check("run still names a real cycle", r["status"] == "failed"
+      and r["reason"] == "dependency cycle", r)
 v = pl.validate_pipeline(pipe, specs={
     "fetch": {"parameters": {"properties": {"code": {"type": "string"}},
                              "required": ["code"]}}})
@@ -236,6 +248,51 @@ try:
     check("identical retry failure stops after one retry",
           r["status"] == "failed" and _calls[0] == 2
           and r.get("attempts") == 2 and "boom" in r.get("error", ""), (r, _calls))
+    # a record-tool retry has no harness owner; it must retry through the
+    # local bridge and still report the failure (it used to report "done")
+    orig_record = pl._execute_record_step
+    _rec = [0]
+
+    def _denied(_ctl, _step, _args):
+        _rec[0] += 1
+        return {"role": "tool", "isError": True,
+                "content": "Error: denied"}
+
+    pl._execute_record_step = _denied
+    try:
+        pipe_rec = {"name": "rec", "version": 1, "steps": [
+            {"id": "s1", "tool": "lookup", "action": "query", "args": {},
+             "depends_on": [], "retries": 1}]}
+        r = pl.run_pipeline(ctl, pipe_rec)
+    finally:
+        pl._execute_record_step = orig_record
+    check("record-tool retry keeps the failure",
+          r["status"] == "failed" and _rec[0] == 2
+          and "denied" in r.get("error", ""), (r, _rec))
+    pipe_none = {"name": "nt", "version": 1, "steps": [
+        {"id": "s1", "args": {}, "depends_on": []}]}
+    r = pl.run_pipeline(ctl, pipe_none)
+    check("step without a tool fails with a sentence",
+          r["status"] == "failed" and "no tool" in r.get("reason", ""), r)
+    r = pl.run_pipeline(ctl, {"name": "empty", "version": 1, "steps": []})
+    check("empty pipeline is not a success",
+          r["status"] == "failed" and "no steps" in r.get("reason", ""), r)
+    # cron: dom and dow are OR-ed when both are restricted, and leap day is
+    # reachable inside the search window
+    start = datetime.datetime(2026, 12, 13, 10, 0,
+                              tzinfo=datetime.timezone.utc)
+    nxt = pl.next_run({"cron": "0 9 13 * 1"}, start)
+    check("cron dom/dow restricted fields are OR-ed",
+          nxt is not None and nxt == datetime.datetime(
+              2026, 12, 14, 9, 0, tzinfo=datetime.timezone.utc), nxt)
+    nxt = pl.next_run({"cron": "0 9 */2 * 1"}, start)
+    check("cron step wildcard is still restricted",
+          nxt is not None and nxt.weekday() == 0
+          or (nxt is not None and (nxt.day % 2 == 0)), nxt)
+    nxt = pl.next_run({"cron": "0 0 29 2 *"},
+                      datetime.datetime(2026, 3, 1, tzinfo=datetime.timezone.utc))
+    check("cron leap day is reachable",
+          nxt is not None and (nxt.month, nxt.day) == (2, 29), nxt)
     # save / load roundtrip
     path = pl.save_pipeline(ctl, pipe, "calc")
     check("save/load roundtrip",

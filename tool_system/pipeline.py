@@ -315,7 +315,11 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
                 enum = ps.get("enum")
                 if enum is not None and v not in enum:
                     violations.append("%s.%s: not in enum" % (s.get("id"), k))
-    if _topo_order(steps) is None:
+    # a missing dependency makes the topological order fail for the same
+    # reason a cycle does; reporting both would tell a person to look for a
+    # cycle in a pipeline that has none
+    if (_topo_order(steps) is None
+            and not any("unknown dependency" in v for v in violations)):
         violations.append("dependency cycle")
     return {"valid": not violations, "violations": violations}
 
@@ -416,24 +420,68 @@ def _execute_record_step(ctl, step, args):
     return {"role": "tool", "content": content}
 
 
-def run_pipeline(ctl, pipeline, specs=None, results=None):
+def run_pipeline(ctl, pipeline, specs=None, results=None, gate=None,
+                 key=None, resume=True):
+    if gate is not None and key and resume \
+            and hasattr(gate, "run_lock"):
+        with gate.run_lock():
+            return _run_pipeline_body(
+                ctl, pipeline, specs=specs, results=results, gate=gate,
+                key=key, resume=resume)
+    return _run_pipeline_body(
+        ctl, pipeline, specs=specs, results=results, gate=gate, key=key,
+        resume=resume)
+
+
+def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
+                       key=None, resume=True):
     """Execute steps in dependency order.
 
     Host-routed steps execute in-process; harness steps pause with
     awaiting_harness + the pending call (feed its result back via
     `results` to resume). Returns {status, results, ...}.
+
+    With a `gate` (run_ledger.RunGate) the run is exactly-once for `key`: the
+    steps already recorded are skipped on a resume, a finished slot is
+    reported as skipped, and each step is checkpointed after it ran.
     """
     import mcp_client as mc
     import mcp_plan as mp
     specs = specs or {}
     results = dict(results or {})
+    persisted = set()
+    run_id = None
+    if gate is not None and resume and key:
+        state, run_id, stored = gate.begin(key)
+        if state == "done":
+            return {"status": "skipped", "reason": "already ran",
+                    "run_id": run_id, "results": stored}
+        if state == "resuming":
+            # a run interrupted before its state save resumes here, and the
+            # steps it already recorded are not applied twice
+            stored = {k: v for k, v in (stored or {}).items()
+                      if isinstance(v, str)}
+            persisted = set(stored)
+            for sid, text in stored.items():
+                results.setdefault(sid, text)
     steps, bad = _step_list(pipeline)
     if bad:
         return {"status": "failed", "reason": "; ".join(bad),
                 "results": results}
     order = _topo_order(steps)
     if order is None:
-        return {"status": "failed", "reason": "dependency cycle",
+        missing = sorted({dep for step in steps
+                          for dep in step.get("depends_on") or []
+                          if dep not in {s.get("id") for s in steps}})
+        reason = ("unknown dependency %s" % ", ".join(missing) if missing
+                  else "dependency cycle")
+        return {"status": "failed", "reason": reason, "results": results}
+    if not order:
+        # an empty pipeline is invalid; reporting "done" made an unrun
+        # pipeline look like a successful one
+        if gate is not None and run_id:
+            gate.abandon(run_id)
+        return {"status": "failed", "reason": "pipeline has no steps",
                 "results": results}
     skipped = []
     for step in order:
@@ -449,9 +497,20 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
             return {"status": "failed", "failed_step": sid,
                     "reason": "unresolved template in args for step %s" % sid,
                     "results": results, "skipped": skipped}
-        spec = specs.get(step["tool"])
+        if not _condition_ok(step.get("condition"), results):
+            skipped.append(sid)
+            results[sid] = ""
+            continue
+        tool = step.get("tool")
+        if not isinstance(tool, str) or not tool:
+            # a directly persisted file can lack the tool validation catches;
+            # failing with a sentence beats a KeyError that looks like a crash
+            return {"status": "failed", "failed_step": sid,
+                    "reason": "step %s has no tool" % sid,
+                    "results": results, "skipped": skipped}
+        spec = specs.get(tool)
         call = {"id": "pipe_%s" % sid, "type": "function",
-                "function": {"name": step["tool"],
+                "function": {"name": tool,
                              "arguments": json.dumps(args, default=str)}}
         executed = mc._host_execute(ctl, call)
         if executed is None:
@@ -459,7 +518,7 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
         if executed is None:
             if spec is None:
                 return {"status": "failed",
-                        "reason": "unknown or unrouted tool %s" % step["tool"],
+                        "reason": "unknown or unrouted tool %s" % tool,
                         "results": results, "failed_step": sid}
             return {"status": "awaiting_harness", "pending": sid,
                     "call": call["function"], "results": results,
@@ -471,6 +530,11 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
         while mp._result_failed(executed) and attempts < retries:
             attempts += 1
             _next = mc._host_execute(ctl, call)
+            if _next is None:
+                # a record-tool step has no harness owner: retry through the
+                # same bridge that produced the first result, or the retry
+                # "succeeds" by executing nothing and the failure is lost
+                _next = _execute_record_step(ctl, step, args)
             if json.dumps(_next, sort_keys=True, default=str) == \
                     json.dumps(executed, sort_keys=True, default=str):
                 break  # identical failure: retrying cannot change it
@@ -482,11 +546,18 @@ def run_pipeline(ctl, pipeline, specs=None, results=None):
                     "results": results, "skipped": skipped}
         text = mc._result_text(executed)
         results[sid] = text
-        record_entry(ctl, {"tool": step["tool"],
+        if gate is not None and run_id and sid not in persisted:
+            # fsynced before the next mutation: a crash now loses nothing
+            gate.checkpoint(run_id, sid, text)
+            persisted.add(sid)
+        record_entry(ctl, {"tool": tool,
                            "action": step.get("action"), "args": args,
                            "status": "done", "result": text[:2000],
                            "pipeline": pipeline.get("name")})
-    return {"status": "done", "results": results, "skipped": skipped}
+    if gate is not None and run_id:
+        gate.finish(run_id, "done")
+    return {"status": "done", "results": results, "skipped": skipped,
+            "run_id": run_id}
 
 
 def save_pipeline(ctl, pipeline, name=None):
@@ -597,6 +668,7 @@ def _parse_field(expr, lo, hi):
     parse" so it can abstain instead of crashing the tick.
     """
     out = set()
+    wildcard = "*" in str(expr).split(",")
     for part in str(expr).split(","):
         part = part.strip()
         if not part:
@@ -625,7 +697,17 @@ def _parse_field(expr, lo, hi):
         if end < lo or start > hi:
             continue
         out.update(range(max(start, lo), min(end, hi) + 1, step))
-    return out
+    # cron gives the day-of-month and day-of-week fields special semantics that
+    # need to know whether a field was "*"-anchored ("*/2" is restricted)
+    return _CronSet(out, wildcard)
+
+
+class _CronSet(set):
+    """A cron field's values, plus whether it used a bare "*" wildcard."""
+
+    def __init__(self, values, wildcard):
+        super().__init__(values)
+        self.wildcard = wildcard
 
 
 def _cron_fields(expr):
@@ -656,16 +738,19 @@ def _cron_next(expr, after):
     doms = parsed[2]
     months = parsed[3]
     dows = parsed[4]  # 0 and 7 both Sunday
-    dows = {0 if d == 7 else d for d in dows}
+    dows = _CronSet({0 if d == 7 else d for d in dows}, dows.wildcard)
     day = after.date()
-    for _offset in range(367):
+    # Four calendar years covers a leap day (Feb 29 is reachable only every
+    # four years), so an accepted expression is not silently never-due.
+    for _offset in range(1461):
         py_wd = (day.weekday() + 1) % 7  # cron dow: Sunday=0
         dom_ok = day.day in doms
         dow_ok = py_wd in dows
         # cron rule: if both dom and dow are restricted, either may match
-        dom_restricted = fields[2] != "*"
-        dow_restricted = fields[4] != "*"
-        day_ok = (dom_ok and dow_ok) if (dom_restricted and dow_restricted) \
+        dom_restricted = not doms.wildcard
+        dow_restricted = not dows.wildcard
+        # cron: when both are restricted they are OR-ed, not AND-ed
+        day_ok = (dom_ok or dow_ok) if (dom_restricted and dow_restricted) \
             else (dom_ok if dom_restricted else dow_ok if dow_restricted else True)
         if day_ok and day.month in months:
             for h in hours:

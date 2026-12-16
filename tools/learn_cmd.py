@@ -31,6 +31,13 @@ LEARN_LIST_RE = re.compile(
 LEARN_FORGET_RE = re.compile(
     r'^forget (?:the\s+)?alias (?:for\s+)?["\']?(.{2,60}?)["\']?[?.!]*$', re.I)
 
+LEARN_SESSION_RE = re.compile(
+    r"^(?:what did i (?:just )?say|what did i ask|what did we (?:just )?"
+    r"(?:talk about|discuss|say)|what have we (?:talked about|discussed|said)|"
+    r"session context|"
+    r"what was (?:the )?last thing(?: i said)?|chat history)\b[?.!]*$",
+    re.I)
+
 
 PAST_RE = re.compile(
     r"\b(?:what|which)\s+(?:was|were)\b.*\bbefore\b"
@@ -144,6 +151,47 @@ class LearnCmdMixin:
 
     def _learn_path(self):
         return os.path.join(self.data, "learn.json")
+
+    def get_session_context(self, session_id=None, limit=5):
+        """Recent turns from the durable session-context store.
+
+        The API layer (tool_system/session_context.py) records every turn
+        to .rebar/session_context.json; this is the organ-side read path
+        so the engine can answer "what did I just say" and resolve
+        referents ("the second one") from the same memory the referent
+        resolver uses. With no session_id, returns the most recent turns
+        across all sessions, newest last.
+        """
+        try:
+            import session_context as _sc
+            path = _sc.STORE
+        except Exception:
+            repo = os.path.dirname(os.path.dirname(
+                os.path.abspath(__file__)))
+            path = os.path.join(repo, ".rebar", "session_context.json")
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            return []
+        if not isinstance(data, dict):
+            return []
+        if session_id:
+            rows = list(data.get(session_id) or [])
+        else:
+            rows = []
+            for sid_rows in data.values():
+                if isinstance(sid_rows, list):
+                    rows.extend(r for r in sid_rows
+                                if isinstance(r, dict))
+            rows.sort(key=lambda r: r.get("ts", 0))
+        out = []
+        for r in rows[-limit:]:
+            if r.get("user"):
+                out.append(("user", r["user"]))
+            if r.get("assistant"):
+                out.append(("assistant", r["assistant"]))
+        return out
 
     def _learn_read(self):
         """The store as it is on disk, or none when it is missing/corrupt."""
@@ -393,6 +441,16 @@ class LearnCmdMixin:
                     "record": {"removed": gone},
                     "reply": "forgot %d alias(es)" % gone if gone
                     else "no alias for '%s'" % q}
+        if LEARN_SESSION_RE.match(text):
+            turns = self.get_session_context(limit=5)
+            if not turns:
+                return {"status": "done", "tool": "learn",
+                        "action": "session_context",
+                        "reply": "no earlier turns in this session yet"}
+            lines = ["%s: %s" % (role, t) for role, t in turns]
+            return {"status": "done", "tool": "learn",
+                    "action": "session_context",
+                    "reply": "recent turns: " + " | ".join(lines)}
         return None
 
     def _question_shaped(self, text):
@@ -1896,6 +1954,7 @@ class LearnCmdMixin:
             return None
         if not intent_decoder.available():
             return None
+
         def _decode(t):
             p = intent_decoder.decode(
                 t,
