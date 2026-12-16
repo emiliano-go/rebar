@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <em>Personal AI on a machine you own.</em>
+  <em>A model that learns at runtime.</em>
 </p>
 
 <p align="center">

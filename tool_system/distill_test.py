@@ -9,6 +9,8 @@ Doctrine under test:
 - the runtime resolves env, then pointer, then default, and a pointer at a file
   that no longer exists falls through instead of failing to load
 """
+import contextlib
+import io
 import json
 import os
 import sys
@@ -127,6 +129,46 @@ fails += check("D6 env then pointer then default, and a stale pointer falls thro
                via_pointer == a and via_env == b
                and via_default == distill.DEFAULT_CKPT,
                [via_pointer, via_env, via_default])
+
+
+def set_pointer(d):
+    with open(os.path.join(ROOT, "intent_ckpt.json"), "w") as fh:
+        json.dump(d, fh)
+
+
+def run_cli(*argv):
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = distill.main(list(argv))
+    return rc, buf.getvalue()
+
+
+# D7-D11: the promote command takes exactly one path, in either form, and
+# refuses everything else without touching the pointer it would replace.
+seeded = {"ckpt": a, "previous": b, "since": "seed"}
+set_pointer({"ckpt": "", "previous": "", "since": "seed"})
+rc7, out7 = run_cli("promote", a)
+fails += check("D7 a positional path is promoted",
+               rc7 == 0 and distill.pointer().get("ckpt") == a, [rc7, out7])
+
+rc8, out8 = run_cli("promote", "--path", b)
+fails += check("D8 --path is promoted too",
+               rc8 == 0 and distill.pointer().get("ckpt") == b, [rc8, out8])
+
+set_pointer(seeded)
+rc9, out9 = run_cli("promote")
+fails += check("D9 no path refuses and leaves the pointer alone",
+               rc9 != 0 and distill.pointer() == seeded, [rc9, out9])
+
+set_pointer(seeded)
+rc10, out10 = run_cli("promote", ROOT)
+fails += check("D10 a directory is refused",
+               rc10 != 0 and distill.pointer() == seeded, [rc10, out10])
+
+set_pointer(seeded)
+rc11, out11 = run_cli("promote", "--path", os.path.join(ROOT, "missing.pt"))
+fails += check("D11 a missing path is refused and the pointer survives",
+               rc11 != 0 and distill.pointer() == seeded, [rc11, out11])
 
 print("")
 print("distill: %d FAIL" % fails if fails else "distill: all pass")
