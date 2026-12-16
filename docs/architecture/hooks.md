@@ -1,6 +1,6 @@
 # Hooks: observe or shape every turn
 
-Hooks are the extension seam of the turn pipeline, following the shape browser-use made standard (`on_step_start` / `on_step_end` around its agent step) as widened for a decision engine: rebar hooks are **mutable**. A hook can observe a turn (audit, metrics, tracing) or shape it (redact text before routing, re-route, rewrite a decoder repair proposal, replace the result, short-circuit with a cached answer). Unset hooks are a no-op and the default path is unchanged.
+Hooks are the extension seam of the turn pipeline, following the shape browser-use established in its 0.x agent (`on_step_start` / `on_step_end` around its agent step; its 1.0 API removed them, [MIGRATING.md](https://github.com/browser-use/browser-use/blob/main/MIGRATING.md), accessed 2026-12-16) as widened for a decision engine: rebar hooks are **mutable**. A hook can observe a turn (audit, metrics, tracing) or shape it (redact text before routing, re-route, rewrite a decoder repair proposal, replace the result, short-circuit with a cached answer). Unset hooks are a no-op and the default path is unchanged.
 
 ## Lifecycle events
 

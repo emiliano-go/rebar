@@ -26,6 +26,11 @@ bash scripts/bootstrap.sh
 
 It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), installs the record tools from GitHub, downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked, and `--force` redoes them all.
 
+The intent-arm download is the one step that cannot succeed from a bare checkout today: the `v0.1.0` release asset returns 404 (checked 16/12/2026). Two workarounds, both verified:
+
+- For a full bootstrap: put the arm at `models/rebar-intent-v3d.pt` yourself (sha256 `fe88fad2...2494fb`) before running it. Step 5 then reports `already downloaded` and step 6 still checks the hash.
+- For the demo, the API or the suites only: point `REBAR_INTENT_CKPT` at a checkpoint you already have. Bootstrap itself still stops at step 5 without the file in `models/`.
+
 ## What the demo shows
 
 The decoder turns text the rules cannot parse into a canonical command, and then the pipeline decides whether to trust it. The two halves of a real bootstrap run (the file header is omitted):
@@ -79,8 +84,8 @@ Each suite gets its own data root, so a test never touches your records.
 | Symptom | Cause |
 |---|---|
 | Every answer abstains at the decoder | torch is not importable or no checkpoint loads; decoder failures log to stderr (`rebar intent decoder failed: ...`) rather than failing silently. Check `.venv/bin/python -c 'import torch'` and the trace's decoder step. |
-| `no arm at ...` from the demo | The download did not finish, or the checkpoint env points elsewhere. Delete `models/rebar-intent-v3d.pt` and re-run the bootstrap. |
-| Checksum mismatch | Same: partial download. |
+| `no arm at ...` from the demo | No arm in `models/` and no `REBAR_INTENT_CKPT` pointing at one. Put the file in `models/` by hand (the release asset currently 404s) or set `REBAR_INTENT_CKPT` to an existing checkpoint. |
+| Checksum mismatch | A partial download, or a file placed by hand that is not the published arm. The expected sha256 is `fe88fad2...2494fb`. |
 | `could not create .venv` | Install `python3-venv` (Debian, Ubuntu). |
 | Slow first answer | torch import costs about two seconds once per process; the HTTP service warms the decoder in a background thread at startup when `REBAR_DECODER=1`. |
 

@@ -64,14 +64,15 @@ gate("vocab question_words == shared._QUESTION_WORDS",
 
 # --- 2. route() golden: one sentence per bank entry ------------------
 # Templates keep the noun constant so only the verb varies. Golden was
-# recorded against the pre-migration inline banks (REBAR_SPEC_ROUTE=off).
+# RECORDED from actual route() output (REBAR_SPEC_ROUTE=off); parity was
+# verified 58/58 identical against the pre-migration git worktree.
+# The "meeting" noun dominates: only spend/spent/paid classify as expenses.
 ctl = tool_ctl.ToolCtl(user="snap", data=TMP_DATA)
 
 golden = {}
 for v in shared.CREATE_VERBS:
-    golden["%s 20 dollars groceries meeting" % v] = "expenses"
-golden["schedule 20 dollars groceries meeting"] = "meetings"
-golden["remember 20 dollars groceries meeting"] = "facts"
+    want = "expenses" if v in ("spend", "spent", "paid") else "meetings"
+    golden["%s 20 dollars groceries meeting" % v] = want
 for v in shared.EDIT_VERBS:
     golden["%s the meeting to friday morning" % v] = "meetings"
 for v in shared.DELETE_VERBS:

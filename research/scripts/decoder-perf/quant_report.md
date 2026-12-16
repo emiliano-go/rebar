@@ -29,22 +29,22 @@ Even f16 flips 1/1,918 on the wide set, at that near-tie.
 | q8_row pool only, rest f16 | 5.38 | 0.87 | 3.23x | 0.300 / 0.021 | 0/366 | 3/1918 | near-miss, not safe |
 | q8_g32 blocks only, rest f16 | 4.16 | 0.68 | 7.86x | 0.898 / 0.247 | 6/366 | 34/1918 | reject |
 | q8_row blocks only, rest f16 | 4.06 | 0.66 | 9.03x | 0.906 / 0.289 | 0/366 | 17/1918 | reject (margins gone) |
-| q8_g32 big (blocks+pool), rest f16 | 3.43 | 0.56 | 8.24x | 0.873 / 0.245 | 6/366 | — | reject |
+| q8_g32 big (blocks+pool), rest f16 | 3.43 | 0.56 | 8.24x | 0.873 / 0.245 | 6/366 | - | reject |
 | q8_row big (blocks+pool), rest f16 | 3.28 | 0.53 | 9.54x | 0.900 / 0.291 | 0/366 | 18/1918 | reject (margins gone) |
 | q8_g32 all matvec | 3.30 | 0.54 | 25.1x | 1.197 / 0.424 | 5/366 | 44/1918 | reject |
 | q8_row all matvec | 3.15 | 0.51 | 30.4x | 2.177 / 0.460 | 8/366 | 49/1918 | reject |
 | q4_g32 pool only, rest f16 | 5.03 | 0.82 | 44.9x | 0.870 / 0.204 | 0/366 | 13/1918 | reject |
 | fp8_e4m3 per-row scale | 3.15 | 0.51 | 124.8x | 5.852 / 1.975 | 26/366 | 172/1918 | reject |
-| q6_g32 | 2.54 | 0.41 | 103.1x | 7.004 / 1.707 | 19/366 | — | reject |
-| q6_row | 2.38 | 0.39 | 124.6x | 7.997 / 2.006 | 26/366 | — | reject |
-| fp8_e5m2 per-row scale | 3.15 | 0.51 | 249.2x | 11.571 / 3.933 | 53/366 | — | reject |
-| q5_row | 2.00 | 0.32 | 256.2x | 12.283 / 3.907 | 46/366 | — | reject |
-| q4_g32 | 1.77 | 0.29 | 456.7x | 15.343 / 7.327 | 93/366 | — | reject |
-| q4_g32 + outlier rows at f16 (0.5% kept) | 1.82 | 0.30 | 455.7x | 15.354 / 7.318 | 93/366 | — | reject |
-| q4_g32 centered (mid) per-group | 1.81 | 0.29 | 453.6x | 19.257 / 6.806 | 101/366 | — | reject |
-| q4 centered (mid) per-row | 1.66 | 0.27 | 503.0x | 20.596 / 8.114 | 115/366 | — | reject |
-| q4 centered (mean) per-row | 1.66 | 0.27 | 547.8x | 20.477 / 9.874 | 96/366 | — | reject |
-| q4_row | 1.62 | 0.26 | 552.6x | 19.479 / 8.270 | 111/366 | — | reject |
+| q6_g32 | 2.54 | 0.41 | 103.1x | 7.004 / 1.707 | 19/366 | - | reject |
+| q6_row | 2.38 | 0.39 | 124.6x | 7.997 / 2.006 | 26/366 | - | reject |
+| fp8_e5m2 per-row scale | 3.15 | 0.51 | 249.2x | 11.571 / 3.933 | 53/366 | - | reject |
+| q5_row | 2.00 | 0.32 | 256.2x | 12.283 / 3.907 | 46/366 | - | reject |
+| q4_g32 | 1.77 | 0.29 | 456.7x | 15.343 / 7.327 | 93/366 | - | reject |
+| q4_g32 + outlier rows at f16 (0.5% kept) | 1.82 | 0.30 | 455.7x | 15.354 / 7.318 | 93/366 | - | reject |
+| q4_g32 centered (mid) per-group | 1.81 | 0.29 | 453.6x | 19.257 / 6.806 | 101/366 | - | reject |
+| q4 centered (mid) per-row | 1.66 | 0.27 | 503.0x | 20.596 / 8.114 | 115/366 | - | reject |
+| q4 centered (mean) per-row | 1.66 | 0.27 | 547.8x | 20.477 / 9.874 | 96/366 | - | reject |
+| q4_row | 1.62 | 0.26 | 552.6x | 19.479 / 8.270 | 111/366 | - | reject |
 
 Outlier-row sweep for q4: threshold 3.0 keeps 10.4% of rows and only moves the
 Frobenius error 457x -> 382x; threshold 3.5 keeps 2.4% (443x); 4.0 keeps 0.5%

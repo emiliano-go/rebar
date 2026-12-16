@@ -54,7 +54,7 @@ The pointer head is built before load when `arm_kw` declares it (with its traine
 
 ## Arms
 
-Checkpoints are not tracked in the repository; the published arm is documented in [The model](model.md). The serving arm is resolved by `tool_system/distill.py` (environment pointer, then promotion pointer, then default), and promoted only through its gate (see [Training](training.md)). An arm without a current battery row is not quoted anywhere.
+Checkpoints are not tracked in the repository; the published arm is documented in [The model](model.md). The serving arm is resolved by `tool_system/distill.py` and `organ/decoder.py:_ckpt()` with one order: environment (`REBAR_INTENT_CKPT`), then the promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy `/data/ornith-byte/rebar8_intent.pt`; it is promoted only through its gate (see [Training](training.md)). An arm without a current battery row is not quoted anywhere.
 ## Reference: the funnel as a flowchart
 
 ```text
@@ -320,7 +320,7 @@ with _DECODE_LOCK:
 
 ## Checkpoint loading and think configuration
 
-Loading (`_load`/`_load_now`) resolves the checkpoint through the distill pointer order (environment, pointer file, default; see [Training](training.md)), reads arm flags out of the state dict (pointer head present, trace format, v7 `copy_gate.*` keys), and derives the effective think configuration (`_think_cfg`, `_arm_think`, `_effective_think`, `_think_key`): an arm recorded with think settings serves with them applied without any env var, and the think key is part of every cache key, so the same text under two think depths never collides in cache. The `_ckpt_id()` identity (path plus stat fingerprint) keys both the cache and the Rust stepper instance, which is what makes promotion and rollback safe inside a long-lived server process: the next decode after a promotion re-resolves backend, templates identity, and stepper together.
+Loading (`_load`/`_load_now`) resolves the checkpoint through the shared order (environment (`REBAR_INTENT_CKPT`), then the promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy `/data/ornith-byte/rebar8_intent.pt`; see [Configuration](../setup/configuration.md)), reads arm flags out of the state dict (pointer head present, trace format, v7 `copy_gate.*` keys), and derives the effective think configuration (`_think_cfg`, `_arm_think`, `_effective_think`, `_think_key`): an arm recorded with think settings serves with them applied without any env var, and the think key is part of every cache key, so the same text under two think depths never collides in cache. The `_ckpt_id()` identity (path plus stat fingerprint) keys both the cache and the Rust stepper instance, which is what makes promotion and rollback safe inside a long-lived server process: the next decode after a promotion re-resolves backend, templates identity, and stepper together.
 
 ## What a constrained decode can and cannot emit
 

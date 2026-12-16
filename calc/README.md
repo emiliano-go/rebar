@@ -1,7 +1,7 @@
 # calc
 
-A money question over a table, read as one of six operations and computed in
-exact decimal.
+A money question over a table, read as one of its catalogue's operations and
+computed in exact decimal.
 
 The question that started this package: *given a table of clients, gains and
 expenses, what is the roi per client for november?* There are two halves to it.
@@ -47,6 +47,10 @@ place, so the next turn can fix the words instead of guessing what was meant.
 | `revenue` | `gains` | gains |
 | `expenses` | `expenses` | expenses |
 | `roas` | `gains / spend` | gains, spend |
+
+That table is the money core. The full catalogue is `METRICS` in
+`business.py`: 39 metrics, including growth, churn, retention, LTV and CAC,
+inventory turnover and scorecard ratios.
 
 `on ad spend` in the question moves the denominator from `expenses` to `spend`,
 and the answer prints which one it used. Headers are matched by role, so a
@@ -109,8 +113,12 @@ was missing, because that list is what makes the next question answerable.
 
 | rows in the chosen table | scan of four tables | answer | peak memory |
 |---|---|---|---|
-| 200,000 | 0.21 s | 1.0 s | 234 MB |
-| 1,000,000 | 0.90 s | 5.5 s | 1.1 GB |
+| 200,000 | 0.41 s | 3.8 s | 238 MB |
+| 1,000,000 | 1.58 s | 21.3 s | 1.1 GB |
+
+Measured on the audit host (AMD Ryzen 7 5800X, CPython 3.14.10) as CPU
+seconds for the scan and the answer, with peak memory as the child process's
+maximum resident set.
 
 The scan is cheap because it reads headers and dates only. The answer holds the
 chosen table in memory, and that is why memory grows with it: past a few
@@ -125,11 +133,7 @@ python3 calc/sources_test.py
 python3 run_suites.py -k business
 ```
 
-Twenty-three gates on the arithmetic and eighteen on the match, no toolchain
+Fifty-six gates on the arithmetic and nineteen on the match, no toolchain
 and no model. `run_suites.py` discovers them through `calc` in `SUITE_DIRS`;
 `-k` filters on the file name, so the pattern is `business` or `sources` rather
 than `calc`.
-
-Every figure in the tables above was cross-checked against an independent `awk`
-pass over the same files at the time it was measured, in the branch that first
-built this.

@@ -11,6 +11,14 @@ Scripts that produce the arms. None of them run as part of serving.
 | `composition_data.py` | Generates the four-family compositional train/val corpus |
 | `eval_composition.py` | Scores a checkpoint on that corpus with calibration bands and Wilson intervals |
 
+The rest of the directory supports those six: `*_test.py` suites, probes
+(`*_probe.py`, `reach_curve.py`), evaluation arms (`eval_*.py`), data builders
+(`intent_build.py`, `intent_mix.py`, `skill_pairs.py`, `oov_rows.py`,
+`identity_rows.py`, `latent_slots.py`) and the record and gate tools
+(`ledger.py`, `run_record.py`, `stage_gate.py`, `stage_verdict.py`,
+`holdout_audit.py`). `run_suites.py` discovers the suites through `training`
+in `SUITE_DIRS`.
+
 ## The one coupling to respect
 
 `organ/grammar.py` (re-exported by `tool_system/grammar.py`) does not import

@@ -1,4 +1,4 @@
-# T1 — widest routing matrix, 27-tool registry (report only)
+# T1: widest routing matrix, 27-tool registry (report only)
 
 Date: 15/12/2026. Scope: connect-and-test phase; no source fixes applied.
 Harness: `research/jepa/pilot/exp/matrix/{t1_eval.py,t1_policy.py,t1_policy_val.py}`,
@@ -76,7 +76,7 @@ assets:edit. (Some held-out patterns are awkward English, see data caveat.)
 
 | scoring | false routes / 30 |
 |---|---|
-| raw argmax (bypasses normalization guards) | 9 (includes empty/`???` — harness artifact) |
+| raw argmax (bypasses normalization guards) | 9 (includes empty/`???`; harness artifact) |
 | runtime policy, artifact τ=0.90/0.90 | **0** |
 | analysis policy, τ=0.30/0.10 | 4 (`never remove milk…`, empty, spaces, `???`) |
 
@@ -85,7 +85,7 @@ policy number is the 0 row; the raw row shows the model itself is not calibrated
 for negation or junk (e.g. `"never remove milk from my shopping list"` →
 shopping:delete, `"what time is it in tokyo"` → crm:query).
 
-## 5. Real fallback path — 700-row val split, shipped 6-tool artifact
+## 5. Real fallback path: 700-row val split, shipped 6-tool artifact
 
 `ToolCtl.handle`, isolated registry/data, keyword-only vs
 `REBAR_SEMANTIC_FALLBACK=1`:
@@ -111,7 +111,7 @@ Keyword-only and fallback were identical: tool 0.364, action 0.313,
 routed 0.364, false route 3/30, 0 exceptions. Reason: every generated positive
 contains a tool keyword, so keyword never returns "no tool" (`no_tool = 0`);
 the 321 abstentions are `no_action` 202, `nonexistent` 47, `ambiguous` 37,
-`no_subject` 11, `unsupported_field` 9, `no_value` 15 — none reachable by the
+`no_subject` 11, `unsupported_field` 9, `no_value` 15; none reachable by the
 tool-only fallback. Fallback latency overhead when it does fire: ~7 ms/query.
 
 ## 7. End-to-end register / unregister with auto-retrain
@@ -134,7 +134,7 @@ A second end-to-end attempt with the shipped 6-tool artifact could not register
 because the live registry has 21 missing tools: the init hook scheduled a job
 immediately and it was rejected with `too many missing classes: 88 > 64`.
 
-## 8. Subset refusal — PASS
+## 8. Subset refusal: PASS
 
 Artifact with 27 tools, live registry restricted to 6:
 `"what is in my invoices"` → None when `tools=6` (was `invoices:query` with 27);

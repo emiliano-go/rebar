@@ -1,4 +1,4 @@
-# JEPA arm — agent 5
+# JEPA arm: agent 5
 
 Code: `research/jepa/jepa/jepa_arm.py`, results: `results.json`, feature cache: `emb_cache.npz`.
 Run: `taskset -c 3 .venv/bin/python research/jepa/jepa/jepa_arm.py` (single thread).
@@ -9,7 +9,7 @@ Run: `taskset -c 3 .venv/bin/python research/jepa/jepa/jepa_arm.py` (single thre
   `Linear(128,256)+BatchNorm+ReLU+Linear(256,128)` trained from scratch.
 - Invariance loss: MSE between the two views after subtracting the **batch mean**
   (mean-centered embeddings), LeJEPA's `c(stat)` form.
-- SIGReg: Slice Epps–Pulley — 256 fixed random unit directions, each projection
+- SIGReg: Slice Epps–Pulley: 256 fixed random unit directions, each projection
   standardized, empirical characteristic function compared to N(0,1) on 17
   quadrature points in [0.2,3.5] weighted by exp(-t²/2). Weight λ=1.0 on the
   projected loss (SIGReg is scaled by number of embeddings in the paper; at
@@ -56,16 +56,16 @@ Pair retrieval on held-out pairs: R@1 ~0.07–0.09 (chance ≈ 0.0025), R@5 ~0.4
 ## Answers
 - **Stable?** With SIGReg: yes over 60 steps, variance and rank did not collapse
   in the unsupervised runs; without SIGReg the invariance term shrank to ~1e-3
-  (near-constant embeddings: var 0.001) — collapsed as expected. Clipping made
+  (near-constant embeddings: var 0.001); collapsed as expected. Clipping made
   exactly zero difference in the unsupervised runs (gradients never hit 1.0) and
   a modest trajectory difference in the supervised runs (0.555→0.613). The
   paper's no-clip collapse happened at 20–60 epochs of 200; our 60 steps is far
   too short to reach that regime, so **this run does not test the clipping
-  warning** — it's a limitation, not a negative result.
+  warning**: it's a limitation, not a negative result.
 - **Beats simpler baselines?** No. Every JEPA run is below the hashed n-gram
   router (0.71) and below even the frozen-feature linear probe (0.60) except the
   clipped supervised run (0.613 probe, 0.615 1-NN vs 0.738 hashed 1-NN). Adding
-  labels helps (0.532→0.613) but also crushes effective rank from 50 to 7 —
+  labels helps (0.532→0.613) but also crushes effective rank from 50 to 7;
   representations become class-direction-aligned, which is why pair retrieval
   does not improve.
 - **Supervised contrastive baseline:** left to agent 6. `research/jepa/contrastive/supcon.py`

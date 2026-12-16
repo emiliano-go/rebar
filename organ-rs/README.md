@@ -12,7 +12,7 @@ resident beside the indexes. This crate is the replacement shape:
 - **Layer 1 (source of truth on disk):** every document version is an
   immutable file; a TSV manifest v2 maps `(doc_id, version)` → byte
   length, FNV-1a fingerprint, collection, owner, tags, kind (text/sheet).
-  Evidence is fetched by byte range — `fetch` seeks and reads only
+  Evidence is fetched by byte range: `fetch` seeks and reads only
   `[start, end)`; `verify_ref` additionally rechecks the fingerprint
   and that the range is an indexed section.
 - **Layer 2 (retrieval):** six channels fused with reciprocal rank
@@ -42,7 +42,7 @@ resident beside the indexes. This crate is the replacement shape:
   ranges) ingest as kind=sheet documents with geometry preserved.
   `find_tables` locates tables; deterministic whole-table ops
   (filter/group/sum/compare/missing/reconcile, formula evaluation)
-  report `complete_population` with rows considered — aggregates never
+  report `complete_population` with rows considered; aggregates never
   silently sample.
 - **Typed context package:** `context::ContextPackage` carries task,
   evidence (exact excerpts + SourceRefs, budget-bounded, deduped),
@@ -96,9 +96,9 @@ archive/
 Bulk ingest of new ids appends into the doc's shard and rewrites only
 that shard's sidecar on flush; replacing a version or deleting rebuilds
 only the affected shard. Opening an archive loads sidecars (stat-only
-validation per document) — no corpus streaming on the fast path.
+validation per document); no corpus streaming on the fast path.
 
-## Verified behavior (cargo test, 48 tests)
+## Verified behavior (cargo test, 54 tests)
 
 - Unicode tokenization (accents NFC/NFD unified, Cyrillic, ids), CJK bigrams.
 - Search → fetch round-trip exact bytes; fetch bounds; tamper verification.
@@ -126,6 +126,6 @@ validation per document) — no corpus streaming on the fast path.
   and chart parts are not fully supported. Sheet files are capped at
   256 MiB (parsed in memory).
 - Learned selector false positives are possible on tiny corpora; it is
-  one RRF channel — exact-byte fetch/verify remains the authority.
+  one RRF channel; exact-byte fetch/verify remains the authority.
 - Deleted documents' files stay orphaned on disk (unfetchable);
   garbage collection of orphans is future work.

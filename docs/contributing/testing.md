@@ -6,7 +6,7 @@ The suites table (generated) is the catalogue: [Suites](../reference/suites.md) 
 
 Docs gates are part of the sweep:
 
-- `gen_docs_test.py` regenerates the reference in memory and fails on any drift, and enforces the style rules for hand-written pages (no em dashes, no double hyphens, plain punctuation).
+- `gen_docs_test.py` re-renders the reference in check mode and fails on any drift, and enforces the house style across every page (no em dashes, no double hyphens).
 - The Zensical build must stay warning-free; a broken relative link is a build failure, which is why page moves update links in the same commit.
 
 Rust gates run under `cargo test` per crate (search ranking order, archive round-trips, decoder parity against torch on the fixed battery). A kernel change without a parity or ranking gate does not land.

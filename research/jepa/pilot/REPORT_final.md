@@ -1,4 +1,4 @@
-# Pilot phase 4b — final integration report
+# Pilot phase 4b: final integration report
 
 Date: 15/12/2026. Scope: combine the E1 representation winner with the E2
 class-balance/augmentation winner, update the runtime module, retrain and save
@@ -7,7 +7,7 @@ the shipped artifact, extend the gate suite, and evaluate. CPU only,
 
 ## Final configuration
 
-- **Features (E1 winner)**: `concat(l2(h[-1]), l2(h.mean(0)))` — pre-norm
+- **Features (E1 winner)**: `concat(l2(h[-1]), l2(h.mean(0)))`; pre-norm
   last-layer residual sequence `h: (T, 128)` from the `model.norm` hook;
   L2-normalise the last-position row and the full-prompt mean row (eps 1e-9),
   concatenate to 256-d, then standardise with train mu/sd.
@@ -53,14 +53,14 @@ Runtime `route()` over the 700 val rows (600 positives, 100 negatives):
 | conditional tool top-1 (routed pos) | 0.8407 | **0.8860** |
 | false-route rate on 100 negatives | 5/100 = 0.05 | **1/100 = 0.01** |
 | abstention on positives | 104/600 = 17.33% | 120/600 = 22.5% |
-| policy all-row top-1 (abstain = miss) | — | 0.7271 |
+| policy all-row top-1 (abstain = miss) | - | 0.7271 |
 | argmax-policy all-row top-1 (train_head convention) | 0.7771 | **0.8100** |
 | argmax positives top-1 | 0.780 | **0.7917** |
 | recall@3 (argmax) | 0.9500 | **0.9671** |
 | macro recall excl none (argmax) | 0.5218 | **0.6407** |
 | routed precision / accuracy | 0.8327 | **0.8798** |
-| routing recall on positives | — | 0.6833 |
-| routing F1 | — | 0.7692 |
+| routing recall on positives | - | 0.6833 |
+| routing F1 | - | 0.7692 |
 | CV OOF top1 / macro / FRR | 0.8257 / 0.6115 / 0.047 | **0.8552 / 0.6963 / 0.0497** |
 
 Negative subtypes on val (100 negatives): off-topic-instruction 0/27 false
@@ -91,14 +91,14 @@ Weakest classes remain books:create and the tiny query classes.
 - Import 11 ms, torch not imported until first use; first `available()`
   ~1 s (checkpoint load + sha256 binding). Process RSS with torch loaded
   ~290 MB; artifact 35 KB, feature cache 256-d.
-- Comparison: dense_route 0.33 ms, keyword 0.48 ms — the learned router is
+- Comparison: dense_route 0.33 ms, keyword 0.48 ms; the learned router is
   ~30–45x slower per request than the n-gram/keyword routers but ~150x cheaper
   than a full decode prefill used as a standalone router; only viable when
   piggybacked on a decode that already runs, or offline/batched.
 
 ## Verification
 
-`tool_system/semantic_route_test.py`: **SEMANTIC-ROUTE-OK — 30 gates, 0
+`tool_system/semantic_route_test.py`: **SEMANTIC-ROUTE-OK: 30 gates, 0
 failed** (was 21). Kept all previous gates and added: module exports
 `route_many()`/`warm()`, short-fragment abstention, artifact declares the
 256-d concat(l2 last, l2 mean) feature spec, runtime `route()` matches an

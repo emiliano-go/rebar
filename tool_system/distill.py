@@ -31,7 +31,13 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-DEFAULT_CKPT = "/data/ornith-byte/rebar8_intent.pt"
+# The arm bootstrap downloads, resolved the same way organ.decoder._ckpt does.
+# When it is present it is the real default: without this the CLI reported the
+# legacy research path for a checkout that would in fact serve the shipped arm.
+SHIPPED_CKPT = os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))), "models", "rebar-intent-v3d.pt")
+DEFAULT_CKPT = SHIPPED_CKPT if os.path.exists(SHIPPED_CKPT) \
+    else "/data/ornith-byte/rebar8_intent.pt"
 MIN_MOMENTS = 5
 
 

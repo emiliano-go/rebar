@@ -1,12 +1,13 @@
 # Changelog
 
-History of the rebar repository as recorded on 2026-12-14, built from the
-commits then on `master` (2026-12-07 through that day). It is a snapshot, not
-the live record: later commits, and the rest of Dec 14, are in `git log`. Tag
-in range: `research-archive-2026-12-08`. The project began the week named
+History of the rebar repository: the first 521 commits on `master`, from
+`2ad395b` (2026-12-07) through `f68896d` (2026-12-14), recorded on 2026-12-14.
+It is a snapshot, not the live record: the commits after `f68896d`, including
+the rest of Dec 14 and the 2026-12-15 and 2026-12-16 work, are in `git log`.
+Tag in range: `research-archive-2026-12-08`. The project began the week named
 *loom* and was renamed to **rebar** on the first day (`8892f0a`).
 
-Entries under each day are the commit subjects verbatim, oldest first, with
+Entries under each day are the commit subjects, oldest first, with
 the short hash in parentheses. Curated sections first; the day-by-day list
 that follows is the record it was built from.
 

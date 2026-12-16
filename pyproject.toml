@@ -23,7 +23,7 @@ Architecture = "https://github.com/emiliano-go/rebar/blob/master/docs/architectu
 packages = []
 
 [tool.pytest.ini_options]
-# Only the centralized meta layer is pytest-collected. The 162 regression
+# Only the centralized meta layer is pytest-collected. The regression
 # suites are standalone scripts run by run_suites.py (subprocess isolation,
 # SKIP-on-missing-module); collecting them here would execute them at
 # import time under the wrong contract.

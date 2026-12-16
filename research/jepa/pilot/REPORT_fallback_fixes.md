@@ -16,7 +16,7 @@ All commands run with `taskset -c 1 OMP_NUM_THREADS=1 .venv/bin/python` from the
 Artifact under test: `organ/semantic_head.npz` sha256 `ee44d93773ee7e59…` (6 tools, 14 classes,
 tau 0.54 / margin_tau 0.32), unchanged by these runs.
 
-## B6 — OOD text guard (`organ/semantic_route.py`)
+## B6: OOD text guard (`organ/semantic_route.py`)
 
 Added `_text_low_quality(norm)` and call it from both `route()` and `route_many()` alongside
 the existing empty/short/long/negation guards:
@@ -41,7 +41,7 @@ Before/after on direct `route()` and through the real ToolCtl fallback:
 - Trade-off: the fallback won't route very short texts (e.g. "add milk" has 7 letters);
   the keyword router still handles commands it covers, and this is conservative by design.
 
-## B4 — no_action action recovery (`core_py/handle_exec.py`)
+## B4: no_action action recovery (`core_py/handle_exec.py`)
 
 Rule implemented: `_semantic_action_fallback(text, tool)` is consulted only when
 `REBAR_SEMANTIC_FALLBACK=1`, the keyword router itself returned the current `tool`
@@ -77,9 +77,9 @@ B4 breakdown on the 181 keyword `no_action` positives:
   keyword-hit rows still pay nothing for the fallback.
 
 `no_action` rows that still abstain (61) are semantic abstains, different-tool predictions,
-or undeclared actions — expected under the conservative rule.
+or undeclared actions, expected under the conservative rule.
 
-## S1 — artifact swap reload without reset_cache (`organ/semantic_route.py`)
+## S1: artifact swap reload without reset_cache (`organ/semantic_route.py`)
 
 Added `_head_sig(path) = (path, st_mtime_ns, st_size, st_ino)` and `_refresh_head_locked`.
 `_ensure_locked()` on every call:

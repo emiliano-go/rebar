@@ -15,7 +15,7 @@ Code turns are deterministic handlers built on copy and substitute (`tool_system
 
 `review <file>` runs ruff, pyflakes, and `node --check` where applicable, plus structural AST checks: long functions, deep nesting, duplicate function shapes, and mutable defaults. Findings return with line numbers, ranked by deterministic severity; no comment is ever generated, so the engine's message is the whole message. A shape fingerprint (`shape_fp`) decides when two files are structurally the same modulo identifiers, strings, and constants (Python via `ast`; JS/TS via token-kind sequences), which is the adaptation-threshold doctrine operationalized: near-duplicate shapes are found by structure, not by text similarity.
 
-Template choice for generation is ranked deterministically, never by pool order: exact-name match, then stem, then derivation coherence with the requested new name, then shape-family size (clone families are the idiomatic pick), then path proximity. The ranking was measured against `sorted(pool)[0]` on a leave-one-out bench before wiring and is admitted only because it won.
+Template choice for generation is ranked deterministically, never by pool order: exact-name match, then stem, then derivation coherence with the requested new name, then shape-family size (clone families are the idiomatic pick), then shallower path; ties break alphabetically. The ranking was measured against `sorted(pool)[0]` on a leave-one-out bench before wiring and is admitted only because it won.
 
 ## Verification gates
 

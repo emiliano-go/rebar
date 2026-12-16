@@ -1,4 +1,4 @@
-# Pilot phase 4b — final routing head training report
+# Pilot phase 4b: final routing head training report
 
 ## Outcome
 - Artifact: `organ/semantic_head.npz` (35140 bytes; 14 classes; W=[14, 256] float32; feature dim 256 = concat(l2(last), l2(mean_full)))

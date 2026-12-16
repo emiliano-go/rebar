@@ -1,4 +1,4 @@
-# JEPA representation layer — data audit and positive-pair report
+# JEPA representation layer: data audit and positive-pair report
 
 ## 1. How `training/intent_data.py` generates examples
 
@@ -36,7 +36,7 @@ Read in full (705 lines). Structure:
   shopping create (created record or pending_confirm changes item), query
   (status done/tool/action only), mark-bought/remove (pending_confirm record
   item and delete action), expenses create (record or pending item+amount),
-  spend queries (route only — no item check), meetings create (who/time/date;
+  spend queries (route only; no item check), meetings create (who/time/date;
   relative dates presence-checked), meds create (title/time), books create
   (title), facts create/edit (title+value in done; only value in pending edit).
 
@@ -45,7 +45,7 @@ equivalence relies on curated paraphrase templates plus generator-side
 messiness, and is not individually verified. Only the *canonical target*
 executes through `verify_combo` (per canonical+args key). Measured on the
 generated dataset: sampled 200 positive texts per split through a fresh seeded
-doorman — train **85/200 (42.5%)** route to the target tool+action; val
+doorman: train **85/200 (42.5%)** route to the target tool+action; val
 **35/200 (17.5%)**; the rest mostly `abstain` because of typos/fillers and a
 few misroute (e.g. `"book time with {p} ..."` → `books`, `"can you get {a}
 next time you shop"` → `shopping/query`). Even raw paraphrase bases: 47 of 90
@@ -54,7 +54,7 @@ output above).
 
 ## 2. Dataset built
 
-`research/jepa/data/` — see `README.md` for schema, command, seed, split
+`research/jepa/data/`: see `README.md` for schema, command, seed, split
 checks. Summary: seed 20261215; train 3064 rows (2664 pos + 400 none, 222 ops,
 102 family ids), val 700 rows (600 pos + 100 none, 60 ops, 27 family ids);
 pairs 4500 train / 1200 val, balanced 1500/1500/1500 and 400/400/400 across
@@ -89,7 +89,7 @@ candidates dropped as doorman-handled. Generation: 11.1 s pinned `taskset -c 1`.
    (lines ~356-357) only checks done/expenses/query and never verifies the item
    filter; `b=""` passes.
 3. `verify_combo` uses hardcoded `/tmp/rebar_intent_verify` and recreates it on
-   every call — concurrent callers (multiple agents/tests) race; a
+   every call; concurrent callers (multiple agents/tests) race; a
    "shopping archive corrupt ... quarantined" warning appeared during our
    probe with other agents active. Generator redirects root in-process only.
 4. Fresh empty-ish seeded store: 15/20 `EXPENSE_ITEMS` fail filtered-query
@@ -102,7 +102,7 @@ candidates dropped as doorman-handled. Generation: 11.1 s pinned `taskset -c 1`.
 7. Facts pending-edit verification branch ignores the title; not reached by
    the current seed (facts always create done), latent.
 8. Original train/val split in `intent_data.py` is random 5% with no family or
-   argument isolation — paraphrase families and argument values leak across
+   argument isolation; paraphrase families and argument values leak across
    splits in the stock intent data. The JEPA dataset fixes this by construction.
 
 ## 5. Top data risks for downstream representation learning

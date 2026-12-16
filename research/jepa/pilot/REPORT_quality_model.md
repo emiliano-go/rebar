@@ -18,7 +18,7 @@ Worktree: /home/eclipse/Documents/GitHub/rebar-semantic-fixes (branch semantic-r
   - Previous shipped artifact backup: `research/jepa/pilot/exp/quality/organ_head_before.npz` (sha256 `d60452eb28f8c12531ddab33be59994a89cb61c0ba29531b0bf7c4ea3067cafc`, 152072 bytes).
   - Retrain report: `research/jepa/pilot/exp/quality/rebuild1/status.json`.
 
-## Retrain gates (old 6-tool val) — before vs after
+## Retrain gates (old 6-tool val): before vs after
 
 | metric | baseline head | rebuilt head |
 |---|---|---|
@@ -31,7 +31,7 @@ Worktree: /home/eclipse/Documents/GitHub/rebar-semantic-fixes (branch semantic-r
 
 New-class synthetic holdout: top1 0.6838, recall@3 0.9143 (gates >=0.60 / >=0.75). Held-out negatives: runtime false-route 0/10; passed.
 
-## T3 keyword-free eval (678 positives, 64 negatives) — before vs after
+## T3 keyword-free eval (678 positives, 64 negatives): before vs after
 
 Evaluated with `research/jepa/pilot/exp/quality/eval_candidate.py` (route() policy replicated from guarded probs; fixed route_many semantics). Baseline numbers differ from FINDINGS_t3 (.184/.137/.243) because that run used route_many and hit the >512 cache-eviction bug.
 

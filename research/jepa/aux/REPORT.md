@@ -1,4 +1,4 @@
-# JEPA-style auxiliary head on the 3M intent decoder — short CPU study
+# JEPA-style auxiliary head on the 3M intent decoder: short CPU study
 
 ## Setup
 - Machine: loaded CPU, `taskset -c 11`, `torch.set_num_threads(1)` in `.venv`.
@@ -20,13 +20,13 @@
 
 | metric | start ckpt | baseline CE | CE + JEPA aux (0.1) |
 |---|---|---|---|
-| train CE first-20 mean | — | 0.1962 | 0.1979 |
-| train CE last-20 mean | — | 0.1824 | 0.1847 |
-| aux term first-20 → last-20 | — | — | 0.9644 → 0.7818 (−19%) |
+| train CE first-20 mean | - | 0.1962 | 0.1979 |
+| train CE last-20 mean | - | 0.1824 | 0.1847 |
+| aux term first-20 → last-20 | - | - | 0.9644 → 0.7818 (−19%) |
 | held-out exact (eval_intent greedy, 20 rows, max_new 100) | 16/20 = 80% | 2/20 = 10% | 7/20 = 35% |
 | through-target whole (all 1478 val rows) | 1156/1478 = 78.2% | 464/1478 = 31.4% | 651/1478 = 44.0% |
-| routing top-1 nearest-neighbour (200 val rows, pooled prompt rep) | — | 80.5% | 82.5% |
-| routing top-1 ridge linear probe (200 val rows) | — | 70.0% | 69.0% |
+| routing top-1 nearest-neighbour (200 val rows, pooled prompt rep) | - | 80.5% | 82.5% |
+| routing top-1 ridge linear probe (200 val rows) | - | 70.0% | 69.0% |
 
 ## Reading
 - The auxiliary loss did decrease (0.964 → 0.782) without hurting CE; CE traces

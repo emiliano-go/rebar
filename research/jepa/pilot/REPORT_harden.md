@@ -1,4 +1,4 @@
-# Pilot phase 3 — hardening report
+# Pilot phase 3: hardening report
 
 Date: 15/12/2026. Scope: fix every blocker/should-fix in
 `REVIEW_adversarial.md` (B1–B5, S1–S4), retrain the head, extend the gate
@@ -7,7 +7,7 @@ suite. Commands run with `.venv/bin/python` on CPU, `taskset -c 6`,
 
 ## Result: all gates pass
 
-`SEMANTIC-ROUTE-OK` — 21 gates, 0 failed (was 12 OK / 1 FAILED before).
+`SEMANTIC-ROUTE-OK`: 21 gates, 0 failed (was 12 OK / 1 FAILED before).
 
 | gate | result |
 |---|---|
@@ -45,26 +45,26 @@ polarity hard negatives; train acc 0.9991.
 
 ## What changed
 
-1. **B1 threshold policy** — runtime reads `meta["decision_policy"]["tau"]` /
+1. **B1 threshold policy**: runtime reads `meta["decision_policy"]["tau"]` /
    `["margin_tau"]` (validated, finite, ranges; fallback to top-level keys);
    missing/invalid policy fails closed (available False, route None). New
    `policy()` returns effective thresholds; gate asserts equality with artifact.
-2. **B2 polarity** — `train_head.build_polarity_negatives()` adds 281
+2. **B2 polarity**: `train_head.build_polarity_negatives()` adds 281
    deterministic hard negatives from 11 negation templates
    (`never remove/do not add/don't ...`, clean + typo variants) using ONLY
    train-side item/people argument values, appended to fit set and CV folds. A
    narrow leading-polarity screen (`never|do not|don't|does not|did not|cannot|
    can't|won't|should not`) abstains before the model; train and val positives
    contain 0 such leading forms. CV threshold selection mirrors the screen.
-3. **B3 checkpoint binding** — meta stores `ckpt_binding {sha256, size}`; runtime
+3. **B3 checkpoint binding**: meta stores `ckpt_binding {sha256, size}`; runtime
    verifies both at load; mismatch fails closed. Gate flips one byte of a copy
    of the checkpoint and asserts available False / route None.
-4. **B4 classes/registry binding** — meta stores `classes`, `tools`,
+4. **B4 classes/registry binding**: meta stores `classes`, `tools`,
    `class_digest`; runtime validates uniqueness, `none:none`, tool:action form,
    meta equality, tools equality, digest. `route(text, tools=None)` accepts a
    registry (mapping/iterable) and abstains if the predicted tool is not in it;
    mapping works.
-5. **B5 window + S1/S2 normalization** — shared `normalize_text()` in
+5. **B5 window + S1/S2 normalization**: shared `normalize_text()` in
    `organ/semantic_route.py` applied identically by `features.py` and runtime:
    control chars to spaces, collapse whitespace, lowercase, strip trailing
    punctuation and edge filler words (`please`, `thanks`, `um`, `like`,
@@ -72,22 +72,22 @@ polarity hard negatives; train acc 0.9991.
    window only up to **120 text bytes**; normalized text over that abstains
    instead of truncating. All train/val texts are <=83 bytes. Features cache
    rebuilt with normalization v2.
-6. **S3/S4 reports** — `REPORT_train.md` regenerated (14-class labels, no "21"
+6. **S3/S4 reports**: `REPORT_train.md` regenerated (14-class labels, no "21"
    text); this report documents negative subtypes. Artifact meta version 2.
 
 ## Files changed
 
-- `organ/semantic_route.py` — hardened runtime (normalize_text, policy(),
+- `organ/semantic_route.py`: hardened runtime (normalize_text, policy(),
   binding checks, route(text, tools=None), window/polarity guards).
-- `organ/semantic_head.npz` — retrained artifact (24,476 bytes, 14 classes,
+- `organ/semantic_head.npz`: retrained artifact (24,476 bytes, 14 classes,
   meta v2, normalization v2, 281 hard negatives, tau 0.56 / margin_tau 0.22).
-- `tool_system/semantic_route_test.py` — 21 gates (was 13): effective policy,
+- `tool_system/semantic_route_test.py`: 21 gates (was 13): effective policy,
   junk abstention, checkpoint binding, tampered classes, registry filter,
   normalization/window/control-char/polarity gates, synthetic artifact meta v2.
-- `research/jepa/pilot/{features.py,train_head.py}` — normalization, hard
+- `research/jepa/pilot/{features.py,train_head.py}`: normalization, hard
   negatives, meta v2, negative-subtype breakdown, report fixes.
-- `research/jepa/pilot/{features.npz,features_meta.json,metrics.json,REPORT_train.md}` — regenerated.
-- `research/jepa/pilot/REPORT_harden.md` — this report.
+- `research/jepa/pilot/{features.npz,features_meta.json,metrics.json,REPORT_train.md}`: regenerated.
+- `research/jepa/pilot/REPORT_harden.md`: this report.
 
 ## Commands
 

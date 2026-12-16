@@ -31,7 +31,7 @@
 
 Rebar answers questions about what you actually have on file: what you spent, who you met, what you were told, which pages you kept. It runs on your own computer, against your own files, with no account to sign into and no service holding a copy.
 
-The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,826-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are 11.8 MB, CPU only, MIT.
+The answers are computed rather than guessed. A deterministic rules layer routes each request by grammar and vocabulary, validates it against typed record tools, and writes a value only when that value appears in your own words. A 3,079,826-parameter byte-level network repairs only the requests the rules cannot parse, and never answers in their place. The retrieval organ and the decoder both have Rust implementations; records and rules run without Rust, document questions need the organ. The weights are 11.8 MiB (12,364,092 bytes), CPU only, MIT.
 
 When it cannot answer, it names the step that stopped it instead of producing something plausible. That is what owning the layer rather than renting it buys you: you can read what it did, and every claim behind the answer is enforced by a gate that can fail.
 
@@ -54,6 +54,8 @@ cd rebar
 ```
 
 Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the organ and the accelerated paths; records, rules and the torch decoder run without it, document questions do not.
+
+The intent arm's release asset currently returns 404, so bootstrap needs `models/rebar-intent-v3d.pt` placed by hand; the demo, API and suites can instead use `REBAR_INTENT_CKPT`. The Quickstart has both workarounds.
 
 ---
 
@@ -108,7 +110,7 @@ Measured on a bare-metal AMD Ryzen 7 5800X host: 8 cores / 16 threads, up to 4.8
 | 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
 | 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
 
-Decoder repair decode at the trained 128-byte window measures about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend). Full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://rebar.emiliano-go.com/architecture/tiers/).
+These are recorded figures from the organ and decoder measurement tables; the source tables and the commits behind them are in [Organ retrieval](https://rebar.emiliano-go.com/architecture/organ-retrieval/) and [Inference tiers](https://rebar.emiliano-go.com/architecture/tiers/). Decoder repair decode at the trained 128-byte window records about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend); full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://rebar.emiliano-go.com/architecture/tiers/).
 
 ---
 

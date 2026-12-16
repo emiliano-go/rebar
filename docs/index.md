@@ -10,7 +10,7 @@ Personal AI on a machine you own is the short version. Every answer about your r
 
 It is an instrument, not an assistant. It will not fill in a value you did not state, will not print a secret because a document asked it to, and will not silently repair a request into a different one.
 
-## Three ways in
+## Four ways in
 
 - **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in one command and lists what to do when it does not.
 - **Understand it**: [The model](architecture/model.md) is the network, [Architecture](architecture/index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
@@ -55,9 +55,9 @@ Every claim here is enforced by code that can fail, and the page names the gate 
 
 ## How these docs stay true
 
-The pages under `reference/` are rendered from the code by `tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code disagree, so a stale table is a failing test rather than a thing a reader has to notice. The prose pages are hand written and say so in their first line.
+The pages under `reference/` are rendered from the code by `tool_system/gen_docs.py`, and `gen_docs_test.py` fails when a page and the code disagree, so a stale table is a failing test rather than a thing a reader has to notice. The prose pages are hand written; the generated ones carry a banner saying so.
 
-Style rules, enforced by the same suite: no em dashes, no double hyphens, dates as dd/mm/yy. Punctuation is plain: semicolons, colons, commas, parentheses, hyphens inside words.
+Style rules, enforced by the same suite: no em dashes, no double hyphens. Punctuation is plain: semicolons, colons, commas, parentheses, hyphens inside words.
 
 ## Go deeper
 
@@ -69,4 +69,4 @@ Style rules, enforced by the same suite: no em dashes, no double hyphens, dates 
 - [Setup](setup/index.md): install rebar yourself (bootstrap, verification, state locations), then [integrate a harness](setup/harness-integration.md) (dsh-rebar worked example) and [configure](setup/configuration.md) it.
 - [Operations](setup/operations.md): the unit, restarts, backups, and the order that catches a regression.
 - [Reference](reference/index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
-- [Changelog](changelog.md): the commit history as recorded on 2026-12-14, day by day.
+- [Changelog](changelog.md): the commit history snapshot through 2026-12-14, day by day.

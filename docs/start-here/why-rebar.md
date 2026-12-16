@@ -72,6 +72,8 @@ What it costs: it abstains far more often than a large model would, and eleven b
 | the whole organ, resident | 54 to 55 MB | the serving process's `/proc` |
 | the card's runtime, resident | 1,380 MB | `throughput_test.py` |
 
+The demo header prints `3,079,954` instead of the 3,079,826 above: `loader.describe()` sums the checkpoint's state dict, which also holds the 128 RoPE buffer values (8 layers of 16) beside the parameters themselves.
+
 Every figure here is a consequence of the four choices above rather than a target: a byte-level model needs no tokenizer table, a 128-wide 8-layer stack is 3 million parameters, a carried window is 200 keys, a corpus on disk is not resident, and a decoder with no runtime behind it is 54 MB instead of 555. The ladder that results is in [Inference tiers](../architecture/tiers.md): the engine at 22 MB, the model tier at 54 MB and the whole organ at 54 to 55 MB, because the tier that answers is most of what the process holds.
 
 What it costs, stated plainly: reach, world knowledge and coverage. This is an organ that answers about your records and refuses the rest, not a general assistant. And the limit that remains open: a 1999-class machine is still not measured, and with the model tier at 54 MB rather than the 528 MB it used to be, memory is no longer the reason it would be ruled out.

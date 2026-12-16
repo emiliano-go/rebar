@@ -1,4 +1,4 @@
-# Zero-shot spec-embedding tool router — evaluation
+# Zero-shot spec-embedding tool router: evaluation
 
 Date: 15/12/2026. Owner files: `organ/spec_route.py`,
 `tool_system/spec_route_test.py`, `research/jepa/pilot/exp/spec_route/`
@@ -23,7 +23,7 @@ feature is not a usable router.
 
 ## What was built
 
-`organ/spec_route.py` — lazy, torch-free at import; same decoder feature as the
+`organ/spec_route.py`: lazy, torch-free at import; same decoder feature as the
 semantic head (prompt `[256] + utf8(normalize_text(text)) + b"\ntool> "`, hook on
 `model.norm`, 256-d `concat(l2(h[-1]), l2(h.mean(0)))`), same normalization /
 window / short / leading-negation guards (imported from `organ.semantic_route`).

@@ -58,12 +58,14 @@ A cross-tool refusal additionally carries `replay: {"status": "refused_pre_execu
 | `<data>/journal_<tool>.jsonl` | Every tool mutation | Before/after record state per mutation. |
 | `<data>/journal_registry.jsonl` | `register_tool` / `unregister_tool` | Registry mutations with full specs. |
 | `REBAR_CAPTURE` path (JSONL) | Decoder fallback encounters | One row per encounter (see above); opt-in. |
-| `<data>/exports/` | Memory export | Restorable snapshots, served basename-only. |
+| `<data>/exports/` | List-answer downloads | CSV/XLSX files written when a list answer is downloaded, served basename-only. Memory export is a separate JSON payload, never a file here. |
 
 ## Reference: serving checkpoint resolution
 
 ```python
-# tool_system/distill.py:serve() (trimmed to the resolution order)
+# tool_system/distill.py:serve() (trimmed to the resolution order).
+# DEFAULT_CKPT is the shipped models/rebar-intent-v3d.pt when it exists, and
+# organ/decoder.py:_ckpt() resolves the same three steps.
 env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
 if env:
     return {"ckpt": env, "from": "env", "exists": os.path.exists(env)}
@@ -73,7 +75,7 @@ if ck and os.path.exists(ck):
 return {"ckpt": DEFAULT_CKPT, "from": "default", "exists": os.path.exists(DEFAULT_CKPT)}
 ```
 
-`promote(path)` writes the pointer as `{"ckpt", "previous", "since"}` and refuses nonexistent paths without touching the current pointer; `rollback()` writes the previous checkpoint back the same way. The pointer is the only promotion state: deleting it returns serving to the default, and the environment variable, when set, overrides both, which is how benches pin an arm without mutating deployment state.
+`promote(path)` writes the pointer as `{"ckpt", "previous", "since"}` and refuses nonexistent paths without touching the current pointer; `rollback()` writes the previous checkpoint back the same way. The pointer is the only promotion state: deleting it returns serving to the default (the shipped arm when present), and the environment variable, when set, overrides both, which is how benches pin an arm without mutating deployment state.
 ## Connected databases as stored Layer 1 state
 
 Beyond files and records, a workspace can hold connected databases: `databases.json` in the workspace maps each name to its path plus, per table, the column roles guessed at connect time (dimension, measure, date). Connecting is a setup-time action by the harness or the user: SQLite paths are introspected, CSV paths are imported into generated SQLite files under `dbimports/` with sanitized column names, and roles are inferred from values (ISO dates are dates, all-numeric columns are measures). The manifest is the contract everything later reads: questions map only onto declared roles, connections open read-only (`mode=ro`, percent-quoted URIs), values bind as parameters, and write verbs are refused before parsing. The same manifest descriptors feed cross-source resolution (see [Consumer and resolution](consumer.md)), so a database connected for asking also participates, cited by label, in multihop walks. Removing the manifest entry disconnects by hand (there is no disconnect API, and the in-memory manifest loads once at controller construction, so external edits need a restart to be seen); the underlying database file is never mutated by rebar in the first place.

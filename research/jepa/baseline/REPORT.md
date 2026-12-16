@@ -10,7 +10,7 @@ Measured 15/12/26, CPU-only, `taskset -c 0`, host loaded. Evaluation script:
 | BFCL v3 | `/data/bfcl_v3/{BFCL_v3_simple.json,BFCL_v3_irrelevance.json,gold_simple.json}` | yes, `REBAR_DECODER=0`, CPU | route 169/399 = 42.4%; action 94/399 = 23.6%; args 20/399 = 5.0%; irrelevance 220/240 = 91.7%; registered 369 (1 refusal) |
 | SNIPS | `/data/nlu-benchmark/2017-06-custom-intent-engines` | yes with `PYTHONPATH=training` | **registered=0/7** in this layout, so route 0/700 is a registration failure of the runner, not a router measurement |
 | JEPA val set | `research/jepa/data/val.jsonl` (700 rows: 600 positive, 100 `none`; 27-tool registry) | yes | used for the held-out router table below |
-| `unseen_tool_bench.py` | needs sibling `../rebar-mcp/rebartools/tool_ctl.py` (absent) | **no** — FileNotFoundError | not run |
+| `unseen_tool_bench.py` | needs sibling `../rebar-mcp/rebartools/tool_ctl.py` (absent) | **no**: FileNotFoundError | not run |
 | `metamorphic_route_test.py` | bundled | yes | 10/10 ok, 0 FAIL |
 | `all_tools_test.py` | bundled | yes | 32/32 ok, 0 tool(s) failed |
 
@@ -26,7 +26,7 @@ Registry: 27 tools from `tool_system/rebartools` bundled registry (includes the 
 | deterministic keyword (`ToolCtl.route`) | 313/600 = **52.2%** | n/a (returns one tool, or ambiguity set; 0 ambiguous here) | 208/600 = 34.7% | 24/100 = **24.0%** | 1.16–2.98 ms | process max RSS 33.5 MB |
 | hashed-n-gram dense (`organ/dense_route.py`, defaults tau1=0.22 tau2=0.045) | 52/600 = **8.7%** | 80 (13.3%) / 119 (19.8%) / 189 (31.5%) | 517/600 = 86.2% | 24/100 = 24.0% | 0.48–1.30 ms (ranking ~1.16 ms) | sparse index 85 KB Python bytes |
 
-Note: in production dense_route is an **augment-only fallback** — it only fires where the keyword router abstains (the 34.7% above), so its standalone top-1 is not its production role; its role is coverage on abstentions at a 0.48–1.3 ms cost.
+Note: in production dense_route is an **augment-only fallback**; it only fires where the keyword router abstains (the 34.7% above), so its standalone top-1 is not its production role; its role is coverage on abstentions at a 0.48–1.3 ms cost.
 
 ## 3. Learned routing artifacts in research/
 

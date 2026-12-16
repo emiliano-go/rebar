@@ -4,7 +4,7 @@ The organ is the retrieval system over Layer 1 (`organ-rs`). Its job is narrow: 
 
 ## Archive format
 
-Ingest stores each source as an immutable, versioned blob (`documents/<id>.v<n>.bin`) plus `manifest.tsv` (id, version, length, FNV fingerprint, collection, owner, tags, kind). `fetch` reads exact byte ranges only; the corpus is never assembled in memory. Default shard count is 16, assigned by FNV hash of the document id.
+Ingest stores each source as an immutable, versioned blob (`documents/<id>.v<n>.bin`) plus `manifest.tsv` (format marker `1`, id, version, length, FNV fingerprint, collection, owner, tags, kind). `fetch` reads exact byte ranges only; the corpus is never assembled in memory. Default shard count is 16, assigned by FNV hash of the document id.
 
 Derived indexes persist per shard in `index/shard-<nn>.bin`, validated against the manifest and the shard's document-set fingerprint. A missing or stale sidecar is rebuilt by streaming only that shard's documents. Spreadsheets share the manifest (`kind=1`) but carry no text sections; they are served by the structured sheet organ instead (`find_tables`, cell addressing in `sheet.rs`). A learned selector model, when trained, persists as `learned.bin` (magic `ORGLEARN`, version 1).
 
@@ -22,7 +22,7 @@ Index expansion per segment: each surface token, its stem, and each underscore p
 
 ## The six channels
 
-All channels score **segments** (or tiles), then collapse to the best segment per section before fusion. Interning is global: one owned string per distinct term in `vocab.bin`, postings keyed by u32 term id.
+Channels score **segments** (or tiles, or sections): BM25 keeps only the best segment per section before fusion, while the other channels add every hit's rank (field, date, and learned already score sections directly). Interning is global: one owned string per distinct term in `vocab.bin`, postings keyed by u32 term id.
 
 | Channel | Mechanism |
 |---|---|
@@ -166,7 +166,7 @@ Sheet documents (`kind=1`) bypass text sections entirely. At ingest the workbook
 
 ## Sheet inference rules
 
-`sheet.rs:infer_table` decides the header row mechanically: row 1 is the header exactly when it has at least one non-empty cell and every non-empty cell is text (numbers in row 1 mean headerless, column names fall back to letters `A`, `B`, ...). Column types are inferred from the data values below the header (`infer_type` per column). `TableData` then exposes data rows only (header excluded when present) with **absolute** sheet row numbers, so a cited row number is the spreadsheet's row, not the table-relative index. Forms and formulas are stored as cell values with their formula text; aggregates read computed/display values through the same `CellValue` API the multisource reader uses.
+`sheet.rs:infer_table` decides the header row mechanically: row 1 is the header exactly when it has at least one non-empty cell and every non-empty cell is text (numbers in row 1 mean headerless, column names fall back to letters `A`, `B`, ...). Column types are inferred from the data values below the header (`infer_type` per column). `TableData` then exposes data rows only (header excluded when present) with **absolute** sheet row numbers, so a cited row number is the spreadsheet's row, not the table-relative index. Formula cells keep their formula text on `Cell.formula` beside the cached value; aggregates read computed/display values through the same `CellValue` API the multisource reader uses.
 ## The stemmer, rule by rule
 
 `token::stem` is a light deterministic suffix stripper, identical at index and query time. Words shorter than 4 bytes, non-ASCII words, and words containing non-alphabetic bytes are returned unchanged. Otherwise, in order:
@@ -195,7 +195,7 @@ Sheet documents (`kind=1`) bypass text sections entirely. At ingest the workbook
 
 ## Sheet parsing
 
-Spreadsheet inputs parse through `sheet.rs`: delimited text via `parse_delimited(bytes, delim)`, XLSX via `parse_xlsx`, and `parse_workbook_bytes(bytes, id, version, hint_name)` dispatching on the hint. Cells carry `CellValue` (empty, text, number, bool, formula) with display conversion and A1 addressing (`parse_a1`, `col_letters`). At ingest, sheet documents store the workbook structured and register manifest entries with `kind=1`; no text sections, tiles, or postings are built for them, which is why text search never returns a sheet as a passage and sheet questions resolve through `find_tables` plus the multisource reader instead.
+Spreadsheet inputs parse through `sheet.rs`: delimited text via `parse_delimited(bytes, delim)`, XLSX via `parse_xlsx`, and `parse_workbook_bytes(bytes, id, version, hint_name)` dispatching on the hint. Cells carry `CellValue` (empty, text, number, bool, error) plus an optional formula string on `Cell`, with display conversion and A1 addressing (`parse_a1`, `col_letters`). At ingest, sheet documents store the workbook structured and register manifest entries with `kind=1`; no text sections, tiles, or postings are built for them, which is why text search never returns a sheet as a passage and sheet questions resolve through `find_tables` plus the multisource reader instead.
 
 ## Definition lookup mechanics
 
@@ -255,7 +255,7 @@ The consumer's join gate runs entirely inside the organ. `join_on_record(stems)`
 
 ## Training the learned selector (`train_learned`)
 
-`rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]` reads a strict TSV: exactly six fields per row, `query, pos_doc, pos_section, neg_doc, neg_section, grade` (grade parsed as i32; blank and `#` lines skipped; short rows and bad grades are hard errors naming file and line). Sections resolve through `section_tokens(doc, section)`: doc ids slugify the same way ingest does, `*` or empty section means the whole document's tokens, and a missing section is an error naming the row. Pos/neg token lists are materialized at load, the model starts from the existing `learned.bin` when present or from `LearnedModel::new_seeded(42)` otherwise, trains for the given epochs at the given rate, saves back to `learned.bin`, then recomputes learned keys for **every** shard and persists them (plus a final flush). Empty pair files are an error (`no training pairs`): a selector trained on nothing would otherwise ship a threshold over noise.
+`rebar-organ train-learned <archive> <pairs.tsv> [--epochs N] [--lr F]` reads a TSV: six fields per row, `query, pos_doc, pos_section, neg_doc, neg_section, grade` (extra fields are ignored; grade parsed as i32; blank and `#` lines skipped; short rows and bad grades are hard errors naming file and line). Sections resolve through `section_tokens(doc, section)`: doc ids slugify the same way ingest does, a `*` or empty doc id yields no tokens, a `*` or empty section matches the document's first section, and a missing section is an error naming the row. Pos/neg token lists are materialized at load, the model starts from the existing `learned.bin` when present or from `LearnedModel::new_seeded(42)` otherwise, trains for the given epochs at the given rate, saves back to `learned.bin`, then recomputes learned keys for **every** shard and persists them (plus a final flush). Empty pair files are an error (`no training pairs`): a selector trained on nothing would otherwise ship a threshold over noise.
 ## Sheet ingest (`Archive::ingest_sheet`)
 
 Sheet ingest is a separate path from text ingest, with its own limits and dedup:

@@ -1,4 +1,4 @@
-# Pilot phase 4, arm E1 — representation and head variants
+# Pilot phase 4, arm E1: representation and head variants
 
 Date: 15/12/2026. Scope: `research/jepa/pilot/exp/e1/` only; no edits to
 `organ/`, `tool_system/`, or existing pilot files.
@@ -21,8 +21,8 @@ selected on TRAIN-only grouped 5-fold CV):
 | recall@3 | 0.9500 | 0.9429 | **0.9529** |
 | abstain on positives | 0.1733 | 0.1783 | **0.1683** |
 | false-route /100 | 0.05 | 0.01 | **0.01** (polarity 0.00) |
-| head + pool latency (p50) | — | — | 0.026 ms (+embed 23.0 ms p50 here) |
-| artifact size | 20.6 KB | — | 29.1 KB (`head_best.npz`) |
+| head + pool latency (p50) | - | - | 0.026 ms (+embed 23.0 ms p50 here) |
+| artifact size | 20.6 KB | - | 29.1 KB (`head_best.npz`) |
 
 Candidate artifact: `research/jepa/pilot/exp/e1/head_best.npz` (29,056 B,
 schema v2 plus `feature_spec` noting `l2_normalize_hidden: true`,
@@ -54,9 +54,9 @@ The forward pass is unchanged; extra numpy work is ~0.03 ms. `l2_last` alone
 | last + ngram512 | 640 | 0.6971 | 0.8036 | 0.8686 | 0.5599 | 0.2633 | 0.01 | 0.9286 |
 | last + ngram128 | 256 | 0.8114 | 0.9049 | 0.8457 | 0.6503 | 0.2967 | **0.09** | 0.9457 |
 | l2_last_L7n | 128 | 0.8000 | 0.8603 | 0.8271 | 0.5647 | 0.1783 | 0.01 | 0.9429 |
-| l2_last + mean_full | 256 | 0.7957 | 0.8450 | — | 0.5663 | 0.1950 | 0.01 | — |
+| l2_last + mean_full | 256 | 0.7957 | 0.8450 | - | 0.5663 | 0.1950 | 0.01 | - |
 | **l2_last + l2_mean_full** | 256 | **0.8157** | **0.8620** | **0.8400** | **0.6000** | **0.1683** | **0.01** | **0.9529** |
-| l2_last + ngram64 | 192 | 0.8100 | 0.8979 | — | 0.6471 | 0.2117 | **0.07** | — |
+| l2_last + ngram64 | 192 | 0.8100 | 0.8979 | - | 0.6471 | 0.2117 | **0.07** | - |
 
 Layer depth: the final layer is much stronger than L5/L3/L1 for routing. Mean
 pooling alone is weak; the last position carries the signal, and the mean adds

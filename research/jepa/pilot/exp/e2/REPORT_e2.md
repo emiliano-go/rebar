@@ -1,4 +1,4 @@
-# Pilot phase 4 — arm E2: data, class balance, calibration
+# Pilot phase 4, arm E2: data, class balance, calibration
 
 Date: 15/12/2026. Scope: `research/jepa/pilot/exp/e2/` only. CPU, `taskset -c 8`,
 `OMP_NUM_THREADS=1`. All selection on TRAIN grouped 5-fold CV by
@@ -20,7 +20,7 @@ hardened v2 while cutting false routes 5 → 2.
 | macro recall (excl none) | 0.52 | 0.6054 | 0.6090 | **0.6272** |
 | abstention on positives | 0.1733 | 0.2467 | 0.2217 | 0.2933 |
 | false-route / 100 negatives | 5 (0.05) | 2 (0.02) | 2 (0.02) | **0 (0.00)** |
-| routing F1 | — | 0.7666 | 0.7596 | 0.7363 |
+| routing F1 | - | 0.7666 | 0.7596 | 0.7363 |
 | tau / margin_tau | 0.56 / 0.22 | 0.02 / 0.44 | 0.60 / 0.32 | 0.64 / 0.02 |
 | runtime-compatible artifact | yes | **yes** | no (adds 3 dims) | no (adds 3 dims) |
 
@@ -109,12 +109,12 @@ taskset -c 8 env OMP_NUM_THREADS=1 .venv/bin/python research/jepa/pilot/exp/e2/e
 taskset -c 8 env OMP_NUM_THREADS=1 .venv/bin/python research/jepa/pilot/exp/e2/e2_experiment.py final
 ```
 
-- `semantic_head_e2_cw0.75_noextra.npz` — **recommended**, runtime-compatible:
+- `semantic_head_e2_cw0.75_noextra.npz`: **recommended**, runtime-compatible:
   verified `available()=True`, `policy={'tau':0.02,'margin_tau':0.44}` under
   `REBAR_SEMANTIC_HEAD=...` with the hardened `organ/semantic_route.py`.
-- `semantic_head_e2_cw0.75_extra.npz`, `semantic_head_e2_cw1.0_extra.npz` —
-  require 3 extra feature dims computed from normalized text
-  `[len/120, words/20, internal_negation_cue]` before standardization.
+- `semantic_head_e2_cw0.75_extra.npz`, `semantic_head_e2_cw1.0_extra.npz`
+  (require 3 extra feature dims computed from normalized text
+  `[len/120, words/20, internal_negation_cue]` before standardization).
 - `aug.npz` (features + rows + stats), `pol_neg.npz`, `cv_results.json`,
   `final_results_*.json`, `chosen_config.json`, `e2_experiment.py`.
 

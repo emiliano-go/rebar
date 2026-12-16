@@ -1,6 +1,6 @@
 # Releasing
 
-Rebar releases in two independent rhythms: code (this repository) and model arms (weights published as GitHub releases, documented in [The model](../architecture/model.md#the-download)).
+Rebar releases in two independent rhythms: code (this repository) and model arms (weights distributed as versioned artifacts, documented in [The model](../architecture/model.md#the-download)).
 
 ## Code
 
@@ -11,7 +11,7 @@ Rebar releases in two independent rhythms: code (this repository) and model arms
 
 ## Model arms
 
-An arm is published only after it earns it: the frozen battery must hold (recall and precision rows recorded in the release notes), determinism is argmax with no sampling, and the release page states file size, sha256, parameter count, and licence. Retraining never replaces a serving arm in place; the new arm is scored against the gates (moments plus battery, both must hold) and promoted explicitly. The Rust decoder weights dump is regenerated from the downloaded intent arm at bootstrap, never hand-edited.
+An arm is published only after it earns it: the frozen battery must hold (recall and precision rows recorded in the release notes), determinism is argmax with no sampling, and when an arm is published its release notes state file size, sha256, parameter count, and licence. Retraining never replaces a serving arm in place; the new arm is scored against the gates (moments plus battery, both must hold) and promoted explicitly. The Rust decoder weights dump is regenerated from the downloaded intent arm at bootstrap, never hand-edited.
 
 ## The site
 

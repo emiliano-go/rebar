@@ -1,4 +1,4 @@
-# Agent 4 — Does the byte decoder's hidden state carry routing signal?
+# Agent 4: Does the byte decoder's hidden state carry routing signal?
 
 **Verdict: yes.** The final-position pre-norm hidden state of the 3M byte decoder
 linearly separates tool and tool+action on held-out paraphrase families and
@@ -58,7 +58,7 @@ anchors), using `dr.embed_text` / `dr.cosine` / `dr.route` defaults
 
 | baseline | top-1 | recall@3 | abst. rate | abst. precision |
 |---|---|---|---|---|
-| dense_route arange (argmax tool, no threshold) | 0.179 | 0.575 (positives) | — | — |
+| dense_route arange (argmax tool, no threshold) | 0.179 | 0.575 (positives) | - | - |
 | dense_route route() with thresholds | 0.183 | 0.575 | 0.799 | 0.136 |
 
 The untrained dense router is far below the hidden state probe. Because
