@@ -1,39 +1,40 @@
 # Changelog
 
-Complete history of the rebar repository, generated from all **521 commits**
-on `master`, 2026-12-07 through 2026-12-14. Tag in range:
-`research-archive-2026-12-08`. The project began the week named *loom* and
-was renamed to **rebar** on the first day (`8892f0a`).
+History of the rebar repository as recorded on 2026-12-14, built from the
+commits then on `master` (2026-12-07 through that day). It is a snapshot, not
+the live record: later commits, and the rest of Dec 14, are in `git log`. Tag
+in range: `research-archive-2026-12-08`. The project began the week named
+*loom* and was renamed to **rebar** on the first day (`8892f0a`).
 
 Entries under each day are the commit subjects verbatim, oldest first, with
 the short hash in parentheses. Curated sections first; the day-by-day list
-that follows is the complete record.
+that follows is the record it was built from.
 
 ## Storyline
 
-1. **Name it, trace it, measure it** (Dec 7–8) — decision trace, web organ,
+1. **Name it, trace it, measure it** (Dec 7–8): decision trace, web organ,
    Songe capture journal; memory becomes four gated systems; a generated
    reference and an evidence runner keep every claim honest.
-2. **Read long documents** (Dec 9–10) — Rust decoder, configurable reach,
+2. **Read long documents** (Dec 9–10): Rust decoder, configurable reach,
    document-reading training, copy/span-selection dissection, batched tiles,
    learned summary of the evicted middle, 32k steps measured at ~2 GB.
-3. **Harden and decompose** (Dec 10) — file/function size budgets, layered
+3. **Harden and decompose** (Dec 10): file/function size budgets, layered
    architecture (`model/` · `organ/` · `system/` · `tools/`), six audit
    batches (security → deployment).
-4. **Answer from the page, route in Rust** (Dec 11–12) — hybrid slot filling
+4. **Answer from the page, route in Rust** (Dec 11–12): hybrid slot filling
    re-picks invented values verbatim; consumer anchors/DATE/sum/count; the
    route core converges to one FFI call.
-5. **Productize tool use; retire Python retrieval** (Dec 13–14) — catalogue,
+5. **Productize tool use; retire Python retrieval** (Dec 13–14): catalogue,
    schema binder, orchestration, MCP host, proactive system; the Rust organ
    archive becomes the only retrieval path and the Python indexes are deleted.
 
 ## Breaking changes
 
-- `8892f0a` — project renamed loom → rebar; `05a9328` served model id becomes `rebar`.
-- `9815916` — layout break: `system/` → `core_py/`, `fastpath-rs/` → `core-rs/`;
+- `8892f0a`: project renamed loom → rebar; `05a9328` served model id becomes `rebar`.
+- `9815916`: layout break: `system/` → `core_py/`, `fastpath-rs/` → `core-rs/`;
   `f260ed5` `organ/system.py` → `organ/hybrid.py`; `2f3817e` `model/compression.py`
   → `model/carry.py` (stdlib shadow). Imports and paths moved accordingly.
-- `2b2333e` — **Python organ retired**: serving retrieval is Rust-only, with no
+- `2b2333e`: **Python organ retired**: serving retrieval is Rust-only, with no
   Python fallback indexes. Deleted `model/lexical_index.py`, `model/tile_index.py`,
   `model/lexical_index_sk.py`; `657d259`→`81cc8da`→`2fed7a1` moved ingest,
   `ranked_spans` and `join_on_record` onto the Rust daemon.
@@ -68,7 +69,7 @@ that follows is the complete record.
 
 ## Evaluated and not adopted (kept in the record on purpose)
 
-- `e9b8140` frozen byte-embedding neighbour credit: implemented, measured, opt-in —
+- `e9b8140` frozen byte-embedding neighbour credit: implemented, measured, opt-in,
   then `acc07ba` removed (measured harmful).
 - `19a2eb2` EngramStepper benchmark: evaluated, not adopted.
 - `f993aa4` speculative verification substrate (`step_all` + snapshot/rollback):
@@ -79,7 +80,7 @@ that follows is the complete record.
 ## Full history by day
 
 
-### 2026-12-07 — 45 commits
+### 2026-12-07: 45 commits
 
 Foundation day. The project is renamed from **loom** to **rebar** and the architecture is named. The decision trace becomes a first-class surface (`why` command + `message.trace`, streamed live), the web lookup organ and cited web answers land, the Songe capture half starts journaling every decoder encounter, a record/report layer is built from copied facts, the model's reach becomes a configurable setting, and the first tool-capability model ships: judge a tool by what it says it does, hold a reads-only default policy in code, and say when the policy hides a tool.
 
@@ -129,7 +130,7 @@ Foundation day. The project is renamed from **loom** to **rebar** and the archit
 - Public README: what the model is, and every gate around it (`3f2d270`)
 - Three regression cases for the material, route and cache edges (`bc2852d`)
 
-### 2026-12-08 — 136 commits
+### 2026-12-08: 136 commits
 
 The measurement-and-docs day, and the largest by commit count. Memory gets its own store with four systems (facts, procedural, documentary, episodic) that are *gated*, not asserted: recall, hallucination rate, retrieval and forget paths all become suites. A generated reference (settings, env vars, HTTP surface, reasons) is kept honest by `gen_docs_test`, benchmark families and per-tier cost accounting appear, corrections become edges in the store (the replaced value is kept), and the evidence runner is hardened so suites cannot fill the disk, leak children past their deadline, or wait on a terminal.
 
@@ -270,7 +271,7 @@ The measurement-and-docs day, and the largest by commit count. Memory gets its o
 - Take the work log out of the docs (`23269db`)
 - Drop the record date from the generated table (`0d70471`)
 
-### 2026-12-09 — 139 commits
+### 2026-12-09: 139 commits
 
 Rust enters the decoder and the long-context program starts in earnest. Decoding moves to Rust (8-lane arithmetic bought at the price of a parity gate), the window becomes a setting, and the trainer learns to read documents while scoring only the answer. The reading/copy question is dissected: grounding halves value error, span selection recovers 91.7% of what byte-wise decoding loses (conditional on length), and two complementary signals nearly close the gap. Tiles batch to 4.6× faster and 5.8× smaller; an 8,192-byte window trains in 7.67 GB and a 32,768-byte step is measured at 2.02 GB with the chunk as the memory knob. The evicted middle becomes a learned summary, run records enter a ledger at launch, and the skill curve learns to audit a run while it runs.
 
@@ -414,7 +415,7 @@ Rust enters the decoder and the long-context program starts in earnest. Decoding
 - Measure the whole run, not the checkpoints that existed when it started (`b42775b`)
 - Record the curve's suite at 74 gates in the measured table (`b0049e5`)
 
-### 2026-12-10 — 53 commits
+### 2026-12-10: 53 commits
 
 Structure and security day. Copy-circuit probes (MQAR-byte, hardwired induction bias behind a flag) and randomised compression ratios continue the context program, while the codebase is decomposed: every file under 1,000 lines and every function under 200, the engine split into layers (model / organ / system / tools) with gate-verified layering, and the tool engine brought home from rebar-mcp. Six numbered audit batches land the security/correctness hardening (archive containment, SSRF guard, API auth coverage, symlink and size guards, typed resolve). A chat UI with working buttons and the dsh-rebar desktop launcher arrive.
 
@@ -472,7 +473,7 @@ Structure and security day. Copy-circuit probes (MQAR-byte, hardwired induction 
 - Rename model/compression.py to model/carry.py (stdlib shadow) (`2f3817e`)
 - Consumer package: bench fixtures as a data module, package-relative imports (`9ffb070`)
 
-### 2026-12-11 — 57 commits
+### 2026-12-11: 57 commits
 
 Decoder v2, hybrid slot filling, consumer broadening, and the first Rust route matcher. Hooks for turns (`REBAR_HOOKS`) wire into both HTTP and MCP serving; the pointer head gets diagnosis fixes (RMSNorm inputs, zero gate, its own 1e-3 LR group) plus blocked attention and gradient checkpointing so 16k training fits; invented decoder values are re-picked verbatim off the page. On the consumer side: transaction verbs and quantifiers are structure not topics, DATE matches natural language and ISO, and sum/count questions answer over retrieved spans. Routing exact/slip stages move to Rust (`rb_slip_batch`, `rb_route_score`) behind a rigidity bench with hostile/negation screens.
 
@@ -534,7 +535,7 @@ Decoder v2, hybrid slot filling, consumer broadening, and the first Rust route m
 - Rust route scorer: exact stage scores computed in rb_route_score (`f6daa5a`)
 - Fix ambiguous-route crash in _split_commands; drop duplicate Rust match (`b50d630`)
 
-### 2026-12-12 — 20 commits
+### 2026-12-12: 20 commits
 
 Routing core consolidation and consumer depth. The Rust route core is iterated toward a single FFI call (`rb_route_core`): sorted gram-hash tables, length-bucketed slip checks, stack-buffer Damerau rows, and a SymSpell delete-hash prefilter. Hierarchical compose lands in Rust; facts QA broadens with a LongMemEval teacher v2; temporal-choice answering works over dated sections. The streaming CopyGate (Rebar7) wires into the decoder with an 8k long default, and the TileIndex retrieval channel fuses into `ranked_spans`.
 
@@ -559,9 +560,9 @@ Routing core consolidation and consumer depth. The Rust route core is iterated t
 - Wire Rebar7 streaming CopyGate into the decoder (A1) + 8k long default (`a4ac013`)
 - TileIndex retrieval channel fused into ranked_spans (A2) (`11b0b52`)
 
-### 2026-12-13 — 57 commits
+### 2026-12-13: 57 commits
 
-The Rust organ and the agent platform. The decoder gains a persistent thread pool, AVX2 polynomial-exp softmax, online-softmax attention and gemm-crate experts. Tool use is productized in phases: BM25 catalogue with adaptive discovery, a Rust schema binder with provenance, multi-step orchestration over harness MCP tools, an MCP host layer, pipeline recording/scheduling, a proactive system, gated PPMI+SVD retrieval expansions, and an EngramStepper benchmark that is evaluated and *not* adopted. The out-of-core Rust organ archive with hybrid retrieval lands (consumer wiring opt-in), the reasoning branches merge (STaR/RFT pipeline, self-consistency voting, confidence floors: singles 0.99, compounds 0.5), and frozen byte-embedding neighbour credit is implemented, measured harmful, and removed — all within the day.
+The Rust organ and the agent platform. The decoder gains a persistent thread pool, AVX2 polynomial-exp softmax, online-softmax attention and gemm-crate experts. Tool use is productized in phases: BM25 catalogue with adaptive discovery, a Rust schema binder with provenance, multi-step orchestration over harness MCP tools, an MCP host layer, pipeline recording/scheduling, a proactive system, gated PPMI+SVD retrieval expansions, and an EngramStepper benchmark that is evaluated and *not* adopted. The out-of-core Rust organ archive with hybrid retrieval lands (consumer wiring opt-in), the reasoning branches merge (STaR/RFT pipeline, self-consistency voting, confidence floors: singles 0.99, compounds 0.5), and frozen byte-embedding neighbour credit is implemented, measured harmful, and removed, all within the day.
 
 - Route FFI argtypes centralized at load; candidates dedup reverted (`a74a0b3`)
 - Decoder: long prompts stay on the torch prefill path (`09bb67b`)
@@ -621,9 +622,9 @@ The Rust organ and the agent platform. The decoder gains a persistent thread poo
 - Context resolution ordering: multihop owns sales shapes, teaching turns never rewritten (`2e4d2c7`)
 - Regenerated reference docs for merged registry/suites state (`1651af5`)
 
-### 2026-12-14 — 14 commits
+### 2026-12-14: 14 commits
 
-Resolution across sources, and the Python organ retires. Multihop gains similarity-based entity inference with labelled rationale and spreadsheet edges (sales sums from ingested CSVs); a unified multi-source reader abstracts the source for resolver, maps, and join alike. Serving retrieval becomes Rust-only: the Python lexical/tile indexes are deleted, `consumer_text` ranks and joins through the daemon, and ingest/search get their final measured passes (unstable sorts, 4-row shared-x matvec, parallel fingerprint prep, high-df pruning, single-pass trigram quantize — ingest at 114 MB: 1.06s → 0.68s wall).
+Resolution across sources, and the Python organ retires. Multihop gains similarity-based entity inference with labelled rationale and spreadsheet edges (sales sums from ingested CSVs); a unified multi-source reader abstracts the source for resolver, maps, and join alike. Serving retrieval becomes Rust-only: the Python lexical/tile indexes are deleted, `consumer_text` ranks and joins through the daemon, and ingest/search get their final measured passes (unstable sorts, 4-row shared-x matvec, parallel fingerprint prep, high-df pruning, single-pass trigram quantize; ingest at 114 MB: 1.06s → 0.68s wall).
 
 - Multihop: similarity-based entity inference with labelled rationale (`3b85d4c`)
 - Multihop over spreadsheets: provider edges + sales sums from ingested CSVs (`d3f1a76`)
@@ -639,4 +640,3 @@ Resolution across sources, and the Python organ retires. Multihop gains similari
 - Merge branch 'reason-context' into master (`8358498`)
 - docs: regen reference, document REBAR_ORGAN_RS*/REASON_*/RESOLVE env vars (`cbae049`)
 - organ-rs: parallel fingerprint prep, high-df pruning, single-pass trigram quantize (`f68896d`)
-

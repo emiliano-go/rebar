@@ -57,7 +57,7 @@ This is the distinction the design spends the most effort on. The words were und
 
 No tool was named and no action was recognised. `no_tool` says the vocabulary did not cover the request, which is a fact about the words, not about your data. The two abstains are not interchangeable and the reason field is what tells them apart.
 
-## The four shapes
+## The five shapes
 
 | Shape | Carries | Means |
 |---|---|---|

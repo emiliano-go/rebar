@@ -5,6 +5,7 @@ Handler and existing `rebar_api._recall` style paths are unchanged.
 The cost ledger globals live here (one dict, one lock) and are imported
 back by the turn-accounting code that mutates them.
 """
+import collections
 import datetime
 import json
 import os
@@ -808,7 +809,62 @@ from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,
                       ui_metadata)
 from ui_page import UI_PAGE  # noqa: E402,F401
 
-_CTL = None
+# One controller per workspace user, bounded.
+#
+# The API used to hold a single ToolCtl for CHAT_USER. Ticking every
+# workspace needs a controller per user, but an unbounded dict keyed by every
+# directory under users/ would grow with the data root forever, and a ToolCtl
+# holds the registry, archive caches and a database layer. An LRU keeps the
+# working set (the users a tick and the chat turn touch) and drops the rest;
+# REBAR_CTL_CACHE bounds it.
+_CTL_CACHE = collections.OrderedDict()
+_CTL_LOCK = threading.RLock()
+_CTL_CACHE_DEFAULT = 16
+
+
+def _ctl_cache_max():
+    try:
+        return max(1, int(os.environ.get("REBAR_CTL_CACHE")
+                          or _CTL_CACHE_DEFAULT))
+    except (TypeError, ValueError):
+        return _CTL_CACHE_DEFAULT
+
+
+def _ctl_evict(user):
+    """Evict idle controllers, least recently used first.
+
+    Evicting an entry a turn still holds is what hands one user two
+    ToolCtl instances: the in-process turn lock is per instance, so the two
+    turns interleave a read-modify-write of pending/route state (the archive
+    file locks protect bytes, not turn state).  CPython frees by reference
+    count, so "still held" is exactly "more strong references than the cache
+    entry and this local".  The baseline is measured with a private probe
+    instead of hardcoded: whether the getrefcount call itself adds a
+    reference to its argument depends on the interpreter (CPython 3.14
+    borrows it).  Pinned entries are skipped: the cache may sit above the
+    cap until those turns release, and the next insertion reclaims them.
+    The cap bounds idle instances, which is the memory the cache owns.
+    """
+    getrefcount = getattr(sys, "getrefcount", None)
+    idle = None
+    if getrefcount is not None:
+        probe = object()
+        idle = getrefcount(probe) + 1  # cache entry + checking local
+        del probe
+    limit = _ctl_cache_max()
+    while len(_CTL_CACHE) > limit:
+        victim = None
+        for name in _CTL_CACHE:
+            if name == user:
+                continue
+            cand = _CTL_CACHE[name]
+            # not CPython: no cheap way to see a live reference, so evict
+            if getrefcount is None or getrefcount(cand) <= idle:
+                victim = name
+                break
+        if victim is None:
+            return
+        del _CTL_CACHE[victim]
 
 # ---------------------------------------------------------------------------
 # Decision trace: the model's "thinking" is a fixed pipeline (route, abstain,
@@ -842,24 +898,52 @@ _CTL = None
 # one long session, and a reader of this report is entitled to know which of the
 # two it is instead of assuming the worse one.
 
-def ctl():
-    global _CTL
-    if _CTL is None:
-        reg = None
-        rp = os.environ.get("REBAR_REGISTRY")
-        if rp:  # bench instances serve a generated enterprise registry
-            with open(rp) as fh:
-                reg = json.load(fh)
-        # REBAR_POLICY='module:factory' lets the harness inject its access
-        # policy; unset = default open (single-user workspace isolation).
-        # A configured policy that fails to load refuses to boot - it
-        # never silently downgrades to open.
-        import rebartools.rebar_access as _ra
-        from rebartools import tool_ctl as _tc
-        from core_py.hooks import load_hooks
-        pol = _ra.load_policy()
-        _CTL = _tc.ToolCtl(
-            user=_api().CHAT_USER, data=os.environ.get("REBAR_DATA_ROOT") or None,
-            registry=reg, policy=pol, hooks=load_hooks())
-    return _CTL
+def _new_ctl(user):
+    reg = None
+    rp = os.environ.get("REBAR_REGISTRY")
+    if rp:  # bench instances serve a generated enterprise registry
+        with open(rp) as fh:
+            reg = json.load(fh)
+    # REBAR_POLICY='module:factory' lets the harness inject its access
+    # policy; unset = default open (single-user workspace isolation).
+    # A configured policy that fails to load refuses to boot - it
+    # never silently downgrades to open.
+    import rebartools.rebar_access as _ra
+    from rebartools import tool_ctl as _tc
+    from core_py.hooks import load_hooks
+    pol = _ra.load_policy()
+    return _tc.ToolCtl(
+        user=user, data=os.environ.get("REBAR_DATA_ROOT") or None,
+        registry=reg, policy=pol, hooks=load_hooks())
 
+
+def ctl(user=None):
+    """The controller for one user, cached least-recently-used.
+
+    One instance per user is an invariant, not an optimisation: ToolCtl's
+    in-process lock is what serialises two turns of the same user, so two
+    instances for one user could interleave a read-modify-write. Constructing
+    under the cache lock makes concurrent first calls return the same object,
+    and _ctl_evict never drops an entry a caller still holds.
+    """
+    user = user or _api().CHAT_USER
+    with _CTL_LOCK:
+        c = _CTL_CACHE.get(user)
+        if c is not None:
+            _CTL_CACHE.move_to_end(user)
+            _ctl_evict(user)  # a hit can reclaim entries released since
+            return c
+        c = _new_ctl(user)
+        _CTL_CACHE[user] = c
+        _ctl_evict(user)
+        return c
+
+
+def _ctl_cached():
+    """Users in the controller cache, least recently used first.
+
+    May exceed the cap while entries are pinned by live turns; see
+    _ctl_evict.
+    """
+    with _CTL_LOCK:
+        return list(_CTL_CACHE)

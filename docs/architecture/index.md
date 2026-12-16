@@ -1,6 +1,6 @@
 # Architecture overview
 
-Rebar is one system that takes text in and returns an answer. Three parts share the work. The **network** is a byte-level transformer and the only part with weights. The **rules layer** is a deterministic controller that routes, validates, stores, and journals. The **tools** are the record handlers the rules route to. Retrieval over your files sits beside them: the **organ** finds the passage, cell, or table that carries the evidence, and the answer is computed from that evidence, never from the model's memory of it.
+Rebar is one system that takes text in and returns an answer. Three parts share the work. The **network** is a byte-level transformer, the only component trained as a language model. The **rules layer** is a deterministic controller that routes, validates, stores, and journals. The **tools** are the record handlers the rules route to. Retrieval over your files sits beside them: the **organ** finds the passage, cell, or table that carries the evidence, and the answer is computed from that evidence, never from the model's memory of it.
 
 The name is a backronym: Rules-first, Echo-gated, Byte-masked, Abstain-triggered Repair. The doctrine follows from it:
 
@@ -19,8 +19,8 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 | `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports no tool implementations. |
 | `calc/` | Business arithmetic over tables: the full named-metric catalogue (roi/margin/roas/share/growth/conversion/CAC/cohorts/inventory/win-rate/NPS/burn/runway/achievement and more) in exact decimal (standalone CLI/library for loose CSVs; the same catalogue is wired into DatabaseLayer ask inside turns). Proofs live in the sibling `rebar-math` repository. |
 | `core_py/` | The tool-agnostic engine core: registry contract and API, routing, handle pipeline, fallback and repair, storage paths, policy, hooks, capture journal. Contract in `core_py/protocol.py`. |
-| `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, wordbanks, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
-| `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the deployment (HTTP API, MCP server, benches, suites). |
+| `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, goal reconciliation, wordbanks, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
+| `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the composed `ToolCtl`, the record-tool MCP server (`server.py`), the bundled registry and tool data. The deployment surfaces (HTTP API, main MCP server, benches, suites) sit in `tool_system/` beside it. |
 | `organ-rs/`, `decoder-rs/`, `core-rs/` | Rust implementations of retrieval, decoding, and routing kernels. See [The Rust boundary](rust-boundary.md). |
 
 `ToolCtl` is assembled from mixins that mirror those layers (`RoutingMixin`, `FallbackMixin`, `HandleCoreMixin`, `RegistryApiMixin`, tool mixins from `tools/`), so the layering is visible in the class itself. Retargeting the engine at a new tool set means replacing the tools layer (and its registry), not the layers below it. Two gates enforce the crossings: the core imports no tool implementations, and training code imports no deployment surface.
@@ -52,8 +52,8 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 
 ## Surfaces
 
-- **HTTP API** (`tool_system/rebar_api.py`): OpenAI-compatible `/v1/models` and `/v1/chat/completions` (streaming and not), plus `/v1/rebar/*` reads for records, memory, learning, capabilities, and cost. A chat turn is one `handle()` call; pending confirms complete as the next user message.
-- **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (protocol 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_register_tool`, `rebar_unregister_tool`, and `rebar_list_tools`.
+- **HTTP API** (`tool_system/rebar_api.py`): OpenAI-compatible `/v1/models` and `/v1/chat/completions` (streaming and not), plus `/v1/rebar/*` endpoints for records, memory (read, export, recall, import), learning, aliases, capabilities, cost, verify, reconcile, canvas, connections, MCP profile, and proactive state. A chat turn is one `handle()` call; pending confirms complete as the next user message.
+- **MCP server** (`tool_system/rebar_mcp.py`): JSON-RPC 2.0 over stdio (the protocol version is echoed from the client, defaulting to 2024-11-05) exposing `rebar_handle`, `rebar_status`, `rebar_reconcile`, `rebar_register_tool`, `rebar_unregister_tool`, and `rebar_list_tools`.
 - **Embedding**: `ToolCtl(user, data=, policy=, hooks=)` and its `handle()` return dicts are the Python surface suites and benches use.
 
 Wiring any of these into another harness (provider registration, MCP client config, in-process embedding, foreign tool catalogues) is [Integrating a harness](../setup/harness-integration.md).

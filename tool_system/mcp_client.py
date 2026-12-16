@@ -530,6 +530,13 @@ def profile_permit(controller):
 
     def permit(fn):
         risk = tool_risk(fn)
+        # The shortlist ranks tools; it must never beat the explicit name a
+        # person typed. "read the documents in <dir>" names `bash`, and
+        # refusing the named tool because its risk tier is not in the profile
+        # stopped the turn instead of letting routing continue: the organ's own
+        # docs tool answers that sentence. A named tool outside the profile is
+        # therefore filtered out here, and the named-refusal path below keeps
+        # reporting it when nothing else can answer.
         if risk not in spec["tiers"]:
             return False
         full = str(fn.get("name") or "")
@@ -2032,13 +2039,21 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         # must produce a refusal, not silently fall through to a weaker
         # allowed tool. Require a high share of the tool's own name, so a
         # generic mention of the server ("github") cannot trigger this.
+        #
+        # A command runner is not that case. The organ serves questions over
+        # its own typed tools and refuses with a named reason when it cannot;
+        # refusing here on a name that happens to mention `bash` ("read the
+        # documents in <dir>") answers the shell instead of the question and
+        # stops routing before it starts. Destructive names keep the guard.
         strong = []
         for t in offered:
             f = _fn(t)
             if f is None or permit(f):
                 continue
             ratio = _name_coverage_ratio(f, text)
-            if ratio >= 0.65:
+            words = _word_set(" ".join((str(f.get("name") or ""),
+                                        str(f.get("description") or ""))))
+            if ratio >= 0.65 and words & DESTRUCTIVE_WORDS:
                 strong.append((ratio, f))
         if strong:
             strong.sort(key=lambda item: -item[0])
@@ -2094,6 +2109,12 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
                          "rather than pick one." % ", ".join(names)}
     f = top[3]
     if permit is not None and not permit(f):
+        # Only a destructive name is a refusal: everything else yields the
+        # turn to the organ's own tools, which answer or refuse with a reason.
+        words = _word_set(" ".join((str(f.get("name") or ""),
+                                    str(f.get("description") or ""))))
+        if not words & DESTRUCTIVE_WORDS:
+            return None
         return {"content": "`%s` matches, but the current MCP access profile "
                           "does not permit it. Change the profile if you want "
                           "to allow this tool." % f["name"],

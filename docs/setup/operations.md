@@ -12,9 +12,9 @@ One systemd user unit, one process, one port. Nothing else may bind that port.
 | Port | `8791` by default (`REBAR_API_PORT`), bound to `127.0.0.1` |
 | Environment file | Maintainer-local example (point your unit at your own env file) |
 | Key variable | `REBAR_API_KEY` |
-| Health check | `GET /healthz` and `/health` (declared tier only), unauthenticated; loaded-checkpoint state is on `/v1/rebar/cost` |
+| Health check | `GET /healthz` and `/health` (declared tier and decoder import state), unauthenticated; checkpoint detail is on `/v1/rebar/cost` |
 
-The unit is the maintainer's production launch; the repository ships no unit file, and direct launches (`.venv/bin/.venv/bin/python tool_system/rebar_api.py`) are supported for development and simpler installs. Either way, starting a second process on the same port gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
+The unit is the maintainer's production launch; the repository ships no unit file, and direct launches (`.venv/bin/python tool_system/rebar_api.py`) are supported for development and simpler installs. Either way, a second process against the same data root gives you two organs with two copies of the state in memory, and the one you are talking to may not be the one holding your records.
 
 ## Everyday commands
 
@@ -53,11 +53,11 @@ A fresh `REBAR_DATA_ROOT` each run is not tidiness. A suite that reads the works
 ## Backups
 
 ```bash
-# from tool_system/ (the CLI module lives there)
-.venv/bin/python -m rebar_cli backup --keep 7
+# from the repository root; the CLI module lives in tool_system/
+PYTHONPATH=tool_system .venv/bin/python -m rebar_cli backup --keep 7
 ```
 
-The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, defaulting beside the engine), the organ archive, and the checkpoint pointer separately if you need them back.
+The backup helper tars only `users/<user>` under the data root (records, verdict files, learned vocabulary, settings). It is not the whole install state: copy the registry file (`REBAR_REGISTRY_FILE`, by default `tool_system/rebartools/tools_registry.json`), the organ archive, and the checkpoint pointer (`<data_root>/intent_ckpt.json`) separately if you need them back.
 
 ## Turning the journal on
 

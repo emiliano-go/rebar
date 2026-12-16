@@ -599,13 +599,22 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
             self._semantic_autotrain_init()
 
     def handle(self, text, files=None, on_event=None, hooks=None,
-               on_turn_start=None, on_turn_end=None, hooks_raise=None):
+               on_turn_start=None, on_turn_end=None, hooks_raise=None,
+               session_id=None):
         """Run one turn and optionally tag it with decision provenance.
 
         Provenance is opt-in (REBAR_PROVENANCE=1) and never changes the
         answer.  The stack keeps recursive handle() calls (compound
         clauses, confirmation replay) on their own frames.
+
+        `session_id` names the conversation the turn belongs to (the HTTP
+        surface stamps one per harness session); the memory lane records the
+        turn there and reads that session's log for referents. A caller that
+        omits it keeps the old behaviour, where the log is keyed on a hash of
+        the first user message.
         """
+        prev_session = getattr(self, "session_id", None)
+        self.session_id = session_id
         stack = getattr(self, "_prov_stack", None)
         if stack is None:
             stack = self._prov_stack = []
@@ -625,6 +634,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
             return r
         finally:
             stack.pop()
+            self.session_id = prev_session
 
     def ensure_record_hook(self):
         """Install the pipeline recorder once recording is requested.

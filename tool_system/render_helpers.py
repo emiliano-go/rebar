@@ -13,6 +13,81 @@ import random
 from api_text import _kv_md, _since
 
 
+def _cell(v):
+    """A plain table cell: no code ticks or bold, so a later read-back of
+    the answer (which strips ticks and bold) leaves the value intact.
+    Pipes would split the row, so they are flattened too."""
+    s = str(v).replace("\n", " ").replace("|", "/")
+    return s
+
+
+def _kv_table(rows):
+    """Rows of (record, count) as a markdown table.
+
+    Columns follow _kv_md's order: what the record IS first, then the rest
+    alphabetically; valid_from is shown as a date under "since". The
+    grouping count stays as *(xN)*, the same token the line form uses.
+    """
+    recs = [rec for rec, _ in rows]
+    lead = [k for k in ("item", "title", "name") if any(k in r for r in recs)]
+    keys = []
+    pool = set()
+    for rec in recs:
+        for k, v in rec.items():
+            if k == "id" or isinstance(v, (dict, list)):
+                continue
+            if isinstance(v, (str, int, float)) and str(v) != "":
+                pool.add(k)
+    for k in lead + [k for k in sorted(pool) if k not in lead]:
+        keys.append("since" if k == "valid_from" else k)
+    show_count = any(c > 1 for _, c in rows)
+    heads = keys + (["Count"] if show_count else [])
+    out = ["| " + " | ".join(heads) + " |",
+           "|" + "---|" * len(heads)]
+    for rec, count in rows:
+        cells = []
+        for name in keys:
+            key = "valid_from" if name == "since" else name
+            v = rec.get(key, "")
+            if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
+                    and v[7] == "-" and v[10] == "T":
+                v = v[:10]
+            cells.append(_cell(v))
+        if show_count:
+            cells.append("*(x%d)*" % count)
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def _fact_table(rows):
+    """Facts (title/value records) as a markdown table.
+
+    The since window the line form appends is a column here, not dropped,
+    and the grouping count stays as *(xN)*.
+    """
+    show_count = any(c > 1 for _, c in rows)
+    heads = ["Topic", "Value", "Since"] + (["Count"] if show_count else [])
+    out = ["| " + " | ".join(heads) + " |",
+           "|" + "---|" * len(heads)]
+    for rec, count in rows:
+        since = _since(rec)
+        since = since[len(" since "):] if since.startswith(" since ") else ""
+        cells = [_cell(rec.get("title", "?")), _cell(rec["value"]), _cell(since)]
+        if show_count:
+            cells.append("*(x%d)*" % count)
+        out.append("| " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
+def _record_table(rows):
+    """A markdown table for two or more rows, else None (line form)."""
+    if len(rows) < 2:
+        return None
+    if all("value" in rec for rec, _ in rows):
+        return _fact_table(rows)
+    return _kv_table(rows)
+
+
 def _render_b0(r, st):
     return r.get("reply", "")
 
@@ -814,6 +889,7 @@ def _render_done(r, st):
         # repeats reads as a bug while hiding the number that matters. The
         # count keeps the information; only the repetition goes.
         lines = []
+        rows = []
         seen = {}
         for rec in recs:
             if "value" in rec:  # facts: topic bold, value in code
@@ -824,6 +900,7 @@ def _render_done(r, st):
             seen[line] = seen.get(line, 0) + 1
             if seen[line] == 1:
                 lines.append(line)
+                rows.append((rec, line))
         out = [("%s *(x%d)*" % (ln, seen[ln])) if seen[ln] > 1 else ln
                for ln in lines]
         # the header says which arithmetic answered the question, so a
@@ -875,7 +952,11 @@ def _render_done(r, st):
                     % (r["sum"], n, "" if n == 1 else "s"))
         else:
             head = "**On record:**"
-        return head + tail_note + "\n" + "\n".join(out)
+        # Two or more distinct rows read as a table; one row keeps the line
+        # form, so a single fact still answers in one sentence.
+        table = _record_table([(rec, seen[line]) for rec, line in rows])
+        body = table if table is not None else "\n".join(out)
+        return head + tail_note + "\n" + body
     if act == "create":
         rec = r.get("record", {})
         if "value" in rec:  # facts

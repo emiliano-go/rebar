@@ -1,0 +1,113 @@
+"""The MCP half of a turn: decide it over the harness's own tool list.
+
+Split out of rebar_api.py, which is the HTTP surface and had grown past the
+size a reader can hold; the bodies are unchanged and rebar_api re-exports
+these names, so no caller or test changes.
+"""
+
+import os
+import sys
+
+# Harness-provided MCP tools. The harness sends its `tools` array on every
+# turn; the model used to read only the user's text and drop the array, so no
+# harness tool was reachable by construction. Off by default - a 3M router over
+# a foreign catalogue is a different product from the one that ships - and a
+# missing module must never take the model down with it.
+MCP_TOOLS = os.environ.get("REBAR_MCP_TOOLS", "").strip().lower() in (
+    "1", "true", "on", "yes")
+try:
+    import mcp_client
+except Exception as _mcp_err:      # pragma: no cover - import guard
+    mcp_client = None
+    sys.stderr.write("mcp_client unavailable: %s\n" % _mcp_err)
+
+
+def _record_route_words(controller, route):
+    """Keyword vocabulary of the record tool(s) a turn also matched."""
+    names = []
+    if isinstance(route, str):
+        names = [route]
+    elif isinstance(route, dict):
+        names = list(route.get("ambiguous_tools") or [])
+    words = []
+    for name in names:
+        spec = (getattr(controller, "tools", {}) or {}).get(name) or {}
+        words.extend(spec.get("keywords") or [])
+        words.extend(spec.get("strong_keywords") or [])
+    return words
+
+
+def _mcp_turn(controller, text, tools, messages):
+    """Decide this turn over the harness's own tool list. Never raises.
+
+    Returns None to leave the turn to the record tools and the web, which is
+    also what happens when the flag is off or the module is missing."""
+    if not MCP_TOOLS or mcp_client is None:
+        return None
+    record_route = None
+    try:
+        record_route = controller.route(text)
+    except Exception:                           # pragma: no cover - defensive
+        record_route = None
+    try:
+        allow = mcp_client.read_allow(controller)
+    except Exception:                           # pragma: no cover - defensive
+        allow = None
+    try:
+        declared = mcp_client.read_harmless(controller)
+    except Exception:                           # pragma: no cover - defensive
+        declared = []
+    try:
+        permit, profile = mcp_client.profile_permit(controller)
+    except Exception:                           # pragma: no cover - defensive
+        permit, profile = None, None
+    if tools:
+        # the journal is the only place that shows whether the harness is
+        # actually offering tools on this turn - silence here means it is not.
+        # The second count is the policy's doing, so a tool the model "should"
+        # have reached but did not says so here rather than looking broken.
+        kept = len(tools)
+        try:
+            if permit is not None:
+                kept = len([t for t in tools
+                            if mcp_client._fn(t) is not None
+                            and permit(mcp_client._fn(t))])
+            else:
+                kept = len(mcp_client.allowed(tools, allow, declared))
+        except Exception:                       # pragma: no cover - defensive
+            pass
+        sys.stderr.write("mcp: %d harness tools offered, %d permitted by "
+                         "policy profile=%s\n"
+                         % (len(tools), kept,
+                            (profile or {}).get("name", "legacy")))
+        if not kept:
+            sys.stderr.write(
+                "mcp: policy hid every offered tool - set mcp_profile "
+                "(read/write/danger or a custom profile), or use the legacy "
+                "mcp_allow/REBAR_MCP_ALLOW override\n")
+    try:
+        got = mcp_client.turn(controller, text, tools, messages,
+                              allow=allow, harmless=declared,
+                              permit=permit)
+    except Exception as e:                      # pragma: no cover - defensive
+        sys.stderr.write("mcp turn failed: %s\n" % e)
+        return None
+    if got is None:
+        return None
+    calls = got.get("tool_calls") or []
+    if not calls:
+        # A clarification is useful only when the record tools did not also
+        # claim the turn. Otherwise let the record pipeline answer it.
+        return None if record_route is not None else got
+    if record_route is None:
+        return got
+    # A record tool and an MCP tool both match. The MCP tool wins only when
+    # the user named something distinctive about it (usually the server or
+    # tool noun), not merely a keyword the record tool also owns.
+    ignored = _record_route_words(controller, record_route)
+    tool_name = calls[0].get("function", {}).get("name", "")
+    explicit = mcp_client.explicit_tool_context(
+        text, tool_name, ignored_words=ignored)
+    if explicit:
+        return got
+    return None

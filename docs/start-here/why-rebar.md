@@ -35,11 +35,11 @@ What it costs: the network genuinely forgets past its reach. Anything older than
 
 ## 3. The corpus stays on disk, and one kilobyte enters at a time
 
-`model/tile_index.py` is how a document is addressed without being loaded. The text is cut into 1 KB tiles, each tile gets one key, and a question is answered by one matrix-vector product against the tile keys, after which the winning tile's raw bytes are fetched and placed in front of the model, inside the window where copying is local and therefore learnable.
+`organ-rs` is how a document is addressed without being loaded. The archive is built and kept out of core by the Rust organ, a question is answered by ranked spans from its indexes, and only the winning sections' raw bytes are fetched, through a virtual document, and placed in front of the model, inside the window where copying is local and therefore learnable. The Python tile and lexical index monolith was removed once the Rust organ replaced it (`organ/consumer/ingest.py`).
 
-The arithmetic that makes this the shape: 32 million tokens become 31,250 tiles, whose keys at 256 dimensions in half precision are 16 MB. The corpus itself is never held: it sits in the files where it already was, and a kilobyte of it is in the model's hands at a time. The module's own note records the literature this follows, RETRO's chunk retrieval, Memorizing Transformers reading a stored past, Infini-attention's bounded memory with local attention, and its capacity table assumes a 4,096-wide model; at this model's 128 it is smaller still.
+The arithmetic that makes this the shape: a 32-million-token corpus at 1 KB per tile is 31,250 keys, which at 256 dimensions in half precision is 16 MB. The corpus itself is never held: it sits in the files where it already was, and a kilobyte of it is in the model's hands at a time. The design follows RETRO's chunk retrieval, Memorizing Transformers reading a stored past, and Infini-attention's bounded memory with local attention.
 
-Two key sources exist behind one interface. In production the key is the model's own mean hidden state over the tile, produced during the pretraining forward at no extra cost. Shipped is a model-free lexical key, a hashed bag of byte trigrams, so the mechanism can be built and tested without a trained encoder; `lexical_parity_test.py` measures it as a floor rather than a substitute.
+The Rust organ is the retrieval path: BM25, exact, field, date and byte-trigram channels fused with RRF (`organ-rs`). The Python in-memory index that preceded it is gone; the format decoders remain on the input side (`organ/consumer/ingest.py`).
 
 What it costs: a retrieval error is an answer error. A wrong tile is a wrong citation, which is why every answer about records carries its archive, record and window, and why an abstention carries no citation at all.
 
@@ -65,7 +65,7 @@ What it costs: it abstains far more often than a large model would, and eleven b
 
 | what | size | measured by |
 |---|---|---|
-| parameters | 3,079,826 | `MODEL.md` |
+| parameters | 3,079,826 | `model/loader.py` (`model.parameters()`) |
 | the published file | 12,364,092 bytes | release checksum |
 | the rules layer, resident | 22 MB | `footprint_test.py` |
 | the model tier, resident | 54 MB | `throughput_test.py` |
@@ -85,5 +85,4 @@ What it costs, stated plainly: reach, world knowledge and coverage. This is an o
 | Resident set per tier, measured in separate processes | `footprint_test.py` |
 | An answer carries evidence, an abstention does not | `hallucination_test.py` |
 | An unknown question is refused, not answered | `hallucination_measure_test.py` |
-| The lexical tile key matches the reference implementation | `lexical_parity_test.py` |
-| Every number above matches the code | `gen_docs_test.py` |
+| House style and links across the docs | `gen_docs_test.py` |

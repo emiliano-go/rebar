@@ -8,7 +8,7 @@ Standing jobs are recurring or one-shot orders the organ runs on a timer: remind
 |---|---|
 | `remind me to <note> at <time>` | Once, today if the time is ahead, otherwise tomorrow (the dated form accepts an explicit date). |
 | `remind me to <note> daily at <time>` / `every day` | Daily at that time. |
-| `remind me to <note> weekdays at <time>` | Weekly on weekdays, rolling to the next occurrence strictly after now. |
+| `remind me to <note> weekdays at <time>` | Every weekday at that time (weekends skipped). |
 | `schedule a daily digest at 8am` | A morning digest job (renders existing archives; it never generates content). |
 | `digest what changed in <target>` | A docs-change digest job over the named target. |
 

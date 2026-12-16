@@ -13,15 +13,18 @@ Scripts that produce the arms. None of them run as part of serving.
 
 ## The one coupling to respect
 
-`tool_system/grammar.py` does not import `intent_data.py`; it **parses it**,
-reading the `CANONICALS` block to build the decode state machines. The grammar
-in production is therefore always the grammar the generator trained on. If you
-rename or restructure that block, the grammar changes with it, which is the
-point, but it also means a syntax change there can break decode startup. Run
+`organ/grammar.py` (re-exported by `tool_system/grammar.py`) does not import
+`intent_data.py`; `organ/decoder.py` **parses it**, reading the `CANONICALS`
+block to build the decode state machines. The grammar in production is
+therefore always the grammar the generator trained on. If you rename or
+restructure that block, the grammar changes with it, which is the point, but it
+also means a syntax change there can break decode startup. Run
 `python3 run_suites.py -k grammar` after touching it.
 
 ## Arms
 
 Arms are checkpoint files named `rebar8_intent_<tag>.pt`. The production arm is
 `rebar8_intent_v3d.pt`; the base network is `rebar8_v6_clean.pt`. Point
-`REBAR_INTENT_CKPT` at the arm you want the repair loop to load.
+`REBAR_INTENT_CKPT` at the arm you want the repair loop to load. The published
+copy of the production arm is `models/rebar-intent-v3d.pt` (release `v0.1.0`),
+which is what `scripts/bootstrap.sh` downloads.

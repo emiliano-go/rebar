@@ -166,6 +166,15 @@ DSH_NOTICE_RE = re.compile(r"^\s*time sampled while preparing turn\b", re.I)
 SYS_REM_RE = re.compile(r"^\s*<system-reminder>.*</system-reminder>\s*$",
                         re.I | re.S)
 
+# Notices the harness injects as extra user-role texts besides the reminder
+# wrapper and the blanket statement:
+#   * the runtime-context snapshot (working directory, sandbox, GUI URL) is a
+#     user-role text with no wrapper at all, and answering it made every such
+#     turn answer the context instead of the question;
+#   * the blanket statement has no trailing period in the spelled-out text.
+RUNTIME_CONTEXT_RE = re.compile(r"^\s*current runtime context\b", re.I)
+BLANKET_NOTICE_RE = re.compile(r"^\s*the blanket statement still applies\b", re.I)
+
 
 def extract_user_text(messages):
     # The harness appends its per-turn time notice AFTER the user's text as
@@ -174,6 +183,11 @@ def extract_user_text(messages):
     # Skip every harness notice; fall back to one only when nothing else
     # exists (handle() then answers it directly, as the DSH flow expects).
     notice = None
+    # A harness stamps each turn with its Session id (a trailing
+    # `[rebar-session:<id>]` section added by the REBAR UI plugin), so the
+    # engine can keep one turn log per conversation. It is metadata, never
+    # part of the request: strip it before the text reaches the pipeline.
+    session_id = None
     for m in reversed(messages or []):
         if m.get("role") != "user":
             continue
@@ -191,12 +205,42 @@ def extract_user_text(messages):
                 notice = re.sub(
                     r"<system-reminder>|</system-reminder>", "", c).strip()
             continue
-        if DSH_NOTICE_RE.match(c):
+        if DSH_NOTICE_RE.match(c) or RUNTIME_CONTEXT_RE.match(c) \
+                or BLANKET_NOTICE_RE.match(c):
             if notice is None:
                 notice = c
             continue
+        c, found = _strip_session_mark(c)
+        if found is not None and session_id is None:
+            session_id = found
         return c
-    return notice or ""
+    notice = notice or ""
+    return _strip_session_mark(notice)[0] if notice else ""
+
+
+SESSION_MARK_RE = re.compile(r"\[rebar-session:([^\]]*)\]\s*$")
+
+
+def _strip_session_mark(text):
+    """Remove a trailing Session stamp; return (text, id or None)."""
+    if not text:
+        return text, None
+    match = SESSION_MARK_RE.search(text)
+    if match is None:
+        return text, None
+    return text[:match.start()].rstrip(), match.group(1) or None
+
+
+def session_id_of(messages):
+    """The Session id a stamped turn carries, or None for an unstamped one."""
+    for m in reversed(messages or []):
+        c = m.get("content")
+        if isinstance(c, list):
+            c = " ".join(x.get("text", "") for x in c if isinstance(x, dict))
+        found = _strip_session_mark(_normalize(c or ""))[1]
+        if found is not None:
+            return found
+    return None
 
 
 def _normalize(text):

@@ -10,10 +10,10 @@ step's result are captured as ${stepId} templates at build time
 (data dependencies), never as frozen copies.
 
 Execution is sequential with stop-on-failure: host-routed steps
-execute in-process via the Phase 4 host; harness steps pause the
-run with an awaiting_harness call the caller executes and feeds
-back through `results`. Scheduling is daily/weekly/interval/cron
-(next-run computed, due checked by the proactive tick).
+execute in-process via the Phase 4 host; harness steps pause the run with
+an awaiting_harness call the caller executes and feeds back through
+`results`. Scheduling is daily/weekly/interval/cron (next-run computed, due
+checked by the proactive tick).
 """
 import datetime
 import html
@@ -21,9 +21,12 @@ import json
 import os
 import re
 
+import run_ledger
+import step_guard as sg
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
 JOURNAL_NAME = "pipeline_journal.jsonl"
 PIPELINES_DIR = "pipelines"
-
 
 def _now_iso():
     return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
@@ -420,6 +423,9 @@ def _execute_record_step(ctl, step, args):
     return {"role": "tool", "content": content}
 
 
+_ledger_failure = sg.ledger_failure
+
+
 def run_pipeline(ctl, pipeline, specs=None, results=None, gate=None,
                  key=None, resume=True):
     if gate is not None and key and resume \
@@ -450,9 +456,13 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
     specs = specs or {}
     results = dict(results or {})
     persisted = set()
+    intents = {}
     run_id = None
     if gate is not None and resume and key:
-        state, run_id, stored = gate.begin(key)
+        try:
+            state, run_id, stored = gate.begin(key)
+        except run_ledger.LedgerUnavailable as exc:
+            return _ledger_failure(exc, "begin", results, "not_started")
         if state == "done":
             return {"status": "skipped", "reason": "already ran",
                     "run_id": run_id, "results": stored}
@@ -464,6 +474,7 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
             persisted = set(stored)
             for sid, text in stored.items():
                 results.setdefault(sid, text)
+            intents = dict(getattr(gate, "intents", {}) or {})
     steps, bad = _step_list(pipeline)
     if bad:
         return {"status": "failed", "reason": "; ".join(bad),
@@ -480,7 +491,11 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
         # an empty pipeline is invalid; reporting "done" made an unrun
         # pipeline look like a successful one
         if gate is not None and run_id:
-            gate.abandon(run_id)
+            try:
+                gate.abandon(run_id)
+            except run_ledger.LedgerUnavailable as exc:
+                return _ledger_failure(exc, "abandon", results,
+                                       "not_started")
         return {"status": "failed", "reason": "pipeline has no steps",
                 "results": results}
     skipped = []
@@ -497,10 +512,6 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
             return {"status": "failed", "failed_step": sid,
                     "reason": "unresolved template in args for step %s" % sid,
                     "results": results, "skipped": skipped}
-        if not _condition_ok(step.get("condition"), results):
-            skipped.append(sid)
-            results[sid] = ""
-            continue
         tool = step.get("tool")
         if not isinstance(tool, str) or not tool:
             # a directly persisted file can lack the tool validation catches;
@@ -508,6 +519,14 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
             return {"status": "failed", "failed_step": sid,
                     "reason": "step %s has no tool" % sid,
                     "results": results, "skipped": skipped}
+        # A durable intent with no result means the mutation may have landed:
+        # decide from the write path's evidence, never from elapsed time.
+        outcome = sg.guard_step(ctl, gate, run_id, step, args, persisted,
+                                intents, results, skipped)
+        if outcome is sg.RECONCILED:
+            continue
+        if outcome is not None:
+            return outcome
         spec = specs.get(tool)
         call = {"id": "pipe_%s" % sid, "type": "function",
                 "function": {"name": tool,
@@ -548,14 +567,25 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
         results[sid] = text
         if gate is not None and run_id and sid not in persisted:
             # fsynced before the next mutation: a crash now loses nothing
-            gate.checkpoint(run_id, sid, text)
+            try:
+                gate.checkpoint(run_id, sid, text)
+            except run_ledger.LedgerUnavailable as exc:
+                # the step ran but is not durable: stop here rather than
+                # apply more effects that a retry would apply again
+                return _ledger_failure(exc, "checkpoint", results,
+                                       "partially", step=sid,
+                                       skipped=skipped)
             persisted.add(sid)
         record_entry(ctl, {"tool": tool,
                            "action": step.get("action"), "args": args,
                            "status": "done", "result": text[:2000],
                            "pipeline": pipeline.get("name")})
     if gate is not None and run_id:
-        gate.finish(run_id, "done")
+        try:
+            gate.finish(run_id, "done")
+        except run_ledger.LedgerUnavailable as exc:
+            return _ledger_failure(exc, "finish", results, "fully",
+                                   skipped=skipped)
     return {"status": "done", "results": results, "skipped": skipped,
             "run_id": run_id}
 
@@ -728,7 +758,92 @@ def _cron_fields(expr):
     return parsed
 
 
-def _cron_next(expr, after):
+def _valid_zone(name):
+    try:
+        ZoneInfo(str(name))
+        return True
+    except (ZoneInfoNotFoundError, TypeError, ValueError):
+        return False
+
+
+def local_zone_name():
+    """The owner's IANA zone: REBAR_TZ, TZ, then the server's local zone."""
+    for name in (os.environ.get("REBAR_TZ"), os.environ.get("TZ")):
+        if name and _valid_zone(name):
+            return name
+    try:
+        with open("/etc/timezone") as fh:
+            name = fh.read().strip()
+        if name and _valid_zone(name):
+            return name
+    except OSError:
+        pass
+    try:
+        link = os.path.realpath("/etc/localtime")
+        marker = "/zoneinfo/"
+        if marker in link:
+            name = link.split(marker, 1)[1]
+            if _valid_zone(name):
+                return name
+    except OSError:
+        pass
+    tz = datetime.datetime.now().astimezone().tzinfo
+    key = getattr(tz, "key", None)
+    return key if key and _valid_zone(key) else "UTC"
+
+
+def schedule_zone(schedule):
+    """The schedule's ZoneInfo, or None when its zone name is unknown."""
+    name = (schedule or {}).get("timezone") or (schedule or {}).get("tz") \
+        or local_zone_name()
+    try:
+        return ZoneInfo(str(name))
+    except (ZoneInfoNotFoundError, TypeError, ValueError):
+        return None
+
+
+def normalize_schedule(schedule, default_zone=None):
+    """Persist the resolved IANA zone on a schedule, keeping its wall time."""
+    if not isinstance(schedule, dict):
+        return schedule
+    out = dict(schedule)
+    name = out.get("timezone") or out.get("tz") or default_zone \
+        or local_zone_name()
+    out.pop("tz", None)
+    out["timezone"] = str(name)
+    return out
+
+
+def _resolve_local(naive, zone):
+    """UTC instant for a wall time, or None when a DST gap skipped it.
+
+    A DST overlap is ambiguous. fold=0 is the first occurrence, and returning
+    only that occurrence makes an overlapped schedule fire once, not twice.
+    """
+    aware = naive.replace(tzinfo=zone, fold=0)
+    roundtrip = aware.astimezone(datetime.timezone.utc).astimezone(zone)
+    if roundtrip.replace(tzinfo=None) != naive:
+        return None
+    return aware.astimezone(datetime.timezone.utc)
+
+
+def _next_wall(after, zone, hh, mm, weekday=None):
+    """Next matching wall time in `zone`, strictly after `after`."""
+    day = after.astimezone(zone).date()
+    step = 1
+    if weekday is not None:
+        day += datetime.timedelta(days=(weekday - day.weekday()) % 7)
+        step = 7
+    for _ in range(370 // step + 1):
+        naive = datetime.datetime.combine(day, datetime.time(hh, mm))
+        cand = _resolve_local(naive, zone)
+        if cand is not None and cand > after:
+            return cand
+        day += datetime.timedelta(days=step)
+    return None
+
+
+def _cron_next(expr, after, zone):
     parsed = _cron_fields(expr)
     if parsed is None or not isinstance(after, datetime.datetime):
         return None
@@ -739,7 +854,7 @@ def _cron_next(expr, after):
     months = parsed[3]
     dows = parsed[4]  # 0 and 7 both Sunday
     dows = _CronSet({0 if d == 7 else d for d in dows}, dows.wildcard)
-    day = after.date()
+    day = after.astimezone(zone).date()
     # Four calendar years covers a leap day (Feb 29 is reachable only every
     # four years), so an accepted expression is not silently never-due.
     for _offset in range(1461):
@@ -755,10 +870,10 @@ def _cron_next(expr, after):
         if day_ok and day.month in months:
             for h in hours:
                 for mi in minutes:
-                    cand = datetime.datetime(
-                        day.year, day.month, day.day, h, mi,
-                        tzinfo=after.tzinfo)
-                    if cand > after:
+                    cand = _resolve_local(
+                        datetime.datetime(day.year, day.month, day.day, h, mi),
+                        zone)
+                    if cand is not None and cand > after:
                         return cand
         day = day + datetime.timedelta(days=1)
     return None
@@ -770,8 +885,13 @@ def next_run(schedule, after):
         return None
     if not isinstance(after, datetime.datetime):
         return None
+    if after.tzinfo is None:
+        after = after.replace(tzinfo=datetime.timezone.utc)
+    zone = schedule_zone(schedule)
+    if zone is None:
+        return None
     if schedule.get("cron"):
-        return _cron_next(str(schedule["cron"]), after)
+        return _cron_next(str(schedule["cron"]), after, zone)
     every = schedule.get("every")
     at = schedule.get("at") or "00:00"
     try:
@@ -779,10 +899,7 @@ def next_run(schedule, after):
     except Exception:
         hh, mm = 0, 0
     if every == "day":
-        cand = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
-        if cand <= after:
-            cand += datetime.timedelta(days=1)
-        return cand
+        return _next_wall(after, zone, hh, mm)
     if every == "week":
         wd = schedule.get("weekday", 0)
         if isinstance(wd, str):
@@ -793,12 +910,7 @@ def next_run(schedule, after):
             wd = int(wd)
         except (TypeError, ValueError):
             return None
-        cand = after.replace(hour=hh, minute=mm, second=0, microsecond=0)
-        delta = (wd - after.weekday()) % 7
-        cand += datetime.timedelta(days=delta)
-        if cand <= after:
-            cand += datetime.timedelta(days=7)
-        return cand
+        return _next_wall(after, zone, hh, mm, wd)
     if every == "interval_hours":
         try:
             hours = float(schedule.get("hours") or 24)
@@ -837,6 +949,9 @@ def validate_schedule(schedule):
                 problems.append("at %r is not a time" % (at,))
         except (TypeError, ValueError):
             problems.append("at %r is not a time" % (at,))
+    zone_name = schedule.get("timezone") or schedule.get("tz")
+    if zone_name is not None and not _valid_zone(zone_name):
+        problems.append("unknown timezone %r" % (zone_name,))
     return problems
 
 
@@ -848,6 +963,8 @@ def is_due(pipeline, last_run_iso, now=None):
     if not sched or not isinstance(sched, dict):
         return False
     now = now or datetime.datetime.now(datetime.timezone.utc)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=datetime.timezone.utc)
     if last_run_iso:
         try:
             last = datetime.datetime.fromisoformat(last_run_iso)

@@ -6,7 +6,7 @@ Tools are capabilities with a contract. The registry declares what each tool hol
 
 `tools_registry.json` declares, per tool:
 
-| Key | Rule (enforced by `validate_tool`) |
+| Key | Rule (validator plus registration checks) |
 |---|---|
 | `name` | Unique across tools. |
 | `keywords` | Non-empty, matched on word boundaries; **unique across all tools**: a collision is refused at registration with the clash list naming the owning tools. |
@@ -21,13 +21,12 @@ Field types and their extraction: `keyword` (filled from specific nouns, never r
 
 ## Registration is a validated, reversible mutation
 
-`register_tool(spec)` (`core_py/registry_api.py`) returns refusal dicts for validation and policy failures (missing keys short-circuit validation, and malformed spec types or IO errors in the provisional archive write can still raise); refusals return `{"status": "abstain", ...}` with an `errors` list naming every violated rule, and leave the registry and data directories exactly as they were:
+`register_tool(spec)` (`core_py/registry_api.py`) returns refusal dicts for validation and policy failures (missing keys short-circuit validation, a provisional archive that cannot be written becomes a validation error, and malformed spec types can still raise inside validation); refusals return `{"status": "abstain", ...}` with an `errors` list naming every violated rule, and leave the registry and data directories exactly as they were:
 
 1. **Admin gate (after the injected-registry check).** An instance running a bench registry refuses outright (`no_tool`) before any policy question. The shared registry is cross-user state, so the policy must then grant `{"kind": "admin", "tool": "admin", "action": "register_tool", "mutation": true, "spec": ...}`. Denied means `access_denied`, returned, not raised.
-2. **Uniqueness and collision checks.** Name, archive, and id-prefix uniqueness plus the keyword-collision refusal (next item) run here.
-3. **Uniqueness checks** for name, id prefix, and archive, plus the keyword-collision refusal above.
-4. **Provisional archive.** When pre-validation found no errors and the archive file does not exist yet, an empty archive is created provisionally so validation can check existence; on refusal that provisional file is removed (a pre-existing file is never removed), so a rejected spec leaves nothing behind.
-5. **Commit.** The spec appends to the registry, the registry file is saved, `journal_registry.jsonl` records the change, and the `on_register` hook fires.
+2. **Uniqueness and collision checks.** Name, archive, and id-prefix uniqueness plus the keyword-collision refusal run here.
+3. **Provisional archive.** When pre-validation found no errors and the archive file does not exist yet, an empty archive is created provisionally so validation can check existence; on refusal that provisional file is removed (a pre-existing file is never removed), so a rejected spec leaves nothing behind.
+4. **Commit.** The spec appends to the registry, the registry file is saved, `journal_registry.jsonl` records the change, and the `on_register` hook fires.
 
 `unregister_tool` removes only the definition: the user's archive and journals stay on disk untouched, so re-registering the same name picks the records up again. It runs the same injected-registry refusal and admin gate first, an unregistered name returns `no_tool`, and locked tools (the shipped `facts`) refuse unregistration. From chat, the same flow exists in prose ("create a tool called workouts with keywords ... and nouns ..."), behind a pending-confirm; records are only created when a request names one of the tool's specific nouns.
 
@@ -44,7 +43,7 @@ Two different things are both called policy, and they do **not** plug in at the 
 
 1. **Engine access policy** (`AccessPolicy.allowed(user, req)`): gates mutations, registration, and other privileged operations per user. The shipped factory is `capability_policy()` in `rebartools.rebar_access`. Servers construct controllers with `policy=load_policy()`; embedding passes its own or `None` (open, with workspace isolation as the boundary).
 2. **Catalogue argument policy** (`tool_system/mcp_client.py:allowed`): when a harness sends foreign tools with the turn, this decides which of them rebar may touch at all:
-   - `allow is None` (direct callers only; `read_allow()` never returns `None`) means **reads only** via `_reads_only`, which screens **name tokens only** for mutating verbs. The fuller name+description+schema screen is `_harmless`, which only widens the shipped default list; a `DEFAULT_ALLOW` pattern match admits a function regardless of its schema.
+   - `allow is None` (direct callers only; `read_allow()` never returns `None`) means **reads only** via `_reads_only`, which screens the name and description words for mutating or sensitive verbs and inspects the required argument schema for write-shaped parameters. `_harmless` is the wider screen (it does not require a read word), and it only widens the shipped default list; a `DEFAULT_ALLOW` pattern match admits a function regardless of its schema.
    - The shipped default list is read-shaped fnmatch patterns (`*_read*`, `*_list*`, `*_search*`, `*_get*`, `get_*`, `*_find*`, `*_stat*`, `*_info*`, `*_status*`, `*_describe*`, `*_output*`, `*_view*`, `*_show*`, `*_lookup*`, `*_query*`), held in code so a fresh clone gets exactly the reviewed list; widened by harmless functions whose name and description carry no verb of change.
    - An explicit list is obeyed literally (`["*"]` permits everything; an empty-after-strip settings list permits nothing, a configured deny), with operator `harmless` declarations still admitted on top. An empty `REBAR_MCP_ALLOW` env value is ignored (falls through to settings/defaults). `REBAR_MCP_ALLOW` or the `mcp_allow` setting replaces the list wholesale.
    - `harmless` declarations (`REBAR_MCP_HARMLESS` or `mcp_harmless`) name functions the operator declares read-only outright; separate from `allow` because it is a claim about behaviour, not a grant.

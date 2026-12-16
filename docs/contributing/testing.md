@@ -1,6 +1,6 @@
 # Testing
 
-Suites run in isolated environments by discipline: a tmp registry copy, a tmp data root, `REBAR_TOTEM=0` (or an isolated Totem store), and an explicit tmp data path. That isolation is what lets the sweep run Everything at once: `run_suites.py` owns the scratch space, the deadline, and the signal handling, so a suite cannot fill the disk, leak a child past its deadline, or wait on a terminal.
+Suites run in isolated environments by discipline: a tmp registry copy, a tmp data root, `REBAR_TOTEM=0` (or an isolated Totem store), and an explicit tmp data path. That isolation is what lets the sweep run everything at once: `run_suites.py` owns the scratch space, the deadline, and the signal handling, so a suite cannot fill the disk, leak a child past its deadline, or wait on a terminal.
 
 The suites table (generated) is the catalogue: [Suites](../reference/suites.md) lists what each suite proves and the gates behind it. The measured numbers behind the docs tables live in `docs/_generated/measured.json`, written by the runner, never by hand.
 

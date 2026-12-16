@@ -18,6 +18,7 @@ that says neither cannot.
 
 import argparse
 import ast
+import atexit
 import hashlib
 import json
 import os
@@ -268,10 +269,41 @@ def discover(heavy, pattern):
     return out
 
 
+_RUN_ROOT = None
+
+
+def run_root():
+    """The scratch root this runner process owns, unique to it.
+
+    One shared `rebar_suites_run` root meant two runs started at the same time
+    ran suites in the same directory: the second removed the first's fixtures
+    mid-run, and the first reported failures that were not the code's. The
+    process id separates live runs and the nonce separates a run from the next
+    one that reuses its pid, so no run can clobber another's scratch.
+    """
+    global _RUN_ROOT
+    if _RUN_ROOT is None:
+        _RUN_ROOT = os.path.join(
+            tempfile.gettempdir(), "rebar_suites_run",
+            "%d-%s" % (os.getpid(), os.urandom(4).hex()))
+        atexit.register(_clean_run_root)
+    return _RUN_ROOT
+
+
+def _clean_run_root():
+    """Remove this process's scratch root when the runner exits.
+
+    REBAR_SUITE_KEEP=1 is the documented way to read a failed suite's scratch
+    after the run, so the exit cleanup honours it too: without that, the
+    per-suite keep below was undone by this handler and the flag kept nothing.
+    """
+    if _RUN_ROOT and os.environ.get("REBAR_SUITE_KEEP") != "1":
+        shutil.rmtree(_RUN_ROOT, ignore_errors=True)
+
+
 def root_for(path):
     """The scratch root a suite owns, and which is removed after it runs."""
-    return os.path.join(tempfile.gettempdir(), "rebar_suites_run",
-                        os.path.basename(path)[:-3])
+    return os.path.join(run_root(), os.path.basename(path)[:-3])
 
 
 def run(path, python):
