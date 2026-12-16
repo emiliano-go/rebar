@@ -1,0 +1,14 @@
+{
+  "commands": [
+    {
+      "send": "web",
+      "label": "Search the web",
+      "typed": ["web", "search the web", "look it up"]
+    },
+    {
+      "send": "mistake",
+      "label": "Is that a mistake?",
+      "typed": ["mistake", "is that a mistake", "that was a mistake"]
+    }
+  ]
+}
