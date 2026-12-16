@@ -1,4 +1,4 @@
-# T4 — typo-free pure semantic paraphrase evaluation and val abstention analysis
+# T4: typo-free pure semantic paraphrase evaluation and val abstention analysis
 
 Date: 15/12/2026. Worktree: `/home/eclipse/Documents/GitHub/rebar-semantic-fixes`
 (branch `semantic-router-fixes`, base `461afc5` + uncommitted quality fixes).
@@ -48,7 +48,7 @@ books (`add the martian` → shopping:edit), campaigns, contracts
 inventory, leave, meetings, expenses, invoices.
 
 Raw model is better than route policy on content-free text (0.055 vs 0.022
-tool), but its negative false-route is 18/74 (arithmetic 5/5, junk 9/14) —
+tool), but its negative false-route is 18/74 (arithmetic 5/5, junk 9/14);
 the runtime OOD/negation guards remove most of that (FRR 4/74) at the cost of
 abstaining on almost everything. Runtime handle negatives are 0/74, so the
 gates carried over from T3 hold.
@@ -107,7 +107,7 @@ determine the intended operation), not established per-row.
 2. Route policy over-abstains relative to raw argmax on T4 (0.125 vs 0.529
    routed); thresholds calibrated on the 6-tool val do not transfer to
    content-free text; arithmetic negatives (5/5 raw) still pass raw policy
-   (route FRR 3/5) — OOD guard should cover math/off-topic shapes or add
+   (route FRR 3/5); OOD guard should cover math/off-topic shapes or add
    arithmetic negatives to the calibration set.
 3. 130 val routing/action misses on typo-heavy template paraphrases; OOD
    guard rejects short/odd tokens, route thresholds reject low confidence;

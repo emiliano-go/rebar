@@ -94,7 +94,7 @@ Semantics your harness must know:
 
 - **One chat turn is one `handle()` call.** The last user message is the request; multi-turn context is not replayed, because rebar's state is its records, pendings, and memory, not a transcript. Send each instruction as its own turn.
 - **Pending confirms ride the next message.** A destructive action returns as a pending confirmation; the next user message with the bare text `confirm` executes it (`decline` refuses). This works identically over HTTP, MCP, and embedding, because the pending lives in the controller, not the transport.
-- **Trace is structured output.** HTTP responses carry `trace` (decision steps in pipeline order, plus `ui`/`evidence`/`receipt`); `fallback_trace` (doorman verdict, decoder proposal, gate verdicts) rides the internal result dict seen by embedded and MCP callers, not the HTTP payload. Type `why` in chat to render the previous decision as text.
+- **Trace is structured output.** HTTP responses carry `trace` (decision steps in pipeline order, plus `ui`/`evidence`/`receipt`); `fallback_trace` (doorman verdict, decoder proposal, gate verdicts) rides the internal result dict seen by embedded and MCP callers, not the HTTP payload. Type `why` in chat to render the previous decision as text; the API intercepts it on turns that carry a harness `tools` array, a file handle or a compaction marker, so a bare curl without tools gets the engine's ordinary answer instead.
 - **Usage counters are honest but subtle.** The usage block counts bytes (one token is one byte in this model). Whether a model *ran* (decoder hit/miss counters moved) is a different question from whether the model *shaped* the result (`proposed_by` on the result); routing itself can move the counters on a loaded checkpoint. Do not report "the model answered" from counters alone.
 - **Streaming** emits reasoning/trace events live; the answer content itself arrives as one chunk after `handle()` returns. Non-streaming returns the composed answer in one payload.
 
@@ -102,7 +102,7 @@ Verify:
 
 ```bash
 curl -s http://127.0.0.1:8791/v1/models
-# {"data":[{"id":"rebar","object":"model",...}]}
+# {"object": "list", "data": [{"id": "rebar", "object": "model", "created": ..., "owned_by": "rebar"}]}
 curl -s http://127.0.0.1:8791/healthz        # declared tier and decoder import state
 curl -s http://127.0.0.1:8791/v1/rebar/cost  # cost payload with the running tier
 ```
@@ -174,7 +174,8 @@ class Audit(BaseHook):                      # shape a turn, or just watch it
 
 ctl = tool_ctl.ToolCtl(user="you", data="/srv/rebar-data",
                        policy=None, hooks=[Audit()])
-result = ctl.handle("add milk to my shopping list")
+result = ctl.handle("add milk to my shopping list")            # creates at once
+pending = ctl.handle("remove the milk from my shopping list")  # pending_confirm
 confirm = ctl.handle("confirm")             # pending gates complete as turns
 ```
 
@@ -187,7 +188,7 @@ Constructor facts that matter:
 
 ### Registering a tool at runtime
 
-A tool is one JSON entry plus its archive file; behavior (routing, CRUD, confirm gates, journaling, abstentions) is inherited. Minimal valid spec:
+A tool is one JSON entry plus its archive file; behavior (routing, CRUD, confirm gates, journaling, abstentions) is inherited. A minimal spec, valid once the archive exists:
 
 ```json
 {
@@ -195,11 +196,13 @@ A tool is one JSON entry plus its archive file; behavior (routing, CRUD, confirm
   "keywords": ["workout", "training"],
   "archive": "workouts.json",
   "actions": ["create", "edit", "delete", "query"],
-  "id_prefix": "w",
+  "id_prefix": "wk",
   "fields": {"item": "keyword", "date": "date"},
   "nouns": {"specific": ["run", "swim"], "generic": ["session"]}
 }
 ```
+
+Two preconditions that the example above does not show, both from the MCP route: `id_prefix` must not collide with a shipped tool (`w` belongs to `inventory`), and the archive file must already exist in the user's workspace (`mkdir -p <data>/users/<user> && : > <data>/users/<user>/workouts.json`). With those in place, registration succeeds, a create returns `wk1`, a query returns one record, and unregistration succeeds; the record stays in `workouts.json` after the tool definition is gone. The chat flow creates the archive provisionally instead, which is why prose registration works without the `touch`.
 
 Contract rules the validator enforces (full table in [Tools and policy](../architecture/tools-and-policy.md)): name, archive, and id prefix unique; keywords unique across all tools (collisions refused with the clash list); actions a subset of create/edit/delete/query; at most one field per type, with the `keyword` field named `item` or `title`. Registration is admin-gated by policy, journals to `journal_registry.jsonl`, and rolls back completely on refusal, including removing the provisionally created archive file. The nouns are load-bearing: a record is created only when the request names a specific noun.
 

@@ -6,7 +6,7 @@ The parts a turn crosses are described in [ARCHITECTURE.md](../architecture/inde
 
 ## A record is created
 
-Records also carry a `valid_from` date (stated start date when the user gave one; excerpts below omit it for readability).
+Excerpts below keep only the fields each point is about: every record also carries a `valid_from` date (the stated start date when the user gave one), and a query answer carries derived `count`, `aggregate` and `evidence` fields beside `records`.
 
 ```
 > add 2 milk to my shopping list

@@ -1,4 +1,4 @@
-# Arm E3 — latency, throughput and API shape
+# Arm E3: latency, throughput and API shape
 
 Host: AMD Ryzen 7 5800X, load average 3.8/6.2/17.1 during runs; pinned
 `taskset -c 9`, `OMP_NUM_THREADS=1`, torch threads 1, CPU only.
@@ -41,13 +41,13 @@ Batch 4–8 is ~1.45x faster per query than a per-text loop; larger batches
 regress on this loaded host (cache/thread contention).
 
 Other knobs:
-- `torch.inference_mode()` vs `torch.no_grad()`: 1790 vs 1779 ms — no
+- `torch.inference_mode()` vs `torch.no_grad()`: 1790 vs 1779 ms, no
   difference; keep `no_grad`.
-- threads 1/2/4/8 for a batch of 16: 1791 / 1985 / 2621 / 3469 ms — **1 thread
+- threads 1/2/4/8 for a batch of 16: 1791 / 1985 / 2621 / 3469 ms: **1 thread
   is fastest** on this host; multi-thread helps nothing here.
 - normalized cache-key hit rate: 80.4% when the same 200 texts arrive with
-  perturbed surface forms (case, "please " prefix, trailing ".", stray spaces)
-  — the production cache already keys by normalized text, so this is already
+  perturbed surface forms (case, "please " prefix, trailing ".", stray spaces);
+  the production cache already keys by normalized text, so this is already
   captured.
 - output head share: the forward computes `logits = norm(h) @ emb.weight^T`
   (128→260 per position) before returning. That is ~33k MACs vs ~3.08M params
@@ -67,7 +67,7 @@ Measured with the shipped f16 Rust decoder (`REBAR_RS_F16=1`, pinned core 9):
 | 64 bytes | 17.8 ms (0.28 ms/B) | 12.2 MB |
 
 Val prompts average 36 tokens, so a Rust-hidden path would be ~10–11 ms per
-query — about the same or slightly better than torch's 14.25 ms, with 12 MB
+query, about the same or slightly better than torch's 14.25 ms, with 12 MB
 RSS instead of 271 MB, and essentially free when the request already runs the
 Rust decoder. Minimum change (not applied): in `step_into`, after the logits
 are written and before `self.scratch = s`, copy the last residual row
@@ -116,5 +116,5 @@ Implementation sketch for batching (matching `fast_route.py`):
 - Keep single-thread, `no_grad`, normalized-key cache (already in place).
 - For serving: the torch path is 14.25 ms/query, 271 MB RSS; the Rust hidden
   path would be ~10–11 ms and 12 MB RSS, but needs the head validated on Rust
-  f16 hidden — do that before switching, not as part of this pilot.
+  f16 hidden; do that before switching, not as part of this pilot.
 - Don't chase skipping the output head (~1%) or multi-threading.

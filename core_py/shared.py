@@ -99,17 +99,21 @@ except Exception as _vocab_err:  # keep engine importable without the fixture
     _VOCAB = {}
     sys.stderr.write("vocab.json unavailable at %s: %s\n" % (_VOCAB_PATH, _vocab_err))
 
-# Ordered verb banks (tuples, as before). vocab.json mirrors these exactly;
-# frozen by tool_system/test_routing_snapshot.py.
-CREATE_VERBS = tuple(_VOCAB.get("CREATE_VERBS", _VOCAB.get("create_verbs", ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took", "register", "arrange", "organise", "organize", "jot down", "note down", "make a note"))))
-EDIT_VERBS = tuple(_VOCAB.get("EDIT_VERBS", _VOCAB.get("edit_verbs", ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag", "tick"))))
-DELETE_VERBS = tuple(_VOCAB.get("DELETE_VERBS", _VOCAB.get("delete_verbs", ("cancel", "delete", "remove", "drop", "scratch", "forget"))))
-QUERY_VERBS = tuple(_VOCAB.get("QUERY_VERBS", _VOCAB.get("query_verbs", ("what", "which", "show", "list", "when", "how much", "how many", "who"))))
+# Ordered verb banks: loaded from the generated artifact ONLY (Stage 2).
+# No verb literals live in core_py any more — the source of truth is
+# tool_system/registry/vocab_declarations.py, generated into
+# tool_system/fixtures/vocab.json by tool_system/build_vocab.py and frozen by
+# tool_system/routing_snapshot_test.py + tool_system/test_vocab_drift.py.
+# If the artifact is missing, the banks are empty (never a stale copy).
+CREATE_VERBS = tuple(_VOCAB.get("CREATE_VERBS", _VOCAB.get("create_verbs", ())))
+EDIT_VERBS = tuple(_VOCAB.get("EDIT_VERBS", _VOCAB.get("edit_verbs", ())))
+DELETE_VERBS = tuple(_VOCAB.get("DELETE_VERBS", _VOCAB.get("delete_verbs", ())))
+QUERY_VERBS = tuple(_VOCAB.get("QUERY_VERBS", _VOCAB.get("query_verbs", ())))
 
 QUESTION_SHAPE = re.compile(r"^\s*(what|who|when|where|why|how|which|whose)\b|.\?\s*$",
                             re.IGNORECASE)
 
-_QUESTION_WORDS = tuple(_VOCAB.get("question_words", ("what", "who", "when", "where", "why", "how", "which", "whose")))
+_QUESTION_WORDS = tuple(_VOCAB.get("question_words", ()))
 
 
 def _question_shape(low):
@@ -767,8 +771,10 @@ LEARN_WITH_RE = re.compile(
     r"(?:\s+(?:on|at|next|tomorrow|this|from)\b|[,.!?;]|$)", re.I)
 
 
-REQ_FIELDS = {"expenses": ["amount"], "meetings": ["date", "time"],
-              "meds": ["time"]}
+# Required fields per tool name: tool-owned (Stage 2) — they live in
+# tool_system/registry/vocab_declarations.py and reach here only through the
+# generated artifact. No tool names are spelled out in core_py any more.
+REQ_FIELDS = {k: list(v) for k, v in _VOCAB.get("req_fields", {}).items()}
 
 
 TAKE_OFF_RE = re.compile(r"^\s*take\s+(.+?)\s+off(?:\s+of)?\s+(.+)$",

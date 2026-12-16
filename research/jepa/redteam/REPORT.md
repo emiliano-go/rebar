@@ -13,23 +13,23 @@ misses today are typos, not semantic paraphrase gaps.
 
 ## Repo position (quotes)
 
-- docs/architecture/limits.md:22 -- "**Routing is vocabulary, not understanding.**
+- docs/architecture/limits.md:22, "**Routing is vocabulary, not understanding.**
   A tool with no word for your request abstains. It does not infer a tool from
   context, and it does not search a semantic space."
-- docs/architecture/limits.md:20 -- "**It is small.** 3.08M parameters, 128 wide,
+- docs/architecture/limits.md:20, "**It is small.** 3.08M parameters, 128 wide,
   8 layers, byte level. It repairs phrasing; it does not reason about the world."
-- docs/architecture/router.md:3 -- "The router (`core_py/routing.py`, with
+- docs/architecture/router.md:3, "The router (`core_py/routing.py`, with
   compiled kernels in `core-rs`) is the deterministic doorman. It decides which
   tool, if any, a request names, from grammar and vocabulary in the registry.
   It never guesses past an exact tie, and it never lets tolerance mechanisms
   invent a tool that nothing named."
-- organ/dense_route.py:1-15 -- "Dense tool routing - closed form, no training
+- organ/dense_route.py:1-15, "Dense tool routing - closed form, no training
   (Wall 3: coverage)... Policy (v1, augment - never replace): the doorman's
   keyword routing stays the source of truth. The dense router fires ONLY when
   keyword routing abstains with no hits at all; a top-1 above tau1 with a
   top1-top2 margin above tau2 routes the request... Everything else abstains
   exactly as before."
-- docs/architecture/layers.md:8 -- Layer 2 retrieval, not routing, is where
+- docs/architecture/layers.md:8, Layer 2 retrieval, not routing, is where
   "optional learned-selector channels" live.
 
 So there is no doctrine "asking for" a trained embedder. Adopting one is a

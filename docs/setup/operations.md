@@ -61,11 +61,28 @@ The backup helper tars only `users/<user>` under the data root (records, verdict
 
 ## Turning the journal on
 
-`REBAR_CAPTURE` is the one switch that writes request text to disk. With it unset there is no journal, the moment check has nothing to score, and distillation has nothing to train on. Turning it on is a decision about retention, not a performance knob, so it is not a default.
+`REBAR_CAPTURE` is the one switch that writes request text to disk. With it unset no request text is journalled, the moment check has nothing to score, and distillation has nothing to train on. Turning it on is a decision about retention, not a performance knob, so it is not a default. Record mutations are a separate matter: the archive journals (`journal_<tool>.jsonl`) are written on every create, edit and delete whether or not capture is on.
+
+## Authentication boundary
+
+REBAR is local first. The protection is the loopback bind plus the key, and the key is optional:
+
+- With `REBAR_API_KEY` empty, every caller that can reach the port is accepted.
+- With it set, a request needs `Authorization: Bearer $REBAR_API_KEY`, **or** the pair the bundled dashboard sends: `X-Rebar-UI: 1` with an `Origin` of the form `http://127.0.0.1:<port>` or `http://localhost:<port>`. That pair is accepted on every route, not only on the pages.
+
+The second path exists because the dashboard runs on a loopback port and cannot read the service's environment. It means the key does not defend the service against another local page served from a loopback port. If that matters for your deployment, run behind your own authenticating reverse proxy or in a network namespace that only your dashboard can reach. Widening the bind is not a configuration option here: the server constructs its listener on `127.0.0.1` with no host setting.
+
+## Upgrading schedules written before zones
+
+Schedules now name an IANA zone, and a schedule that names none is read in the server's zone. A schedule written before this change meant UTC, so `at: "09:00"` that meant 09:00 UTC is now read as 09:00 server time. To keep the old meaning, pin the old zone first:
+
+1. `python3 scripts/migrate_schedule_zones.py --root <data_root>` prints what it would change and writes nothing.
+2. `python3 scripts/migrate_schedule_zones.py --root <data_root> --apply` rewrites only zone-less schedules. It writes a timestamped `.bak` beside every file it touches and is idempotent; a second run changes nothing.
+3. `--zone server` pins the server zone instead of UTC. Pipeline YAML files are rewritten as whole documents, so operator comments in them are not preserved: keep the backup until the schedules have been verified.
 
 ## What must never happen
 
-- Never expose port 8791 through a proxy, a tunnel or a public bind. Only `/ui` and the health checks skip the key; every other route (records included) requires it whenever `REBAR_API_KEY` is set, so the loopback bind plus the key are the protection.
+- Do not expose port 8791 publicly without authentication in front of it. If you put a proxy or tunnel in front, terminate authentication there: the service's own key does not stop a local page that sends the dashboard headers, and the bind cannot be widened from configuration.
 - Never let a denial be reported as a refusal. They read the same in a log and mean opposite things to whoever is debugging.
 - Never run a second organ on the same port to test a change. Restart the unit.
 

@@ -14,8 +14,8 @@ One row per part, its sharpest limit, and the page that owns the detail.
 | Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
-| The journal | Off unless `REBAR_CAPTURE` is set, so there is nothing to train on by default. | [env.md](../reference/env.md) |
-| The API | The chat pages (`/ui`, `/ui/aliases`) and health checks (`/healthz`, `/health`) answer without the key; the rest of the surface requires it when `REBAR_API_KEY` is set, and loopback is the whole of its protection. | [api.md](../reference/api.md) |
+| The capture journal | Off unless `REBAR_CAPTURE` is set, so there is nothing for the moment check to score and nothing to train on by default. Record mutation journals (`journal_<tool>.jsonl`) are written on every create, edit and delete regardless. | [env.md](../reference/env.md) |
+| The API | The chat pages (`/ui`, `/ui/aliases`) and health checks (`/healthz`, `/health`) answer without the key. Every route also accepts the dashboard pair (`X-Rebar-UI: 1` with a loopback `Origin`) when `REBAR_API_KEY` is set, so the key does not stop another local loopback page; loopback plus the key is the whole of its protection, and anything else needs your own authentication in front. | [api.md](../reference/api.md) |
 
 ## The model
 
@@ -37,7 +37,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 - **Every field is a stated value.** There is no closed set field in the registry, so no field can be chosen by habit. Required fields are an amount, a date and two times, and none of them may be supplied from history.
 - **Hard fields are never inferred.** Where the registry marks a field hard, an explicit mismatch excludes the record rather than being assumed.
-- **An abstain names the step that stopped it.** 29 reasons are generated from the code, listed in the [Reasons reference](../reference/reasons.md). An abstain is not a refusal, and a denial is never reported as a refusal.
+- **An abstain names the step that stopped it.** Every reason the code emits is generated into the [Reasons reference](../reference/reasons.md), which is the count to trust. An abstain is not a refusal, and a denial is never reported as a refusal.
 
 ## The loop that is switched off
 

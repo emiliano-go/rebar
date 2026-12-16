@@ -8,7 +8,7 @@ Most people run rebar by installing it themselves: one checkout, one bootstrap c
 |---|---|---|
 | Python 3.10+ | The engine, API, and suites run on it | Bootstrap stops at step 1 with `python is older than 3.10`. |
 | `git` and `curl` | Clone, plus the intent-arm download | Bootstrap diagnoses only `curl` by name; a missing `git` fails the `rebartools` install. Install both up front. |
-| Network access (first install only) | `rebartools` installs from `github.com/emiliano-go/rebar-mcp`, the intent arm downloads from the `v0.1.0` release, and torch installs from `download.pytorch.org` (fallback PyPI) | Bootstrap stops at the affected step; all are one-time, and re-running skips completed steps. |
+| Network access (first install only) | `rebartools` installs from `github.com/emiliano-go/rebar-mcp`, the intent arm downloads from the `v0.1.0` release (that asset currently returns 404; see below), and torch installs from `download.pytorch.org` (fallback PyPI) | Bootstrap stops at the affected step; all are one-time, and re-running skips completed steps. |
 | Rust toolchain (`cargo`) | Builds `organ-rs` and `decoder-rs`. Document ingest and document questions need the Rust organ (`organ-rs`); records, routing and the torch decoder do not | Install Rust from https://rustup.rs, then re-run bootstrap. Without cargo, bootstrap warns and finishes, and document turns fail with a named error until the organ is built. The `core-rs` fastpath library is not built by bootstrap: build it yourself (`cargo build --release --manifest-path core-rs/Cargo.toml`) when you want Rust routing. |
 | About 1 GB of disk for the torch tier (torch alone is 812 MB installed) | The decoder tier needs torch | Tier 0 (rules only) works without the download completing. |
 
@@ -30,10 +30,23 @@ Bootstrap stops at the first failure and is safe to re-run: completed steps are 
 | 2. Virtual environment | Creates `.venv` next to the repo (reused on re-runs). |
 | 3. Torch | Installs the CPU build (the large download; macOS uses the default wheel). |
 | 4. `rebartools` | Installs the record-tools package from `github.com/emiliano-go/rebar-mcp`. |
-| 5. Intent arm | Downloads `rebar-intent-v3d.pt` (release `v0.1.0`) into `models/`. |
+| 5. Intent arm | Downloads `rebar-intent-v3d.pt` (release `v0.1.0`) into `models/`. The `v0.1.0` asset currently returns 404; see below. |
 | 6. Checksum | Verifies the arm against its pinned sha256 (`fe88fad2...2494fb`); a mismatch stops with instructions to delete and re-run. |
 | 7. Rust builds | Builds `organ-rs` (failure is fatal: it is required to serve documents) and `decoder-rs`, then dumps decoder weights from the downloaded arm (dump failure only warns: the torch backend serves). |
 | 8. Demo | Runs `scripts/demo.py`: a typo'd request repaired into a command, proving the decoder tier end to end. |
+
+### The intent arm has no release asset (as of 16/12/2026)
+
+Step 5 fetches `https://github.com/emiliano-go/rebar/releases/download/v0.1.0/rebar-intent-v3d.pt`, which answers HTTP 404: no `v0.1.0` release is published with that asset. On a bare checkout bootstrap stops there with `download failed; fetch rebar-intent-v3d.pt by hand from the release page`.
+
+Two workarounds, both verified:
+
+| Goal | Do this |
+|---|---|
+| A full bootstrap | Place the arm at `models/rebar-intent-v3d.pt` first (sha256 `fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb`). Step 5 then prints `already downloaded`, step 6 verifies the hash, and steps 7 and 8 run. |
+| The demo, the API or the suites with a checkpoint you already have | Set `REBAR_INTENT_CKPT=<path>`. Bootstrap itself still stops at step 5 without the file in `models/`. |
+
+Once a release carrying the asset is published, both workarounds become unnecessary and step 5 downloads normally.
 
 ## Verify the install
 
@@ -48,7 +61,7 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=models/rebar-intent-v3d.pt \
   .venv/bin/python run_suites.py    # smoke the whole sweep against the arm
 ```
 
-`GET /healthz` reports the declared tier (whether `REBAR_DECODER=1` was set) and whether the decoder module is already imported; the checkpoint named-versus-loaded detail (`decoderImported`/`checkpointPresent`) is on `GET /v1/rebar/cost`, and only a loaded checkpoint can answer repairs. See [Inference tiers](../architecture/tiers.md) for what each tier costs.
+`GET /healthz` reports the declared tier (whether `REBAR_DECODER=1` was set) and whether the decoder module is already imported. `GET /v1/rebar/cost` separates named from loaded: `checkpoint`/`checkpointPresent` describe the arm named by `REBAR_INTENT_CKPT`, while `decoderCounters.ckpt`/`loaded` show what actually loaded (a fresh install loads `models/rebar-intent-v3d.pt` without naming it, so `checkpointPresent` can be false while `loaded` is true). Only a loaded checkpoint can answer repairs. See [Inference tiers](../architecture/tiers.md) for what each tier costs.
 
 ## Choose how you will run it
 

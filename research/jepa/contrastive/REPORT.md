@@ -1,19 +1,19 @@
-# Supervised contrastive (SupCon) arm — agent 6
+# Supervised contrastive (SupCon) arm: agent 6
 
 Date: 15/12/2026. CPU only, `taskset -c 10`, `.venv` torch 2.15.0+cpu, 1 thread.
 No repo source modified. Timebox 35 min; total run ~15 min wall (incl. 2 extractions).
 
 Code:
-- `research/jepa/contrastive/supcon_jepa.py` — shared family-split experiment (primary; `metrics_jepa.json`)
-- `research/jepa/contrastive/supcon.py` — seed-1234 full dataset, random split (secondary; `metrics_full_random.json`)
-- `research/jepa/contrastive/pairs_eval.py` — pair retrieval on held-out pairs (`pairs_metrics.json`)
+- `research/jepa/contrastive/supcon_jepa.py`: shared family-split experiment (primary; `metrics_jepa.json`)
+- `research/jepa/contrastive/supcon.py`: seed-1234 full dataset, random split (secondary; `metrics_full_random.json`)
+- `research/jepa/contrastive/pairs_eval.py`: pair retrieval on held-out pairs (`pairs_metrics.json`)
 - Caches: `emb_cache_jepa.npz`, `emb_cache.npz`, `emb_cache_pairs.npz`
 
 ## Setup (matched to the JEPA arm and `research/jepa/data/README.md`)
 
 - Backbone: `models/rebar-intent-v3d.pt` frozen (3,079,826 params), mean-pooled
-  pre-norm hidden states (128-d) of the served prompt `EOT + text + TOOL_PREFIX`
-  — the same pooling the JEPA arm uses (`research/jepa/jepa/jepa_arm.py`).
+  pre-norm hidden states (128-d) of the served prompt `EOT + text + TOOL_PREFIX`;
+  the same pooling the JEPA arm uses (`research/jepa/jepa/jepa_arm.py`).
 - Data: `research/jepa/data/{train,val}.jsonl` (seed 20261215, split by paraphrase
   template family): train 3,064 rows (2,664 positive + 400 `none`), val 700 rows
   (600 positive + 100 `none`). 13 `tool.action` classes for positives; refusal
@@ -33,7 +33,7 @@ Code:
   per-dim std on val.
 - Extraction cost: 94.3 s for 3,764 texts = 39.9 texts/s (`taskset -c 10`).
 
-## Results — shared family split (primary, matches JEPA arm)
+## Results: shared family split (primary, matches JEPA arm)
 
 Val = 600 positive rows, 13 tool.action classes (top-1 / recall@5 unless noted):
 
@@ -43,7 +43,7 @@ Val = 600 positive rows, 13 tool.action classes (top-1 / recall@5 unless noted):
 | SupCon T=0.05 | 0.630 / 0.917 | 0.580 / 0.615 | 0.548 | 20.5 | 0.67 | 5.9 |
 | SupCon T=0.10 | 0.610 / 0.923 | **0.623 / 0.638** | 0.623 | 22.3 | 0.15 | 6.3 |
 | SupCon T=0.20 | 0.620 / 0.915 | **0.633 / 0.652** | **0.633** | 19.7 | 0.03 | 6.8 |
-| frozen hidden, all 14 incl. refusal | 0.493 / 0.869 | 0.453 / 0.599 | 0.414 | 52.0 | 0.98 | — |
+| frozen hidden, all 14 incl. refusal | 0.493 / 0.869 | 0.453 / 0.599 | 0.414 | 52.0 | 0.98 | - |
 
 Best SupCon top-1 = 0.633 (T=0.20, kNN-20/1-NN) / 0.630 (T=0.05, ridge), vs frozen
 0.562 ridge and 0.492 kNN-20. SupCon adds ~+0.04 to +0.14 top-1 over the frozen
@@ -75,13 +75,13 @@ Same split, same backbone, same pooling; JEPA numbers below are from its report:
 
 | method | top-1 (13 classes) | 1-NN | eff rank | pair R@1 / R@5 |
 |---|---|---|---|---|
-| frozen decoder hidden, ridge probe | 0.600 | 0.4467 | — | — |
+| frozen decoder hidden, ridge probe | 0.600 | 0.4467 | - | - |
 | JEPA unsup, SIGReg | 0.532 (probe) | 0.463 | 50.4 | 0.0925 / ~0.48-0.50 |
 | JEPA unsup, no SIGReg | 0.465 | 0.448 | 50.3 | 0.0875 |
 | JEPA sup + SIGReg + clip | 0.613 (probe) / 0.620 (head CE) | 0.615 | 7.0 | 0.0725 / ~0.48-0.50 |
 | **SupCon (this arm), best** | **0.633 (kNN-20), 0.630 (ridge)** | **0.633** | 19.7-20.5 | 0.0725 / 0.465 |
-| hashed char n-gram dense logistic (baseline agent) | 0.7083 | — | — | — |
-| hashed n-gram 1-NN (baseline agent) | 0.7383 | — | — | — |
+| hashed char n-gram dense logistic (baseline agent) | 0.7083 | - | - | - |
+| hashed n-gram 1-NN (baseline agent) | 0.7383 | - | - | - |
 
 Pair retrieval on the 400 held-out `same_operation` pairs (same protocol as JEPA arm):
 frozen hidden **0.095 R@1 / 0.5975 R@5**; SupCon head 0.0525-0.0725 R@1 / 0.43-0.465
@@ -100,8 +100,8 @@ the honest routing test.
 closed-form n-gram router.**
 
 - Against JEPA-supervised (same labels, same split): SupCon edges it on every
-  routing metric — 0.633 vs 0.613/0.620 top-1, 0.633 vs 0.615 1-NN, recall@5
-  0.65 vs ~0.62 (head CE) — at lower training cost (6 s vs 0.9-5.1 s, no SIGReg
+  routing metric: 0.633 vs 0.613/0.620 top-1, 0.633 vs 0.615 1-NN, recall@5
+  0.65 vs ~0.62 (head CE), at lower training cost (6 s vs 0.9-5.1 s, no SIGReg
   projection overhead) and with better rank/isotropy (eff rank ~20 vs 7).
 - Against JEPA-unsupervised (its distinctive claim): SupCon wins decisively
   (0.633 vs 0.532/0.465 top-1, 0.633 vs 0.463 1-NN). JEPA's invariance/SIGReg

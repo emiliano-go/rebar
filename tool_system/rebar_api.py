@@ -951,6 +951,18 @@ class Handler(BaseHTTPRequestHandler):
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
             # words, this returns None and the model behaves as it always has.
+            import os as _os
+            if _os.environ.get("REBAR_MCP_TRACE") == "1":
+                sys.stderr.write("mcp trace: %s\n" % json.dumps(req.get("tools") or [])[:4000])
+                try:
+                    import api_mcp_turn as _amt
+                    _p, _prof = _amt.mcp_client.profile_permit(ctl())
+                    _kept = [t for t in (req.get("tools") or [])
+                             if _p is None or _p(_amt.mcp_client._fn(t))]
+                    sys.stderr.write("mcp trace: permitted=%s\n" % [
+                        (_amt.mcp_client._fn(t) or {}).get("name") for t in _kept])
+                except Exception as _e:
+                    sys.stderr.write("mcp trace failed: %s\n" % _e)
             got = _mcp_turn(ctl(), text, req.get("tools") or [],
                             req.get("messages") or [])
             if got is not None and (got.get("tool_calls")

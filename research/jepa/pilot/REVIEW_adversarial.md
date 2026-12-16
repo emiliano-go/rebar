@@ -1,4 +1,4 @@
-# Adversarial review — learned semantic router pilot
+# Adversarial review: learned semantic router pilot
 
 Date: 15/12/2026. Review-only (no source edits). Reviewed state:
 `organ/semantic_route.py`, `organ/semantic_head.npz`,
@@ -35,7 +35,7 @@ Val (700 rows: 600 positives, 100 none), through `route()`:
 |---|---|---|---|---|
 | shipped module (threshold 0) | **22** | 6 (1.0%) | 472/594 = 0.7946 | 0.7857 |
 | intended thresholds (tau .78/margin .72, via fixed temp artifact) | **17** | 197 (32.8%) | 367/403 = 0.9107 | 0.7857 |
-| report-tuned (train CV) | — | 0.328 | precision 0.8738 | 0.7857 |
+| report-tuned (train CV) | - | 0.328 | precision 0.8738 | 0.7857 |
 
 `route()` over 700 rows took 28.8 s (41.2 ms/row on this loaded host).
 Test suite: 13 gates, 12 OK, 1 FAILED:
@@ -47,7 +47,7 @@ positives; see gaps).
 
 ### BLOCKERS
 
-**B1 — Threshold schema mismatch disables the decision policy.**
+**B1: Threshold schema mismatch disables the decision policy.**
 Runtime `_load_head` reads `meta["threshold"]` / `meta["margin"]`; the artifact
 stores them nested at `meta["decision_policy"]["tau"]` = 0.78 and
 `["margin_tau"]` = 0.72. Result: thresholds load as `0.0` and the confidence /
@@ -61,12 +61,12 @@ fallback); validate finite `0 < tau <= 1`, `0 <= margin <= 1`; **fail closed**
 (missing policy → unavailable), never default to 0.0. Add a gate asserting the
 module's effective thresholds equal the artifact's.
 
-**B2 — False-route gate is unreachable: 17/100, dominated by confident negation.**
+**B2: False-route gate is unreachable; 17/100, dominated by confident negation.**
 With intended thresholds the 17 false routes are 16 of the 17 `never remove X
 from my shopping list` negatives → `shopping:delete` at p = 0.99–1.00, plus
 `TRANSLATE THIS TO FRENCCH` → `shopping:edit` p = 0.83.
 - Train negatives contain **0** `never remove` rows (65 `do not ...`, 10 other `not`,
-  304 other) — the polarity form is outside training distribution.
+  304 other), the polarity form is outside training distribution.
 - These are genuine polarity errors, not label noise: the texts are delete-shaped
   statements with negation; abstaining is the correct behavior. Thresholds cannot
   remove them because the model is ~1.00 confident.
@@ -80,7 +80,7 @@ negation-specific gate. Do not lower tau to hide this (it would cut positives).
   (case-sensitive `TRANSLATE...`), i.e. ~1.2%; ≤5% is achievable only after the
   negation class is handled or the negative set is scored by subtype.
 
-**B3 — No artifact↔checkpoint binding.**
+**B3: No artifact↔checkpoint binding.**
 `REBAR_SEMANTIC_CKPT` pointing at `research/jepa/aux/baseline.pt` or `aux.pt`
 gives `available() == True` and returns routes (e.g. `books:create` for
 "add milk to my shopping list" with `baseline.pt`, `shopping:create` with
@@ -89,7 +89,7 @@ A retrained or swapped checkpoint silently changes routing.
 Fix: store checkpoint sha256 (and byte size) in meta; verify at load against
 the file; fail closed on mismatch. Add a test with a second checkpoint.
 
-**B4 — No registry/class binding; tool registry changes are unhandled.**
+**B4: No registry/class binding; tool registry changes are unhandled.**
 `organ/semantic_route.py` never reads `ToolCtl` / the tool registry. The class
 list is fixed at training (6 tools, 14 tool:action classes). Consequences:
 remove a tool from the registry → the module still emits it; add a tool →
@@ -101,7 +101,7 @@ artifact; validate `classes` against the live registry at load (or accept an
 explicit registry argument); refuse (unavailable / abstain) on mismatch. Add
 tests for add/remove tool without retrain.
 
-**B5 — 4096-byte truncation is wrong for a 128-byte-window model; padding
+**B5**: 4096-byte truncation is wrong for a 128-byte-window model; padding
 changes the route.**
 The module truncates `utf-8(text)[:4096]`, but the decoder's carried window is
 128 bytes, so the model only attends to the tail and the first 4096 bytes are
@@ -120,7 +120,7 @@ the window must not silently become a different command.
 
 ### SHOULD-FIX
 
-**S1 — Perturbation fragility.** 100 val positives, intended thresholds:
+**S1: Perturbation fragility.** 100 val positives, intended thresholds:
 clean 61/100 correct; uppercase 30/100 correct (66% agree with clean);
 trailing space 40/100 (71% agree); trailing "." 59/100 (83%); prefix "please "
 58/100 (85%); suffix " thanks" 49/100 (86%); suffix " xxxx" 26/100 (51%).
@@ -128,15 +128,15 @@ Lexical normalization before embedding (case, trailing punctuation/space,
 filler prefixes/suffixes) and augmentation with those forms in training is the
 cheap fix; re-measure agreement and accuracy.
 
-**S2 — Control characters pass through.** `"add\x00 milk\x07 to my shopping
+**S2: Control characters pass through.** `"add\x00 milk\x07 to my shopping
 list"` → `shopping:create` p = 0.936. Strip/replace control characters (or
 refuse) before encoding; add a contract test.
 
-**S3 — Report mislabels the artifact.** `REPORT_train.md` calls it "21-class";
+**S3: Report mislabels the artifact.** `REPORT_train.md` calls it "21-class";
 the artifact and both splits have 14 unique tool:action classes (7 tools
 incl. none, 14 pairs). `metrics.json` is consistent with 14. Fix the report.
 
-**S4 — `never remove` negatives are 17% of val negatives.** If the negative
+**S4: `never remove` negatives are 17% of val negatives.** If the negative
 set is meant to test semantic refusal, document the subtype split and report
 false-route by subtype (do not let one hard subtype dominate the headline).
 
@@ -150,7 +150,7 @@ false-route by subtype (do not let one hard subtype dominate the headline).
   and `route() is None`; zero `sd` is replaced by 1 (no NaN); int W accepted
   but yields `None` (consider rejecting non-float dtype).
 - Import is torch-free (0.010 s); lazy loading works. `meta()`/`available()`
-  load the model on first call (~1 s) — fine, but note `available()` is not a
+  load the model on first call (~1 s); fine, but note `available()` is not a
   cheap file-existence probe.
 - Split integrity: meta sha256 of train/val matches files
   (`7bb4…962a`, `b389…14ca`), family overlap 0, argument-item overlap 0,
@@ -174,7 +174,7 @@ consider class weighting or a tool-level head.
 
 1. **Threshold effectiveness is not tested.** The contract gate accepts either
    meta spelling (`threshold/margin` or `decision_policy.tau/margin_tau`) but
-   never checks that the module actually loads those values — which is how B1
+   never checks that the module actually loads those values, which is how B1
    shipped. Add an assertion on the module's effective policy.
 2. **Top-1 gates are conditional on routed positives** (`cond_ta`,
    `cond_tool`): abstaining on up to 30% of hard positives still passes, and

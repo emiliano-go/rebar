@@ -1,6 +1,6 @@
 # Task guides
 
-Four things people do with this most days. Every shape below is copied from a real turn, so the answer you get is the answer written here.
+The shapes below are what people do with this most days; each is a real turn's envelope, trimmed to the fields that matter.
 
 ## Record something
 
@@ -32,7 +32,7 @@ Both wait for you, and neither writes on the first turn.
 
 The `record` shown is the row as it stands now, so you can see what your yes would change. Answer `confirm` to go ahead, `no` to drop it, or say something else entirely and the pending change is abandoned in favour of the new sentence.
 
-Confirmation exists only where a row would change or vanish. Creating asks nothing unless the tool declares `confirm_create`, because a wrong new row costs one delete while a wrong overwrite costs the thing that was there.
+Confirmation exists only where a row would change or vanish. Creating asks nothing unless the tool declares `confirm_create` or the item is a noun the tool has not seen yet (then it asks before learning the new noun), because a wrong new row costs one delete while a wrong overwrite costs the thing that was there.
 
 ## Ask what you have
 
@@ -59,7 +59,7 @@ Record plans chain actions in one turn: clauses joined by "then" or "after that"
 
 ## Pronouns across turns
 
-A question-shaped turn is remembered as the session subject, so a bare pronoun binds to it: after "who won the world cup in 2022?", "search the web for it" means the question. Creates never inherit the session subject (a bare "add it" must name its item or abstain `no_subject`), and question-shaped turns themselves are never rewritten by resolution. The binding is deliberately narrow: it is the last question, in this session, on this controller. There is no topic memory beyond it.
+A question-shaped turn is remembered as the session subject, so a bare pronoun binds to it: after "who won the world cup in 2022?", "search the web for it" means the question. Creates never inherit the session subject ("add it to my shopping list" must name its item or abstain `no_subject`; a bare "add it" with no tool abstains `no_tool` first), and question-shaped turns themselves are never rewritten by resolution. The binding is deliberately narrow: it is the last question, in this session, on this controller. There is no topic memory beyond it.
 
 ## Exports: taking a list out as a file
 
@@ -70,7 +70,7 @@ There is no expression evaluator in the serving engine, and pure arithmetic is r
 
 | You ask | What happens |
 |---|---|
-| `what is 17 plus 26` | Abstains: "arithmetic is not something the archive can do; it needs a calculator tool". The archive quotes; it does not compute. (Measured failure behind the rule: the what-is path once answered a sums question by quoting an unrelated textbook phrase containing the word "plus".) |
+| `what is 17 plus 26` | Abstains with the calculator note once a document archive is loaded: "arithmetic is not something the archive can do; it needs a calculator tool". With no archive it is a plain `no_tool`. The archive quotes; it does not compute. (Measured failure behind the rule: the what-is path once answered a sums question by quoting an unrelated textbook phrase containing the word "plus".) |
 | `how much did I spend in total` | Answered by the engine: money fields sum over your expense records, always computed for money queries, with the group counts stated. |
 | `how much did everyone pay in total` (documents) | Answered over retrieved spans with addends listed, or refused when only one amount is found (a one-item total is more likely a missed document than a total). |
 | `which client had the most revenue in Q3` (connected database) | Answered by deterministic SQL aggregates over manifest-declared roles, read-only. |
@@ -88,7 +88,7 @@ python3 calc/business.py --dir /tmp/tables --ask "what is the roi per client for
 
 The question is read into a written-down catalogue (`roi`, `margin`, `markup`, `profit`, `revenue`, `expenses`, `roas`, `share`, `growth`, plus conversion, cost per lead, CAC, active customers, purchase frequency, median/percentile, cumulative, churn/retention/GRR/NRR, LTV/payback, GMROI/turnover/DIO, sell-through/UPT/net price, win rate, NPS, target achievement, burn, runway), matched against table headers by role (a `revenue`/`cost` table is the same table as `gains`/`expenses`), and computed in exact decimal. The rules that make answers reproducible: unknown words are refusals naming the word (`forecast` is not an operation; `last month` is a window that moves); a ratio is the ratio of the sums, never the mean of ratios; windows are inclusive at both ends and echoed back in the answer; money is exact decimal (0.10 + 0.20 is 0.30).
 
-With several tables, `calc/sources.py` matches the question against every header before reading a row of money: the index keeps header, row count, and date span, and only the winning table is parsed. Two tables that both answer is a refusal naming both (the same words would give different numbers; name the table with "in the `<name>` table"), and a question nothing can answer returns the reverse list, one line per table with the column it was missing. Measured shape in `calc/README.md`: scanning four 200,000-row tables takes 0.21 s and answering peaks at 234 MB; past a few million rows the load has to stream, which is future work, not a claim. Suites: `python3 calc/business_test.py` and `calc/sources_test.py` (56 and 19 gates at last count), also discovered by `run_suites.py -k business|sources`. Inside a live turn, the same named metrics run over connected databases through the DatabaseLayer (same catalogue, same formulas computed by `calc.answer` over fetched rows, group-value filters like “roi for acme in november”, cost-base switching like “roi on ad spend”, share/growth/conversion/CAC/cohort/inventory/win-rate/NPS/burn/runway/achievement included, bounded at 500,000 fetched rows with the cap named in refusals); `calc/` remains the standalone CLI/library for loose CSV files. Currency words in the question (`usd`, `$`, `eur`, `gbp`) prefix money figures; ratios are unchanged.
+With several tables, `calc/sources.py` matches the question against every header before reading a row of money: the index keeps header, row count, and date span, and only the winning table is parsed. Two tables that both answer is a refusal naming both (the same words would give different numbers; name the table with "in the `<name>` table"), and a question nothing can answer returns the reverse list, one line per table with the column it was missing. Measured shape in `calc/README.md`: scanning four 200,000-row tables takes 0.21 s and answering peaks at 234 MB; past a few million rows the load has to stream, which is future work, not a claim. Suites: `python3 calc/business_test.py` and `calc/sources_test.py` (56 and 19 gates at last count), also discovered by `run_suites.py -k business` and `run_suites.py -k sources`. Inside a live turn, the same named metrics run over connected databases through the DatabaseLayer (same catalogue, same formulas computed by `calc.answer` over fetched rows, group-value filters like “roi for acme in november”, cost-base switching like “roi on ad spend”, share/growth/conversion/CAC/cohort/inventory/win-rate/NPS/burn/runway/achievement included, bounded at 500,000 fetched rows with the cap named in refusals); `calc/` remains the standalone CLI/library for loose CSV files. Currency words in the question (`usd`, `$`, `eur`, `gbp`) prefix money figures; ratios are unchanged.
 
 ### Proofs: the `rebar-math` sibling repository
 

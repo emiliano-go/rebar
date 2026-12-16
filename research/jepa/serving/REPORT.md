@@ -26,7 +26,7 @@ A learned routing vector therefore needs:
 - **organ/decoder.py**: call it only where a hidden is wanted (the model is asked
   only on abstention today). ~5 lines, optional.
 
-Total: ~50-70 lines of additive code. Risk: **low** — nothing in the decode path
+Total: ~50-70 lines of additive code. Risk: **low**; nothing in the decode path
 changes; the new output is a copy of an existing buffer. The real risks are
 (a) pooling convention must match training exactly (mean-pool vs last token vs
 normalised row; a mismatch silently degrades the router) and (b) a new ABI symbol
@@ -55,7 +55,7 @@ Pooling + small head (torch, 200 reps):
 
 Resident bytes for the router: hidden 512 B; projection 128x256 f32 = 131 KB
 (f16 65.5 KB); N=64 tool vectors 256-wide f32 = 65.5 KB; N=256 = 262 KB.
-So ~0.2 MB total for 64 tools — negligible next to the decoder's 13.3 MB HWM.
+So ~0.2 MB total for 64 tools, negligible next to the decoder's 13.3 MB HWM.
 
 Incremental routing cost is **~10 us** (torch) / **~5 us** (Rust) per request
 that already runs the model: **0.02-0.04%** of the 24-31 ms prefill.

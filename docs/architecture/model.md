@@ -66,7 +66,8 @@ model, ck = load_arm("models/rebar-intent-v3d.pt")  # builds from arm_kw incl. u
 import torch
 ids = torch.tensor([[b for b in b"add mlik to my shopping list"]])
 with torch.no_grad():
-    logits = model(ids)
+    out = model(ids)
+logits = out[0] if isinstance(out, tuple) else out   # Rebar6 returns a tuple
 print(int(logits[0, -1].argmax()))   # the next byte
 ```
 

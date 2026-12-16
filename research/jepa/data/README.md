@@ -10,8 +10,8 @@ Built from `training/intent_data.py` without modifying repo source.
 | `val.jsonl` | 700 | 600 positive + 100 negative |
 | `pairs_train.jsonl` | 4500 | 1500 `same_operation`, 1500 `same_tool_same_action_diff_item`, 1500 `same_tool_diff_action` |
 | `pairs_val.jsonl` | 1200 | 400 of each relation |
-| `summary.json` | — | machine-readable counts, split checks, verification drops |
-| `build_dataset.py` | — | generator (deterministic seed 20261215) |
+| `summary.json` | - | machine-readable counts, split checks, verification drops |
+| `build_dataset.py` | - | generator (deterministic seed 20261215) |
 
 Command (pinned, CPU only, ~11 s):
 
@@ -87,7 +87,7 @@ Counts (from `summary.json`):
 | train | 3064 | 2664 | 400 | 222 | 102 |
 | val | 700 | 600 | 100 | 60 | 27 |
 
-Rows by tool — train: shopping 1104, expenses 432, meetings 396, meds 396,
+Rows by tool. Train: shopping 1104, expenses 432, meetings 396, meds 396,
 books 156, facts 180, none 400. Val: shopping 250, expenses 100, meetings 100,
 meds 70, books 40, facts 40, none 100.
 
@@ -100,7 +100,7 @@ meds 151, books 150, meetings 149 in train).
 Generation drops: 18 (canonical, args) combos failed `verify_combo` and were
 omitted: 15 of 20 `how much did i spend on {b}` items (only lunch, taxi,
 coffee, bus, dinner verify against the fresh seeded doorman), 1 each for
-canon 2 (mark bought), 3 (remove), 4 (spent) — see `summary.json`. 65 negative
+canon 2 (mark bought), 3 (remove), 4 (spent); see `summary.json`. 65 negative
 candidates were dropped because the doorman handled them (only `abstain` kept).
 
 ## Positive-pair caveats

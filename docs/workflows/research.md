@@ -1,6 +1,6 @@
 # Research reports and web lookup
 
-Two web-flavoured shapes exist and they are different products: **research reports** compose a cited document from your files first and the web second; **explicit web search** answers a question from the web when you ask for the web. Both are policy-gated, local-first, and explicit about where every claim came from.
+Two web-flavoured shapes exist and they are different products: **research reports** compose a cited document from your files first and the web second; **explicit web search** answers a question from the web when you ask for the web. Both are policy-gated and explicit about where every claim came from.
 
 ## Research reports
 
@@ -17,7 +17,7 @@ Triggers: the word `report` anywhere in the turn, or text starting with `researc
 | Policy | Both the docs query and the web query go through the access policy; a denied web check is reported as `web research denied by the access policy` in the gap, and a denied docs check abstains. |
 | Output | `<workspace>/reports/<slug>-<target>.md`: a header with sought words, pages at 500 words/page, and the local-versus-research word split, then composed or per-topic sections with `[citation]` URLs after each claim. |
 
-With no topic at all ("research what?"), the turn abstains naming the shape it wanted, for example `research about tide clocks, 500 words`.
+With no topic at all (a bare `report`), the turn abstains naming the shape it wanted, for example `research about tide clocks, 500 words`. (`research what?` is not empty: `what` is taken as the topic.)
 
 ### Composition
 
@@ -25,6 +25,6 @@ When at least two topics produced picked material and the decoder is runnable, s
 
 ## Explicit web search and auto-web
 
-Asking for the web directly ("search the web for world cup 2022 winner", "google <question>", "find <thing> online") runs the web lookup path: local-first, then web, with the same policy gates. A question-shaped turn is remembered, so "search the web for it" after a question searches for that question, not for the literal word "it".
+Asking for the web directly ("search the web for world cup 2022 winner", "google <question>", "find <thing> online") runs the web lookup path (`web_fetch.condense`) behind the same web policy gate. A question-shaped turn is remembered, so "search the web for it" after a question searches for that question, not for the literal word "it".
 
-Separately, `autoweb on|off|status` flips a persisted setting (also seeded by `REBAR_AUTO_WEB=1`, also reachable from the composer chip). Default is off. With it on, a question that neither the rules nor the decoder can answer may fall through to web search as a last resort; personal questions are guarded from that fallthrough, and the setting is a write like any other (journaled, confirmable behavior per the settings path), never a silent behavior change.
+Separately, `autoweb on|off|status` flips a persisted setting (also seeded by `REBAR_AUTO_WEB=1`, also reachable from the composer chip). Default is off. With it on, a question that neither the rules nor the decoder can answer may fall through to web search as a last resort; personal questions are guarded from that fallthrough, and the setting is a persisted, write-locked settings change, never a silent behavior change.

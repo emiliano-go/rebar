@@ -119,9 +119,13 @@ os.environ.pop("REBAR_INTENT_CKPT", None)
 with open(os.path.join(ROOT, "intent_ckpt.json"), "w") as fh:
     json.dump({"ckpt": os.path.join(ROOT, "vanished.pt")}, fh)
 via_default = intent_decoder._ckpt()
+# The default is the shipped arm when it is present (distill.DEFAULT_CKPT),
+# falling back to the legacy research path only where it is not. Asserting the
+# legacy literal made this gate fail on every install that has the arm, which
+# is the install the runtime actually serves.
 fails += check("D6 env then pointer then default, and a stale pointer falls through",
                via_pointer == a and via_env == b
-               and via_default == "/data/ornith-byte/rebar8_intent.pt",
+               and via_default == distill.DEFAULT_CKPT,
                [via_pointer, via_env, via_default])
 
 print("")

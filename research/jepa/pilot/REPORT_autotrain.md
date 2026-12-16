@@ -12,18 +12,18 @@ spec changes), the shipped head fails closed on the class/registry binding and
 simply abstains. This module turns that into a bounded, reversible maintenance
 job:
 
-1. **Detect** — `registry_digest(tools)` hashes the canonical routing-relevant
+1. **Detect**: `registry_digest(tools)` hashes the canonical routing-relevant
    fields of every tool spec (name, actions, description, keywords /
    strong_keywords, nouns, phrasing, fields). `update_status(tools, artifact)`
    returns `up_to_date`, `needs_retrain` or `error`, with `missing_tools`,
    `missing_actions`, `missing_classes`, and the digest comparison.
-2. **Synthesize** — `synthesize_spec_examples(tool_spec)` builds deterministic
+2. **Synthesize**: `synthesize_spec_examples(tool_spec)` builds deterministic
    labelled examples for every action of a new tool from its phrasing
    templates, canonical action patterns, nouns/keywords/description, plus a
    fixed off-topic negative list. Each template is one `template_family`, so
    retrain can hold whole families out for validation. Only for tools/actions
    the artifact does not cover.
-3. **Retrain only the linear head** — existing examples reuse the cached
+3. **Retrain only the linear head**: existing examples reuse the cached
    256-d features (`research/jepa/pilot/features_v3.npz`, keyed by the ordered
    text hash; validated against the train_head construction: 3,064 train +
    281 polarity negatives + 3,621 augmented + 700 val = 7,666 rows). Only the
@@ -33,7 +33,7 @@ job:
    class-weighted CE (inverse-count power 0.75; chosen on the test case so the
    old classes keep their accuracy when a new class is added), thresholds
    calibrated on train-only grouped 5-fold CV over template families.
-4. **Gate** — a candidate artifact is written to a temp file, validated with
+4. **Gate**: a candidate artifact is written to a temp file, validated with
    the runtime's own `_load_head` + checkpoint binding check, and accepted only
    if:
    - val accuracy >= baseline (old artifact on the same frozen 700-row val
@@ -42,13 +42,13 @@ job:
    - abstention rate on the 600 positives <= 0.30;
    - held-out synthetic templates for the new classes reach top-1 >= 0.60 and
      recall@3 >= 0.75.
-5. **Atomic swap + rollback** — rollback copy first, then `os.replace` of the
+5. **Atomic swap + rollback**: rollback copy first, then `os.replace` of the
    validated temp artifact. On any rejection/error the original artifact is
    left byte-identical. `rollback(artifact_path, backup_path)` restores a
    previous artifact atomically (CLI `rollback`). Status JSON is written under
    `out_dir/status.json` for every run (running / swapped / rejected / error /
    up_to_date).
-6. **Background** — `schedule_update(...)` starts a daemon thread and returns
+6. **Background**: `schedule_update(...)` starts a daemon thread and returns
    immediately; an `O_CREAT|O_EXCL` lockfile (`out_dir/autotrain.lock`) makes
    concurrent callers return `{"scheduled": False, "reason": "already_running"}`;
    `job_status(out_dir)` exposes the JSON status and lock state. Stale lock
@@ -136,7 +136,7 @@ CV):
 | conditional routed top-1 | 0.8798 | **0.8887** |
 | false-route (100 negatives) | 0.0100 | **0.0000** |
 | abstain on positives | 0.2250 | **0.2067** |
-| new-tool held-out (n=3) | — | top-1 1.0, recall@3 1.0 |
+| new-tool held-out (n=3) | - | top-1 1.0, recall@3 1.0 |
 
 Retraining with more missing tools scales with the number of synthetic
 families; live feature extraction is ~40 texts/s on this host (~25 ms/text),
@@ -157,7 +157,7 @@ head training ~5 s for the 7.6k-row fit, CV ~25 s.
   behind an opt-in env flag and never in the request path.
 - **Threshold transfer**: CV thresholds can differ from val (as in the pilot);
   here the candidate carried a CV abstain of 0.23 vs val 0.21 and passed all
-  gates. A tool whose spec is very different may be rejected — by design.
+  gates. A tool whose spec is very different may be rejected, by design.
 - **Cost control**: full live registry (27 tools) currently reports 21 missing
   tools and 9 missing actions across covered tools; retraining all of them in
   one job would synthesize many families and take minutes (background only).
@@ -184,7 +184,7 @@ Suggested opt-in integration when the pilot is accepted:
   immediately; the request path never waits.
 - On request: keep the existing keyword router as the primary/explainable
   route. Only when it abstains, consult `organ.semantic_route.route(text,
-  tools=live_tools)` (or `route_many` for batches) — the runtime already
+  tools=live_tools)` (or `route_many` for batches); the runtime already
   refuses predictions for tools not in the live registry.
 - Do not call retrain synchronously from any request handler; batch/queue a
   single scheduled job so concurrent registrations coalesce via the lockfile.

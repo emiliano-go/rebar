@@ -246,7 +246,7 @@ decoder.decode(text)
 
 ## Bootstrap, step by step
 
-`scripts/bootstrap.sh` is the reproducible path from a bare checkout and stops at the first failure: check Python 3.10+, create `.venv`, install CPU torch (the large download, about 200 MB), install `rebartools` from the `rebar-mcp` repo, download the published intent arm (`rebar-intent-v3d.pt`, release v0.1.0) into `models/` and verify its pinned sha256 (`fe88fad2...9494fb`), build `organ-rs` and `decoder-rs` with cargo when present, dump decoder weights for the Rust backend (failure here only warns: the torch backend serves), and run the demo (a typo'd request repaired into a command). Re-running skips completed steps; `--force` redoes everything. Nothing installs system-wide.
+`scripts/bootstrap.sh` is the reproducible path from a bare checkout and stops at the first failure: check Python 3.10+, create `.venv`, install CPU torch (the large download, about 812 MB), install `rebartools` from the `rebar-mcp` repo, download the published intent arm (`rebar-intent-v3d.pt`, release v0.1.0) into `models/` and verify its pinned sha256 (`fe88fad2339a96f7...2494fb`), build `organ-rs` and `decoder-rs` with cargo when present, dump decoder weights for the Rust backend (failure here only warns: the torch backend serves), and run the demo (a typo'd request repaired into a command). Re-running skips completed steps; `--force` redoes everything. Nothing installs system-wide.
 
 Two consequences worth internalizing:
 

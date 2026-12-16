@@ -1,6 +1,6 @@
 # Scheduled jobs and digests
 
-Standing jobs are recurring or one-shot orders the organ runs on a timer: reminders and digests. They are not the applications tracker: "what jobs did I apply to" is the `jobs` record tool (applications with title/applied/done), while standing-job phrasing ("what jobs are scheduled", "cancel the reminder") goes to the jobs model below. The two share a word and nothing else.
+Standing jobs are recurring or one-shot orders the organ runs on a timer: reminders and digests. They are not the applications tracker: "what jobs did I apply to" routes to the `jobs` record tool (applications with title/applied/done; `list my job applications` is the query that returns them), while standing-job phrasing ("what jobs are scheduled", "cancel the reminder") goes to the jobs model below. The two share a word and nothing else.
 
 ## Setting jobs
 
@@ -10,9 +10,9 @@ Standing jobs are recurring or one-shot orders the organ runs on a timer: remind
 | `remind me to <note> daily at <time>` / `every day` | Daily at that time. |
 | `remind me to <note> weekdays at <time>` | Every weekday at that time (weekends skipped). |
 | `schedule a daily digest at 8am` | A morning digest job (renders existing archives; it never generates content). |
-| `digest what changed in <target>` | A docs-change digest job over the named target. |
+| `schedule a daily digest of <folder>` | A docs-change digest job over the named folder; the path must already exist. A bare `digest what changed in <target>` is a change summary, not a job. |
 
-Creation replies state the schedule, the per-job budget (12 runs per day, the standing-trust cap), and that every run is journaled. Listing ("what jobs...", "my jobs") answers with the standing jobs and their descriptions, or the empty-state hint naming the two creation shapes above. Cancelling uses the cancel/stop/pause/remove/delete phrasing over job, digest, or reminder.
+Creation is a pending change: the reply states the schedule, the per-job budget (12 runs per day, the standing-trust cap), and that every run is journaled, and `confirm` activates it. Listing ("what jobs...", "my jobs") answers with the standing jobs and their descriptions, or the empty-state hint naming the two creation shapes above. Cancelling is `cancel`/`stop`/`pause`/`remove`/`delete` followed by job, digest, or reminder (optionally a job id); it also asks first, and without an id it targets the last standing job.
 
 ## Running and delivering
 

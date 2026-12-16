@@ -2,7 +2,7 @@
 
 # HTTP surface
 
-The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, and one turn. Everything else is 404.
+The whole network surface, which is small on purpose: a health check, counters, the model list, the records a workspace holds, the memory it keeps and can hand back, a receipt check, what turns have cost, one turn, the goal reconciler, the alias editor, Canvas and dashboard connections, the MCP profile, and the proactive surface. Everything else is 404.
 
 The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key" means the request must carry `Authorization: Bearer $REBAR_API_KEY`; when that variable is empty the check is off, which the loopback bind is doing the work for.
 
@@ -35,5 +35,34 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key
 | `GET` | `/v1/rebar/capabilities` | yes | Installed capabilities: tools and tiers. |
 | `GET` | `/v1/rebar/capabilities/` | yes | Alias with the trailing slash. |
 | `GET` | `/v1/rebar/cost/` | yes | Alias with the trailing slash. |
+| `GET` | `/ui/aliases` | no | The bundled alias editor page. |
+| `GET` | `/v1/rebar/aliases` | yes | Learned aliases as stored. |
+| `POST` | `/v1/rebar/aliases` | yes | Teach one alias through the ordinary gates; returns the pending ask. |
+| `POST` | `/v1/rebar/aliases/delete` | yes | Drop one learned alias. |
+| `GET` | `/v1/rebar/canvas` | yes | Canvas connection state and feed refresh. |
+| `POST` | `/v1/rebar/canvas/connect` | yes | Connect a Canvas base URL and token. |
+| `POST` | `/v1/rebar/canvas/disconnect` | yes | Forget the Canvas token. |
+| `GET` | `/v1/rebar/canvas/feed` | yes | The Canvas assignment feed. |
+| `GET` | `/v1/rebar/connections` | yes | Saved dashboard connections. |
+| `GET` | `/v1/rebar/connections/feed` | yes | One connection cached feed. |
+| `POST` | `/v1/rebar/connections/discover` | yes | List the tools a server config exposes. |
+| `POST` | `/v1/rebar/connections/test` | yes | Probe one connection. |
+| `POST` | `/v1/rebar/connections/save` | yes | Store one connection. |
+| `POST` | `/v1/rebar/connections/delete` | yes | Drop one connection. |
+| `GET` | `/v1/rebar/mcp/profile` | yes | The active MCP allow profile. |
+| `POST` | `/v1/rebar/mcp/profile` | yes | Switch the MCP allow profile. |
+| `GET` | `/v1/rebar/proactive` | yes | The proactive overview: mode, cards, scheduled pipelines, tasks and brief. |
+| `POST` | `/v1/rebar/proactive/settings` | yes | Set proactive mode and recording. |
+| `POST` | `/v1/rebar/proactive/approve` | yes | Approve one pattern card. |
+| `POST` | `/v1/rebar/proactive/schedule` | yes | Schedule an approved pattern; the schedule may name its IANA zone. |
+| `POST` | `/v1/rebar/proactive/tick` | yes | Run one proactive pass now. |
+| `GET` | `/v1/rebar/proactive/tasks` | yes | Standing tasks. |
+| `POST` | `/v1/rebar/proactive/tasks` | yes | Save one standing task. |
+| `POST` | `/v1/rebar/proactive/tasks/delete` | yes | Drop one standing task. |
+| `POST` | `/v1/rebar/proactive/tasks/approve` | yes | Approve one standing task. |
+| `POST` | `/v1/rebar/proactive/tasks/run` | yes | Run one standing task now. |
+| `POST` | `/v1/rebar/proactive/feedback` | yes | Record brief feedback or a snooze. |
+| `POST` | `/v1/rebar/proactive/notifications/read` | yes | Mark coordinator notifications read. |
+| `POST` | `/v1/rebar/reconcile` | yes | Make one record tool hold exactly a structured goal, with verification. |
 
 `--check` fails when a path listed here no longer appears in `rebar_api.py`.

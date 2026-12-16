@@ -16,14 +16,14 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 | Directory | Holds |
 |---|---|
 | `model/` | The base network (`v6.py` over `v5.py`, loader, `v7.py` for copy-gate checkpoints) plus legacy consumer/ingest/KV-stepper files kept beside it. No tool implementations. |
-| `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports no tool implementations. |
+| `organ/` | The serving organ between network and tools: decoder and grammar FSMs, KV stepper, span selection, hybrid repair, the document consumer. Imports nothing above it except one lazy `rebartools` import in `semantic_autotrain.py`, which the layering gate flags. |
 | `calc/` | Business arithmetic over tables: the full named-metric catalogue (roi/margin/roas/share/growth/conversion/CAC/cohorts/inventory/win-rate/NPS/burn/runway/achievement and more) in exact decimal (standalone CLI/library for loose CSVs; the same catalogue is wired into DatabaseLayer ask inside turns). Proofs live in the sibling `rebar-math` repository. |
 | `core_py/` | The tool-agnostic engine core: registry contract and API, routing, handle pipeline, fallback and repair, storage paths, policy, hooks, capture journal. Contract in `core_py/protocol.py`. |
 | `tools/` | Capability implementations (CRUD, databases, docs layer, jobs, learning, research, routines, plan layer, goal reconciliation, wordbanks, multisource reader), composed onto the core by the composition root `tool_system/rebartools/tool_ctl.py`. |
 | `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the composed `ToolCtl`, the record-tool MCP server (`server.py`), the bundled registry and tool data. The deployment surfaces (HTTP API, main MCP server, benches, suites) sit in `tool_system/` beside it. |
 | `organ-rs/`, `decoder-rs/`, `core-rs/` | Rust implementations of retrieval, decoding, and routing kernels. See [The Rust boundary](rust-boundary.md). |
 
-`ToolCtl` is assembled from mixins that mirror those layers (`RoutingMixin`, `FallbackMixin`, `HandleCoreMixin`, `RegistryApiMixin`, tool mixins from `tools/`), so the layering is visible in the class itself. Retargeting the engine at a new tool set means replacing the tools layer (and its registry), not the layers below it. Two gates enforce the crossings: the core imports no tool implementations, and training code imports no deployment surface.
+`ToolCtl` is assembled from mixins that mirror those layers (`RoutingMixin`, `FallbackMixin`, `HandleCoreMixin`, `RegistryApiMixin`, tool mixins from `tools/`), so the layering is visible in the class itself. Retargeting the engine at a new tool set means replacing the tools layer (and its registry), not the layers below it. The layering gate (`tool_system/layering_test.py`) enforces four crossings: model imports nothing above it, organ imports no tool implementations, the core imports no tools, and training imports no deployment surface.
 
 ## One turn, with owners
 
@@ -60,6 +60,6 @@ Wiring any of these into another harness (provider registration, MCP client conf
 
 ## Benchmarks that guard the architecture
 
-- BFCL v3 simple and irrelevance, SNIPS custom-intent, and LongMemEval run the full ladder (route, then action, then arguments) with the doorman first and decoder proposals passed through the same gates.
+- BFCL v3 simple and irrelevance and SNIPS custom-intent report the full ladder (route, then action, then arguments); LongMemEval runs the same `handle()` surface over the facts layer. In every case the doorman goes first and decoder proposals pass through the same gates.
 - The args wall is the open front: argument accuracy on cross-tool benches is low, and hybrid span re-picking is the serving mechanism that keeps values grounded (see [The decoder](decoder.md)).
 - The dense router experiment is recorded as a negative result: an untrained hashed n-gram retriever is calibrated but wrong on hundreds of near-duplicate tools at every threshold, which is why routing stays rules-first with a trained repair path instead of an embedding guess.

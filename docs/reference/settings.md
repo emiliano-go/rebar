@@ -4,7 +4,7 @@
 
 Settings are a small JSON file per workspace, changed by asking in the same conversation rather than by editing the file, though the file is plain JSON and editing it works too.
 
-The file is `data/users/<user>/settings.json` under the data root. The turns that write it are owned by `rebartools/tool_ctl.py`, from line 1022 onward.
+The file is `data/users/<user>/settings.json` under the data root. The turns that write it are owned by `rebartools/tool_ctl.py`, in its runtime settings section.
 
 | Key | Type | Default | Meaning |
 |---|---|---|---|
