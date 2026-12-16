@@ -89,16 +89,27 @@ def _model_path():
 
 _MODEL_DIR = _model_path()
 
-CREATE_VERBS = ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took", "register", "arrange", "organise", "organize", "jot down", "note down", "make a note")
-EDIT_VERBS = ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag", "tick")
-DELETE_VERBS = ("cancel", "delete", "remove", "drop", "scratch", "forget")
-QUERY_VERBS = ("what", "which", "show", "list", "when", "how much", "how many", "who")
+_VOCAB_PATH = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    "tool_system", "fixtures", "vocab.json")
+try:
+    with open(_VOCAB_PATH, encoding="utf-8") as _vocab_f:
+        _VOCAB = json.load(_vocab_f)
+except Exception as _vocab_err:  # keep engine importable without the fixture
+    _VOCAB = {}
+    sys.stderr.write("vocab.json unavailable at %s: %s\n" % (_VOCAB_PATH, _vocab_err))
+
+# Ordered verb banks (tuples, as before). vocab.json mirrors these exactly;
+# frozen by tool_system/test_routing_snapshot.py.
+CREATE_VERBS = tuple(_VOCAB.get("CREATE_VERBS", _VOCAB.get("create_verbs", ("schedule", "book", "add", "create", "set up", "log", "record", "remember", "file", "open", "approve", "remind", "spend", "spent", "paid", "put", "toss", "grab", "blew", "took", "register", "arrange", "organise", "organize", "jot down", "note down", "make a note"))))
+EDIT_VERBS = tuple(_VOCAB.get("EDIT_VERBS", _VOCAB.get("edit_verbs", ("move", "reschedule", "edit", "change", "push", "update", "mark", "flag", "tick"))))
+DELETE_VERBS = tuple(_VOCAB.get("DELETE_VERBS", _VOCAB.get("delete_verbs", ("cancel", "delete", "remove", "drop", "scratch", "forget"))))
+QUERY_VERBS = tuple(_VOCAB.get("QUERY_VERBS", _VOCAB.get("query_verbs", ("what", "which", "show", "list", "when", "how much", "how many", "who"))))
 
 QUESTION_SHAPE = re.compile(r"^\s*(what|who|when|where|why|how|which|whose)\b|.\?\s*$",
                             re.IGNORECASE)
 
-_QUESTION_WORDS = ("what", "who", "when", "where", "why", "how",
-                   "which", "whose")
+_QUESTION_WORDS = tuple(_VOCAB.get("question_words", ("what", "who", "when", "where", "why", "how", "which", "whose")))
 
 
 def _question_shape(low):

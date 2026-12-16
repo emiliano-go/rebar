@@ -11,6 +11,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 os.environ.setdefault("REBAR_TOTEM", "0")
+# Schedules without a timezone default to the server zone; pin it so these
+# gates are hermetic, and name a zone explicitly in the zone-aware gates.
+os.environ["REBAR_TZ"] = "UTC"
 
 fails = 0
 
@@ -126,6 +129,59 @@ check("cron weekly Monday 09:00",
       nr is not None and nr.weekday() == 0 and nr.hour == 9, nr)
 nr = pl.next_run({"every": "interval_hours", "hours": 6}, after)
 check("interval next_run", nr is not None and nr.hour == 16, nr)
+nr = pl.next_run({"every": "day", "at": "09:00",
+                  "timezone": "America/Montevideo"}, after)
+check("daily wall time uses the schedule zone",
+      nr == datetime.datetime(2026, 12, 13, 12, 0,
+                              tzinfo=datetime.timezone.utc), nr)
+nr = pl.next_run({"cron": "0 9 * * *",
+                  "timezone": "America/Montevideo"}, after)
+check("cron wall time uses the schedule zone",
+      nr == datetime.datetime(2026, 12, 13, 12, 0,
+                              tzinfo=datetime.timezone.utc), nr)
+gap = pl.next_run({"every": "day", "at": "02:30",
+                   "timezone": "America/New_York"},
+                  datetime.datetime(2026, 3, 7, 12, 0,
+                                    tzinfo=datetime.timezone.utc))
+check("DST gap skips the nonexistent wall time",
+      gap == datetime.datetime(2026, 3, 9, 6, 30,
+                               tzinfo=datetime.timezone.utc), gap)
+first = pl.next_run({"every": "day", "at": "01:30",
+                     "timezone": "America/New_York"},
+                    datetime.datetime(2026, 11, 1, 5, 0,
+                                      tzinfo=datetime.timezone.utc))
+second = pl.next_run({"every": "day", "at": "01:30",
+                      "timezone": "America/New_York"}, first)
+check("DST overlap fires the first occurrence only",
+      first == datetime.datetime(2026, 11, 1, 5, 30,
+                                 tzinfo=datetime.timezone.utc)
+      and second == datetime.datetime(2026, 11, 2, 6, 30,
+                                      tzinfo=datetime.timezone.utc),
+      (first, second))
+overlap = {"every": "day", "at": "01:30", "timezone": "America/New_York"}
+check("is_due does not repeat a DST overlap",
+      not pl.is_due({"schedule": overlap}, "2026-11-01T05:30:00+00:00",
+                    datetime.datetime(2026, 11, 1, 6, 30,
+                                      tzinfo=datetime.timezone.utc)))
+sched = {"every": "day", "at": "09:00", "timezone": "America/Montevideo"}
+check("is_due compares the zoned occurrence in UTC",
+      not pl.is_due({"schedule": sched}, "2026-12-13T12:00:00+00:00",
+                    datetime.datetime(2026, 12, 14, 11, 59,
+                                      tzinfo=datetime.timezone.utc))
+      and pl.is_due({"schedule": sched}, "2026-12-13T12:00:00+00:00",
+                    datetime.datetime(2026, 12, 14, 12, 0,
+                                      tzinfo=datetime.timezone.utc)))
+check("validate rejects an unknown timezone",
+      pl.validate_schedule({"every": "day", "at": "09:00",
+                            "timezone": "Mars/Olympus"}) != [])
+normal = pl.normalize_schedule({"every": "day", "at": "09:00"})
+check("normalize persists the default zone",
+      normal.get("timezone") == "UTC", normal)
+normal = pl.normalize_schedule({"every": "day", "at": "09:00",
+                               "tz": "America/Montevideo"})
+check("normalize resolves the tz alias",
+      normal.get("timezone") == "America/Montevideo"
+      and "tz" not in normal, normal)
 
 # --- suggestions ---
 seq = []

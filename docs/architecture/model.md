@@ -7,7 +7,7 @@ What the file is, what it does, and how to load it yourself.
 | | |
 |---|---|
 | File | `rebar-intent-v3d.pt` |
-| Where | [release v0.1.0](https://github.com/emiliano-go/rebar/releases/tag/v0.1.0) |
+| Where | the `v0.1.0` release of [`emiliano-go/rebar`](https://github.com/emiliano-go/rebar/releases). No release was published when this page was checked (16/12/26); a development checkout carries the arm at `models/rebar-intent-v3d.pt`, which is the file these numbers describe. |
 | Size | 12,364,092 bytes |
 | sha256 | `fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb` |
 | Parameters | 3,079,826 (`model.parameters()`; the loader's `describe()` prints 3,079,954 state elements including buffers, which is why the demo header and the release table differ by 128) |
@@ -17,7 +17,7 @@ The published arm is the intent decoder: the part that reads a messy request and
 
 ## What it is
 
-A byte-level transformer, not a token-level one. Its vocabulary allocates 260 ids (256 byte values plus EOT, BOS, EOS, PAD; only EOT is used as a control id in serving), so any input is valid input: accented names, emoji, code, a language it has never seen. There is nothing to tokenise, so there is nothing to get wrong at the boundary.
+A byte-level transformer, not a token-level one. Its vocabulary allocates 260 ids (256 byte values plus EOT at id 256; the vocabulary is padded to 260, and only EOT is used as a control id in serving), so any input is valid input: accented names, emoji, code, a language it has never seen. There is nothing to tokenise, so there is nothing to get wrong at the boundary.
 
 | Setting | Value |
 |---|---|
@@ -93,10 +93,10 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 
 | | |
 |---|---|
-| Base | `rebar8_v6_clean`, the 3.1M byte model |
+| Base | `rebar8_v6_clean.pt`, the 3.1M byte model |
 | Fine-tune | 4,000 steps on pairs of messy input and canonical command |
 | Data | Generated from the tool registry and the battery, so a template change regenerates it |
-| Gates at release | 156 of 170 recall, 18 of 18 precision on the frozen battery (see `tool_system/paraphrase_results.json`) |
+| Gates on the frozen battery | 169 of 170 recall, 18 of 18 precision (see `tool_system/paraphrase_results.json`) |
 | Determinism | Argmax with no sampling, so the same input gives the same command |
 
 ## Where the numbers come from

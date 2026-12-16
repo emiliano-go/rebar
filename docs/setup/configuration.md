@@ -30,7 +30,7 @@ Rebar configures through environment variables, not files: there is no config fi
 | Variable | Default | Set it when |
 |---|---|---|
 | `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
-| `REBAR_INTENT_CKPT` | distill pointer, else `/data/ornith-byte/rebar8_intent.pt` | Pinning a specific arm for a service or bench, overriding the promotion pointer. Fresh installs must set this explicitly (bootstrap's demo does): the compiled-in final fallback is the maintainer's local path, not the downloaded `models/` arm. |
+| `REBAR_INTENT_CKPT` | distill pointer, else the shipped `models/rebar-intent-v3d.pt` when present, else `/data/ornith-byte/rebar8_intent.pt` (legacy) | Pinning a specific arm for a service or bench, overriding the promotion pointer. A fresh install finds the downloaded `models/` arm without setting this; the legacy path only applies when `models/` is empty. |
 | `REBAR_CODE` | `1` | Code mode (scaffold/generate/review/outline handlers). `0` disables code mode turns; normal routing answers instead. |
 | `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
@@ -60,6 +60,6 @@ Rebar configures through environment variables, not files: there is no config fi
 ## Precedence rules worth knowing
 
 - Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers): an explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
-- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the compiled-in default: benches pin by env without mutating deployment state.
+- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy compiled-in path: benches pin by env without mutating deployment state.
 - `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
 - Toolchain variables for the docs site (`zensical` pin) live in `requirements-docs.txt`, not in this catalogue: they configure the documentation build, not rebar.

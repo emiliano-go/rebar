@@ -41,18 +41,6 @@ import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
 import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
-# Harness-provided MCP tools. The harness sends its `tools` array on every
-# turn; the model used to read only the user's text and drop the array, so no
-# harness tool was reachable by construction. Off by default - a 3M router over
-# a foreign catalogue is a different product from the one that ships - and a
-# missing module must never take the model down with it.
-MCP_TOOLS = os.environ.get("REBAR_MCP_TOOLS", "").strip().lower() in (
-    "1", "true", "on", "yes")
-try:
-    import mcp_client
-except Exception as _mcp_err:      # pragma: no cover - import guard
-    mcp_client = None
-    sys.stderr.write("mcp_client unavailable: %s\n" % _mcp_err)
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
 
@@ -80,7 +68,14 @@ _INFLIGHT = [0]  # requests currently in a handler, for /healthz and /metrics
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
+# The served `ToolCtl` is the checkout's package, not the wheel: the tool
+# directory precedes site-packages on sys.path, so `rebartools.tool_ctl` here is
+# `tool_system/rebartools/tool_ctl.py` and its `handle()` accepts the Session id
+# the HTTP surface passes. The guard below fails the load loudly if a wheel ever
+# shadows it, because then a session-stamped turn would raise on that keyword.
+import functools as _functools  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402  (after env + path setup)
+
 
 from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload, _recall_words,
                        _note_turn, ctl,
@@ -96,7 +91,12 @@ from trace_render import (LAST_TRACE, compose_trace,  # noqa: E402,F401
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
-                      ui_metadata)
+                      session_id_of, ui_metadata)
+
+# The wheels carry their own `extract_user_text`, which knows nothing of the
+# harness Session stamp this deployment adds. The served class is given the
+# repo copy, so a stamped turn never routes its own metadata.
+tool_ctl.ToolCtl.extract_user_text = staticmethod(extract_user_text)
 from render_helpers import (
     _render_b0, _render_b1, _render_b2, _render_b3,
     _render_b4, _render_b5, _render_b6, _render_b7,
@@ -112,6 +112,9 @@ import canvas_integration  # noqa: E402
 import dashboard_connections  # noqa: E402
 import pipeline as proactive_pipeline  # noqa: E402
 import proactive as proactive_mod  # noqa: E402
+import api_errors  # noqa: E402
+from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E402,F401
+                          mcp_client)
 
 
 def _proactive_payload():
@@ -175,115 +178,6 @@ WHY_RE = re.compile(
 FILE_HANDLE_RE = re.compile(
     r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-f]+\): '
     r'verbatim read-only copy saved at "([^"]+)"\.[^\]]*\]')
-
-
-
-
-def _record_route_words(controller, route):
-    """Keyword vocabulary of the record tool(s) a turn also matched."""
-    names = []
-    if isinstance(route, str):
-        names = [route]
-    elif isinstance(route, dict):
-        names = list(route.get("ambiguous_tools") or [])
-    words = []
-    for name in names:
-        spec = (getattr(controller, "tools", {}) or {}).get(name) or {}
-        words.extend(spec.get("keywords") or [])
-        words.extend(spec.get("strong_keywords") or [])
-    return words
-
-
-def _mcp_turn(controller, text, tools, messages):
-    """Decide this turn over the harness's own tool list. Never raises.
-
-    Returns None to leave the turn to the record tools and the web, which is
-    also what happens when the flag is off or the module is missing."""
-    if not MCP_TOOLS or mcp_client is None:
-        return None
-    record_route = None
-    try:
-        record_route = controller.route(text)
-    except Exception:                           # pragma: no cover - defensive
-        record_route = None
-    try:
-        allow = mcp_client.read_allow(controller)
-    except Exception:                           # pragma: no cover - defensive
-        allow = None
-    try:
-        declared = mcp_client.read_harmless(controller)
-    except Exception:                           # pragma: no cover - defensive
-        declared = []
-    try:
-        permit, profile = mcp_client.profile_permit(controller)
-    except Exception:                           # pragma: no cover - defensive
-        permit, profile = None, None
-    if tools:
-        # the journal is the only place that shows whether the harness is
-        # actually offering tools on this turn - silence here means it is not.
-        # The second count is the policy's doing, so a tool the model "should"
-        # have reached but did not says so here rather than looking broken.
-        kept = len(tools)
-        try:
-            if permit is not None:
-                kept = len([t for t in tools
-                            if mcp_client._fn(t) is not None
-                            and permit(mcp_client._fn(t))])
-            else:
-                kept = len(mcp_client.allowed(tools, allow, declared))
-        except Exception:                       # pragma: no cover - defensive
-            pass
-        sys.stderr.write("mcp: %d harness tools offered, %d permitted by "
-                         "policy profile=%s\n"
-                         % (len(tools), kept,
-                            (profile or {}).get("name", "legacy")))
-        if not kept:
-            sys.stderr.write(
-                "mcp: policy hid every offered tool - set mcp_profile "
-                "(read/write/danger or a custom profile), or use the legacy "
-                "mcp_allow/REBAR_MCP_ALLOW override\n")
-    try:
-        got = mcp_client.turn(controller, text, tools, messages,
-                              allow=allow, harmless=declared,
-                              permit=permit)
-    except Exception as e:                      # pragma: no cover - defensive
-        sys.stderr.write("mcp turn failed: %s\n" % e)
-        return None
-    if got is None:
-        return None
-    calls = got.get("tool_calls") or []
-    if not calls:
-        # A clarification is useful only when the record tools did not also
-        # claim the turn. Otherwise let the record pipeline answer it.
-        return None if record_route is not None else got
-    if record_route is None:
-        return got
-    # A record tool and an MCP tool both match. The MCP tool wins only when
-    # the user named something distinctive about it (usually the server or
-    # tool noun), not merely a keyword the record tool also owns.
-    ignored = _record_route_words(controller, record_route)
-    tool_name = calls[0].get("function", {}).get("name", "")
-    explicit = mcp_client.explicit_tool_context(
-        text, tool_name, ignored_words=ignored)
-    if explicit:
-        return got
-    return None
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 def render(r):
@@ -698,6 +592,69 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.flush()
         return None
 
+
+    def _web_run_turn(self, req, stream, model, sse, emit_reasoning,
+                      emit_event, cid_holder, created_holder,
+                      finish_turn, live_parts):
+        """The served class's own turn (the engine of the installed wheels).
+
+        `rebartools` wheels pin their `handle()` without hooks, so the web
+        surface would lose its lifecycle hooks (auto-web, window/autoweb
+        commands, intent fallback) if the repo mixin answered. This runs the
+        class turn with `session_id` threaded through it, then the commit
+        helpers the repo `_run_turn` uses, so both turns share one record.
+        """
+        _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
+        _sc_sid = session_id_of(req.get("messages")) or _sc_sid
+        _sc_turns = _sc.compact_preamble(req.get("messages"))
+        original = extract_user_text(req.get("messages"))
+        text = _sc.resolve_referent(original, _sc_turns)
+        if text != original:
+            self._web_referent = text
+        _say("in", text)
+        emit_reasoning("How I decided your last message:\n\n")
+        emit_event({"step": "you", "text": text, "ms": 0})
+        t0 = time.time()
+
+        def on_event(ev):
+            ev["ms"] = int((time.time() - t0) * 1000)
+            if sse is not None:
+                emit_event(ev)
+
+        _t_route = time.time()
+        # One controller for the whole turn: ctl() can evict an idle instance
+        # from the cache, and a second call between route() and handle() could
+        # hand this turn a different ToolCtl whose turn state (pending, route
+        # state) is empty. Holding `c` for the turn keeps it alive and pinned.
+        c = ctl()
+        routed = c.route(text)
+        route_ms = int((time.time() - _t_route) * 1000)
+        r = c.handle(text, on_event=on_event, session_id=_sc_sid)
+        out = render(r)
+        if isinstance(r, dict):
+            self._tool = r.get("tool")
+            METRICS.inc("rebar_turns_total",
+                        {"status": str(r.get("status") or "-"),
+                         "reason": str(r.get("reason") or "-")})
+            METRICS.inc("rebar_turns_by_tool",
+                        {"tool": str(r.get("tool") or "-")})
+        if isinstance(r, dict) and r.get("action") == "session_context":
+            out = r.get("reply") or out
+        LAST_TRACE["events"] = compose_trace(text, r, routed, route_ms)
+        LAST_TRACE["events"][0]["ms"] = 0
+        LAST_TRACE["events"][-1]["ms"] = int((time.time() - t0) * 1000)
+        if sse is not None:
+            for i, ev in enumerate(LAST_TRACE["events"][1:], 2):
+                emit_event(ev)
+        ptok = len(text.encode("utf-8", "replace"))
+        try:
+            _sc.record_turn(_sc_sid, text, out)
+        except Exception:
+            pass
+        return finish_turn(req, stream, model, sse, live_parts,
+                           emit_reasoning, cid_holder[0],
+                           created_holder[0], out, r, text, ptok, t0)
+
     def do_POST(self):
         """Take a turn slot first, so a flood is refused instead of queued.
 
@@ -713,6 +670,22 @@ class Handler(BaseHTTPRequestHandler):
                            % MAX_INFLIGHT}})
         try:
             return self._post()
+        except Exception as exc:
+            status, payload = api_errors.http_error(
+                exc, getattr(self, "_rid", ""))
+            rebar_ops.log(rid=getattr(self, "_rid", ""), event="post_error",
+                          path=self._route(), status=status,
+                          error=type(exc).__name__, detail=str(exc)[:300])
+            if getattr(self, "_code", 0):
+                # a response already started (a stream): a second one would
+                # corrupt it, so the honest move left is to close
+                self.close_connection = True
+                return None
+            try:
+                return self._json(status, payload)
+            except Exception:
+                self.close_connection = True
+                return None
         finally:
             _TURN_SLOTS.release()
 
@@ -956,6 +929,10 @@ class Handler(BaseHTTPRequestHandler):
             # what survives the harness dropping its history), then record
             # this turn durably at the normal return below.
             _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
+            # A stamped turn carries the harness Session explicitly; prefer it
+            # over the hash of the first user message, which two different
+            # sessions with the same opening line would share.
+            _sc_sid = session_id_of(req.get("messages")) or _sc_sid
             _sc_turns = _sc.compact_preamble(req.get("messages"))
             _sc_stored = _sc.stored_turns(_sc_sid)
             if _sc_stored and _sc_stored != _sc_turns:
@@ -1027,7 +1004,8 @@ class Handler(BaseHTTPRequestHandler):
                 except Exception:
                     routed = None
                 route_ms = int((time.time() - _t_route) * 1000)
-                r = ctl().handle(text, files=files, on_event=on_event)
+                r = ctl().handle(text, files=files, on_event=on_event,
+                                 session_id=_sc_sid)
                 out = render(r)
                 if isinstance(r, dict):
                     # bounded labels only: status and reason are enums, so the
@@ -1337,7 +1315,13 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tick",
                     "/v1/rebar/proactive/tick/"):
+            api_errors.take_ledger_failure()   # drop a stale mark
             result = proactive_mod.tick(ctl())
+            ledger_exc = api_errors.take_ledger_failure()
+            if ledger_exc is not None:
+                status, payload = api_errors.http_error(ledger_exc, self._rid)
+                payload["tick"] = result
+                return self._json(status, payload)
             out = _proactive_payload()
             out["tick"] = result
             return self._json(200, out)
@@ -1495,15 +1479,27 @@ class Handler(BaseHTTPRequestHandler):
                  "choices": [{"index": 0,
                               "delta": {"role": "assistant"},
                               "finish_reason": None}]})
-        res = self._run_turn(req, stream, model, sse, emit_reasoning,
-                             emit_event, cid_holder, created_holder)
-        if res["early"] is not None:
-            return res["early"]
-        return self._finish_turn(req, stream, model, sse, live_parts,
-                                 emit_reasoning, cid_holder[0],
-                                 created_holder[0], res["out"],
-                                 res["r"], res["text"], res["ptok"],
-                                 res["t0"])
+        # the served class handle has no `files` or `hooks` keyword, so a turn
+        # that needs the repo pipeline (file intake, MCP shortlist, compaction
+        # checkpoints, respawns) keeps the repo path; everything else takes the
+        # class path, which is the only one that carries `session_id`.
+        _repo_path = bool(req.get("tools")) or bool(FILE_HANDLE_RE.search(
+            extract_user_text(req.get("messages")) or "")) or bool(
+            COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))
+        if _repo_path:
+            res = self._run_turn(req, stream, model, sse, emit_reasoning,
+                                 emit_event, cid_holder, created_holder)
+            if res["early"] is not None:
+                return res["early"]
+            return self._finish_turn(req, stream, model, sse, live_parts,
+                                     emit_reasoning, cid_holder[0],
+                                     created_holder[0], res["out"],
+                                     res["r"], res["text"], res["ptok"],
+                                     res["t0"])
+        return self._web_run_turn(req, stream, model, sse, emit_reasoning,
+                                  emit_event, cid_holder, created_holder,
+                                  self._finish_turn, live_parts)
+        return res
 
 
 

@@ -162,7 +162,7 @@ Span candidate enumeration (`organ/spanselect.py`) uses the same library (`candi
 
 ### decoder-rs (repair decode)
 
-`organ/decoder_rs.py` loads `REBAR_DECODER_RS_LIB` (default `decoder-rs/target/release/librebar_decoder.so`). The checkpoint dump is two files beside the checkpoint: `<ckpt>.rs.bin` (RBW1 weights) and `<ckpt>.rs.json` (sidecar describing the dump). Identity is `(size, mtime_ns)` from the sidecar against a fresh `stat` of the checkpoint, plus `not meta["index"]` and the weights file existing: one stat instead of hashing 12 MB, and a dump made from any other checkpoint is simply not fresh, so the torch path serves instead of a diverged stepper.
+`organ/decoder_rs.py` loads `REBAR_DECODER_RS_LIB` (default `decoder-rs/target/release/librebar_decoder.so`). The checkpoint dump is two files beside the checkpoint: `<ckpt>.rs.bin` (RBW1 weights) and `<ckpt>.rs.json` (sidecar describing the dump). Identity is `(size, mtime_ns)` from the sidecar against a fresh `stat` of the checkpoint, plus `not meta["index"]`, the weights file existing, and the dump's recorded geometry agreeing with the sidecar's: one stat instead of hashing 12 MB, and a dump made from any other checkpoint is simply not fresh, so the torch path serves instead of a diverged stepper.
 
 ```python
 def fresh(ckpt):
@@ -177,7 +177,7 @@ def fresh(ckpt):
             and os.path.exists(weights_for(ckpt)))
 ```
 
-`scripts/bootstrap.sh` builds `organ-rs` and `decoder-rs` and re-dumps decoder weights from the serving checkpoint every run; `core-rs` is built separately for the fastpath. That is what keeps the freshness check meaningful. The loaded stepper is keyed by checkpoint identity inside the process, so a promotion or rollback cannot leave the old checkpoint's stepper serving under the new checkpoint's name.
+`scripts/bootstrap.sh` builds `organ-rs` and `decoder-rs` and re-dumps decoder weights from the downloaded intent arm every run; `core-rs` is built separately for the fastpath. That is what keeps the freshness check meaningful. The loaded stepper is keyed by checkpoint identity inside the process, so a promotion or rollback cannot leave the old checkpoint's stepper serving under the new checkpoint's name.
 
 ## Environment switches
 

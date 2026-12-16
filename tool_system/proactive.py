@@ -220,6 +220,7 @@ def cards(ctl, entries=None):
         card["approved"] = stored.get("state") == "approved" or level == "approved"
         card["scheduled"] = stored.get("state") == "scheduled"
         card["last_run"] = stored.get("last_run")
+        card["schedule"] = stored.get("schedule")
         out.append(card)
     if changed:
         _save_state(ctl, state)
@@ -243,6 +244,7 @@ def schedule_pipeline(ctl, pattern_id, schedule, entries=None):
                  if c["id"] == pattern_id), None)
     if card is None:
         return None
+    schedule = pl.normalize_schedule(schedule)
     problems = pl.validate_schedule(schedule)
     if problems:
         return None
@@ -491,6 +493,7 @@ def _validate_trigger(trigger, payload=None):
         schedule = trigger.get("schedule") or payload.get("schedule")
         if not isinstance(schedule, dict):
             raise ValueError("time task needs a schedule object")
+        schedule = pl.normalize_schedule(schedule)
         problems = pl.validate_schedule(schedule)
         if problems:
             raise ValueError("; ".join(problems))

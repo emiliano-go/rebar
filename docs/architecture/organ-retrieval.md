@@ -128,9 +128,9 @@ Shards are selected before channels run (`router_select`): centroid cosine of th
 | Corpus | Machine | Rust ingest | Rust search (median) | Python search | Index RSS class |
 |---|---|---|---|---|---|
 | 11 MB | AMD Ryzen 7 5800X | 0.16 s | 307 µs | 38,952 µs | about 20 MB at ingest |
-| 114 MB | AMD Ryzen 7 5800X | 0.68 s wall (July measurement; 1.35 s in the earlier table) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
+| 114 MB | AMD Ryzen 7 5800X | 0.68 s wall (after the Dec 14 batch; the earlier table recorded 1.35 s) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
 
-The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; both are recorded in the changelog. Per-machine tables (including the low-power laptop used for cross-checks) are in [Inference tiers](tiers.md), under its bare-metal host specifications.
+The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; the 0.68 s figure is the changelog's Dec 14 entry, and the earlier 1.35 s is the prior table's. Per-machine tables (including the low-power laptop used for cross-checks) are in [Inference tiers](tiers.md), under its bare-metal host specifications.
 
 ## Failure modes worth knowing
 
@@ -180,7 +180,7 @@ Sheet documents (`kind=1`) bypass text sections entirely. At ingest the workbook
 | strip `es` | stem at least 3 chars, word does not end `ss` | `wishes` handled above; `boxes` covered by `xes` |
 | strip final `s` | stem at least 3 chars, not ending `ss` or `us` | `sales` -> `sale`, but `business` and `status` keep their `s` |
 
-`strip_double` removes one of a doubled final consonant (not a vowel) after `ing`/`ed` stripping. The point is not linguistic correctness; it is that query and document sides run the same function, so `painting` and `paint` collide by construction while `status` neverstem-breaks into a different token than the one indexed.
+`strip_double` removes one of a doubled final consonant (not a vowel) after `ing`/`ed` stripping. The point is not linguistic correctness; it is that query and document sides run the same function, so `painting` and `paint` collide by construction while `status` never stem-breaks into a different token than the one indexed.
 
 ## Heading stack semantics
 

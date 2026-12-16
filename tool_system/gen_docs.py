@@ -822,7 +822,46 @@ ENV_MEANING = {
                   "inert.",
     "REBAR_SLOT_CKPT": "Checkpoint the span binder loads.",
     "REBAR_STATE": "Scheduler state file.",
+    "REBAR_PROVENANCE": "1 tags a ToolCtl result with a `provenance` map naming "
+                        "the stage that decided the route, action, fields and "
+                        "gate; unset leaves results unchanged, and the tag "
+                        "never changes the answer.",
+    "REBAR_SPEC_AUTHORITY": "How far the zero-shot spec router may push a "
+                           "one-action tool whose request shares none of its "
+                           "contract: `override` (default) refuses with "
+                           "`no_action` only after the spec router overrode "
+                           "the keyword pick, `1` or `all` refuses for every "
+                           "described one-action tool, and `0` or `off` "
+                           "disables the refusal so the verb rules decide.",
+    "REBAR_SPEC_ROUTE": "Zero-shot spec-router mode in routing: unset or "
+                       "`described` ranks described single-action tools by "
+                       "BM25 over their specs and may override a keyword "
+                       "pick, while `0` or `off` disables it.",
     "REBAR_TICK": "1 runs the scheduler on a one second tick; 0 stops it.",
+    "REBAR_TICK_LEADER": "1 (the default) elects one tick loop per data root "
+                        "through leader.lock, a follower retrying each round "
+                        "and taking over when the leader exits; 0 disables the "
+                        "election so every process ticks.",
+    "REBAR_TICK_LOG_EVERY": "Seconds before the same non-done tick status line "
+                           "is logged again for one workspace; default 60, "
+                           "with 0.05 s as the floor.",
+    "REBAR_TICK_STUCK": "Seconds a running tick may age before it is reported "
+                        "stuck with its workspace, age and thread; default 60.",
+    "REBAR_TICK_STUCK_LOG": "Seconds before the same stuck tick is reported "
+                            "again; default 60.",
+    "REBAR_TICK_BUDGET": "Seconds one workspace may hold the tick round before "
+                         "the round moves on to the next user.",
+    "REBAR_TICK_DRAIN": "Seconds the tick loop waits for in-flight work on "
+                        "shutdown before abandoning it.",
+    "REBAR_TICK_SECONDS": "Seconds between tick rounds; default 60.",
+    "REBAR_TICK_USERS": "Which workspaces the tick loop serves: all, chat (only "
+                        "REBAR_CHAT_USER) or list.",
+    "REBAR_TICK_USER_LIST": "Comma-separated workspaces served when "
+                            "REBAR_TICK_USERS=list.",
+    "REBAR_TZ": "IANA timezone a schedule is interpreted in when the schedule "
+                "names none; unset uses the server's local zone.",
+    "REBAR_CTL_CACHE": "How many workspace controllers stay cached; an evicted "
+                       "idle controller is rebuilt on next use.",
     "REBAR_TORCH_BATCH_THREADS": "Thread count the batched torch decoder forward uses; unset or 0 restores the pool torch had before serving pinned one.",
     "REBAR_TORCH_THREADS": "Thread count the serving torch decoder pins; default 1, which measures faster than a pool for batch-1 byte decode.",
     "REBAR_TRACE": "1 enables trace-format decoding (free derivation prefix, "
@@ -918,6 +957,7 @@ def _env_defaults():
     number instead of the name of the constant.
     """
     found = {}
+    self_mentions = {}
     for root, label in _package_roots():
         try:
             names = sorted(os.listdir(root))
@@ -933,9 +973,19 @@ def _env_defaults():
             except OSError:
                 continue
             flat = re.sub(r"\s+", " ", text)
+            own = os.path.abspath(path) == os.path.abspath(__file__)
             for m in re.finditer(r"REBAR_[A-Z0-9_]+", flat):
-                found.setdefault(m.group(0),
-                                 ("-", os.path.join(label, name)))
+                var = m.group(0)
+                if own:
+                    # This file's ENV_MEANING map names every variable it
+                    # documents, which is not a reading site. Hold those
+                    # mentions back so a real reader wins, and use them only
+                    # for a variable no scanned file reads (organ/ is outside
+                    # these roots and is known to the page through this map).
+                    self_mentions.setdefault(
+                        var, ("-", os.path.join(label, name)))
+                else:
+                    found.setdefault(var, ("-", os.path.join(label, name)))
             for m in re.finditer(
                     r'os\.environ\.get\(\s*"(REBAR_[A-Z0-9_]+)"\s*,\s*'
                     r'([^()]*(?:\([^()]*\))?[^()]*)\)', flat):
@@ -947,6 +997,8 @@ def _env_defaults():
                     if hit:
                         val = hit.group(1).strip()
                 found[var] = (val or "-", os.path.join(label, name))
+    for var, val in self_mentions.items():
+        found.setdefault(var, val)
     return found
 
 

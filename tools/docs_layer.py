@@ -76,6 +76,36 @@ DOCS_SUMMARY_RE = re.compile(
     r"(?:short\s+|brief\s+|quick\s+)?(?:summary|overview|tl;?dr)\b"
     r"[^.?!]*[.?!]?\s*$", re.I)
 
+# Routing guard: turns that obviously belong to the code lane or the
+# research lane must never be answered from the documents archive. With an
+# archive loaded, every utterance reaches _docs_answer through the
+# handle_gates gate, so code/research prompts were answered with archive
+# prose or "nothing on record". Returning None from _docs_answer/_docs_diagram
+# defers to the code/research lanes instead.
+_CODE_INTENT_RE = re.compile(
+    r"\b(?:python|javascript|typescript|golang|rust|java|c\+\+|ruby|php|"
+    r"swift|kotlin|haskell|sql|bash|shell|perl|lua|regex|stack ?trace|"
+    r"compiler|debug(?:ging)?|refactor|unit test|codebase|bug|error)\b"
+    r"|\b(?:write|create|generate|build|implement|fix|debug|refactor)"
+    r"\s+(?:me\s+|us\s+)?(?:a\s+|an\s+|the\s+)?(?:\w+\s+){0,3}?"
+    r"(?:code|function|script|program|algorithm|class|method|app|cli|api|"
+    r"component|module|sort|filter|parse|compute|convert|validate|merge|"
+    r"split|query)\b"
+    r"|\b(?:function|script|program|algorithm|code)\b", re.I)
+_RESEARCH_INTENT_RE = re.compile(
+    r"\b(?:research|investigate|investigation|survey|compare|comparison|"
+    r"analys[ey]|analysing|latest|news|trend|statistic|statistics|"
+    r"history of|what happened|current events|research papers?|papers?|"
+    r"search the web|search online|web search)\b", re.I)
+
+def _docs_non_doc_intent(text):
+    """True when the turn clearly belongs to the code or research lane."""
+    if not text:
+        return False
+    low = text.lower()
+    return bool(_CODE_INTENT_RE.search(low)
+                or _RESEARCH_INTENT_RE.search(low))
+
 
 
 JOIN_STOP = set("what which where when why how who whose does did doing is "
@@ -302,7 +332,20 @@ class DocsMixin:
                 # again" is different when the file was forgotten on purpose
                 detail = "every file in %s is forgotten" % src
             return {"status": "abstain", "reason": "no_tool", "detail": detail}
-        doc, L, ctx = ingest.ingest_files(kept)
+        try:
+            doc, L, ctx = ingest.ingest_files(kept)
+        except Exception as exc:
+            # The organ refusing its own archive (a truncated document whose
+            # length disagrees with the manifest is one) is an answer, not a
+            # crash: the caller gets a named refusal and the running archive
+            # is left untouched, instead of a 500 that hides which step failed.
+            _why = "%s: %s" % (type(exc).__name__, exc)
+            if len(_why) > 400:
+                _why = _why[:397] + "..."
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": "the document archive refused the ingest (%s). "
+                              "Repair the archive (rebar-organ init into a "
+                              "fresh directory) and try again." % _why}
         # a re-ingest replaces the archive: close the previous organ first
         self._docs_drop()
         self.docs = {"doc": doc, "L": L, "ctx": ctx, "files": kept,
@@ -642,6 +685,8 @@ class DocsMixin:
     def _docs_answer(self, text, depth=False, memory_only=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
         abstain -> None with the reason stashed for the final no_tool note."""
+        if _docs_non_doc_intent(text):
+            return None   # code/research lane owns this turn
         # read gate: a principal may be barred from the archive entirely
         ok, note = self.policy.allowed(self.user, {
             "kind": "docs", "tool": "docs", "action": "query",
@@ -716,13 +761,35 @@ class DocsMixin:
             sys.stderr.write("rebar docs answer failed: %s\n" % e)
             self._docs_note = "docs layer error: %s" % e
             return None
+        if status == "abstain" and value == "unknown question type":
+            # unrouted question shape: answer extractively from retrieved
+            # spans (cited) instead of surfacing the routing failure
+            status, value, span = self._docs_fallback(q, ce)
+        if status == "abstain" and not memory_only and "code" in q.lower():
+            # A code question reaches this layer only because no record tool
+            # matched it, and the archive is prose: quoting a manual passage
+            # as the answer pretends the passage is the code asked for. The
+            # pipeline's code lane owns these turns, so the layer hands the
+            # turn back instead of letting the archive overrule it.
+            self._docs_note = None
+            return None
         if status == "abstain":
             self._docs_note = value
             # a list request ("list all Z series rules") is unambiguous - the
             # docs layer owns it; falling through to a "list" keyword of the
             # shopping tool would answer the wrong question
+            # q_list lives in consumer_answer; the flat import path (this
+            # layer imports consumer_extract as a bare module) does not
+            # re-export it, so resolve it from either module instead of
+            # silently dropping every list request to the tool layer
+            q_list = getattr(ce, "q_list", None)
+            if q_list is None:
+                try:
+                    from organ.consumer.consumer_answer import q_list
+                except Exception:
+                    q_list = None
             try:
-                if ce.q_list(q):
+                if q_list and q_list(q):
                     return {"status": "abstain", "reason": "no_tool",
                             "detail": "documents say: %s" % value}
             except Exception:
@@ -780,6 +847,44 @@ class DocsMixin:
             sys.stderr.write("rebar docs join failed: %s\n" % e)
         return {"status": "done" if status == "answer" else "conflict",
                 "tool": "docs", "action": "query", "value": value, "source": src}
+
+    def _docs_fallback(self, q, ce):
+        """Extractive fallback for question shapes consumer_extract does not
+        route (it abstains "unknown question type", consumer_extract.py:213):
+        retrieve the top spans and quote the sentences sharing content words
+        with the question. Returns (status, value, span) in answer()'s
+        shape, or a named abstention when retrieval yields nothing usable."""
+        if getattr(ce, "ranked_spans", None) is None:
+            return ("abstain",
+                    "unknown question type (no retrieval path)", None)
+        try:
+            spans = ce.ranked_spans(q, self.docs["L"], self.docs["ctx"], k=5)
+        except Exception:
+            spans = []
+        if not spans:
+            return ("abstain",
+                    "unknown question type: no document retrieved", None)
+        stop = {"what", "which", "when", "where", "who", "with", "from",
+                "that", "this", "about", "does", "have", "been", "were"}
+        words = [w for w in re.findall(r"[a-z0-9]{4,}", q.lower())
+                 if w not in stop]
+        picked, used = [], []
+        for tx, fname in spans:
+            body = tx.split("\n", 1)[1] if "\n" in tx else tx
+            for s in re.split(r"(?<=[.!?])\s+", body.replace("\n", " ")):
+                s = s.strip()
+                if s and any(w in s.lower() for w in words):
+                    picked.append(s)
+                    used.append((tx, fname))
+                    if len(picked) >= 3:
+                        break
+            if len(picked) >= 3:
+                break
+        if not picked:
+            return ("abstain",
+                    "unknown question type: retrieved spans share no "
+                    "sentence with the question", None)
+        return ("answer", " ".join(picked)[:600], used)
 
     def _docs_join(self, q, value):
         """The knowledge join (plan B1, 07/12/26): relate the archive's
@@ -853,6 +958,8 @@ class DocsMixin:
         anaphor tail ("make a diagram explaining it") diagrams the last
         answered topic; no topic, no match, or a thin extract is an honest
         abstain - the model never invents diagram content."""
+        if _docs_non_doc_intent(text):
+            return None   # code/research lane owns this turn
         m = DIAGRAM_CMD.search(text)
         if not m:
             return None

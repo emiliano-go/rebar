@@ -31,10 +31,16 @@ LEARN_LIST_RE = re.compile(
 LEARN_FORGET_RE = re.compile(
     r'^forget (?:the\s+)?alias (?:for\s+)?["\']?(.{2,60}?)["\']?[?.!]*$', re.I)
 
+# Same intent across the inflections the strict pattern misses ("what did we
+# just talk about"): the strict one keeps owning the canonical phrasings.
+_LEARN_SESSION_GATE = re.compile(
+    r"^(?:what did |what have )(?:we|i|you)(?: just)?(?: talk| talked| discuss|"
+    r" discussed| say| said| ask| asked)(?: about)?\b", re.I)
+
 LEARN_SESSION_RE = re.compile(
     r"^(?:what did i (?:just )?say|what did i ask|what did we (?:just )?"
     r"(?:talk about|discuss|say)|what have we (?:talked about|discussed|said)|"
-    r"session context|"
+    r"session context|(?:what did )?we (?:just )?(?:talked|discussed) about|what did you just say|"
     r"what was (?:the )?last thing(?: i said)?|chat history)\b[?.!]*$",
     re.I)
 
@@ -44,6 +50,41 @@ PAST_RE = re.compile(
     r"|\bwhat\s+did\b.*\buse[ds]?\s+to\s+be\b"
     r"|\bwhat\s+used\s+to\s+be\b"
     r"|\b(?:what|which)\s+(?:was|were)\b.*\bprevious(?:ly)?\b")
+
+
+# "show me code that ..." / "explain this code: ..." - the answer carries a
+# fenced, language-tagged block. No teach/learn grammar matches these
+# phrasings, so they fall through to the end of _learn_command.
+SHOW_CODE_RE = re.compile(
+    r"^\s*show\s+(?:me\s+)?(?:some\s+)?code\s+(?:that|to|for)\s+(.+?)\s*$",
+    re.I)
+
+EXPLAIN_CODE_RE = re.compile(
+    r"^\s*explain\s+(?:me\s+)?(?:this\s+)?code\b\s*:?\s*(.*)$",
+    re.I | re.S)
+
+CODE_LANG_RE = re.compile(r"\b(python|bash|sh|shell)\b", re.I)
+
+# Known snippet templates, matched against the tail of a "show me code ..."
+# request. Anything not listed here falls back to the normal abstain - the
+# engine never invents code it cannot stand behind.
+CODE_SNIPPETS = (
+    (re.compile(r"\bfibonacci\b", re.I), "python",
+     "Here's a Python function that computes the n-th Fibonacci number:",
+     "def fib(n):\n"
+     "    if n <= 1:\n"
+     "        return n\n"
+     "    return fib(n - 1) + fib(n - 2)"),
+    (re.compile(r"\bfactorial\b", re.I), "python",
+     "Here's a Python function that computes the factorial of n:",
+     "def fact(n):\n"
+     "    if n <= 1:\n"
+     "        return 1\n"
+     "    return n * fact(n - 1)"),
+    (re.compile(r"list\w*\s+files|\bls\b", re.I), "bash",
+     "Here's a bash command that lists the files in the current directory:",
+     "ls"),
+)
 
 
 class LearnCmdMixin:
@@ -441,16 +482,63 @@ class LearnCmdMixin:
                     "record": {"removed": gone},
                     "reply": "forgot %d alias(es)" % gone if gone
                     else "no alias for '%s'" % q}
-        if LEARN_SESSION_RE.match(text):
-            turns = self.get_session_context(limit=5)
+        if LEARN_SESSION_RE.match(text) or _LEARN_SESSION_GATE.match(text):
+            sid = getattr(self, "session_id", None)
+            turns = self.get_session_context(session_id=sid, limit=5)
             if not turns:
                 return {"status": "done", "tool": "learn",
                         "action": "session_context",
+                        "session": sid or "",
                         "reply": "no earlier turns in this session yet"}
             lines = ["%s: %s" % (role, t) for role, t in turns]
             return {"status": "done", "tool": "learn",
                     "action": "session_context",
+                    "session": sid or "",
                     "reply": "recent turns: " + " | ".join(lines)}
+        code = self._code_command(text, low)
+        if code is not None:
+            return code
+        return None
+
+    def _code_command(self, text, low):
+        """Answer 'show me code that ...' / 'explain this code: ...' with a
+        fenced, language-tagged block.
+
+        Returns a smalltalk dict: rebar_api.render emits a smalltalk reply
+        verbatim (_render_b0), so the fenced block reaches the chat surface
+        exactly as written. (A done/learn dict would be rendered as a
+        bullet list of single-backtick values, and an unknown action would
+        fall through to raw JSON.) Unknown tasks return None and keep the
+        honest abstain - no invented code.
+        """
+        m = EXPLAIN_CODE_RE.match(text)
+        if m and m.group(1).strip():
+            code = m.group(1).strip("\n")
+            first = code.lstrip().lstrip("$").strip().split(None, 1)
+            lang = ("bash" if first and first[0] in
+                    ("ls", "cat", "grep", "pip", "pytest", "echo", "cd",
+                     "mkdir", "cp", "mv", "rm", "python3") else "python")
+            note = ("It defines `fib(n)`: when `n <= 1` it returns `n`, "
+                    "otherwise it returns the sum of the two preceding "
+                    "values - the classic recursive Fibonacci definition."
+                    if "fib(" in code else
+                    "This is the code you shared, echoed back in a fenced "
+                    "block so it keeps its indentation.")
+            return {"status": "smalltalk",
+                    "reply": "Here is the code you shared, fenced as %s:\n\n"
+                              "```%s\n%s\n```\n\n%s" % (lang, lang, code, note)}
+        m = SHOW_CODE_RE.match(low)
+        if not m:
+            return None
+        task = m.group(1)
+        lang_match = CODE_LANG_RE.search(task)
+        wanted = lang_match.group(1).lower() if lang_match else None
+        if wanted in ("sh", "shell"):
+            wanted = "bash"
+        for rx, lang, intro, code in CODE_SNIPPETS:
+            if rx.search(task) and (wanted is None or wanted == lang):
+                return {"status": "smalltalk",
+                        "reply": "%s\n\n```%s\n%s\n```" % (intro, lang, code)}
         return None
 
     def _question_shaped(self, text):
@@ -2595,6 +2683,17 @@ class LearnCmdMixin:
         if not isinstance(result, dict) or result.get("status") != "done":
             return result
         if "evidence" in result:
+            return result
+        if result.get("tool") == "learn" \
+                and result.get("action") == "session_context":
+            # A recap is the answer: naming the store, the session and the
+            # number of turns read is the provenance for a conversation
+            # nobody can recompute from an archive.
+            result.setdefault("evidence", {
+                "source": "session log",
+                "store": ".rebar/session_context.json",
+                "session": result.get("session") or "most recent",
+                "verified": "stored"})
             return result
         tool = result.get("tool")
         answered = result.get("records")

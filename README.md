@@ -53,7 +53,7 @@ cd rebar
 ./scripts/bootstrap.sh   # venv, Rust crates (organ-rs, decoder-rs; core-rs builds separately), decoder weights dump
 ```
 
-Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the accelerated paths; the rules layer and torch decoder run without them.
+Then follow the [Quickstart](https://rebar.emiliano-go.com/start-here/quickstart/) for a first answer. Requires Python 3.10+ and a Rust toolchain for the organ and the accelerated paths; records, rules and the torch decoder run without it, document questions do not.
 
 ---
 

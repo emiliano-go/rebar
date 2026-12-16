@@ -1,0 +1,70 @@
+{
+  "CREATE_VERBS": [
+    "schedule",
+    "book",
+    "add",
+    "create",
+    "set up",
+    "log",
+    "record",
+    "remember",
+    "file",
+    "open",
+    "approve",
+    "remind",
+    "spend",
+    "spent",
+    "paid",
+    "put",
+    "toss",
+    "grab",
+    "blew",
+    "took",
+    "register",
+    "arrange",
+    "organise",
+    "organize",
+    "jot down",
+    "note down",
+    "make a note"
+  ],
+  "EDIT_VERBS": [
+    "move",
+    "reschedule",
+    "edit",
+    "change",
+    "push",
+    "update",
+    "mark",
+    "flag",
+    "tick"
+  ],
+  "DELETE_VERBS": [
+    "cancel",
+    "delete",
+    "remove",
+    "drop",
+    "scratch",
+    "forget"
+  ],
+  "QUERY_VERBS": [
+    "what",
+    "which",
+    "show",
+    "list",
+    "when",
+    "how much",
+    "how many",
+    "who"
+  ],
+  "question_words": [
+    "what",
+    "who",
+    "when",
+    "where",
+    "why",
+    "how",
+    "which",
+    "whose"
+  ]
+}

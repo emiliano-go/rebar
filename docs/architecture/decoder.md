@@ -4,7 +4,7 @@ The decoder is the byte model used as a repair loop, never as an authority. The 
 
 ## Gate order (the funnel)
 
-1. **Eligibility.** Only abstentions with reasons `no_tool`, `no_action`, `no_subject`, `no_value`, `action_not_allowed`, `ambiguous`, or `unsupported_field` enter. (`ambiguous` here means a noun that resolved ambiguously or not at all; a true ambiguity proposes the input verbatim and is skipped downstream.)
+1. **Eligibility.** Only abstentions with reasons `no_tool`, `no_action`, `no_subject`, `no_value`, `action_not_allowed`, `ambiguous`, or `unsupported_field` enter (and, after a long wrapper is stripped, `no_record` and `nonexistent`). (`ambiguous` here means a noun that resolved ambiguously or not at all; a true ambiguity proposes the input verbatim and is skipped downstream.)
 2. **Learned repair first.** If these exact words were repaired and accepted before, the stored repair is replayed against the store as it stands now. If it no longer answers, it is forgotten and the decoder is asked. Skipped entirely when the user has corrected routing for these words: an owner's instruction outranks a learned lesson.
 3. **Availability.**    `REBAR_DECODER` must be `1` and a checkpoint must load (`intent_decoder.available()`). Otherwise the turn may end in a **guess prompt**: for `no_subject`/`ambiguous`, if the words are one slip from exactly one known name, the answer becomes a question ("did you mean...") instead of a refusal.
 4. **Templates and family gate.** Constrained decoding uses battery templates plus registry-derived canonical templates, cached on the controller under a fingerprint of (tool name, version, phrasing hash, fields hash) so a registry change rebuilds them. `organ/contract.py` narrows the shortlist to the deterministic tool/action family before decoding; a secret request or unknown family abstains without calling the decoder. With `REBAR_DECODER_V2=1`, decoding instead runs over an explicit prompt (`decode_prompt`): candidate specs the router shortlisted plus relevant facts, rendered by `organ/render.py`.
@@ -34,8 +34,8 @@ In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may
 `organ/decoder.py:backend()` picks the arithmetic:
 
 - `REBAR_DECODER_BACKEND=rust|torch` forces a choice.
-- Otherwise Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value and the weights file must exist). A previously latched Rust load failure (`_RS is False`) short-circuits auto selection to torch for the process; checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
-- In auto mode, forced back to torch (never silently) when: think mode is active (the Rust stepper has no think mode), the checkpoint carries v7 `copy_gate.*` weights with the copy gate on (`REBAR_COPYGATE`), the checkpoint has a pointer head (the dump carries no pointer math), the checkpoint is a trace hand-off arm, or sampling temperature is positive (Best-of-N shadows are torch-only).
+- Otherwise Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value, the weights file must exist, and the dump's recorded geometry must agree with the sidecar's). A latched Rust load failure for this checkpoint identity (`_RS is False` and `_RS_ID` matches) keeps auto selection on torch; a promotion or rollback re-resolves it. Checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
+- In auto mode, trace hand-off arms and positive sampling temperature always force torch (the Rust dump carries no trace hand-off, and Best-of-N shadows are torch-only). The optional features an arm needs (pointer head, think mode, copy gate while `REBAR_COPYGATE` allows it, persistent index, engram, summarised carry) are requested as `rb_features` capability bits: a library that does not report a bit cannot serve that feature, so torch serves it, never an approximation.
 
 The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity on the load path, so a promotion or rollback re-resolves the stepper for the new checkpoint (subject to the latched-failure caveat above). Long prompts stay on the torch prefill path. Logits parity against torch is gated on a fixed battery.
 
@@ -54,7 +54,7 @@ The pointer head is built before load when `arm_kw` declares it (with its traine
 
 ## Arms
 
-Checkpoints live outside the repo; the published arm is documented in [The model](model.md). The serving arm is resolved by `tool_system/distill.py` (environment pointer, then promotion pointer, then default), and promoted only through its gate (see [Training](training.md)). An arm without a current battery row is not quoted anywhere.
+Checkpoints are not tracked in the repository; the published arm is documented in [The model](model.md). The serving arm is resolved by `tool_system/distill.py` (environment pointer, then promotion pointer, then default), and promoted only through its gate (see [Training](training.md)). An arm without a current battery row is not quoted anywhere.
 ## Reference: the funnel as a flowchart
 
 ```text
@@ -269,12 +269,16 @@ Three consequences worth internalizing:
 ```python
 def accepts(text):
     """Whether a request is short enough to be the decoder's business."""
-    return bool(text) and len(text) <= MAX_TEXT
+    if not text:
+        return False
+    raw = text if isinstance(text, (bytes, bytearray)) \
+        else text.encode("utf-8", "replace")
+    return len(raw) <= MAX_TEXT
 
 MAX_TEXT = _max_text()   # REBAR_DECODER_MAX_TEXT, else 120
 ```
 
-The default ceiling is 120 as `len(text)` counts it (characters of the stripped string; the env var is named for bytes, the code compares string length), because the model window is 128 bytes and a request longer than the window is not what the served tier is for: refusing costs nothing, whereas inventing an answer for text the model cannot see costs an owner's trust. Raising it is a measurement decision (`REBAR_DECODER_MAX_TEXT`), never a config tweak made to silence abstentions. `_max_text()` floors at 1 and falls back to 120 on an unparsable value.
+The default ceiling is 120 bytes of UTF-8 (the text is encoded with errors replaced before counting; a character count would let a short emoji string through at four bytes per character), because the model window is 128 bytes and a request longer than the window is not what the served tier is for: refusing costs nothing, whereas inventing an answer for text the model cannot see costs an owner's trust. Raising it is a measurement decision (`REBAR_DECODER_MAX_TEXT`), never a config tweak made to silence abstentions. `_max_text()` floors at 1 and falls back to 120 on an unparsable value.
 
 ## Worked masking example
 
@@ -290,12 +294,13 @@ Mid-decode of `add mlik to my shopping list` against the shopping template, insi
 The same machinery is why a value can never swallow the following template literal silently: the literal's first byte becomes available exactly when the slot has a core, and after that point choosing it is a grammatical choice the confidence score can see, not a leak.
 ## The decode loop, cache, and confidence accounting
 
-`decode(text, ...)` is the serving entry point. Its first act is the ceiling check (`accepts`), then a cache lookup keyed by `(text, constrain, max_new, checkpoint_id, think_key, templates_identity, sample_temp)`: a repeated query is judged identically, restoring both the raw proposal and its confidence from cache, and the cache counters (`_STATS` hits/misses) are process-visible for benches. Misses decode under `_DECODE_LOCK`, with a second cache check inside the lock (a caller that waited may have been beaten to the same decode). Cache eviction is whole-cache clear at `_CACHE_MAX`, not LRU: repair traffic is low-volume, and simplicity wins over hit rate here.
+`decode(text, ...)` is the serving entry point. Its first act is the ceiling check (`accepts`), then a cache lookup keyed by `(text, constrain, max_new, checkpoint identity, think key, template content key, sample temperature, narration, grammar environment, trace environment, copy-gate state)`: a repeated query is judged identically, restoring both the raw proposal and its confidence from cache, and the cache counters (`_STATS` hits/misses) are process-visible for benches. Misses decode under `_DECODE_LOCK`, with a second cache check inside the lock (a caller that waited may have been beaten to the same decode). Both caches are LRUs with their own bounds (`_CACHE_MAX` from `REBAR_DECODE_CACHE`, `_TRACE_MAX` from `REBAR_TRACE_CACHE`, each 512 by default, 0 disabling that cache): the coldest entry is evicted on insert, so one new answer no longer throws away every hot key.
 
 ```python
 # organ/decoder.py:decode (trimmed)
 key = (text, bool(constrain), int(max_new), _ckpt_id(), _think_key(),
-       id(templates) if templates else 0, _sample_temp())
+       _templates_key(templates), _sample_temp(), narrate, _grammar_key(),
+       _trace_env(), _copygate_key())
 hit = _CACHE.get(key, _MISSING)
 if hit is not _MISSING:
     _STATS["hits"] += 1
@@ -311,7 +316,7 @@ with _DECODE_LOCK:
 
 `decode_prompt(prompt_ids, ...)` is the same contract over an explicit prompt: the user-text ceiling does not apply (the prompt carries rendered specs), but a hard 8192-byte prompt cap returns no proposal instead of overflowing any window the organ was built with. Its cache key is `(("prompt", tuple(prompt_ids)), ...)` with the same constrain/lock/confidence accounting.
 
-`sample_decode(text, k=5, temp=0.7, max_new=320)` is the self-consistency pool: k raw decodes (trace plus tail) through the KV stepper path, callers filter and vote. It is stepper-only by design: a copy-gate (v7) or index checkpoint returns `[]` rather than silently sampling a different distribution, the temperature is floored at 0.05, bytes at or above 256 are zeroed before sampling, and it honors the same 120-byte ceiling and decode lock as `decode`. `last_confidence()` is the geometric mean of the picked bytes' probabilities for the most recent decode (restored from cache on a hit, `None` after a batched decode), which is the number the fallback floor compares against.
+`sample_decode(text, k=5, temp=0.7, max_new=320)` is the self-consistency pool: k raw decodes (trace plus tail) through the KV stepper path, callers filter and vote. It is stepper-only by design: a copy-gate (v7), index, or think-config checkpoint returns `[]` rather than silently sampling a different distribution, the temperature is floored at 0.05, special ids above the byte range are zeroed except EOT's own mass (the stop signal), the distribution is renormalised, and it honors the same 120-byte ceiling and decode lock as `decode`. `last_confidence()` is the geometric mean of the picked bytes' probabilities for the most recent decode (restored from cache on a hit, `None` after a batched decode), which is the number the fallback floor compares against.
 
 ## Checkpoint loading and think configuration
 
@@ -361,7 +366,7 @@ Load-bearing details, each from a measured failure:
 
 ## decode(): cache, lock, tail parsing
 
-`decode` strips the text, applies the `accepts` ceiling, resolves `constrain` (`REBAR_CONSTRAIN`, default on), and keys its cache on `(text, constrain, max_new, checkpoint_id, think_key, templates_identity, sample_temp)`. `templates_identity` is `id(templates)` when templates are passed: identity, not content, which is why the fallback caches its template list on the controller and rebuilds it only under a registry fingerprint change. Hits restore both the raw proposal and its confidence, so a repeated query is judged identically to the first (the floor check cannot flap between repeats). Misses take `_DECODE_LOCK` and re-check the cache inside it (a caller that waited may have been beaten by the same decode). The trace cache (`_TRACE_CACHE`) clears wholesale past 512 entries; the proposal cache clears wholesale at `_CACHE_MAX`.
+`decode` strips the text, applies the `accepts` ceiling, resolves `constrain` (`REBAR_CONSTRAIN`, default on), and keys its cache on `(text, constrain, max_new, checkpoint identity, think key, template content key, sample temperature, narration, grammar environment, trace environment, copy-gate state)`. The template key is a content identity (`_templates_key`), never `id(templates)`: an id is reusable after garbage collection and blind to a mutated list, so an id-keyed cache could answer a different grammar's question with the previous grammar's bytes. The fallback still caches its template list on the controller and rebuilds it only under a registry fingerprint change. Hits restore both the raw proposal and its confidence, so a repeated query is judged identically to the first (the floor check cannot flap between repeats). Misses take `_DECODE_LOCK` and re-check the cache inside it (a caller that waited may have been beaten by the same decode). Both caches are LRUs (`_TRACE_CACHE` and the proposal cache), each bounded by its own environment variable and evicting the coldest entry.
 
 Confidence is `exp(mean(_LOGPROBS))`, the geometric mean of picked-byte probabilities recorded by `_pick`; with no picks it is `None`, which the floor treats as no evidence rather than zero. Trace-format parsing happens on return: the proposal is the tail after the last `" >> "` marker, and a plain-target output (no marker) is its own proposal. For trace checkpoints the constraint itself hands off at that marker: bytes before it are free, bytes after it are grammar-constrained (see SegmentedFsm). `decode_prompt` shares the cache, lock, and accounting over an explicit prompt, with the 8192-byte hard prompt cap replacing the text ceiling (the prompt carries rendered specs, so the user-text ceiling would be meaningless there).
 
@@ -405,8 +410,8 @@ Every decode path builds the same prompt shape. The plain path (`decode`, and ea
 | Counter / bound | Behaviour |
 |---|---|
 | `_STATS["hits"]` / `_STATS["misses"]` | Incremented on every `decode()` cache lookup, including the batched path's per-row lookup; the second check inside `_DECODE_LOCK` counts a hit for a caller that waited. |
-| `_CACHE_MAX` | When positive, the proposal cache clears wholesale (`_CACHE.clear()`) on the insert that reaches the bound: no LRU, no per-entry eviction, because repair traffic is low-volume and a clear is cheaper than bookkeeping. |
-| `_TRACE_CACHE` | Per-key narration traces, cleared wholesale once the map exceeds 512 entries, checked on insert after a traced decode. |
+| `_CACHE_MAX` | The proposal cache's LRU bound (`REBAR_DECODE_CACHE`, default 512). On insert past the bound the coldest entry is evicted; `0` disables the cache. |
+| `_TRACE_CACHE` | Per-key narration traces, an LRU with its own bound (`_TRACE_MAX`, `REBAR_TRACE_CACHE`, default 512; 0 disables it), filled on insert after a traced decode. |
 | Batched entries | Stored as `(proposal, None)`: the confidence slot is empty by construction, so a later single `decode()` of the same text restores `None` confidence from a batched entry rather than recomputing. |
 
-These bounds are deliberately crude. The cache exists to make repeated identical repairs (retries, benches, sweep replays) free and deterministic, not to be a general memoization layer; wholesale clears keep its worst case trivially bounded at the cost of occasional recomputation.
+These bounds are deliberately small. The cache exists to make repeated identical repairs (retries, benches, sweep replays) free and deterministic, not to be a general memoization layer; LRU eviction keeps its worst case bounded while retaining the hot keys a clear would discard.

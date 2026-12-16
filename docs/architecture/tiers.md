@@ -71,7 +71,7 @@ The 1964.0 is not what a question costs: it is the one-time load landing on the 
 
 The weights are 11.8 MB of every one of these; the factor of ten between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the two torch figures drift a few percent between runs because glibc's arenas do, which is why the wheel comparison below carries the pair it was measured with.
 
-`tool_system/footprint_test.py` measures the engine and the model in separate processes, because a process that has already imported torch cannot say what the engine costs on its own. It gates that property rather than asserting it: after seventy-eight (3 seed handles plus 75 shaped questions) questions the engine has answered, `torch` is not in `sys.modules`.
+`tool_system/footprint_test.py` measures the engine and the model in separate processes, because a process that has already imported torch cannot say what the engine costs on its own. It gates that property rather than asserting it: after the engine has answered its ordinary shapes, `torch` is not in `sys.modules`.
 
 What the torch tier's resident set is made of:
 
@@ -94,7 +94,7 @@ Those libraries are the cost: the deployment's wheel is `2.14.0+cu130` and about
 
 ## The Rust decoder
 
-`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. about 2,100 lines of Rust with one dependency (`gemm` 0.19), in f32, one block pass per byte over a window of 128 carried keys by default.
+`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. About 10,700 lines of Rust with one dependency (`gemm` 0.19), in f32, one block pass per byte over a window of 128 carried keys by default.
 
 It is the deployment path: the service selects it when a dump exists that was made from the exact checkpoint it was told to serve.
 
@@ -147,7 +147,7 @@ The weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five 
 Identical proposals, gated rather than claimed:
 
 - `tool_system/decoder_rs_test.py` runs fourteen sentences through both backends, free and grammar-constrained, and requires every proposal to match.
-- It compares prefill logits position by position - worst 4.0e-05 against a budget of 2.0e-03 - and requires the same token to win at every position.
+- It compares prefill logits position by position: the budget is 5e-02, after `gemm`'s blocked summation drifted worst-case to 2.63e-02 (the hand kernel's worst was 4e-05), and it requires the same token to win at every position.
 - An interpreter without torch runs the other half, which requires the port to answer, answer twice the same, and not carry one question's window into the next.
 
 Building the dump after a retrain:

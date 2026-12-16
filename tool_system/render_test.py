@@ -4,6 +4,7 @@ Runs hermetically: REBAR_TOTEM off, throwaway data root, no docs archive."""
 import os
 import shutil
 import sys
+import datetime
 
 os.environ["REBAR_TOTEM"] = "0"
 DATA = "/tmp/rebar_render_test"
@@ -58,14 +59,16 @@ gate("edit markdown",
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
+_fri = datetime.date.today() + datetime.timedelta(
+    days=(4 - datetime.date.today().weekday()) % 7)
 gate("contacts create markdown",
-     "**birthday:** `2026-12-11`" in c1 and "**title:** `pablo`" in c1, c1)
+     "**birthday:** `%s`" % _fri.isoformat() in c1 and "**title:** `pablo`" in c1, c1)
 
 # 6. contacts query: bullet kv lines, leading with what the record is
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query markdown",
      c3.startswith("**On record:**") and "- **title:** `pablo` · " in c3
-     and "**birthday:** `2026-12-11`" in c3, c3)
+     and "**birthday:** `%s`" % _fri.isoformat() in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
 c1b = ctl.handle("Change the Pablo contact to Tuesday")
@@ -164,6 +167,13 @@ gate("grouping by a field the tool does not hold is refused, with the exit",
 gate("a comparison is refused rather than totalled as one number",
      q_versus.get("status") == "abstain"
      and q_versus.get("reason") == "comparison", render(q_versus))
+
+# two or more rows read as a markdown table; one row keeps the line form
+gate("two rows render as a table",
+     "|---|---|" in render(q_plain) and "lunch" in render(q_plain),
+     render(q_plain))
+gate("one row stays a line",
+     "|---|---|" not in t2 and "- **dentist**: `Dra. Rodriguez`" in t2, t2)
 
 print("%d/%d gates pass" % (PASS, GATES))
 print("RENDER-TEST-DONE")

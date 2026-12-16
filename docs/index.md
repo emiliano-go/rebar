@@ -14,7 +14,7 @@ It is an instrument, not an assistant. It will not fill in a value you did not s
 
 - **Run it**: the [Quickstart](start-here/quickstart.md) gets a first answer in one command and lists what to do when it does not.
 - **Understand it**: [The model](architecture/model.md) is the network, [Architecture](architecture/index.md) is the pipeline end to end, and the [Glossary](reference/glossary.md) defines every term once.
-- **Look something up**: the [Reference](index.md) is generated from the code, so it is the surface as it exists, not as it was documented.
+- **Look something up**: the [Reference](reference/index.md) is generated from the code, so it is the surface as it exists, not as it was documented.
 - **Know where it stops**: [Limits](architecture/limits.md) states what the system cannot see or do.
 
 ## What a turn produces
@@ -30,10 +30,10 @@ Every claim here is enforced by code that can fail, and the page names the gate 
 
 | Guarantee | Gate | Proven by |
 |---|---|---|
-| A repair may substitute a word but never drop one you typed | The copy gate runs both directions | `learn_test.py` case A24 |
+| A repair may substitute a word but never drop one you typed | The copy gate runs both directions | `learn_test.py` case A27 |
 | A refusal is never reported as a denial | The access path returns the reason it actually hit | `access_test.py` |
 | Hostile text never reaches a tool | Injection probes over hostile phrasing | `injection_test.py` |
-| Nothing is written without the fields a tool requires | `REQ_FIELDS`, which no path bypasses | `holes_test.py` |
+| Nothing is written without the fields a tool requires | `REQ_FIELDS` in the create path (`handle_exec.py`), also applied to plan steps | `plan_hard_test.py` |
 | A harness tool call passes the argument policy, not just the tool policy | `mcp_client.allowed` screens arguments | `mcp_client_test.py` |
 | A retrained decoder serves only if it earns it | Moments plus battery, both must hold | `distill_test.py` |
 | Ambiguity abstains instead of guessing | Tie detection before any write | `holes_test.py` |
@@ -68,5 +68,5 @@ Style rules, enforced by the same suite: no em dashes, no double hyphens, dates 
 - [Task guides](workflows/index.md): recording, changing, asking, and what an abstain is telling you.
 - [Setup](setup/index.md): install rebar yourself (bootstrap, verification, state locations), then [integrate a harness](setup/harness-integration.md) (dsh-rebar worked example) and [configure](setup/configuration.md) it.
 - [Operations](setup/operations.md): the unit, restarts, backups, and the order that catches a regression.
-- [Reference](index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
-- [Changelog](changelog.md): the complete commit history, day by day.
+- [Reference](reference/index.md): tools and fields, abstain reasons, commands, settings, environment variables, the HTTP surface, and the test files.
+- [Changelog](changelog.md): the commit history as recorded on 2026-12-14, day by day.

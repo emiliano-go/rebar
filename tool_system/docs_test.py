@@ -226,7 +226,9 @@ gate("whatis loop breaker sees spaced idents",
 # and only a bare table mention with no story refuses
 r7h = alice.handle("what is Q3")
 gate("whatis rename story", "renamed to Q4" in val(r7h)
-     and r7h.get("source") == "history.md"
+     # the source names the file AND the section it was read from
+     # ("history.md > Renamed terms"); leading with history.md is the claim
+     and str(r7h.get("source") or "").startswith("history.md")
      and "Want to know about **Q4**?" in val(r7h), json.dumps(r7h)[:220])
 # the ask-back is a conversation: "yes" resolves to the proposed question
 r7h2 = alice.handle("yes")
@@ -243,7 +245,10 @@ gate("whatis typo resolves",
      "quarterly review" in val(r7h4), json.dumps(r7h4)[:200])
 r7i = alice.handle("what is Q5")
 gate("whatis removal story", "removed after the audit" in val(r7i)
-     and r7i.get("source") == "history.md", json.dumps(r7i)[:200])
+     # the removal sentence is quoted from the archive, and the source
+     # names history.md (with its section) - never a fabricated definition
+     and str(r7i.get("source") or "").startswith("history.md"),
+     json.dumps(r7i)[:200])
 r7j = alice.handle("what is Q9")
 gate("whatis mention-only refuses", r7j.get("status") == "abstain"
      and "never defined" in (r7j.get("detail") or ""), json.dumps(r7j)[:160])
@@ -311,6 +316,10 @@ gate("shopping list stays with tools",
 r15 = alice.handle("list all Z series rules")
 gate("empty family refuses honestly",
      r15.get("status") == "abstain"
+     # an empty id family is still a docs enumeration: it refuses with the
+     # archive's own reason (no_tool) instead of falling through to a
+     # record tool's "list" keyword (which would answer no_record)
+     and r15.get("reason") == "no_tool"
      and "no Z-series ids are defined" in (r15.get("detail") or ""),
      json.dumps(r15)[:220])
 

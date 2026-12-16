@@ -164,6 +164,7 @@ class HandleCoreMixin:
         the evidence for it (`_with_evidence`). The order matters: evidence on
         an answer that failed its own check would be a citation for something
         refused.
+
         """
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)

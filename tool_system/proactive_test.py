@@ -10,6 +10,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 os.environ.setdefault("REBAR_TOTEM", "0")
+# Schedules without a timezone default to the server zone; pin it so these
+# gates are hermetic, and name a zone explicitly in the zone-aware gates.
+os.environ["REBAR_TZ"] = "UTC"
 
 fails = 0
 
@@ -66,6 +69,48 @@ pipe = pa.schedule_pipeline(ctl, pair["id"],
 check("schedule saves pipeline file",
       pipe is not None and "proactive_" in pipe["name"]
       and pipe["name"] in pl.list_pipelines(ctl), pipe)
+check("schedule persists its resolved zone",
+      pipe is not None and pipe["schedule"].get("timezone") == "UTC",
+      pipe)
+zoned_card = next((c for c in pa.cards(ctl, entries)
+                   if c["id"] == pair["id"]), None)
+check("card echoes the scheduled zone",
+      zoned_card is not None
+      and (zoned_card.get("schedule") or {}).get("timezone") == "UTC",
+      zoned_card)
+
+# A schedule's wall clock is its named zone, not UTC: 09:00 in Montevideo is
+# 12:00 UTC, and it is not due a minute early.
+ctlZ = ToolCtl(user="protestZ", data=tempfile.mkdtemp())
+ctlZ._settings_load = lambda: {"rebar_proactive_mode": "prepare"}
+zoned = {"every": "day", "at": "09:00", "timezone": "America/Montevideo"}
+pl.save_pipeline(ctlZ, {"name": "zoned", "version": 1, "steps": [
+    {"id": "s1", "tool": "lookup", "action": "query", "args": {},
+     "depends_on": []}], "schedule": zoned})
+pa._save_state(ctlZ, {"z": {"state": "scheduled", "pipeline": "zoned",
+                           "schedule": zoned,
+                           "last_run": "2026-12-13T12:00:00+00:00"}})
+early = pa.tick(ctlZ, now=datetime.datetime(
+    2026, 12, 14, 11, 59, tzinfo=datetime.timezone.utc))
+on_time = pa.tick(ctlZ, now=datetime.datetime(
+    2026, 12, 14, 12, 0, tzinfo=datetime.timezone.utc))
+check("zoned schedule is due at local 09:00",
+      early["actions"] == [] and len(on_time["actions"]) == 1
+      and on_time["actions"][0]["id"] == "z", (early, on_time))
+os.environ["REBAR_TZ"] = "America/Montevideo"
+try:
+    zoned_task = pa.save_task(ctlZ, {
+        "name": "Zoned task",
+        "trigger": {"type": "time",
+                    "schedule": {"every": "day", "at": "09:00"}},
+        "recipe": {"kind": "brief"},
+    })
+finally:
+    os.environ["REBAR_TZ"] = "UTC"
+check("task schedule records the owner zone",
+      zoned_task["schedule"].get("timezone") == "America/Montevideo"
+      and zoned_task["trigger"]["schedule"].get("timezone")
+      == "America/Montevideo", zoned_task)
 
 # observe tick: due pipeline is NOT executed
 ctl._settings_load = lambda: {"rebar_proactive_mode": "observe"}

@@ -1,20 +1,20 @@
 # Quick start
 
-From nothing to a model that answers, on one CPU, in about five minutes.
+From nothing to a model that answers, on one CPU.
 
 ## What you need
 
 | | |
 |---|---|
 | Python | 3.10 or newer |
-| Disk | about 700 MB, mostly torch |
-| Network | one download of 200 MB (torch) and one of 12 MB (the arm) |
+| Disk | about 1 GB, mostly torch (812 MB installed) |
+| Network | one download of the torch CPU wheel (about 200 MB) and one of 12.4 MB (the arm) |
 | GPU | not needed, not used |
 | OS | Linux or macOS |
 
 Windows works through WSL. The scripts are POSIX shell.
 
-Rust (`cargo`) builds the organ and decoder during bootstrap; without it, bootstrap warns and document serving stays on the Python path (records, routing, and the torch decoder still run).
+Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes: records, routing, and the torch decoder still run, but document ingest and document questions need the organ and fail with a named error until you install Rust from https://rustup.rs and re-run.
 
 ## One command
 
@@ -24,21 +24,21 @@ cd rebar
 bash scripts/bootstrap.sh
 ```
 
-It creates `.venv`, installs torch (the CPU build), installs the record tools from GitHub, downloads the intent arm from the release page, checks its sha256, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked, and `--force` redoes them all.
+It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), installs the record tools from GitHub, downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked, and `--force` redoes them all.
 
 ## What the demo shows
 
-The decoder turns text the rules cannot parse into a canonical command, and then the pipeline decides whether to trust it. This is the real output of the bootstrap on a clean install:
+The decoder turns text the rules cannot parse into a canonical command, and then the pipeline decides whether to trust it. The two halves of a real bootstrap run (the file header is omitted):
 
 ```text
 what the decoder proposes
 -------------------------
   in   'whats on my shoping list'
-  out  'what meetings do i have'
+  out  'what is on my shopping list'
   in   'add mlik to my shopping list'
-  out  'add martian to my reading list'
+  out  'add milk to my shopping list'
   in   'add 25 to my shopping list'
-  out  'add salt to my shopping list'
+  out  'add soap to my shopping list'
 
 what the pipeline does with it
 ------------------------------
@@ -47,7 +47,7 @@ what the pipeline does with it
   abstain   'add 25 to my shopping list'   refusal stands
 ```
 
-Read the proposals critically: they are raw model output and can be wrong-shaped (`martian`, `salt`). The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text, and the last abstains because no item was named, so the invented `salt` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
+Read the proposals critically: they are raw model output and can invent a value (`soap` was never named). The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text, and the last abstains because no item was named, so the invented `soap` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
 
 ## Try your own sentence
 
@@ -90,4 +90,4 @@ Each suite gets its own data root, so a test never touches your records.
 rm -rf .venv models
 ```
 
-State outside the checkout: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), and crate `target/` directories inside the checkout. Remove those paths too for a full uninstall.
+State that the checkout removal does not cover: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), backups (`~/.rebar/backups`), a capture journal if `REBAR_CAPTURE` named one, and a data root you moved with `REBAR_DATA_ROOT` or `REBAR_TOOL_DATA` (the default sits inside the checkout at `tool_system/rebartools/tool_data`). Crate `target/` directories are inside the checkout and go with it.

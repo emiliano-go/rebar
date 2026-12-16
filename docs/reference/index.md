@@ -9,9 +9,9 @@ Every generated page is rendered from the code by `tool_system/gen_docs.py` and 
 | [Tool reference](tools.md) | Every shipped tool: archive, contract level, actions, fields, required fields on create. |
 | [CLI reference](cli.md) | Operator commands and their flags. |
 | [Settings](settings.md) | Configuration settings and their owners. |
-| [Environment variables](env.md) | Every `REBAR_*` and `RB_*` switch, with its meaning. |
-| [Fields](fields.md) | Record fields, types, and anchored patterns. |
-| [API](api.md) | The HTTP surface: endpoints, auth, bounds, error shapes. |
-| [Reasons](reasons.md) | Every abstain and refusal reason, and the step that emits it. |
-| [Suites](suites.md) | The test suites, what each one proves, and the gates behind them. |
+| [Environment variables](env.md) | Every `REBAR_*` variable, with its meaning. |
+| [Fields](fields.md) | Record fields, their types, and where each type is used. |
+| [API](api.md) | The HTTP surface: endpoints, auth, and what each one returns. |
+| [Reasons](reasons.md) | Every abstain and refusal reason, and where each is raised. |
+| [Suites](suites.md) | The test files, their measured results, and what each one claims. |
 | [Glossary](glossary.md) | Every term, defined once (hand written). |
