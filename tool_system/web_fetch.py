@@ -25,6 +25,38 @@ MAX_BYTES = 512 * 1024
 TOP = 3            # results condensed into the answer
 SNIPPET_MAX = 320  # per-result snippet budget
 
+# A definition should come from documentation or an encyclopedia before a
+# video or a social post. Matching is by host suffix, so en.wikipedia.org
+# counts as wikipedia.org and not as some unrelated host that merely contains
+# the name.
+PREFERRED_HOSTS = (
+    "wikipedia.org", "wikidata.org", "developer.mozilla.org",
+    "docs.python.org", "gnu.org", "kernel.org", "man7.org",
+)
+DEPRIORITISED_HOSTS = (
+    "youtube.com", "youtu.be", "reddit.com", "twitter.com", "x.com",
+    "facebook.com", "tiktok.com", "quora.com",
+)
+VIDEO_SOCIAL_HOSTS = DEPRIORITISED_HOSTS + (
+    "vimeo.com", "dailymotion.com", "twitch.tv", "instagram.com",
+    "threads.net", "bsky.app", "t.me",
+)
+VIDEO_SOCIAL_PATH = re.compile(
+    r"/(?:watch|video|videos|embed|shorts|reel|reels|clip|clips|status|"
+    r"post|posts)(?:/|$)|\.(?:mp4|webm|mov|m3u8)(?:$|\?)", re.I)
+# A video or social snippet that narrates itself is not a definition, however
+# well its title matches the subject.
+NARRATION = re.compile(
+    r"\b(?:in this video|this video|watch|subscribe|like and subscribe)\b",
+    re.I)
+
+# Lower is better. A Stack Overflow question is a fallback inside the
+# preferred group; a video or social post sits below every ordinary row.
+HOST_PREFERRED = 0
+HOST_FALLBACK = 1
+HOST_NEUTRAL = 2
+HOST_DEPRIORITISED = 3
+
 # A disambiguation or list page names topics, it does not define one. Its
 # wording is the tell, so it is rejected before anything is cited.
 LIST_PAGE = re.compile(
@@ -154,6 +186,44 @@ def _rows(data):
     return rows
 
 
+def _hostname(url):
+    try:
+        return (urllib.parse.urlsplit(url).hostname or "").lower().rstrip(".")
+    except ValueError:
+        return ""
+
+
+def _on_host(host, domain):
+    return host == domain or host.endswith("." + domain)
+
+
+def _host_tier(row):
+    """Preference class for one row's URL: preferred, fallback, neutral or
+    deprioritised. The URL is already known to be citable when this is used
+    from the ranker, but the helper stays safe for a direct call."""
+    url = _clean_url((row or {}).get("url"))
+    if not url:
+        return HOST_NEUTRAL
+    host = _hostname(url)
+    path = (urllib.parse.urlsplit(url).path or "").lower()
+    if _on_host(host, "stackoverflow.com"):
+        # a question page is a fallback definition; tags, users and the ask
+        # form are not definitions at all
+        if path.startswith("/questions/") and not path.startswith(
+                "/questions/ask"):
+            return HOST_FALLBACK
+        return HOST_NEUTRAL
+    if _on_host(host, "archlinux.org"):
+        return HOST_PREFERRED if path.startswith("/wiki") else HOST_NEUTRAL
+    if any(_on_host(host, d) for d in PREFERRED_HOSTS):
+        return HOST_PREFERRED
+    if any(_on_host(host, d) for d in VIDEO_SOCIAL_HOSTS):
+        return HOST_DEPRIORITISED
+    if VIDEO_SOCIAL_PATH.search(path):
+        return HOST_DEPRIORITISED
+    return HOST_NEUTRAL
+
+
 def _definition_score(row, subject):
     """How well one row defines ``subject``; <= 0 means unusable.
 
@@ -167,6 +237,9 @@ def _definition_score(row, subject):
     if not _clean_url((row or {}).get("url")) or not text:
         return -1
     if _list_page(title, text):
+        return -1
+    tier = _host_tier(row)
+    if tier == HOST_DEPRIORITISED and NARRATION.search(text):
         return -1
     st, ss = _norm(title), _norm(subject)
     score = 0
@@ -189,14 +262,18 @@ def _definition_score(row, subject):
 
 
 def _rank_rows(rows, subject):
-    """Usable rows, best definition first; stable on ties."""
+    """Usable rows, best definition first; stable on ties.
+
+    Host preference is a tier before the definition score, so every
+    preferred row is used before any deprioritised one.
+    """
     scored = []
     for i, row in enumerate(rows or []):
         s = _definition_score(row, subject)
         if s > 0:
-            scored.append((s, i, row))
-    scored.sort(key=lambda t: (-t[0], t[1]))
-    return [row for _s, _i, row in scored]
+            scored.append((_host_tier(row), s, i, row))
+    scored.sort(key=lambda t: (t[0], -t[1], t[2]))
+    return [row for _tier, _s, _i, row in scored]
 
 
 def condense(query):
