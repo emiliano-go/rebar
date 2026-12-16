@@ -1896,16 +1896,34 @@ class LearnCmdMixin:
             return None
         if not intent_decoder.available():
             return None
-        try:
-            prop = intent_decoder.decode(
-                text,
+        def _decode(t):
+            p = intent_decoder.decode(
+                t,
                 constrain=os.environ.get("REBAR_CONSTRAIN_TAIL", "0") == "1")
-            # compound tails (incl. question compounds, which enter via
-            # compound_only) use the split floor; singles use 0.99
-            if prop and " and " in prop:
-                if not self._conf_ok("REBAR_REASON_SPLIT_MINCONF", 0.5):
-                    return None
-            elif prop and not self._conf_ok():
+            if p and " and " in p:
+                ok = self._conf_ok("REBAR_REASON_SPLIT_MINCONF", 0.5)
+            elif p:
+                ok = self._conf_ok()
+            else:
+                ok = True
+            return p, ok
+
+        try:
+            prop, ok = _decode(text)
+            if not ok:
+                # Polite-wrapper stripping can lower the model's confidence
+                # on the short remainder even while it still reads it right;
+                # retry the unstripped sentence, which is still inside the
+                # trained window, and keep it only if it clears the same floor.
+                original = getattr(self, "_wrapper_original", None)
+                if getattr(self, "_wrapper_stripped", False) \
+                        and isinstance(original, str) and original.strip() \
+                        and original.strip().lower() != str(text).strip().lower():
+                    alt, alt_ok = _decode(original)
+                    if alt and alt_ok:
+                        prop = alt
+                        ok = True
+            if not ok:
                 return None
             voted = self._reason_vote(text)
             if voted is not None:

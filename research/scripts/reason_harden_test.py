@@ -384,6 +384,52 @@ def main():
     D.sample_decode = real_sample
     os.environ.pop("REBAR_REASON_SAMPLES", None)
 
+    # Wrapper-stripped turns retry the original sentence when the cleaned
+    # decode falls below the single floor: stripping lowered the confidence
+    # on the 1024-window arm for "book timee with Noah ...".
+    real_avail, real_decode = D.available, D.decode
+    real_conf = D.last_confidence
+    orig_env = {k: os.environ.get(k) for k in (
+        "REBAR_REASON", "REBAR_DECODER", "REBAR_REASON_MINCONF",
+        "REBAR_REASON_SAMPLES")}
+    conf_holder = {"value": 0.999}
+
+    def _staged_decode(text, **kw):
+        conf_holder["value"] = (
+            0.989 if "good morning" not in text else 0.993)
+        return "schedule a meeting with Noah on 12/12/26 at 6pm"
+
+    D.available = lambda: True
+    D.decode = _staged_decode
+    D.last_confidence = lambda: conf_holder["value"]
+    os.environ["REBAR_REASON"] = "1"
+    os.environ["REBAR_DECODER"] = "1"
+    os.environ["REBAR_REASON_MINCONF"] = "0.99"
+    os.environ.pop("REBAR_REASON_SAMPLES", None)
+    original = ("good morning, hope all is well, could you book timee "
+                "with Noah 12/12/26 at 6pm whenever you get a chance "
+                "today, I appreciate it greatly")
+    cleaned = ctl._strip_polite_wrapper(original)
+    ctl._wrapper_stripped = True
+    ctl._wrapper_original = original
+    try:
+        gate("wrapper-stripped turn retries original text on low confidence",
+             ctl._reason_single(cleaned)
+             == ["schedule a meeting with Noah on 12/12/26 at 6pm"])
+    finally:
+        for attr in ("_wrapper_stripped", "_wrapper_original"):
+            try:
+                delattr(ctl, attr)
+            except AttributeError:
+                pass
+        D.available, D.decode, D.last_confidence = (
+            real_avail, real_decode, real_conf)
+        for k, v in orig_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+
     # sample_decode against the real arm (skipped without a checkpoint:
     # suites run hermetically, D.available() is the honest signal)
     if not D.available():

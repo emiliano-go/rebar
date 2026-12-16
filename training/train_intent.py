@@ -23,9 +23,13 @@ import hashlib
 import json
 import ledger
 import random
+import signal
 import sys
 import math
 import time
+
+
+_STOP_REQUESTED = False
 
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
 _REPO = _os.path.dirname(_HERE)
@@ -140,8 +144,8 @@ def load_index_state(pidx, state):
 
 
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
-               copy_ngram=0, pointer_head=0, loop=False):
-    ck = torch.load(ckpt, map_location=dev, weights_only=True)
+               copy_ngram=0, pointer_head=0, loop=False, weights_only=True):
+    ck = torch.load(ckpt, map_location=dev, weights_only=bool(weights_only))
     if pointer_head is None:
         # Evaluation callers can ask the checkpoint what it carries instead of
         # dropping trained ptr_* keys as "unexpected"; installation of the head
@@ -1015,6 +1019,13 @@ def _parse_args():
                          "0 < N < --steps: save a step-numbered checkpoint "
                          "every N steps, so an interruption hours in still "
                          "leaves a checkpoint behind")
+    ap.add_argument("--resume", default="",
+                    help="resume a checkpoint saved with optimizer and loop "
+                         "state (a pause checkpoint or a step checkpoint) at "
+                         "its recorded step")
+    ap.add_argument("--pause-file", default="",
+                    help="where SIGTERM/SIGINT writes a resumable checkpoint; "
+                         "default <out>.resume.pt")
     ap.add_argument("--val-every", type=int, default=400,
                     help="steps between validation passes (the stage table in "
                          "the plan asks for 100)")
@@ -1136,6 +1147,18 @@ def _prepare(a, ap, carry):
                       min(a.summary_rates) if a.summary_rates else a.summary_rate)
     if why:
         return ("error", why)
+    resume_state = None
+    if getattr(a, "resume", ""):
+        if not _os.path.exists(a.resume):
+            return ("error", "--resume %s: file not found" % a.resume)
+        try:
+            resume_state = torch.load(a.resume, map_location="cpu",
+                                      weights_only=False)
+        except Exception as exc:
+            return ("error", "--resume %s: %s" % (a.resume, exc))
+        if not isinstance(resume_state, dict) \
+                or not isinstance(resume_state.get("model"), dict):
+            return ("error", "--resume %s: not a training checkpoint" % a.resume)
     torch.manual_seed(a.seed)
     dev = (("cuda" if torch.cuda.is_available() else "cpu")
            if a.device == "auto" else a.device)
@@ -1158,12 +1181,14 @@ def _prepare(a, ap, carry):
     # set_geometry attach fresh modules and the load report them as
     # "unexpected, dropped" - every warm restart silently retrained
     # the pointer/compressor from init (found 11/12/26 on s2r8k4 ph2).
+    load_path = a.resume if resume_state is not None else a.ckpt
     model, ck, kw, pidx = load_model(
-        a.ckpt, dev, use_index=a.use_index,
+        load_path, dev, use_index=a.use_index,
         summary=int(a.summary_tiles or 0), rate=a.summary_rate,
         rates=a.summary_rates, copy_ngram=a.copy_ngram,
         pointer_head=1 if a.pointer_head else 0,
-        loop=(a.think_mode == "loop"))
+        loop=(a.think_mode == "loop"),
+        weights_only=(resume_state is None))
     set_geometry(model, a.window, carry, a.tile, a.detach_carry, a.sink,
                  a.summary_tiles, a.summary_rate, a.recon_weight, a.summary_ramp,
                  rates=a.summary_rates, copy=a.copy_ngram or None,
@@ -1239,6 +1264,26 @@ def _prepare(a, ap, carry):
         opt = torch.optim.AdamW(
             [p for p in model.parameters() if p.requires_grad], lr=a.lr)
         opt_sched = None
+    if resume_state is not None:
+        saved_opt = resume_state.get("optimizer")
+        if isinstance(saved_opt, dict):
+            try:
+                opt.load_state_dict(saved_opt)
+            except Exception as exc:
+                return ("error", "--resume optimizer state: %s" % exc)
+        saved_sched = resume_state.get("scheduler")
+        if opt_sched is not None and isinstance(saved_sched, dict):
+            try:
+                opt_sched.load_state_dict(saved_sched)
+            except Exception:
+                pass
+        a._resume_state = resume_state
+        a._resume_step = int(resume_state.get("step") or 0)
+        print("resume: %s at step %d/%d"
+              % (a.resume, a._resume_step, a.steps), flush=True)
+    else:
+        a._resume_state = None
+        a._resume_step = 0
 
     _skipped = []
     _short_value_only = bool(getattr(a, "value_only_short", False))
@@ -1463,7 +1508,7 @@ def _prepare(a, ap, carry):
         return ("%s-step%d.%s" % (stem, step, tail) if dot
                 else "%s-step%d" % (out, step))
 
-    def checkpoint(step, path):
+    def checkpoint(step, path, extra=None):
         """Write what a resume needs, and say where it went.
 
         A smoke can afford one save at the end; an eight-hour run cannot, because
@@ -1478,6 +1523,8 @@ def _prepare(a, ap, carry):
                  "base": a.ckpt, "step": step}
         if a.use_index:
             state["index_state"] = index_state_dict(pidx)
+        if extra:
+            state.update(extra)
         digest = weights_sha256(model)
         state["weights_sha256"] = digest
         torch.save(state, path)
@@ -1503,20 +1550,76 @@ def _prepare(a, ap, carry):
 
 def _train_loop(a, model, opt, source, pidx,
                 val_pass, report, checkpoint, dev, opt_sched, step_path,
-                val_on):
+                val_on, start_step=0, resume_state=None, pause_path=""):
     t0 = time.time()
     ce = ex = float("nan")
     last = 0.0
     order = torch.randperm(source.n)
     ptr = 0
     pick = random.Random(a.seed + 2)
+    if resume_state is not None:
+        loop = resume_state.get("loop") or {}
+        if isinstance(loop, dict):
+            if isinstance(loop.get("order"), (list, tuple)):
+                order = torch.tensor(loop["order"], dtype=torch.long)
+            ptr = int(loop.get("ptr", 0) or 0)
+            pick_state = loop.get("pick")
+            if isinstance(pick_state, (list, tuple)):
+                try:
+                    pick.setstate(tuple(pick_state))
+                except Exception:
+                    pass
+            torch_rng = loop.get("torch_rng")
+            if torch_rng is not None:
+                try:
+                    torch.set_rng_state(torch_rng)
+                except Exception:
+                    pass
+            random_state = loop.get("random_state")
+            if isinstance(random_state, (list, tuple)):
+                try:
+                    random.setstate(tuple(random_state))
+                except Exception:
+                    pass
+            if dev == "cuda" and loop.get("cuda_rng") is not None:
+                try:
+                    torch.cuda.set_rng_state(loop["cuda_rng"])
+                except Exception:
+                    pass
+        print("resume: loop state restored at step %d" % start_step, flush=True)
+
+    def _resume_extra(step, order, ptr, pick):
+        loop_state = {
+            "step": int(step),
+            "order": (order.tolist() if hasattr(order, "tolist")
+                      else list(order)),
+            "ptr": int(ptr),
+            "pick": pick.getstate(),
+            "torch_rng": torch.get_rng_state(),
+            "random_state": random.getstate(),
+        }
+        if dev == "cuda":
+            loop_state["cuda_rng"] = torch.cuda.get_rng_state()
+        extra = {"optimizer": opt.state_dict(), "loop": loop_state}
+        if opt_sched is not None:
+            extra["scheduler"] = opt_sched.state_dict()
+        return extra
+
     _ptr_frozen = False
-    if a.ptr_only_steps and int(getattr(model, "pointer_head", 0) or 0):
+    if a.ptr_only_steps and int(getattr(model, "pointer_head", 0) or 0) \
+            and start_step < a.ptr_only_steps:
         for _n, _p in model.named_parameters():
             _p.requires_grad_(_n.startswith("ptr_"))
         model._ptr_detach_h = True
         _ptr_frozen = True
-    for step in range(1, a.steps + 1):
+    for step in range(start_step + 1, a.steps + 1):
+        if _STOP_REQUESTED:
+            if pause_path and step - 1 >= start_step:
+                checkpoint(step - 1, pause_path,
+                           extra=_resume_extra(step - 1, order, ptr, pick))
+                print("PAUSED at step %d; resume checkpoint %s"
+                      % (step - 1, pause_path), flush=True)
+            return last, ce, ex, time.time() - t0, True
         if _ptr_frozen and step > a.ptr_only_steps:
             for _p in model.parameters():
                 _p.requires_grad_(True)
@@ -1591,15 +1694,17 @@ def _train_loop(a, model, opt, source, pidx,
             print("step %d: loss %.4f%s (%.1fs)" % (step, float(loss.detach()),
                                                   extra, time.time() - t0))
         if a.save_every and step % a.save_every == 0:
-            checkpoint(step, step_path(a.out, step))
+            checkpoint(step, step_path(a.out, step),
+                       extra=_resume_extra(step, order, ptr, pick))
         if val_on and (step % a.val_every == 0 or step == a.steps):
             ce, ex, long_ce = val_pass()
             report(step, ce, ex, long_ce)
-    return last, ce, ex, time.time() - t0
+    return last, ce, ex, time.time() - t0, False
 
 
 
 def main():
+    global _STOP_REQUESTED
     a, ap, carry = _parse_args()
     prep = _prepare(a, ap, carry)
     if prep[0] == "error":
@@ -1607,6 +1712,19 @@ def main():
     (model, dev, opt, long_count, val_pass, report,
      checkpoint, _base, pidx, step_path, val_on, opt_sched, source) = prep
     ce0, ex0 = _base
+    _STOP_REQUESTED = False
+    pause_path = getattr(a, "pause_file", "") or (a.out + ".resume.pt")
+    resume_state = getattr(a, "_resume_state", None)
+    start_step = int(getattr(a, "_resume_step", 0) or 0)
+
+    def _request_stop(signum, _frame):
+        global _STOP_REQUESTED
+        _STOP_REQUESTED = True
+        print("signal %d: pausing at the next step boundary" % signum,
+              flush=True)
+
+    signal.signal(signal.SIGTERM, _request_stop)
+    signal.signal(signal.SIGINT, _request_stop)
     # The memory figure the record carries has to be the training loop's own, so
     # the counter is reset after the model and the first validation pass have
     # allocated. Without this the run reports nothing, and "fits in 8 GB" is
@@ -1619,10 +1737,19 @@ def main():
     # the very end, so the curve could not be drawn for the run it was written to watch.
     record_run(a, run_record(a, model, carry, dev, range(long_count), "start",
                              base=(ce0, ex0)))
-    last_loss, ce, ex, elapsed = _train_loop(
+    last_loss, ce, ex, elapsed, paused = _train_loop(
         a, model, opt, source, pidx, val_pass, report,
-        checkpoint, dev, opt_sched, step_path, val_on)
+        checkpoint, dev, opt_sched, step_path, val_on,
+        start_step=start_step, resume_state=resume_state,
+        pause_path=pause_path)
+    if paused:
+        return
     digest = checkpoint(a.steps, a.out)
+    try:
+        if _os.path.exists(pause_path):
+            _os.remove(pause_path)
+    except OSError:
+        pass
     record_run(a, run_record(a, model, carry, dev, range(long_count), "end",
                              base=(ce0, ex0),
                              measured={
