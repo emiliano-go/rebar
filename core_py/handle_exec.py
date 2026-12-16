@@ -1,5 +1,6 @@
 """Handle execution: routing, extraction, create and query dispatch
 (ToolCtl mixin)."""
+import json
 import os
 import re
 
@@ -629,6 +630,34 @@ class HandleExecMixin:
         r = self._create_values(text, tool, t, fields, since)
         if r is not None:
             return r
+        # One request can name several things: "add oats and tea to my
+        # shopping list" is two items, not one item called "tea oats". The
+        # noun list is in registry order, so the spoken order is recovered
+        # from the text and each item is written on its own. A phrase with
+        # no list separator ("peanut butter") stays one name.
+        name_f, nouns = self._create_name_state
+        specific = (nouns or {}).get("specific") or []
+        if name_f and not fields.get(name_f) and len(specific) >= 2:
+            low = text.lower()
+            spans = []
+            for noun in specific:
+                m = _noun_rx(noun).search(low)
+                if m:
+                    spans.append((m.start(), m.end(), noun))
+            spans.sort()
+            ordered = [noun for _s, _e, noun in spans]
+            separated = len(ordered) >= 2 and all(
+                re.fullmatch(r"[\s,]*(?:and|&|plus|,)?[\s,]*",
+                             low[spans[i][1]:spans[i + 1][0]])
+                for i in range(len(spans) - 1))
+            if separated:
+                made = []
+                for noun in ordered:
+                    one = dict(fields)
+                    one["_nouns"] = {"specific": [noun], "generic": []}
+                    made.append(self.do_create(tool, one))
+                return {"status": "done", "tool": tool, "action": "create",
+                        "records": made, "record": made[0]}
         if t.get("confirm_create"):
             # a confirmation must never ask about an unnamed record: an
             # empty keyword field here is a missing subject, not a pending
@@ -661,8 +690,12 @@ class HandleExecMixin:
             # problem behind a wrong one. The plan's refusal names the fields
             # that would work, and it is the same verdict the query would have
             # reached had the filter happened to match something.
+            # A comparison is different: it is two one-thing totals, and the
+            # filter ORs the two nouns, so their rows are already here and
+            # only the split is missing downstream.
             early = aggregate_plan(text, self.tools.get(tool) or {})
-            if early is not None and early.get("kind") == "unsupported":
+            if (early is not None and early.get("kind") == "unsupported"
+                    and early.get("reason") != "comparison"):
                 return {"status": "abstain", "reason": early["reason"],
                         "tool": tool, "detail": early["note"]}
             if early is not None and early.get("kind") in ("group", "min", "max"):
@@ -855,6 +888,18 @@ class HandleExecMixin:
                 return out
             out = {"status": "done", "tool": tool, "action": "query",
                    "records": cands, "count": len(cands)}
+            # A per-row count and record id are only an answer to a question
+            # that asked for every mention or source. A plain listing stays a
+            # listing: folding "(x14)" into a title answered a question nobody
+            # asked and hid the record's own name.
+            if re.search(
+                    r"\b(?:all|every|each)\s+(?:the\s+)?(?:mentions?|sources?|"
+                    r"citations?|occurrences?)\b", low) \
+                    or re.search(r"\b(?:mentions?|sources?|citations?)\s+"
+                                 r"(?:of|for|from)\b", low) \
+                    or re.search(r"\bhow many times\b", low) \
+                    or low.strip() in ("sources", "citations", "mentions"):
+                out["show_counts"] = True
             if fields.get("_narrowed_to"):
                 # the answer says which word narrowed it, so a figure covering
                 # part of the archive is never taken for the whole of it
@@ -883,6 +928,35 @@ class HandleExecMixin:
             if plan is None:
                 return out
             if plan["kind"] == "unsupported":
+                if plan["reason"] == "comparison" and money_f:
+                    # Two totals and the gap between them, each over the
+                    # rows that mention its own noun. Both sides need rows
+                    # of their own, or there is nothing to compare.
+                    nouns = fields.get("_nouns") or {}
+                    keys = list(dict.fromkeys(
+                        str(k).lower()
+                        for k in (nouns.get("specific") or [])))
+                    sides = []
+                    if len(keys) >= 2:
+                        for key in keys[:2]:
+                            rows = [r for r in cands
+                                    if key in json.dumps(
+                                        list(r.values())).lower()]
+                            if not rows:
+                                sides = []
+                                break
+                            sides.append({
+                                "key": key,
+                                "sum": round(sum(float(r.get(money_f, 0))
+                                                  for r in rows), 2),
+                                "count": len(rows)})
+                    if len(sides) == 2:
+                        out["aggregate"] = "compare"
+                        out["compare"] = {
+                            "a": sides[0], "b": sides[1],
+                            "diff": round(abs(sides[0]["sum"]
+                                              - sides[1]["sum"]), 2)}
+                        return out
                 return {"status": "abstain", "reason": plan["reason"],
                         "tool": tool, "count": len(cands),
                         "detail": plan["note"]}
@@ -939,6 +1013,88 @@ class HandleExecMixin:
                     "echo": "Edit '%s' -> %s? say confirm"
                             % (rec.get("item", rec.get("title", rec["id"])), changes)}
         return {"status": "abstain", "reason": "no_action", "tool": tool}
+
+    def _definition_turn(self, text, web_only=False):
+        """Answer a definition the archive holds, before routing or the web.
+
+        "what is bash?" never reached the docs layer: the code-lane veto
+        reads bash as a code request. It then abstained from routing and the
+        web fallback answered it, even though the Bash manual was ingested.
+        The heading that names the subject is the signal retrieval cannot
+        use (the whole HTML manual is one Rust section, so every hit returns
+        its head), so the consumer resolves the heading directly and cites
+        it. Returning None keeps the ordinary pipeline - including the web
+        fallback - for a subject the archive genuinely does not cover.
+        """
+        try:
+            from organ.consumer.consumer_answer import (definition_answer,
+                                                       definition_subject)
+        except Exception:
+            return None
+        subject = definition_subject(text)
+        if subject is None:
+            return None
+        if getattr(self, "docs", None) is None:
+            try:
+                self._docs_reload()
+            except Exception:
+                return None
+            if getattr(self, "docs", None) is None:
+                # No archive at all. With web_only the ordinary pipeline has
+                # already run and abstained, so the web is the only source
+                # left and may be offered; otherwise routing still gets its
+                # chance before a definition question leaves for the web.
+                return self._web_definition(text, subject) if web_only else None
+        try:
+            got = definition_answer(text, self.docs.get("ctx") or {})
+        except Exception:
+            return None
+        if not got:
+            # The archive covers the subject only by name, or not at all: a
+            # definition still has a source when one is reachable. The web is
+            # the answer only inside its own policy - auto-web on, or the
+            # person agreeing to it - so a search from here carries the same
+            # offer a refusal does and never outranks the archive.
+            return self._web_definition(text, subject)
+        _status, value, span = got
+        src = None
+        if isinstance(span, tuple) and span:
+            src = ("%s > %s" % (span[1], span[0])
+                   if len(span) > 1 else str(span[0]))
+        self._docs_note = None
+        self._docs_last = text
+        return {"status": "done", "tool": "docs", "action": "query",
+                "value": value, "source": src}
+
+    def _web_definition(self, text, subject):
+        """A definition the archive cannot give, answered from the web.
+
+        Returns the web lookup when it is permitted and found something, and
+        a refusal that offers the lookup otherwise, so the person is never
+        left without a next step. With auto-web off and no agreement yet, the
+        offer is the answer.
+        """
+        autoweb = bool(getattr(self, "_auto_web", False))
+        if self._surface("web").get("level") != "external":
+            return None
+        # the person's next "web" reply looks the subject up again, so it is
+        # carried with the abstain rather than re-derived later
+        self._last_ask = subject
+        if not autoweb:
+            # asking is not consent: with auto-web off the offer is the
+            # answer until the person says "web" (or presses the button)
+            return {"status": "abstain", "reason": "no_tool",
+                    "detail": ("the archive has no definition of %s"
+                               % subject),
+                    "advice": "I can search online for it - want me to?"}
+        w = self._web_lookup("%s" % subject, resort=True)
+        if isinstance(w, dict) and w.get("status") == "done":
+            w["definition"] = subject
+            return w
+        return {"status": "abstain", "reason": "no_tool",
+                "detail": ("the archive has no definition of %s and the web "
+                           "found none either" % subject),
+                "advice": "I can search online for it - want me to?"}
 
     def _claimed_tool(self, text):
         """The one tool the words themselves point at, or None.
