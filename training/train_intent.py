@@ -239,6 +239,39 @@ def check_reach(window, carry, slots=0, rate=2):
     return None
 
 
+def ckpt_geometry(arm_kw):
+    """The window and carry a checkpoint recorded, or (0, 0) when it has none.
+
+    A reader that has `arm_kw` can ask the checkpoint what geometry produced it
+    instead of applying the trainer's defaults to a model measured with another.
+    """
+    kw = arm_kw if isinstance(arm_kw, dict) else {}
+    window = int(kw.get("window") or 0)
+    carry = int(kw.get("carry") or 0) or window
+    return window, carry
+
+
+def geometry_mismatch(flag_window, flag_carry, arm_kw):
+    """The sentence explaining a geometry refusal, or None when they agree.
+
+    Training overwrites the model's reach with the flag values, so a resume of a
+    512-byte-checkpoint at the 128 default scores a window 128 bytes narrower
+    than the one the weights were fit for and replays the base's own recipe as a
+    forgetting run. The flag is still honoured when a run means to narrow the
+    window deliberately; it just cannot happen silently.
+    """
+    window, carry = ckpt_geometry(arm_kw)
+    if not window:
+        return None
+    if int(flag_window) == window and int(flag_carry or flag_window) == carry:
+        return None
+    return ("the checkpoint trained at window %d, carry %d and --window %d "
+            "--carry %d would retrain a different reach: pass --window %d and "
+            "--carry %d, or --allow-regauge to narrow it on purpose"
+            % (window, carry, int(flag_window), int(flag_carry or flag_window),
+               window, carry))
+
+
 def cadence_warning(steps, save_every):
     """What a run loses by writing only its last checkpoint.
 
@@ -847,6 +880,11 @@ def _parse_args():
                     help="keys carried across tile joins; defaults to "
                          "--window, and must not be smaller than it or every "
                          "tile join is a discontinuity (see copy_train.py)")
+    ap.add_argument("--allow-regauge", action="store_true",
+                    dest="allow_regauge",
+                    help="narrow or widen the reach of a warm checkpoint on "
+                         "purpose; without it a --window/--carry that disagrees "
+                         "with the checkpoint's own geometry is refused")
     ap.add_argument("--device", default="auto",
                     help="`auto` uses CUDA when it is present and the CPU "
                          "otherwise; a determinism gate pins `cpu`, because the "
@@ -1182,6 +1220,18 @@ def _prepare(a, ap, carry):
     # "unexpected, dropped" - every warm restart silently retrained
     # the pointer/compressor from init (found 11/12/26 on s2r8k4 ph2).
     load_path = a.resume if resume_state is not None else a.ckpt
+    saved_kw = {}
+    if _os.path.exists(load_path):
+        try:
+            _head = torch.load(load_path, map_location="cpu", weights_only=True)
+            if isinstance(_head, dict):
+                saved_kw = _head.get("arm_kw") or {}
+        except Exception:
+            saved_kw = {}
+    if not getattr(a, "allow_regauge", False):
+        why = geometry_mismatch(a.window, carry, saved_kw)
+        if why:
+            return ("error", why)
     model, ck, kw, pidx = load_model(
         load_path, dev, use_index=a.use_index,
         summary=int(a.summary_tiles or 0), rate=a.summary_rate,

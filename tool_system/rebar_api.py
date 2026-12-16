@@ -38,6 +38,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebar_ops  # noqa: E402  (own module, after the path is set)
 import verify  # noqa: E402  (own module: repeats an answer's arithmetic)
+import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 # Harness-provided MCP tools. The harness sends its `tools` array on every
@@ -948,6 +949,18 @@ class Handler(BaseHTTPRequestHandler):
         t0 = time.time()
         try:
             text = extract_user_text(req.get("messages"))
+            # Session carry-over: DSH re-sends full history but the engine
+            # only ever saw the last user message, so "the second one" had
+            # no referent. Resolve ordinals/pronouns against a compact
+            # preamble of prior turns (plus the durable store, which is
+            # what survives the harness dropping its history), then record
+            # this turn durably at the normal return below.
+            _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
+            _sc_turns = _sc.compact_preamble(req.get("messages"))
+            _sc_stored = _sc.stored_turns(_sc_sid)
+            if _sc_stored and _sc_stored != _sc_turns:
+                _sc_turns = (_sc_stored + _sc_turns)[-5:]
+            text = _sc.resolve_referent(text, _sc_turns)
             _say("in", text)
             if mcp_client is not None:
                 _blocked = mcp_client.secret_turn_gate(text)
@@ -1045,6 +1058,10 @@ class Handler(BaseHTTPRequestHandler):
                 ptok = len(text.encode("utf-8", "replace"))
         except Exception as e:
             out = "Internal error: %s" % e
+        try:
+            _sc.record_turn(_sc_sid, text, out)
+        except Exception:
+            pass
         return {"early": None, "out": out, "r": r,
                 "text": text, "ptok": ptok, "t0": t0}
 

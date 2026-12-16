@@ -272,7 +272,8 @@ def main():
     results = []
     for index, row in enumerate(rows):
         want = normalise(row.get("target"))
-        got = normalise(decode(model, row.get("text", ""), dev, a.max_new, pidx))
+        raw = decode(model, row.get("text", ""), dev, a.max_new, pidx)
+        got = normalise(raw)
         byte_hits, byte_total, whole = through_target(
             model, row.get("text", ""), row.get("target", ""), dev, pidx)
         values = gold_values(row)
@@ -283,6 +284,11 @@ def main():
             "want": want,
             "got": got,
             "exact": bool(want) and want == got,
+            # `exact` is a hit after normalise has rewritten the decode, so a row
+            # can be exact while the bytes the model chose were not the target's.
+            # Kept per row so a report can say how much of the score the
+            # normaliser carried rather than letting the two look like one number.
+            "exact_raw": bool(want) and raw == row.get("target"),
             "answered": bool(got) and got != "none",
             "repair": asks_for_repair(row),
             "copy_byte": None if not byte_total
@@ -303,6 +309,9 @@ def main():
     value_total = sum(row["value_total"] for row in results)
     value_copied = sum(row["value_copied"] for row in results)
     digest = trainer.weights_sha256(model)
+    exact_n = sum(1 for row in results if row["exact"])
+    exact_raw_n = sum(1 for row in results if row["exact_raw"])
+    rescued_n = sum(1 for row in results if row["exact"] and not row["exact_raw"])
     report = {
         "ckpt": a.ckpt,
         "steps": int(ck.get("steps") or 0),
@@ -323,6 +332,13 @@ def main():
         "train": a.train or None,
         "excluded_overlap": excluded_overlap,
         "exact_pct": rate(results, "exact"),
+        "exact_n": exact_n,
+        "exact_raw_pct": rate(results, "exact_raw"),
+        "exact_raw_n": exact_raw_n,
+        # Hits that only exist because normalise rewrote the decode. A model
+        # scored on exact alone cannot be told apart from one whose bytes were
+        # right, and the difference is the whole subject of the copy metric.
+        "exact_rescued_n": rescued_n,
         "answered_pct": rate(results, "answered"),
         "repair_n": len(repair),
         "repair_exact_pct": rate(repair, "exact"),
@@ -347,10 +363,14 @@ def main():
 
     print("ckpt    %s (steps %d, weights %s)"
           % (os.path.basename(a.ckpt), report["steps"], digest[:16]))
-    print("rows    %d, digest %s, device %s, %.1fs"
-          % (len(results), rows_sha, dev, report["seconds"]))
-    print("exact   %5.1f%%   answered %5.1f%%"
-          % (report["exact_pct"] or 0.0, report["answered_pct"] or 0.0))
+    # `rows_sha` names the question, `weights` names the answer: two checkpoints
+    # sharing a row set used to print one digest and read as the same model.
+    print("rows    %d, rows_digest %s, weights %s, device %s, %.1fs"
+          % (len(results), rows_sha[:16], digest[:16], dev, report["seconds"]))
+    print("exact   %5.1f%%   answered %5.1f%%   raw %5.1f%% (%d of %d hits "
+          "needed normalise)"
+          % (report["exact_pct"] or 0.0, report["answered_pct"] or 0.0,
+             report["exact_raw_pct"] or 0.0, rescued_n, exact_n))
     print("repair  n=%-4d exact %5.1f%%   (text had to be rewritten)"
           % (report["repair_n"], report["repair_exact_pct"] or 0.0))
     print("clean   n=%-4d exact %5.1f%%   (text already said it)"

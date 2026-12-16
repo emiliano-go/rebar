@@ -398,11 +398,36 @@ def _part_failure_report():
          ID.failure_report([])[0] == "CANONICAL CHECK FAILURES:")
 
 
+def _part_warm_geometry():
+    print("warm geometry: a checkpoint's reach is not silently narrowed")
+    v3d = {"window": 512, "carry": 512, "tile": 64}
+    gate("an unreachable checkpoint asks for no geometry",
+         T.ckpt_geometry({}) == (0, 0)
+         and T.geometry_mismatch(128, 128, {}) is None)
+    gate("a window-only checkpoint reports the carry it defaults to",
+         T.ckpt_geometry({"window": 256}) == (256, 256))
+    gate("the same reach is accepted",
+         T.geometry_mismatch(512, 512, v3d) is None
+         and T.geometry_mismatch(512, 0, v3d) is None)
+    why = T.geometry_mismatch(128, 0, v3d) or ""
+    gate("the default window on a 512 checkpoint is refused",
+         "window 512, carry 512" in why and "--window 512" in why, why)
+    gate("a narrowed carry is refused too",
+         T.geometry_mismatch(512, 128, v3d) is not None)
+    gate("--allow-regauge is what lets a narrowing through",
+         "allow-regauge" in (T.geometry_mismatch(128, 128, v3d) or ""))
+    gate("the refusal names both numbers a run has to pass",
+         all(s in why for s in ("--window 128", "--carry 128")))
+    gate("a checkpoint with no geometry keeps every old recipe legal",
+         T.geometry_mismatch(128, 0, {"tile": 64}) is None)
+
+
 def main():
     for part in (_part_summary_rates, _part_think_arm, _part_index_roundtrip,
                  _part_battery_path, _part_bfcl_holdout, _part_long_slice,
                  _part_build_streams, _part_short_value_masks,
                  _part_short_mix_flags,
+                 _part_warm_geometry,
                  _part_verify_key, _part_failure_report):
         part()
         print()

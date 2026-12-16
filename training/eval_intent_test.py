@@ -35,9 +35,23 @@ def gate(name, ok, detail=None):
         FAILS.append(name)
 
 
+def _normalised_only_differs(raw, want):
+    """Whether a decode scores a hit only because normalise rewrote it.
+
+    The pair the summary now reports, written as the rule rather than as the
+    two booleans: a hit whose raw bytes already matched, and a hit that did not.
+    """
+    got = E.normalise(raw)
+    return bool(got) and got == E.normalise(want) and raw != want
+
+
 def main():
     runlog = "/data/ornith-byte/xctx/runs.jsonl"
 
+    gate("a normalisation-only difference is a rescue, not a raw hit",
+         _normalised_only_differs("Call  add_note  ", "call add_note"))
+    gate("bytes that already match are a raw hit",
+         not _normalised_only_differs("call add_note", "call add_note"))
     gate("an explicit path is used as given",
          E.report_path("aud300-s600", "/tmp/x.json", runlog) == "/tmp/x.json")
 
