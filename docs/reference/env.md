@@ -39,6 +39,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
+| `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/mcp_client.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FASTPATH` | `1` | `organ/spanselect.py` | Rust fastpath for routing and span candidates; 0 disables it and every bridge falls back to the pure-Python loops. |
@@ -72,7 +73,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_PROFILE` | `-` | `tool_system/mcp_client.py` | MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read. |
 | `REBAR_MCP_SEMANTIC` | `1` | `tool_system/mcp_client.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
 | `REBAR_MCP_TOOLS` | `-` | `tool_system/api_mcp_turn.py` | Catalogue of harness tools offered to a turn. |
-| `REBAR_MCP_TRACE` | `-` | `tool_system/rebar_api.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
+| `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
 | `REBAR_MCP_USER` | `default` | `rebartools/server.py` | Workspace the harness tool client acts as. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
@@ -157,4 +158,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-148 variables.
+149 variables.

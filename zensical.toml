@@ -69,6 +69,8 @@ Overview = [
   {"Why rebar" = "start-here/why-rebar.md"},
   {Quickstart = "start-here/quickstart.md"},
   {"A turn, end to end" = "start-here/the-turn.md"},
+  {"What learns at runtime means" = "start-here/learns-at-runtime.md"},
+  {"The Songe loop and long term learning" = "start-here/songe-loop.md"},
 ]
 
 [[project.nav]]

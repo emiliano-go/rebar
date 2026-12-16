@@ -10,6 +10,13 @@
 </p>
 
 <p align="center">
+  <sub>The weights stay fixed; what grows is the runtime. Taught names, accepted repairs,
+  routines, records, documents and memories are stored as data and read on the next turn,
+  so the system gets more specific with use without retraining.
+  <a href="docs/start-here/learns-at-runtime.md">What that means</a>.</sub>
+</p>
+
+<p align="center">
   <a href="https://rebar.emiliano-go.com/">
     <img src="https://img.shields.io/badge/Docs-rebar.emiliano-go.com-2C7BE5?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Documentation">
   </a>

@@ -188,16 +188,37 @@ def _action_hint(tool, text):
     return None
 
 
+# A slot name is a hole in the sentence, not a word in it. "add {item} to my
+# shopping list" was classified as a query because the noun "list" inside the
+# literal tail matched the query cue, and a registry template whose action was
+# "query" never appeared in the add family, so every repaired add sentence was
+# refused by the contract gate. The cue is matched against what the template
+# says with its slots removed.
+_SLOT_RE = re.compile(r"\{[^}]*\}")
+
+
+# A query template is a question: it opens with the question word. Matching
+# the cue anywhere in the sentence read the noun "list" in "add {item} to my
+# shopping list" as a query verb, so the add family had no template at all and
+# every repaired add sentence was refused by the contract gate.
+_QUERY_START = re.compile(
+    r"^\s*(what|how\s+much|how\s+many|show|list|read|which|whose|"
+    r"total|summary|anything|who|when|where)\b")
+
+
 def _template_action(template):
-    low = _clip(template)
-    if low == "none":
+    low = _SLOT_RE.sub(" ", _clip(template))
+    if _clip(template) == "none":
         return "none"
     for action, cue in (
         ("remove", r"\b(remove|delete|cross|drop|forget)\b"),
         ("mark_bought", r"\bmark\b.*\bas\b|\b(bought|purchased)\b"),
-        ("query", r"\b(what|how\s+much|how\s+many|show|list|read|which|"
-                  r"total|summary|anything)\b"),
-        ("log", r"\blog\b"),
+        # anchored: see _QUERY_START above
+        ("query", _QUERY_START.pattern),
+        # "i took my aspirin" is a filing, not a query: meds hints "took" as
+        # log, but the cue only knew the literal verb "log", so the repaired
+        # sentence was refused as "no matching template"
+        ("log", r"\blog\b|\bi\s+took\b"),
         ("schedule", r"\bschedule\b"),
         ("remember", r"\bremember\b"),
         ("record", r"\bi\s+spent\b|\b(spent|paid|cost)\b"),
