@@ -91,12 +91,19 @@ chk("second turn says where the answer came from",
 
 # 3. a lesson is not a generalisation: different words still ask the model
 CALLS.clear()
-OTHER = "put mlik on my shopping list"
-ANSWER[OTHER] = "put milk on my shopping list"
+# A reworded request that the contract can accept once repaired: the
+# probe found that a canonical "put ..." is refused by the contract
+# unless the original words carry the same verb, so reusing "put" here
+# tested the contract rather than the loop.
+# The reworded sentence must differ in its words and still repair into a
+# canonical the contract accepts: "too" is an adverb the contract does not
+# admit after the list noun, so using it tested the contract, not the loop.
+OTHER = "add mlik to my shopping lst"
+ANSWER[OTHER] = "add milk to my shopping list"
 ctl._intent_fallback(OTHER, dict(ABSTAIN))
 chk("reworded phrasing still asks the decoder", CALLS == [OTHER], CALLS)
 chk("reworded phrasing learned its own lesson",
-    ctl._learned_repair(OTHER) == "put milk on my shopping list")
+    ctl._learned_repair(OTHER) == "add milk to my shopping list")
 
 # 4. a lesson that stops being true is dropped, not served. The lesson here was
 #    kept for words whose repair no longer answers anything, which is what a

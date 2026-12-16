@@ -911,6 +911,9 @@ ENV_MEANING = {
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
     "REBAR_WINDOW": "Context window in bytes.",
+    "REBAR_ENGRAM_ENABLE": "1 lets the document-retrieval engram sidecar "
+                           "influence a ranking; unset leaves document scoring "
+                           "to BM25 and the other channels.",
     "REBAR_ENTRY": "`app.main:app` style entry point named in the code gate's "
                    "usage text for its level four run; no code in this "
                    "repository reads it, so setting it changes nothing.",
