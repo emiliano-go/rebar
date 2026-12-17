@@ -1550,6 +1550,157 @@ def decode_prompt(prompt_ids, max_new=200, constrain=None, templates=None,
         return raw
 
 
+# Shared-prefix accounting for decode_prompts: how often a prefix was
+# prefilled, how many prompts restored it, and how many had to fall back to a
+# full prefill. Cumulative; a caller reads the delta around one batch.
+_PREFIX_STATS = {"prefix_prefills": 0, "reused": 0, "fallbacks": 0}
+
+
+def prefix_stats():
+    """The shared-prefix counters (see _PREFIX_STATS)."""
+    return dict(_PREFIX_STATS)
+
+
+def _common_prefix_len(seqs):
+    """Length of the longest prefix every sequence starts with."""
+    if not seqs:
+        return 0
+    n = min(len(s) for s in seqs)
+    i = 0
+    while i < n and all(s[i] == seqs[0][i] for s in seqs[1:]):
+        i += 1
+    return i
+
+
+def _decode_prompt_group(st, prompts, max_new, constrain, templates, on_token):
+    """Decode prompts that share a prefix, prefilling that prefix once.
+
+    The prefix's state is snapshotted and restored before each tail. A prompt
+    whose restore fails is decoded from a full prefill instead, so a stale or
+    rejected snapshot can only cost time, never change the bytes.
+    """
+    prefix_len = _common_prefix_len(prompts)
+    prefix = prompts[0][:prefix_len]
+    st.dec.reset()
+    row = st.prefill(prefix)
+    prefix_row = list(row) if row is not None else None
+    _PREFIX_STATS["prefix_prefills"] += 1
+    snap = st.snapshot() if (prefix and st.can_snapshot) else None
+    outs = []
+    try:
+        for prompt in prompts:
+            tail = prompt[prefix_len:]
+            fsm = _fsm(constrain, templates, source="")
+            _LOGPROBS.clear()
+            sink = _UTF8Chunks(on_token) if on_token is not None else None
+            try:
+                reused = False
+                if snap is not None:
+                    try:
+                        st.restore(snap)
+                        pos = st.dec.position()
+                        if pos != prefix_len:
+                            raise RuntimeError(
+                                "restored position %d, want %d"
+                                % (pos, prefix_len))
+                        reused = True
+                    except Exception as e:
+                        sys.stderr.write(
+                            "rebar decoder: prefix restore failed, "
+                            "re-prefilling (%s)\n" % e)
+                        _PREFIX_STATS["fallbacks"] += 1
+                if not reused:
+                    st.dec.reset()
+                    row = st.prefill(prefix)
+                    prefix_row = list(row) if row is not None else None
+                    _PREFIX_STATS["prefix_prefills"] += 1
+                if tail:
+                    nxt, lp = st.prefill_pick(tail, _keep_mask(fsm))
+                    _LOGPROBS.append(lp)
+                else:
+                    # No tail: the row after the prefix is the one a fresh
+                    # prefill would pick from, and the restored state is that
+                    # same state.
+                    nxt = _pick_np_raw(prefix_row, fsm)
+                    _note_np(prefix_row, nxt, fsm)
+                _PREFIX_STATS["reused"] += 1 if reused else 0
+                out = []
+                for _ in range(max_new):
+                    if nxt == EOT or nxt == 10 or nxt >= 256:
+                        break
+                    out.append(nxt)
+                    if sink is not None:
+                        sink.feed(nxt)
+                    if fsm is not None and not fsm.step(nxt):
+                        break
+                    nxt, lp = st.pick(nxt, _keep_mask(fsm))
+                    _LOGPROBS.append(lp)
+                outs.append(_proposal(out))
+            finally:
+                if sink is not None:
+                    sink.close()
+    finally:
+        if snap is not None:
+            st.snap_free(snap)
+    return outs
+
+
+def decode_prompts(prompt_ids_list, max_new=200, constrain=None,
+                   templates=None, on_token=None):
+    """Decode several prompts that share a prefix, prefilling it once.
+
+    The proposals are byte-identical to calling decode_prompt on each prompt:
+    the shared prefix is prefilled once, snapshotted, and restored before
+    every tail. Falls back to a full prefill per prompt when the library has
+    no snapshot support or a restore is refused. Unlike decode_prompt this
+    does not consult the answer cache for the batch; a one-prompt batch is
+    handed to decode_prompt so the cache contract there is unchanged.
+    """
+    global _LAST_CONF, _LAST_TRACE
+    prompts = [list(p) for p in prompt_ids_list]
+    if not prompts:
+        return []
+    _LAST_TRACE = ({"available": False,
+                    "reason": "decode_prompt path not traced (v1)"}
+                   if _narrate_on() else None)
+    valid = [i for i, p in enumerate(prompts) if p and len(p) <= 8192]
+    out = [""] * len(prompts)
+    if not valid:
+        return out
+    templates = _templates_once(templates)
+    if constrain is None:
+        constrain = os.environ.get("REBAR_CONSTRAIN", "1") == "1"
+    if len(valid) == 1:
+        i = valid[0]
+        out[i] = decode_prompt(prompts[i], max_new=max_new,
+                               constrain=constrain, templates=templates,
+                               on_token=on_token)
+        return out
+    with _DECODE_LOCK:
+        st = _rust() if backend() == "rust" else None
+        raws = None
+        if st is not None and st.can_pick and st.can_snapshot:
+            try:
+                _apply_rust_config(st)
+                raws = _decode_prompt_group(
+                    st, [prompts[i] for i in valid], max_new, constrain,
+                    templates, on_token)
+            except Exception as e:
+                sys.stderr.write(
+                    "rebar decoder: shared-prefix decode failed, "
+                    "falling back (%s)\n" % e)
+                raws = None
+        if raws is None:
+            raws = [_decode("", max_new, constrain, prompt_ids=prompts[i],
+                            templates=templates, emit=on_token)
+                    for i in valid]
+        for i, raw in zip(valid, raws):
+            out[i] = raw
+        _LAST_CONF = (math.exp(sum(_LOGPROBS) / len(_LOGPROBS))
+                      if _LOGPROBS else None)
+    return out
+
+
 def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
                   templates=None):
     """k sampled RAW decodes (trace + tail) at temperature, stepper path.

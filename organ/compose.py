@@ -91,14 +91,24 @@ def _unpack(lib, buf_ptr, offs_ptr, n_strings):
 
 
 def _default_generate(prompt_text):
+    return _default_generate_many([prompt_text])[0]
+
+
+def _default_generate_many(prompt_texts):
+    """Draft every merge paragraph through one shared-prefix decode.
+
+    The merge prompts differ only after the common instruction head, so the
+    decoder prefills that head once (decode_prompts) instead of once per
+    section.
+    """
     try:
-        from .decoder import available, decode_prompt, runnable
+        from .decoder import available, decode_prompts, runnable
         if not available() or not runnable():
-            return None
-        ids = [_EOT] + list(bytes(prompt_text, "utf-8"))
-        return decode_prompt(ids, max_new=220)
+            return [None] * len(prompt_texts)
+        ids = [[_EOT] + list(bytes(t, "utf-8")) for t in prompt_texts]
+        return decode_prompts(ids, max_new=220)
     except Exception:
-        return None
+        return [None] * len(prompt_texts)
 
 
 def _fallback(topics):
@@ -167,8 +177,14 @@ def compose_sections(sections, generate=None):
     strings = _unpack(lib, out_buf, out_offs, out_len.value)
     prompts = strings[2 * nt:]
     if generate is None:
-        generate = _default_generate
-    merges = _draft_merges(prompts, generate)
+        merges = [m or "" for m in _default_generate_many(prompts)]
+    else:
+        merges = []
+        for prompt in prompts:
+            try:
+                merges.append(generate(prompt) or "")
+            except Exception:
+                merges.append("")
     m_cp, m_lens = _pack(merges)
     doc_buf = ctypes.POINTER(ctypes.c_uint32)()
     doc_len = ctypes.c_size_t(0)

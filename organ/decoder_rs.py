@@ -726,6 +726,10 @@ class Stepper:
         self.dec = decoder
         self.tile = int(decoder.tile)
         self.band = int(decoder.band)
+        # Tokens fed through prefill()/prefill_pick(), for the shared-prefix
+        # accounting: a compose that reuses a prefix must show it once.
+        self.prefill_calls = 0
+        self.prefill_tokens = 0
         self.dec.reset()
 
     def _advance(self, tokens):
@@ -750,7 +754,18 @@ class Stepper:
         tile clock is the checkpoint's, not a constant here.
         """
         self.dec.reset()
+        return self.prefill(tokens)
+
+    def prefill(self, tokens):
+        """Advance from the current state, returning the last logits row.
+
+        `chunk` without the reset: the caller owns the state that is already
+        there, which is what lets one shared prompt prefix be prefilled once
+        and reused by every section that follows it.
+        """
         tokens = list(tokens)
+        self.prefill_calls += 1
+        self.prefill_tokens += len(tokens)
         logits = None
         i = 0
         while i < len(tokens):
@@ -798,7 +813,13 @@ class Stepper:
         Python fallback instead.
         """
         self.dec.reset()
+        return self.prefill_pick(tokens, mask)
+
+    def prefill_pick(self, tokens, mask=None):
+        """`chunk_pick` without the reset: pick after a restored prefix."""
         tokens = list(tokens)
+        self.prefill_calls += 1
+        self.prefill_tokens += len(tokens)
         logits = None
         i = 0
         while i < len(tokens):
@@ -814,6 +835,19 @@ class Stepper:
         to_mask = getattr(self.dec, "_mask_buffer", None)
         keep = to_mask(mask) if to_mask is not None else mask
         return _pick_masked(logits, keep)
+
+    @property
+    def can_snapshot(self):
+        return bool(getattr(self.dec, "can_snapshot", False))
+
+    def snapshot(self):
+        return self.dec.snapshot()
+
+    def restore(self, snap):
+        return self.dec.restore(snap)
+
+    def snap_free(self, snap):
+        return self.dec.snap_free(snap)
 
     @property
     def position(self):
