@@ -47,7 +47,7 @@ Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed p
 
 Scope matching is per section against its document metadata: doc-id list, collections, owners, any-of tags must match; `after:` requires the section's maximum date to be at or after the bound, `before:` requires its minimum date to be at or before the bound (a section with no dates fails a date bound). Out-of-scope sections contribute nothing, whatever their score.
 
-Measured shape on a natural corpus (AMD Ryzen 7 5800X): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Bare-metal host specifications and per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB measures 0.68 s wall.
+Recorded shape on a natural corpus (AMD Ryzen 7 5800X; recorded figures, documented 15/12/26, not re-measured on 17/12/2026): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Bare-metal host specifications and per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB recorded 0.68 s wall.
 
 ## Consumer-facing guarantees
 
@@ -124,6 +124,8 @@ Channel bits recorded on hits: 1 bm25, 2 trigram, 4 exact, 8 field, 16 date, 32 
 Shards are selected before channels run (`router_select`): centroid cosine of the query sparse vector (weight 2.0) plus presence bonuses for BM25 (+1.0), case (+0.5), field (+0.5), and date (+0.5) postings. `--shards N` / `max_shards` caps the fan-out; the default searches every shard.
 
 ## Measured shape (recorded figures)
+
+These are recorded figures from host A (AMD Ryzen 7 5800X), documented 15/12/26 and not re-measured on 17/12/2026:
 
 | Corpus | Machine | Rust ingest | Rust search (median) | Python search | Index RSS class |
 |---|---|---|---|---|---|
