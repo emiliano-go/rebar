@@ -1702,15 +1702,19 @@ def decode_prompts(prompt_ids_list, max_new=200, constrain=None,
 
 
 def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
-                  templates=None):
+                  templates=None, top_p=1.0, seed=None):
     """k sampled RAW decodes (trace + tail) at temperature, stepper path.
 
     The reasoning path's self-consistency pool: callers filter and vote.
     Stepper-only by design - a copy-gate (v7), an index checkpoint, or a
     think config needs machinery the sampler does not carry, and returns
-    [] rather than a silently different distribution. Honors the same
-    120-byte ceiling as decode(); holds _DECODE_LOCK like every other
-    decode.
+    [] rather than a silently different distribution. The Rust decoder runs
+    the unconstrained loop natively when it exports rb_sample; the torch
+    stepper remains the reference for constrained sampling and older
+    libraries. `top_p` and `seed` are optional additions: the default keeps
+    the old full-distribution draw, and a supplied seed replays the same k
+    samples. Honors the same 120-byte ceiling as decode(); holds
+    _DECODE_LOCK like every other decode.
     """
     text = text.strip()
     if not accepts(text):
@@ -1722,7 +1726,34 @@ def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
     if constrain is None:
         constrain = os.environ.get("REBAR_CONSTRAIN_SAMPLE", "0") == "1"
     temp = max(0.05, float(temp))
+    top_p = min(1.0, max(1e-6, float(top_p)))
+    base_seed = (int.from_bytes(os.urandom(8), "little") if seed is None
+                 else int(seed) & 0xFFFFFFFFFFFFFFFF)
     with _DECODE_LOCK:
+        # The Rust loop is the serving path for an unconstrained sample when
+        # the library has rb_sample. Grammar masking and the feature arms that
+        # need per-byte Python state keep the torch reference below.
+        if not constrain and backend() == "rust" \
+                and not _ckpt_has_index() and not _ckpt_is_v7(_ckpt()):
+            st = _rust()
+            dec = getattr(st, "dec", None)
+            need = _rust_required_bits()
+            caps = int(getattr(dec, "features", 0) or 0)
+            if st is not None and getattr(dec, "can_sample", False) \
+                    and (not need or not (need & ~caps)):
+                prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+                outs = []
+                for i in range(max(1, int(k))):
+                    dec.reset()
+                    ids = dec.sample(prompt, max_new, temp, top_p,
+                                     base_seed + i)
+                    body = bytearray()
+                    for b in ids:
+                        if b in (EOT, 10) or b >= 256:
+                            break
+                        body.append(b)
+                    outs.append(bytes(body).decode("utf-8", "replace"))
+                return outs
         m, torch, _pidx, base_state = _load()
         if base_state is not None or hasattr(m, "copy_gate"):
             return []
