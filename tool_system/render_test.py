@@ -184,7 +184,8 @@ gate("a word read to another says so on screen",
 gate("grouping by a field the tool does not hold is refused, with the exit",
      q_nofield.get("status") == "abstain"
      and q_nofield.get("reason") == "no_field"
-     and "I can group by date, item" in render(q_nofield), render(q_nofield))
+     and "I can group by currency, date, item" in render(q_nofield),
+     render(q_nofield))
 # A comparison naming one side with no rows now answers with the side that has
 # them and says which side is empty. What must never happen is the two sums
 # added into one figure the person did not ask for.

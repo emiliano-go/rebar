@@ -24,11 +24,11 @@ Two lists decide what a request must say before a record can exist:
 | [contracts](#contracts) | `contracts.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
 | [crm](#crm) | `crm.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
 | [employees](#employees) | `employees.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
-| [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | `amount` |
+| [expenses](#expenses) | `expenses.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
 | [facts](#facts) | `facts.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 | [goals](#goals) | `goals.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [inventory](#inventory) | `inventory.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
-| [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [inventory](#inventory) | `inventory.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [invoices](#invoices) | `invoices.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
 | [issues](#issues) | `issues.json` | `store` / `stored` / `record` | create, edit, query | 4 | none |
 | [jobs](#jobs) | `jobs.json` | `store` / `stored` / `record` | create, edit, query | 3 | none |
 | [leave](#leave) | `leave.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
@@ -41,8 +41,8 @@ Two lists decide what a request must say before a record can exist:
 | [projects](#projects) | `projects.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [quotes](#quotes) | `quotes.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | none |
 | [shipments](#shipments) | `shipments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
-| [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
-| [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
+| [shopping](#shopping) | `shopping.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
+| [subscriptions](#subscriptions) | `subscriptions.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [travel](#travel) | `travel.json` | `store` / `stored` / `record` | create, edit, delete, query | 3 | none |
 
 ## assets
@@ -183,6 +183,7 @@ Generic nouns, which name the tool but not a record: `employee`
 | `item` | `keyword` | no | no |
 | `amount` | `money` | yes | no |
 | `date` | `date` | no | no |
+| `currency` | `value@currency` | no | no |
 
 Keywords that name this tool: `spend`*, `spent`*, `expense`*, `expenses`*, `dollars`*, `bucks`*, `paid`*, `purchase`, `bill`, `budget`, `log`
 
@@ -238,6 +239,7 @@ Generic nouns, which name the tool but not a record: `goal`
 | `item` | `keyword` | no | no |
 | `qty` | `number` | no | no |
 | `location` | `place` | no | yes |
+| `unit` | `value@unit` | no | no |
 
 Keywords that name this tool: `inventory`*, `stock`*, `depot`*, `supplies`*, `cables`, `scanner`, `monitors`, `warehouse`
 
@@ -257,6 +259,7 @@ Generic nouns, which name the tool but not a record: `stock`, `supplies`
 | `amount` | `money` | no | no |
 | `due` | `date` | no | no |
 | `done` | `boolean` | no | no |
+| `currency` | `value@currency` | no | no |
 
 Keywords that name this tool: `invoice`*, `invoices`*, `billing`*, `acme`, `umbrella`, `wayne`
 
@@ -498,6 +501,7 @@ Generic nouns, which name the tool but not a record: `shipment`
 | `item` | `keyword` | no | no |
 | `qty` | `number` | no | no |
 | `bought` | `boolean` | no | yes |
+| `unit` | `value@unit` | no | no |
 
 Keywords that name this tool: `shopping`, `list`, `buy`, `shop`, `groceries`, `grocery`, `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `bought`, `from the store`
 
@@ -514,6 +518,7 @@ Generic nouns, which name the tool but not a record: `thing`, `stuff`, `item`
 | `title` | `keyword` | no | no |
 | `amount` | `money` | no | no |
 | `renewal` | `date` | no | no |
+| `currency` | `value@currency` | no | no |
 
 Keywords that name this tool: `subscription`*, `subscriptions`*, `renewal`*, `renewals`, `streaming`, `netflix`, `spotify`, `membership`
 
