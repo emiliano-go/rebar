@@ -70,6 +70,54 @@ _STATED_MONTHS = ("January", "February", "March", "April", "May", "June", "July"
                   "August", "September", "October", "November", "December")
 
 
+def _date_text(raw, month_only=False):
+    """One date shape for every answer: Dec 8, 2026, Mar 2020, or 2020.
+
+    A stored timestamp carries a day, a stated-since window carries only the
+    precision the sentence had (the first of the month), and a year-only
+    statement carries January first. Callers that cannot prove a day pass
+    month_only, so the renderer never turns "since 2019" into a day.
+    """
+    s = str(raw or "")
+    if len(s) < 4:
+        return ""
+    year = s[:4]
+    if len(s) < 7:
+        return year
+    try:
+        month = int(s[5:7])
+    except ValueError:
+        return year
+    if not 1 <= month <= 12:
+        return year
+    label = _STATED_MONTHS[month - 1][:3]
+    if not month_only and len(s) >= 10 and s[8:10].isdigit() \
+            and s[8:10] != "00":
+        return "%s %d, %s" % (label, int(s[8:10]), year)
+    return "%s %s" % (label, year)
+
+
+_REPEAT_SUBJECT_RE = re.compile(r"\b(\w+)(\s+is)\s+\1\s+is\b", re.I)
+_REPEAT_IS_RE = re.compile(r"\bis\s+is\b", re.I)
+_SPACE_PUNCT_RE = re.compile(r"[ \t]+([.,;:!?])(?=\s|$|[)\]}\"'])")
+
+
+def _tidy_fragment(text):
+    """One voice before a fragment is composed into an answer.
+
+    A value arrives from a summariser or an archive and can carry the seams of
+    the sentence it was cut from: a subject repeated against its own copula
+    ("HTTP is HTTP is ..."), a doubled "is", or a space left before the full
+    stop. Repairing each fragment where it is joined keeps the sweep off the
+    finished answer, so markdown, code spans and citations are never touched.
+    """
+    s = str(text or "")
+    s = _REPEAT_SUBJECT_RE.sub(r"\1\2", s)
+    s = _REPEAT_IS_RE.sub("is", s)
+    s = _SPACE_PUNCT_RE.sub(r"\1", s)
+    return s
+
+
 def _since(rec):
     """How long a stated fact has been true, when the sentence said so.
 
@@ -81,19 +129,15 @@ def _since(rec):
     raw = str((rec or {}).get("stated_since") or "")
     if len(raw) < 10:
         return ""
-    year, month = raw[:4], raw[5:7]
     if raw[5:10] == "01-01":
         # they said a year, so a month nobody mentioned is not invented back
-        return " saved since %s" % year
-    try:
-        name = _STATED_MONTHS[int(month) - 1]
-    except (ValueError, IndexError):
-        return " saved since %s" % year
-    return " saved since %s %s" % (name, year)
+        return " saved since %s" % raw[:4]
+    return " saved since %s" % _date_text(raw, month_only=True)
 
 
-def _kv_md(rec):
-    """One record as a plain sentence: item milk, bought Yes, saved since 2026-12-08.
+def _kv_md(rec, gone=False):
+    """One record as a plain sentence: Milk is on your shopping list
+    (marked bought, added 8 Dec 2026).
 
     The store keeps the moment a record became true, and a raw timestamp in a
     list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
@@ -101,24 +145,63 @@ def _kv_md(rec):
     would use, because the day a thing was recorded is provenance and the
     microseconds are not.
     """
-    kv = []
-    # what a record IS comes first: "item: milk · bought: True" reads as a list,
-    # while alphabetical order led every line with its flag
-    lead = [k for k in ("item", "title", "name") if k in rec]
-    for k in lead + [k for k in sorted(rec) if k not in lead]:
-        v = rec[k]
-        if k == "id" or isinstance(v, (dict, list)):
+    rec = rec or {}
+    item = str(rec.get("item") or "").strip()
+    title = str(rec.get("title") or "").strip()
+    name = str(rec.get("name") or "").strip()
+    subject = item or title or name
+    if subject:
+        subject = subject[:1].upper() + subject[1:]
+
+    consumed = {"id", "item", "title", "name"}
+    if item and "amount" in rec:
+        base = "%s cost %s" % (subject, rec["amount"])
+        consumed.add("amount")
+    elif item:
+        base = "%s %s on your shopping list" % (
+            subject, "was" if gone else "is")
+    elif subject:
+        base = "%s %s on record" % (subject, "was" if gone else "is")
+    else:
+        base = ""
+
+    details = []
+    for k in sorted(rec):
+        if k in consumed:
             continue
-        if isinstance(v, (str, int, float)) and str(v) != "":
-            name = "saved since" if k == "valid_from" else k
-            if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
-                    and v[7] == "-" and v[10] == "T":
-                v = v[:10]
-            if isinstance(v, bool):
-                v = "Yes" if v else "No"
-            kv.append("%s %s" % (name, v))
-    body = ", ".join(kv)
-    return (body[0].upper() + body[1:] + ".") if body else "Nothing on record."
+        v = rec[k]
+        if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
+                or str(v) == "":
+            continue
+        label = k.replace("_", " ")
+        if k == "valid_from":
+            day = _date_text(v)
+            if day:
+                details.append("added %s" % day)
+        elif k == "stated_since":
+            since = _since(rec).strip()
+            if since:
+                details.append(since)
+        elif k == "bought":
+            details.append("marked bought" if v is True
+                           else "not bought yet" if v is False
+                           else "bought %s" % v)
+        elif isinstance(v, bool):
+            details.append("%s %s" % (label, "yes" if v else "no"))
+        elif isinstance(v, str) and len(v) >= 10 and v[4] == "-" \
+                and v[7] == "-":
+            details.append("%s %s" % (label, _date_text(v)))
+        else:
+            details.append("%s %s" % (label, v))
+
+    if not base:
+        if not details:
+            return "Nothing on record."
+        base = details.pop(0)
+        base = base[:1].upper() + base[1:]
+    if details:
+        return "%s (%s)." % (base, ", ".join(details))
+    return base + "."
 
 
 COMPACTION_MARK = "acting as a compaction engine"

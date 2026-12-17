@@ -11,7 +11,7 @@ the inline branches had. Imported back into rebar_api so
 import random
 import re
 
-from api_text import _kv_md, _since
+from api_text import _date_text, _kv_md, _since, _tidy_fragment
 
 
 def _cell(v):
@@ -60,9 +60,10 @@ def _kv_table(rows, show_counts=False):
         for name in keys:
             key = "valid_from" if name == "Saved since" else name.lower()
             v = rec.get(key, "")
-            if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
-                    and v[7] == "-" and v[10] == "T":
-                v = v[:10]
+            if key == "valid_from" or (
+                    isinstance(v, str) and len(v) >= 10 and v[4] == "-"
+                    and v[7] == "-"):
+                v = _date_text(v)
             cells.append(_cell(v))
         if not any(cells):
             empty += 1
@@ -112,6 +113,21 @@ def _record_table(rows, show_counts=False):
     if all("value" in row[0] for row in rows):
         return _fact_table(rows, show_counts)
     return _kv_table(rows, show_counts)
+
+
+def _head_body(head, body, note=""):
+    """Join a count or total to its rows without a colon over nothing.
+
+    A list gets the colon it promises; a single line gets a full stop and a
+    new line; an empty body gets no colon at all.
+    """
+    if not head:
+        return body + note
+    if not body:
+        return head.rstrip(":") + "." + note
+    if "\n" in body:
+        return head.rstrip(":") + ":" + note + "\n" + body
+    return head.rstrip(":") + "." + note + "\n" + body
 
 
 def _render_b0(r, st):
@@ -799,24 +815,17 @@ def _render_b23(r, st):
 
 
 def _render_b24(r, st):
-    body = r.get("value", "")
+    body = _tidy_fragment(r.get("value", ""))
     if r.get("summary"):
         body = "%s\n\n**Sources**\n%s" % (r["summary"],
                                           r.get("sources") or "")
     if r.get("resort"):
-        note = ("Last resort: neither a tool nor a repair fit, so the "
-                "question left for the web; fetched live through the "
-                "local search proxy and nothing was recorded.")
+        note = "Fetched live from the web; nothing was recorded."
         head = "**Web answer, last resort - %s:**"
     else:
-        note = ("Fetched live through the local search proxy; nothing "
-                "was recorded.")
+        note = "Fetched live from the web; nothing was recorded."
         head = "**Web lookup - %s:**"
     return "%s\n\n%s\n\n*%s*" % (head % r.get("query", "?"), body, note)
-
-
-
-__all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done']
 
 def _render_pr(r, st):
     act = r.get("action")
@@ -949,7 +958,7 @@ def _render_docs(r, st):
                    r.get("note", "")))
     if act == "query":
         src = r.get("source")
-        v = r.get("value", "")
+        v = _tidy_fragment(r.get("value", ""))
         if v.startswith("**") or "\n" in v:
             # markdown whatis answer: title, meta line, bullets - the
             # sources are cited inside, a trailing "(source: X)" would
@@ -1008,10 +1017,10 @@ def _render_done(r, st):
             # different question than the one asked.
             said = []
             for p in past[:3]:
-                since = p.get("since")
+                since = _since({"stated_since": p.get("since")}).strip()
                 said.append("your %s was %s%s; it is %s now."
                             % (p.get("title", "?"), p.get("was", ""),
-                               (" (saved since %s)" % since) if since else "",
+                               (" (%s)" % since) if since else "",
                                p.get("now", "")))
             return "Before: " + " ".join(said)
         if not recs:
@@ -1020,9 +1029,9 @@ def _render_done(r, st):
             # falls back to "nothing on record"
             agg = r.get("aggregate")
             if agg == "count":
-                return "**0 matching records:**"
+                return "You have 0 matching records."
             if agg == "sum":
-                return ("**Total: 0** across 0 matching records:")
+                return "The total is **0** across 0 matching records."
             if agg == "average":
                 return "**No matching records, so there is no average.**"
             if agg == "group":
@@ -1041,7 +1050,7 @@ def _render_done(r, st):
                 topic = topic[:1].upper() + topic[1:]
                 since = _since(rec)
                 line = "%s: %s%s." % (topic, rec["value"],
-                                      ("," + since) if since else "")
+                                      (" (%s)" % since.strip()) if since else "")
             else:
                 line = _kv_md(rec)
             seen.setdefault(line, []).append(rec)
@@ -1113,13 +1122,15 @@ def _render_done(r, st):
                 line = "%s: %s." % (topic, rec["value"])
             else:
                 line = _kv_md(rec)
-            return ("**%s: %g** among %d matching record%s:\n%s%s"
-                    % (label, extreme.get("value") or 0, n,
-                       "" if n == 1 else "s", line, tail_note))
+            return _head_body(
+                "**%s: %g** among %d matching record%s"
+                % (label, extreme.get("value") or 0, n,
+                   "" if n == 1 else "s"), line, tail_note)
         if agg == "count":
-            head = "**%d matching record%s:**" % (n, "" if n == 1 else "s")
+            head = ("You have %d record%s matching that"
+                    % (n, "" if n == 1 else "s"))
         elif agg == "sum" and r.get("sum") is not None:
-            head = ("**Total: %g** across %d matching record%s:"
+            head = ("The total is **%g** across %d matching record%s"
                     % (r["sum"], n, "" if n == 1 else "s"))
         elif agg == "average" and r.get("average") is not None:
             head = ("**Average: %.2f** across %d matching record%s "
@@ -1136,15 +1147,13 @@ def _render_done(r, st):
              for rec, line in rows],
             bool(r.get("show_counts")))
         body = table if table is not None else "\n".join(out)
-        if not head:
-            return body + tail_note
-        return head + tail_note + "\n" + body
+        return _head_body(head, body, tail_note)
     if act == "create":
         recs = r.get("records") or ([r["record"]] if r.get("record") else [])
         if len(recs) > 1 and not any("value" in x for x in recs):
             # several items named in one request: say how many landed, then
             # each record's own sentence - never one name glued from two
-            return ("Done - recorded %d items. %s"
+            return ("Saved %d items. %s"
                     % (len(recs), " ".join(_kv_md(x) for x in recs)))
         rec = r.get("record", {})
         if "value" in rec:  # facts
@@ -1154,22 +1163,23 @@ def _render_done(r, st):
                 # the record is about someone other than its owner, so the
                 # possessive would say "your ana" about a person the owner
                 # taught about rather than about themselves
-                return "Got it - I'll remember %s is %s%s." % (
+                return "Saved: %s is %s%s." % (
                     rec.get("title", "?"), rec["value"], tail)
-            return "Got it - I'll remember your %s is %s%s." % (
+            return "Saved: your %s is %s%s." % (
                 rec.get("title", "?"), rec["value"], tail)
-        return "Done - recorded. %s" % _kv_md(rec)
+        return "Saved: %s" % _kv_md(rec)
     if act in ("edit", "delete", "mark"):
         rec = r.get("record", {})
-        verb = "updated" if act == "edit" else ("removed" if act == "delete" else "marked")
+        verb = {"edit": "Updated", "delete": "Removed",
+                "mark": "Marked"}[act]
         if act == "delete" and "value" in rec:
             # a removal is not a new value: say what was there and stop
-            return ("Done - removed: your %s was %s."
+            return ("Removed: your %s was %s."
                     % (rec.get("title", "?"), rec["value"]))
         if "value" in rec:
-            return "Done - %s: your %s is now %s." % (
+            return "%s: your %s is now %s." % (
                 verb, rec.get("title", "?"), rec["value"])
-        return "Done - %s. %s" % (verb, _kv_md(rec))
+        return "%s: %s" % (verb, _kv_md(rec, gone=(act == "delete")))
     return out
 
 __all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done']

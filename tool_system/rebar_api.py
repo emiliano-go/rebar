@@ -238,11 +238,6 @@ def render(r):
     renders markdown; a raw curl consumer sees standard md source, which is
     the terminal lingua franca anyway."""
     st = r.get("status")
-    """handle() dict -> chat text, natively markdown: subjects bold, values
-    and code-ish tokens in backticks, record sets as bullet lists. The GUI
-    renders markdown; a raw curl consumer sees standard md source, which is
-    the terminal lingua franca anyway."""
-    st = r.get("status")
     if  st == "smalltalk":
         return _render_b0(r, st)
     if  st == "declined":
