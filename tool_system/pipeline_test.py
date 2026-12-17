@@ -353,6 +353,156 @@ try:
     path = pl.save_pipeline(ctl, pipe, "calc")
     check("save/load roundtrip",
           pl.load_pipeline(ctl, "calc")["steps"][1]["args"]["b"] == 4, path)
+    # journal write / malformed line errors log to stderr instead of silent pass
+    import io
+    import json
+    buf_err = io.StringIO()
+    orig_stderr = sys.stderr
+    try:
+        sys.stderr = buf_err
+        bad_ctl = type("BadCtl", (), {"data": "/nonexistent_rebar_dir_xyz/sub"})()
+        pl.record_entry(bad_ctl, {"tool": "t"})
+    finally:
+        sys.stderr = orig_stderr
+    check("record_entry logs write failure to stderr",
+          "rebar pipeline journal write failed:" in buf_err.getvalue(),
+          buf_err.getvalue())
+    buf_err2 = io.StringIO()
+    jpath = pl.journal_path(ctl)
+    with open(jpath, "a") as fh:
+        fh.write("{not valid json\n")
+    try:
+        sys.stderr = buf_err2
+        pl.load_journal(ctl)
+    finally:
+        sys.stderr = orig_stderr
+    check("load_journal logs malformed JSONL line to stderr",
+          "rebar pipeline journal malformed line:" in buf_err2.getvalue(),
+          buf_err2.getvalue())
+    # validate_pipeline rejects malformed on_failure specs
+    v_bad_type = pl.validate_pipeline({"steps": [
+        {"id": "s1", "tool": "text_echo", "args": {}, "depends_on": [],
+         "on_failure": "not-a-dict"}]})
+    check("validate rejects non-dict/list on_failure",
+          not v_bad_type["valid"] and any("on_failure" in v for v in v_bad_type["violations"]),
+          v_bad_type)
+    v_no_tool = pl.validate_pipeline({"steps": [
+        {"id": "s1", "tool": "text_echo", "args": {}, "depends_on": [],
+         "on_failure": {"args": {"x": 1}}}]})
+    check("validate rejects on_failure without tool",
+          not v_no_tool["valid"] and any("tool" in v for v in v_no_tool["violations"]),
+          v_no_tool)
+    v_bad_args = pl.validate_pipeline({"steps": [
+        {"id": "s1", "tool": "text_echo", "args": {}, "depends_on": [],
+         "on_failure": {"tool": "text_echo", "args": "bad"}}]})
+    check("validate rejects on_failure with non-dict args",
+          not v_bad_args["valid"] and any("args" in v for v in v_bad_args["violations"]),
+          v_bad_args)
+    v_bad_ref = pl.validate_pipeline({"steps": [
+        {"id": "s1", "tool": "text_echo", "args": {}, "depends_on": [],
+         "on_failure": {"tool": "text_echo", "args": {"text": "${unknown_step}"}}}]})
+    check("validate rejects on_failure with unknown template ref",
+          not v_bad_ref["valid"] and any("unknown step" in v for v in v_bad_ref["violations"]),
+          v_bad_ref)
+    v_ok_comp = pl.validate_pipeline({"steps": [
+        {"id": "s1", "tool": "text_echo", "args": {"text": "ok"}, "depends_on": []},
+        {"id": "s2", "tool": "text_echo", "args": {"text": "${s1}"}, "depends_on": ["s1"],
+         "on_failure": {"tool": "text_echo", "args": {"text": "rollback ${s1}: ${error}"}}}]})
+    check("validate accepts valid on_failure with step and error refs",
+          v_ok_comp["valid"], v_ok_comp)
+    # on_failure runs when a step fails, receives substituted args, populates compensation
+    _comp_seen = []
+    _orig_exec2 = mc._host_execute
+
+    def _fail_s2(_ctl, _call):
+        fn = _call["function"]["name"]
+        if fn == "failing_tool":
+            return {"role": "tool", "content": "Error: disk full", "isError": True}
+        if fn == "rollback_tool":
+            _comp_seen.append(json.loads(_call["function"]["arguments"]))
+            return {"role": "tool", "content": "rolled back", "isError": False}
+        return _orig_exec2(_ctl, _call)
+
+    mc._host_execute = _fail_s2
+    try:
+        pipe_comp = {"name": "comp_fail", "version": 1, "steps": [
+            {"id": "s1", "tool": "text_echo", "args": {"text": "res_42"},
+             "depends_on": []},
+            {"id": "s2", "tool": "failing_tool", "args": {"x": "${s1}"},
+             "depends_on": ["s1"],
+             "on_failure": {
+                 "tool": "rollback_tool",
+                 "args": {"target": "${s1}", "reason": "${error}"}}}]}
+        r_comp = pl.run_pipeline(ctl, pipe_comp)
+    finally:
+        mc._host_execute = _orig_exec2
+    check("on_failure runs on step failure with substituted args",
+          r_comp["status"] == "failed"
+          and r_comp.get("failed_step") == "s2"
+          and "disk full" in r_comp.get("error", "")
+          and len(r_comp.get("compensation") or []) == 1
+          and r_comp["compensation"][0]["status"] == "done"
+          and r_comp["compensation"][0]["result"] == "rolled back"
+          and len(_comp_seen) == 1
+          and _comp_seen[0]["target"] == "res_42"
+          and "disk full" in _comp_seen[0]["reason"],
+          (r_comp, _comp_seen))
+    # on_failure does NOT run when step succeeds
+    mc._host_execute = _fail_s2
+    try:
+        pipe_ok_comp = {"name": "comp_ok", "version": 1, "steps": [
+            {"id": "s1", "tool": "text_echo", "args": {"text": "hello"},
+             "depends_on": [],
+             "on_failure": {"tool": "rollback_tool", "args": {"target": "x"}}}]}
+        _comp_seen.clear()
+        r_ok = pl.run_pipeline(ctl, pipe_ok_comp)
+    finally:
+        mc._host_execute = _orig_exec2
+    check("on_failure does NOT run when step succeeds",
+          r_ok["status"] == "done"
+          and "compensation" not in r_ok
+          and len(_comp_seen) == 0,
+          (r_ok, _comp_seen))
+    # on_failure with unresolved template records failed without executing tool
+    def _fail_and_raise(_ctl, _call):
+        fn = _call["function"]["name"]
+        if fn == "failing_tool":
+            return {"role": "tool", "content": "Error: boom", "isError": True}
+        if fn == "crash_comp":
+            raise RuntimeError("comp exploded")
+        if fn == "rollback_tool":
+            _comp_seen.append(json.loads(_call["function"]["arguments"]))
+            return {"role": "tool", "content": "second comp ok", "isError": False}
+        return _orig_exec2(_ctl, _call)
+
+    mc._host_execute = _fail_and_raise
+    try:
+        _comp_seen.clear()
+        pipe_comp_edge = {"name": "comp_edge", "version": 1, "steps": [
+            {"id": "s1", "tool": "failing_tool", "args": {}, "depends_on": [],
+             "on_failure": [
+                 {"tool": "rollback_tool", "args": {"x": "${missing_step}"}},
+                 {"tool": "crash_comp", "args": {"x": "1"}},
+                 {"tool": "rollback_tool", "args": {"x": "${error}"}}]}]}
+        r_edge = pl.run_pipeline(ctl, pipe_comp_edge)
+    finally:
+        mc._host_execute = _orig_exec2
+    comps = r_edge.get("compensation") or []
+    check("on_failure unresolved template skips execution and records failure",
+          r_edge["status"] == "failed"
+          and r_edge.get("failed_step") == "s1"
+          and len(comps) == 3
+          and comps[0]["status"] == "failed"
+          and "unresolved template" in comps[0].get("error", ""),
+          r_edge)
+    check("on_failure exception is caught without masking failure or aborting rest",
+          len(comps) == 3
+          and comps[1]["status"] == "failed"
+          and "comp exploded" in comps[1].get("error", "")
+          and comps[2]["status"] == "done"
+          and comps[2]["result"] == "second comp ok"
+          and len(_comp_seen) == 1,
+          (r_edge, _comp_seen))
 finally:
     host.close()
 

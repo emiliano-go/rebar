@@ -20,6 +20,7 @@ import html
 import json
 import os
 import re
+import sys
 
 import run_ledger
 import step_guard as sg
@@ -55,8 +56,8 @@ def record_entry(ctl, entry):
     try:
         with open(journal_path(ctl), "a") as fh:
             fh.write(json.dumps(e, default=str) + "\n")
-    except Exception:
-        pass
+    except Exception as exc:
+        sys.stderr.write("rebar pipeline journal write failed: %s\n" % exc)
     return e
 
 
@@ -71,8 +72,8 @@ def load_journal(ctl):
             if line:
                 try:
                     out.append(json.loads(line))
-                except Exception:
-                    pass
+                except Exception as exc:
+                    sys.stderr.write("rebar pipeline journal malformed line: %s\n" % exc)
     return out
 
 
@@ -318,6 +319,44 @@ def validate_pipeline(pipeline, specs=None, permitted=None):
                 enum = ps.get("enum")
                 if enum is not None and v not in enum:
                     violations.append("%s.%s: not in enum" % (s.get("id"), k))
+        on_fail = s.get("on_failure")
+        if on_fail is not None:
+            if isinstance(on_fail, dict):
+                comp_steps = [on_fail]
+            elif isinstance(on_fail, list) and len(on_fail) > 0:
+                comp_steps = on_fail
+            else:
+                violations.append(
+                    "%s: on_failure must be a step object or non-empty list"
+                    % s.get("id"))
+                comp_steps = []
+            for ci, cs in enumerate(comp_steps):
+                if not isinstance(cs, dict):
+                    violations.append(
+                        "%s: on_failure[%d] must be a step object"
+                        % (s.get("id"), ci))
+                    continue
+                ctool = cs.get("tool")
+                if not isinstance(ctool, str) or not ctool:
+                    violations.append(
+                        "%s: on_failure[%d] missing or invalid tool"
+                        % (s.get("id"), ci))
+                elif permitted is not None and ctool not in permitted:
+                    violations.append(
+                        "%s: on_failure[%d] tool %s not permitted"
+                        % (s.get("id"), ci, ctool))
+                cargs = cs.get("args")
+                if cargs is not None and not isinstance(cargs, dict):
+                    violations.append(
+                        "%s: on_failure[%d] args must be an object"
+                        % (s.get("id"), ci))
+                elif isinstance(cargs, dict):
+                    for ref in _template_refs(cargs):
+                        ref_sid = ref.split(".", 1)[0]
+                        if ref_sid != "error" and ref_sid not in idset:
+                            violations.append(
+                                "%s: on_failure[%d] template references unknown step %s"
+                                % (s.get("id"), ci, ref_sid))
     # a missing dependency makes the topological order fail for the same
     # reason a cycle does; reporting both would tell a person to look for a
     # cycle in a pipeline that has none
@@ -559,10 +598,69 @@ def _run_pipeline_body(ctl, pipeline, specs=None, results=None, gate=None,
                 break  # identical failure: retrying cannot change it
             executed = _next
         if mp._result_failed(executed):
-            return {"status": "failed", "failed_step": sid,
-                    "error": mc._result_text(executed)[:500],
-                    "attempts": attempts + 1,
-                    "results": results, "skipped": skipped}
+            err_text = mc._result_text(executed)[:500]
+            failure = {"status": "failed", "failed_step": sid,
+                       "error": err_text,
+                       "attempts": attempts + 1,
+                       "results": results, "skipped": skipped}
+            on_fail = step.get("on_failure")
+            if on_fail:
+                comp_list = [on_fail] if isinstance(on_fail, dict) else (
+                    on_fail if isinstance(on_fail, list) else [])
+                comp_results = dict(results)
+                comp_results["error"] = err_text
+                compensations = []
+                for ci, comp_step in enumerate(comp_list):
+                    if not isinstance(comp_step, dict):
+                        continue
+                    comp_tool = comp_step.get("tool")
+                    if not isinstance(comp_tool, str) or not comp_tool:
+                        compensations.append({"index": ci, "status": "failed",
+                                              "error": "missing tool"})
+                        continue
+                    comp_args = _substitute(comp_step.get("args") or {}, comp_results)
+                    if _has_unresolved_template(comp_args):
+                        comp_outcome = {"tool": comp_tool, "status": "failed",
+                                        "error": "unresolved template in args",
+                                        "args": comp_args}
+                    else:
+                        comp_call = {
+                            "id": "pipe_%s_comp_%d" % (sid, ci),
+                            "type": "function",
+                            "function": {"name": comp_tool,
+                                         "arguments": json.dumps(comp_args, default=str)},
+                        }
+                        try:
+                            comp_exec = mc._host_execute(ctl, comp_call)
+                            if comp_exec is None:
+                                comp_exec = _execute_record_step(ctl, comp_step, comp_args)
+                            if comp_exec is None:
+                                comp_outcome = {"tool": comp_tool, "status": "unrouted",
+                                                "args": comp_args}
+                            elif mp._result_failed(comp_exec):
+                                comp_outcome = {"tool": comp_tool, "status": "failed",
+                                                "error": mc._result_text(comp_exec)[:500],
+                                                "args": comp_args}
+                            else:
+                                comp_outcome = {"tool": comp_tool, "status": "done",
+                                                "result": mc._result_text(comp_exec)[:500],
+                                                "args": comp_args}
+                        except Exception as exc:
+                            comp_outcome = {"tool": comp_tool, "status": "failed",
+                                            "error": str(exc)[:500],
+                                            "args": comp_args}
+                    compensations.append(comp_outcome)
+                    record_entry(ctl, {
+                        "tool": comp_tool,
+                        "action": comp_step.get("action"),
+                        "args": comp_args,
+                        "status": comp_outcome["status"],
+                        "result": comp_outcome.get("result") or comp_outcome.get("error", ""),
+                        "pipeline": pipeline.get("name"),
+                        "compensation_for": sid,
+                    })
+                failure["compensation"] = compensations
+            return failure
         text = mc._result_text(executed)
         results[sid] = text
         if gate is not None and run_id and sid not in persisted:
