@@ -353,13 +353,31 @@ class SafePolicy(AccessPolicy):
         return []
 
 
+def policy_from_file(path=None):
+    """Load declarative RBAC rules from a JSON file and wrap them in
+    SafePolicy(CapabilityPolicy(RulePolicy(rules))).
+
+    Fail-closed: raises if the path is unset, unreadable, invalid JSON,
+    or fails RulePolicy validation."""
+    path = path if path is not None else os.environ.get("REBAR_POLICY_FILE")
+    if not path:
+        raise ValueError("REBAR_POLICY_FILE is not set")
+    with open(path, "r", encoding="utf-8") as fh:
+        rules = json.load(fh)
+    return SafePolicy(CapabilityPolicy(RulePolicy(rules)))
+
+
 def load_policy(env=None):
     """REBAR_POLICY='module:factory' -> import module, call factory().
-    Returns None when the env is unset (default open). A factory that
-    raises propagates - a configured policy that cannot load must not
-    silently downgrade to open."""
+    If REBAR_POLICY is unset and REBAR_POLICY_FILE is set, loads the
+    JSON RBAC policy via policy_from_file(). Returns None when both are
+    unset (default open). A factory or policy file that raises
+    propagates - a configured policy that cannot load must not silently
+    downgrade to open."""
     env = env if env is not None else os.environ.get("REBAR_POLICY")
     if not env:
+        if os.environ.get("REBAR_POLICY_FILE"):
+            return policy_from_file()
         return None
     mod, _, attr = env.rpartition(":")
     if not mod or not attr:

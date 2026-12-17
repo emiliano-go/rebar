@@ -267,6 +267,60 @@ try:
 except ValueError:
     gate("bad config raises", True)
 
+# 12. REBAR_POLICY_FILE loads SafePolicy(CapabilityPolicy(RulePolicy(...)))
+policy_file = os.path.join(ROOT, "rbac_policy.json")
+with open(policy_file, "w") as fh:
+    json.dump({"alice": {"deny": ["meetings:*"]}}, fh)
+
+_old_pol = os.environ.pop("REBAR_POLICY", None)
+_old_pol_file = os.environ.get("REBAR_POLICY_FILE")
+os.environ["REBAR_POLICY_FILE"] = policy_file
+try:
+    loaded = rebar_access.load_policy()
+    gate("policy_file: loaded via load_policy()",
+         isinstance(loaded, rebar_access.SafePolicy)
+         and isinstance(loaded.inner, rebar_access.CapabilityPolicy)
+         and isinstance(loaded.inner.inner, rebar_access.RulePolicy),
+         repr(loaded))
+    ok_meet, _ = loaded.allowed("alice", {"kind": "tool", "tool": "meetings",
+                                          "action": "create"})
+    gate("policy_file: RulePolicy denies meetings:create for alice",
+         ok_meet is False)
+    ok_shop, _ = loaded.allowed("alice", {"kind": "tool", "tool": "shopping",
+                                          "action": "create"})
+    gate("policy_file: allows shopping:create for alice", ok_shop is True)
+    ok_del, _ = loaded.allowed("alice", {
+        "kind": "tool", "tool": "shopping", "action": "delete",
+        "spec": {"capability": {"privileges": ["read", "local_write"]}}})
+    gate("policy_file: CapabilityPolicy denies undeclared destructive delete",
+         ok_del is False)
+
+    # fail-closed on missing file
+    os.environ["REBAR_POLICY_FILE"] = os.path.join(ROOT, "nonexistent.json")
+    try:
+        rebar_access.load_policy()
+        gate("policy_file: missing file fails closed", False, "no error")
+    except OSError:
+        gate("policy_file: missing file fails closed", True)
+
+    # fail-closed on invalid JSON
+    bad_json = os.path.join(ROOT, "bad_policy.json")
+    with open(bad_json, "w") as fh:
+        fh.write("{not valid json")
+    os.environ["REBAR_POLICY_FILE"] = bad_json
+    try:
+        rebar_access.load_policy()
+        gate("policy_file: invalid JSON fails closed", False, "no error")
+    except ValueError:
+        gate("policy_file: invalid JSON fails closed", True)
+finally:
+    if _old_pol is not None:
+        os.environ["REBAR_POLICY"] = _old_pol
+    if _old_pol_file is not None:
+        os.environ["REBAR_POLICY_FILE"] = _old_pol_file
+    else:
+        os.environ.pop("REBAR_POLICY_FILE", None)
+
 print("ACCESS-TEST %d/%d" % (len(GATES) - len(FAILS), len(GATES)))
 if FAILS:
     print("FAILURES: %d" % len(FAILS))

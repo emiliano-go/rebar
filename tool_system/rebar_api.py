@@ -42,7 +42,40 @@ import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
+def _parse_api_keys(raw):
+    """Parse REBAR_API_KEYS as JSON object {'token': 'user', ...} or
+    comma-separated 'token1=user1,token2=user2'. Raises ValueError on
+    malformed config (fail-closed)."""
+    raw = (raw or "").strip()
+    if not raw:
+        return {}
+    if raw.startswith("{"):
+        parsed = json.loads(raw)
+        if not isinstance(parsed, dict):
+            raise ValueError("REBAR_API_KEYS JSON must be an object")
+        out = {}
+        for tok, user in parsed.items():
+            if not isinstance(tok, str) or not tok.strip() or not isinstance(user, str) or not user.strip():
+                raise ValueError("REBAR_API_KEYS entries must map non-empty token to non-empty user")
+            out[tok.strip()] = user.strip()
+        return out
+    out = {}
+    for part in raw.split(","):
+        part = part.strip()
+        if not part:
+            continue
+        if "=" not in part:
+            raise ValueError("REBAR_API_KEYS entry must be token=user, got %r" % part)
+        tok, user = part.split("=", 1)
+        tok, user = tok.strip(), user.strip()
+        if not tok or not user:
+            raise ValueError("REBAR_API_KEYS entry has empty token or user: %r" % part)
+        out[tok] = user
+    return out
+
+
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
+API_KEYS = _parse_api_keys(os.environ.get("REBAR_API_KEYS", ""))  # multi-tenant token -> user map
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -117,9 +150,9 @@ from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E4
                           mcp_client)
 
 
-def _proactive_payload():
+def _proactive_payload(user=None):
     """Overview-panel data for the proactive system (Phase 6)."""
-    c = ctl()
+    c = ctl(user)
     try:
         settings = c._settings_load() or {}
     except Exception:
@@ -312,6 +345,7 @@ class Handler(BaseHTTPRequestHandler):
         self._rid = "%08x" % random.getrandbits(32)
         self._tool = None
         self._idem = ""
+        self._req_user = None
         _INFLIGHT[0] += 1
         t0 = time.time()
         try:
@@ -362,21 +396,26 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _authorized(self):
-        if not API_KEY:
+        tokens = {}
+        if API_KEY:
+            tokens[API_KEY] = CHAT_USER
+        if API_KEYS:
+            tokens.update(API_KEYS)
+        if not tokens:
+            self._req_user = CHAT_USER
             return True
         h = self.headers.get("Authorization", "")
-        if hmac.compare_digest(h, "Bearer %s" % API_KEY):
-            return True
-        # The Web dashboard runs on loopback and has no way to read the
-        # service's env file. Its Origin is already restricted to localhost by
-        # do_OPTIONS and the CORS headers. It also sends a dedicated header,
-        # which a cross-origin page cannot add without passing that preflight.
-        # An Origin alone is never authentication.
-        origin = self.headers.get("Origin") or ""
-        if (self.headers.get("X-Rebar-UI") == "1"
-                and re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin)):
+        matched_user = None
+        for tok, user in tokens.items():
+            if hmac.compare_digest(h, "Bearer %s" % tok):
+                matched_user = user
+        if matched_user is not None:
+            self._req_user = matched_user
             return True
         return False
+
+    def _auth_user(self):
+        return getattr(self, "_req_user", None) or CHAT_USER
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
@@ -409,7 +448,7 @@ class Handler(BaseHTTPRequestHandler):
             # just write there.
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             name = os.path.basename((qs.get("file") or [""])[0])
-            fpath = os.path.join(ctl().data, "exports", name)
+            fpath = os.path.join(ctl(self._auth_user()).data, "exports", name)
             if not name or not os.path.isfile(fpath):
                 return self._json(404, {"error": {"message": "no such export"}})
             with open(fpath, "rb") as fh:
@@ -461,15 +500,15 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, _records_payload())
+            return self._json(200, _records_payload(user=self._auth_user()))
         if path in ("/v1/rebar/memory", "/v1/rebar/memory/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, _memory_payload())
+            return self._json(200, _memory_payload(user=self._auth_user()))
         if path in ("/v1/rebar/memory/export", "/v1/rebar/memory/export/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, _memory_export(), {
+            return self._json(200, _memory_export(user=self._auth_user()), {
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
@@ -481,13 +520,14 @@ class Handler(BaseHTTPRequestHandler):
             # question from "what do I believe", and only one of the two answers
             # may still be true
             as_of = (query.get("as_of") or [""])[0] or None
-            return self._json(200, _recall(asked[0], as_of=as_of))
+            return self._json(200, _recall(asked[0], as_of=as_of,
+                                           user=self._auth_user()))
         if path in ("/v1/rebar/learning", "/v1/rebar/learning/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
             # keyless on loopback for the same reason the records and memory
             # reads are: it says what this install has learned, not who asked
-            return self._json(200, _learning_payload())
+            return self._json(200, _learning_payload(user=self._auth_user()))
         if path in ("/v1/rebar/aliases", "/v1/rebar/aliases/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -495,30 +535,30 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, {"tools": ctl().capabilities()})
+            return self._json(200, {"tools": ctl(self._auth_user()).capabilities()})
         if path in ("/v1/rebar/canvas", "/v1/rebar/canvas/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, canvas_integration.state(ctl().data))
+            return self._json(200, canvas_integration.state(ctl(self._auth_user()).data))
         if path in ("/v1/rebar/canvas/feed", "/v1/rebar/canvas/feed/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             refresh = any(str(v).lower() in ("1", "true", "yes")
                           for v in qs.get("refresh") or [])
-            return self._json(200, canvas_integration.feed(ctl().data, refresh=refresh))
+            return self._json(200, canvas_integration.feed(ctl(self._auth_user()).data, refresh=refresh))
         if path in ("/v1/rebar/connections", "/v1/rebar/connections/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, dashboard_connections.state(ctl().data))
+            return self._json(200, dashboard_connections.state(ctl(self._auth_user()).data))
         if path in ("/v1/rebar/mcp/profile", "/v1/rebar/mcp/profile/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, mcp_client.profiles(ctl()))
+            return self._json(200, mcp_client.profiles(ctl(self._auth_user())))
         if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
-            return self._json(200, _proactive_payload())
+            return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/connections/feed",
                     "/v1/rebar/connections/feed/"):
             if not self._authorized():
@@ -527,7 +567,7 @@ class Handler(BaseHTTPRequestHandler):
             refresh = any(str(v).lower() in ("1", "true", "yes")
                           for v in qs.get("refresh") or [])
             return self._json(200, dashboard_connections.feed(
-                ctl().data, refresh=refresh))
+                ctl(self._auth_user()).data, refresh=refresh))
         if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -623,9 +663,9 @@ class Handler(BaseHTTPRequestHandler):
             if sse is not None:
                 emit_event(ev)
 
-        # One controller for the whole turn: ctl() can evict an idle instance
+        # One controller for the whole turn: ctl(self._auth_user()) can evict an idle instance
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
-        c = ctl()
+        c = ctl(self._auth_user())
         r = c.handle(text, on_event=on_event, session_id=_sc_sid)
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
@@ -726,7 +766,7 @@ class Handler(BaseHTTPRequestHandler):
         """Persisted name relationships the resolver can use: plain
         fact titles (alias edges) and learned aliases, each with its
         source kind so the panel can delete the right store."""
-        c = ctl()
+        c = ctl(self._auth_user())
         facts = []
         try:
             for r in c._read("facts") or []:
@@ -777,7 +817,7 @@ class Handler(BaseHTTPRequestHandler):
         if not frm:
             return self._json(400, {"error": {"message":
                                               "say which 'from' name"}})
-        c = ctl()
+        c = ctl(self._auth_user())
         if create:
             to = str(body.get("to") or "").strip()
             if not to:
@@ -834,14 +874,14 @@ class Handler(BaseHTTPRequestHandler):
         body = req if isinstance(req, dict) else {}
         phrase = body.get("phrase")
         if isinstance(phrase, str) and phrase.strip():
-            gone = ctl().forget_learning(phrase)
+            gone = ctl(self._auth_user()).forget_learning(phrase)
         elif body.get("all") is True:
-            gone = ctl().forget_learning(None)
+            gone = ctl(self._auth_user()).forget_learning(None)
         else:
             return self._json(400, {"error": {"message":
                 "say which phrase to forget, or \"all\": true"}})
         out = {"forgotten": gone}
-        out.update(_learning_payload())
+        out.update(_learning_payload(user=self._auth_user()))
         return self._json(200, out)
 
     def _import_route(self):
@@ -955,7 +995,7 @@ class Handler(BaseHTTPRequestHandler):
             # here and leaves the record pipeline exactly as it was. When the
             # shortlist is empty or an argument cannot be found in the user's
             # words, this returns None and the model behaves as it always has.
-            got = _mcp_turn(ctl(), text, req.get("tools") or [],
+            got = _mcp_turn(ctl(self._auth_user()), text, req.get("tools") or [],
                             req.get("messages") or [])
             if got is not None and (got.get("tool_calls")
                                     or got.get("content")):
@@ -1000,7 +1040,7 @@ class Handler(BaseHTTPRequestHandler):
                     if sse is not None:
                         emit_event(ev)
 
-                c = ctl()
+                c = ctl(self._auth_user())
                 r = c.handle(text, files=files, on_event=on_event,
                              session_id=_sc_sid)
                 routed, route_ms = (c.last_route_info()
@@ -1062,7 +1102,7 @@ class Handler(BaseHTTPRequestHandler):
             # cite chips: resolve a bare file name against the loaded
             # archive so the harness gets an openable path
             try:
-                dfiles = (ctl().docs or {}).get("files") or []
+                dfiles = (ctl(self._auth_user()).docs or {}).get("files") or []
             except Exception:
                 dfiles = []
             for it in ui:
@@ -1204,7 +1244,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": {"message":
                     "tool and goal are required"}})
             try:
-                result = ctl().reconcile_goal(
+                result = ctl(self._auth_user()).reconcile_goal(
                     tool, goal, confirm=bool(body.get("confirm")))
             except Exception as exc:
                 return self._json(400, {"error": {"message": str(exc)}})
@@ -1216,13 +1256,13 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 result = canvas_integration.connect(
-                    ctl().data, body.get("baseUrl"), body.get("token"))
+                    ctl(self._auth_user()).data, body.get("baseUrl"), body.get("token"))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
         if path in ("/v1/rebar/canvas/disconnect",
                     "/v1/rebar/canvas/disconnect/"):
-            return self._json(200, canvas_integration.disconnect(ctl().data))
+            return self._json(200, canvas_integration.disconnect(ctl(self._auth_user()).data))
         if path in ("/v1/rebar/connections/discover",
                     "/v1/rebar/connections/discover/"):
             body = self._read_body()
@@ -1230,7 +1270,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 result = dashboard_connections.discover(
-                    ctl().data, body.get("serverConfig") or body.get("server"))
+                    ctl(self._auth_user()).data, body.get("serverConfig") or body.get("server"))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
@@ -1240,7 +1280,7 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             try:
-                result = dashboard_connections.test(ctl().data, body)
+                result = dashboard_connections.test(ctl(self._auth_user()).data, body)
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
@@ -1250,7 +1290,7 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             try:
-                result = dashboard_connections.save(ctl().data, body)
+                result = dashboard_connections.save(ctl(self._auth_user()).data, body)
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
@@ -1260,14 +1300,14 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             return self._json(200, dashboard_connections.delete(
-                ctl().data, str(body.get("id") or "")))
+                ctl(self._auth_user()).data, str(body.get("id") or "")))
         if path in ("/v1/rebar/mcp/profile", "/v1/rebar/mcp/profile/"):
             body = self._read_body()
             if body is None:
                 return
             try:
                 result = mcp_client.set_profile(
-                    ctl(), str(body.get("profile") or ""))
+                    ctl(self._auth_user()), str(body.get("profile") or ""))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             return self._json(200, result)
@@ -1276,7 +1316,7 @@ class Handler(BaseHTTPRequestHandler):
             body = self._read_body()
             if body is None:
                 return
-            c = ctl()
+            c = ctl(self._auth_user())
             settings = c._settings_load() or {}
             if "mode" in body:
                 mode = str(body.get("mode") or "").strip().lower()
@@ -1288,7 +1328,7 @@ class Handler(BaseHTTPRequestHandler):
                 if settings["rebar_record"]:
                     c.ensure_record_hook()
             c._settings_save(settings)
-            return self._json(200, _proactive_payload())
+            return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/proactive/approve",
                     "/v1/rebar/proactive/approve/"):
             body = self._read_body()
@@ -1297,8 +1337,8 @@ class Handler(BaseHTTPRequestHandler):
             pattern_id = str(body.get("id") or "").strip()
             if not pattern_id:
                 return self._json(400, {"error": "id is required"})
-            card = proactive_mod.approve(ctl(), pattern_id)
-            out = _proactive_payload()
+            card = proactive_mod.approve(ctl(self._auth_user()), pattern_id)
+            out = _proactive_payload(self._auth_user())
             out["card"] = card
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/schedule",
@@ -1310,22 +1350,22 @@ class Handler(BaseHTTPRequestHandler):
             schedule = body.get("schedule")
             if not pattern_id or not isinstance(schedule, dict):
                 return self._json(400, {"error": "id and schedule object are required"})
-            pipe = proactive_mod.schedule_pipeline(ctl(), pattern_id, schedule)
+            pipe = proactive_mod.schedule_pipeline(ctl(self._auth_user()), pattern_id, schedule)
             if pipe is None:
                 return self._json(400, {"error": "unknown pattern or invalid schedule"})
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["pipeline"] = pipe
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tick",
                     "/v1/rebar/proactive/tick/"):
             api_errors.take_ledger_failure()   # drop a stale mark
-            result = proactive_mod.tick(ctl())
+            result = proactive_mod.tick(ctl(self._auth_user()))
             ledger_exc = api_errors.take_ledger_failure()
             if ledger_exc is not None:
                 status, payload = api_errors.http_error(ledger_exc, self._rid)
                 payload["tick"] = result
                 return self._json(status, payload)
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["tick"] = result
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tasks",
@@ -1334,10 +1374,10 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             try:
-                task = proactive_mod.save_task(ctl(), body)
+                task = proactive_mod.save_task(ctl(self._auth_user()), body)
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["task"] = task
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tasks/delete",
@@ -1348,8 +1388,8 @@ class Handler(BaseHTTPRequestHandler):
             task_id = str(body.get("id") or "").strip()
             if not task_id:
                 return self._json(400, {"error": "id is required"})
-            proactive_mod.delete_task(ctl(), task_id)
-            return self._json(200, _proactive_payload())
+            proactive_mod.delete_task(ctl(self._auth_user()), task_id)
+            return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/proactive/tasks/approve",
                     "/v1/rebar/proactive/tasks/approve/"):
             body = self._read_body()
@@ -1359,10 +1399,10 @@ class Handler(BaseHTTPRequestHandler):
             if not task_id:
                 return self._json(400, {"error": "id is required"})
             task = proactive_mod.approve_task(
-                ctl(), task_id, bool(body.get("approved", True)))
+                ctl(self._auth_user()), task_id, bool(body.get("approved", True)))
             if task is None:
                 return self._json(404, {"error": "task not found"})
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["task"] = task
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tasks/run",
@@ -1373,10 +1413,10 @@ class Handler(BaseHTTPRequestHandler):
             task_id = str(body.get("id") or "").strip()
             if not task_id:
                 return self._json(400, {"error": "id is required"})
-            result = proactive_mod.run_task_now(ctl(), task_id)
+            result = proactive_mod.run_task_now(ctl(self._auth_user()), task_id)
             if result is None:
                 return self._json(404, {"error": "task not found"})
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["run"] = result
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/feedback",
@@ -1386,11 +1426,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
             try:
                 entry = proactive_mod.record_feedback(
-                    ctl(), body.get("item_id"), body.get("signal"),
+                    ctl(self._auth_user()), body.get("item_id"), body.get("signal"),
                     category=body.get("category"), until=body.get("until"))
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
-            out = _proactive_payload()
+            out = _proactive_payload(self._auth_user())
             out["feedback"] = entry
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/notifications/read",
@@ -1399,8 +1439,8 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             ids = body.get("ids") if isinstance(body.get("ids"), list) else None
-            proactive_mod.mark_notifications_read(ctl(), ids)
-            return self._json(200, _proactive_payload())
+            proactive_mod.mark_notifications_read(ctl(self._auth_user()), ids)
+            return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
             return self._import_route()
         if path in ("/v1/rebar/learning/forget",

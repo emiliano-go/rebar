@@ -21,8 +21,8 @@ def _api():
     return rebar_api
 
 
-def _ctl():
-    return _api().ctl()
+def _ctl(user=None):
+    return _api().ctl(user) if user is not None else _api().ctl()
 
 
 _COST_PATHS = ("harness", "engine", "decoder")
@@ -82,7 +82,7 @@ def _cost_payload():
 
 
 
-def _learning_payload(limit=10):
+def _learning_payload(limit=10, user=None):
     """What the loop has learned to answer without asking the model again.
 
     A lesson is a phrasing whose repair the gates accepted once, kept with the
@@ -94,14 +94,15 @@ def _learning_payload(limit=10):
     they stood, and a lesson that stops holding is dropped the moment it is
     tried, so `lessons` counts what is still true.
     """
-    rows = _ctl().learned_repairs()
+    c = _ctl(user)
+    rows = c.learned_repairs()
     return {
         "lessons": len(rows),
-        "limit": _ctl().REPAIR_LIMIT,
+        "limit": c.REPAIR_LIMIT,
         "earned": len([r for r in rows if int(r.get("used") or 0) > 0]),
         "answeredTotal": sum(int(r.get("used") or 0) for r in rows),
         "mostUsed": rows[:limit],
-        "store": os.path.join(_ctl().data, "learned_repairs.json"),
+        "store": os.path.join(c.data, "learned_repairs.json"),
         "forget": ("POST this path + /forget with {\"phrase\": \"...\"} to drop "
                    "one, or {\"all\": true} to drop every lesson"),
     }
@@ -135,13 +136,13 @@ def _tier_payload():
 
 
 
-def _records_payload():
+def _records_payload(user=None):
     """Everything the model keeps right now, for the harness panels.
 
     Read-only and tool-agnostic: each registered tool reports its fields, its
     actions and its recent records, so a client draws any tool without knowing
     that tool's shape in advance."""
-    c = _ctl()
+    c = _ctl(user)
     tools = {}
     total = 0
     for name, t in sorted((getattr(c, "tools", None) or {}).items()):
@@ -305,7 +306,7 @@ def _memory_is_past(item):
     return not _valid_at(item, datetime.datetime.now(datetime.timezone.utc))
 
 
-def _memory_payload(limit=60, full=False, history=False):
+def _memory_payload(limit=60, full=False, history=False, user=None):
     """What REBAR remembers, read-only, for the panels and for export.
 
     The store is the one totem_client.default_project() names: the owner's own,
@@ -314,7 +315,8 @@ def _memory_payload(limit=60, full=False, history=False):
     because "nothing remembered" and "not remembering at all" are different
     answers and only one of them is about the person's data.
     """
-    out = {"store": None, "user": getattr(_ctl(), "user", "default"),
+    c = _ctl(user)
+    out = {"store": None, "user": getattr(c, "user", "default"),
            "total": 0, "past": 0,
            "classes": {name: 0 for name in MEMORY_CLASSES},
            "items": [], "error": None}
@@ -324,7 +326,7 @@ def _memory_payload(limit=60, full=False, history=False):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    client = getattr(_ctl(), "_totem", lambda: None)()
+    client = getattr(c, "_totem", lambda: None)()
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out
@@ -356,7 +358,7 @@ def _memory_payload(limit=60, full=False, history=False):
     return out
 
 
-def _memory_export():
+def _memory_export(user=None):
     """A portable copy of the memory, so it can leave with its owner.
 
     Plain JSON with a format and a timestamp, no database handle and no path
@@ -364,7 +366,7 @@ def _memory_export():
     high on purpose: an export that silently stops at sixty items would be a lie
     about what was exported.
     """
-    doc = _memory_payload(limit=1000, full=True, history=True)
+    doc = _memory_payload(limit=1000, full=True, history=True, user=user)
     return {"format": MEMORY_FORMAT,
             "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "store": doc["store"], "user": doc["user"],
@@ -643,7 +645,7 @@ def _valid_at(item, moment):
     return True
 
 
-def _recall(question, limit=6, as_of=None):
+def _recall(question, limit=6, as_of=None, user=None):
     """What is remembered about a question, ranked, with what it rests on.
 
     Retrieval is the store's own search plus a reranker in this file, so the same
@@ -677,7 +679,7 @@ def _recall(question, limit=6, as_of=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    client = getattr(_ctl(), "_totem", lambda: None)()
+    client = getattr(_ctl(user), "_totem", lambda: None)()
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out

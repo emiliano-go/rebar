@@ -133,6 +133,10 @@ try:
           rebar_api.Handler._authorized(
               FakeHandler({"Authorization": "Bearer wrong",
                            "Origin": "http://localhost:4321"})) is False)
+    check("auth: X-Rebar-UI + localhost Origin bypass is refused",
+          rebar_api.Handler._authorized(
+              FakeHandler({"X-Rebar-UI": "1",
+                           "Origin": "http://localhost:3000"})) is False)
     bad = FakeHandler({"Content-Length": "-1"})
     out = rebar_api.Handler._read_body(bad)
     check("negative Content-Length is refused before reading",
@@ -152,6 +156,41 @@ try:
           foreign.sent)
 finally:
     rebar_api.API_KEY = _old_key
+
+# --- 1b. Multi-tenant REBAR_API_KEYS token-to-user binding -----------------
+_old_key = rebar_api.API_KEY
+_old_keys = rebar_api.API_KEYS
+rebar_api.API_KEY = ""
+rebar_api.API_KEYS = rebar_api._parse_api_keys('{"tok-alice": "alice", "tok-bob": "bob"}')
+try:
+    h_alice = FakeHandler({"Authorization": "Bearer tok-alice"})
+    check("multi-tenant: alice token accepted",
+          rebar_api.Handler._authorized(h_alice) is True)
+    check("multi-tenant: alice token resolves to alice",
+          rebar_api.Handler._auth_user(h_alice) == "alice",
+          rebar_api.Handler._auth_user(h_alice))
+
+    h_bob = FakeHandler({"Authorization": "Bearer tok-bob"})
+    check("multi-tenant: bob token accepted",
+          rebar_api.Handler._authorized(h_bob) is True)
+    check("multi-tenant: bob token resolves to bob",
+          rebar_api.Handler._auth_user(h_bob) == "bob",
+          rebar_api.Handler._auth_user(h_bob))
+
+    h_bad = FakeHandler({"Authorization": "Bearer tok-unknown"})
+    check("multi-tenant: unknown token rejected",
+          rebar_api.Handler._authorized(h_bad) is False)
+
+    h_ui = FakeHandler({"X-Rebar-UI": "1", "Origin": "http://localhost:3000"})
+    check("multi-tenant: X-Rebar-UI + Origin rejected",
+          rebar_api.Handler._authorized(h_ui) is False)
+
+    kv_parsed = rebar_api._parse_api_keys("k1=carol, k2=dave")
+    check("multi-tenant: key=user format parses",
+          kv_parsed == {"k1": "carol", "k2": "dave"}, kv_parsed)
+finally:
+    rebar_api.API_KEY = _old_key
+    rebar_api.API_KEYS = _old_keys
 
 
 # --- 2. A read word cannot hide a mutating name ----------------------------
