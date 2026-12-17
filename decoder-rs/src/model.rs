@@ -3379,17 +3379,22 @@ impl Decoder {
                 cfg.window, cfg.band, cfg.keep, cfg.cap
             ));
         }
+        // One calloc per ring, never a clone of a first ring: `vec![inner; n]`
+        // copies `inner` n-1 times, which touches every page of every layer's
+        // ring at load (270 MB of faults here) even though a decode reads only
+        // the slots it has written. A fresh zeroed Vec is lazy zero pages.
+        let ring = |n: usize| (0..layers).map(|_| vec![0f32; n]).collect::<Vec<_>>();
         let st = State {
             t: 0,
-            k: vec![vec![0f32; cfg.cap * heads * hd]; layers],
-            v: vec![vec![0f32; cfg.cap * heads * hd]; layers],
+            k: ring(cfg.cap * heads * hd),
+            v: ring(cfg.cap * heads * hd),
             n: 0,
             k0: 0,
             ring0: 0,
             bank: Vec::new(),
-            mems: vec![vec![0f32; d * d]; cfg.levels],
+            mems: (0..cfg.levels).map(|_| vec![0f32; d * d]).collect(),
             read_vec: vec![0f32; d],
-            tile_sums: vec![vec![0f32; d]; layers],
+            tile_sums: ring(d),
             tile_n: 0,
             ptr_keys: Vec::new(),
             ptr_ids: Vec::new(),
@@ -3440,6 +3445,12 @@ impl Decoder {
     }
 
     pub fn reset(&mut self) {
+        // Slots past `n` hold nothing a read can see: writes start at ring0
+        // and advance with n, and this sets ring0 back to 0 below. So when no
+        // byte has been decoded since the last reset the rings are already as
+        // empty as this loop would make them - and at load they are fresh
+        // zero pages, which clearing would fault in (270 MB here).
+        let written = self.st.n;
         self.st.t = 0;
         self.st.n = 0;
         self.st.k0 = 0;
@@ -3458,13 +3469,15 @@ impl Decoder {
             ix.pending = None;
         }
         self.st.read_vec.iter_mut().for_each(|x| *x = 0.0);
-        for l in 0..self.cfg.layers {
-            self.st.k[l].iter_mut().for_each(|x| *x = 0.0);
-            self.st.v[l].iter_mut().for_each(|x| *x = 0.0);
-            self.st.tile_sums[l].iter_mut().for_each(|x| *x = 0.0);
-        }
-        for mem in self.st.mems.iter_mut() {
-            mem.iter_mut().for_each(|x| *x = 0.0);
+        if written > 0 {
+            for l in 0..self.cfg.layers {
+                self.st.k[l].iter_mut().for_each(|x| *x = 0.0);
+                self.st.v[l].iter_mut().for_each(|x| *x = 0.0);
+                self.st.tile_sums[l].iter_mut().for_each(|x| *x = 0.0);
+            }
+            for mem in self.st.mems.iter_mut() {
+                mem.iter_mut().for_each(|x| *x = 0.0);
+            }
         }
         self.st.tile_n = 0;
     }
