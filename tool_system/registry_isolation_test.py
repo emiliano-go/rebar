@@ -14,6 +14,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 fails = 0
 
@@ -38,9 +39,8 @@ try:
     spec.update({"name": "iso_probe_tool", "keywords": ["isoprobe"],
                  "archive": "iso_probe.json", "id_prefix": "z9"})
     spec.pop("strong_keywords", None)
-    with open(os.path.join(work, "data", "users", "iso",
-                           "iso_probe.json"), "w") as fh:
-        fh.write("[]")
+    sqlite_store.save_records(
+        os.path.join(work, "data", "users", "iso"), "iso_probe_tool", [])
     r = ctl.register_tool(spec)
     gate("registration accepted on the redirected registry",
          r.get("status") == "done", r)

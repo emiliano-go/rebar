@@ -66,7 +66,11 @@ gate("hot-update: tool routes immediately", "vinyl" in ctl.tools)
 gate("registry file persisted",
       any(t["name"] == "vinyl"
           for t in json.load(open(os.environ["REBAR_REGISTRY_FILE"]))["tools"]))
-gate("archive auto-provisioned",
+# Judgement: the REGISTRY is this file's subject, so the data checks below
+# read through the ToolCtl API. This one stays on the JSON placeholder:
+# validate_tool (core_py/shared.py) still requires <archive>.json to exist
+# before a spec can register, so the placeholder is the deferred artifact.
+gate("archive placeholder provisioned (deferred JSON artifact)",
       os.path.exists(os.path.join(ctl.data, "vinyl.json")))
 
 ctl2 = tool_ctl.ToolCtl(user="alice", data=ROOT)
@@ -104,9 +108,7 @@ gate("chat-created tool does CRUD",
 bob = tool_ctl.ToolCtl(user="bob", data=ROOT)
 gate("other user sees the shared definition",
       any(t["name"] == "workouts" for t in bob.registry["tools"]))
-gate("other user's data starts empty",
-      os.path.exists(os.path.join(bob.data, "workouts.json"))
-      and json.load(open(os.path.join(bob.data, "workouts.json"))) == [])
+gate("other user's data starts empty", bob._load("workouts") == [])
 
 # ---- refusals: every rule, and nothing left behind ----
 r = ctl.register_tool(vinyl_spec())
@@ -155,8 +157,8 @@ gate("injected registry refuses registration",
 u = ctl.unregister_tool("workouts")
 gate("unregister removes the tool",
       u.get("status") == "done" and "workouts" not in ctl.tools, u)
-gate("unregister keeps data on disk",
-      os.path.exists(os.path.join(ctl.data, "workouts.json")))
+gate("unregister keeps data in the store",
+      any(r.get("id") for r in ctl._load("workouts")))
 u2 = ctl.unregister_tool("nope")
 gate("unregister nonexistent refused", u2.get("status") == "abstain")
 lf = ctl.unregister_tool("facts")

@@ -29,8 +29,8 @@ def ctl(user="default"):
 
 
 def records(c, tool):
-    p = c._path(tool)
-    return json.load(open(p)) if os.path.exists(p) else []
+    # storage is SQLite: read the archive through the ToolCtl API
+    return c._load(tool)
 
 
 def wipe():

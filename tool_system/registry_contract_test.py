@@ -25,6 +25,7 @@ DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 fail = 0
 
@@ -41,8 +42,7 @@ def seed():
     os.makedirs(DATA)
     reg = json.load(open(tool_ctl.BUNDLED))
     for t in reg["tools"]:
-        with open(os.path.join(DATA, t["archive"]), "w") as fh:
-            json.dump([], fh)
+        sqlite_store.save_records(DATA, t["name"], [])
 
 
 def verdict(label, desc, cond, detail=""):
@@ -111,8 +111,8 @@ verdict("C6", "no archive tool claims fixed topics", not bad, ",".join(bad))
 # --- C7 the declaration is what routing uses -----------------------------
 # books is a store tool that the old hardcoded branch never mentioned. Its
 # own title must name it, for a delete as much as for a question.
-with open(os.path.join(DATA, "books.json"), "w") as fh:
-    json.dump([{"id": "b1", "title": "Dune", "status": "reading"}], fh)
+sqlite_store.save_records(
+    DATA, "books", [{"id": "b1", "title": "Dune", "status": "reading"}])
 ctl = tool_ctl.ToolCtl(data=ROOT)
 got = ctl.route("forget my dune")
 verdict("C7a", "another store tool answers its own title",

@@ -29,6 +29,7 @@ os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DECODER"] = "0"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 
 def gate():
@@ -41,17 +42,15 @@ def gate():
             shutil.rmtree(d)
         os.makedirs(d, exist_ok=True)
         if seed_milk:
-            json.dump(
-                [{"id": "s1", "item": "milk", "qty": 1, "bought": False}],
-                open(os.path.join(d, "shopping.json"), "w"),
-            )
+            sqlite_store.save_records(
+                d, "shopping",
+                [{"id": "s1", "item": "milk", "qty": 1, "bought": False}])
         return tool_ctl.ToolCtl(user="default", data=root)
 
     def shopping():
-        p = os.path.join(root, "users", "default", "shopping.json")
-        if not os.path.exists(p):
-            return []
-        return json.load(open(p))
+        got = sqlite_store.load_records(
+            os.path.join(root, "users", "default"), "shopping")
+        return got[1] if got else []
 
     def has_item(name):
         return any((row.get("item") or "").lower() == name for row in shopping())

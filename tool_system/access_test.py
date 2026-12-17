@@ -29,6 +29,7 @@ os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebartools.rebar_access as rebar_access  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 SEED = {
     "shopping.json": [{"id": "s1", "item": "milk", "qty": 1,
@@ -45,8 +46,7 @@ def ctl(user, policy):
     d = os.path.join(ROOT, "users", user)
     os.makedirs(d, exist_ok=True)
     for fn, recs in SEED.items():
-        with open(os.path.join(d, fn), "w") as fh:
-            json.dump(recs, fh)
+        sqlite_store.save_records(d, fn[:-len(".json")], recs)
     return tool_ctl.ToolCtl(user=user, data=ROOT, policy=policy)
 
 
@@ -123,9 +123,7 @@ pol2 = rebar_access.RulePolicy({"*": {"deny": ["admin:*"]},
                                "boss": {"allow": ["admin:*"]}})
 c = ctl("boss", pol2)
 # validate_tool requires the archive file to exist in the user's data
-with open(os.path.join(ROOT, "users", "boss", "z_workouts.json"),
-          "w") as fh:
-    json.dump([], fh)
+sqlite_store.save_records(os.path.join(ROOT, "users", "boss"), "workouts", [])
 r = c.register_tool(spec)
 gate("admin allow boss", r.get("status") == "done"
      and "workouts" in c.tools, json.dumps(r)[:200])
@@ -148,15 +146,13 @@ gate("hide edit -> nonexistent", r.get("status") == "abstain"
 r = c.handle("remove bread from my shopping list")
 gate("hide delete -> nonexistent", r.get("status") == "abstain",
      json.dumps(r)[:200])
-with open(os.path.join(ROOT, "users", "alice", "shopping.json")) as fh:
-    on_disk = json.load(fh)
+on_disk = c._load("shopping")
 gate("hidden record never lost", any(x.get("item") == "bread"
                                      for x in on_disk), json.dumps(on_disk))
 r = c.handle("add milk to my shopping list")
 gate("create beside hidden ok", r.get("status") == "done",
      json.dumps(r)[:200])
-with open(os.path.join(ROOT, "users", "alice", "shopping.json")) as fh:
-    on_disk = json.load(fh)
+on_disk = c._load("shopping")
 gate("hidden survives create", sum(1 for x in on_disk
                                     if x.get("item") == "bread") == 1,
      json.dumps(on_disk))
@@ -209,8 +205,7 @@ c = ctl("alice", BadFilter())
 r = c.handle("what is on my shopping list")
 gate("broken filter hides all", r.get("status") == "done"
      and r.get("records", []) == [], json.dumps(r)[:200])
-with open(os.path.join(ROOT, "users", "alice", "shopping.json")) as fh:
-    gate("broken filter keeps disk", len(json.load(fh)) >= 2, "")
+gate("broken filter keeps disk", len(c._load("shopping")) >= 2, "")
 
 # 8. confirm-gate re-authorization: a flip to deny consumes the pending
 
@@ -236,8 +231,7 @@ r = c.handle("confirm")
 gate("flip: confirm denied", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
 gate("flip: pending consumed", c.pending is None, repr(c.pending))
-with open(os.path.join(ROOT, "users", "alice", "shopping.json")) as fh:
-    recs = json.load(fh)
+recs = c._load("shopping")
 gate("flip: record untouched",
      all(not x.get("bought") for x in recs if x.get("item") == "milk"),
      json.dumps(recs))

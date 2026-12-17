@@ -15,7 +15,6 @@ something this layer may invent.
 """
 from __future__ import annotations
 
-import json
 import os
 import re
 import random
@@ -24,8 +23,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
     sys.path.insert(0, HERE)
+REPO = os.path.dirname(HERE)
+if REPO not in sys.path:
+    sys.path.insert(0, REPO)
 
 import renderer
+from core_py import sqlite_store
 
 WORDS_PER_PAGE = 500
 CHUNK = 5
@@ -125,21 +128,26 @@ def _year_of(row):
 
 
 def load_records(data_dir):
-    """Turn a user's data directory into records, one clause per row."""
+    """Turn a user's data directory into records, one clause per row.
+
+    Storage is SQLite, so the archives are read from the store the engine
+    writes; the section/template table stays keyed by the archive's
+    historical <tool>.json name because that is registry data.
+    """
     out = []
     if not os.path.isdir(data_dir):
         raise ValueError("no data directory at %s" % data_dir)
-    for name in sorted(os.listdir(data_dir)):
-        if not name.endswith(".json") or name in SKIP_FILES:
+    for tool in sqlite_store.list_archives(data_dir):
+        name = tool + ".json"
+        if name in SKIP_FILES:
             continue
-        try:
-            with open(os.path.join(data_dir, name), "r", encoding="utf-8") as fh:
-                rows = json.load(fh)
-        except (ValueError, OSError):
+        loaded = sqlite_store.load_records(data_dir, tool)
+        if loaded is None:
             continue
+        rows = loaded[1]
         if not isinstance(rows, list):
             continue
-        tpl, section = FIELD_TEMPLATES.get(name, ("{id}", name[:-5].title()))
+        tpl, section = FIELD_TEMPLATES.get(name, ("{id}", tool.title()))
         for row in rows:
             if not isinstance(row, dict):
                 continue

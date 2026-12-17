@@ -45,6 +45,29 @@ def db_path(data_dir: str) -> str:
     return os.path.join(os.path.abspath(data_dir), "rebar.db")
 
 
+def _retry_locked(conn, sql, timeout=5.0):
+    """Run one pragma/DDL statement, retrying while SQLite reports a lock.
+
+    `PRAGMA journal_mode=WAL` needs a brief exclusive lock to switch a fresh
+    database, and SQLite can return SQLITE_BUSY for it WITHOUT consulting the
+    busy handler (two connections both trying the switch would otherwise wait
+    on each other forever). busy_timeout alone therefore is not enough: the
+    losing opener has to retry the statement itself.
+    """
+    deadline = time.monotonic() + timeout
+    delay = 0.01
+    while True:
+        try:
+            return conn.execute(sql)
+        except sqlite3.OperationalError as exc:
+            msg = str(exc).lower()
+            if ("locked" not in msg and "busy" not in msg) \
+                    or time.monotonic() >= deadline:
+                raise
+        time.sleep(delay)
+        delay = min(delay * 2, 0.2)
+
+
 def _connect(data_dir: str) -> sqlite3.Connection:
     abs_dir = os.path.abspath(data_dir)
     path = os.path.join(abs_dir, "rebar.db")
@@ -70,13 +93,17 @@ def _connect(data_dir: str) -> sqlite3.Connection:
     os.makedirs(abs_dir, exist_ok=True)
     existed = os.path.exists(path)
     conn = sqlite3.connect(path, timeout=5.0, isolation_level=None)
-    # busy_timeout first: switching a fresh database to WAL needs a brief
-    # exclusive lock, and two processes opening the same new db must wait
-    # for each other instead of failing with "database is locked".
+    # busy_timeout first, then retry the WAL switch: two processes opening
+    # the same brand-new database both need the exclusive lock that the
+    # journal-mode change takes, and SQLite may fail one with "database is
+    # locked" without ever running the busy handler.
     conn.execute("PRAGMA busy_timeout=5000;")
-    conn.execute("PRAGMA journal_mode=WAL;")
-    conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute(_SCHEMA)
+    _retry_locked(conn, "PRAGMA journal_mode=WAL;")
+    _retry_locked(conn, "PRAGMA synchronous=NORMAL;")
+    # idempotent schema: every statement is IF NOT EXISTS and each one is
+    # retried, so a concurrent first opener never fails on the other's DDL
+    for stmt in [s.strip() for s in _SCHEMA.split(";") if s.strip()]:
+        _retry_locked(conn, stmt + ";")
     if not existed:
         try:
             os.chmod(path, 0o600)
@@ -110,6 +137,18 @@ def load_records(data_dir: str, tool: str):
     if not isinstance(records, list):
         return (ver, [])
     return (ver, records)
+
+
+def list_archives(data_dir: str):
+    """Tool names with a stored archive, sorted.
+
+    The store is the index now: callers that used to list <tool>.json files
+    (the report layer) ask it which archives exist instead of guessing from
+    the directory.
+    """
+    conn = _connect(data_dir)
+    return [row[0] for row in
+            conn.execute("SELECT tool FROM archives ORDER BY tool")]
 
 
 def save_records(data_dir: str, tool: str, records: list) -> int:

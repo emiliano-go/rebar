@@ -4,16 +4,18 @@ The layer's promise is narrow and checkable: every clause comes from a
 record, appears exactly once, and nothing else is allowed into the text.
 These tests fail loudly if any of that stops being true.
 """
-import json
 import os
 import shutil
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-if HERE not in sys.path:
-    sys.path.insert(0, HERE)
+REPO = os.path.dirname(HERE)
+for _p in (HERE, REPO):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import report
+from core_py import sqlite_store
 
 ROOT = "/tmp/rebar_suites/report_test"
 shutil.rmtree(ROOT, ignore_errors=True)
@@ -45,10 +47,11 @@ shopping = [{"id": "s1", "item": "milk"}, {"id": "s2", "item": "bread"},
             {"id": "s3", "item": "café"}, {"id": "s4", "item": "bread"},
             {"id": "s5", "item": "bread"}]
 
-for name, rows in (("facts.json", facts), ("meetings.json", meetings),
-                   ("shopping.json", shopping)):
-    with open(os.path.join(DATA, name), "w", encoding="utf-8") as fh:
-        json.dump(rows, fh)
+# Judgement: the report layer is not the JSON path, so the fixture is the
+# SQLite store the engine actually writes (report.load_records reads it).
+for name, rows in (("facts", facts), ("meetings", meetings),
+                   ("shopping", shopping)):
+    sqlite_store.save_records(DATA, name, rows)
 
 fails = []
 checks = [0]

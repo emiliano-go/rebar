@@ -16,6 +16,7 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["REBAR_TOTEM"] = "0"
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ROOT = tempfile.mkdtemp(prefix="rebar_jobs_")
 FAILS = []
@@ -32,10 +33,12 @@ def check(name, cond, extra=""):
 
 
 def mkctl_with_meetings():
+    # Through the normal CRUD path, not a raw SQLite seed: the digest must
+    # see what a real turn stored.
     c = ctl()
-    arch = os.path.join(ROOT, "users", "default", "meetings.json")
-    json.dump([{"id": "m1", "title": "standup", "who": "Leo",
-                "date": "monday", "time": "09:00"}], open(arch, "w"))
+    rec = c.do_create("meetings", {"title": "standup", "who": "Leo",
+                                  "date": "monday", "time": "09:00"})
+    assert rec, "meeting create failed"
     return c
 
 
@@ -50,8 +53,9 @@ job = r.get("record") or {}
 check("job fields", job.get("id") == "j1"
       and job.get("kind") == "morning"
       and job["schedule"].get("hh") == 8, json.dumps(job)[:120])
-jobs = json.load(open(os.path.join(ROOT, "users", "default", "jobs.json")))
-check("jobs.json persisted", len(jobs) == 1 and jobs[0]["id"] == "j1")
+jobs = c._jobs_get()
+check("standing job persisted in the jobs archive",
+      len(jobs) == 1 and jobs[0]["id"] == "j1")
 
 # 2. due logic: not due before the hour, due after, not re-due same day
 mon = datetime(2026, 12, 7)            # a Monday
@@ -65,6 +69,8 @@ check("digest file written", os.path.isdir(dg)
       and len(os.listdir(dg)) == 1)
 txt = open(os.path.join(dg, os.listdir(dg)[0])).read()
 check("digest renders meetings record", "standup" in txt, txt[:120])
+# the run journal stays JSONL by design: it is an append-only log, not an
+# archive the engine reads back through the record store
 jr = os.path.join(ROOT, "users", "default", "jobs_journal.jsonl")
 check("journal line", sum(1 for _ in open(jr)) == 1)
 runs = c.run_due_jobs(now=mon.replace(hour=8, minute=30))
@@ -74,16 +80,18 @@ check("due next day", len(runs["runs"]) == 1)
 
 # 3. budget: cap the job at 1/day; the first same-day run succeeds, a
 #    forced re-trigger the same day hits the cap
-jobs = json.load(open(os.path.join(ROOT, "users", "default", "jobs.json")))
+c2 = ctl()
+jobs = c2._jobs_get()
 jobs[0]["budget"] = 1
-json.dump(jobs, open(os.path.join(ROOT, "users", "default", "jobs.json"), "w"))
+c2._jobs_save()
 day3 = mon.replace(hour=8, minute=1) + timedelta(days=2)
 runs = ctl().run_due_jobs(now=day3)
 check("first run of the day passes budget",
       runs["runs"] and runs["runs"][0]["status"] == "done", json.dumps(runs))
-jobs = json.load(open(os.path.join(ROOT, "users", "default", "jobs.json")))
+c2 = ctl()
+jobs = c2._jobs_get()
 jobs[0]["last_run_ts"] = 0          # simulate a same-day repeat trigger
-json.dump(jobs, open(os.path.join(ROOT, "users", "default", "jobs.json"), "w"))
+c2._jobs_save()
 runs = ctl().run_due_jobs(now=day3 + timedelta(minutes=30))
 check("budget exhausted", runs["runs"]
       and runs["runs"][0]["status"] == "budget_exhausted", json.dumps(runs))
@@ -128,7 +136,7 @@ check("reminder text", "take the trash out" in txt, txt[:80])
 runs = c4.run_due_jobs(now=datetime.fromtimestamp(ts) + timedelta(minutes=5))
 rj = [x for x in runs["runs"] if x["job"] == r["record"]["id"]]
 check("reminder one-shot", rj == [])
-jobs = json.load(open(os.path.join(ROOT, "users", "default", "jobs.json")))
+jobs = c4._jobs_get()
 rem = [j for j in jobs if j["kind"] == "remind"][0]
 check("reminder disabled after fire", rem.get("done") is True
       and rem.get("enabled") is False)
@@ -171,18 +179,18 @@ r = c8.handle("list my jobs")
 check("other user has no jobs", r.get("status") == "done"
       and "no standing jobs" in r.get("reply", ""))
 
-# 11. a job-APPLICATION record beside standing jobs. `jobs.json`
+# 11. a job-APPLICATION record beside standing jobs. The jobs archive
 # holds both shapes, and the tick read `job["schedule"]` off an application
 # record: six of them on the owner's machine stopped every standing job, once a
 # minute, as a log line that named neither the cause nor the consequence.
 ROOT3 = tempfile.mkdtemp(prefix="rebar_jobs3_")
 ARCH = os.path.join(ROOT3, "users", "default")
 os.makedirs(ARCH, exist_ok=True)
-json.dump([{"id": "j1", "title": "backend"},
-           {"id": "j2", "title": "backend"},
-           {"id": "j3", "kind": "morning", "enabled": True,
-            "schedule": {"kind": "interval", "minutes": 60}}],
-          open(os.path.join(ARCH, "jobs.json"), "w"))
+sqlite_store.save_records(ARCH, "jobs",
+                          [{"id": "j1", "title": "backend"},
+                           {"id": "j2", "title": "backend"},
+                           {"id": "j3", "kind": "morning", "enabled": True,
+                            "schedule": {"kind": "interval", "minutes": 60}}])
 c9 = tool_ctl.ToolCtl(user="default", data=ROOT3)
 runs = c9.run_due_jobs(now=datetime(2026, 12, 9, 12, 0))
 check("an application record does not stop the tick",
@@ -200,11 +208,12 @@ check("cancelling an application id refuses instead of reading its schedule",
       json.dumps(r)[:120])
 
 # 12. a scheduled record whose schedule cannot be read is one failed job
-json.dump([{"id": "j1", "kind": "morning", "enabled": True,
-            "schedule": {"kind": "interval"}},
-           {"id": "j2", "kind": "morning", "enabled": True,
-            "schedule": {"kind": "interval", "minutes": 60}}],
-          open(os.path.join(ARCH, "jobs.json"), "w"))
+sqlite_store.save_records(ARCH, "jobs",
+                          [{"id": "j1", "kind": "morning", "enabled": True,
+                            "schedule": {"kind": "interval"}},
+                           {"id": "j2", "kind": "morning", "enabled": True,
+                            "schedule": {"kind": "interval",
+                                         "minutes": 60}}])
 c10 = tool_ctl.ToolCtl(user="default", data=ROOT3)
 runs = c10.run_due_jobs(now=datetime(2026, 12, 9, 12, 0))
 bad = [x for x in runs["runs"] if x["job"] == "j1"]
@@ -216,20 +225,23 @@ check("and it does not take the others with it",
       len(good) == 1 and good[0]["status"] == "done", json.dumps(good)[:150])
 shutil.rmtree(ROOT3, ignore_errors=True)
 
-# 13. the limit counts standing jobs, not application records sharing the file
+# 13. the limit counts standing jobs, not application records sharing the archive
 ROOT4 = tempfile.mkdtemp(prefix="rebar_jobs4_")
 ARCH4 = os.path.join(ROOT4, "users", "default")
 os.makedirs(ARCH4, exist_ok=True)
 LIMIT = tool_ctl.JOBS_MAX_PER_USER
-json.dump([{"id": "j%d" % i, "title": "backend"} for i in range(LIMIT)],
-          open(os.path.join(ARCH4, "jobs.json"), "w"))
+sqlite_store.save_records(
+    ARCH4, "jobs", [{"id": "j%d" % i, "title": "backend"}
+                    for i in range(LIMIT)])
 c11 = tool_ctl.ToolCtl(user="default", data=ROOT4)
 r = c11.handle("schedule a daily digest at 8am")
 check("application records do not use up the standing-job limit",
       r.get("status") == "pending_confirm", json.dumps(r)[:120])
-json.dump([{"id": "j%d" % i, "kind": "morning", "enabled": True,
-            "schedule": {"kind": "interval", "minutes": 60}}
-           for i in range(LIMIT)], open(os.path.join(ARCH4, "jobs.json"), "w"))
+sqlite_store.save_records(
+    ARCH4, "jobs",
+    [{"id": "j%d" % i, "kind": "morning", "enabled": True,
+      "schedule": {"kind": "interval", "minutes": 60}}
+     for i in range(LIMIT)])
 c12 = tool_ctl.ToolCtl(user="default", data=ROOT4)
 r = c12.handle("schedule a daily digest at 8am")
 check("and the limit still stops a standing job at the limit",
@@ -238,22 +250,22 @@ check("and the limit still stops a standing job at the limit",
 shutil.rmtree(ROOT4, ignore_errors=True)
 
 # --- merge-on-save regression (10/12/26 jobs.json doubling) ---
+# The doubling came from the old JSON file; the merge rule it left behind is
+# still what keeps a tick save from deleting an application created beside it,
+# now with the archive as the single source.
 def _merge_gate():
     c = ctl()
-    jp = c._jobs_path()
-    os.makedirs(os.path.dirname(jp), exist_ok=True)
     seed = [{"id": "j1", "title": "backend"},
             {"id": "s1", "kind": "remind", "note": "x",
              "schedule": {"kind": "daily", "hh": 9, "mm": 0}}]
-    json.dump(seed, open(jp, "w"))
+    sqlite_store.save_records(c.data, "jobs", seed)
     c._jobs_get()                      # load cache (seen = {s1})
-    # an external CRUD-style append lands on disk after the load
-    on_disk = json.load(open(jp))
-    on_disk.append({"id": "j2", "title": "frontend"})
-    json.dump(on_disk, open(jp, "w"))
+    # an external CRUD-style append lands in the archive after the load
+    other = ctl()
+    other._save("jobs", seed + [{"id": "j2", "title": "frontend"}])
     for _ in range(3):                 # three tick saves: no duplication
         c._jobs_save()
-    got = json.load(open(jp))
+    got = c._load("jobs")
     ids = [r.get("id") for r in got]
     check("merge: external application survives", "j2" in ids, ids)
     check("merge: no duplicates after repeated saves",
@@ -261,7 +273,7 @@ def _merge_gate():
     # deletion honored: drop the standing job from cache, save, stays gone
     c._jobs_cache = [j for j in c._jobs_cache if j.get("id") != "s1"]
     c._jobs_save()
-    got = json.load(open(jp))
+    got = c._load("jobs")
     check("merge: standing deletion stays deleted",
           [r.get("id") for r in got] == ["j1", "j2"],
           [r.get("id") for r in got])
@@ -276,4 +288,3 @@ print("JOBS-TEST-DONE fails=%d" % len(FAILS))
 shutil.rmtree(ROOT, ignore_errors=True)
 shutil.rmtree(ROOT2, ignore_errors=True)
 sys.exit(1 if FAILS else 0)
-

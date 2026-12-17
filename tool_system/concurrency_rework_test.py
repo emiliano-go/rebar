@@ -23,7 +23,6 @@ What it measures, and the before/after each gate is about:
 """
 
 import copy
-import json
 import os
 import shutil
 import subprocess
@@ -57,8 +56,7 @@ def gate(name, ok, detail=""):
 
 
 def archive(ctl, tool):
-    with open(os.path.join(ctl.data, tool + ".json")) as fh:
-        return json.load(fh)
+    return ctl._load(tool)
 
 
 ctl = tool_ctl.ToolCtl(user="alice", data=ROOT)
@@ -77,6 +75,7 @@ def counting_deepcopy(value, *a, **kw):
 
 
 import core_py.registry_api as registry_api  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 
 try:
@@ -388,22 +387,19 @@ gate("a write taken inside a legacy turn is released with that turn",
      and not getattr(registry_api._TURN_STATE, "writing", False))
 
 # ------------------------------------------------ cache / snapshot identity
+# SQLite has no file-identity question to ask: the cache is keyed on the
+# archive version, so a write from another instance must be noticed through
+# the version, not through size or mtime.
 ino_ctl = tool_ctl.ToolCtl(user="auditor", data=ROOT)
-ino_path = ino_ctl._path("shopping")
-with open(ino_path, "w") as fh:
-    json.dump([{"id": "ino1", "item": "alpha"}], fh)
+ino_ctl._save("shopping", [{"id": "ino1", "item": "alpha"}])
 getattr(ino_ctl, "_load_cache", {}).pop("shopping", None)
 first_load = ino_ctl._load("shopping")
-st_before = os.stat(ino_path)
-tmp_rewrite = ino_path + ".rewrite"
-with open(tmp_rewrite, "w") as fh:
-    json.dump([{"id": "ino1", "item": "bravo"}], fh)
-os.replace(tmp_rewrite, ino_path)
-os.utime(ino_path, ns=(st_before.st_atime_ns, st_before.st_mtime_ns))
+other_ino = tool_ctl.ToolCtl(user="auditor", data=ROOT)
+other_ino._save("shopping", [{"id": "ino1", "item": "bravo"}])
 second_load = ino_ctl._load("shopping")
-gate("cache notices an atomic replace of equal size and mtime",
+gate("cache notices a new archive version from another instance",
      first_load[0]["item"] == "alpha" and second_load[0]["item"] == "bravo",
-     (first_load, second_load, os.stat(ino_path).st_size, st_before.st_size))
+     (first_load, second_load))
 
 snap = ino_ctl._read("shopping")
 snap[0]["item"] = "mutated-by-caller"
@@ -412,32 +408,27 @@ gate("a read snapshot cannot mutate the cached rows",
 
 # ------------------------------------------------------ failed save is clean
 save_ctl = tool_ctl.ToolCtl(user="auditor", data=ROOT)
-sp = save_ctl._path("shopping")
 good_rows = [{"id": "keep1", "item": "keep"}]
-with open(sp, "w") as fh:
-    json.dump(good_rows, fh)
+save_ctl._save("shopping", good_rows)
 getattr(save_ctl, "_load_cache", {}).pop("shopping", None)
-real_replace = os.replace
+real_save_records = sqlite_store.save_records
 
 
-def _refuse_replace(*a, **kw):
-    raise OSError("rename refused")
+def _refuse_save(*a, **kw):
+    raise OSError("write refused")
 
 
-os.replace = _refuse_replace
+sqlite_store.save_records = _refuse_save
 try:
     try:
         save_ctl._save("shopping", [{"id": "lost1", "item": "lost"}])
     except OSError:
         pass
 finally:
-    os.replace = real_replace
-leftovers = [f for f in os.listdir(os.path.dirname(sp))
-             if f.startswith("shopping.json.tmp.")]
-with open(sp) as fh:
-    on_disk = json.load(fh)
-gate("a failed save keeps the old archive and leaves no temp file",
-     on_disk == good_rows and not leftovers, (on_disk, leftovers))
+    sqlite_store.save_records = real_save_records
+on_disk = save_ctl._load("shopping")
+gate("a failed save keeps the old archive",
+     on_disk == good_rows, on_disk)
 if _fcntl is not None:
     _fh = open(os.path.join(save_ctl.data, ".write.lock"), "a+")
     try:

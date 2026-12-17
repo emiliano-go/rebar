@@ -82,11 +82,11 @@ class JobsMixin:
                             ("meds", "Meds logged"),
                             ("expenses", "Expenses"),
                             ("shopping", "Shopping")):
-            ap = self._path(tool)
-            if not os.path.exists(ap):
-                continue
+            # Read the archive through the ToolCtl API, never the old
+            # <tool>.json file: storage is SQLite now, so the file path is
+            # empty and the digest silently rendered nothing.
             try:
-                recs = json.load(open(ap))
+                recs = self._load(tool)
             except ValueError:
                 continue
             if not recs:

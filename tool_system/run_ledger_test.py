@@ -25,6 +25,7 @@ os.environ.setdefault("REBAR_TOTEM", "0")
 import run_ledger  # noqa: E402
 import pipeline as pl  # noqa: E402
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 PASS = FAIL = 0
 
@@ -49,15 +50,14 @@ DEL_ITEM = dict(ITEM, actions=["create", "query", "edit", "delete"])
 def world(item=ITEM):
     root = tempfile.mkdtemp(prefix="ledger_")
     os.makedirs(os.path.join(root, "users", "b"))
-    with open(os.path.join(root, "users", "b", "cellar.json"), "w") as fh:
-        fh.write("[]")
+    sqlite_store.save_records(os.path.join(root, "users", "b"), "cellar", [])
     ctl = ToolCtl(user="b", data=root, registry={"tools": [dict(item)]})
     return root, ctl
 
 
 def rows(root):
-    with open(os.path.join(root, "users", "b", "cellar.json")) as fh:
-        return json.load(fh)
+    got = sqlite_store.load_records(os.path.join(root, "users", "b"), "cellar")
+    return got[1] if got else []
 
 
 def journal(ctl, tool="cellar"):
@@ -352,11 +352,8 @@ gate("a delete killed before its checkpoint is not executed twice",
 # closed (archive rewritten behind the journal's back: no evidence at all)
 root, ctl = world(DEL_ITEM)
 rec = ctl.do_create("cellar", {"title": "rioja"})
-archive = os.path.join(ctl.data, "cellar.json")
-with open(archive) as fh:
-    kept = [r for r in json.load(fh) if r.get("id") != rec["id"]]
-with open(archive, "w") as fh:
-    json.dump(kept, fh)
+kept = [r for r in ctl._load("cellar") if r.get("id") != rec["id"]]
+sqlite_store.save_records(ctl.data, "cellar", kept)
 g = run_ledger.RunGate(ctl.data, "unk")
 _state, rid, _stored = g.begin("unk-key")
 g.intent(rid, "d1", {"tool": "cellar", "action": "delete",

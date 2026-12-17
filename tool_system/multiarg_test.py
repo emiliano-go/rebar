@@ -7,6 +7,7 @@ keep the abstain contract but list what each condition alone would match.
 """
 import os
 import rebartools.paths as rb_paths
+from core_py import sqlite_store
 import shutil
 import sys
 
@@ -54,12 +55,10 @@ r = ctl.handle("when is my meeting with Nina and Leo")
 check("joint persons and-filter abstains when no joint record",
       r.get("status") == "abstain" and r.get("reason") == "nonexistent",
       r.get("note", ""))
-import json  # noqa: E402
-mp = os.path.join(ROOT, "users", "default", "meetings.json")
-recs = json.load(open(mp))
+recs = ctl._load("meetings")
 recs.append({"id": "m3", "who": "Nina and Leo", "date": "2026-12-09",
              "time": "12:00"})
-json.dump(recs, open(mp, "w"))
+sqlite_store.save_records(ctl.data, "meetings", recs)
 r = ctl.handle("when is my meeting with Nina and Leo")
 check("joint persons match joint record",
       r.get("status") == "done" and len(r.get("records", [])) == 1
@@ -102,14 +101,14 @@ check("edit resolution unaffected",
 # silence, which is worse than refusing, because nobody is told. The anchor is
 # the signal that a token is a person; case only refines it.
 r = ctl.handle("schedule a meeting with isla on thursday at 11:00")
-meet = json.load(open(mp))
+meet = ctl._load("meetings")
 check("lower-case name is stored, not dropped",
       r.get("status") == "done"
       and any(m.get("who") == "isla" for m in meet),
       str([m.get("who") for m in meet[-3:]]))
 
 ctl.handle("schedule a coffee with my sister on friday at 3pm")
-meet = json.load(open(mp))
+meet = ctl._load("meetings")
 check("a pronoun after 'with' is not a person",
       not any("sister" in str(m.get("who", "")).lower() for m in meet),
       str([m.get("who") for m in meet[-2:]]))
@@ -121,7 +120,7 @@ check("lower-case name filters a question",
       str(r.get("records")))
 
 ctl.handle("schedule a meeting with Priya on wednesday at 10:00")
-meet = json.load(open(mp))
+meet = ctl._load("meetings")
 check("capitalised names still bind",
       any(m.get("who") == "Priya" for m in meet),
       str([m.get("who") for m in meet[-3:]]))

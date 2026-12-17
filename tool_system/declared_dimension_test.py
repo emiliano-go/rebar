@@ -24,6 +24,7 @@ os.environ["REBAR_TOTEM"] = "0"
 DATA = tempfile.mkdtemp(prefix="declared_dimension_")
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 BEES = {
     "name": "bees",
@@ -46,13 +47,10 @@ reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 reg["tools"].append(BEES)
 
 ctl = tool_ctl.ToolCtl(user="probe", data=DATA, registry=reg)
-json.dump([{"id": "b1", "title": "alpha", "honey": 4.5,
-            "inspected": "2026-05-01"},
-           {"id": "b2", "title": "bravo", "honey": 2.0,
-            "inspected": "2026-05-08"},
-           {"id": "b3", "title": "alpha", "honey": 3.0,
-            "inspected": "2026-05-15"}],
-          open(os.path.join(ctl.data, "bees.json"), "w"))
+sqlite_store.save_records(ctl.data, "bees", [
+    {"id": "b1", "title": "alpha", "honey": 4.5, "inspected": "2026-05-01"},
+    {"id": "b2", "title": "bravo", "honey": 2.0, "inspected": "2026-05-08"},
+    {"id": "b3", "title": "alpha", "honey": 3.0, "inspected": "2026-05-15"}])
 
 fails = 0
 
@@ -135,13 +133,10 @@ DATA2 = tempfile.mkdtemp(prefix="declared_generic_")
 reg2 = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),
                                   "rebartools", "tools_registry.json")))
 ctl2 = tool_ctl.ToolCtl(user="probe", data=DATA2, registry=reg2)
-json.dump([{"id": "l1", "item": "lunch", "amount": 25.0,
-            "date": "2026-05-01"},
-           {"id": "l2", "item": "coffee", "amount": 12.0,
-            "date": "2026-05-02"},
-           {"id": "l3", "item": "expense", "amount": 3.0,
-            "date": "2026-05-03"}],
-          open(os.path.join(ctl2.data, "expenses.json"), "w"))
+sqlite_store.save_records(ctl2.data, "expenses", [
+    {"id": "l1", "item": "lunch", "amount": 25.0, "date": "2026-05-01"},
+    {"id": "l2", "item": "coffee", "amount": 12.0, "date": "2026-05-02"},
+    {"id": "l3", "item": "expense", "amount": 3.0, "date": "2026-05-03"}])
 
 for text in ("which expense was the most expensive",
              "which expense cost the most",
