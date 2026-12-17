@@ -13,6 +13,22 @@ from core_py.shared import RE_ISO, _one_edit, _one_slip
 from core_py.shared_words import _kw_rx
 from core_py.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
 
+
+# "review" is both a meeting noun ("design review") and the verb for a code
+# review. A turn that carries an actual code artifact is the latter, so the
+# record router must not score that word against meetings. The artifact test
+# is deliberately concrete - a path, a fence, a code file name, or a
+# def/class/function signature - rather than the bare word "code".
+_CODE_ARTIFACT_RE = re.compile(
+    r"```"
+    r"|\b(?:def|class)\s+[A-Za-z_]\w*\s*[(:]"
+    r"|\bfunction\s+[A-Za-z_]\w*\s*\("
+    r"|(?:^|[\s'\"(<])(?:[\w.@+-]+/)+[\w.@+-]+\.[A-Za-z0-9]+\b"
+    r"|\b[\w-]+\.(?:py|rs|js|jsx|ts|tsx|go|java|kt|c|h|cc|cpp|hpp|rb"
+    r"|php|sh|bash|zsh|sql)\b",
+    re.IGNORECASE)
+
+
 class RoutingMixin(RouteRsMixin):
     def _spec_bm25_rank(self, low):
         """Top tool by BM25 over tool descriptions, or None.
@@ -271,7 +287,15 @@ class RoutingMixin(RouteRsMixin):
 
     def route(self, text):
         low = text.lower()
-        toks = [w for w in re.split(r"[^a-z0-9:/]+", low) if w]
+        # The word "review" is a meetings keyword and noun, but in a turn
+        # that hands over code it is the review VERB: "review sample.py" is
+        # not a meeting. Score such a turn without that one word; the code
+        # lane in the doorman still sees the original sentence. Everything
+        # else - "review my meeting notes", "review the expenses report" -
+        # keeps the word and its record tool.
+        score_low = (re.sub(r"\breview\b", " ", low)
+                     if _CODE_ARTIFACT_RE.search(low) else low)
+        toks = [w for w in re.split(r"[^a-z0-9:/]+", score_low) if w]
         uniq = self._distinctive_kws()
         # resolve() runs after route() in the same turn, and the exact title a
         # turn names is that record's identity, so carry the per-tool answer
@@ -281,12 +305,13 @@ class RoutingMixin(RouteRsMixin):
         # could not tell the records apart, and only the text knows that
         self._turn_text = low
         hits = {}
-        _core = self._rust_route_core(low, toks)
+        _core = self._rust_route_core(score_low, toks)
         if _core is not None:
-            return self._route_finish(toks, self._route_core_hits(low, _core), low)
-        _matched = self._rust_kw_matches(low)
+            return self._route_finish(
+                toks, self._route_core_hits(score_low, _core), score_low)
+        _matched = self._rust_kw_matches(score_low)
         _slip = self._rust_slip(toks)
-        _rs = self._rust_route_scores(low)
+        _rs = self._rust_route_scores(score_low)
         _score_map, _punct = _rs if _rs else (None, {})
         _plain = getattr(self, "_route_plain_set", ()) \
             if _matched is not None else ()
@@ -294,7 +319,7 @@ class RoutingMixin(RouteRsMixin):
         def _hit(k):
             if _matched is not None and k in _plain:
                 return k in _matched
-            return bool(_kw_rx(k).search(low))
+            return bool(_kw_rx(k).search(score_low))
 
         for name, t in self.tools.items():
             # weighted v3: length-weighted - a keyword's evidence scales
@@ -308,7 +333,7 @@ class RoutingMixin(RouteRsMixin):
                 exact = ({k for k in strong if k in _matched}
                          if _matched is not None else set())
                 for _kw, _w, _kind in _punct.get(name, ()):
-                    if _kw_rx(_kw).search(low):
+                    if _kw_rx(_kw).search(score_low):
                         n += _w
                         if _kind == "s":
                             exact.add(_kw)
@@ -345,11 +370,11 @@ class RoutingMixin(RouteRsMixin):
                 _named = any(wn.lower() in _matched for wn in _spec_nouns
                              if _PLAIN_KW.match(wn.lower()))
                 if not _named:
-                    _named = any(_noun_rx(wn).search(low)
+                    _named = any(_noun_rx(wn).search(score_low)
                                  for wn in _spec_nouns
                                  if not _PLAIN_KW.match(wn.lower()))
             else:
-                _named = self._named_by_noun(t, low)
+                _named = self._named_by_noun(t, score_low)
             _named_exact = _named
             if _slip is not None:
                 _nsets = getattr(self, "_slip_noun_sets", None)
@@ -373,7 +398,7 @@ class RoutingMixin(RouteRsMixin):
                 # it, including the ones added after this line was written.
                 if (t.get("capability") or {}).get("topics_from") != "stored":
                     continue
-                stored = self._stored_title(name, low)
+                stored = self._stored_title(name, score_low)
                 if not stored:
                     continue
                 self._turn_titles[name] = stored
@@ -429,7 +454,7 @@ class RoutingMixin(RouteRsMixin):
             # the tool already has exact evidence (_named_exact/n).
             best_noun = 0
             for wn in _spec_nouns:
-                if " " in wn or len(wn) < 4 or _noun_rx(wn).search(low):
+                if " " in wn or len(wn) < 4 or _noun_rx(wn).search(score_low):
                     continue
                 if _slip is not None:
                     if wn.lower() in _slip:
@@ -441,7 +466,7 @@ class RoutingMixin(RouteRsMixin):
                 n += 1.0 * best_noun
             if n:
                 hits[name] = n
-        return self._route_finish(toks, hits, low)
+        return self._route_finish(toks, hits, score_low)
     def _route_core_hits(self, low, core):
         """Sparse hits assembly over rb_route_core candidates: the
         Rust core already applied the exact/fuzzy/distinctive/
