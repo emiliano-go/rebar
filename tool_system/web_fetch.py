@@ -115,13 +115,29 @@ def _subject(query):
     The scraper engines that answer a bare subject ("bash") find nothing for
     the sentence that names it ("what is bash"), so a definition question is
     asked as the subject it defines. Anything else is returned unchanged.
+
+    The sentence is stripped of punctuation, not of a list of ASCII marks: a
+    person typing on a Spanish keyboard writes "quark¿?" and a person on a
+    phone writes "quark?!", and either one sent literal to the engine returns
+    fragments about a differently-named thing. Trailing and leading
+    non-word characters go, keeping an internal hyphen or apostrophe that a
+    name may legitimately carry ("c-reactive", "o'neill").
     """
     q = re.sub(r"\s+", " ", (query or "")).strip()
     m = SUBJECT_PREFIX.match(q)
     if not m:
         return q
-    rest = q[m.end():].strip(" ?.!,")
+    rest = _strip_edge_punctuation(q[m.end():])
     return rest or q
+
+
+def _strip_edge_punctuation(text):
+    """Drop leading and trailing characters that are not part of a word.
+
+    `\\W` is Unicode-aware, so "¿", "¡", "«", "»" and "…" are punctuation here,
+    while letters with diacritics stay letters.
+    """
+    return re.sub(r"^[\W_]+|[\W_]+$", "", text or "", flags=re.UNICODE)
 
 
 def _subject_words(query):
@@ -448,8 +464,14 @@ def condense(query):
     # disambiguation rows is not a result, it is a reason to try the next one.
     subject = _subject_words(query)
     question_lang = _language(query)
+    # The subject alone reaches a keyless engine because the general ones
+    # refuse this host; the question as typed is the first rung so a general
+    # engine answers in its own words when one is working. A less common
+    # language gets its question first: the wording a person chose is the
+    # better query in the language they chose it in.
+    general = query if question_lang == 'en' else _bang_query(query)
     attempts = []
-    for attempt in (_subject_words(query), _bang_query(query),
+    for attempt in (general, subject, _bang_query(query),
                     _sense_query(query), query):
         if attempt and attempt not in attempts:
             attempts.append(attempt)
