@@ -46,7 +46,7 @@ def rows_of(text):
 render(ctl.handle("add milk to my shopping list"))
 one = render(ctl.handle("what is on my shopping list"))
 check("1-row list is a table",
-      one.startswith("| Item | Saved since |") and "| milk |" in one
+      one.startswith("| Item | Saved since |") and "| Milk |" in one
       and "is on your shopping list" not in one, one)
 
 # 2. three rows: a table whose columns are exactly the fields the rows hold
