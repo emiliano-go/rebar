@@ -16,5 +16,9 @@ Every field in the registry carries one type. The set is closed by the code, not
 | `place` | A location. | `assets.location`, `contacts.city`, `employees.city`, `inventory.location`, `meetings.location`, `travel.city` |
 | `value` | A generic value with no type specific parsing. | `campaigns.audience`, `employees.role`, `facts.value`, `payments.category`, `procedures.value`, `shipments.carrier` |
 | `number` | A count or quantity. | `assets.qty`, `inventory.qty`, `leave.days`, `shopping.qty` |
+| `value@currency` | Not described yet. | `expenses.currency`, `invoices.currency`, `subscriptions.currency` |
 | `time` | A clock time, normalised to 24 hour form. | `meds.time`, `meetings.time` |
+| `value@unit` | Not described yet. | `inventory.unit`, `shopping.unit` |
 | `source` | Where a fact came from. | `facts.source` |
+
+Undescribed types in the code: `value@currency`, `value@unit`
