@@ -23,6 +23,7 @@ os.environ["REBAR_DECODER"] = "1"
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import intent_decoder  # noqa: E402
 from core_py.hooks import BaseHook  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 fails = 0
 
@@ -287,7 +288,7 @@ spec = {"name": "hooks_probe", "keywords": ["hooksprobe"],
         "archive": "hooks_probe.json", "actions": ["create", "query"],
         "fields": {"title": "keyword"}, "id_prefix": "z9",
         "nouns": {"specific": [], "generic": ["thing"]}}
-open(os.path.join(DATA, "users", "hooks", "hooks_probe.json"), "w").write("[]")
+sqlite_store.save_records(ctl10.data, "hooks_probe", [])
 rr = ctl10.register_tool(spec)
 gate("register accepted", rr.get("status") == "done", rr)
 gate("on_register fired", life == [("register", "hooks_probe")], life)

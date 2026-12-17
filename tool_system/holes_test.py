@@ -23,6 +23,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 ROOT = "/tmp/rebar_suites/holes_test"  # isolated: suites never touch production workspaces
 shutil.rmtree(ROOT, ignore_errors=True)
@@ -35,20 +36,21 @@ def seed():
     if os.path.exists(DATA):
         shutil.rmtree(DATA)
     os.makedirs(DATA)
-    json.dump([{"id": "s1", "item": "milk"}, {"id": "s2", "item": "bread", "qty": 2},
-               {"id": "s3", "item": "eggs"}, {"id": "s4", "item": "butter"}],
-              open(os.path.join(DATA, "shopping.json"), "w"))
-    json.dump([{"id": "e1", "item": "lunch", "amount": 25.0, "date": "2026-12-07"}],
-              open(os.path.join(DATA, "expenses.json"), "w"))
-    json.dump([], open(os.path.join(DATA, "meetings.json"), "w"))
+    sqlite_store.save_records(
+        DATA, "shopping",
+        [{"id": "s1", "item": "milk"}, {"id": "s2", "item": "bread", "qty": 2},
+         {"id": "s3", "item": "eggs"}, {"id": "s4", "item": "butter"}])
+    sqlite_store.save_records(
+        DATA, "expenses",
+        [{"id": "e1", "item": "lunch", "amount": 25.0, "date": "2026-12-07"}])
+    sqlite_store.save_records(DATA, "meetings", [])
     for t in json.load(open(tool_ctl.BUNDLED))["tools"]:
-        p = os.path.join(DATA, t["archive"])
-        if not os.path.exists(p):
-            json.dump([], open(p, "w"))
+        if sqlite_store.get_version(DATA, t["name"]) is None:
+            sqlite_store.save_records(DATA, t["name"], [])
 
 
 def recs(archive):
-    return json.load(open(os.path.join(DATA, archive)))
+    return ctl._load(archive[:-len(".json")])
 
 
 results = []

@@ -27,6 +27,7 @@ DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 fail = 0
 
@@ -37,8 +38,7 @@ def seed():
     os.makedirs(DATA)
     reg = json.load(open(tool_ctl.BUNDLED))
     for t in reg["tools"]:
-        with open(os.path.join(DATA, t["archive"]), "w") as fh:
-            json.dump([], fh)
+        sqlite_store.save_records(DATA, t["name"], [])
 
 
 def verdict(label, desc, cond, detail=""):

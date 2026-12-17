@@ -12,6 +12,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 os.environ["REBAR_TOTEM"] = "0"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ROOT = "/tmp/rebar_plan_hard"
 PASSED = []
@@ -30,10 +31,9 @@ def new_ctl(user):
 
 
 def load(user, archive):
-    p = os.path.join(ROOT, "data", "users", user, archive)
-    if not os.path.exists(p):
-        return []
-    return json.load(open(p))
+    got = sqlite_store.load_records(
+        os.path.join(ROOT, "data", "users", user), archive[:-len(".json")])
+    return got[1] if got else []
 
 
 def seed(ctl, text):

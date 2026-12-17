@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Check an answer against the store it says it came from.
 
-Independent on purpose. It reads the registry and the archive JSON directly and
-shares no code with the path that produced the answer, so a bug in REBAR cannot
-hide by agreeing with itself.
+Independent on purpose. It reads the registry and the archive (the SQLite store
+the product writes, or a JSON archive where one is still the deferred path)
+directly and shares no code with the path that produced the answer, so a bug in
+REBAR cannot hide by agreeing with itself.
 
     python3 verify_answer.py answer.json --data ~/.rebar/tool_data/users/default
 
-`--data` is the directory that holds the archive files, the same one the record
+`--data` is the user directory that holds the store, the same one the record
 files live in. Every citation is printed with OK or MISMATCH, and the exit code
 is 1 when any citation failed to reproduce. Nothing is written, so this is safe
 to run against the live store.
@@ -16,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -73,12 +75,27 @@ def main():
             print("MISMATCH %s: the registry declares no archive" % label)
             failed += 1
             continue
-        path = os.path.join(args.data, archive)
-        if not os.path.exists(path):
-            print("MISMATCH %s: %s is not there" % (label, archive))
-            failed += 1
-            continue
-        rows = json.load(open(path))
+        db = os.path.join(args.data, "rebar.db")
+        if os.path.exists(db):
+            conn = sqlite3.connect(db)
+            try:
+                row = conn.execute(
+                    "SELECT payload FROM archives WHERE tool = ?",
+                    (tool,)).fetchone()
+            finally:
+                conn.close()
+            if row is None:
+                print("MISMATCH %s: %s is not there" % (label, archive))
+                failed += 1
+                continue
+            rows = json.loads(row[0])
+        else:
+            path = os.path.join(args.data, archive)
+            if not os.path.exists(path):
+                print("MISMATCH %s: %s is not there" % (label, archive))
+                failed += 1
+                continue
+            rows = json.load(open(path))
         rec = next((r for r in rows
                     if str(r.get("id")) == str(cite.get("id"))), None)
         if rec is None:

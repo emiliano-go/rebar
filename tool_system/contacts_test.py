@@ -15,6 +15,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 ROOT = "/tmp/rebar_suites/contacts_test"  # isolated: suites never touch production workspaces
 import shutil
@@ -24,8 +25,7 @@ os.makedirs(DATA, exist_ok=True)
 
 
 # fresh archive for a repeatable run
-with open(os.path.join(DATA, "contacts.json"), "w") as fh:
-    json.dump([], fh)
+sqlite_store.save_records(DATA, "contacts", [])
 for j in os.listdir(DATA):
     if j.startswith("journal_contacts"):
         os.remove(os.path.join(DATA, j))
@@ -109,8 +109,7 @@ r = ctl.handle("Change the Ana contact to Sunday")
 check(r, {"status": "pending_confirm"}, "edit Ana -> pending gate")
 r = ctl.handle("never mind")
 check(r, {"status": "declined"}, "  -> declined")
-with open(os.path.join(DATA, "contacts.json")) as fh:
-    state = json.load(fh)
+state = ctl._load("contacts")
 ana = [x for x in state if x.get("title") == "ana"][0]
 check({"v": ana.get("birthday")}, {"v": "2026-12-12"},
       "  -> Ana birthday unchanged")

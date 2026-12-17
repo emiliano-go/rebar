@@ -33,6 +33,7 @@ shutil.copy(rb_paths.BUNDLED,
             os.environ["REBAR_REGISTRY_FILE"])
 sys.path.insert(0, HERE)
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 FAILS = []
 
@@ -57,8 +58,7 @@ check("met: branch write executes",
       r.get("status") == "done"
       and any(rec.get("item") == "milk" for rec in ctl._load("shopping")),
       str(r.get("plan")))
-json.dump([], open(os.path.join(ROOT, "users", "default",
-                                "shopping.json"), "w"))
+sqlite_store.save_records(ctl.data, "shopping", [])
 
 # 2. condition false: honest no-op with evidence, nothing written
 r = ctl.handle("if the meeting with Nina is today, add bread to my"
@@ -105,8 +105,7 @@ r = ctl.handle("if the meeting with Nina is on " + TOMORROW + ", add butter to m
 check("date equality condition met",
       r.get("condition", "").startswith("met:")
       and TOMORROW_ISO in r.get("condition", ""), r.get("condition", ""))
-json.dump([], open(os.path.join(ROOT, "users", "default",
-                                "shopping.json"), "w"))
+sqlite_store.save_records(ctl.data, "shopping", [])
 ctl.handle("cancel the plan")
 
 # 7. the seed record actually carries its dd/mm/yy date now
@@ -127,10 +126,8 @@ check("conditional while plan active does not overwrite",
 # 9. a conditional in the MIDDLE of a chain is a step of its own. It used to
 #    be glued onto its neighbour's wording, so its consequence ran anyway: the
 #    condition was decoration. Each outcome must be observable.
-json.dump([], open(os.path.join(ROOT, "users", "default",
-                                "shopping.json"), "w"))
-json.dump([], open(os.path.join(ROOT, "users", "default",
-                                "expenses.json"), "w"))
+sqlite_store.save_records(ctl.data, "shopping", [])
+sqlite_store.save_records(ctl.data, "expenses", [])
 r = ctl.handle("add milk to my shopping list, then add eggs to my shopping"
                " list, and if the meeting with Nina is today then log 3"
                " dollars for lunch")

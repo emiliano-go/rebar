@@ -19,6 +19,7 @@ os.environ["REBAR_TOTEM_PROJECT"] = ROOT
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 from totem_client import TotemClient  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ok = True
 
@@ -75,8 +76,7 @@ try:
 
     # W6 fallback: local record lost, totem remembers
     alice.handle("Remember that my motto is carpe diem")
-    fp = os.path.join(ROOT, "users", "alice", "facts.json")
-    json.dump([], open(fp, "w"))          # simulate local data loss
+    sqlite_store.save_records(alice.data, "facts", [])  # simulate local data loss
     alice2 = tool_ctl.ToolCtl(user="alice", data=ROOT)
     r = alice2.handle("What is my motto")
     recs = r.get("records", [])

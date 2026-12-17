@@ -26,6 +26,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 ROOT = tempfile.mkdtemp(prefix="rebar_routines_")
 os.environ["REBAR_TOTEM"] = "0"
@@ -52,17 +53,12 @@ def ctl(user="ana"):
 
 
 def seed(c, tool, items, uid=None):
-    """Write records straight into a tool's archive."""
-    p = c._path(tool) if uid is None else os.path.join(
-        ROOT, "users", uid, c.tools[tool]["archive"])
-    d = os.path.dirname(p)
-    if d and not os.path.isdir(d):
-        os.makedirs(d, exist_ok=True)
+    """Write records into a tool's SQLite archive."""
+    data_dir = c.data if uid is None else os.path.join(ROOT, "users", uid)
     recs = [{"id": "%s%d" % (tool, i), "item": it, "qty": 1}
             for i, it in enumerate(items)]
-    with open(p, "w") as fh:
-        json.dump(recs, fh)
-    return p
+    sqlite_store.save_records(data_dir, tool, recs)
+    return data_dir
 
 
 def put_routines(c, d):

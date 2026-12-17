@@ -84,11 +84,13 @@ ctl = tool_ctl.ToolCtl(user="audit", data=WORK)
 check("organ archive follows REBAR_DATA_ROOT",
       rust_organ.default_archive() == os.path.join(WORK, "organ"),
       rust_organ.default_archive())
-check("record archives are private to the owner",
-      all((os.stat(os.path.join(ctl.data, name)).st_mode & 0o777) == 0o600
-          for name in os.listdir(ctl.data) if name.endswith(".json")),
-      [(name, oct(os.stat(os.path.join(ctl.data, name)).st_mode & 0o777))
-       for name in os.listdir(ctl.data) if name.endswith(".json")])
+# Judgement: this audit's subject is tooling, not the JSON path, so the
+# archive privacy check now measures the SQLite store the engine writes.
+ctl.do_create("shopping", {"item": "audit-perm"})
+_db = os.path.join(ctl.data, "rebar.db")
+check("record store is private to the owner",
+      (os.stat(_db).st_mode & 0o777) == 0o600,
+      oct(os.stat(_db).st_mode & 0o777))
 
 
 # --- 1. Origin is not authentication ---------------------------------------
@@ -326,7 +328,9 @@ check("registry: a nested archive creates no directory",
 r = ctl.register_tool(tool_spec("audit_ok", "audit_ok.json"))
 check("registry: a valid archive still registers", r.get("status") == "done",
       r)
-check("registry: the valid archive file exists",
+# The placeholder stays on the JSON path: validate_tool (core_py/shared.py)
+# still requires <archive>.json to exist before a spec can register.
+check("registry: the valid archive placeholder exists (deferred artifact)",
       os.path.exists(os.path.join(ctl.data, "audit_ok.json")))
 
 

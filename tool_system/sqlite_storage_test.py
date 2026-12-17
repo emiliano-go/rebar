@@ -5,6 +5,8 @@ Covers:
 1. CRUD round-trip under REBAR_STORAGE=sqlite + WAL mode verification.
 2. A pre-existing <tool>.json is not read implicitly; only the migrator imports it.
 3. Cross-process concurrent writes to shopping: both records survive.
+4. First open of a brand-new data dir from several processes at once: the
+   WAL switch is retried instead of racing to "database is locked".
 """
 import json
 import os
@@ -13,6 +15,7 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -66,11 +69,18 @@ def test_crud_and_wal():
 
 
 def test_json_is_not_auto_imported():
-    """JSON archives are migrated explicitly, never read behind SQLite's back."""
+    """JSON archives are migrated explicitly, never read behind SQLite's back.
+
+    Judgement: this file stays on the JSON path on purpose. Its subject IS
+    the boundary - a pre-existing <tool>.json must not be imported implicitly,
+    and the migrator is the one supported way in - so seeding a JSON file is
+    the test, not a leftover.
+    """
     root = tempfile.mkdtemp(prefix="rebar_sqlite_import_")
     try:
         user_dir = os.path.join(root, "users", "default")
         os.makedirs(user_dir, exist_ok=True)
+        # Seed pre-existing shopping.json: the deferred JSON path, on purpose.
         with open(os.path.join(user_dir, "shopping.json"), "w") as fh:
             json.dump(
                 [
@@ -104,7 +114,8 @@ def test_json_is_not_auto_imported():
         os.unlink(os.path.join(user_dir, "shopping.json"))
         ctl._load_cache.clear()
         rows2 = ctl._load("shopping")
-        assert len(rows2) == 2, f"expected 2 rows from SQLite after json removal, got {rows2}"
+        assert len(rows2) == 2, (
+            f"expected 2 rows from SQLite after json removal, got {rows2}")
     finally:
         shutil.rmtree(root, ignore_errors=True)
 
@@ -142,11 +153,64 @@ def test_cross_process_concurrent_writes():
         shutil.rmtree(root, ignore_errors=True)
 
 
+def test_first_open_race():
+    """Several processes opening one brand-new rebar.db must all succeed.
+
+    `PRAGMA journal_mode=WAL` takes a brief exclusive lock and SQLite can
+    return SQLITE_BUSY for it without consulting busy_timeout, so the losing
+    opener used to die with "database is locked" (reproduced 88 times in 100
+    trials with 8 processes before the retry fix).
+    """
+    worker_code = "\n".join([
+        "import os, sys, time",
+        "os.environ['REBAR_TOTEM'] = '0'",
+        "os.environ['REBAR_STORAGE'] = 'sqlite'",
+        "sys.path.insert(0, sys.argv[1])",
+        "import core_py.sqlite_store as sqlite_store",
+        "start = sys.argv[3]",
+        "while not os.path.exists(start):",
+        "    time.sleep(0.001)",
+        "sqlite_store._connect(sys.argv[2])",
+        "sqlite_store.save_records(sys.argv[2], 'shopping', [{'id': 's1'}])",
+        "print('opened')",
+    ])
+    trials, procs = 8, 8
+    for trial in range(trials):
+        root = tempfile.mkdtemp(prefix="rebar_sqlite_race_")
+        try:
+            start = os.path.join(root, "start")
+            children = [
+                subprocess.Popen(
+                    [sys.executable, "-c", worker_code, REPO, root, start],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                for _ in range(procs)]
+            # let every child reach the spin, then release them together
+            time.sleep(0.3)
+            open(start, "w").close()
+            for child in children:
+                out, err = child.communicate(timeout=60)
+                assert child.returncode == 0, (
+                    f"trial {trial}: concurrent first open failed: {err}")
+                assert "opened" in out, (trial, out, err)
+            conn = sqlite3.connect(os.path.join(root, "rebar.db"))
+            try:
+                mode = conn.execute("PRAGMA journal_mode;").fetchone()[0]
+                tables = {r[0] for r in conn.execute(
+                    "SELECT name FROM sqlite_master WHERE type='table'")}
+            finally:
+                conn.close()
+            assert str(mode).lower() == "wal", (trial, mode)
+            assert "archives" in tables, (trial, tables)
+        finally:
+            shutil.rmtree(root, ignore_errors=True)
+
+
 def main():
     test_crud_and_wal()
     test_json_is_not_auto_imported()
     test_cross_process_concurrent_writes()
-    print("sqlite_storage_test: PASS (3/3)")
+    test_first_open_race()
+    print("sqlite_storage_test: PASS (4/4)")
 
 
 if __name__ == "__main__":

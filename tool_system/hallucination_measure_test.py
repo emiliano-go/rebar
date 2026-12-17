@@ -34,6 +34,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(REPO), "rebar-mcp"))
 os.environ["REBAR_TOTEM"] = "0"
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ROOT = "/tmp/rebar_suites/hallucination_measure"
 shutil.rmtree(ROOT, ignore_errors=True)
@@ -41,8 +42,7 @@ DATA = os.path.join(ROOT, "users", "probe")
 os.makedirs(DATA, exist_ok=True)
 SEED = json.load(open(tool_ctl.BUNDLED))
 for seeded in SEED["tools"]:
-    with open(os.path.join(DATA, seeded["archive"]), "w") as fh:
-        json.dump([], fh)
+    sqlite_store.save_records(DATA, seeded["name"], [])
 
 fails = 0
 

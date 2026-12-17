@@ -28,6 +28,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(os.path.dirname(REPO), "rebar-mcp"))
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ROOT = "/tmp/rebar_suites/hallucination_test"
 shutil.rmtree(ROOT, ignore_errors=True)
@@ -35,8 +36,7 @@ DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 SEED = json.load(open(tool_ctl.BUNDLED))
 for seeded in SEED["tools"]:
-    with open(os.path.join(DATA, seeded["archive"]), "w") as fh:
-        json.dump([], fh)
+    sqlite_store.save_records(DATA, seeded["name"], [])
 
 ctl = tool_ctl.ToolCtl(data=ROOT)
 REG = json.load(open(tool_ctl.BUNDLED))
@@ -128,11 +128,9 @@ verdict("H8 an abstention never carries evidence", clean)
 # ---- H9 a record with no known window says so, and invents none ---------
 plain = {"id": "f9", "title": "spare key", "value": "under the mat",
          "source": "user:default"}
-path = os.path.join(DATA, "facts.json")
-rows = json.load(open(path))
+rows = ctl._load("facts")
 rows.append(plain)
-with open(path, "w") as fh:
-    json.dump(rows, fh)
+sqlite_store.save_records(ctl.data, "facts", rows)
 got = (ctl.handle("what is my spare key")).get("evidence") or []
 since = [c.get("since") for c in got if str(c.get("id")) == "f9"]
 verdict("H9 an unknown window is reported as unknown", since == ["unknown"],
@@ -152,12 +150,11 @@ res = ctl.handle("what is my desk drawer")
 verdict("H10 a clean answer passes its own check",
         res.get("status") == "done" and bool(res.get("evidence")), res)
 
-rows = json.load(open(os.path.join(DATA, "facts.json")))
+rows = ctl._load("facts")
 for row in rows:
     if row.get("title") == "desk drawer":
         row["value"] = "echo five"
-with open(os.path.join(DATA, "facts.json"), "w") as fh:
-    json.dump(rows, fh)
+sqlite_store.save_records(ctl.data, "facts", rows)
 
 replay = dict(res)
 replay.pop("evidence", None)
@@ -170,10 +167,9 @@ verdict("H11b a refusal hands back no values and no citation",
 
 ctl.handle("remember that my spare tyre is in the shed")
 res2 = ctl.handle("what is my spare tyre")
-rows = [r for r in json.load(open(os.path.join(DATA, "facts.json")))
+rows = [r for r in ctl._load("facts")
         if r.get("title") != "spare tyre"]
-with open(os.path.join(DATA, "facts.json"), "w") as fh:
-    json.dump(rows, fh)
+sqlite_store.save_records(ctl.data, "facts", rows)
 replay = dict(res2)
 replay.pop("evidence", None)
 gone = ctl._verify(replay)

@@ -5,6 +5,7 @@ import re
 import time
 
 from core_py import capture# noqa: F401
+from core_py import sqlite_store
 
 
 from tools import db_tool# noqa: F401
@@ -526,14 +527,16 @@ class RoutinesMixin:
         # registry phrase carries {name} and this fills it. Default Rebar.
         return reply.replace("{name}", os.environ.get("REBAR_NAME", "Rebar"))
 
-    def _jobs_path(self):
-        return os.path.join(self.data, "jobs.json")
-
     def _jobs_get(self):
+        """All records of the jobs archive, applications and standing jobs.
+
+        Storage is SQLite, so the jobs tool's archive is the one place both
+        shapes live: reading jobs.json directly left the list answer citing
+        records the verifier could not find in the store, and every tick
+        rewrote a file nothing else read.
+        """
         if getattr(self, "_jobs_cache", None) is None:
-            self._jobs_cache = []
-            if os.path.exists(self._jobs_path()):
-                self._jobs_cache = json.load(open(self._jobs_path()))
+            self._jobs_cache = self._load("jobs")
             self._jobs_seen_ids = {j.get("id") for j in self._jobs_cache
                                     if isinstance(j, dict) and "schedule" in j}
         return self._jobs_cache
@@ -541,7 +544,7 @@ class RoutinesMixin:
     def _jobs_standing(self):
         """The records that are standing jobs, by the file's own rule.
 
-        `jobs.json` holds two shapes: standing jobs this engine created, and
+        The jobs archive holds two shapes: standing jobs this engine created, and
         job-APPLICATION records owned by the jobs tool, which carry a title and
         nothing else. A standing job is exactly a record that carries a
         schedule. The list has always read the file that way and the tick did
@@ -554,7 +557,7 @@ class RoutinesMixin:
                 if isinstance(j, dict) and "schedule" in j]
 
     def _jobs_save(self):
-        # Merge with whatever the file holds now: CRUD creates append
+        # Merge with whatever the archive holds now: CRUD creates append
         # job-application records through _load/_save, bypassing this
         # cache, and dumping the cache wholesale silently deleted them
         # on the next tick save. Standing jobs deleted from the cache
@@ -562,20 +565,18 @@ class RoutinesMixin:
         # records created outside the cache since the load are kept.
         if getattr(self, "_jobs_cache", None) is None:
             self._jobs_get()
-        fresh = []
-        if os.path.exists(self._jobs_path()):
-            try:
-                fresh = json.load(open(self._jobs_path()))
-            except Exception:
-                fresh = []
+        try:
+            fresh = self._load("jobs")
+        except Exception:
+            fresh = []
         cache = self._jobs_cache or []
         cache_ids = {j.get("id") for j in cache if isinstance(j, dict)}
         seen = getattr(self, "_jobs_seen_ids", set())
         # Partition, never union wholesale: the cache holds the whole
-        # file as loaded (applications included), so merging fresh
+        # archive as loaded (applications included), so merging fresh
         # applications PLUS the whole cache duplicates them on every
-        # save (the 10/12/26 jobs.json doubling: 6 records -> 4.2 GB).
-        # Applications come from the fresh file only; standing jobs
+        # save (the 10/12/26 doubling: 6 records -> 4.2 GB).
+        # Applications come from the fresh archive only; standing jobs
         # come from the cache, plus externally-created ones (ids the
         # cache never saw). Deletions: seen-but-not-in-cache stays out.
         apps = [r for r in fresh
@@ -587,10 +588,7 @@ class RoutinesMixin:
         standing = [j for j in cache
                     if isinstance(j, dict) and "schedule" in j]
         merged = apps + external + standing
-        tmp = self._jobs_path() + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(merged, f, indent=1)
-        os.replace(tmp, self._jobs_path())
+        self._save("jobs", merged)
         self._jobs_cache = merged
         self._jobs_seen_ids = {j.get("id") for j in merged
                                 if isinstance(j, dict) and "schedule" in j}
@@ -779,13 +777,13 @@ class RoutinesMixin:
         today = time.strftime("%Y-%m-%d")
         out = {}
         for uid in uids:
-            for name, t in self.tools.items():
-                ap = os.path.join(base, uid, t.get("archive") or "")
+            user_dir = os.path.join(base, uid)
+            for name in self.tools:
                 try:
-                    with open(ap) as fh:
-                        recs = json.load(fh)
+                    loaded = sqlite_store.load_records(user_dir, name)
                 except Exception:
                     continue
+                recs = loaded[1] if loaded else None
                 if isinstance(recs, list):
                     self._count_filings(name, recs, out, uid=uid, today=today)
         keep = {}

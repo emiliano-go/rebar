@@ -42,8 +42,9 @@ def gate(name, cond, note=""):
 
 
 def seed(tool, records):
-    with open(ctl._path(tool), "w") as fh:
-        json.dump(records, fh)
+    # storage is SQLite: a fixture written to <tool>.json is invisible
+    from core_py import sqlite_store
+    sqlite_store.save_records(ctl.data, tool, records)
 
 
 # ---------- the name reaches its own tool ----------

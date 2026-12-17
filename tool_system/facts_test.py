@@ -23,6 +23,7 @@ DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 fail = 0
 
@@ -33,16 +34,15 @@ def seed():
     os.makedirs(DATA)
     reg = json.load(open(tool_ctl.BUNDLED))
     for t in reg["tools"]:
-        with open(os.path.join(DATA, t["archive"]), "w") as fh:
-            json.dump([], fh)
-    json.dump([
+        sqlite_store.save_records(DATA, t["name"], [])
+    sqlite_store.save_records(DATA, "shopping", [
         {"id": "s1", "item": "milk", "qty": 1},
         {"id": "s2", "item": "eggs", "qty": 1},
-    ], open(os.path.join(DATA, "shopping.json"), "w"))
+    ])
 
 
 def recs(archive):
-    return json.load(open(os.path.join(DATA, archive)))
+    return ctl._load(archive[:-len(".json")])
 
 
 def verdict(label, desc, cond, detail=""):

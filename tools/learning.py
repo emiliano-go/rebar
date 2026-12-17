@@ -7,6 +7,7 @@ import time
 
 
 from core_py import capture# noqa: F401
+from core_py import sqlite_store
 from core_py.shared import REQ_FIELDS, _now_iso
 
 
@@ -135,20 +136,24 @@ class LearningMixin:
         return toks
 
     def _values_fingerprint(self):
-        """Cheap proof that nothing _value_words reads has changed."""
-        paths = [self._learn_path()]
+        """Cheap proof that nothing _value_words reads has changed.
+
+        Archives are SQLite now, so a <tool>.json stat no longer moves when
+        a record is written: each tool contributes its stored version, and
+        the learn file still contributes its stat.
+        """
+        lp = self._learn_path()
+        try:
+            st = os.stat(lp)
+            out = [(lp, st.st_mtime_ns, st.st_size)]
+        except OSError:
+            out = [(lp, 0, 0)]
         for name in self.tools:
             try:
-                paths.append(self._path(name))
+                ver = sqlite_store.get_version(self.data, name)
             except Exception:
-                continue
-        out = []
-        for p in paths:
-            try:
-                st = os.stat(p)
-                out.append((p, st.st_mtime_ns, st.st_size))
-            except OSError:
-                out.append((p, 0, 0))
+                ver = None
+            out.append((name, ver, 0))
         return tuple(out)
 
     def _learn_phrasing(self, orig, prop):
@@ -505,17 +510,18 @@ class LearningMixin:
         except Exception:
             uids = []
         for uid in uids:
-            for t in self.tools.values():
+            user_dir = os.path.join(base, uid)
+            for tname, t in self.tools.items():
                 fields = t.get("fields") or {}
                 name_f = ("item" if "item" in fields else
                           ("title" if "title" in fields else None))
                 if not name_f:
                     continue
-                ap = os.path.join(base, uid, t.get("archive") or "")
                 try:
-                    recs = json.load(open(ap))
+                    loaded = sqlite_store.load_records(user_dir, tname)
                 except Exception:
                     continue
+                recs = loaded[1] if loaded else None
                 if not isinstance(recs, list):
                     continue
                 for r in recs:

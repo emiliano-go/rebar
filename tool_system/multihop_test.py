@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import torch  # noqa: F401  before the engine puts model/ on sys.path
+from core_py import sqlite_store
 
 FAILS = []
 
@@ -37,8 +38,8 @@ def fresh(invoices=()):
     user = os.path.join(root, "users", "default")
     os.makedirs(user, exist_ok=True)
     for fn, recs in PB.SEED.items():
-        json.dump(recs, open(os.path.join(user, fn), "w"))
-    json.dump(list(invoices), open(os.path.join(user, "invoices.json"), "w"))
+        sqlite_store.save_records(user, fn[:-len(".json")], recs)
+    sqlite_store.save_records(user, "invoices", list(invoices))
     os.makedirs(os.path.join(user, "documents", "inbox"), exist_ok=True)
     for _ in range(20):
         try:

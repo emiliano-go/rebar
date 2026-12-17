@@ -120,13 +120,17 @@ class Server:
     def users(self):
         return os.path.join(self.root, "users", "default")
 
-    def archive(self, tool):
-        return os.path.join(self.users(), tool + ".json")
+    # Judgement: this suite's subject is operations, not the JSON path, so
+    # archive reads go through the SQLite store the server writes.
+    def rows(self, tool):
+        """The tool's records from the SQLite store the server writes."""
+        from core_py import sqlite_store
+        loaded = sqlite_store.load_records(self.users(), tool)
+        return loaded[1] if loaded else []
 
     def count(self, tool):
         try:
-            with open(self.archive(tool)) as fh:
-                return len(json.load(fh))
+            return len(self.rows(tool))
         except Exception:
             return -1
 
@@ -192,8 +196,7 @@ code, body, _ = http(srv.port, "POST", "/v1/rebar/reconcile",
                      {"tool": "shopping", "goal": goal,
                       "confirm": True}, auth())
 done = json.loads(body)
-with open(srv.archive("shopping")) as fh:
-    kept = json.load(fh)
+kept = srv.rows("shopping")
 gate("A6c reconcile confirms and verifies", code == 200
      and done.get("verified") is True and done.get("count") == 1
      and len(kept) == 1 and kept[0].get("item") == "eggs"
@@ -311,8 +314,7 @@ print("   %d turns in %.2fs = %.0f turns/s" % (THREADS * PER, elapsed,
 
 # the archive itself must still be a valid, id-complete record list
 try:
-    with open(srvc.archive("expenses")) as fh:
-        rows = json.load(fh)
+    rows = srvc.rows("expenses")
     gate("C2 every record survived with an id",
          len(rows) == THREADS * PER and all(r.get("id") for r in rows),
          (len(rows), [r for r in rows if not r.get("id")][:2]))
@@ -347,12 +349,8 @@ time.sleep(0.3)
 parse_ok = True
 detail = ""
 for name in ("expenses", "shopping", "facts", "jobs"):
-    p = srvc.archive(name)
-    if not os.path.exists(p):
-        continue
     try:
-        with open(p) as fh:
-            data = json.load(fh)
+        data = srvc.rows(name)
         if not isinstance(data, list):
             parse_ok = False
             detail = "%s is not a list" % name
@@ -371,8 +369,9 @@ srvd2 = Server("restart2", REBAR_RATE_PER_MIN=0)
 os.makedirs(srvd2.users(), exist_ok=True)
 
 for name in os.listdir(srvc.users()):
-    if name.endswith(".json"):
-        shutil.copy(os.path.join(srvc.users(), name), os.path.join(srvd2.users(), name))
+    if name == "rebar.db" or name.startswith("rebar.db-"):
+        shutil.copy(os.path.join(srvc.users(), name),
+                    os.path.join(srvd2.users(), name))
 ok = srvd2.wait_ready()
 code, body, _ = http(srvd2.port, "GET", "/v1/rebar/records",
                        headers={"Authorization": "Bearer " + KEY})
@@ -390,15 +389,16 @@ root = os.path.join(TMP, "engine")
 c = tool_ctl.ToolCtl(user="default", data=root)
 c.handle("spent 5 dollars on lunch")
 c.run_due_jobs()
-with open(c._path("expenses")) as fh:
-    ok = len(json.load(fh)) == 1
+ok = len(c._load("expenses")) == 1
 gate("E1 a tick between turns leaves the archive untouched", ok)
 
-# an interrupted save must never leave a truncated archive: the tmp file is
-# a sibling, and the archive is replaced only when it is complete
+# an interrupted save must never leave a half-written archive: SQLite's
+# rollback journal is gone once the commit lands and both rows read back
 c.handle("spent 9 dollars on dinner")
-tmp_leftovers = [f for f in os.listdir(root) if ".tmp." in f]
-gate("E2 no temp file outlives an archive user", tmp_leftovers == [], tmp_leftovers)
+journal_leftovers = [f for f in os.listdir(root) if f.endswith("-journal")]
+two = [r for r in c._load("expenses")]
+gate("E2 no rollback journal outlives a committed save and both rows read",
+     journal_leftovers == [] and len(two) == 2, (journal_leftovers, len(two)))
 
 
 # a client that opens a socket and says nothing must cost one worker for the
@@ -536,8 +536,7 @@ try:
 except Exception:
     payload = {}
 actions = (payload.get("tick") or {}).get("actions") or []
-with open(os.path.join(srvok.users(), "shopping.json")) as fh:
-    kept = json.load(fh)
+kept = srvok.rows("shopping")
 gate("H3 a healthy tick still runs and records the pipeline",
      code == 200 and any(a.get("status") == "done" for a in actions)
      and any(r.get("item") == "milk" for r in kept),
@@ -566,8 +565,7 @@ def _checkpoint_boom(*args, **kwargs):
 
 probe_gate.checkpoint = _checkpoint_boom
 res = _pl.run_pipeline(probe, probe_pipe, gate=probe_gate, key="probe-key")
-with open(probe._path("shopping")) as fh:
-    after = [r.get("item") for r in json.load(fh)]
+after = [r.get("item") for r in probe._load("shopping")]
 gate("H4 an unsaved checkpoint stops the run and says what ran",
      res.get("status") == "failed" and res.get("reason") == "ledger_unavailable"
      and res.get("ran") == "partially" and res.get("saved") is False
@@ -711,12 +709,18 @@ del os.environ["REBAR_CTL_CACHE"]
 tick_root = os.path.join(TMP, "tickproc")
 os.makedirs(os.path.join(tick_root, "users", "second"), exist_ok=True)
 os.makedirs(os.path.join(tick_root, "users", "bad"), exist_ok=True)
-with open(os.path.join(tick_root, "users", "second", "jobs.json"), "w") as fh:
-    json.dump([{"id": "j1", "kind": "remind", "note": "tick me",
-                "enabled": True, "budget": 12,
-                "schedule": {"kind": "once", "ts": 0}}], fh)
-with open(os.path.join(tick_root, "users", "bad", "jobs.json"), "w") as fh:
-    fh.write("{not json")
+from core_py import sqlite_store as _sqlite_store  # noqa: E402
+_sqlite_store.save_records(
+    os.path.join(tick_root, "users", "second"), "jobs",
+    [{"id": "j1", "kind": "remind", "note": "tick me",
+      "enabled": True, "budget": 12,
+      "schedule": {"kind": "once", "ts": 0}}])
+# a broken workspace: a store whose payload is not JSON, so the tick's own
+# read raises JSONDecodeError for that user only
+_bad = _sqlite_store._connect(os.path.join(tick_root, "users", "bad"))
+_bad.execute(
+    "INSERT INTO archives (tool, version, payload, updated_at) "
+    "VALUES ('jobs', 1, '{not json', 0)")
 
 srvt = Server("tickproc", REBAR_TICK="1", REBAR_TICK_SECONDS="0.2",
               REBAR_TICK_BUDGET="5", REBAR_TICK_DRAIN="5",
@@ -726,9 +730,9 @@ ran = False
 deadline = time.time() + 20
 while time.time() < deadline and srvt.proc.poll() is None:
     try:
-        with open(os.path.join(tick_root, "users", "second",
-                               "jobs.json")) as fh:
-            jobs = json.load(fh)
+        loaded = _sqlite_store.load_records(
+            os.path.join(tick_root, "users", "second"), "jobs")
+        jobs = loaded[1] if loaded else []
         if any(j.get("last_run_ts") for j in jobs):
             ran = True
             break

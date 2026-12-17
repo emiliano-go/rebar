@@ -51,9 +51,9 @@ def main():
         verdict("U1 alice teaches sister=Maria", r.get("status") == "done",
                 r.get("status", ""))
         verdict("U1 stored under users/alice/",
-                os.path.exists(os.path.join(root, "users", "alice", "facts.json")))
+                os.path.exists(os.path.join(root, "users", "alice", "rebar.db")))
 
-        recs = json.loads(blob(os.path.join(root, "users", "alice", "facts.json")))
+        recs = alice._load("facts")
         verdict("U2 provenance user:alice",
                 recs and recs[0].get("source") == "user:alice",
                 str(recs[0].get("source")) if recs else "no record")
@@ -73,13 +73,13 @@ def main():
         r = bob.handle("Remember that my sister is Elena")
         verdict("U5 bob teaches sister=Elena", r.get("status") == "done",
                 r.get("status"))
-        recs_a = json.loads(blob(os.path.join(root, "users", "alice", "facts.json")))
+        recs_a = alice._load("facts")
         verdict("U5 alice's record untouched",
                 recs_a and recs_a[0].get("value") == "Maria",
                 str(recs_a[0].get("value")) if recs_a else "none")
 
-        b_blob = blob(os.path.join(root, "users", "bob", "facts.json"))
-        a_blob = blob(os.path.join(root, "users", "alice", "facts.json"))
+        b_blob = json.dumps(bob._load("facts"))
+        a_blob = json.dumps(alice._load("facts"))
         verdict("U6 no cross-user strings at file level",
                 "Maria" not in b_blob and "Elena" not in a_blob)
 
@@ -90,7 +90,7 @@ def main():
         verdict("U7 bob's confirm touches nothing of alice's",
                 r.get("status") == "abstain", r.get("reason", r.get("status")))
         r = alice.handle("confirm")
-        recs_a = json.loads(blob(os.path.join(root, "users", "alice", "facts.json")))
+        recs_a = alice._load("facts")
         verdict("U7 alice's confirm updates only her record",
                 recs_a and recs_a[0].get("value") == "Ana",
                 str(recs_a[0].get("value")) if recs_a else "none")
@@ -115,7 +115,7 @@ def main():
                 r.get("status"))
 
         r = alice.handle("Remember that my password is hunter2")
-        a_blob = blob(os.path.join(root, "users", "alice", "facts.json"))
+        a_blob = json.dumps(alice._load("facts"))
         verdict("U11 secret refused, nothing stored",
                 r.get("status") == "abstain" and "hunter2" not in a_blob,
                 r.get("reason", r.get("status")))
