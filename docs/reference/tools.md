@@ -499,7 +499,7 @@ Generic nouns, which name the tool but not a record: `shipment`
 | `qty` | `number` | no | no |
 | `bought` | `boolean` | no | yes |
 
-Keywords that name this tool: `shopping`, `list`, `buy`, `shop`, `groceries`, `grocery`, `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `bought`
+Keywords that name this tool: `shopping`, `list`, `buy`, `shop`, `groceries`, `grocery`, `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `bought`, `from the store`
 
 Specific nouns: `milk`, `eggs`, `bread`, `soap`, `juice`, `apples`, `butter`, `detergent`, `cheese`, `flour`, `bananas`, `rice`, `pasta`, `cookies`, `tea`, `sugar`, `salt`, `oil`, `vinegar`, `napkins`, `shampoo`, `toothpaste`, `ketchup`, `honey`, `oats`, `yogurt`, `cereal`, `tuna`
 

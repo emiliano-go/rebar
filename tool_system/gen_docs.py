@@ -756,6 +756,31 @@ ENV_MEANING = {
     "REBAR_RENDER_TEST_DATA": "Scratch data root the render battery uses, so a "
                               "machine whose /tmp is a small tmpfs can point it "
                               "somewhere with room. Unset follows TMPDIR.",
+    "REBAR_STORAGE": "Which storage the archives use. `sqlite` is the only "
+                     "accepted value: `json` is refused rather than silently "
+                     "serving a mirror the product no longer writes.",
+    "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
+                      "deployment that serves more than one person. Unset keeps "
+                      "the single-user behaviour the loopback bind assumes.",
+    "REBAR_DECODER_RUST_ONLY": "Refuse the torch backend even when it is "
+                               "installed, so a measurement or a deployment can "
+                               "only ever take the Rust path.",
+    "REBAR_POLICY_FILE": "Path to the access policy a multi-tenant deployment "
+                         "loads. Unset means no policy file, which is the "
+                         "single-user default.",
+    "REBAR_PROVENANCE": "Attach the provenance record to an answer. One means "
+                        "attached; unset means the answer stands alone.",
+    "REBAR_PR": "Not read from the environment. The scanner sees the module "
+                "attribute `_REBAR_PR` in core_py/handle_gates.py, which caches "
+                "the imported `rebar_pr` module; an empty value here says so "
+                "rather than leaving the row undescribed.",
+    "REBAR_ELABORATION_VOCAB": "Path to the elaboration phrase bank, so the "
+                               "suite can prove a phrase added to the artifact "
+                               "is the phrase that changes behaviour.",
+    "REBAR_LIST_TABLE_TEST_DATA": "Scratch data root for the list-and-table "
+                                  "suite, so it never touches a real archive.",
+    "REBAR_NARRATE_RUST": "Use the Rust decoder for narration while the suite "
+                          "measures it, instead of the default backend.",
     "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "
                             "call to. Unset writes no trace, which is the "
                             "serving default: the file is for diagnosing a "

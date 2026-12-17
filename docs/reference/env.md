@@ -9,6 +9,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | Variable | Default | Read in | What it does |
 |---|---|---|---|
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
+| `REBAR_API_KEYS` | `-` | `tool_system/rebar_api.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
 | `REBAR_API_PORT` | `8791` | `tool_system/rebar_api.py` | Port the API binds. |
 | `REBAR_AUTO_WEB` | `0` | `core_py/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
@@ -35,10 +36,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODER_MAX_TEXT` | `-` | `organ/decoder.py` | Bytes of request the decoder will accept. Unset is 120, which is what the served tier offers: a request longer than the model's window is not its business. A measurement raises it, because a window that can never be presented cannot be scored. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `-` | `tool_system/semantic_contract_test.py` | Decode-score floor for decoder proposals: a proposal scoring below it is treated as no proposal. Default 0.98 (measured on intent val: catches 2/3 of wrong proposals at ~5% of right ones); 0 disables the floor. A malformed value falls back to the default floor. |
 | `REBAR_DECODER_RS_LIB` | `-` | `organ/decoder_rs.py` | Path to the Rust decoder library, when it is not in `decoder-rs/target/release`. |
+| `REBAR_DECODER_RUST_ONLY` | `-` | `organ/decoder.py` | Refuse the torch backend even when it is installed, so a measurement or a deployment can only ever take the Rust path. |
 | `REBAR_DECODER_V2` | `-` | `tool_system/decoder_v2_test.py` | 1 decodes fallback proposals from a schema-rendered prompt (candidate specs + facts line) instead of the bare query. Needs a v2-trained checkpoint; unset = v1 prompt. |
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
+| `REBAR_ELABORATION_VOCAB` | `-` | `tool_system/elaboration_intent_test.py` | Path to the elaboration phrase bank, so the suite can prove a phrase added to the artifact is the phrase that changes behaviour. |
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
 | `REBAR_ENTRY` | `-` | `tool_system/codegate.py` | `app.main:app` style entry point named in the code gate's usage text for its level four run; no code in this repository reads it, so setting it changes nothing. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/mcp_client.py` | Path to expansions.json (default tool_system/expansions.json). |
@@ -55,6 +58,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
+| `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
@@ -80,6 +84,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
+| `REBAR_NARRATE_RUST` | `1` | `organ/narrate.py` | Use the Rust decoder for narration while the suite measures it, instead of the default backend. |
 | `REBAR_ORG` | `-` | `tool_system/org_test.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Chunks the Rust organ's chunk cache holds; default 64. |
@@ -89,12 +94,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Join results the Rust organ's join cache holds; default 64. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/answer_quality_test.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
-| `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/ingest.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
+| `REBAR_ORGAN_RS_BIN` | `-` | `tool_system/cited_material_test.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
 | `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Searches the Rust organ's search cache holds; default 16. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_join_test.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
-| `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
+| `REBAR_POLICY` | `-` | `tool_system/access_test.py` | `module:factory` naming an access policy to import and call. |
+| `REBAR_POLICY_FILE` | `-` | `tool_system/access_test.py` | Path to the access policy a multi-tenant deployment loads. Unset means no policy file, which is the single-user default. |
 | `REBAR_POLITE_STRIP` | `1` | `tools/learn_cmd.py` | 0 disables stripping recognised polite wrapper phrases from both ends of a request before routing/splitting; default 1 peels repeated greetings, apologies, time-pressure filler and thanks while leaving the middle untouched. |
+| `REBAR_PR` | `-` | `core_py/handle_gates.py` | Not read from the environment. The scanner sees the module attribute `_REBAR_PR` in core_py/handle_gates.py, which caches the imported `rebar_pr` module; an empty value here says so rather than leaving the row undescribed. |
 | `REBAR_PROVENANCE` | `-` | `tool_system/bfcl_run.py` | 1 tags a ToolCtl result with a `provenance` map naming the stage that decided the route, action, fields and gate; unset leaves results unchanged, and the tag never changes the answer. |
 | `REBAR_RATE_BURST` | `60` | `tool_system/rebar_api.py` | Burst allowance for the rate limiter. |
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
@@ -133,6 +140,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SPEC_ROUTE_CKPT` | `-` | `tool_system/spec_route_test.py` | Checkpoint the zero-shot spec router embeds tool descriptions with; unset uses the built-in intent checkpoint. |
 | `REBAR_SPEC_ROUTE_REGISTRY` | `-` | `tool_system/spec_route_test.py` | Tool registry JSON the zero-shot spec router reads; unset uses tool_system/rebartools/tools_registry.json. |
 | `REBAR_STATE` | `-` | `tool_system/org_test.py` | Scheduler state file. |
+| `REBAR_STORAGE` | `-` | `tool_system/sqlite_storage_test.py` | Which storage the archives use. `sqlite` is the only accepted value: `json` is refused rather than silently serving a mirror the product no longer writes. |
 | `REBAR_SUITE_MIN_FREE_MB` | `-` | `tool_system/suite_runner_test.py` | Scratch space `tool_system/run_suites.py` insists on before running a suite; below it a suite is reported as skipped rather than as failing, because a full machine writes its own errors. |
 | `REBAR_THINK` | `-` | `organ/decoder.py` | Inference-time thinking for the decoder: `naive:K`, `damped:K[:anchor]` or `damped_layer:K[:anchor[:lo:hi]]` (K serial sub-steps per tile, model/v6.py). Unset uses the checkpoint's recorded think config if any; empty/`off` disables even then. Malformed values fail loudly. Only helps on think-trained arms (research/THINK.md). |
 | `REBAR_TICK` | `1` | `tool_system/api_runtime.py` | 1 runs the scheduler on a one second tick; 0 stops it. |
@@ -161,4 +169,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-152 variables.
+160 variables.
