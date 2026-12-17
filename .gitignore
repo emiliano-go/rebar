@@ -17,6 +17,8 @@ site/
 .totem/
 .pytest_cache/
 .cache/
+# Launch-time DSH home written inside the repo by a dashboard run; never tracked.
+.rebar/
 
 # Generated research/benchmark artifacts: source, reports and the frozen RSC-1
 # validation split stay tracked; large caches, binaries and scratch dumps do not.
@@ -33,3 +35,7 @@ site/
 /research/scripts/decoder-perf/quant_verify.json
 /perf/results.json
 /tool_system/rebartools/tools_registry.json.lock
+
+# Python packaging metadata written by editable installs and local spikes.
+*.egg-info/
+.spike/

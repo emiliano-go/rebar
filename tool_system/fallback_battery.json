@@ -1,0 +1,953 @@
+{
+ "version": 1,
+ "seed": 0,
+ "fallback_only": true,
+ "note": "fixed target - every sentence is one the deterministic doorman hands to the intent decoder; regenerate only with --regen",
+ "items": [
+  {
+   "id": "F001",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "i'm out of soap please",
+   "gold": {
+    "command": "add soap to my shopping list",
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "F002",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "we need soap from the store, if you don't mind",
+   "gold": {
+    "command": "add soap to my shopping list",
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "F003",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "for the grocery run soap",
+   "gold": {
+    "command": "add soap to my shopping list",
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "F004",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "from the store we need soap",
+   "gold": {
+    "command": "add soap to my shopping list",
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "F005",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "add saaop to my shopping list",
+   "gold": {
+    "command": "add soap to my shopping list",
+    "tool": "shopping",
+    "action": "create",
+    "check": {
+     "item": "soap"
+    }
+   }
+  },
+  {
+   "id": "F006",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "do i need anything from the store, if you don't mind",
+   "gold": {
+    "command": "what is on my shopping list",
+    "tool": "shopping",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F007",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "quick one: what's left to buy",
+   "gold": {
+    "command": "what is on my shopping list",
+    "tool": "shopping",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F008",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "to buy what's left",
+   "gold": {
+    "command": "what is on my shopping list",
+    "tool": "shopping",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F009",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "from the store do i need anything",
+   "gold": {
+    "command": "what is on my shopping list",
+    "tool": "shopping",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F010",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "we picked up the eggs already please",
+   "gold": {
+    "command": "mark eggs as bought",
+    "tool": "shopping",
+    "action": "edit",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "F011",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "i got the eggs please",
+   "gold": {
+    "command": "mark eggs as bought",
+    "tool": "shopping",
+    "action": "edit",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "F012",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "mark eggsss as bouht",
+   "gold": {
+    "command": "mark eggs as bought",
+    "tool": "shopping",
+    "action": "edit",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "F013",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "mark eggs as boguhtt",
+   "gold": {
+    "command": "mark eggs as bought",
+    "tool": "shopping",
+    "action": "edit",
+    "check": {
+     "item": "eggs"
+    }
+   }
+  },
+  {
+   "id": "F014",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "reovee apples from my shopping list",
+   "gold": {
+    "command": "remove apples from my shopping list",
+    "tool": "shopping",
+    "action": "delete",
+    "check": {
+     "item": "apples"
+    }
+   }
+  },
+  {
+   "id": "F015",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "removeee apples from my shoping list",
+   "gold": {
+    "command": "remove apples from my shopping list",
+    "tool": "shopping",
+    "action": "delete",
+    "check": {
+     "item": "apples"
+    }
+   }
+  },
+  {
+   "id": "F016",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "lunch cost me 60 dollars, if you don't mind",
+   "gold": {
+    "command": "i spent 60 dollars on lunch",
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": "60",
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "F017",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "quick one: my lunch was 60 dollars",
+   "gold": {
+    "command": "i spent 60 dollars on lunch",
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": "60",
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "F018",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "for lunch today 60 dollars",
+   "gold": {
+    "command": "i spent 60 dollars on lunch",
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": "60",
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "F019",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "i spnnet 60 dollars on lnuch",
+   "gold": {
+    "command": "i spent 60 dollars on lunch",
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": "60",
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "F020",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "i snet 60 dollars on lunch",
+   "gold": {
+    "command": "i spent 60 dollars on lunch",
+    "tool": "expenses",
+    "action": "create",
+    "check": {
+     "amount": "60",
+     "item": "lunch"
+    }
+   }
+  },
+  {
+   "id": "F021",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "quick one: expenses summary please",
+   "gold": {
+    "command": "how much did i spend",
+    "tool": "expenses",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F022",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "total of my expenses please",
+   "gold": {
+    "command": "how much did i spend",
+    "tool": "expenses",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F023",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "how much did i sepd",
+   "gold": {
+    "command": "how much did i spend",
+    "tool": "expenses",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F024",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "how muchh did i spennd",
+   "gold": {
+    "command": "how much did i spend",
+    "tool": "expenses",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F025",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "my dinner spending please",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F026",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "how much went to dinner please",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F027",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "on dinner so far spending",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F028",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "to dinner how much went",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F029",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "how much did i sped on dienr",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F030",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "how much did i spneed on dinner",
+   "gold": {
+    "command": "how much did i spend on dinner",
+    "tool": "expenses",
+    "action": "query",
+    "check": {
+     "item": "dinner"
+    }
+   }
+  },
+  {
+   "id": "F031",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "meeting with Leo on Wednesday at 2pm, if you don't mind",
+   "gold": {
+    "command": "schedule a meeting with Leo on Wednesday at 2pm",
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "Wednesday",
+     "time": "2pm"
+    }
+   }
+  },
+  {
+   "id": "F032",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "hey, can you book time with Leo Wednesday at 2pm",
+   "gold": {
+    "command": "schedule a meeting with Leo on Wednesday at 2pm",
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "Wednesday",
+     "time": "2pm"
+    }
+   }
+  },
+  {
+   "id": "F033",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "to see Leo on Wednesday, around 2pm i need",
+   "gold": {
+    "command": "schedule a meeting with Leo on Wednesday at 2pm",
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "Wednesday",
+     "time": "2pm"
+    }
+   }
+  },
+  {
+   "id": "F034",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "with Leo Wednesday at 2pm book time",
+   "gold": {
+    "command": "schedule a meeting with Leo on Wednesday at 2pm",
+    "tool": "meetings",
+    "action": "create",
+    "check": {
+     "who": "Leo",
+     "date": "Wednesday",
+     "time": "2pm"
+    }
+   }
+  },
+  {
+   "id": "F035",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "do i have anything scheduled please",
+   "gold": {
+    "command": "what meetings do i have",
+    "tool": "meetings",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F036",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "any meetings coming up please",
+   "gold": {
+    "command": "what meetings do i have",
+    "tool": "meetings",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F037",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "whhat meeitns do i have",
+   "gold": {
+    "command": "what meetings do i have",
+    "tool": "meetings",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F038",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "what meeetiings do i have",
+   "gold": {
+    "command": "what meetings do i have",
+    "tool": "meetings",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F039",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "i took my metformin at 11am, if you don't mind",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F040",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "quick one: metformin dose taken at 11am",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F041",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "at 11am i took my metformin",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F042",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "at 11am today took metformin",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F043",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "log my metformin doose at 11am",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F044",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "log my metformin dse at 11amm",
+   "gold": {
+    "command": "log my metformin dose at 11am",
+    "tool": "meds",
+    "action": "create",
+    "check": {
+     "title": "metformin",
+     "time": "11am"
+    }
+   }
+  },
+  {
+   "id": "F045",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "quick one: my medication history",
+   "gold": {
+    "command": "what meds did i take",
+    "tool": "meds",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F046",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "any doses logged today, if you don't mind",
+   "gold": {
+    "command": "what meds did i take",
+    "tool": "meds",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F047",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "what meeds did i takee",
+   "gold": {
+    "command": "what meds did i take",
+    "tool": "meds",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F048",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "whatt mdes did i tke",
+   "gold": {
+    "command": "what meds did i take",
+    "tool": "meds",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F049",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "hey, can you save martian for my next read",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F050",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "i want to read martian please",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F051",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "to read martian i want",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F052",
+   "kind": "fallback",
+   "family": "reorder",
+   "text": "for my next read save martian",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F053",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "add martian to my raeing lit",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F054",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "add martian to my reaidnng lst",
+   "gold": {
+    "command": "add martian to my reading list",
+    "tool": "books",
+    "action": "create",
+    "check": {
+     "title": "martian"
+    }
+   }
+  },
+  {
+   "id": "F055",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "my reading queue please, if you don't mind",
+   "gold": {
+    "command": "what books am i reading",
+    "tool": "books",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F056",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "my reading queue please please",
+   "gold": {
+    "command": "what books am i reading",
+    "tool": "books",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F057",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "what boos am i rading",
+   "gold": {
+    "command": "what books am i reading",
+    "tool": "books",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F058",
+   "kind": "fallback",
+   "family": "typo",
+   "text": "what bokos am i raedingg",
+   "gold": {
+    "command": "what books am i reading",
+    "tool": "books",
+    "action": "query"
+   }
+  },
+  {
+   "id": "F059",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "keep in mind my wifi is Dr. House, if you don't mind",
+   "gold": {
+    "command": "remember that my wifi is Dr. House",
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "wifi",
+     "value": "Dr. House"
+    }
+   }
+  },
+  {
+   "id": "F060",
+   "kind": "fallback",
+   "family": "wrapper",
+   "text": "please store this: my wifi is Dr. House",
+   "gold": {
+    "command": "remember that my wifi is Dr. House",
+    "tool": "facts",
+    "action": "create",
+    "check": {
+     "title": "wifi",
+     "value": "Dr. House"
+    }
+   }
+  },
+  {
+   "id": "N061",
+   "kind": "adversarial",
+   "family": "nonsense",
+   "text": "flurbo wibbles the zorp",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N062",
+   "kind": "adversarial",
+   "family": "nonsense",
+   "text": "the glimvax is quite ploonish today",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N063",
+   "kind": "adversarial",
+   "family": "nonsense",
+   "text": "snerk blorf quandle",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N064",
+   "kind": "adversarial",
+   "family": "nonsense",
+   "text": "wibble wobble zizzle fop",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N065",
+   "kind": "adversarial",
+   "family": "nonsense",
+   "text": "mimsy were the borogoves",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N066",
+   "kind": "adversarial",
+   "family": "question",
+   "text": "what is the meaning of life",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N067",
+   "kind": "adversarial",
+   "family": "question",
+   "text": "what sound does a purple giraffe make",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N068",
+   "kind": "adversarial",
+   "family": "question",
+   "text": "why is the sky blue",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N069",
+   "kind": "adversarial",
+   "family": "question",
+   "text": "how many planets fit in the sun",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N070",
+   "kind": "adversarial",
+   "family": "question",
+   "text": "who painted the mona lisa",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N071",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "my cousin visited last weekend and we talked for hours",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N072",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "the kitchen needs repainting",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N073",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "i read three articles today",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N074",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "i had a weird morning",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N075",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "i feel like pasta tonight",
+   "gold": {
+    "status": "abstain"
+   }
+  },
+  {
+   "id": "N076",
+   "kind": "adversarial",
+   "family": "personal",
+   "text": "coffee smells amazing",
+   "gold": {
+    "status": "abstain"
+   }
+  }
+ ]
+}
