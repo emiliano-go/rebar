@@ -1,0 +1,61 @@
+"""Code-intent routing: write/show code requests reach the code lane,
+never smalltalk, and honest abstention replaces shopping answers.
+
+Run: .venv/bin/python tool_system/code_route_test.py
+Exit 0 = all gates pass.
+"""
+import json
+import os
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+os.environ["REBAR_TOTEM"] = "0"          # hermetic: no totem writes here
+TMP_DATA = tempfile.mkdtemp(prefix="rebar-code-route-")
+os.environ["REBAR_DATA_ROOT"] = TMP_DATA  # NEVER the real tool_data
+
+import rebartools.tool_ctl as tool_ctl
+import rebar_api
+
+fails = 0
+
+
+def gate(name, cond, note=""):
+    global fails
+    print("%s %s %s" % ("PASS" if cond else "FAIL", name, str(note)[:160]))
+    if not cond:
+        fails += 1
+
+
+def rendered(ctl, text):
+    r = ctl.handle(text)
+    return r, rebar_api.render(r)
+
+
+ctl = tool_ctl.ToolCtl(user="code", data=TMP_DATA)
+
+# 1. write-shape with a stored snippet answers with fenced code
+r, txt = rendered(ctl, "write a function that computes fibonacci in python")
+gate("write fib yields code", "```python" in txt and "def fib(n):" in txt,
+     txt[:80].replace("\n", "\\n"))
+
+# 2. write-shape with an unknown task abstains honestly, never shops
+r, txt = rendered(ctl, "write a function to sort a list in python")
+gate("write sort unknown task abstains", r.get("status") == "abstain",
+     json.dumps(r)[:120])
+gate("write sort not shopping", "shopping" not in json.dumps(r)
+     and "cart" not in txt.lower(), txt[:80])
+
+# 3. show-shape unknown task still abstains (pre-existing contract)
+r, txt = rendered(ctl, "show me code that computes the weather in python")
+gate("show weather abstains", r.get("status") == "abstain",
+     json.dumps(r)[:120])
+
+# 4. bare greetings stay smalltalk
+r, txt = rendered(ctl, "hello")
+gate("hello still smalltalk", r.get("status") == "smalltalk"
+     and "```" not in txt, txt[:80])
+
+print("%d gate(s) failed" % fails)
+sys.exit(1 if fails else 0)

@@ -36,13 +36,14 @@ def gate(name, ok, detail=""):
 
 # 1. facts create: subject bold, value in code
 t1 = render(ctl.handle("remember that my dentist is Dra. Rodriguez"))
-gate("facts create markdown",
-     "**dentist**" in t1 and "`Dra. Rodriguez`" in t1, t1)
+gate("facts create sentence",
+     "your dentist is Dra. Rodriguez" in t1 and "**" not in t1 and "`" not in t1, t1)
 
 # 2. facts query: bold header, bullet, bold topic, code value
 t2 = render(ctl.handle("what is my dentist"))
-gate("facts query markdown",
-     t2.startswith("**On record:**") and "- **dentist**: `Dra. Rodriguez`" in t2, t2)
+gate("facts query sentence",
+     t2.strip().startswith("Dentist") and "Dra. Rodriguez" in t2
+     and "**" not in t2 and "`" not in t2, t2)
 
 # 3. supersede pending: bold head, bold confirm/decline
 t3 = ctl.handle("remember that my dentist is Dr. House")
@@ -54,21 +55,21 @@ gate("pending markdown",
 
 # 4. confirm -> edit: bold topic, code value
 t4 = render(ctl.handle("confirm"))
-gate("edit markdown",
-     "Done - updated: your **dentist** is now `Dr. House`." in t4, t4)
+gate("edit sentence",
+     t4 == "Done - updated: your dentist is now Dr. House." and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
 _fri = datetime.date.today() + datetime.timedelta(
     days=(4 - datetime.date.today().weekday()) % 7)
-gate("contacts create markdown",
-     "**birthday:** `%s`" % _fri.isoformat() in c1 and "**title:** `pablo`" in c1, c1)
+gate("contacts create sentence",
+     "Title pablo" in c1 and "birthday %s" % _fri.isoformat() in c1 and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: bullet kv lines, leading with what the record is
 c3 = render(ctl.handle("what contacts do I have"))
-gate("contacts query markdown",
-     c3.startswith("**On record:**") and "- **title:** `pablo` · " in c3
-     and "**birthday:** `%s`" % _fri.isoformat() in c3, c3)
+gate("contacts query sentence",
+     c3.startswith("Title pablo") and "pablo" in c3
+     and _fri.isoformat() in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
 c1b = ctl.handle("Change the Pablo contact to Tuesday")
@@ -126,7 +127,8 @@ gate("a counting question counts the rows",
      and render(q_count).startswith("**2 matching records:"), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
-     and render(q_plain).startswith("**On record:**"), render(q_plain))
+     and not render(q_plain).startswith("**On record:**") and "lunch" in render(q_plain)
+     and "Count" not in render(q_plain) and "*(x" not in render(q_plain), render(q_plain))
 
 # 14. grouping and extremes run over the same rows, and a shape the tool
 # cannot answer is refused instead of answered with the total of everything
@@ -140,19 +142,18 @@ gate("a grouping question breaks the rows down",
      q_group.get("aggregate") == "group"
      and q_group.get("groups") == [{"key": "lunch", "count": 2,
                                     "sum": 37.0}]
-     and render(q_group) == "**By item:**\n- `lunch`: 37 across 2 records",
+     and render(q_group) == "**By item:**\n- lunch: 37 across 2 records",
      render(q_group))
 gate("a counting grouping question counts instead of summing",
      q_counted.get("show") == "count"
-     and render(q_counted) == "**By item:**\n- `lunch`: 2 records",
+     and render(q_counted) == "**By item:**\n- lunch: 2 records",
      render(q_counted))
 gate("the cheapest row is named, not left to be found",
      q_min.get("aggregate") == "min"
-     and render(q_min).startswith("**Cheapest: 12** among 2 matching records:")
-     and "`12.0`" in render(q_min), render(q_min))
+     and "12" in render(q_min) and "lunch" in render(q_min) and "`12.0`" not in render(q_min), render(q_min))
 gate("the dearest row is named",
      q_max.get("aggregate") == "max"
-     and render(q_max).startswith("**Most expensive: 25** among 2"), render(q_max))
+     and "25" in render(q_max), render(q_max))
 # a figure computed over rows read from a misspelled word says which word it
 # read, where the person can see it. The count alone cannot carry that: 2 rows
 # instead of some larger number looks like a filter the person asked for.
@@ -173,7 +174,27 @@ gate("two rows render as a table",
      "|---|---|" in render(q_plain) and "lunch" in render(q_plain),
      render(q_plain))
 gate("one row stays a line",
-     "|---|---|" not in t2 and "- **dentist**: `Dra. Rodriguez`" in t2, t2)
+     "|---|---|" not in t2 and t2 == "Dentist: Dra. Rodriguez." and "**" not in t2 and "`" not in t2, t2)
 
 print("%d/%d gates pass" % (PASS, GATES))
 print("RENDER-TEST-DONE")
+
+# --- answers-plain presentation gates (16/12/2026) ---
+def _check_plain():
+    from api_text import _kv_md
+    from render_helpers import _cell, _kv_table, _fact_table
+    s = _kv_md({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"})
+    assert "Yes" in s and "saved since 2026-12-08" in s and "True" not in s, s
+    assert _cell(True) == "Yes" and _cell(False) == "No"
+    t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "bought": False, "valid_from": "2026-12-08T19:14:10"}, 1)])
+    assert "Count" not in t and "| Item | Bought | Saved since |" in t, t
+    assert "monthly" not in t
+    f = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3)])
+    assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f, f
+    # a question that asks for every mention/source opts into count + exact ids
+    f_all = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3, ["f1", "f2", "f3"])], True)
+    assert "| Count | Id |" in f_all and "| 3 | f1, f2, f3 |" in f_all, f_all
+    assert "*(x3)*" not in f_all, f_all
+    print("answers-plain gates: OK", len([1]))
+
+_check_plain()

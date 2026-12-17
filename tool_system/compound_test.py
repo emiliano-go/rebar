@@ -82,9 +82,13 @@ check("and the first half keeps its own date", any(
     written)
 
 # 2. a list inside one request is not a second request
+before = len(stored("shopping"))
 r = CTL.handle("add milk and eggs to my shopping list")
 check("a list inside one request stays one request",
       not r.get("parts"), r.get("note"))
+check("but each named item is its own record",
+      sorted((row.get("item") or "") for row in stored("shopping")[before:])
+      == ["eggs", "milk"], stored("shopping")[before:])
 
 # 3. two explicit requests are two, and both land. The items are ones this
 #    store already holds: a new item answers "not on your list yet - confirm"
@@ -118,6 +122,21 @@ check("a half that is not a request does not split",
 check("and the one request it contains is still served",
       len(stored("meetings")) == before + 1,
       len(stored("meetings")) - before)
+
+# 7. a pending write made by the first half is not dropped by the second half
+CTL.handle("add honey to my shopping list")
+r = CTL.handle("remove honey from my shopping list and schedule a meeting "
+               "with Leo on monday at 10am")
+check("the first half still waits for a decision",
+      (CTL.pending or {}).get("action") == "delete"
+      and (CTL.pending or {}).get("tool") == "shopping",
+      CTL.pending)
+r = CTL.handle("confirm")
+check("and the next turn can confirm it",
+      r.get("status") == "done" and r.get("action") == "delete", r)
+check("the item is gone",
+      not any(row.get("item") == "honey" for row in stored("shopping")),
+      stored("shopping"))
 
 shutil.rmtree(ROOT, ignore_errors=True)
 print("COMPOUND-%s: %d gate(s) failed"
