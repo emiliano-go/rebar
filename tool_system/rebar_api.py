@@ -251,6 +251,12 @@ def render(r):
         return _render_b0(r, st)
     if  st == "declined":
         return _render_b1(r, st)
+    if  st == "done" and r.get("elaboration") and r.get("tool") != "docs":
+        # a composed follow-up: the value already carries its citations and,
+        # for a web answer, the unchanged **Sources** block. The docs tool is
+        # left to its own renderer so a depth follow-up reads exactly as the
+        # docs answer it expands.
+        return r.get("value") or ""
     if  st == "done" and r.get("tool") == "help" and r.get("action") == "card":
         return _render_b2(r, st)
     if  st == "done" and r.get("tool") == "status" and r.get("action") == "card":

@@ -107,6 +107,10 @@ class Grammar:
                 "model's source), so the organ never reads training "
                 "data on its own")
         templates = list(templates)
+        # The template list is the grammar's identity: ByteDFA determinizes
+        # exactly this language, so a caller holding a Grammar can hand the
+        # same templates to dfa_for() without re-deriving them.
+        self.templates = tuple(templates)
         self.tmpl = [_segments(t) for t in templates]
         # A complete no-slot template that is a literal prefix of a longer
         # template ("how much did i spend" vs "... on {b}") may continue;

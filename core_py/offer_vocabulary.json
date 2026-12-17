@@ -10,5 +10,35 @@
       "label": "Is that a mistake?",
       "typed": ["mistake", "is that a mistake", "that was a mistake"]
     }
-  ]
+  ],
+  "elaboration": {
+    "abbreviations": ["eli5", "eli 5"],
+    "plain_markers": ["explain it to a child", "explain like a child"],
+    "five_markers": ["like i'm five", "like im five", "like i am five",
+                     "five year old", "5 year old"],
+    "explanation_nouns": ["explanation", "explain", "detail", "details",
+                          "depth", "elaboration", "breakdown", "summary"],
+    "example_nouns": ["example", "examples", "sample", "illustration",
+                      "instance"],
+    "depth_qualifiers": ["more in depth", "in more depth", "more detailed",
+                         "more depth", "more detail", "in depth", "deeper",
+                         "detailed", "thorough", "full", "complete",
+                         "longer", "further", "more"],
+    "simplify_qualifiers": ["in simple terms", "in plain english",
+                            "plain english", "simple terms",
+                            "layman's terms", "layman terms", "easier",
+                            "simpler", "simple", "basic", "shorter",
+                            "concise", "clearer", "dumb"],
+    "depth_verbs": ["expand", "elaborate", "continue", "go on", "keep going",
+                    "say more", "tell me more", "explain more"],
+    "simplify_verbs": ["simplify", "dumb it down", "break it down",
+                       "clarify"],
+    "filler": ["give", "show", "tell", "explain", "me", "us", "please",
+               "can", "could", "would", "will", "you", "i", "want", "like",
+               "to", "just", "again", "now", "on", "that", "this", "it",
+               "the", "answer", "said", "some", "little", "bit", "a", "an",
+               "of", "about", "for", "in", "with", "regarding", "my", "your",
+               "is", "was", "and", "thanks", "ok", "okay", "so", "then",
+               "there", "one"]
+  }
 }
