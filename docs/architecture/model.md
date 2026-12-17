@@ -82,7 +82,7 @@ print(intent_decoder.decode("add mlik to my shopping list"))
 
 ## Training speed: the CPU path and the GPU path
 
-The model is 3.1M parameters and byte-level, so training cost is per-byte and either path works; they differ in which levers apply. Measured 10/12/26 on the reference box (16 threads, seq 2048, batch 1 baseline 0.95s/step):
+The model is 3.1M parameters and byte-level, so training cost is per-byte and either path works; they differ in which levers apply. Measured 10/12/26 on the reference box (16 threads, seq 2048, batch 1 baseline 0.95s/step); these training figures are recorded from that run and were not re-measured on 17/12/2026:
 
 **Slow path, CPU, universal.** fp32, no autocast, no compile (both measured catastrophic on CPU: bf16 autocast 187s/step emulated, torch.compile 39s/step). Batch does not help throughput (linear, already thread-saturated). The one big lever is **length bucketing**: fit `--seq` to the corpus maximum instead of a fixed 2048, at seq512 the same step costs 0.18s/example-equivalent (5.6 seq/s vs 0.9). Chunked loss (`--chunk 512`) or full forward are equivalent here; checkpointing off. Expect ~0.5-0.9s/step at bucketed lengths: a 4,000-step fine-tune is roughly an hour.
 
@@ -102,7 +102,7 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 
 ## Where the numbers come from
 
-Everything in the table above was measured on an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with no GPU used: 1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts, 14.8 MB resident for the rules layer, and about 39 MB for the decoder above a 518 MB PyTorch baseline.
+Re-measured on 17/12/2026 on an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with no GPU used: 46 MB resident for the rules layer (`footprint_test.py`), 232 MB for `import torch` alone and 251 MB with the checkpoint (`footprint_test.py`), and 45 MB high-water for the Rust decoder (`throughput_test.py`). Earlier latency figures (1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts) are recorded history and were not re-measured here.
 ## Grafts, the persistent index, and the v6 additions
 
 The base shape above is `Rebar5`/`Rebar6` (`model/v6.py` over `model/v5.py`). Around the blocks sit **grafts**, each with a learned identity gate (`GraftGates`, `alpha_open`): the memory bank, the persistent index, the slow (carry) path, the MoE pool, and zero-point normalization (`zp`). A graft that is off contributes identity, and switching one on in training cannot change the shape of a checkpoint that loads without it, because gates are built for every graft the checkpoint actually carries.

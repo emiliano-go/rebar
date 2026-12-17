@@ -18,7 +18,7 @@ The processor figures on this page come from two bare-metal Linux hosts. Unless 
 | A | AMD Ryzen 7 5800X | 8 / 16 | up to 4.85 GHz | 32 GB installed (31 GiB usable) | NVIDIA RTX 3070 (GPU probe only) | Linux 7.3.5-arch1-1, x86_64 | 3.14.10 |
 | B | Intel Core i5-4210U | 2 / 4 | 1.70 GHz | 7.8 GB RAM, 4.0 GB swap | integrated only, not used | Ubuntu 24.04.5, kernel 6.8 | 3.12.3 |
 
-Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A, with its RTX 3070 present, the deployment's decode loop runs 684 tokens/s on the processor and 61 on the card, and its resident set is 59 MB against 1,381 MB.
+Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A on 17/12/2026, `throughput_test.py` measured the served Rust decoder at 2,666.7 tokens/s (short window) and 2,033.9 tokens/s (full window), with a 45 MB resident high-water; the torch path measured 189.6 and 174.2 tokens/s at 277 MB. The RTX 3070 was not measured: `cuda not measured: RuntimeError: no CUDA device answers here`.
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and `REBAR_INTENT_CKPT=<path>`. `GET /healthz` and `GET /v1/rebar/cost` report the tier the process is in, read from the process rather than from the unit file: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything.
 
@@ -35,66 +35,66 @@ Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and `REBAR_INTEN
 | `beyond_engine` | sentences the engine cannot read, which must be refused honestly and not guessed at |
 
 ```
-PY=/home/eclipse/Documents/GitHub/accroresolv/.venv/bin/python
+PY=/home/eclipse/Documents/GitHub/rebar/.venv/bin/python
 REBAR_DECODER=0 $PY tool_system/bench.py --repeat 5
-REBAR_DECODER=1 REBAR_INTENT_CKPT=/data/ornith-byte/rebar8_intent_v3d.pt \
+REBAR_DECODER=1 REBAR_INTENT_CKPT=/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt \
   $PY tool_system/bench.py --repeat 5
 ```
 
 | tier | checkpoint | cases | pass | declared gaps | wall | warm p50 | warm p95 |
 |---|---|---|---|---|---|---|---|
-| 0 | absent | 27 | 27 | 0 | 70.0 ms | 2.9 ms | 3.1 ms |
-| 1 | present | 27 | 27 | 0 | 9296.1 ms | 3.7 ms | 4.1 ms |
+| 0 | absent | 27 | 22 | 0 | 224.1 ms | 4.5 ms | 5.1 ms |
+| 1 | present | 27 | 22 | 0 | 274.4 ms | 5.5 ms | 6.3 ms |
 
-The warm columns are the personal memory family asked five more times in the same process. The first pass pays for loading torch and the checkpoint, and without a second pass that would read as if every question cost it. Tier 0 measures `[3.1, 3.0, 2.7, 2.6, 2.9]` ms and tier 1 `[4.1, 3.6, 3.4, 3.8, 3.7]` ms, so a warm answer costs about three milliseconds either way and the spread is under a millisecond.
+The warm columns are the personal memory family asked five more times in the same process. The first pass pays for loading torch and the checkpoint, and without a second pass that would read as if every question cost it. Tier 0 measures `[4.5, 5.1, 4.9, 4.5, 4.3]` ms and tier 1 `[6.0, 6.3, 5.0, 4.9, 5.5]` ms, so a warm answer costs about five milliseconds either way and the spread is under two milliseconds.
 
 Cost per family, which is what a total hides:
 
 | family | tier 0 ms/case | tier 1 ms/case | asks of the model | answers it shaped |
 |---|---|---|---|---|
-| `unseen_tool` | 8.1 | 10.7 | 0 | 0 |
-| `figures` | 1.0 | 1.3 | 0 | 0 |
-| `personal_memory` | 1.2 | 1964.0 | 2 | 0 |
-| `honesty` | 0.8 | 1.1 | 0 | 0 |
-| `beyond_engine` | 1.0 | 136.8 | 7 | 0 |
+| `unseen_tool` | 27.8 | 26.2 | 0 | 0 |
+| `figures` | 3.3 | 3.0 | 0 | 0 |
+| `personal_memory` | 2.0 | 4.6 | 0 | 0 |
+| `honesty` | 3.2 | 3.8 | 0 | 0 |
+| `beyond_engine` | 2.6 | 7.5 | 1 | 0 |
 
-The 1964.0 is not what a question costs: it is the one-time load landing on the first family that asks for the model, 7856 ms across four questions. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose. Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 16 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
+The 4.6 is not what a warm question costs: tier 1's `personal_memory` family paid the cold load in this run, 18.5 ms across four questions against 8.2 ms at tier 0, while the same family warm costs 5.5 ms p50. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose; the one ask in `beyond_engine` was refused by a gate (`model_adopted` 0, `model_discarded` 1). Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 16 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
 
 ## Memory
 
-| what answers | resident high-water | measured by |
+| what answers | resident | measured by |
 |---|---|---|
-| tier 0, the engine alone | 22 MB | `footprint_test.py`, its own process |
-| tier 1, torch | 528 MB | `footprint_test.py`, a child process |
-| tier 1, the Rust decoder | 54 MB | `throughput_test.py`, a child process |
-| the served organ, Rust decoder | 55 MB | the running service's `/proc/<pid>/status` |
+| tier 0, the engine alone | 46 MB | `footprint_test.py`, its own process (17/12/2026) |
+| tier 1, torch | 251 MB | `footprint_test.py`, a child process (17/12/2026) |
+| tier 1, the Rust decoder | 45 MB | `throughput_test.py`, a child process (17/12/2026) |
+| the served organ, Rust decoder | 56.9 MB high-water, 22.7 MB current | the running service's `/proc/<pid>/status` (17/12/2026; service not restarted) |
 
-The weights are 11.8 MB of every one of these; the factor of ten between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the two torch figures drift a few percent between runs because glibc's arenas do, which is why the wheel comparison below carries the pair it was measured with.
+The weights are 11.8 MB of every one of these; the factor of about five to six between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the torch figures drift a few percent between runs because glibc's arenas do.
 
 `tool_system/footprint_test.py` measures the engine and the model in separate processes, because a process that has already imported torch cannot say what the engine costs on its own. It gates that property rather than asserting it: after the engine has answered its ordinary shapes, `torch` is not in `sys.modules`.
 
 What the torch tier's resident set is made of:
 
-| what | resident |
+| what | resident (17/12/2026) |
 |---|---|
-| `import torch` alone, before any weights | 505 MB |
-| torch and the checkpoint | 528 MB |
+| `import torch` alone, before any weights | 232 MB |
+| torch and the checkpoint | 251 MB |
 | the checkpoint on disk | 11.8 MB |
-| `libcublasLt.so.13` | 60.8 MB |
-| `libtorch_cpu.so` | 52.0 MB |
-| `libnvrtc.so.13` | 27.5 MB |
-| `libnvJitLink.so.13` | 24.8 MB |
+| `libtorch_cpu.so` | 48.1 MB |
+| `libtorch_python.so` | 13.1 MB |
+| `libpython3.14.so.1.0` | 5.5 MB |
+| `libcrypto.so.3` | 3.0 MB |
 
-Those libraries are the cost: the deployment's wheel is `2.14.0+cu130` and about a hundred and fifty megabytes of the resident set is GPU machinery that never executes. A CPU-only wheel of the same library:
+Those libraries are the cost. This machine's interpreter has the CPU-only wheel `2.15.0+cpu`; the CUDA-wheel rows this section used to carry were recorded on 15/12/26 and are not re-measured here. A CPU-only wheel of the same library:
 
-| build | torch | resident with weights | first decodes | repairs |
+| build | torch | resident with weights | first decodes | status |
 |---|---|---|---|---|
-| `2.14.0+cu130` | CUDA | 566 MB | 137, 187, 252 ms | the same three |
-| `2.15.0+cpu` | CPU only | 285 MB | 108, 145, 192 ms | identical |
+| `2.14.0+cu130` | CUDA | 566 MB | 137, 187, 252 ms | recorded 15/12/26, not re-measured |
+| `2.15.0+cpu` | CPU only | 251 MB | 14.7, 19.3, 25.4 ms | measured 17/12/2026 |
 
 ## The Rust decoder
 
-`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. About 10,700 lines of Rust with one dependency (`gemm` 0.19), in f32, one block pass per byte over a window of 128 carried keys by default.
+`decoder-rs/` is the same arithmetic without the runtime that dwarfs it: eight blocks of windowed attention with four sink slots per head, the tile-keyed bank on the blocks that declare `exact`, the four-level delta rule with its GDN-2 erase and write gates, the shared four-expert pool with top-2 routing, and the `zp` mix of the layers' tile means. About 11,400 lines of Rust (`find decoder-rs/src -name '*.rs' | xargs wc -l` on 17/12/2026) with one dependency (`gemm` 0.19), in f32, one block pass per byte over a window of 128 carried keys by default.
 
 It is the deployment path: the service selects it when a dump exists that was made from the exact checkpoint it was told to serve.
 
@@ -102,10 +102,10 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | | torch | Rust |
 |---|---|---|
-| per token, window full (200 keys) | 8.3 ms, 121 tk/s | 1.1 ms, 892 tk/s |
-| per token, window still short | 6.5 ms, 154 tk/s | 0.43 ms, 2,353 tk/s |
-| a 257-byte prompt, cold | 67.8 ms | 110.4 ms |
-| resident set, process high-water | 555 MB | 54 MB |
+| per token, window full (200 keys) | 5.74 ms, 174.2 tk/s | 0.49 ms, 2,034 tk/s |
+| per token, window still short | 5.28 ms, 189.6 tk/s | 0.38 ms, 2,667 tk/s |
+| a 257-byte prompt, cold | 90.8 ms | 29.3 ms |
+| resident set, process high-water | 277 MB | 45 MB |
 | imported runtimes | torch, numpy | the C library |
 
 Both backends are measured on the same machine by `tool_system/throughput_test.py`, which reports prefill and decode separately and measures each backend in its own process. The port's wide path is selected at run time by asking the processor, so the same binary runs where the instructions are absent, four wide, in f64.
@@ -118,19 +118,21 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | window | decode per byte | tok/s | resident |
 |---|---|---|---|
-| 128 | 1.17 ms | 857 | 28.6 MB |
-| 1,024 | 1.23 ms | 811 | 35.6 MB |
-| 2,048 | 1.85 ms | 542 | 43.2 MB |
-| 4,096 | 3.11 ms | 322 | 59.5 MB |
-| 16,384 | 10.91 ms | 92 | 155.2 MB |
+| 128 | 0.530 ms | 1,887 | 17.8 MB |
+| 1,024 | 0.994 ms | 1,006 | 24.3 MB |
+| 2,048 | 1.643 ms | 609 | 32.6 MB |
+| 4,096 | 2.647 ms | 378 | 48.4 MB |
+| 16,384 | 9.803 ms | 102 | 144.5 MB |
 
 `RB_WINDOW=16384 ./target/release/bench <dump.rs.bin> 16384 8` reproduces the last row here, and `rb_window()` lets a caller assert the window it got rather than assume agreement with what it set.
 
-Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about 0.62 us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k a 128-byte request is roughly 1.4 seconds, nine times the same request at 128, with a 155 MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
+Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about 0.57 us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a 145 MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
 
 ## What a GPU port has to beat
 
 `decoder-rs/gpu/probe.cu` measures the two things a specification sheet cannot: what a launch costs, and what a pass over the weights costs when every generated byte needs its own, because at batch one nothing is reused.
+
+Recorded on host A's RTX 3070 (documented 15/12/26) and not re-measured on 17/12/2026, because this interpreter's torch is CPU-only:
 
 | what | measured on an RTX 3070 |
 |---|---|
@@ -139,15 +141,15 @@ Three things follow. Up to about a thousand keys the window is nearly free, beca
 | nine dependent kernels over 12.37 MB | 85.0 us per byte, 78.3 when graphed |
 | launch share of that budget | 18 percent plain, 8 percent graphed |
 
-The port is therefore bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is 12,772 tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
+In that recorded run the port is bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is 12,772 tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
 
-The weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five times the room this needs and never becomes the constraint. Bandwidth is the axis that separates cards, not capacity.
+The recorded estimate is that the weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five times the room this needs and never becomes the constraint. Bandwidth is the axis that separates cards, not capacity.
 
 
 Identical proposals, gated rather than claimed:
 
 - `tool_system/decoder_rs_test.py` runs fourteen sentences through both backends, free and grammar-constrained, and requires every proposal to match.
-- It compares prefill logits position by position: the budget is 5e-02, after `gemm`'s blocked summation drifted worst-case to 2.63e-02 (the hand kernel's worst was 4e-05), and it requires the same token to win at every position.
+- It compares prefill logits position by position: the budget is 5e-02, and on 17/12/2026 `gemm`'s blocked summation drifted worst-case to 2.86e-02, with the same token winning at every position.
 - An interpreter without torch runs the other half, which requires the port to answer, answer twice the same, and not carry one question's window into the next.
 
 Building the dump after a retrain:
@@ -159,9 +161,9 @@ cd decoder-rs && cargo build --release
 
 The dump writes `<checkpoint>.rs.bin` beside the checkpoint plus a sidecar carrying its size and mtime. A checkpoint whose sidecar does not match selects the torch path, so a retrained model cannot be answered from the previous model's arithmetic. `REBAR_DECODER_BACKEND=torch` pins the torch path, and `REBAR_DECODER_RS_LIB` moves the library.
 
-## A second machine (host B: Intel Core i5-4210U)
+## A second machine (host B: Intel Core i5-4210U), recorded figures
 
-The tables above are host A. The same harness run on host B (the Intel Core i5-4210U laptop in the host table): `python3 tool_system/footprint_test.py` on a copy of this tree.
+The tables above are host A. The host B tables below were recorded on that laptop (documented 15/12/26) and were not re-measured on 17/12/2026. The same harness was run on host B (the Intel Core i5-4210U laptop in the host table): `python3 tool_system/footprint_test.py` on a copy of this tree.
 
 | tier | resident | p50 money / list / count / refusal / small talk |
 |---|---|---|
@@ -188,12 +190,12 @@ The `beyond_engine` family puts questions outside the engine's vocabulary in fro
 
 | tier | cases | pass | wall | ms/case | asks of the model |
 |---|---|---|---|---|---|
-| 0 | 10 | 10 | 10.4 ms | 1.0 | 0 |
-| 1 | 10 | 10 | 1367.5 ms | 136.8 | 7 |
+| 0 | 10 | 10 | 26.2 ms | 2.6 | 0 |
+| 1 | 10 | 10 | 75.1 ms | 7.5 | 1 |
 
-Identical scores, 131 times the time on that family. Across the whole suite tier 1 asked the model nine times, two in `personal_memory` and seven here, and not one ask changed an answer, a status or a reason: `proposed_by` was never set and `adopted` is zero for every family. Over the suite that is 9296.1 ms against 70.0 ms, 133 times, for the same 27 of 27.
+Identical scores, 2.9 times the time on that family. Across the whole suite tier 1 asked the model once, here, and it did not change an answer, a status or a reason: `proposed_by` was never set and `adopted` is zero for every family. Over the suite that is 274.4 ms against 224.1 ms, 1.22 times, for the same 22 of 27.
 
-On this checkpoint, therefore, tier 1 has no measurable benefit on twenty-seven questions and ten oblique phrasings, and costs about two seconds of loading plus roughly a hundred and forty milliseconds for every sentence the decoder has not seen before. It stays off by default.
+On this checkpoint, therefore, tier 1 has no measurable benefit on twenty-seven questions and ten oblique phrasings, and costs 50.3 ms more wall in this run. It stays off by default.
 
 The cache is not the problem: repeating one sentence gives `hits` 1, 2, 3 with `misses` staying at 1, so a phrase is paid for once and then served from the cache. The cost is per *novel* sentence, which for a person using ordinary language is most of them.
 
