@@ -431,18 +431,31 @@ def _warm_decoder():
 
     A cold service otherwise pays for the torch import, the checkpoint load and
     the first kernel selection inside the first abstain turn, with a person
-    waiting on it. Warming in a thread means /healthz answers immediately and
-    the model is ready before anyone asks anything hard.
+    waiting on it. The server has already bound when this thread starts, so
+    /healthz answers immediately with "loading", and a failure is recorded as
+    "unavailable" rather than raised: the turn path still loads lazily, exactly
+    as it did before there was a warm-up.
     """
     try:
         import intent_decoder
+        if not intent_decoder.available():
+            _api.set_decoder_state("unavailable")
+            return
+        _api.set_decoder_state("loading")
         ms = intent_decoder.warm()
-        if ms is not None:
-            be = intent_decoder.backend()
-            _api.rebar_ops.log(event="warm", decoder_ms=ms, backend=be)
-            sys.stderr.write("rebar decoder warm in %.0f ms (backend=%s)\n"
-                             % (ms, be))
+        # A warm-up that could not load leaves the turn path loading lazily, as
+        # it did before there was a warm-up; health says so rather than a turn
+        # failing quietly later.
+        if ms is None:
+            _api.set_decoder_state("unavailable")
+            return
+        be = intent_decoder.backend()
+        _api.set_decoder_state("warm", ms)
+        _api.rebar_ops.log(event="warm", decoder_ms=ms, backend=be)
+        sys.stderr.write("rebar decoder warm in %.0f ms (backend=%s)\n"
+                         % (ms, be))
     except Exception as e:
+        _api.set_decoder_state("unavailable")
         sys.stderr.write("rebar decoder warm failed: %s\n" % e)
 
 
@@ -453,9 +466,13 @@ def main():
         ticker = threading.Thread(target=_tick_loop, args=(stop,),
                                   name="rebar-tick", daemon=True)
         ticker.start()
-    if os.environ.get("REBAR_DECODER") == "1":
-        threading.Thread(target=_warm_decoder, daemon=True).start()
     srv = Server(("127.0.0.1", _api.PORT), _api.Handler)
+    if os.environ.get("REBAR_DECODER") == "1":
+        # after the bind: a supervisor's first /healthz must never wait for
+        # torch, and must be able to see the warm-up it reports on.
+        _api.set_decoder_state("loading")
+        threading.Thread(target=_warm_decoder, name="rebar-warm",
+                         daemon=True).start()
 
     def _drain(signum, frame):
         """Stop accepting, let running turns finish, exit non-zero never.
