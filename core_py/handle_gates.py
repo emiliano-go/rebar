@@ -340,6 +340,12 @@ class HandleGatesMixin:
         dc = self._docs_command(text, low)
         if dc is not None:
             return dc
+        # 3.1 a business question the received data file can answer is owned
+        #     by that file, before the record/database layer can route it to
+        #     an unrelated connected table (or the web can answer it).
+        fb = self._docs_file_business(text)
+        if fb is not None:
+            return fb
         rc = self._research_command(text, low)
         if rc is not None:
             return rc

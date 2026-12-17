@@ -1011,6 +1011,13 @@ def _render_docs(r, st):
 def _render_done(r, st):
     if r.get("on_hand_reply"):
         return r["on_hand_reply"]
+    if r.get("tool") == "databases":
+        # A database answer is prose plus evidence, never the result dict:
+        # the generic json.dumps fallback used to leak the whole envelope.
+        answer = r.get("answer") or r.get("value")
+        if isinstance(answer, str) and answer.strip():
+            note = r.get("note")
+            return answer + (("\n%s" % note) if note else "")
     out = None
     act = r.get("action")
     if act == "query":
