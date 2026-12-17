@@ -1,6 +1,6 @@
 # Architecture overview
 
-Rebar is one system that takes text in and returns an answer. Three parts share the work. The **network** is a byte-level transformer, the only component trained as a language model. The **rules layer** is a deterministic controller that routes, validates, stores, and journals. The **tools** are the record handlers the rules route to. Retrieval over your files sits beside them: the **organ** finds the passage, cell, or table that carries the evidence, and the answer is computed from that evidence, never from the model's memory of it.
+Rebar is one system that takes text in and returns an answer. Three parts share the work. The **network** is a byte-level transformer, the only component trained as a language model. The **rules layer** is a deterministic controller that routes, validates, stores and journals. The **tools** are the record handlers the rules route to. Retrieval over your files sits beside them. The **organ** finds the passage, cell or table that carries the evidence. The answer is computed from that evidence, never from the model's memory of it.
 
 The name is a backronym: Rules-first, Echo-gated, Byte-masked, Abstain-triggered Repair. The doctrine follows from it:
 
@@ -9,7 +9,7 @@ The name is a backronym: Rules-first, Echo-gated, Byte-masked, Abstain-triggered
 - every value it proposes must echo the user's own words;
 - every proposal replays through the same pipeline before it counts.
 
-The network has no trusted path. A proposal that fails any gate leaves the original refusal standing, with the reason named. The full gate order is in [The decoder](decoder.md).
+The network has no trusted path. A proposal that fails any gate leaves the original refusal standing, with the reason named. [The decoder](decoder.md) has the full gate order.
 
 ## The layers in the tree
 
@@ -23,7 +23,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 | `tool_system/rebartools/` | Compatibility shims at every pre-split module path, plus the composed `ToolCtl`, the record-tool MCP server (`server.py`), the bundled registry and tool data. The deployment surfaces (HTTP API, main MCP server, benches, suites) sit in `tool_system/` beside it. |
 | `organ-rs/`, `decoder-rs/`, `core-rs/` | Rust implementations of retrieval, decoding, and routing kernels. See [The Rust boundary](rust-boundary.md). |
 
-`ToolCtl` is assembled from mixins that mirror those layers (`RoutingMixin`, `FallbackMixin`, `HandleCoreMixin`, `RegistryApiMixin`, tool mixins from `tools/`), so the layering is visible in the class itself. Retargeting the engine at a new tool set means replacing the tools layer (and its registry), not the layers below it. The layering gate (`tool_system/layering_test.py`) enforces four crossings: model imports nothing above it, organ imports no tool implementations, the core imports no tools, and training imports no deployment surface.
+`ToolCtl` is assembled from mixins that mirror those layers (`RoutingMixin`, `FallbackMixin`, `HandleCoreMixin`, `RegistryApiMixin`, tool mixins from `tools/`), so the layering is visible in the class itself. To retarget the engine at a new tool set, replace the tools layer and its registry, not the layers below them. The layering gate (`tool_system/layering_test.py`) enforces four crossings: the model imports nothing above it, the organ imports no tool implementations, the core imports no tools, and training imports no deployment surface.
 
 ## One turn, with owners
 
@@ -60,6 +60,6 @@ Wiring any of these into another harness (provider registration, MCP client conf
 
 ## Benchmarks that guard the architecture
 
-- BFCL v3 simple and irrelevance and SNIPS custom-intent report the full ladder (route, then action, then arguments); LongMemEval runs the same `handle()` surface over the facts layer. In every case the doorman goes first and decoder proposals pass through the same gates.
-- The args wall is the open front: argument accuracy on cross-tool benches is low, and hybrid span re-picking is the serving mechanism that keeps values grounded (see [The decoder](decoder.md)).
-- The dense router experiment is recorded as a negative result: an untrained hashed n-gram retriever is calibrated but wrong on hundreds of near-duplicate tools at every threshold, which is why routing stays rules-first with a trained repair path instead of an embedding guess.
+- BFCL v3 simple and irrelevance and SNIPS custom-intent report the full ladder: route, then action, then arguments. LongMemEval runs the same `handle()` surface over the facts layer. In every case the doorman goes first, and decoder proposals pass through the same gates.
+- The args wall is the open front. Argument accuracy on cross-tool benches is low, and hybrid span re-picking is the serving mechanism that keeps values grounded (see [The decoder](decoder.md)).
+- The dense router experiment is recorded as a negative result. An untrained hashed n-gram retriever is calibrated but wrong on hundreds of near-duplicate tools at every threshold. That is why routing stays rules-first with a trained repair path instead of an embedding guess.

@@ -14,7 +14,7 @@ From nothing to a model that answers, on one CPU.
 
 Windows works through WSL. The scripts are POSIX shell.
 
-Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes: records, routing, and the torch decoder still run, but document ingest and document questions need the organ and fail with a named error until you install Rust from https://rustup.rs and re-run.
+Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes. Records, routing and the torch decoder still run. Document ingest and document questions need the organ, and they fail with a named error until you install Rust from https://rustup.rs and re-run.
 
 ## One command
 
@@ -24,16 +24,16 @@ cd rebar
 bash scripts/bootstrap.sh
 ```
 
-It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), installs the record tools from GitHub, downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked, and `--force` redoes them all.
+It creates `.venv`, installs numpy, scikit-learn and torch (the CPU build), and installs the record tools from GitHub. It downloads the intent arm from the release page, checks its sha256, builds the Rust organ and decoder when cargo is present, and runs the demo. Nothing is installed system-wide. Re-running skips the steps that already worked; `--force` redoes them all.
 
-The intent-arm download is the one step that cannot succeed from a bare checkout today: the `v0.1.0` release asset returns 404 (checked 16/12/2026). Two workarounds, both verified:
+The intent-arm download is the one step that cannot succeed from a bare checkout today. The `v0.1.0` release asset returns 404 (checked 16/12/2026). Two workarounds, both verified:
 
-- For a full bootstrap: put the arm at `models/rebar-intent-v3d.pt` yourself (sha256 `fe88fad2...2494fb`) before running it. Step 5 then reports `already downloaded` and step 6 still checks the hash.
+- For a full bootstrap: put the arm at `models/rebar-intent-v3d.pt` yourself (sha256 `fe88fad2...2494fb`) before running it. Step 5 then reports `already downloaded`, and step 6 still checks the hash.
 - For the demo, the API or the suites only: point `REBAR_INTENT_CKPT` at a checkpoint you already have. Bootstrap itself still stops at step 5 without the file in `models/`.
 
 ## What the demo shows
 
-The decoder turns text the rules cannot parse into a canonical command, and then the pipeline decides whether to trust it. The two halves of a real bootstrap run (the file header is omitted):
+The decoder turns text the rules cannot parse into a canonical command. Then the pipeline decides whether to trust it. These are the two halves of a real bootstrap run (the file header is omitted):
 
 ```text
 what the decoder proposes
@@ -52,7 +52,7 @@ what the pipeline does with it
   abstain   'add 25 to my shopping list'   refusal stands
 ```
 
-Read the proposals critically: they are raw model output and can invent a value (`soap` was never named). The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text, and the last abstains because no item was named, so the invented `soap` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
+Read the proposals critically. They are raw model output and can invent a value: `soap` was never named. The pipeline outcomes are what counts. The first two answer by replaying the canonical form through the same gates as typed text. The last abstains because no item was named, so the invented `soap` proposal is refused and the original refusal stands. A proposal is never obeyed because a model produced it.
 
 ## Try your own sentence
 
@@ -95,4 +95,4 @@ Each suite gets its own data root, so a test never touches your records.
 rm -rf .venv models
 ```
 
-State that the checkout removal does not cover: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), backups (`~/.rebar/backups`), a capture journal if `REBAR_CAPTURE` named one, and a data root you moved with `REBAR_DATA_ROOT` or `REBAR_TOOL_DATA` (the default sits inside the checkout at `tool_system/rebartools/tool_data`). Crate `target/` directories are inside the checkout and go with it.
+The checkout removal does not cover this state: the organ archive (`~/.local/share/rebar/organ` by default), the Totem mirror (`~/.rebar/memory`, written when a server ran with Totem on), backups (`~/.rebar/backups`), a capture journal if `REBAR_CAPTURE` named one, and a data root you moved with `REBAR_DATA_ROOT` or `REBAR_TOOL_DATA`. The default data root sits inside the checkout at `tool_system/rebartools/tool_data`. Crate `target/` directories are inside the checkout and go with it.

@@ -1,6 +1,6 @@
 # Configuration at install time
 
-Rebar configures through environment variables, not files: there is no config file to drift out of sync with the code, and every switch below is read at process start (or controller construction) from the environment of the shape you launched. This page lists the variables you actually set while installing; the complete generated catalogue, including bench-only knobs, is the [environment reference](../reference/env.md).
+Rebar configures through environment variables, not files. There is no config file to drift out of sync with the code, and every switch below is read at process start (or controller construction) from the environment of the shape you launched. This page lists the variables you actually set while installing. The complete generated catalogue, including bench-only knobs, is the [environment reference](../reference/env.md).
 
 ## State and identity
 
@@ -59,7 +59,7 @@ Rebar configures through environment variables, not files: there is no config fi
 
 ## Precedence rules worth knowing
 
-- Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers): an explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
-- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy compiled-in path: benches pin by env without mutating deployment state.
+- Servers set defaults with `setdefault` for their own process (`REBAR_TOTEM=1` in both the HTTP and MCP servers). An explicit value in your environment always wins over the server's default, and embedding code gets no implicit Totem.
+- The checkpoint resolution order is environment (`REBAR_INTENT_CKPT`), then the distill promotion pointer, then the shipped `models/rebar-intent-v3d.pt`, then the legacy compiled-in path. Benches pin by env without mutating deployment state.
 - `REBAR_MCP_ALLOW` (environment) wins over the per-user `mcp_allow` setting, which wins over the shipped default list in code; `REBAR_MCP_HARMLESS` likewise wins over the `mcp_harmless` setting.
 - Toolchain variables for the docs site (`zensical` pin) live in `requirements-docs.txt`, not in this catalogue: they configure the documentation build, not rebar.

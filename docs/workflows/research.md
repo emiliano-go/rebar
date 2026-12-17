@@ -1,6 +1,6 @@
 # Research reports and web lookup
 
-Two web-flavoured shapes exist and they are different products: **research reports** compose a cited document from your files first and the web second; **explicit web search** answers a question from the web when you ask for the web. Both are policy-gated and explicit about where every claim came from.
+Two web-flavoured shapes exist, and they are different products. **Research reports** compose a cited document from your files first and the web second. **Explicit web search** answers a question from the web when you ask for the web. Both are policy-gated and explicit about where every claim came from.
 
 ## Research reports
 
@@ -21,10 +21,10 @@ With no topic at all (a bare `report`), the turn abstains naming the shape it wa
 
 ### Composition
 
-When at least two topics produced picked material and the decoder is runnable, sections are composed into a connected report by `organ/compose.py` (hierarchical composition over the same local/web picks); otherwise the report is the per-topic sections in order, with empty topics as gap sections. Composition failure falls back to the per-topic rendering silently in structure but never in citations: every claim keeps its source URL either way.
+When at least two topics produced picked material and the decoder is runnable, `organ/compose.py` composes the sections into a connected report (hierarchical composition over the same local/web picks). Otherwise the report is the per-topic sections in order, with empty topics as gap sections. Composition failure falls back to the per-topic rendering silently in structure but never in citations: every claim keeps its source URL either way.
 
 ## Explicit web search and auto-web
 
 Asking for the web directly ("search the web for world cup 2022 winner", "google <question>", "find <thing> online") runs the web lookup path (`web_fetch.condense`) behind the same web policy gate. A question-shaped turn is remembered, so "search the web for it" after a question searches for that question, not for the literal word "it".
 
-Separately, `autoweb on|off|status` flips a persisted setting (also seeded by `REBAR_AUTO_WEB=1`, also reachable from the composer chip). Default is off. With it on, a question that neither the rules nor the decoder can answer may fall through to web search as a last resort; personal questions are guarded from that fallthrough, and the setting is a persisted, write-locked settings change, never a silent behavior change.
+Separately, `autoweb on|off|status` flips a persisted setting (also seeded by `REBAR_AUTO_WEB=1`, also reachable from the composer chip). Default is off. With it on, a question that neither the rules nor the decoder can answer may fall through to web search as a last resort. Personal questions are guarded from that fallthrough. The setting is a persisted, write-locked settings change, never a silent behavior change.
