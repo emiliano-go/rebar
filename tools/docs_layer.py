@@ -1300,6 +1300,23 @@ class DocsMixin:
                 value += "\n\n" + join
         except Exception as e:
             sys.stderr.write("rebar docs join failed: %s\n" % e)
+        # keep the passages this answer was built from, exactly as retrieved:
+        # the span text with the file/section its citation names, and nothing
+        # the answer did not actually show
+        try:
+            import cited_material as _cited
+            _spans = (span if isinstance(span, list)
+                      else [span] if isinstance(span, tuple) else [])
+            _srcs = (src if isinstance(src, list)
+                     else [src] if src else [])
+            _pairs, _cites = [], []
+            for _i, _s in enumerate(_spans):
+                if isinstance(_s, tuple) and len(_s) >= 2:
+                    _pairs.append((_s[0], _s[1], ""))
+                    _cites.append(_srcs[_i] if _i < len(_srcs) else "")
+            _cited.note_archive(q, _pairs, _cites, answer_text=value)
+        except Exception:
+            pass
         return {"status": "done" if status == "answer" else "conflict",
                 "tool": "docs", "action": "query", "value": value, "source": src}
 

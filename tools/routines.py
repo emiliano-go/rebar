@@ -260,6 +260,16 @@ class RoutinesMixin:
                     out["sources"] = srcs
         except Exception:
             pass
+        # the hits the answer actually showed, with the source lines it
+        # printed, kept for a follow-up to elaborate on
+        try:
+            import cited_material as _cited
+            _cites = ([ln for ln in (out.get("sources") or "").splitlines()
+                       if ln.strip()]
+                      or ([out["source"]] if out.get("source") else []))
+            _cited.note_web(q, hits, _cites)
+        except Exception:
+            pass
         if resort:
             out["resort"] = True
         return out

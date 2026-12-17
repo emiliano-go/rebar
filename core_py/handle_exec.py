@@ -1125,6 +1125,15 @@ class HandleExecMixin:
         if isinstance(span, tuple) and span:
             src = ("%s > %s" % (span[1], span[0])
                    if len(span) > 1 else str(span[0]))
+        try:
+            import cited_material as _cited
+            _cited.note_archive(
+                text,
+                [(value, span[1] if len(span) > 1 else "",
+                  span[0] if span else "")],
+                [src] if src else [])
+        except Exception:
+            pass
         self._docs_note = None
         self._docs_last = text
         return {"status": "done", "tool": "docs", "action": "query",

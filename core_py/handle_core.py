@@ -314,6 +314,16 @@ class HandleCoreMixin:
                 self._handle_turn(clauses[0] if clauses else text,
                                   files=files, on_event=on_event,
                                   on_token=on_token)))
+            # what this answer actually quoted is kept for the follow-up
+            # ("more in depth", "an example"): the memory lane records the
+            # material the docs/web answer stashed, never a paraphrase of
+            # it. Always consumed, so an abstained or overridden turn can
+            # not leak its material into the next one.
+            try:
+                import cited_material as _cited
+                _cited.record_from_stash(self.user, text, r)
+            except Exception:
+                pass
             if isinstance(r, dict) and r.get("status") == "abstain":
                 # The refusal renderer needs to know what was asked. The text
                 # stays on the result (it is never customer output by itself);
