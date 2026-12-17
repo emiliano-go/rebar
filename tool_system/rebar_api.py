@@ -97,6 +97,25 @@ REQUEST_TIMEOUT = float(os.environ.get("REBAR_REQUEST_TIMEOUT", "20"))
 MAX_INFLIGHT = int(os.environ.get("REBAR_MAX_INFLIGHT", "64"))
 _TURN_SLOTS = threading.Semaphore(max(1, MAX_INFLIGHT))
 _INFLIGHT = [0]  # requests currently in a handler, for /healthz and /metrics
+# Decoder warm-up state, owned by api_runtime's warm thread and only read
+# here: "unavailable" (off, failed, or no checkpoint), "loading" (the thread
+# is paying the torch import and the checkpoint now), "warm" (a decode is
+# ready before the first question). ms is the warm cost when it finished.
+_DECODER = {"state": "unavailable", "ms": None}
+_DECODER_LOCK = threading.Lock()
+
+
+def decoder_state():
+    """A copy of the warm-up state, safe to read while the thread writes it."""
+    with _DECODER_LOCK:
+        return dict(_DECODER)
+
+
+def set_decoder_state(state, ms=None):
+    """Record what the warm thread is doing, for /healthz."""
+    with _DECODER_LOCK:
+        _DECODER["state"] = state
+        _DECODER["ms"] = ms
 
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
@@ -124,7 +143,7 @@ from trace_render import (LAST_TRACE, compose_trace,  # noqa: E402,F401
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
-                      session_id_of, ui_metadata)
+                      session_id_of, strip_answer_scaffolding, ui_metadata)
 
 # The wheels carry their own `extract_user_text`, which knows nothing of the
 # harness Session stamp this deployment adds. The served class is given the
@@ -461,16 +480,16 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/healthz", "/health"):
             # cheap and unauthenticated on purpose: a supervisor asks often
             # and this answer costs nothing and exposes no record
+            _dec = decoder_state()
             return self._json(200, {
                 "ok": True, "model": MODEL_ID, "user": CHAT_USER,
                 "uptime_s": round(time.time() - STARTED, 1),
                 "rss_mb": rebar_ops.rss_mb(),
                 "inflight": _INFLIGHT[0],
-                # which tier can answer, and whether a model is already in the
-                # process: both are read, neither loads anything
+                # which tier can answer, and how far the warm-up got: both are
+                # read from state, neither loads anything
                 "tier": _tier_payload()["declared"],
-                "decoder": ("imported" if sys.modules.get("intent_decoder")
-                            else "absent")})
+                "decoder": _dec["state"], "decoder_ms": _dec["ms"]})
         if path == "/metrics":
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
@@ -585,7 +604,7 @@ class Handler(BaseHTTPRequestHandler):
         never rewritten. Both wire shapes are served because the request chose
         one and the harness matches on it."""
         calls = got.get("tool_calls") or []
-        out = got.get("content") or ""
+        out = strip_answer_scaffolding(got.get("content") or "")
         reasoning = got.get("trace") or ""
         ctok = len(out.encode("utf-8", "replace"))
         # a tool decision is not a model turn and carries no wall time
@@ -1115,7 +1134,7 @@ class Handler(BaseHTTPRequestHandler):
         # REBAR is a byte-level LM: one token is one byte. usage reports the
         # bytes the model actually processed this turn (the user's text and
         # the reply), not the wire size of the re-sent conversation history.
-        out = _diagram_envelope(out)
+        out = _diagram_envelope(strip_answer_scaffolding(out))
         ctok = len(out.encode("utf-8", "replace"))
         # engine or decoder, decided by whether the decoder's counters moved;
         # whether the answer was shaped by the decoder is a separate fact it

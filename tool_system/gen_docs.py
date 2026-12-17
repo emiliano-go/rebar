@@ -75,7 +75,6 @@ REASON_MEANING = {
     "read_only": "Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write.",
     "no_dimension": "No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column.",
     "no_rows": "The database answered the question's shape but no rows match its period or filter, so there is nothing to total.",
-    "no_snippet": "A code request was recognized, but no stored snippet matches the language or task, so the answer says that instead of letting the router invent code.",
 }
 
 # Which directories hold test files, and which runner records them. The third
@@ -754,6 +753,13 @@ ENV_MEANING = {
                               "its business. A measurement raises it, because a "
                               "window that can never be presented cannot be "
                               "scored.",
+    "REBAR_RENDER_TEST_DATA": "Scratch data root the render battery uses, so a "
+                              "machine whose /tmp is a small tmpfs can point it "
+                              "somewhere with room. Unset follows TMPDIR.",
+    "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "
+                            "call to. Unset writes no trace, which is the "
+                            "serving default: the file is for diagnosing a "
+                            "client, not for reading in production.",
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",

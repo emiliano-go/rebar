@@ -15,6 +15,15 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
 
 
 from core_py import rebar_access# noqa: F401
+from core_py.offers import typed_command
+
+# "what does X do" is a definition request. The docs layer can answer it from
+# a code block under a heading that merely shares a word with it
+# (tools/docs_layer.py:1192 -> consumer span), so the exact heading match is
+# consulted first; every other definition keeps the docs layer's turn.
+_DEFN_DO_SHAPE = re.compile(
+    r"^\s*what\s+(?:does|do)\s+(?:the\s+|a\s+|an\s+)?[\w.+-]+\s+do\s*\??\s*$",
+    re.I)
 
 _TURN_TLS = threading.local()
 
@@ -303,6 +312,12 @@ class HandleCoreMixin:
                 _mh if _mh is not None else
                 self._handle_turn(clauses[0] if clauses else text,
                                   files=files, on_event=on_event)))
+            if isinstance(r, dict) and r.get("status") == "abstain":
+                # The refusal renderer needs to know what was asked. The text
+                # stays on the result (it is never customer output by itself);
+                # the classification is derived at render time from fields the
+                # pipeline already produced, so nothing new rides on the result.
+                r.setdefault("ask", (text or "").strip() or None)
             if _res_steps and isinstance(r, dict):
                 r.setdefault("resolved", _res_steps)
                 r["note"] = ("resolved: " + "; ".join(_res_steps)
@@ -354,6 +369,7 @@ class HandleCoreMixin:
         if _tr is not None and isinstance(r, dict) and not r.get("trace"):
             r["trace"] = _tr
         return r
+
     def _handle_turn(self, text, files=None, on_event=None):
         # `_turn_scope` keeps the in-process turn lock (turn state lives on
         # the instance) but takes the cross-process lock SHARED: read-only
@@ -551,6 +567,25 @@ class HandleCoreMixin:
         if r is not None:
             return r
 
+        # 1a2. an offer button and its typed equivalent are one request.
+        #    "web" looks up the question that was just refused; "mistake"
+        #    asks for a rephrase. Both words live in
+        #    offer_vocabulary.json, so the renderer and this handler read
+        #    the same vocabulary instead of spelling it twice.
+        offer = typed_command(text)
+        if offer == "web":
+            ask = getattr(self, "_last_ask", None)
+            if ask:
+                w = self._web_lookup(ask, resort=True)
+                if isinstance(w, dict) and w.get("status") == "done":
+                    return w
+                return {"status": "abstain", "reason": "no_tool",
+                        "detail": "no web answer for: %s" % ask}
+        elif offer == "mistake":
+            return {"status": "smalltalk",
+                    "reply": "No problem - say what you meant in your own "
+                             "words and I will try again."}
+
         # 1b. what the owner HAS is not what they need to buy and not what they
         #     spent. Nothing here tracks stock, so an on-hand question is
         #     refused by name rather than answered from the nearest list or
@@ -567,7 +602,17 @@ class HandleCoreMixin:
         if r is not None:
             return r
         text, low, _raw = self._handle_rewrites(text, low)
+        if _DEFN_DO_SHAPE.match(text):
+            r = self._definition_turn(text)
+            if r is not None:
+                return r
         r = self._handle_early(text, low)
+        if r is not None:
+            return r
+        # the docs layer declined or vetoed this turn: a definition the
+        # archive actually holds still answers first, before record routing
+        # and before the web fallback (see _definition_turn).
+        r = self._definition_turn(text)
         if r is not None:
             return r
         r = self._handle_models(text, low, _raw)

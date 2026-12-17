@@ -74,7 +74,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_SEMANTIC` | `1` | `tool_system/mcp_client.py` | 0 disables the corpus LSI semantic bonus in catalogue ranking. |
 | `REBAR_MCP_TOOLS` | `-` | `tool_system/api_mcp_turn.py` | Catalogue of harness tools offered to a turn. |
 | `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
-| `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_test.py` | undescribed |
+| `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_test.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
 | `REBAR_MCP_USER` | `default` | `rebartools/server.py` | Workspace the harness tool client acts as. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
@@ -105,6 +105,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd.py` | Sampling temperature for _reason_vote (default 0.7). |
 | `REBAR_REGISTRY` | `-` | `tool_system/api_views.py` | Inline registry override, as JSON. |
 | `REBAR_REGISTRY_FILE` | `-` | `tool_system/access_test.py` | Registry file loaded instead of the built in one. |
+| `REBAR_RENDER_TEST_DATA` | `-` | `tool_system/render_test.py` | Scratch data root the render battery uses, so a machine whose /tmp is a small tmpfs can point it somewhere with room. Unset follows TMPDIR. |
 | `REBAR_REQUEST_TIMEOUT` | `20` | `tool_system/rebar_api.py` | Seconds before a turn is abandoned. |
 | `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
 | `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/mcp_client.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
@@ -160,4 +161,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-151 variables.
+152 variables.

@@ -6,9 +6,9 @@ The line under the logo is a claim about where rebar's knowledge lives, not a cl
 
 ## The sentence, stated precisely
 
-A model that learns at runtime, here, means: the weights stay fixed and small, and the thing that grows is the runtime. What rebar picks up from use (taught names, accepted repairs, label verdicts, filing routines, records, documents and memories) is stored as data outside the weights and read on the next turn. Exactly one learned parameter set can be updated while it runs: a small linear semantic-routing head, retrained by a gated background job from synthetic tool-spec examples and swapped atomically.
+A model that learns at runtime, here, means: the weights stay fixed and small, and the thing that grows is the runtime. What rebar picks up from use (taught names, accepted repairs, label verdicts, filing routines, records, documents and memories) is stored as data outside the weights and read on the next turn, so the system gets more specific with use without retraining, while staying fast on ordinary hardware. Exactly one learned parameter set can be updated while it runs: a small linear semantic-routing head, retrained by a gated background job from synthetic tool-spec examples and swapped atomically.
 
-The claim that would be an overreach, and is not made anywhere in these docs: that the organs keep training the model from your conversations, that it does continual learning, that it fine-tunes itself on your data, or that it gets smarter the more you use it in the sense a larger model would.
+The claim that would be an overreach, and is not made anywhere in these docs: that the organs keep training the model from your conversations, that it does continual learning, that it fine-tunes itself on your data, or that it gets smarter the more you use it in the sense a larger model would. Speed is the other side of the same design: because nothing is retrained while you use it, a turn costs a fixed budget whatever the runtime has learned, and the reference figures in [the tiers page](../architecture/tiers.md) are measured on the machine named there.
 
 ## Why the split sits there
 

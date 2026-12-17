@@ -12,7 +12,8 @@
 <p align="center">
   <sub>The weights stay fixed; what grows is the runtime. Taught names, accepted repairs,
   routines, records, documents and memories are stored as data and read on the next turn,
-  so the system gets more specific with use without retraining.
+  so the system gets more specific with use without retraining, while staying fast on
+  ordinary hardware.
   <a href="docs/start-here/learns-at-runtime.md">What that means</a>.</sub>
 </p>
 

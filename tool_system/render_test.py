@@ -5,9 +5,13 @@ import os
 import shutil
 import sys
 import datetime
+import tempfile
 
 os.environ["REBAR_TOTEM"] = "0"
-DATA = "/tmp/rebar_render_test"
+# The scratch root follows TMPDIR, so a machine whose /tmp is a small tmpfs can
+# point this suite somewhere with room; REBAR_RENDER_TEST_DATA names it directly.
+DATA = os.environ.get("REBAR_RENDER_TEST_DATA") \
+    or os.path.join(tempfile.gettempdir(), "rebar_render_test")
 shutil.rmtree(DATA, ignore_errors=True)
 os.makedirs(DATA)
 
@@ -81,8 +85,13 @@ render(ctl.handle("confirm"))
 
 # 7. untaught facts topic: honest empty, no fake markdown
 n1 = render(ctl.handle("what is my office wifi"))
+# An untaught topic is a refusal that names the record type it looked in, so
+# the person knows which record to add or rephrase to - the old bare sentence
+# left them with nothing to act on.
 gate("nonexistent plain",
-     n1 == "I have nothing on record for that.", n1)
+     n1.startswith("I don't have that on record for **")
+     and "**" in n1.split("\n", 1)[0]
+     and "nothing filed under that name" in n1, n1)
 
 # 8. secret refused unchanged
 s1 = render(ctl.handle("remember that my password is hunter2"))
@@ -99,11 +108,15 @@ gate("docs conflict markdown",
 # 10. abstain with docs note: italic detail on its own line, plus the exit
 a1 = render({"status": "abstain", "reason": "no_tool",
              "detail": "documents say: subject not in archive: color, mar, teapo"})
+# A refusal is now context aware and ends with the next step that fits its
+# case, so the test pins the parts that must hold for every refusal instead
+# of one fixed sentence: no internal reason in the customer text, the
+# document evidence kept, and a concrete next step at the end.
 gate("abstain detail italic",
-     a1.startswith("That's out of my scope - I don't have a tool for that.")
-     and "\n\n*(documents say:" in a1
-     and a1.endswith("Say **help** to see everything I can do, or "
-                     "**search the web for it** to look it up online."), a1)
+     "\n\n*(documents say:" in a1
+     and "no_tool" not in a1
+     and not a1.startswith("That's out of my scope")
+     and len(a1.rsplit("\n\n", 1)[-1]) > 20, a1)
 
 # 11. declined unchanged
 gate("declined", render({"status": "declined"}) == "Declined - nothing was changed.")
@@ -165,9 +178,16 @@ gate("grouping by a field the tool does not hold is refused, with the exit",
      q_nofield.get("status") == "abstain"
      and q_nofield.get("reason") == "no_field"
      and "I can group by date, item" in render(q_nofield), render(q_nofield))
-gate("a comparison is refused rather than totalled as one number",
-     q_versus.get("status") == "abstain"
-     and q_versus.get("reason") == "comparison", render(q_versus))
+# A comparison naming one side with no rows now answers with the side that has
+# them and says which side is empty. What must never happen is the two sums
+# added into one figure the person did not ask for.
+_versus_text = render(q_versus)
+gate("a comparison never totals two items as one number",
+     (q_versus.get("status") == "done"
+      and "no records for" in _versus_text
+      and q_versus.get("compare", {}).get("missing"))
+     or (q_versus.get("status") == "abstain"
+         and q_versus.get("reason") == "comparison"), _versus_text)
 
 # two or more rows read as a markdown table; one row keeps the line form
 gate("two rows render as a table",
