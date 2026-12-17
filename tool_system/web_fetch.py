@@ -18,6 +18,11 @@ import re
 import urllib.parse
 import urllib.request
 
+try:  # imported as a package (tool_system.web_fetch)
+    from .grounding_tiers import STOPWORDS, grounded
+except ImportError:  # imported flat: tool_system/ is on sys.path
+    from grounding_tiers import STOPWORDS, grounded
+
 SEARX = os.environ.get("REBAR_SEARX_URL", "http://localhost:8888")
 UA = "rebar-model/1.0 (local recall engine)"
 TIMEOUT = 8
@@ -412,13 +417,6 @@ def _definition_sentence(sentence, title, subject):
     return "%s is %s" % (label, s[:1].lower() + s[1:])
 
 
-STOPWORDS = frozenset("""
-a an and are as at be been but by for from had has have he her his i if in
-into is it its me my no not of on or our she so than that the their them
-then there these they this to was we were what when where which who why
-will with would you your
-""".split())
-
 OPENERS = ("In short, ", "Put simply, ")
 
 # A trailing participial clause that can be moved: a participle followed by
@@ -435,7 +433,7 @@ COPULA = re.compile(
 # A stuttered definition repeats its copula or its subject: "X is is Y",
 # "X is (X) is Y", "X is , also known as A, is Y", "X is x is Y". The repair
 # keeps every content word and only drops a stopword copula or adds an
-# appositive "or"; the content-token gate still decides whether it is honest.
+# appositive "or"; the grounding gate still decides whether it is honest.
 STUTTER_COPULA = re.compile(
     r"^(?P<subject>.+?)\s+is\s+is\s+(?P<rest>.+)$", re.I)
 STUTTER_PAREN = re.compile(
@@ -449,16 +447,6 @@ STUTTER_SUBJECT = re.compile(
     r"(?P<rest>.+)$", re.I)
 
 
-def _content_tokens(text):
-    """Lowercased words minus stopwords: what a claim is about."""
-    return [t for t in re.findall(r"[a-z0-9]+", (text or "").lower())
-            if t not in STOPWORDS]
-
-
-def _content_key(text):
-    return sorted(_content_tokens(text))
-
-
 def _strip_opener(text):
     for op in OPENERS:
         if text.startswith(op):
@@ -467,13 +455,22 @@ def _strip_opener(text):
 
 
 def _gate(candidate, source):
-    """True when a rendering keeps exactly the source's content tokens.
+    """True when a rendering is grounded in the source span.
 
-    Word order and discourse marking may change; a rendering that adds,
-    drops or substitutes one content token is not a paraphrase of the
-    claim, it is a different claim, and is rejected.
+    Tier A anchors (numbers, dates, versions, code, proper nouns) must
+    survive verbatim, negation polarity must not flip, and Tier B words may
+    differ only by inflection or a curated synonym. A rejection is final:
+    nothing is repaired into acceptance.
     """
-    return _content_key(_strip_opener(candidate)) == _content_key(source)
+    return grounded(_strip_opener(candidate), source)
+
+
+def _grounded_or_verbatim(candidate, source):
+    """Fail closed: a rejected rendering becomes the clean extractive
+    sentence, never a partially accepted paraphrase."""
+    if _gate(candidate, source):
+        return candidate
+    return (source or "").strip()
 
 
 def _reorder_parts(sentence):
@@ -494,7 +491,7 @@ def _repair_copula(sentence):
     Every repair is built only from words already in the sentence: a
     duplicated copula is dropped, a parenthetical aside is moved next to its
     subject, or a repeated subject becomes an appositive. The candidate must
-    pass the same content-token gate as every other rendering, so a repair
+    pass the same grounding gate as every other rendering, so a repair
     that loses or substitutes a content word is refused.
     """
     s = (sentence or "").strip()
@@ -539,7 +536,7 @@ def _realisations(sentence, first=False):
     A trailing clause may move to the front, into a comma aside, or behind a
     comma; the first claim of an answer may also carry a discourse opener.
     Nothing is generated: every form is built from the sentence's own words,
-    and any form the content-token gate rejects is dropped.
+    and any form the grounding gate rejects is dropped.
     """
     s = (sentence or "").strip().rstrip(" .")
     if not s:
@@ -576,11 +573,12 @@ def _realise(sentence, url, first=False):
 
     The same page always reads the same way; different pages land on
     different forms. No ``random``: a fixed hash of the URL is the seed.
+    The chosen form is gated once more, so a rejected rendering falls back
+    to the verbatim sentence instead of being emitted.
     """
     forms = _realisations(sentence, first)
-    if not forms:
-        return (sentence or "").strip()
-    return forms[_stable_index(url, len(forms))]
+    chosen = forms[_stable_index(url, len(forms))] if forms else ""
+    return _grounded_or_verbatim(chosen, sentence)
 
 
 def digest(query, hits):
