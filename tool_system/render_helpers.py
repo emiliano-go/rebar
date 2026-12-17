@@ -17,18 +17,26 @@ def _cell(v):
     """A plain table cell: no code ticks or bold, so a later read-back of
     the answer (which strips ticks and bold) leaves the value intact.
     Pipes would split the row, so they are flattened too."""
+    if v is True:
+        return "Yes"
+    if v is False:
+        return "No"
     s = str(v).replace("\n", " ").replace("|", "/")
     return s
 
 
-def _kv_table(rows):
+def _kv_table(rows, show_counts=False):
     """Rows of (record, count) as a markdown table.
 
     Columns follow _kv_md's order: what the record IS first, then the rest
-    alphabetically; valid_from is shown as a date under "since". The
-    grouping count stays as *(xN)*, the same token the line form uses.
+    alphabetically; valid_from is shown as a date under "Saved since".
+    Identical rows are already collapsed, and their count stays hidden: a
+    listing answers "what do I have", not "how many times does it repeat".
+    An answer that explicitly asks for every mention or source opts in with
+    show_counts, and then the count and the record id (the exact citation)
+    get their own columns instead of being folded into the name cell.
     """
-    recs = [rec for rec, _ in rows]
+    recs = [row[0] for row in rows]
     lead = [k for k in ("item", "title", "name") if any(k in r for r in recs)]
     keys = []
     pool = set()
@@ -39,53 +47,70 @@ def _kv_table(rows):
             if isinstance(v, (str, int, float)) and str(v) != "":
                 pool.add(k)
     for k in lead + [k for k in sorted(pool) if k not in lead]:
-        keys.append("since" if k == "valid_from" else k)
-    show_count = any(c > 1 for _, c in rows)
-    heads = keys + (["Count"] if show_count else [])
+        keys.append("Saved since" if k == "valid_from" else k.title())
+    heads = keys + (["Count", "Id"] if show_counts else [])
     out = ["| " + " | ".join(heads) + " |",
            "|" + "---|" * len(heads)]
-    for rec, count in rows:
+    empty = 0
+    for row in rows:
+        rec, count = row[0], row[1]
+        ids = row[2] if len(row) > 2 else [rec.get("id", "")]
         cells = []
         for name in keys:
-            key = "valid_from" if name == "since" else name
+            key = "valid_from" if name == "Saved since" else name.lower()
             v = rec.get(key, "")
             if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
                     and v[7] == "-" and v[10] == "T":
                 v = v[:10]
             cells.append(_cell(v))
-        if show_count:
-            cells.append("*(x%d)*" % count)
+        if not any(cells):
+            empty += 1
+            continue
+        if not cells[0].strip() and keys and keys[0].lower() in (
+                "title", "item", "name"):
+            # A record stored without a name is a record defect, but a blank
+            # first cell reads as a broken table: say untitled instead.
+            cells[0] = "(untitled)"
+        if show_counts:
+            cells.extend([str(count),
+                          _cell(", ".join(str(i) for i in ids if i))])
         out.append("| " + " | ".join(cells) + " |")
+    if empty:
+        out.append("*%d empty record%s not shown.*" %
+                   (empty, "" if empty == 1 else "s"))
     return "\n".join(out)
 
 
-def _fact_table(rows):
+def _fact_table(rows, show_counts=False):
     """Facts (title/value records) as a markdown table.
 
-    The since window the line form appends is a column here, not dropped,
-    and the grouping count stays as *(xN)*.
+    The saved-since window the line form appends is a column here, not dropped.
+    Counts stay hidden unless the question explicitly asked for every mention
+    or source, and then they get their own column beside the record id.
     """
-    show_count = any(c > 1 for _, c in rows)
-    heads = ["Topic", "Value", "Since"] + (["Count"] if show_count else [])
+    heads = ["Topic", "Value", "Saved since"] + (
+        ["Count", "Id"] if show_counts else [])
     out = ["| " + " | ".join(heads) + " |",
            "|" + "---|" * len(heads)]
-    for rec, count in rows:
+    for row in rows:
+        rec, count = row[0], row[1]
+        ids = row[2] if len(row) > 2 else [rec.get("id", "")]
         since = _since(rec)
-        since = since[len(" since "):] if since.startswith(" since ") else ""
+        since = since[len(" saved since "):] if since.startswith(" saved since ") else ""
         cells = [_cell(rec.get("title", "?")), _cell(rec["value"]), _cell(since)]
-        if show_count:
-            cells.append("*(x%d)*" % count)
+        if show_counts:
+            cells.extend([str(count), _cell(", ".join(str(i) for i in ids if i))])
         out.append("| " + " | ".join(cells) + " |")
     return "\n".join(out)
 
 
-def _record_table(rows):
+def _record_table(rows, show_counts=False):
     """A markdown table for two or more rows, else None (line form)."""
-    if len(rows) < 2:
+    if len(rows) < 2 and not show_counts:
         return None
-    if all("value" in rec for rec, _ in rows):
-        return _fact_table(rows)
-    return _kv_table(rows)
+    if all("value" in row[0] for row in rows):
+        return _fact_table(rows, show_counts)
+    return _kv_table(rows, show_counts)
 
 
 def _render_b0(r, st):
@@ -877,12 +902,22 @@ def _render_done(r, st):
             said = []
             for p in past[:3]:
                 since = p.get("since")
-                said.append("your **%s** was `%s`%s; it is `%s` now."
+                said.append("your %s was %s%s; it is %s now."
                             % (p.get("title", "?"), p.get("was", ""),
-                               (" (true from %s)" % since) if since else "",
+                               (" (saved since %s)" % since) if since else "",
                                p.get("now", "")))
-            return "**Before:** " + " ".join(said)
+            return "Before: " + " ".join(said)
         if not recs:
+            # an aggregate over no rows is still an answer (a count of 0, a
+            # total of 0), not a missing memory; only the plain list query
+            # falls back to "nothing on record"
+            agg = r.get("aggregate")
+            if agg == "count":
+                return "**0 matching records:**"
+            if agg == "sum":
+                return ("**Total: 0** across 0 matching records:")
+            if agg == "group":
+                return "**By %s:**\nno records" % r.get("groupBy", "value")
             return "I have nothing on record for that."
         # identical rows collapse to one line with a count. Fifteen records
         # that print the same thing are one fact repeated, and a wall of
@@ -892,17 +927,20 @@ def _render_done(r, st):
         rows = []
         seen = {}
         for rec in recs:
-            if "value" in rec:  # facts: topic bold, value in code
-                line = "- **%s**: `%s`%s" % (rec.get("title", "?"),
-                                             rec["value"], _since(rec))
+            if "value" in rec:  # facts: "Topic: value, saved since date."
+                topic = str(rec.get("title", "?"))
+                topic = topic[:1].upper() + topic[1:]
+                since = _since(rec)
+                line = "%s: %s%s." % (topic, rec["value"],
+                                      ("," + since) if since else "")
             else:
-                line = "- %s" % _kv_md(rec)
-            seen[line] = seen.get(line, 0) + 1
-            if seen[line] == 1:
+                line = _kv_md(rec)
+            seen.setdefault(line, []).append(rec)
+            if len(seen[line]) == 1:
                 lines.append(line)
                 rows.append((rec, line))
-        out = [("%s *(x%d)*" % (ln, seen[ln])) if seen[ln] > 1 else ln
-               for ln in lines]
+        out = [("%s *(x%d)*" % (ln, len(seen[ln])))
+               if len(seen[ln]) > 1 else ln for ln in lines]
         # the header says which arithmetic answered the question, so a
         # count question gets a count, a spending question gets a total, a
         # grouping question gets a breakdown and an extreme question gets
@@ -924,24 +962,40 @@ def _render_done(r, st):
             for g in groups:
                 many = "" if g.get("count") == 1 else "s"
                 if show == "count":
-                    body.append("- `%s`: %d record%s"
+                    body.append("- %s: %d record%s"
                                 % (g.get("key"), g.get("count"), many))
                 else:
-                    body.append("- `%s`: %g across %d record%s"
+                    body.append("- %s: %g across %d record%s"
                                 % (g.get("key"), g.get("sum") or 0,
                                    g.get("count"), many))
             return ("**By %s:**\n" % r.get("groupBy", "value")
                     + "\n".join(body) + tail_note)
+        compare = r.get("compare") or {}
+        if compare:
+            # two totals and the gap between them, each over the rows that
+            # mention its own noun; the combined total over both is not one
+            # of the two answers, so it is not printed
+            a = compare.get("a") or {}
+            b = compare.get("b") or {}
+            def _line(side):
+                return ("- %s: %g across %d record%s"
+                        % (side.get("key"), side.get("sum") or 0,
+                           side.get("count"),
+                           "" if side.get("count") == 1 else "s"))
+            return ("**%s vs %s:**\n%s\n%s\n**Difference: %g**%s"
+                    % (a.get("key"), b.get("key"), _line(a), _line(b),
+                       compare.get("diff") or 0, tail_note))
         extreme = r.get("extreme") or {}
         if extreme.get("kind"):
             label = ("Cheapest" if extreme["kind"] == "min"
                      else "Most expensive")
             rec = extreme.get("record") or {}
             if "value" in rec:
-                line = "- **%s**: `%s`" % (rec.get("title", "?"),
-                                           rec["value"])
+                topic = str(rec.get("title", "?"))
+                topic = topic[:1].upper() + topic[1:]
+                line = "%s: %s." % (topic, rec["value"])
             else:
-                line = "- %s" % _kv_md(rec)
+                line = _kv_md(rec)
             return ("**%s: %g** among %d matching record%s:\n%s%s"
                     % (label, extreme.get("value") or 0, n,
                        "" if n == 1 else "s", line, tail_note))
@@ -951,35 +1005,49 @@ def _render_done(r, st):
             head = ("**Total: %g** across %d matching record%s:"
                     % (r["sum"], n, "" if n == 1 else "s"))
         else:
-            head = "**On record:**"
+            head = ""
         # Two or more distinct rows read as a table; one row keeps the line
         # form, so a single fact still answers in one sentence.
-        table = _record_table([(rec, seen[line]) for rec, line in rows])
+        table = _record_table(
+            [(rec, len(seen[line]),
+              [str(x.get("id")) for x in seen[line] if x.get("id")])
+             for rec, line in rows],
+            bool(r.get("show_counts")))
         body = table if table is not None else "\n".join(out)
+        if not head:
+            return body + tail_note
         return head + tail_note + "\n" + body
     if act == "create":
+        recs = r.get("records") or ([r["record"]] if r.get("record") else [])
+        if len(recs) > 1 and not any("value" in x for x in recs):
+            # several items named in one request: say how many landed, then
+            # each record's own sentence - never one name glued from two
+            return ("Done - recorded %d items. %s"
+                    % (len(recs), " ".join(_kv_md(x) for x in recs)))
         rec = r.get("record", {})
         if "value" in rec:  # facts
+            since = _since(rec)
+            tail = ("," + since) if since else ""
             if r.get("named_subject"):
                 # the record is about someone other than its owner, so the
                 # possessive would say "your ana" about a person the owner
                 # taught about rather than about themselves
-                return "Got it - I'll remember: **%s** is `%s`%s." % (
-                    rec.get("title", "?"), rec["value"], _since(rec))
-            return "Got it - I'll remember: your **%s** is `%s`%s." % (
-                rec.get("title", "?"), rec["value"], _since(rec))
-        return "Done - recorded.\n\n- %s" % _kv_md(rec)
+                return "Got it - I'll remember %s is %s%s." % (
+                    rec.get("title", "?"), rec["value"], tail)
+            return "Got it - I'll remember your %s is %s%s." % (
+                rec.get("title", "?"), rec["value"], tail)
+        return "Done - recorded. %s" % _kv_md(rec)
     if act in ("edit", "delete", "mark"):
         rec = r.get("record", {})
         verb = "updated" if act == "edit" else ("removed" if act == "delete" else "marked")
         if act == "delete" and "value" in rec:
             # a removal is not a new value: say what was there and stop
-            return ("Done - removed: your **%s** was `%s`."
+            return ("Done - removed: your %s was %s."
                     % (rec.get("title", "?"), rec["value"]))
         if "value" in rec:
-            return "Done - %s: your **%s** is now `%s`." % (
+            return "Done - %s: your %s is now %s." % (
                 verb, rec.get("title", "?"), rec["value"])
-        return "Done - %s.\n\n- %s" % (verb, _kv_md(rec))
+        return "Done - %s. %s" % (verb, _kv_md(rec))
     return out
 
 __all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done']

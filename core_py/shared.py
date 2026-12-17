@@ -92,28 +92,53 @@ _MODEL_DIR = _model_path()
 _VOCAB_PATH = os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     "tool_system", "fixtures", "vocab.json")
-try:
-    with open(_VOCAB_PATH, encoding="utf-8") as _vocab_f:
-        _VOCAB = json.load(_vocab_f)
-except Exception as _vocab_err:  # keep engine importable without the fixture
-    _VOCAB = {}
-    sys.stderr.write("vocab.json unavailable at %s: %s\n" % (_VOCAB_PATH, _vocab_err))
+_VOCAB_BANKS = ("CREATE_VERBS", "EDIT_VERBS", "DELETE_VERBS", "QUERY_VERBS",
+                "question_words")
+
+
+def _load_vocab(path):
+    """Read the generated routing vocabulary, or fail naming its generator.
+
+    The artifact is the only source of the verb banks and the required-field
+    table, so a missing or malformed one is a broken checkout, not a condition
+    to route around: empty banks turn every create/edit/delete request into an
+    abstain and drop the required-field gate, silently. Raising here keeps
+    that failure loud and names the command that fixes it.
+    """
+    try:
+        with open(path, encoding="utf-8") as vocab_f:
+            data = json.load(vocab_f)
+    except (OSError, ValueError) as vocab_err:
+        raise RuntimeError(
+            "routing vocabulary %s is missing or unreadable (%s); rebuild it "
+            "with: python3 tool_system/build_vocab.py"
+            % (path, vocab_err)) from vocab_err
+    bad = [k for k in _VOCAB_BANKS if not isinstance(data.get(k), list)]
+    if not isinstance(data.get("req_fields"), dict):
+        bad.append("req_fields")
+    if bad:
+        raise RuntimeError(
+            "routing vocabulary %s has no usable %s; rebuild it with: "
+            "python3 tool_system/build_vocab.py" % (path, ", ".join(bad)))
+    return data
+
+
+_VOCAB = _load_vocab(_VOCAB_PATH)
 
 # Ordered verb banks: loaded from the generated artifact ONLY (Stage 2).
-# No verb literals live in core_py any more — the source of truth is
+# No verb literals live in core_py any more - the source of truth is
 # tool_system/registry/vocab_declarations.py, generated into
 # tool_system/fixtures/vocab.json by tool_system/build_vocab.py and frozen by
-# tool_system/routing_snapshot_test.py + tool_system/test_vocab_drift.py.
-# If the artifact is missing, the banks are empty (never a stale copy).
-CREATE_VERBS = tuple(_VOCAB.get("CREATE_VERBS", _VOCAB.get("create_verbs", ())))
-EDIT_VERBS = tuple(_VOCAB.get("EDIT_VERBS", _VOCAB.get("edit_verbs", ())))
-DELETE_VERBS = tuple(_VOCAB.get("DELETE_VERBS", _VOCAB.get("delete_verbs", ())))
-QUERY_VERBS = tuple(_VOCAB.get("QUERY_VERBS", _VOCAB.get("query_verbs", ())))
+# tool_system/routing_snapshot_test.py + tool_system/vocab_drift_test.py.
+CREATE_VERBS = tuple(_VOCAB["CREATE_VERBS"])
+EDIT_VERBS = tuple(_VOCAB["EDIT_VERBS"])
+DELETE_VERBS = tuple(_VOCAB["DELETE_VERBS"])
+QUERY_VERBS = tuple(_VOCAB["QUERY_VERBS"])
 
 QUESTION_SHAPE = re.compile(r"^\s*(what|who|when|where|why|how|which|whose)\b|.\?\s*$",
                             re.IGNORECASE)
 
-_QUESTION_WORDS = tuple(_VOCAB.get("question_words", ()))
+_QUESTION_WORDS = tuple(_VOCAB["question_words"])
 
 
 def _question_shape(low):
@@ -774,7 +799,7 @@ LEARN_WITH_RE = re.compile(
 # Required fields per tool name: tool-owned (Stage 2) — they live in
 # tool_system/registry/vocab_declarations.py and reach here only through the
 # generated artifact. No tool names are spelled out in core_py any more.
-REQ_FIELDS = {k: list(v) for k, v in _VOCAB.get("req_fields", {}).items()}
+REQ_FIELDS = {k: list(v) for k, v in _VOCAB["req_fields"].items()}
 
 
 TAKE_OFF_RE = re.compile(r"^\s*take\s+(.+?)\s+off(?:\s+of)?\s+(.+)$",

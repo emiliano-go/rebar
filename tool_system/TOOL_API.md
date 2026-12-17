@@ -7,8 +7,8 @@ the engine validate it, and using it, from chat, from the OpenAI-compatible
 chat endpoint, or from MCP.
 
     Location:   tool_system/TOOL_API.md   (this file)
-    Engine:     tool_system/tool_ctl.py  (validate_tool, register_tool)
-    Registry:   tool_system/tools_registry.json
+    Engine:     tool_system/rebartools/tool_ctl.py  (validate_tool, register_tool)
+    Registry:   tool_system/rebartools/tools_registry.json
     Data:       tool_data/users/<uid>/<archive>   (auto-provisioned, isolated)
 
 ---
@@ -157,6 +157,7 @@ and tools that cannot perform a needed action are refused. The HTTP surface is
 
     rebar_register_tool(spec, user="default")    full spec, validated
     rebar_unregister_tool(name, user="default")  refuses locked tools
+    rebar_status()                               engine state: tool count, Totem wiring, registry path
     rebar_list_tools()                           name, keywords, actions, archive, nouns
     rebar_handle(text, user="default")           the chat surface (§2)
     rebar_reconcile(tool, goal, confirm=False, user="default")

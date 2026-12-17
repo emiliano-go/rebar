@@ -37,11 +37,27 @@ def _record_route_words(controller, route):
     return words
 
 
+_DOC_REQUEST_RE = __import__("re").compile(
+    r"\b(?:read|open|ingest|load|import|index)\b[^.?!]{0,40}?"
+    r"\b(?:documents?|docs?|papers?|manuals?|reference|files?)\b", __import__("re").I)
+
+
+def _asks_for_documents(text):
+    """True when the turn asks the organ to read a set of documents."""
+    return bool(_DOC_REQUEST_RE.search(text or ""))
+
+
 def _mcp_turn(controller, text, tools, messages):
     """Decide this turn over the harness's own tool list. Never raises.
 
     Returns None to leave the turn to the record tools and the web, which is
     also what happens when the flag is off or the module is missing."""
+    if os.environ.get("REBAR_MCP_TRACE") == "1":
+        try:
+            import mcp_trace_writer as _mtw
+            _mtw.trace_turn(controller, text, tools, messages)
+        except Exception:
+            pass
     if not MCP_TOOLS or mcp_client is None:
         return None
     record_route = None
@@ -95,6 +111,13 @@ def _mcp_turn(controller, text, tools, messages):
     if got is None:
         return None
     calls = got.get("tool_calls") or []
+    # "read the documents in <dir>" is the organ's own job: the documents lane
+    # ingests a folder and answers it with citations, while a harness `read`
+    # tool refuses the directory ("not a regular file"). A request that asks to
+    # read or open a set of documents therefore leaves the harness tools alone,
+    # and the pipeline decides it.
+    if _asks_for_documents(text):
+        return None
     if not calls:
         # A clarification is useful only when the record tools did not also
         # claim the turn. Otherwise let the record pipeline answer it.

@@ -473,12 +473,113 @@ DATA = os.environ.get("REBAR_TOOL_DATA") or os.path.join(HERE, "tool_data")
 # correct for what the policy was told; what it was told was wrong. Now the
 
 
+class _PendingDict(dict):
+    """Dict for pending confirms that writes through to <data>/pending.json
+    on every mutation, so a `self.pending["plan_step"] = i` edit made by
+    the plan layer is persisted too (no setter is called for it)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        object.__setattr__(self, "_owner", None)
+
+    def _save(self):
+        owner = getattr(self, "_owner", None)
+        if owner is not None:
+            try:
+                owner._pending_save()
+            except Exception as e:
+                sys.stderr.write("rebar pending save failed: %s\n" % e)
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        self._save()
+
+    def __delitem__(self, key):
+        super().__delitem__(key)
+        self._save()
+
+    def update(self, *args, **kwargs):
+        super().update(*args, **kwargs)
+        self._save()
+
+    def pop(self, *args):
+        result = super().pop(*args)
+        self._save()
+        return result
+
+    def clear(self):
+        super().clear()
+        self._save()
+
+
 class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
               CrudMixin, ExtractionMixin, RoutingMixin, LearningMixin,
               RoutinesMixin, JobsMixin, LearnCmdMixin, HandleCoreMixin,
               RegistryApiMixin, FallbackMixin, HandleGatesMixin,
               HandleExecMixin, WordbanksMixin, HookRegistryMixin,
               GoalReconcileMixin):
+    # pending confirms survive across fresh ToolCtl instances: the LRU
+    # evicts instances between turns, so in-memory-only pending was lost
+    # and "click Confirm" typed as a new turn found nothing to confirm.
+    # The file is the source of truth; _pending_cache is its mirror.
+    @property
+    def pending(self):
+        if getattr(self, "_pending_cache", None) is None:
+            self._pending_cache = self._pending_load()
+        return self._pending_cache
+
+    @pending.setter
+    def pending(self, value):
+        self._pending_cache = None
+        if value is None:
+            self._pending_remove()
+            return
+        pd = _PendingDict(value)
+        object.__setattr__(pd, "_owner", self)
+        self._pending_cache = pd
+        self._pending_save()
+
+    def _pending_path(self):
+        return os.path.join(self.data, "pending.json")
+
+    def _pending_load(self):
+        try:
+            with open(self._pending_path()) as fh:
+                value = json.load(fh)
+        except (OSError, ValueError):
+            return None
+        if not isinstance(value, dict) or not value.get("action"):
+            return None
+        pd = _PendingDict(value)
+        object.__setattr__(pd, "_owner", self)
+        return pd
+
+    def _pending_save(self):
+        cache = getattr(self, "_pending_cache", None)
+        try:
+            self._mark_write()
+            with self._write_guard():
+                p = self._pending_path()
+                if cache is None:
+                    if os.path.exists(p):
+                        os.remove(p)
+                else:
+                    tmp = p + ".tmp"
+                    with open(tmp, "w") as fh:
+                        json.dump(dict(cache), fh)
+                    os.replace(tmp, p)
+        except Exception as e:
+            sys.stderr.write("rebar pending save failed: %s\n" % e)
+
+    def _pending_remove(self):
+        try:
+            self._mark_write()
+            with self._write_guard():
+                p = self._pending_path()
+                if os.path.exists(p):
+                    os.remove(p)
+        except Exception as e:
+            sys.stderr.write("rebar pending save failed: %s\n" % e)
     def __init__(self, user="default", data=None, registry=None,
                  policy=None, hooks=(), on_turn_start=None,
                  on_turn_end=None, hooks_raise=True):
@@ -540,7 +641,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
             raise ValueError("registry invalid: %s" % json.dumps(errs_all))
         self.tools = {t["name"]: t for t in self.registry["tools"]}
         self._dkw = None  # distinctive-keyword cache (route v2)
-        self.pending = None
+        self._pending_cache = None  # lazy-loads pending.json: survives LRU eviction
         # one shared model serves concurrent HTTP turns: every state
         # transition (pendings, journals, archives) is serialized so two
         # parallel requests can never interleave a read-modify-write

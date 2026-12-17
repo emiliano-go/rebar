@@ -2035,28 +2035,38 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         offered = list(offered) + [
             s for s in _hspecs if s["function"]["name"] not in _have]
     if permit is not None:
-        # A blocked tool that the turn explicitly names (erase_note, delete_*)
-        # must produce a refusal, not silently fall through to a weaker
-        # allowed tool. Require a high share of the tool's own name, so a
-        # generic mention of the server ("github") cannot trigger this.
-        #
-        # A command runner is not that case. The organ serves questions over
-        # its own typed tools and refuses with a named reason when it cannot;
-        # refusing here on a name that happens to mention `bash` ("read the
-        # documents in <dir>") answers the shell instead of the question and
-        # stops routing before it starts. Destructive names keep the guard.
+        # A blocked tool the turn explicitly names must still be refused, but
+        # only when the request names nothing the organ's own tools can serve:
+        # "read the documents in <dir>" names `bash` in the shipped catalogue
+        # and was answered with the shell instead of the documents. With no
+        # downstream lane able to take the turn, nothing here answers it, so
+        # the refusal belongs at the point the pipeline decides.
+        # A refusal is for the NAME a person typed, never for a capability a
+        # description happens to mention: a tool whose description is broad
+        # ("run any shell command") lists destructive verbs it supports, and
+        # the derived risk then answered "not permitted" for a request that
+        # named no such tool. Only a tool whose own name is destructive is a
+        # refusal, and a same-name competitor (read wins over read_file) is
+        # not one either.
         strong = []
         for t in offered:
             f = _fn(t)
             if f is None or permit(f):
                 continue
             ratio = _name_coverage_ratio(f, text)
-            words = _word_set(" ".join((str(f.get("name") or ""),
-                                        str(f.get("description") or ""))))
-            if ratio >= 0.65 and words & DESTRUCTIVE_WORDS:
-                strong.append((ratio, f))
+            name_words = _word_set(str(f.get("name") or ""))
+            if ratio < 0.65 or not (name_words & DESTRUCTIVE_WORDS):
+                continue
+            strong.append((ratio, f))
+        # A ranked tie is not a naming: the shipped catalogue carries a plain
+        # `bash` and a plain `read`, both matching this request at the same
+        # coverage, and refusing on the alphabetical winner answered "bash" to
+        # people asking to read documents. Only an outright win is a refusal.
         if strong:
             strong.sort(key=lambda item: -item[0])
+            if len(strong) > 1 and strong[1][0] == strong[0][0]:
+                strong = []
+        if strong:
             blocked_name = strong[0][1]["name"]
             return {
                 "content": "`%s` matches, but the current MCP access profile "
@@ -2108,7 +2118,7 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
                 "trace": "Two offered tools scored the same (%s); asked "
                          "rather than pick one." % ", ".join(names)}
     f = top[3]
-    if permit is not None and not permit(f):
+    if len(best) == 1 and permit is not None and not permit(f):
         # Only a destructive name is a refusal: everything else yields the
         # turn to the organ's own tools, which answer or refuse with a reason.
         words = _word_set(" ".join((str(f.get("name") or ""),

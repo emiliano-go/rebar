@@ -6,6 +6,7 @@ one helper per question type, each returning the branch's triple (or
 None to fall through). The dispatcher in consumer_extract.answer keeps
 the head - normalisation, span setup, sequencing.
 """
+import html as _html_mod
 import re
 
 try:
@@ -153,6 +154,34 @@ def ident_sentence(tx, want):
             # "keeps the count"): keep it whole or the extra cites a fragment
             para.append(c)
     return _sent_with(para, want) if para else None
+
+
+def _code_fragment(line):
+    """True for a line that is code or markup, not prose defining a term."""
+    st = (line or "").strip()
+    if not st:
+        return False
+    if st.startswith(("<", "</", "|", "```", "$ ", "> ")):
+        return True
+    return bool(re.match(r"^[^A-Za-z]*(?:echo|cat|cd|ls|cp|mv|rm|grep|sed)\b", st)) \
+        or st.count("|") >= 2 or bool(re.search(r"[;{}=]", st) and st.count(" ") < 8)
+
+
+def _defines_sentence(tx, line, wstems):
+    """True when the span carries a prose sentence where the term is the subject."""
+    try:
+        lines = tx.split("\n")
+        i = lines.index(line)
+    except ValueError:
+        return False
+    for l2 in lines[i:i + 6]:
+        st = l2.strip()
+        if not st or st.startswith(("<", "|", "```", "-", "*", "#", "<!--")):
+            continue
+        words = [token_stem(m.group(0)) for m in re.finditer(r"[A-Za-z]+", st)]
+        if any(w in wstems for w in words[:3]) and st.endswith("."):
+            return True
+    return False
 
 
 def whatis_text(tx, ln, hdr=None, depth=False):
@@ -895,6 +924,19 @@ def _answer_whatis(q, ctx, depth, stems, spans):
                     val += "\n\nWant to know about **%s**?" % cand
                     break
         return ("answer", val.strip(), (tx, hdr))
+    # A definition of one command must never answer with another command that
+    # merely appears near it: "cat" matched `horse | dog | cat)` in a case
+    # example while the manual's own `cat` entry says nothing it can quote.
+    # When the best retrieved span is a code fragment and the term has no
+    # defining sentence, abstain by name instead of quoting the fragment.
+    _first = spans[0] if spans else None
+    _tx0 = _first[0] if isinstance(_first, tuple) and _first else (
+        _first if isinstance(_first, str) else "")
+    _pos0 = anchor_positions(_tx0, wstems) if _tx0 else []
+    _probe = best_line(_tx0, _pos0) if _pos0 else ""
+    if not depth and _probe and _code_fragment(_probe) \
+            and not _defines_sentence(_tx0, _probe, wstems):
+        return ("abstain", "no defining line found for the subject", None)
     # word anchors only: a heading anchor line is a definition, so the first
     # retrieved span carrying one wins; otherwise the first anchor line.
     # A TOC line never wins while a prose anchor exists.
@@ -995,3 +1037,196 @@ def _answer_list(q, ctx, depth):
         body += "\n\n*defined in %s*" % ", ".join(files[:6])
     return ("answer", "**%s**\n\n%s" % (head, body), None)
     return None
+
+
+# ---------- archive-first definitions ----------
+# "what is bash?" is a definition request, not a code request. The manual
+# that was ingested to answer it has a section literally named "What is
+# Bash?", but retrieval cannot find it: the whole HTML manual is one Rust
+# section, so every hit returns the document head, and BM25 scores the
+# subject word equally on every page. The definition is found by the one
+# signal retrieval ignores - the heading that names the subject - and the
+# prose under that heading is quoted with its section cited.
+_DEFN_SHAPE_RE = re.compile(
+    r"^\s*(?:(?:what|who)\s+(?:is|are|was|were)|what\s+(?:does|do|did)|"
+    r"define)\b", re.I)
+_DEFN_SUBJECT_RE = re.compile(
+    r"^\s*(?:(?:what|who)\s+(?:is|are|was|were)|define)\s+"
+    r"(?:the\s+|a\s+|an\s+)?(.+?)\s*\??\s*$", re.I)
+_DEFN_DO_RE = re.compile(
+    r"^\s*what\s+(?:does|do|did)\s+(?:the\s+|a\s+|an\s+)?(.+?)\s+do\s*\??\s*$",
+    re.I)
+_DEFN_STOP = {
+    "what", "who", "is", "are", "was", "were", "does", "do", "did", "the",
+    "a", "an", "of", "for", "me", "my", "our", "please", "tell", "about",
+    "define", "in", "on", "to", "and", "or", "it", "this", "that", "you",
+}
+_DEFN_HTML_H = re.compile(r"<h([1-6])[^>]*>(.*?)</h\1>", re.S | re.I)
+_DEFN_MD_H = re.compile(r"(?m)^(#{1,6})[ \t]+(.+)$")
+_DEFN_TAG = re.compile(r"<[^>]+>")
+_DEFN_NAV = re.compile(
+    r"^\s*(?:Next|Previous|Up):\s|^\s*\[(?:Contents|Index)\]|"
+    r"^\s*\[[^\]]*\]\s*$|^\s*¶\s*$")
+_DEFN_SKIP = re.compile(
+    r"^\s*(?:\$|>|\||<|#!|<!--|-->|\{|\})")
+
+
+def _defn_words(s):
+    return {w for w in re.findall(r"[a-z0-9]{3,}", (s or "").lower())
+            if w not in _DEFN_STOP}
+
+
+def _defn_heading_text(s):
+    s = _html_mod.unescape(_DEFN_TAG.sub(" ", s or ""))
+    return " ".join(s.replace("¶", " ").split()).strip(" .")
+
+
+def _defn_headings(blob):
+    """[(offset, level, heading text, end offset)] for HTML and Markdown."""
+    out = []
+    for m in _DEFN_HTML_H.finditer(blob):
+        t = _defn_heading_text(m.group(2))
+        if t:
+            out.append((m.start(), int(m.group(1)), t, m.end()))
+    for m in _DEFN_MD_H.finditer(blob):
+        t = _defn_heading_text(m.group(2))
+        if t and not _file_header(t):
+            out.append((m.start(), len(m.group(1)), t, m.end()))
+    out.sort(key=lambda h: h[0])
+    return out
+
+
+def _defn_subject(q):
+    m = (_DEFN_DO_RE.match(q) or _DEFN_SUBJECT_RE.match(q))
+    return m.group(1).strip(" .?!") if m else None
+
+
+def _defn_score(q, name, lvl):
+    """Rank one heading against the question, or None when it does not fit.
+
+    A heading qualifies only when every content word in it is a word the
+    person asked about: "What is Bash?" qualifies for "what is bash?" while
+    "Bash Builtins" does not, because the asker never said builtins. That
+    one rule keeps a manual's dozens of Bash headings from hijacking the
+    question. Ties prefer a heading shaped as a definition, then an exact
+    subject match, then the shallower level.
+    """
+    subj = _defn_subject(q)
+    qw, sw = _defn_words(q), _defn_words(subj or "")
+    nw = _defn_words(name)
+    if not nw or not nw <= qw or not (nw & sw):
+        return None
+    return (len(nw),
+            2 if re.match(r"what\s+(?:is|are)\b", name.lower()) else 0,
+            1 if name.lower().strip(" .?!") == subj.lower().strip(" .?!") else 0,
+            -lvl)
+
+
+def _defn_scan(ctx, q):
+    """The best matching heading, scanning chunks until a strong one.
+
+    A strong heading (definition-shaped or the exact subject) ends the
+    scan, so an archive is read only as far as the answer needs; the
+    VirtualDoc hands out one chunk at a time instead of materializing
+    the whole corpus.
+    """
+    if _defn_subject(q) is None:
+        return None
+    doc = ctx["doc"]
+    spans = ctx.get("spans") or [(0, len(doc), "")]
+    best = None
+    for s0, s1, fname in spans:
+        try:
+            blob = doc[s0:s1].decode("latin-1", "replace")
+        except Exception:
+            continue
+        for pos, lvl, name, h_end in _defn_headings(blob):
+            score = _defn_score(q, name, lvl)
+            if score is None:
+                continue
+            cand = (score, name, pos + s0, lvl, h_end + s0, fname)
+            if best is None or score > best[0]:
+                best = cand
+        if best is not None and (best[0][1] or best[0][2]):
+            break
+    return best
+
+
+def _defn_body(ctx, pos, lvl, end, limit=6000):
+    """The prose under a heading, up to the next heading at its level."""
+    doc = ctx["doc"]
+    stop = min(len(doc), end + limit)
+    try:
+        blob = doc[end:stop].decode("latin-1", "replace")
+    except Exception:
+        return ""
+    cut = None
+    for p2, l2, _n, _e in _defn_headings(blob):
+        if l2 <= lvl:
+            cut = p2
+            break
+    if cut is not None:
+        blob = blob[:cut]
+    blob = re.sub(r"<pre\b.*?</pre>", " ", blob, flags=re.S | re.I)
+    blob = re.sub(r"<(?:style|script)\b.*?</(?:style|script)>", " ", blob,
+                  flags=re.S | re.I)
+    blob = _html_mod.unescape(_DEFN_TAG.sub("\n", blob))
+    lines = []
+    for ln in blob.splitlines():
+        ln = " ".join(ln.split())
+        if not ln or _DEFN_NAV.search(ln) or _DEFN_SKIP.search(ln):
+            continue
+        if re.match(r"^### .*\((?:text|code)\)$", ln):
+            continue
+        lines.append(ln)
+    return " ".join(lines)
+
+
+def definition_subject(q):
+    """The term a definition question asks about, or None.
+
+    Cheap shape check for callers that must decide whether consulting the
+    archive is worth it at all.
+    """
+    if not q or not _DEFN_SHAPE_RE.match(q):
+        return None
+    return _defn_subject(q)
+
+
+def definition_answer(q, ctx):
+    """("answer", text, (section, file)) for a definition the archive holds.
+
+    Returns None when the archive has no heading naming the subject, so the
+    caller keeps the ordinary pipeline (and the web fallback) for questions
+    the corpus genuinely cannot answer.
+    """
+    if definition_subject(q) is None or not isinstance(ctx, dict):
+        return None
+    if ctx.get("doc") is None:
+        return None
+    pick = _defn_scan(ctx, q)
+    if pick is None:
+        return None
+    _score, name, pos, lvl, end, fname = pick
+    body = _defn_body(ctx, pos, lvl, end)
+    # the manual stores curly quotes as a bare "?" token; a question mark
+    # attached to a word is real punctuation and is left alone
+    body = re.sub(r"(?<=\s)\?(?=\s)", '"', body)
+    body = re.sub(r"(?<=\s)\?([,.;:])", r'"\1', body)
+    sents = []
+    for s in re.split(r"(?<=[.!?])\s+", body):
+        s = " ".join(s.split())
+        if len(s) < 30 or re.search(r"\s\?[,\s]", s) \
+                or _DEFN_SKIP.search(s):
+            continue
+        if s not in sents:
+            sents.append(s)
+    if not sents:
+        return None
+    definition = sents[0]
+    specifics = " ".join(sents[1:3])
+    out = definition
+    if specifics:
+        out += "\n\nFrom the manual: %s" % specifics
+    out += "\n\nFrom %s > %s." % (fname, name)
+    return ("answer", out, (name, fname))

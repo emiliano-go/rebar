@@ -578,6 +578,8 @@ ENV_MEANING = {
     "REBAR_AUTO_WEB": "Starting value of the web on miss setting for a new "
                       "workspace.",
     "REBAR_BACKUP_DIR": "Where `rebar backup` writes its timestamped copy.",
+    "REBAR_NAME": "Display name the assistant introduces itself with in "
+                  "greetings; default Rebar.",
     "REBAR_BASE_DATE": "The day relative dates resolve against (today, tomorrow, "
                       "weekday names). Unset is the real today; the suite runner "
                       "pins it so date arithmetic is deterministic under test.",
