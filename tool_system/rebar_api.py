@@ -588,6 +588,11 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authorized():
                 return self._json(401, {"error": {"message": "bad key"}})
             return self._json(200, _proactive_payload(self._auth_user()))
+        if path in ("/v1/rebar/settings/autoweb", "/v1/rebar/settings/autoweb/"):
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            c = ctl(self._auth_user())
+            return self._json(200, {"auto_web": bool(getattr(c, "_auto_web", False))})
         if path in ("/v1/rebar/connections/feed",
                     "/v1/rebar/connections/feed/"):
             if not self._authorized():
@@ -1239,6 +1244,8 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/connections/delete/",
                         "/v1/rebar/mcp/profile",
                         "/v1/rebar/mcp/profile/",
+                        "/v1/rebar/settings/autoweb",
+                        "/v1/rebar/settings/autoweb/",
                         "/v1/rebar/proactive/settings",
                         "/v1/rebar/proactive/settings/",
                         "/v1/rebar/proactive/approve",
@@ -1363,6 +1370,29 @@ class Handler(BaseHTTPRequestHandler):
                     c.ensure_record_hook()
             c._settings_save(settings)
             return self._json(200, _proactive_payload(self._auth_user()))
+        if path in ("/v1/rebar/settings/autoweb",
+                    "/v1/rebar/settings/autoweb/"):
+            body = self._read_body()
+            if body is None:
+                return
+            if "on" in body:
+                on = bool(body.get("on"))
+            elif "auto_web" in body:
+                on = bool(body.get("auto_web"))
+            else:
+                value = str(body.get("value") or "").strip().lower()
+                if value in ("on", "true", "1", "yes"):
+                    on = True
+                elif value in ("off", "false", "0", "no"):
+                    on = False
+                else:
+                    return self._json(400, {"error": "on must be true or false"})
+            c = ctl(self._auth_user())
+            c._auto_web = on
+            settings = c._settings_load() or {}
+            settings["auto_web"] = on
+            c._settings_save(settings)
+            return self._json(200, {"auto_web": on})
         if path in ("/v1/rebar/proactive/approve",
                     "/v1/rebar/proactive/approve/"):
             body = self._read_body()
