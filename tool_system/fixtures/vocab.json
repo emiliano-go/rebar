@@ -26,7 +26,9 @@
     "organize",
     "jot down",
     "note down",
-    "make a note"
+    "make a note",
+    "cost me",
+    "note that"
   ],
   "DELETE_VERBS": [
     "cancel",
@@ -886,7 +888,8 @@
         "apples",
         "butter",
         "detergent",
-        "bought"
+        "bought",
+        "from the store"
       ],
       "name": "shopping",
       "nouns": {

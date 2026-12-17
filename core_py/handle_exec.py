@@ -3,6 +3,7 @@
 import json
 import os
 import re
+import time
 
 from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      EDIT_VERBS, HOSTILE_RE, LEARN_CREATE_RE, LEARN_STOP,
@@ -15,6 +16,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      could_be_a_slip, group_rows, misspells_the_store,
                      names_the_store, possessive_tail, qualifier_word,
                      row_noun, slip_readings, subject_word)
+from core_py.handle_core import _TURN_TLS
 from core_py.spec_evidence import call_grounded
 
 class HandleExecMixin:
@@ -119,9 +121,14 @@ class HandleExecMixin:
         _keyword_route_tool = None
         if _corr_tool:
             tool = _corr_tool
+            _TURN_TLS.last_routed = _corr_tool
+            _TURN_TLS.last_route_ms = 0
             self._prov_mark("route", "correction")
         else:
+            _t_route = time.perf_counter()
             _keyword_route_tool = self.route(text)
+            _TURN_TLS.last_routed = _keyword_route_tool
+            _TURN_TLS.last_route_ms = int((time.perf_counter() - _t_route) * 1000)
             tool = _keyword_route_tool or _stmt
             if _keyword_route_tool is not None:
                 self._prov_mark("route", "doorman")
@@ -243,6 +250,12 @@ class HandleExecMixin:
                 if p is not None and (best is None or p < best):
                     best = p
                     action = name
+            # "we need <item>" is a create only when no explicit verb
+            # matched and it is not a "we need to <verb>" wrapper.
+            if action is None and "create" in t["actions"] \
+                    and re.search(r"\bwe need\s+", scan) \
+                    and not re.search(r"\bwe need to\b", scan):
+                action = "create"
             # 4.4b a typo'd delete verb cannot be classified, but the
             #     "W X from Y" shape with W a near-miss of a delete verb
             #     is unmistakably a delete; the weak "list" noun must
@@ -473,6 +486,18 @@ class HandleExecMixin:
                         # repeat of the longer words folds into it instead
                         # of becoming a second line
                         fields[name_f] = bare
+            elif len(nouns["specific"]) == 2:
+                # Two registered specific nouns appearing consecutively in
+                # text form a single compound label (e.g. "bus ride").
+                low_text = text.lower()
+                specs = nouns["specific"]
+                for i, w1 in enumerate(specs):
+                    for j, w2 in enumerate(specs):
+                        if i != j and _noun_rx("%s %s" % (w1, w2)).search(low_text):
+                            fields[name_f] = "%s %s" % (w1, w2)
+                            break
+                    if fields.get(name_f):
+                        break
         if name_f and not fields.get(name_f) \
                 and not nouns.get("specific") \
                 and not gen_ok and not who_ok:

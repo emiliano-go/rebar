@@ -438,8 +438,10 @@ def _warm_decoder():
         import intent_decoder
         ms = intent_decoder.warm()
         if ms is not None:
-            _api.rebar_ops.log(event="warm", decoder_ms=ms)
-            sys.stderr.write("rebar decoder warm in %.0f ms\n" % ms)
+            be = intent_decoder.backend()
+            _api.rebar_ops.log(event="warm", decoder_ms=ms, backend=be)
+            sys.stderr.write("rebar decoder warm in %.0f ms (backend=%s)\n"
+                             % (ms, be))
     except Exception as e:
         sys.stderr.write("rebar decoder warm failed: %s\n" % e)
 

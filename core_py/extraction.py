@@ -297,7 +297,7 @@ class ExtractionMixin:
             return None
         v = m.group(1).strip().strip(".,;:!?")
         # trailing politeness is not part of the taught value
-        v = re.sub(r"[,\s]*(?:please|thanks|thank you"
+        v = re.sub(r"[,\s]*(?:please|thanks|thank you|for me"
                    r"|when you get a chance|when you can|when possible"
                    r"|if you don't mind|if you dont mind)\s*$", "", v,
                    flags=re.IGNORECASE).strip()

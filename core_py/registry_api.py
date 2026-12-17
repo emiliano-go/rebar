@@ -14,6 +14,7 @@ import threading
 from core_py import jsonl
 from core_py import rebar_access
 from core_py import rebar_window# noqa: F401
+from core_py import sqlite_store
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
 from core_py import shared as _shared
@@ -58,6 +59,38 @@ def _derived_id(rec):
     body = json.dumps({k: v for k, v in rec.items() if k != "id"},
                       sort_keys=True, default=str)
     return "x" + hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
+
+
+def _normalize_ids(records):
+    """Ensure every record has a stable, unique id."""
+    seen = set()
+    for rec in records:
+        rid = rec.get("id")
+        if not rid:
+            rid, n = _derived_id(rec), 1
+            while rid in seen:
+                n += 1
+                rid = "%s-%d" % (_derived_id(rec), n)
+            rec["id"] = rid
+        seen.add(rec["id"])
+
+
+def _write_json_atomic(path, records):
+    tmp = "%s.tmp.%d" % (path, os.getpid())
+    try:
+        with open(tmp, "w") as fh:
+            json.dump(records, fh, indent=1)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, path)
+    except BaseException:
+        # a failed save must not leave a truncated sibling behind
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 AUTOWEB_RE = re.compile(
@@ -231,6 +264,35 @@ class RegistryApiMixin:
             return p
         return os.path.join(self.data, "journal_%s.jsonl" % tool)
 
+    def _load_json_file(self, tool, _path):
+        """Read and validate a JSON archive file, quarantining if corrupt."""
+        try:
+            with open(_path) as fh:
+                records = json.load(fh)
+        except FileNotFoundError:
+            return None
+        except (ValueError, TypeError) as e:
+            # hand-edited/corrupt archive (the format is documented as
+            # editable): quarantine the bytes instead of crashing the
+            # turn, and never let a later save silently overwrite them
+            try:
+                os.replace(_path, _path + ".corrupt")
+            except OSError:
+                pass
+            sys.stderr.write("rebar: archive for %s corrupt (%s); "
+                             "quarantined to %s.corrupt, treating as empty\n"
+                             % (tool, e, _path))
+            return None
+        if not isinstance(records, list):
+            sys.stderr.write("rebar: archive for %s is not a list; "
+                             "treating as empty (file left in place)\n" % tool)
+            return None
+        # an id is derived rather than assumed: every edit, delete and
+        # ambiguity question names a record by it, and one hand edited row
+        # without one used to turn that question into a KeyError
+        _normalize_ids(records)
+        return records
+
     def _load(self, tool):
         """The tool's rows off disk, or none when no archive exists yet.
 
@@ -240,58 +302,68 @@ class RegistryApiMixin:
         instead of answering "nothing on record", and the mirror fallback that
         exists exactly for a missing local record could never run.
         """
+        _cache = getattr(self, "_load_cache", None)
+        if _cache is None:
+            _cache = self._load_cache = {}
+        _mutable = self._in_write_transaction()
+
+        if sqlite_store.storage_mode() == "sqlite":
+            ver = sqlite_store.get_version(self.data, tool)
+            if ver is not None:
+                _key = ("sqlite", ver)
+                _hit = _cache.get(tool)
+                if _hit is not None and _hit[0] == _key:
+                    return copy.deepcopy(_hit[1]) if _mutable else _snapshot(_hit[1])
+                loaded = sqlite_store.load_records(self.data, tool)
+                if loaded is None:
+                    return []
+                ver, records = loaded
+                _normalize_ids(records)
+                _key = ("sqlite", ver)
+                if _mutable:
+                    _cache[tool] = (_key, copy.deepcopy(records))
+                    return records
+                _cache[tool] = (_key, records)
+                return _snapshot(records)
+
+            # Not yet in SQLite: auto-import from pre-existing JSON if present
+            _path = self._path(tool)
+            if not os.path.exists(_path):
+                return []
+            records = self._load_json_file(tool, _path)
+            if records is None:
+                return []
+            with self._write_guard():
+                existing_ver = sqlite_store.get_version(self.data, tool)
+                if existing_ver is None:
+                    ver = sqlite_store.save_records(self.data, tool, records)
+                else:
+                    loaded = sqlite_store.load_records(self.data, tool)
+                    ver, records = loaded if loaded is not None else (existing_ver, [])
+                    _normalize_ids(records)
+            _key = ("sqlite", ver)
+            if _mutable:
+                _cache[tool] = (_key, copy.deepcopy(records))
+                return records
+            _cache[tool] = (_key, records)
+            return _snapshot(records)
+
         _path = self._path(tool)
         try:
             _st = os.stat(_path)
         except OSError:
             return []
         _key = _stat_key(_st)
-        _cache = getattr(self, "_load_cache", None)
-        if _cache is None:
-            _cache = self._load_cache = {}
         _hit = _cache.get(tool)
-        _mutable = self._in_write_transaction()
         if _hit is not None and _hit[0] == _key:
             # A mutating turn gets its own deep copy: do_edit rewrites rows in
             # place before saving them. A read path gets a per-row shallow
             # snapshot instead - no deep copy of the whole archive per read -
             # which still isolates the top-level fields a caller could touch.
             return copy.deepcopy(_hit[1]) if _mutable else _snapshot(_hit[1])
-        try:
-            with open(_path) as fh:
-                records = json.load(fh)
-        except FileNotFoundError:
+        records = self._load_json_file(tool, _path)
+        if records is None:
             return []
-        except (ValueError, TypeError) as e:
-            # hand-edited/corrupt archive (the format is documented as
-            # editable): quarantine the bytes instead of crashing the
-            # turn, and never let a later save silently overwrite them
-            try:
-                os.replace(self._path(tool),
-                           self._path(tool) + ".corrupt")
-            except OSError:
-                pass
-            sys.stderr.write("rebar: archive for %s corrupt (%s); "
-                             "quarantined to %s.corrupt, treating as empty\n"
-                             % (tool, e, self._path(tool)))
-            return []
-        if not isinstance(records, list):
-            sys.stderr.write("rebar: archive for %s is not a list; "
-                             "treating as empty (file left in place)\n" % tool)
-            return []
-        # an id is derived rather than assumed: every edit, delete and
-        # ambiguity question names a record by it, and one hand edited row
-        # without one used to turn that question into a KeyError
-        seen = set()
-        for rec in records:
-            rid = rec.get("id")
-            if not rid:
-                rid, n = _derived_id(rec), 1
-                while rid in seen:
-                    n += 1
-                    rid = "%s-%d" % (_derived_id(rec), n)
-                rec["id"] = rid
-            seen.add(rec["id"])
         if _mutable:
             # the caller owns `records` and will mutate it; the cache keeps a
             # copy so those mutations never leak into another holder
@@ -313,22 +385,18 @@ class RegistryApiMixin:
         new one and never in between.
         """
         with self._write_guard():
+            if sqlite_store.storage_mode() == "sqlite":
+                ver = sqlite_store.save_records(self.data, tool, records)
+                _cache = getattr(self, "_load_cache", None)
+                if _cache is None:
+                    _cache = self._load_cache = {}
+                _cache[tool] = (("sqlite", ver), copy.deepcopy(records))
+                if os.environ.get("REBAR_SQLITE_JSON_MIRROR") == "1":
+                    _write_json_atomic(self._path(tool), records)
+                return
+
             path = self._path(tool)
-            tmp = "%s.tmp.%d" % (path, os.getpid())
-            try:
-                with open(tmp, "w") as fh:
-                    json.dump(records, fh, indent=1)
-                    fh.flush()
-                    os.fsync(fh.fileno())
-                os.chmod(tmp, 0o600)
-                os.replace(tmp, path)
-            except BaseException:
-                # a failed save must not leave a truncated sibling behind
-                try:
-                    os.unlink(tmp)
-                except OSError:
-                    pass
-                raise
+            _write_json_atomic(path, records)
             try:
                 _st = os.stat(path)
                 _cache = getattr(self, "_load_cache", None)

@@ -206,7 +206,8 @@
     "apples",
     "butter",
     "detergent",
-    "bought"
+    "bought",
+    "from the store"
    ],
    "archive": "shopping.json",
    "actions": [
