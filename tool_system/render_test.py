@@ -70,7 +70,7 @@ _fri = datetime.date.today() + datetime.timedelta(
 # the house date shape is month-day-year, the same one _date_text speaks
 _fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     "Pablo is on record" in c1 and "birthday %s" % _fri_text in c1
+     "Pablo is on record" in c1 and "Birthday: %s" % _fri_text in c1
      and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: a record set is a list, so even one row is a table
