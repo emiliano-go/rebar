@@ -28,6 +28,14 @@
     "note down",
     "make a note"
   ],
+  "DELETE_VERBS": [
+    "cancel",
+    "delete",
+    "remove",
+    "drop",
+    "scratch",
+    "forget"
+  ],
   "EDIT_VERBS": [
     "move",
     "reschedule",
@@ -38,14 +46,6 @@
     "mark",
     "flag",
     "tick"
-  ],
-  "DELETE_VERBS": [
-    "cancel",
-    "delete",
-    "remove",
-    "drop",
-    "scratch",
-    "forget"
   ],
   "QUERY_VERBS": [
     "what",
@@ -66,5 +66,930 @@
     "how",
     "which",
     "whose"
-  ]
+  ],
+  "req_fields": {
+    "expenses": [
+      "amount"
+    ],
+    "meds": [
+      "time"
+    ],
+    "meetings": [
+      "date",
+      "time"
+    ]
+  },
+  "tools": {
+    "assets": {
+      "keywords": [
+        "asset",
+        "assets",
+        "equipment"
+      ],
+      "name": "assets",
+      "nouns": {
+        "generic": [
+          "asset"
+        ],
+        "specific": [
+          "laptop",
+          "monitor"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "asset",
+        "assets",
+        "equipment"
+      ]
+    },
+    "books": {
+      "keywords": [
+        "novel",
+        "novels",
+        "reading",
+        "library",
+        "loan",
+        "loans",
+        "iliad",
+        "odyssey",
+        "quixote",
+        "dune",
+        "fiction"
+      ],
+      "name": "books",
+      "nouns": {
+        "generic": [
+          "novel",
+          "reading"
+        ],
+        "specific": [
+          "dune",
+          "iliad",
+          "odyssey",
+          "quixote",
+          "martian",
+          "siren",
+          "neuromancer",
+          "foundation",
+          "hyperion",
+          "ulysses",
+          "beowulf",
+          "hamlet",
+          "emma",
+          "persuasion",
+          "middlemarch"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "novel",
+        "novels",
+        "reading",
+        "library",
+        "loans"
+      ]
+    },
+    "campaigns": {
+      "keywords": [
+        "campaign",
+        "campaigns",
+        "marketing"
+      ],
+      "name": "campaigns",
+      "nouns": {
+        "generic": [
+          "campaign"
+        ],
+        "specific": [
+          "spring",
+          "launch"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "campaign",
+        "campaigns"
+      ]
+    },
+    "contacts": {
+      "keywords": [
+        "contact",
+        "contacts",
+        "birthday"
+      ],
+      "name": "contacts",
+      "nouns": {
+        "generic": [
+          "contact"
+        ],
+        "specific": [
+          "pablo",
+          "lucia",
+          "ana",
+          "pedro",
+          "marta"
+        ]
+      },
+      "req_fields": [],
+      "strong": []
+    },
+    "contracts": {
+      "keywords": [
+        "contract",
+        "contracts",
+        "agreement"
+      ],
+      "name": "contracts",
+      "nouns": {
+        "generic": [
+          "contract"
+        ],
+        "specific": [
+          "acme",
+          "umbrella"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "contract",
+        "contracts"
+      ]
+    },
+    "crm": {
+      "keywords": [
+        "account",
+        "accounts",
+        "deal",
+        "deals",
+        "lead",
+        "leads",
+        "pipeline",
+        "client",
+        "clients",
+        "globex",
+        "initech",
+        "hooli"
+      ],
+      "name": "crm",
+      "nouns": {
+        "generic": [
+          "account",
+          "deal"
+        ],
+        "specific": [
+          "globex",
+          "initech",
+          "hooli"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "account",
+        "accounts",
+        "deal",
+        "deals",
+        "lead",
+        "leads",
+        "pipeline"
+      ]
+    },
+    "employees": {
+      "keywords": [
+        "employee",
+        "employees",
+        "staff",
+        "hire"
+      ],
+      "name": "employees",
+      "nouns": {
+        "generic": [
+          "employee"
+        ],
+        "specific": [
+          "ana",
+          "luis"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "employee",
+        "employees"
+      ]
+    },
+    "expenses": {
+      "keywords": [
+        "spend",
+        "spent",
+        "expense",
+        "expenses",
+        "dollars",
+        "bucks",
+        "paid",
+        "purchase",
+        "bill",
+        "budget",
+        "log"
+      ],
+      "name": "expenses",
+      "nouns": {
+        "generic": [
+          "purchase",
+          "expense",
+          "spending"
+        ],
+        "specific": [
+          "lunch",
+          "coffee",
+          "taxi",
+          "phone",
+          "groceries",
+          "shoes",
+          "dinner",
+          "bus",
+          "ride",
+          "bill",
+          "uber",
+          "train",
+          "gas",
+          "hotel",
+          "breakfast",
+          "ferry",
+          "ticket"
+        ]
+      },
+      "req_fields": [
+        "amount"
+      ],
+      "strong": [
+        "spend",
+        "spent",
+        "dollars",
+        "bucks",
+        "paid",
+        "expense",
+        "expenses"
+      ]
+    },
+    "facts": {
+      "keywords": [
+        "remember",
+        "fact",
+        "facts",
+        "preference",
+        "prefer",
+        "note that",
+        "keep in mind",
+        "my name",
+        "my sister",
+        "my brother",
+        "my mother",
+        "my father",
+        "my wife",
+        "my husband",
+        "my daughter",
+        "my son",
+        "my wifi",
+        "my allergy",
+        "my allergies",
+        "my diet",
+        "my favorite",
+        "my favourite",
+        "my motto",
+        "my plate",
+        "my address",
+        "my email",
+        "my phone",
+        "office"
+      ],
+      "name": "facts",
+      "nouns": {
+        "generic": [
+          "fact",
+          "preference",
+          "note",
+          "detail"
+        ],
+        "specific": [
+          "sister",
+          "brother",
+          "mother",
+          "father",
+          "wife",
+          "husband",
+          "partner",
+          "daughter",
+          "son",
+          "name",
+          "wifi",
+          "allergy",
+          "allergies",
+          "diet",
+          "favorite",
+          "favourite",
+          "motto",
+          "plate",
+          "quote",
+          "address",
+          "email",
+          "phone",
+          "doctor",
+          "dentist",
+          "vet",
+          "teacher",
+          "neighbor",
+          "boss",
+          "car",
+          "laptop",
+          "computer",
+          "birthday",
+          "anniversary",
+          "office"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "remember"
+      ]
+    },
+    "goals": {
+      "keywords": [
+        "goal",
+        "goals",
+        "objective",
+        "objectives"
+      ],
+      "name": "goals",
+      "nouns": {
+        "generic": [
+          "goal"
+        ],
+        "specific": [
+          "revenue",
+          "growth"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "goal",
+        "goals",
+        "objective"
+      ]
+    },
+    "inventory": {
+      "keywords": [
+        "inventory",
+        "stock",
+        "depot",
+        "supplies",
+        "cables",
+        "scanner",
+        "monitors",
+        "warehouse"
+      ],
+      "name": "inventory",
+      "nouns": {
+        "generic": [
+          "stock",
+          "supplies"
+        ],
+        "specific": [
+          "cables",
+          "scanner",
+          "monitors",
+          "routers"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "inventory",
+        "stock",
+        "depot",
+        "supplies"
+      ]
+    },
+    "invoices": {
+      "keywords": [
+        "invoice",
+        "invoices",
+        "billing",
+        "acme",
+        "umbrella",
+        "wayne"
+      ],
+      "name": "invoices",
+      "nouns": {
+        "generic": [
+          "invoice"
+        ],
+        "specific": [
+          "acme",
+          "umbrella",
+          "wayne"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "invoice",
+        "invoices",
+        "billing"
+      ]
+    },
+    "issues": {
+      "keywords": [
+        "issue",
+        "issues",
+        "ticket",
+        "tickets",
+        "bug",
+        "bugs",
+        "backlog"
+      ],
+      "name": "issues",
+      "nouns": {
+        "generic": [
+          "issue",
+          "ticket",
+          "bug"
+        ],
+        "specific": [
+          "login",
+          "deploy",
+          "crash",
+          "checkout",
+          "signup"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "issue",
+        "issues",
+        "ticket",
+        "tickets",
+        "bug",
+        "bugs"
+      ]
+    },
+    "jobs": {
+      "keywords": [
+        "job",
+        "jobs",
+        "role",
+        "roles",
+        "application",
+        "applications",
+        "backend",
+        "frontend",
+        "designer"
+      ],
+      "name": "jobs",
+      "nouns": {
+        "generic": [
+          "role",
+          "application"
+        ],
+        "specific": [
+          "backend",
+          "frontend",
+          "designer",
+          "engineer"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "job",
+        "jobs",
+        "role",
+        "roles",
+        "application",
+        "applications"
+      ]
+    },
+    "leave": {
+      "keywords": [
+        "leave",
+        "holidays",
+        "pto"
+      ],
+      "name": "leave",
+      "nouns": {
+        "generic": [
+          "leave"
+        ],
+        "specific": [
+          "ana",
+          "luis"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "leave",
+        "holidays"
+      ]
+    },
+    "meds": {
+      "keywords": [
+        "medication",
+        "medications",
+        "meds",
+        "dose",
+        "doses",
+        "pill",
+        "pills",
+        "prescription",
+        "amoxicillin",
+        "insulin"
+      ],
+      "name": "meds",
+      "nouns": {
+        "generic": [
+          "dose",
+          "med"
+        ],
+        "specific": [
+          "amoxicillin",
+          "insulin",
+          "ibuprofen",
+          "metformin",
+          "loratadine",
+          "sertraline",
+          "aspirin",
+          "melatonin",
+          "omeprazole",
+          "voltaren",
+          "paracetamol",
+          "antihistamine"
+        ]
+      },
+      "req_fields": [
+        "time"
+      ],
+      "strong": [
+        "medication",
+        "meds",
+        "dose",
+        "doses",
+        "prescription"
+      ]
+    },
+    "meetings": {
+      "keywords": [
+        "meeting",
+        "meetings",
+        "schedule",
+        "reschedule",
+        "appointment",
+        "calendar",
+        "standup",
+        "lunch",
+        "coffee",
+        "call",
+        "sync",
+        "review",
+        "dentist",
+        "gym",
+        "breakfast",
+        "1:1",
+        "podiatrist",
+        "retro",
+        "offsite",
+        "session",
+        "budget"
+      ],
+      "name": "meetings",
+      "nouns": {
+        "generic": [
+          "meeting",
+          "appointment",
+          "session",
+          "slot"
+        ],
+        "specific": [
+          "standup",
+          "dentist",
+          "gym",
+          "lunch",
+          "coffee",
+          "review",
+          "sync",
+          "retro",
+          "call",
+          "1:1",
+          "breakfast",
+          "podiatrist",
+          "offsite",
+          "follow-up",
+          "board"
+        ]
+      },
+      "req_fields": [
+        "date",
+        "time"
+      ],
+      "strong": []
+    },
+    "messages": {
+      "keywords": [
+        "message",
+        "messages",
+        "memo",
+        "memos",
+        "email",
+        "emails",
+        "update",
+        "team",
+        "quarterly",
+        "weekly"
+      ],
+      "name": "messages",
+      "nouns": {
+        "generic": [
+          "memo",
+          "message"
+        ],
+        "specific": [
+          "quarterly",
+          "weekly",
+          "status",
+          "release"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "message",
+        "messages",
+        "memo",
+        "memos",
+        "email",
+        "emails"
+      ]
+    },
+    "orders": {
+      "keywords": [
+        "order",
+        "orders",
+        "purchased"
+      ],
+      "name": "orders",
+      "nouns": {
+        "generic": [
+          "order"
+        ],
+        "specific": [
+          "laptop",
+          "monitor"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "order",
+        "orders"
+      ]
+    },
+    "payments": {
+      "keywords": [
+        "payment",
+        "payments",
+        "received"
+      ],
+      "name": "payments",
+      "nouns": {
+        "generic": [
+          "payment"
+        ],
+        "specific": [
+          "invoice",
+          "retainer"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "payment",
+        "payments"
+      ]
+    },
+    "procedures": {
+      "keywords": [
+        "procedure",
+        "procedures",
+        "recipe",
+        "recipes",
+        "checklist",
+        "walkthrough"
+      ],
+      "name": "procedures",
+      "nouns": {
+        "generic": [
+          "procedure",
+          "recipe",
+          "checklist"
+        ],
+        "specific": [
+          "backup",
+          "restore",
+          "reset",
+          "setup",
+          "install",
+          "upgrade",
+          "routine"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "procedure",
+        "procedures",
+        "recipe",
+        "recipes"
+      ]
+    },
+    "projects": {
+      "keywords": [
+        "project",
+        "projects",
+        "milestone"
+      ],
+      "name": "projects",
+      "nouns": {
+        "generic": [
+          "project"
+        ],
+        "specific": [
+          "website",
+          "launch"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "project",
+        "projects"
+      ]
+    },
+    "quotes": {
+      "keywords": [
+        "quote",
+        "quotes",
+        "estimate",
+        "quotation"
+      ],
+      "name": "quotes",
+      "nouns": {
+        "generic": [
+          "quote"
+        ],
+        "specific": [
+          "website",
+          "roof"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "quote",
+        "quotes",
+        "estimate"
+      ]
+    },
+    "shipments": {
+      "keywords": [
+        "shipment",
+        "shipments",
+        "parcel"
+      ],
+      "name": "shipments",
+      "nouns": {
+        "generic": [
+          "shipment"
+        ],
+        "specific": [
+          "laptop",
+          "monitor"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "shipment",
+        "shipments"
+      ]
+    },
+    "shopping": {
+      "keywords": [
+        "shopping",
+        "list",
+        "buy",
+        "shop",
+        "groceries",
+        "grocery",
+        "milk",
+        "eggs",
+        "bread",
+        "soap",
+        "juice",
+        "apples",
+        "butter",
+        "detergent",
+        "bought"
+      ],
+      "name": "shopping",
+      "nouns": {
+        "generic": [
+          "thing",
+          "stuff",
+          "item"
+        ],
+        "specific": [
+          "milk",
+          "eggs",
+          "bread",
+          "soap",
+          "juice",
+          "apples",
+          "butter",
+          "detergent",
+          "cheese",
+          "flour",
+          "bananas",
+          "rice",
+          "pasta",
+          "cookies",
+          "tea",
+          "sugar",
+          "salt",
+          "oil",
+          "vinegar",
+          "napkins",
+          "shampoo",
+          "toothpaste",
+          "ketchup",
+          "honey",
+          "oats",
+          "yogurt",
+          "cereal",
+          "tuna"
+        ]
+      },
+      "req_fields": [],
+      "strong": []
+    },
+    "subscriptions": {
+      "keywords": [
+        "subscription",
+        "subscriptions",
+        "renewal",
+        "renewals",
+        "streaming",
+        "netflix",
+        "spotify",
+        "membership"
+      ],
+      "name": "subscriptions",
+      "nouns": {
+        "generic": [
+          "subscription"
+        ],
+        "specific": [
+          "netflix",
+          "spotify"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "subscription",
+        "subscriptions",
+        "renewal"
+      ]
+    },
+    "travel": {
+      "keywords": [
+        "trip",
+        "trips",
+        "travel",
+        "vacation",
+        "getaway",
+        "itinerary",
+        "rome",
+        "tokyo",
+        "paris",
+        "kyoto",
+        "japan"
+      ],
+      "name": "travel",
+      "nouns": {
+        "generic": [
+          "trip"
+        ],
+        "specific": [
+          "rome",
+          "tokyo",
+          "paris",
+          "kyoto"
+        ]
+      },
+      "req_fields": [],
+      "strong": [
+        "trip",
+        "trips",
+        "travel",
+        "vacation"
+      ]
+    }
+  }
 }

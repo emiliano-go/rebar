@@ -508,12 +508,23 @@ class RoutinesMixin:
         """Bare-phrase greeting layer. Punctuation is stripped (not
         replaced by spaces, so "what's up" -> "whats up"), whitespace
         collapsed; the result must equal a registry phrase exactly."""
+        # Code intent is never smalltalk: "write a function to sort a
+        # list in python" must fall through to the code lane even if a
+        # registry phrase ever overlaps. The doorman stays a doorman.
+        from tools.docs_layer import _CODE_INTENT_RE
+        if _CODE_INTENT_RE.search(low or ""):
+            return None
         reg = self.registry.get("smalltalk") or {}
         if not reg:
             return None
         norm = re.sub(r"[^a-z0-9 ]+", "", low)
         norm = re.sub(r"\s+", " ", norm).strip()
-        return reg.get(norm)
+        reply = reg.get(norm)
+        if not reply:
+            return None
+        # the assistant's name is deployment configuration, not prose: the
+        # registry phrase carries {name} and this fills it. Default Rebar.
+        return reply.replace("{name}", os.environ.get("REBAR_NAME", "Rebar"))
 
     def _jobs_path(self):
         return os.path.join(self.data, "jobs.json")
@@ -971,4 +982,3 @@ class RoutinesMixin:
                 "decision": ("refuse" if refused else
                              ("serve" if wins > losses else "hold")),
                 "detail": detail[:20]}
-

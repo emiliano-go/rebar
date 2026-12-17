@@ -58,16 +58,16 @@ def _since(rec):
     year, month = raw[:4], raw[5:7]
     if raw[5:10] == "01-01":
         # they said a year, so a month nobody mentioned is not invented back
-        return " since %s" % year
+        return " saved since %s" % year
     try:
         name = _STATED_MONTHS[int(month) - 1]
     except (ValueError, IndexError):
-        return " since %s" % year
-    return " since %s %s" % (name, year)
+        return " saved since %s" % year
+    return " saved since %s %s" % (name, year)
 
 
 def _kv_md(rec):
-    """One record as a markdown attribute line: **field:** `value`.
+    """One record as a plain sentence: item milk, bought Yes, saved since 2026-12-08.
 
     The store keeps the moment a record became true, and a raw timestamp in a
     list line is noise: "valid_from: 2026-12-08T19:14:10.199874" on a shopping
@@ -84,15 +84,34 @@ def _kv_md(rec):
         if k == "id" or isinstance(v, (dict, list)):
             continue
         if isinstance(v, (str, int, float)) and str(v) != "":
-            name = "since" if k == "valid_from" else k
+            name = "saved since" if k == "valid_from" else k
             if isinstance(v, str) and len(v) > 10 and v[4] == "-" \
                     and v[7] == "-" and v[10] == "T":
                 v = v[:10]
-            kv.append("**%s:** `%s`" % (name, v))
-    return " · ".join(kv)
+            if isinstance(v, bool):
+                v = "Yes" if v else "No"
+            kv.append("%s %s" % (name, v))
+    body = ", ".join(kv)
+    return (body[0].upper() + body[1:] + ".") if body else "Nothing on record."
 
 
 COMPACTION_MARK = "acting as a compaction engine"
+
+
+def _offer_commands():
+    """The offer vocabulary, read from the one artifact both sides share.
+
+    api_text renders the buttons and core_py handles the typed words, so the
+    file is the contract between them; a missing file degrades to no extra
+    offers rather than breaking every answer.
+    """
+    path = os.path.join(os.path.dirname(os.path.dirname(
+        os.path.abspath(__file__))), "core_py", "offer_vocabulary.json")
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh).get("commands") or []
+    except (OSError, ValueError):
+        return []
 
 
 _MACHINE_PREFIXES = ("time sampled while preparing turn",
@@ -303,17 +322,14 @@ def ui_metadata(r, text=""):
         elif reason == "no_tool":
             ui.append({"kind": "button", "label": "Show me what you can do",
                        "send": "help", "style": "muted"})
-            # a question the model cannot answer from its own tools can
-            # still leave for the web - but privacy is routing policy:
-            # the button carries the explicit web phrasing, the model
-            # never fires a network lookup on its own
-            qtext = (text or "").strip().rstrip(" ?!.")
-            if qtext and ((text or "").strip().endswith("?") or re.match(
-                    r"^(?:who|what|when|where|which|why|how|whose)\b",
-                    qtext.lower())):
+            # The two exits a refusal can honestly offer: look it up, or the
+            # words were wrong. Their labels and typed equivalents come from
+            # core_py/offer_vocabulary.json - the same artifact the handler
+            # reads - so a button and typing its word are one request.
+            for entry in _offer_commands():
                 ui.append({"kind": "button",
-                           "label": "Search the web for this",
-                           "send": "search the web for %s" % qtext,
+                           "label": entry.get("label", entry.get("send")),
+                           "send": entry.get("send"),
                            "style": "choice"})
     if r.get("tool") == "web" and r.get("source"):
         ui.append({"kind": "cite", "label": "web: %s" % r.get("query", ""),

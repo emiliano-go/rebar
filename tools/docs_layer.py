@@ -98,6 +98,67 @@ _RESEARCH_INTENT_RE = re.compile(
     r"history of|what happened|current events|research papers?|papers?|"
     r"search the web|search online|web search)\b", re.I)
 
+# "what does `cat` do" / "what does echo do" / "what is cat": a question about
+# one command, where a quoted name counts as the subject. Without this the
+# door staff asked WHICH command even though the person named it in quotes.
+COMMAND_QUESTION_RE = re.compile(
+    # a bare "what is X" is NOT this shape: it is the general definition
+    # question the consumer already answers. This is only the command form:
+    # "what does X do", "what does X mean", "how does X work", with a quoted
+    # or bare single-word name.
+    r"^\s*(?:what\s+does|how\s+does)\s+(?:the\s+|a\s+)?[\"'`\u201c]?"
+    r"([a-z][\w.-]{0,20})[\"'`\u201d]?\s*"
+    r"(?:command\s+)?(?:do|work|mean)\s*\??\s*$", re.I)
+
+
+# A question asking for code over the archive ("example of a case statement
+# in bash", "how do I redirect output to a file", "show me the code in
+# sample.py", "what does the manual show for ..."). These match the
+# code-lane veto too, but the archive answers them with a real, cited
+# code block instead of handing the turn away silent (16/12/2026).
+_DOC_CODE_RE = re.compile(
+    r"\b(?:example|examples|snippet|snippets|code|sample|syntax)\b"
+    r"|\bhow\s+(?:do|can|to|does)\s+(?:i\s+|you\s+|we\s+)?\w+"
+    r"|\b(?:show|give|display|print)\s+(?:me\s+|us\s+)?\w*\s*"
+    r"(?:code|example|script)\b"
+    r"|\bthe\s+(?:bash\s+)?(?:manual|document|archive|docs|notes)\b"
+    r"|\b(?:from|in)\s+the\s+(?:bash\s+)?file\b"
+    r"|\bin\s+([\w][\w .\-]{0,60}?\.[\w]{1,5})\b", re.I)
+# the archive's manual examples are Bash; a query naming another
+# language must not be answered with a Bash example (16/12/2026)
+_DOC_BASH_LANG_RE = re.compile(r"\b(?:bash|shell|\bsh\b)\b", re.I)
+_DOC_NONBASH_LANG_RE = re.compile(
+    r"\b(?:python|javascript|typescript|ruby|perl|java|rust|golang|\bgo\b"
+    r"|php|swift|kotlin|c\+\+|c#|lua|haskell|erlang|elixir|scala|clojure"
+    r"|powershell|sql|html|css)\b", re.I)
+# the two shapes that are unambiguously asking to SEE code / a way of
+# doing something: for those, no example means an honest refusal; the
+# weaker "the manual" shape only wins when the archive really bears on
+# the question (span score >= 2), else the prose consumer keeps the turn
+_DOC_CODE_STRONG_RE = re.compile(
+    r"\b(?:example|examples|snippet|snippets|code|sample|syntax)\b"
+    r"|\bhow\s+(?:do|can|to|does)\s+(?:i\s+|you\s+|we\s+)?\w+", re.I)
+_DOC_WORD_RE = re.compile(r"[a-z0-9]{3,}")
+_DOC_CODE_TOPIC_RE = re.compile(
+    r"\b(?:examples?|code|snippets?|syntax|samples?)\s+of\s+"
+    r"(?:a\s+|an\s+|the\s+)?([^.?!]{2,60})", re.I)
+# A document-locator question ("find the document that talks about the
+# warranty") asks WHICH document covers a topic; the prose consumer
+# already answers those with the bare filename, so the code path must
+# not hijack them just for saying "the document" (regression pinned by
+# docs_test "doc question", 16/12/2026).
+_DOC_LOCATOR_RE = re.compile(
+    r"\b(?:find|which|locate|identify)\b[^.?!]{0,60}?\b(?:document|file|doc)\b"
+    r"|\b(?:document|file|doc)\s+that\s+"
+    r"(?:talks|discusses|covers|mentions|describes)\b", re.I)
+_PRE_RE = re.compile(r"<pre\b[^>]*>(.*?)</pre>", re.S | re.I)
+_TAG_RE = re.compile(r"<[^>]+>")
+_DOC_CODE_LANG = {".py": "python", ".sh": "bash", ".bash": "bash",
+                  ".html": "bash", ".htm": "bash", ".js": "javascript",
+                  ".rb": "ruby", ".pl": "perl", ".md": "text",
+                  ".txt": "text", ".csv": "text"}
+
+
 def _docs_non_doc_intent(text):
     """True when the turn clearly belongs to the code or research lane."""
     if not text:
@@ -135,6 +196,115 @@ DIAGRAM_CMD = re.compile(
 DIAGRAM_ANAPHORA = {"", "it", "that", "this", "them", "those", "these",
                     "explaining it", "of it", "about it", "that one",
                     "the same thing", "it please", "please"}
+
+_DOC_OWN_EXPLAIN_RE = re.compile(
+    r"^\s*explain\s+(?:me\s+)?(?:this\s+)?(?:code|snippet|script|program|"
+    r"function|loop|command|bash|python|javascript|js|shell)"
+    r"\b\s*:?\s*(.*)$", re.I | re.S)
+_DOC_OWN_FENCE_RE = re.compile(r"```(\w*)\n(.*?)```", re.S)
+_DOC_WANTED_LANG_RE = re.compile(
+    r"\b(python|javascript|js|ruby|perl|java|rust|golang|php|swift|kotlin|"
+    r"c\+\+|c#|bash|shell|sh)\b", re.I)
+
+
+def _docs_snippet_lang(snippet, fence_lang=""):
+    lang = (fence_lang or "").lower()
+    if lang in ("py", "python"):
+        return "python"
+    if lang in ("sh", "bash", "shell"):
+        return "bash"
+    if lang:
+        return lang
+    s = snippet
+    if re.search(r"(^|\n)\s*(def\s+\w+\s*\(|class\s+\w+|import\s+\w|"
+                 r"from\s+\w+\s+import|print\s*\(|for\s+\w+\s+in\s+range\()",
+                 s):
+        return "python"
+    if re.search(r"(^|\n)\s*#!.*\b(bash|sh)\b|^\s*(echo|ls|cat|grep|cd|"
+                 r"mkdir|cp|mv|rm|chmod|for\s+\w+\s+in|case\s+\w+\s+in|"
+                 r"if\s+\[|trap\s+)", s, re.M):
+        return "bash"
+    if "console.log" in s or re.search(r"\b(function\s+\w+\s*\(|const\s+\w+\s*=|"
+                                       r"let\s+\w+\s*=|=>)", s):
+        return "javascript"
+    return "text"
+
+
+def _docs_explain_lines(snippet, lang):
+    out = []
+    for line in snippet.splitlines():
+        t = line.strip()
+        if not t or t.startswith("#") and lang in ("bash", "text"):
+            if t.startswith("#") and len(t) > 1:
+                out.append("- `%s` — a comment." % t)
+            continue
+        if re.match(r"for\s+\w+\s+in\s+range\s*\(", t):
+            var = re.match(r"for\s+(\w+)", t)
+            out.append("- `%s` — loop over `range(...)`, binding `%s` to "
+                       "each successive number." % (t, var.group(1) if var else "?"))
+        elif re.match(r"for\s+\w+\s+in\b", t):
+            out.append("- `%s` — loop over each item in the list that "
+                       "follows `in`." % t)
+        elif t.endswith((":", "then", "do")) and re.match(r"(for|if|while|def|case)\b", t):
+            out.append("- `%s` — opens a block that runs the indented "
+                       "lines beneath it." % t)
+        elif re.match(r"def\s+\w+\s*\(", t):
+            out.append("- `%s` — defines a function you can call later." % t)
+        elif re.match(r"(print|echo)\b", t):
+            out.append("- `%s` — writes its text to the output." % t)
+        elif re.match(r"return\b", t):
+            out.append("- `%s` — sends this value back to the caller." % t)
+        elif re.match(r"if\b", t):
+            out.append("- `%s` — runs the block below only when the "
+                       "condition is true." % t)
+        elif re.match(r"(case|esac|done|fi|else|elif)\b", t):
+            out.append("- `%s` — part of the case/conditional structure." % t)
+        elif re.match(r"\w+\s*=", t):
+            out.append("- `%s` — stores a value in a variable." % t)
+        elif re.match(r"(ls|cat|grep|cd|mkdir|cp|mv|rm|chmod|trap)\b", t):
+            out.append("- `%s` — runs that command." % t)
+        else:
+            out.append("- `%s` — runs as written, in order." % t)
+    if not out:
+        out.append("- This is the code you shared, quoted above as written.")
+    return out
+
+
+def _docs_own_snippet_explanation(text):
+    """`explain this code: <snippet>` (or a fenced block under an explain
+    verb): quote the person's own snippet and explain it line by line.
+
+    Returns ("answer", value, [("", "")]) or None. The archive is never
+    consulted here: the snippet IS the source, in whatever language it
+    is written. This fixes the defect where the manual's Bash example
+    answered a Python snippet (16/12/2026).
+    """
+    if not text:
+        return None
+    snippet = None
+    fence_lang = ""
+    m = _DOC_OWN_FENCE_RE.search(text)
+    head = text[:m.start()] if m else text
+    if m and re.search(r"\bexplain\b", head, re.I):
+        fence_lang = m.group(1) or ""
+        snippet = m.group(2).strip()
+    else:
+        m2 = _DOC_OWN_EXPLAIN_RE.match(text)
+        if m2:
+            tail = (m2.group(1) or "").strip().strip("`").strip()
+            # a lone word after "explain this code" is a topic, not a
+            # snippet ("explain this code" alone belongs to learn_cmd)
+            if tail and (len(tail) >= 4 and
+                         (any(c in tail for c in "():;=[]{}<>|&%$#\n")
+                          or len(tail.split()) >= 2)):
+                snippet = tail
+    if not snippet:
+        return None
+    lang = _docs_snippet_lang(snippet, fence_lang)
+    notes = "\n".join(_docs_explain_lines(snippet, lang))
+    value = ("Here is the code you shared:\n\n```%s\n%s\n```\n\n"
+             "What it does, line by line:\n%s" % (lang, snippet, notes))
+    return ("answer", value, [("", "")])
 
 
 class DocsMixin:
@@ -682,10 +852,277 @@ class DocsMixin:
             r"is|are|was|were|can|could|would|should|have|has|had|"
             r"i|my|we|our)\b", low))
 
+    def _docs_code_example(self, text):
+        """A code question over the loaded archive: answer with a real,
+        cited code block instead of handing the turn to the code lane.
+
+        Two sources, in order: a named ingested file is quoted verbatim
+        (the person's own material); otherwise the best <pre> example is
+        lifted out of the ranked spans and cited to its section. When
+        the archive holds no example that answers the question, the
+        refusal is one sentence and names the closest construct with
+        its citation - never an invented snippet. Returns
+        (status, value, span) or None when the turn is not a
+        code-over-the-archive question, so every other turn flows
+        through the normal consumer path unchanged.
+
+        16/12/2026: the intake veto sent every question containing
+        "bash"/"function"/"script" to the code lane, so a person who
+        had ingested the Bash manual got silence from it.
+        """
+        import html as _html
+        own = _docs_own_snippet_explanation(text)
+        if own is not None:
+            return own
+        if not text or not _DOC_CODE_RE.search(text):
+            return None
+        if _DOC_NONBASH_LANG_RE.search(text) and not _DOC_BASH_LANG_RE.search(text):
+            return None   # manual examples are Bash-only
+        if HOW_WORKS_RE.match(text):
+            return None   # "how does X work" belongs to the explain path
+        strong = _DOC_CODE_STRONG_RE.search(text) is not None
+        if not strong and _DOC_LOCATOR_RE.search(text):
+            return None   # locator question: the consumer answers the
+                          # bare filename (docs_test "doc question")
+        if self.docs is None:
+            self._docs_reload()
+            if self.docs is None:
+                return None
+        try:
+            _ingest, ce = self._docs_modules()
+            spans = ce.ranked_spans(
+                text, self.docs["L"], self.docs["ctx"], k=5)
+        except Exception:
+            return None
+        qlow = text.lower()
+        qwords = set(_DOC_WORD_RE.findall(qlow))
+
+        def _src(tx, fname):
+            # ranked_spans prepends "### <file> (text)" to the chunk, which
+            # is not in the ingested document; _docs_source looks the
+            # passage up by its position, so retry without the header
+            s = self._docs_source(tx, fname)
+            if ">" not in s and "\n" in tx:
+                s2 = self._docs_source(tx.split("\n", 1)[1], fname)
+                if ">" in s2:
+                    return s2
+            return s
+
+        # 1. a named ingested file: quote it verbatim
+        for path in (self.docs.get("files") or []):
+            base = os.path.basename(str(path))
+            stem, ext = os.path.splitext(base)
+            ext = ext.lower()
+            if len(stem) < 3:
+                continue
+            stem_words = _DOC_WORD_RE.findall(stem.lower())
+            named = stem.lower() in qlow or (
+                stem_words and
+                sum(1 for w in stem_words if w in qwords) >=
+                max(1, -(-len(stem_words) * 3 // 5)))   # >=60% of stem
+            if not named:
+                continue
+            if ext in (".html", ".htm", ".pdf", ".doc", ".docx", ".odt",
+                       ".rtf", ".xlsx"):
+                continue   # markup/binary: extraction below is the honest
+                           # route for these (the manual lives here)
+            try:
+                raw = open(path, encoding="utf-8", errors="replace").read()
+            except OSError:
+                continue
+            raw = raw.strip()
+            if not raw:
+                continue
+            note = "your ingested file"
+            if len(raw) > 3000:
+                raw = raw[:3000].rstrip()
+                note = "your ingested file, first 3000 characters"
+            block = "```%s\n%s\n```\n\nFrom %s (%s)." % (
+                _DOC_CODE_LANG.get(ext, "text"), raw, base, note)
+            return ("answer", block, [("", base)])
+
+        # 2. lift the best example out of the WHOLE ingested archive.
+        #    ranked spans chunk the corpus: a <pre> can straddle a chunk
+        #    boundary and a span that merely mentions the word can supply
+        #    an unrelated block, so instead scan every <pre>/fenced block
+        #    in every document, keep the section heading that precedes it,
+        #    and demand a query-term hit inside the block or its heading.
+        # query words are scored by inverse document frequency, so words
+        # the USER uses to ask ("example", "code", "give") must not compete
+        # with the topic: they are rare in <pre> blocks and used to make
+        # "cp example.pot es.po" answer case/trap questions. "for" is a
+        # JOIN_STOP word but a construct head ("for loop"), so it stays.
+        _INSTR = {"example", "examples", "code", "snippet", "snippets",
+                  "give", "make", "write", "create", "get"}
+        qw = [w for w in _DOC_WORD_RE.findall(qlow)
+              if (w not in JOIN_STOP or w == "for")
+              and w != "bash" and w not in _INSTR]
+
+        def _hit(w, hay, toks):
+            if w in hay:
+                return True
+            for t in toks:
+                if len(w) >= 5 and t.startswith(w[:5]):
+                    return True
+                if len(t) >= 5 and w.startswith(t[:5]):
+                    return True
+            return False
+
+        def _hits(lo, toks):
+            return sum(1 for w in qw if _hit(w, lo, toks))
+
+        top = None         # best ranked span: the refusal citation
+        for tx, fname in (spans or []):
+            if os.path.splitext(str(fname))[1].lower() in (".css", ".js"):
+                continue
+            body = tx.split("\n", 1)[1] if "\n" in tx else tx
+            ss = _hits(body.lower(), _DOC_WORD_RE.findall(body.lower()))
+            if top is None or ss > top[0]:
+                top = (ss, tx, fname, body)
+
+        best = None        # (score, order, text_block, fname, heading)
+        cands = []         # (order, text_block, fname, heading, blow, btoks)
+        try:
+            ctx = (self.docs or {}).get("ctx") or {}
+            doc_raw = ctx.get("doc") or b""
+            if isinstance(doc_raw, str):
+                doc_raw = doc_raw.encode("utf-8", "ignore")
+            doc = doc_raw.decode("utf-8", "ignore")
+        except Exception:
+            doc = ""
+        if doc and qw:
+            parts = []
+            marks = [(m.start(), m.group(1)) for m in
+                     re.finditer(r"(?m)^### (.+?) \(text\)", doc)]
+            if marks:
+                for i, (at, fname) in enumerate(marks):
+                    end = marks[i + 1][0] if i + 1 < len(marks) else len(doc)
+                    parts.append((fname.strip(), doc[at:end]))
+            else:
+                parts.append(("", doc))
+            heading_re = re.compile(
+                r"<h[1-4][^>]*>(.*?)</h[1-4]>|"
+                r"^#{1,4}[ \t]+([^\n]+)", re.M | re.S)
+            fence_re = re.compile(r"```(?:\w*)\n(.*?)```", re.S)
+            order = 0
+            for fname, part in parts:
+                ext = os.path.splitext(fname)[1].lower()
+                if ext in (".css", ".js", ".png", ".jpg", ".jpeg", ".gif",
+                           ".ico", ".woff", ".woff2"):
+                    continue
+                events = []
+                for m in heading_re.finditer(part):
+                    h = _html.unescape(_TAG_RE.sub(
+                        "", m.group(1) if m.group(1) is not None
+                        else (m.group(2) or "")))
+                    events.append((m.start(), "h", h.strip()))
+                cand = []
+                if ext in (".html", ".htm"):
+                    for m in _PRE_RE.finditer(part):
+                        cand.append((m.start(), _html.unescape(
+                            _TAG_RE.sub("", m.group(1)))))
+                if ext in (".html", ".htm", ".md", ".txt"):
+                    for m in fence_re.finditer(part):
+                        cand.append((m.start(), m.group(1)))
+                if ext in (".py", ".sh", ".bash"):
+                    body = part.split("\n", 1)[1] if "\n" in part else part
+                    cand.append((0, body))
+                events.extend((at, "b", raw) for at, raw in cand)
+                events.sort(key=lambda e: e[0])
+                heading = ""
+                for _at, kind, payload in events:
+                    if kind == "h":
+                        if payload:
+                            heading = payload[:80]
+                        continue
+                    order += 1
+                    lines = [ln.rstrip() for ln in payload.splitlines()]
+                    while lines and not lines[0].strip():
+                        lines.pop(0)
+                    while lines and not lines[-1].strip():
+                        lines.pop()
+                    text_block = "\n".join(lines)
+                    if len(text_block) < 10:
+                        continue
+                    blow = text_block.lower()
+                    cands.append((order, text_block, fname, heading, blow,
+                                  _DOC_WORD_RE.findall(blow)))
+        if cands and qw:
+            # inverse-document-frequency scoring: a query word that shows
+            # up in most blocks ("file", "script") says nothing about which
+            # block answers the question; a rare one does
+            df = {w: 0 for w in qw}
+            for _o, _tb, _fn, _h, blow, btoks in cands:
+                for w in qw:
+                    if _hit(w, blow, btoks):
+                        df[w] += 1
+            weight = {w: (len(cands) + 1) / (df[w] + 1) for w in qw}
+            for o, text_block, fname, heading, blow, btoks in cands:
+                hits = sum(weight[w] for w in qw if _hit(w, blow, btoks))
+                hsum = 0.0
+                if heading:
+                    hlow = heading.lower()
+                    htoks = _DOC_WORD_RE.findall(hlow)
+                    hsum = sum(weight[w] for w in qw if _hit(w, hlow, htoks))
+                if hits <= 0 and hsum <= 0:
+                    continue
+                score = hits + hsum
+                if best is None or (score, -o) > best[:2]:
+                    best = (score, -o, text_block, fname, heading)
+        if best is not None and (strong or best[0] >= 4.0):
+            _score, _ord, text_block, fname, heading = best
+            _want = _DOC_WANTED_LANG_RE.search(text or "")
+            _want = _want.group(1).lower() if _want else ""
+            _have = _DOC_CODE_LANG.get(
+                os.path.splitext(fname)[1].lower(), "bash")
+            if _want and _want != _have and re.search(
+                    r"\bexplain\b", text or "", re.I):
+                return ("answer",
+                        "I do not have a %s example for that in the "
+                        "manual — what I found is a %s example, and "
+                        "I will not pass it off as %s. From: %s." % (
+                            _want, _have, _want, fname),
+                        [("", "")])
+            lines = text_block.splitlines()
+            note = ""
+            if len(lines) > 25:
+                text_block = "\n".join(lines[:25])
+                note = " (first 25 lines)"
+            src = "%s > %s" % (fname, heading) if heading else fname
+            block = "```%s\n%s\n```\n\nFrom %s%s." % (
+                _DOC_CODE_LANG.get(
+                    os.path.splitext(fname)[1].lower(), "bash"),
+                text_block, src, note)
+            return ("answer", block, [("", fname)])
+
+        # 3. no example: one-sentence refusal, closest construct cited
+        if not strong or not spans:
+            return None
+        topic = "that"
+        mt = _DOC_CODE_TOPIC_RE.search(text)
+        if mt and mt.group(1).strip(" .?!"):
+            topic = mt.group(1).strip(" .?!")[:60]
+        if top is not None and top[0] >= 1:
+            _ss, tx, fname, body = top
+            first = re.split(r"(?<=[.!?])\s+",
+                             _TAG_RE.sub(" ", body).strip())
+            first = " ".join((first[0] if first else "").split())[:240]
+            return ("answer",
+                    "The %s does not include a runnable example for %s — "
+                    "the closest it covers is: %s From: %s." % (
+                        fname, topic, first, _src(tx, fname)),
+                    [(tx, fname)])
+        tx, fname = spans[0]
+        return ("answer",
+                "Nothing in your ingested archive bears on %s, so I have "
+                "no example to quote — From: %s." % (topic, _src(tx, fname)),
+                [(tx, fname)])
+
     def _docs_answer(self, text, depth=False, memory_only=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
         abstain -> None with the reason stashed for the final no_tool note."""
-        if _docs_non_doc_intent(text):
+        _doc_code = None if memory_only else self._docs_code_example(text)
+        if _doc_code is None and _docs_non_doc_intent(text) and COMMAND_QUESTION_RE.match(text or "") is None:
             return None   # code/research lane owns this turn
         # read gate: a principal may be barred from the archive entirely
         ok, note = self.policy.allowed(self.user, {
@@ -716,7 +1153,7 @@ class DocsMixin:
         # rewrite into the measured explain path. A family plural ("how
         # do the G series work") stays as written - the roster branch owns
         # it; a bare pronoun resolves to the last docs topic.
-        mh = HOW_WORKS_RE.match(q)
+        mh = None if _doc_code is not None else HOW_WORKS_RE.match(q)
         if mh:
             subj = mh.group(1).strip()
             if not re.match(r"^[a-z][\s-]*(?:series|rules|family|class|"
@@ -746,7 +1183,9 @@ class DocsMixin:
             else:
                 q = "what is %s" % self._docs_topic
         try:
-            if memory_only:
+            if _doc_code is not None:
+                status, value, span = _doc_code
+            elif memory_only:
                 status, value, span = ce.answer_memory(
                     q, self.docs.get("doc") or self.docs["ctx"].get("doc"))
             else:
@@ -765,6 +1204,22 @@ class DocsMixin:
             # unrouted question shape: answer extractively from retrieved
             # spans (cited) instead of surfacing the routing failure
             status, value, span = self._docs_fallback(q, ce)
+        # A command question ("what does `cat` do") is a definition request:
+        # the consumer does not route it, and the extractive fallback misses
+        # because the manual's defining sentence does not repeat the question's
+        # words. Ask the definition engine for that one name instead.
+        if status == "abstain":
+            m = COMMAND_QUESTION_RE.match(q)
+            if m is not None:
+                name = m.group(1)
+                try:
+                    dstatus, dvalue, dspan = ce.answer(
+                        "what is %s" % name, self.docs["L"], self.docs["ctx"],
+                        depth=False)
+                except Exception:
+                    dstatus, dvalue, dspan = "abstain", "", None
+                if dstatus != "abstain" and dvalue:
+                    status, value, span = "answer", dvalue, dspan
         if status == "abstain" and not memory_only and "code" in q.lower():
             # A code question reaches this layer only because no record tool
             # matched it, and the archive is prose: quoting a manual passage
@@ -958,7 +1413,7 @@ class DocsMixin:
         anaphor tail ("make a diagram explaining it") diagrams the last
         answered topic; no topic, no match, or a thin extract is an honest
         abstain - the model never invents diagram content."""
-        if _docs_non_doc_intent(text):
+        if _docs_non_doc_intent(text) and COMMAND_QUESTION_RE.match(text or "") is None:
             return None   # code/research lane owns this turn
         m = DIAGRAM_CMD.search(text)
         if not m:
