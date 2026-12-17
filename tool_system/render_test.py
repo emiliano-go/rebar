@@ -73,10 +73,10 @@ gate("contacts create sentence",
      "Pablo is on record" in c1 and "birthday %s" % _fri_text in c1
      and "**" not in c1 and "`" not in c1, c1)
 
-# 6. contacts query: bullet kv lines, leading with what the record is
+# 6. contacts query: a record set is a list, so even one row is a table
 c3 = render(ctl.handle("what contacts do I have"))
-gate("contacts query sentence",
-     c3.startswith("Pablo is on record") and "Pablo" in c3
+gate("contacts query table",
+     c3.startswith("| Title | Birthday | Saved since |") and "pablo" in c3
      and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
