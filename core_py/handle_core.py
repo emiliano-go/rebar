@@ -401,6 +401,7 @@ class HandleCoreMixin:
                 # filed into the documents inbox first, so they are
                 # searchable even before the user organizes them
                 self._pending_files = []
+                self._received_sources = []
                 if files:
                     kept = self._docs_receive(files)
                     self._pending_files = kept
@@ -450,6 +451,7 @@ class HandleCoreMixin:
                 # honest ack - it is filed to inbox and searchable, the
                 # save hint rides along
                 if (self._pending_files and isinstance(r, dict)
+                        and not r.get("file_read")
                         and r.get("status") == "abstain"
                         and r.get("reason") in ("no_tool", "no_action",
                                                 "no_subject")):
@@ -485,6 +487,7 @@ class HandleCoreMixin:
                         refused["fallback_trace"] = r["fallback_trace"]
                     return refused
                 if (self._auto_web and isinstance(r, dict)
+                        and not r.get("file_read")
                         and r.get("status") == "abstain"
                         and r.get("reason") == "no_tool"
                         and self._surface("web").get("level") == "external"):
