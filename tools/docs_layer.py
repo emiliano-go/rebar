@@ -76,19 +76,40 @@ DOCS_SUMMARY_RE = re.compile(
     r"(?:short\s+|brief\s+|quick\s+)?(?:summary|overview|tl;?dr)\b"
     r"[^.?!]*[.?!]?\s*$", re.I)
 
-# A received upload asked back by deixis ("read that file"): the sentence
-# carries no path, so the newest file in the documents inbox is the one meant.
+# A received upload asked back by deixis ("read that file", "Read that",
+# "what's in that file"): the sentence carries no path, so the newest file
+# in the documents inbox is the one meant. The file noun is optional after
+# that/this because a harness strips the attachment handle and can leave the
+# bare "Read that".
+_READ_NOUN = r"(?:file|upload|attachment|document|xml|csv|data)"
 DOCS_READ_FILE_RE = re.compile(
-    r"^\s*(?:please\s+)?(?:(?:read|open|show|display|list|summari[sz]e)\s+"
-    r"(?:that|this|the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
-    r"(?:file|upload|attachment|document|xml)"
-    r"|what(?:'s|\s+is)\s+in\s+(?:that|this|the)\s+file)"
-    r"\s*(?:please\s*)?[?.!]*\s*$", re.I)
+    r"^\s*(?:please\s+)?(?:"
+    r"(?:read|open|show|display|list|summari[sz]e|tell\s+me\s+about)\s+"
+    r"(?:(?:that|this)(?:\s+(?:uploaded\s+|received\s+|new\s+)?"
+    + _READ_NOUN + r")?"
+    r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
+    + _READ_NOUN + r")"
+    r"|what(?:'s|\s+is)\s+in\s+(?:(?:that|this)(?:\s+(?:uploaded\s+|"
+    r"received\s+|new\s+)?" + _READ_NOUN + r")?"
+    r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
+    + _READ_NOUN + r")"
+    r"|what\s+(?:does|did)\s+(?:that|this)\s+" + _READ_NOUN
+    + r"\s+(?:say|contain|hold)"
+    r")\s*(?:please\s*)?[?.!]*\s*$", re.I)
 
 # The archive holds data files as text too, but only these are parsed back into
 # records for a numeric question: an average over prose is not an average.
-DOCS_DATA_EXT = (".xml",)
+DOCS_DATA_EXT = (".xml", ".csv")
 DOCS_AVERAGE_RE = re.compile(r"\b(?:average|avg)\b|\bmean\b(?!\s+by\b)", re.I)
+# Business questions a received data file can own. They are routed before the
+# generic record/database layer, so a connected table never answers a question
+# the freshly uploaded file already covers.
+_BUSINESS_INTENT_RE = re.compile(
+    r"\b(?:average|avg|mean|total|sum|revenue|sales?|quantity|units?|sold|"
+    r"orders?|records?|rows?|count|how many|number of|min|max|minimum|"
+    r"maximum|cheapest|most expensive|highest|lowest|top|best|"
+    r"group(?:ed)? by|per|profit|margin|cost|tax|discount|markup)\b"
+    r"|\.(?:xml|csv)\b", re.I)
 _NUM_VALUE_RE = re.compile(
     r"^\s*(?:[A-Z]{3}\s*)?[$€£¥]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*"
     r"(?:[A-Z]{3})?\s*$")
@@ -480,11 +501,9 @@ def _average_block(name, record_tag, rows, fields, question):
     if not groups:
         return None
     total = len(rows)
-    kind = record_tag or "data"
-
     def noun(n):
-        base = "record" if kind in ("", "record") else "%s record" % kind
-        return base if n == 1 else base + "s"
+        # same vocabulary as the other data answers: a CSV row is a record
+        return _record_noun(record_tag, n)
 
     lines = []
     for cur in groups:
@@ -500,6 +519,292 @@ def _average_block(name, record_tag, rows, fields, question):
     elif next(iter(groups)):
         tail += " All records are in %s." % next(iter(groups))
     return head + "\n" + "\n".join(lines) + tail
+
+
+def _csv_records(path):
+    """-> (stem, "row", rows, fields) for a CSV data file."""
+    import csv
+    with open(path, newline="", encoding="utf-8", errors="replace") as fh:
+        reader = csv.DictReader(fh)
+        rows = []
+        for raw in reader:
+            row = {}
+            for k, v in raw.items():
+                if k is None:
+                    continue
+                row[str(k).strip()] = ("" if v is None else str(v)).strip()
+            if row:
+                rows.append(row)
+    fields = []
+    for row in rows:
+        for key in row:
+            if key and key not in fields:
+                fields.append(key)
+    stem = os.path.splitext(os.path.basename(path))[0]
+    return stem, "row", rows, fields
+
+
+def _data_records(path):
+    """Records from an uploaded data file: XML or CSV."""
+    if os.path.splitext(path)[1].lower() == ".csv":
+        return _csv_records(path)
+    return _xml_records(path)
+
+
+def _field_name(fields, *names):
+    """The first field whose underscored/dashed name is one of names."""
+    wanted = {n.lower().replace("_", " ") for n in names}
+    for f in fields:
+        if f.lower().replace("_", " ").strip() in wanted:
+            return f
+    return None
+
+
+def _record_noun(record_tag, n):
+    kind = record_tag or "record"
+    base = "record" if kind in ("", "record", "row") else "%s record" % kind
+    return base if n == 1 else base + "s"
+
+
+def _record_line(row, fields, limit=10):
+    return ", ".join("%s=%s" % (f, row[f]) for f in fields
+                     if row.get(f))[:600]
+
+
+def _data_summary(name, record_tag, rows, fields):
+    if not rows:
+        return "%s holds no records." % name
+    return ("%s holds %d %s with fields: %s.\nFirst record: %s"
+            % (name, len(rows), _record_noun(record_tag, len(rows)),
+               ", ".join(fields), _record_line(rows[0], fields, 6)))
+
+
+def _ranked_block(name, rows, dim, currency, amount, record_tag, limit):
+    """Top entities by order value, ranked inside each currency."""
+    per_cur = {}
+    for row in rows:
+        value = amount(row)
+        if value is None:
+            continue
+        key = (row.get(dim) or "(none)").strip()
+        per_cur.setdefault(currency(row), {}).setdefault(key, []).append(value)
+    lines = []
+    for cur in sorted(per_cur):
+        ranked = sorted(per_cur[cur].items(),
+                        key=lambda kv: -sum(kv[1]))
+        for key, values in ranked[:limit]:
+            lines.append("- %s: %s over %d %s"
+                         % (key, _money(sum(values), cur), len(values),
+                            _record_noun(record_tag, len(values))))
+    if not lines:
+        return None
+    return ("Top %s by order value in %s:\n%s"
+            % (dim, name, "\n".join(lines)))
+
+
+def _grouped_block(name, rows, dim, label_of, currency, amount, record_tag):
+    """Totals per entity, kept inside each currency."""
+    groups = {}
+    for row in rows:
+        value = amount(row)
+        if value is None:
+            continue
+        key = label_of(row)
+        groups.setdefault(key, {}).setdefault(currency(row), []).append(value)
+    lines = []
+    for key in sorted(groups):
+        parts = ["%s over %d %s"
+                 % (_money(sum(vals), cur), len(vals),
+                    _record_noun(record_tag, len(vals)))
+                 for cur, vals in sorted(groups[key].items())]
+        lines.append("- %s: %s" % (key, "; ".join(parts)))
+    if not lines:
+        return None
+    return ("Totals by %s from %s:\n%s"
+            % (dim, name, "\n".join(lines)))
+
+
+_METRIC_WORDS = ("profit", "margin", "cost", "tax", "discount", "markup")
+
+
+def _business_block(name, record_tag, rows, fields, question):
+    """One cited business paragraph for a data file, or None.
+
+    Every figure is computed from the parsed records with plain arithmetic;
+    money is never added across currencies. A metric the file does not hold
+    is refused by name instead of being guessed or sent to another tool.
+    """
+    if not rows:
+        return None
+    q = question or ""
+    qn = re.sub(r"[_\-]+", " ", q.lower())
+    total = len(rows)
+    noun = _record_noun(record_tag, total)
+    qty = _field_name(fields, "quantity", "qty", "units", "count")
+    price = _field_name(fields, "unit_price", "unit price", "price", "amount")
+    cur = _field_name(fields, "currency", "curr")
+    oid = _field_name(fields, "order_id", "order id", "id")
+    cust = _field_name(fields, "customer", "client", "buyer")
+    prod = _field_name(fields, "product", "item", "sku")
+    when = _field_name(fields, "ordered_at", "order_date", "date",
+                       "created_at")
+
+    def currency(row):
+        return (row.get(cur) or "").strip().upper() if cur else ""
+
+    def amount(row):
+        a = _number(row.get(qty)) if qty else None
+        b = _number(row.get(price)) if price else None
+        if a is not None and b is not None:
+            return a * b
+        return b
+
+    # 0. a record named by its id is that record, not an aggregate
+    if oid:
+        lowq = q.lower()
+        for row in rows:
+            ident = str(row.get(oid) or "").strip()
+            if ident and ident.lower() in lowq:
+                return ("Record %s from %s:\n%s"
+                        % (ident, name, _record_line(row, fields)))
+
+    # 1. a metric the file does not hold: refuse by name, never guess
+    missing = [m for m in _METRIC_WORDS
+               if re.search(r"\b%s\b" % m, qn)
+               and _field_name(fields, m) is None]
+    if missing:
+        return ("%s has no %s field, so I can't compute %s from it. It holds: "
+                "%s. I won't guess a figure or ask another tool for one."
+                % (name, ", ".join(missing), " or ".join(missing),
+                   ", ".join(fields)))
+
+    # 2. average: the per-currency paragraph, with its count and definition
+    if DOCS_AVERAGE_RE.search(q):
+        block = _average_block(name, record_tag, rows, fields, q)
+        if block is not None:
+            return block
+
+    # 3. counts, including a count per currency
+    if re.search(r"\b(?:count|how many|number of)\b", qn):
+        if re.search(r"\bcurrenc(?:y|ies)\b", qn) and cur:
+            counts = {}
+            for row in rows:
+                counts[currency(row)] = counts.get(currency(row), 0) + 1
+            return ("Currency counts in %s (%d %s):\n%s"
+                    % (name, total, noun, "\n".join(
+                        "- %s: %d %s"
+                        % (c or "(none)", n, _record_noun(record_tag, n))
+                        for c, n in sorted(counts.items()))))
+        if re.search(r"\b(?:orders?|records?|rows?|entries)\b", qn):
+            return "%s holds %d %s." % (name, total, noun)
+
+    # 4. quantity sold
+    if qty and re.search(r"\b(?:quantity|units?|items?|pieces?)\b", qn) \
+            and re.search(r"\b(?:sold|total|sum|how many|count)\b", qn):
+        values = [_number(row.get(qty)) for row in rows]
+        values = [v for v in values if v is not None]
+        return ("Quantity sold from %s: %g units across %d %s."
+                % (name, sum(values), total, noun))
+
+    # 5. top customer / product
+    m_top = re.search(r"\b(?:top|best|highest)\s+(?:(\d+)\s+)?"
+                      r"(customers?|products?|clients?|items?)\b", qn)
+    if m_top:
+        word = m_top.group(2)
+        dim = cust if word.startswith(("customer", "client")) else prod
+        if dim:
+            block = _ranked_block(name, rows, dim, currency, amount,
+                                  record_tag, int(m_top.group(1) or 3))
+            if block is not None:
+                return block
+
+    # 6. grouped totals by a named dimension
+    m_group = re.search(r"\b(?:by|per|group(?:ed)?\s+by|for each)\s+"
+                        r"(customer|product|month|currency)\b", qn)
+    if m_group:
+        dimword = m_group.group(1)
+        if dimword == "currency" and cur:
+            groups = {}
+            for row in rows:
+                value = amount(row)
+                if value is not None:
+                    groups.setdefault(currency(row), []).append(value)
+            if groups:
+                return ("Totals by currency from %s:\n%s"
+                        % (name, "\n".join(
+                            "- %s: %s over %d %s"
+                            % (c, _money(sum(v), c), len(v),
+                               _record_noun(record_tag, len(v)))
+                            for c, v in sorted(groups.items()))))
+        dim = {"customer": cust, "product": prod, "month": when}.get(dimword)
+        if dim:
+            if dimword == "month":
+                label_of = lambda row, d=dim: str(row.get(d) or "")[:7] or "(none)"
+            else:
+                label_of = lambda row, d=dim: (row.get(d) or "(none)").strip()
+            block = _grouped_block(name, rows, dimword, label_of, currency,
+                                   amount, record_tag)
+            if block is not None:
+                return block
+
+    # 7. extremes
+    m_ext = re.search(r"\b(min|minimum|lowest|cheapest|max|maximum|highest|"
+                      r"most expensive)\b", qn)
+    if m_ext:
+        want_max = m_ext.group(1) in ("max", "maximum", "highest",
+                                      "most expensive")
+        best = {}
+        for row in rows:
+            value = amount(row)
+            if value is None:
+                continue
+            c = currency(row)
+            if c not in best or ((value > best[c][0]) if want_max
+                                 else (value < best[c][0])):
+                best[c] = (value, row)
+        if best:
+            lines = []
+            for c in sorted(best):
+                value, row = best[c]
+                ident = (row.get(oid) or row.get(cust) or row.get(prod) or "")
+                lines.append("- %s %s: %s (%s)"
+                             % (_money(value, c),
+                                "highest" if want_max else "lowest", ident,
+                                _record_line(row, fields, 4)))
+            return ("%s order value in %s:\n%s"
+                    % ("Highest" if want_max else "Lowest", name,
+                       "\n".join(lines)))
+
+    # 8. totals / revenue
+    if re.search(r"\b(?:total|sum|revenue|sales?|turned over)\b", qn):
+        if qty and price:
+            per = {}
+            for row in rows:
+                value = amount(row)
+                if value is None:
+                    continue
+                per.setdefault(currency(row), []).append(value)
+            if per:
+                lines = ["- %s over %d %s"
+                         % (_money(sum(vals), c), len(vals),
+                            _record_noun(record_tag, len(vals)))
+                         for c, vals in sorted(per.items())]
+                tail = ""
+                if len(per) > 1:
+                    tail = (" Currencies are grouped and never added "
+                            "together.")
+                return ("Total order value from %s (%d %s):\n%s\n"
+                        "Summed as quantity x unit_price per record.%s"
+                        % (name, total, noun, "\n".join(lines), tail))
+
+    # 9. read-back: "what is in orders.xml" is a summary, not a search hit
+    names_file = (re.search(r"\.(?:xml|csv)\b", qn)
+                  or re.search(r"\b(?:that|this|the|uploaded|received)\s+"
+                               r"(?:data\s+)?file\b", qn))
+    if names_file and re.search(r"\b(?:what(?:'s| is)?\s+in|contents?|show|"
+                                r"open|read|summar|tell me about)\b", qn):
+        return _data_summary(name, record_tag, rows, fields)
+    return None
 
 
 class DocsMixin:
@@ -957,14 +1262,19 @@ class DocsMixin:
                               % name}
         if os.path.splitext(name)[1].lower() in DOCS_DATA_EXT:
             try:
-                root, record_tag, rows, fields = _xml_records(path)
+                root, record_tag, rows, fields = _data_records(path)
             except Exception as e:
+                what = ("is not well-formed XML"
+                        if os.path.splitext(name)[1].lower() == ".xml"
+                        else "could not be read as records")
                 return {"status": "abstain", "reason": "no_tool",
                         "tool": "docs", "action": "query",
                         "file_read": True,
-                        "detail": "%s is not well-formed XML: %s"
-                                  % (name, e)}
-            value = _xml_summary(name, root, record_tag, rows, fields)
+                        "detail": "%s %s: %s" % (name, what, e)}
+            if os.path.splitext(name)[1].lower() == ".xml":
+                value = _xml_summary(name, root, record_tag, rows, fields)
+            else:
+                value = _data_summary(name, record_tag, rows, fields)
         else:
             text = raw.decode("utf-8", "replace")
             lines = text.splitlines()
@@ -1387,8 +1697,85 @@ class DocsMixin:
                 [(tx, fname)])
 
     def _docs_data_files(self):
-        return [str(f) for f in ((self.docs or {}).get("files") or [])
-                if os.path.isfile(str(f))]
+        """Data files newest-first: a fresh upload outranks an older copy.
+
+        The inbox is read directly, so the file a question is about is
+        found even when the archive has not been reloaded into this turn.
+        """
+        out, seen = [], set()
+        # this turn's uploads first (newest first), then the inbox, then any
+        # copy that only lives in the archive
+        for _name, path in reversed(getattr(self, "_received_sources", [])
+                                    or []):
+            if (path not in seen
+                    and os.path.splitext(path)[1].lower() in DOCS_DATA_EXT
+                    and os.path.isfile(path)):
+                out.append(path)
+                seen.add(path)
+        for _name, path in reversed(self._docs_inbox_files()):
+            if (path not in seen
+                    and os.path.splitext(path)[1].lower() in DOCS_DATA_EXT
+                    and os.path.isfile(path)):
+                out.append(path)
+                seen.add(path)
+        for f in ((self.docs or {}).get("files") or []):
+            f = str(f)
+            if (f not in seen
+                    and os.path.splitext(f)[1].lower() in DOCS_DATA_EXT
+                    and os.path.isfile(f)):
+                out.append(f)
+                seen.add(f)
+        return out
+
+    def _docs_business_answer(self, text):
+        """Answer a business question from the newest uploaded data file.
+
+        Records are parsed back from XML/CSV, every figure is arithmetic over
+        those records, money is grouped per currency, and the source file is
+        cited. A metric the file lacks is a named refusal, so neither the
+        databases tool nor the web can answer over data already on file.
+        """
+        files = self._docs_data_files()
+        if not files:
+            return None
+        data, errors = [], []
+        for f in files:
+            try:
+                root, record_tag, rows, fields = _data_records(f)
+            except Exception as e:
+                errors.append("%s: %s" % (os.path.basename(f), e))
+                continue
+            if rows:
+                data.append((f, record_tag, rows, fields))
+        if not data:
+            if errors:
+                return {"status": "abstain", "reason": "no_field",
+                        "tool": "docs", "action": "query",
+                        "detail": "the received data could not be read: %s"
+                                  % "; ".join(errors[:3])}
+            return None
+        for f, record_tag, rows, fields in data:
+            block = _business_block(os.path.basename(f), record_tag, rows,
+                                    fields, text)
+            if block is not None:
+                return {"status": "done", "tool": "docs", "action": "query",
+                        "value": block, "source": os.path.basename(f)}
+        return None
+
+    def _docs_file_business(self, text):
+        """Early route: a business question the received file can answer.
+
+        Runs before record/database routing. None means no data file or no
+        business shape, so the ordinary pipeline owns the turn.
+        """
+        if not _BUSINESS_INTENT_RE.search(text or ""):
+            return None
+        if (_docs_non_doc_intent(text)
+                and not re.search(r"\.(?:xml|csv)\b", text or "", re.I)):
+            return None   # code/research lane owns the turn
+        if self.docs is None:
+            self._docs_reload()
+        return self._docs_business_answer(text)
 
     def _docs_numeric_answer(self, text):
         """Answer an average question from a structured file in the archive.
@@ -1405,40 +1792,7 @@ class DocsMixin:
         if (re.search(r"\bwhat does\b.*\bmean\b", text or "", re.I)
                 and not re.search(r"\b(?:average|avg)\b", text or "", re.I)):
             return None   # "what does X mean": a definition, not a figure
-        files = self._docs_data_files()
-        if not files:
-            return None
-        data, errors = [], []
-        for f in files:
-            if os.path.splitext(f)[1].lower() not in DOCS_DATA_EXT:
-                continue
-            try:
-                root, record_tag, rows, fields = _xml_records(f)
-            except Exception as e:
-                errors.append("%s: %s" % (os.path.basename(f), e))
-                continue
-            if rows:
-                data.append((f, record_tag, rows, fields))
-        if not data:
-            if errors:
-                return {"status": "abstain", "reason": "no_field",
-                        "tool": "docs", "action": "query",
-                        "detail": "the archived data could not be read: %s"
-                                  % "; ".join(errors[:3])}
-            return None
-        for f, record_tag, rows, fields in data:
-            block = _average_block(os.path.basename(f), record_tag, rows,
-                                   fields, text)
-            if block is not None:
-                return {"status": "done", "tool": "docs", "action": "query",
-                        "value": block, "source": os.path.basename(f)}
-        f, record_tag, rows, fields = data[0]
-        return {"status": "abstain", "reason": "no_field", "tool": "docs",
-                "action": "query",
-                "detail": ("%s holds %d %s record(s) with fields %s; no "
-                           "numeric field there matches that average"
-                           % (os.path.basename(f), len(rows),
-                              record_tag or "data", ", ".join(fields)))}
+        return self._docs_business_answer(text)
 
     def _docs_answer(self, text, depth=False, memory_only=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
