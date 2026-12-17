@@ -16,7 +16,7 @@ use model::Decoder;
 
 pub const VOCAB: usize = model::VOCAB;
 /// Bumped when a caller-visible entry point or its contract changes.
-pub const ABI_VERSION: u32 = 3;
+pub const ABI_VERSION: u32 = 5;
 
 #[no_mangle]
 pub extern "C" fn rb_vocab() -> u32 {
@@ -202,6 +202,328 @@ pub extern "C" fn rb_step_pick(
         }
     }
     0
+}
+
+/// Advance `n` bytes like [`rb_step_pick`], and also write narration
+/// telemetry: `out_trace` must point at `4 * n` floats, laid out per position
+/// as `[copy weight, source position, source mass, confidence]`.
+///
+/// Copy weight is `1 - sigmoid(pointer gate)`, source position and mass are
+/// the argmax of the pointer attention row and its probability (first wins on
+/// ties), and confidence is the probability of the picked token. The pick and
+/// the confidence use `mask` on the last position; earlier positions use the
+/// unmasked argmax, because a mask describes the next byte only. The source
+/// position is an f32 index, exact below 2^24 like the decoder's other f32
+/// indices.
+///
+/// Returns 0 on success, 1 on bad arguments or a model with no active pointer
+/// head, 2 if the forward panicked.
+#[no_mangle]
+pub extern "C" fn rb_step_pick_trace(
+    d: *mut Decoder,
+    tokens: *const u16,
+    n: usize,
+    mask: *const u8,
+    out_tok: *mut u16,
+    out_logprob: *mut f32,
+    out_trace: *mut f32,
+) -> i32 {
+    if d.is_null() {
+        return 1;
+    }
+    let dec = unsafe { &mut *d };
+    if tokens.is_null()
+        || out_tok.is_null()
+        || out_trace.is_null()
+        || n == 0
+        || n > dec.cfg.band
+        || (tokens as usize) % std::mem::align_of::<u16>() != 0
+        || (out_tok as usize) % std::mem::align_of::<u16>() != 0
+        || (out_trace as usize) % std::mem::align_of::<f32>() != 0
+        || (!out_logprob.is_null() && (out_logprob as usize) % std::mem::align_of::<f32>() != 0)
+    {
+        return 1;
+    }
+    let input = unsafe { std::slice::from_raw_parts(tokens, n) };
+    let mask_slice = if mask.is_null() {
+        None
+    } else {
+        Some(unsafe { std::slice::from_raw_parts(mask, VOCAB) })
+    };
+    if let Some(m) = mask_slice {
+        if !m.iter().any(|&b| b != 0) {
+            return 1;
+        }
+    }
+    // Refuse before advancing: an error that has already moved the decoder
+    // would leave the caller narrating a byte it never picked.
+    if !dec.pointer_active() {
+        return 1;
+    }
+    let mut logits = vec![0f32; n * VOCAB];
+    let trace = match catch_unwind(AssertUnwindSafe(|| {
+        dec.step_into_traced(input, true, &mut logits)
+    })) {
+        Ok(t) => t,
+        Err(_) => return 2,
+    };
+    if trace.len() != 3 * n {
+        return 2;
+    }
+    for i in 0..n {
+        let row = &logits[i * VOCAB..(i + 1) * VOCAB];
+        let last = i + 1 == n;
+        let (tok, lp) = model::pick_token(row, if last { mask_slice } else { None });
+        let base = i * 4;
+        unsafe {
+            *out_trace.add(base) = trace[i * 3];
+            *out_trace.add(base + 1) = trace[i * 3 + 1];
+            *out_trace.add(base + 2) = trace[i * 3 + 2];
+            *out_trace.add(base + 3) = lp.exp();
+        }
+        if last {
+            unsafe {
+                *out_tok = tok as u16;
+                if !out_logprob.is_null() {
+                    *out_logprob = lp;
+                }
+            }
+        }
+    }
+    0
+}
+
+/// Options for [`rb_sample`], laid out for a C caller.
+///
+/// `temperature == 0` is greedy. `top_p == 1` keeps the whole distribution;
+/// smaller values keep the shortest descending-probability prefix whose mass
+/// reaches `top_p`. `seed` fully determines the draw sequence, and `max_new`
+/// bounds the number of ids written to the caller's output buffer.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct RbSampleOpts {
+    pub temperature: f32,
+    pub top_p: f32,
+    pub seed: u64,
+    pub max_new: usize,
+}
+
+const EOT: usize = 256;
+
+/// SplitMix64: small, deterministic, and identical on every platform.
+struct SplitMix64 {
+    state: u64,
+}
+
+impl SplitMix64 {
+    fn new(seed: u64) -> Self {
+        Self { state: seed }
+    }
+
+    fn next_u64(&mut self) -> u64 {
+        self.state = self.state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.state;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// Uniform in [0, 1): 53 random bits, so 1.0 is never returned.
+    fn next_f64(&mut self) -> f64 {
+        ((self.next_u64() >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
+    }
+}
+
+/// The byte model's generation alphabet: every byte plus the stop token.
+/// Other specials are not proposals, and letting them through would make the
+/// Python caller's `bytes(out)` contract impossible to keep.
+fn sample_eligible(i: usize) -> bool {
+    i < 256 || i == EOT
+}
+
+fn argmax_eligible(logits: &[f32; VOCAB]) -> u16 {
+    let mut best = EOT;
+    let mut bestv = f32::NEG_INFINITY;
+    for i in 0..VOCAB {
+        if sample_eligible(i) && logits[i] > bestv {
+            best = i;
+            bestv = logits[i];
+        }
+    }
+    best as u16
+}
+
+/// Unnormalised sampling weights after temperature and top-p, or None when no
+/// eligible token has positive mass. A caller divides by the sum it computes.
+fn sample_weights(logits: &[f32; VOCAB], temperature: f32, top_p: f32) -> Option<[f64; VOCAB]> {
+    let inv = 1.0 / temperature;
+    let mut maxv = f32::NEG_INFINITY;
+    for i in 0..VOCAB {
+        if sample_eligible(i) {
+            let v = logits[i] * inv;
+            if v > maxv {
+                maxv = v;
+            }
+        }
+    }
+    if !maxv.is_finite() {
+        return None;
+    }
+    let mut probs = [0f64; VOCAB];
+    let mut total = 0f64;
+    for i in 0..VOCAB {
+        if sample_eligible(i) {
+            let v = ((logits[i] * inv - maxv) as f64).exp();
+            probs[i] = v;
+            total += v;
+        }
+    }
+    if !(total > 0.0) || !total.is_finite() {
+        return None;
+    }
+    if top_p < 1.0 {
+        let mut order = [0usize; VOCAB];
+        let mut count = 0usize;
+        for i in 0..VOCAB {
+            if sample_eligible(i) {
+                order[count] = i;
+                count += 1;
+            }
+        }
+        let order = &mut order[..count];
+        order.sort_by(|&a, &b| {
+            probs[b]
+                .partial_cmp(&probs[a])
+                .unwrap_or(std::cmp::Ordering::Equal)
+                .then(a.cmp(&b))
+        });
+        let mut cum = 0.0f64;
+        let mut keep = count;
+        for (rank, &i) in order.iter().enumerate() {
+            cum += probs[i] / total;
+            if cum >= top_p as f64 {
+                keep = rank + 1;
+                break;
+            }
+        }
+        for &i in &order[keep.max(1)..] {
+            probs[i] = 0.0;
+        }
+    }
+    Some(probs)
+}
+
+fn sample_token(logits: &[f32; VOCAB], temperature: f32, top_p: f32, rng: &mut SplitMix64) -> u16 {
+    if temperature <= 0.0 {
+        return argmax_eligible(logits);
+    }
+    let Some(probs) = sample_weights(logits, temperature, top_p) else {
+        return EOT as u16;
+    };
+    let mass: f64 = probs.iter().sum();
+    let target = rng.next_f64() * mass;
+    let mut cum = 0.0f64;
+    let mut last = EOT;
+    for i in 0..VOCAB {
+        if probs[i] > 0.0 {
+            last = i;
+            cum += probs[i];
+            if target < cum {
+                return i as u16;
+            }
+        }
+    }
+    last as u16
+}
+
+/// Run a whole sampled generation inside Rust.
+///
+/// `tokens`/`n` are the prompt, consumed from the decoder's current state
+/// (call [`rb_reset`] first for an independent sample). The prompt is split at
+/// band and tile edges exactly as a Python stepper would split it.
+/// `opts.max_new` ids at most are written to `out_ids`; the caller must provide
+/// that much room. `out_len` receives the number written. Generation stops
+/// before writing EOT.
+///
+/// Returns 0 on success, 1 on null, empty, misaligned or invalid arguments, and
+/// 2 if the forward panicked. On error `out_len` is left at 0.
+#[no_mangle]
+pub extern "C" fn rb_sample(
+    d: *mut Decoder,
+    tokens: *const u16,
+    n: usize,
+    opts: *const RbSampleOpts,
+    out_ids: *mut u16,
+    out_len: *mut usize,
+) -> i32 {
+    if out_len.is_null() {
+        return 1;
+    }
+    unsafe {
+        *out_len = 0;
+    }
+    if d.is_null()
+        || tokens.is_null()
+        || opts.is_null()
+        || out_ids.is_null()
+        || n == 0
+        || (tokens as usize) % std::mem::align_of::<u16>() != 0
+        || (opts as usize) % std::mem::align_of::<RbSampleOpts>() != 0
+        || (out_ids as usize) % std::mem::align_of::<u16>() != 0
+        || (out_len as usize) % std::mem::align_of::<usize>() != 0
+    {
+        return 1;
+    }
+    let o = unsafe { *opts };
+    if !o.temperature.is_finite()
+        || o.temperature < 0.0
+        || !o.top_p.is_finite()
+        || o.top_p <= 0.0
+        || o.top_p > 1.0
+    {
+        return 1;
+    }
+    if o.max_new == 0 {
+        return 0;
+    }
+    let dec = unsafe { &mut *d };
+    let input = unsafe { std::slice::from_raw_parts(tokens, n) };
+    let out = unsafe { std::slice::from_raw_parts_mut(out_ids, o.max_new) };
+    let mut rng = SplitMix64::new(o.seed);
+    let run = catch_unwind(AssertUnwindSafe(|| {
+        let mut logits = [0f32; VOCAB];
+        let mut i = 0usize;
+        while i < n {
+            let pos = dec.position();
+            let room = std::cmp::min(
+                dec.cfg.band - pos % dec.cfg.band,
+                dec.cfg.tile - pos % dec.cfg.tile,
+            );
+            let j = std::cmp::min(n, i + room);
+            dec.step_into(&input[i..j], false, &mut logits);
+            i = j;
+        }
+        let mut written = 0usize;
+        for _ in 0..o.max_new {
+            let tok = sample_token(&logits, o.temperature, o.top_p, &mut rng);
+            if tok as usize == EOT {
+                break;
+            }
+            out[written] = tok;
+            written += 1;
+            dec.step_into(&[tok], false, &mut logits);
+        }
+        written
+    }));
+    match run {
+        Ok(written) => {
+            unsafe {
+                *out_len = written;
+            }
+            0
+        }
+        Err(_) => 2,
+    }
 }
 
 /// What this handle can do, as a bitset (see `Decoder::features`), or 0 for a
@@ -466,6 +788,48 @@ mod abi_tests {
     }
 
     #[test]
+    fn sample_temperature_zero_is_argmax_and_specials_are_not_proposals() {
+        let mut row = [-100f32; VOCAB];
+        row[42] = 5.0;
+        row[EOT] = 3.0;
+        row[257] = 100.0;
+        let mut rng = SplitMix64::new(9);
+        assert_eq!(sample_token(&row, 0.0, 1.0, &mut rng), 42);
+        assert_eq!(sample_token(&row, 0.7, 1.0, &mut rng), 42);
+    }
+
+    #[test]
+    fn sample_is_deterministic_per_seed_and_seed_sensitive() {
+        let mut row = [0f32; VOCAB];
+        for i in 0..256 {
+            row[i] = (i % 17) as f32 * 0.25;
+        }
+        row[EOT] = -5.0;
+        let draw = |seed: u64| {
+            let mut rng = SplitMix64::new(seed);
+            (0..16)
+                .map(|_| sample_token(&row, 0.8, 0.95, &mut rng))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(draw(1234), draw(1234));
+        assert_ne!(draw(1234), draw(1235));
+    }
+
+    #[test]
+    fn top_p_one_keeps_the_whole_distribution() {
+        let mut row = [-100f32; VOCAB];
+        row[10] = 2.0;
+        row[20] = 1.0;
+        row[30] = 0.5;
+        let full = sample_weights(&row, 1.0, 1.0).unwrap();
+        assert!(full[10] > 0.0 && full[20] > 0.0 && full[30] > 0.0);
+        let cut = sample_weights(&row, 1.0, 0.5).unwrap();
+        assert!(cut[10] > 0.0);
+        assert_eq!(cut[20], 0.0);
+        assert_eq!(cut[30], 0.0);
+    }
+
+    #[test]
     fn step_all_matches_repeated_step() {
         let (Some(d1), Some(d2)) = (open(), open()) else {
             return;
@@ -631,6 +995,106 @@ mod abi_tests {
     }
 
     #[test]
+    fn sample_ffi_replays_a_seed_and_respects_its_bounds() {
+        let (Some(d1), Some(d2), Some(d3)) = (open(), open(), open()) else {
+            return;
+        };
+        let prompt = [EOT as u16, 32, 33, 34, 35];
+        let opts = RbSampleOpts {
+            temperature: 0.8,
+            top_p: 0.9,
+            seed: 7,
+            max_new: 16,
+        };
+        let mut a = [0u16; 16];
+        let mut b = [0u16; 16];
+        let mut c = [0u16; 16];
+        let (mut la, mut lb, mut lc) = (0usize, 0usize, 0usize);
+        assert_eq!(
+            rb_sample(
+                d1.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &opts,
+                a.as_mut_ptr(),
+                &mut la
+            ),
+            0
+        );
+        assert_eq!(
+            rb_sample(
+                d2.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &opts,
+                b.as_mut_ptr(),
+                &mut lb
+            ),
+            0
+        );
+        assert_eq!(la, lb);
+        assert_eq!(&a[..la], &b[..lb]);
+        assert!(la > 0 && la <= opts.max_new);
+        assert!(a[..la].iter().all(|&t| t < EOT as u16));
+
+        let other = RbSampleOpts { seed: 8, ..opts };
+        assert_eq!(
+            rb_sample(
+                d3.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &other,
+                c.as_mut_ptr(),
+                &mut lc
+            ),
+            0
+        );
+        assert_ne!(&a[..la], &c[..lc], "a different seed drew the same ids");
+
+        // Zero work is a successful empty call; invalid options are refused.
+        let mut len = 99usize;
+        let empty = RbSampleOpts { max_new: 0, ..opts };
+        assert_eq!(
+            rb_sample(
+                d1.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &empty,
+                a.as_mut_ptr(),
+                &mut len
+            ),
+            0
+        );
+        assert_eq!(len, 0);
+        let bad = RbSampleOpts {
+            temperature: -1.0,
+            ..opts
+        };
+        assert_eq!(
+            rb_sample(
+                d1.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &bad,
+                a.as_mut_ptr(),
+                &mut len
+            ),
+            1
+        );
+        assert_eq!(
+            rb_sample(
+                d1.0,
+                prompt.as_ptr(),
+                prompt.len(),
+                &opts,
+                a.as_mut_ptr(),
+                ptr::null_mut()
+            ),
+            1
+        );
+    }
+
+    #[test]
     fn snapshot_restores_identically_and_is_isolated() {
         let (Some(d1), Some(d2)) = (open(), open()) else {
             return;
@@ -710,9 +1174,61 @@ mod abi_tests {
         rb_snap_free(ptr::null_mut());
     }
 
+    /// The traced pick validates like the plain one, and a dump with no
+    /// pointer head reports that instead of writing a made-up record.
+    #[test]
+    fn step_pick_trace_validates_and_needs_a_pointer_head() {
+        assert_eq!(
+            rb_step_pick_trace(
+                ptr::null_mut(),
+                ptr::null(),
+                1,
+                ptr::null(),
+                ptr::null_mut(),
+                ptr::null_mut(),
+                ptr::null_mut()
+            ),
+            1
+        );
+        let Some(d) = open() else { return };
+        let toks = [5u16, 6];
+        let mut tok = 0u16;
+        let mut lp = 0f32;
+        let mut rec = [0f32; 8];
+        // Null trace buffer is a bad argument, not a crash.
+        assert_eq!(
+            rb_step_pick_trace(
+                d.0,
+                toks.as_ptr(),
+                toks.len(),
+                ptr::null(),
+                &mut tok,
+                &mut lp,
+                ptr::null_mut()
+            ),
+            1
+        );
+        let before = rb_position(d.0);
+        assert_eq!(
+            rb_step_pick_trace(
+                d.0,
+                toks.as_ptr(),
+                toks.len(),
+                ptr::null(),
+                &mut tok,
+                &mut lp,
+                rec.as_mut_ptr()
+            ),
+            1,
+            "the shipped arm has no pointer head"
+        );
+        assert_eq!(rb_position(d.0), before, "a refused call did not advance");
+    }
+
     #[test]
     fn abi_version_and_features() {
-        assert_eq!(rb_abi_version(), 3);
+        // 5 adds rb_sample (whole-generation sampling) beside rb_step_pick_trace.
+        assert_eq!(rb_abi_version(), 5);
         assert_eq!(rb_features(ptr::null_mut()), 0);
         let Some(d) = open() else { return };
         let f = rb_features(d.0);
@@ -769,6 +1285,23 @@ mod abi_tests {
             *mut u16,
             *mut f32,
         ) -> i32 = rb_step_pick;
+        let _: extern "C" fn(
+            *mut Decoder,
+            *const u16,
+            usize,
+            *const u8,
+            *mut u16,
+            *mut f32,
+            *mut f32,
+        ) -> i32 = rb_step_pick_trace;
+        let _: extern "C" fn(
+            *mut Decoder,
+            *const u16,
+            usize,
+            *const RbSampleOpts,
+            *mut u16,
+            *mut usize,
+        ) -> i32 = rb_sample;
         let _: extern "C" fn(*mut Decoder) -> u32 = rb_features;
         let _: extern "C" fn(*mut Decoder, i32, u32, f32, i32, i32) -> i32 = rb_set_think;
         let _: extern "C" fn(*mut Decoder, u32) -> i32 = rb_set_features;

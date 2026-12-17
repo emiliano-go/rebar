@@ -324,6 +324,15 @@ def fresh(ckpt, allow_index=False):
                for key, value in geom.items())
 
 
+class SampleOpts(ctypes.Structure):
+    """The C layout of decoder-rs's RbSampleOpts."""
+    _fields_ = [
+        ("temperature", ctypes.c_float),
+        ("top_p", ctypes.c_float),
+        ("seed", ctypes.c_uint64),
+        ("max_new", ctypes.c_size_t),
+    ]
+
 class RustDecoder:
     """One model, one session of state.
 
@@ -370,6 +379,23 @@ class RustDecoder:
              ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint8),
              ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_float)],
             ctypes.c_int)
+        # Same pick plus narration telemetry: four f32 per position
+        # (copy weight, source position, source mass, confidence).
+        self._step_pick_trace = _bind(
+            self.lib, "rb_step_pick_trace",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint8),
+             ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_float),
+             ctypes.POINTER(ctypes.c_float)],
+            ctypes.c_int)
+        # The engine's own temperature/top-p draw, for a caller that asks for a
+        # sample rather than a greedy byte; rb_sample is one call either way.
+        self._sample = _bind(
+            self.lib, "rb_sample",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(SampleOpts),
+             ctypes.POINTER(ctypes.c_uint16),
+             ctypes.POINTER(ctypes.c_size_t)], ctypes.c_int)
         self._snapshot = _bind(
             self.lib, "rb_snapshot",
             [ctypes.c_void_p, ctypes.POINTER(ctypes.c_void_p)], ctypes.c_int)
@@ -439,6 +465,14 @@ class RustDecoder:
         # rb_step_pick's out_tok is *mut u16 (decoder-rs/src/lib.rs).
         self._tok = ctypes.c_uint16()
         self._logprob = ctypes.c_float()
+        # rb_step_pick_trace writes one record per position; generation asks
+        # for one byte at a time, and the buffer covers a whole band call.
+        self._trace_buf = bytearray(self.band * 4 * 4)
+        self._trace = (ctypes.c_float * (self.band * 4)).from_buffer(
+            self._trace_buf)
+        self._sample_len = ctypes.c_size_t()
+        self._sample_ids = None
+        self._sample_cap = 0
 
     def reset(self):
         self.lib.rb_reset(self.h)
@@ -449,6 +483,10 @@ class RustDecoder:
     @property
     def can_pick(self):
         return self._step_pick is not None
+
+    @property
+    def can_pick_trace(self):
+        return self._step_pick_trace is not None
 
     @property
     def can_step_all(self):
@@ -661,6 +699,40 @@ class RustDecoder:
                                % (rc, self.position()))
         return int(self._tok.value), float(self._logprob.value)
 
+    def step_pick_trace(self, tokens, mask=None):
+        """Advance and return (best allowed token, log-softmax, records).
+
+        `records` holds one (copy weight, source position, source mass,
+        confidence) tuple per token in `tokens`, in order: the pointer's
+        attention argmax and its probability, the gate's copy weight, and the
+        probability of the picked byte. The pointer head must be active; a
+        library without rb_step_pick_trace or a model without the head raises
+        instead of inventing a record.
+        """
+        if self._step_pick_trace is None:
+            raise RuntimeError(
+                "this Rust library has no rb_step_pick_trace; rebuild decoder-rs")
+        if mask is None:
+            keep = None
+        else:
+            keep = self._mask_buffer(mask)
+            if not self._mask_allowed:
+                raise ValueError("the mask allows no token")
+        n = self._prepare(tokens)
+        rc = self._step_pick_trace(self.h, self._toks, n, keep,
+                                   ctypes.byref(self._tok),
+                                   ctypes.byref(self._logprob),
+                                   self._trace)
+        if rc != 0:
+            raise RuntimeError("rb_step_pick_trace returned %d at position %d"
+                               % (rc, self.position()))
+        records = []
+        for i in range(n):
+            copy_w, src, mass, conf = self._trace[i * 4:(i + 1) * 4]
+            records.append((float(copy_w), int(src), float(mass),
+                            float(conf)))
+        return int(self._tok.value), float(self._logprob.value), records
+
     def snapshot(self):
         """An opaque copy of the state a following chunk may overwrite.
 
@@ -803,6 +875,10 @@ class Stepper:
     def pick(self, token, mask=None):
         """Advance one byte and return (token, logprob) under `mask`."""
         return self.dec.step_pick([token], mask)
+
+    def pick_trace(self, token, mask=None):
+        """Advance one byte and return (token, logprob, records)."""
+        return self.dec.step_pick_trace([token], mask)
 
     def chunk_pick(self, tokens, mask=None):
         """Prefill and pick the next token in one pass.

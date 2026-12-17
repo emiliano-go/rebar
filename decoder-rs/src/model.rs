@@ -1191,6 +1191,12 @@ pub struct Decoder {
     /// the handle *can* do; this reports what the caller turned on.
     active_features: u32,
     ptr: Option<Pointer>,
+    /// Narration telemetry from the last traced call: three f32 per
+    /// position the pointer block processed (copy weight, source position,
+    /// source mass). Filled only while `trace_pick` is set, so the ordinary
+    /// path pays one branch per position rather than a record per byte.
+    pub pick_trace: Vec<f32>,
+    trace_pick: bool,
     /// Copy gate weights, when the dump carries them (`model/v7.py`).
     copy_gate: Option<CopyGate>,
     /// The streaming index and byte history the copy gate reads. Session
@@ -3431,6 +3437,8 @@ impl Decoder {
             think: ThinkCfg::off(layers),
             active_features,
             ptr,
+            pick_trace: Vec::new(),
+            trace_pick: false,
             copy_gate,
             copy_state: CopyState::with_order(key_order),
             engram,
@@ -3738,9 +3746,19 @@ impl Decoder {
                 sum += e;
             }
             copy.iter_mut().for_each(|v| *v = 0.0);
+            let mut top = 0usize;
+            let mut top_mass = 0f32;
             if sum > 0.0 {
                 for j in 0..allowed {
                     let a = (scores[j] as f64 / sum) as f32;
+                    // The narration's source is the argmax of this attention
+                    // row and its mass the probability there, both taken
+                    // before the row is folded into next-byte candidates.
+                    // First-wins on ties, like Python's argmax.
+                    if a > top_mass {
+                        top_mass = a;
+                        top = j;
+                    }
                     // Next byte after key j in history + this call. The final
                     // position has none, but no query can see it.
                     let cand = if j + 1 < total {
@@ -3756,6 +3774,11 @@ impl Decoder {
                 }
             }
             let g = sigmoid(dot(&hn[i * d..(i + 1) * d], &ptr.gate_w, d) + ptr.gate_b);
+            if self.trace_pick {
+                self.pick_trace.push(1.0 - g);
+                self.pick_trace.push(top as f32);
+                self.pick_trace.push(top_mass);
+            }
             let base = if all_logits { i * VOCAB } else { 0 };
             let row = &mut out[base..base + VOCAB];
             let mut lmax = f32::NEG_INFINITY;
@@ -4185,6 +4208,31 @@ impl Decoder {
         }
         s.x = x;
         self.scratch = s;
+    }
+
+    /// Advance like [`Decoder::step_into`] and return narration telemetry:
+    /// three f32 per position (copy weight, source position, source mass), or
+    /// an empty vector when the pointer head is not active.
+    ///
+    /// `all_logits` must be true so every position's pointer row runs; the
+    /// record is the argmax of that row's attention and its probability, the
+    /// same two numbers the Python hook path takes from `ptr_k`/`ptr_q`, plus
+    /// the copy weight `1 - sigmoid(gate)`.
+    pub fn step_into_traced(
+        &mut self,
+        tokens: &[u16],
+        all_logits: bool,
+        out: &mut [f32],
+    ) -> Vec<f32> {
+        if !self.pointer_active() {
+            self.step_into(tokens, all_logits, out);
+            return Vec::new();
+        }
+        self.pick_trace.clear();
+        self.trace_pick = true;
+        self.step_into(tokens, all_logits, out);
+        self.trace_pick = false;
+        std::mem::take(&mut self.pick_trace)
     }
 
     /// One block pass over `n` positions with the ring state as it is on
@@ -7433,6 +7481,56 @@ mod tests {
         for v in out {
             assert!((v - 1e-9f32.ln()).abs() < 1e-6, "empty past {v}");
         }
+    }
+
+    /// The traced step is the plain step plus a record: the same logits come
+    /// out, and the record has one finite, in-range triple per position.
+    #[test]
+    fn traced_step_records_one_triple_per_position_without_moving_logits() {
+        let Some(path) = shipped_dump() else { return };
+        let d = Decoder::load(path).unwrap().cfg.d;
+        let mut traced = Decoder::load(path).unwrap();
+        traced.ptr = Some(Pointer {
+            q: identity(d),
+            k: identity(d),
+            gate_w: vec![0.01; d],
+            gate_b: 0.1,
+            temp: 1.0,
+        });
+        traced.set_features(traced.active_features | FEATURE_POINTER);
+        let warm = [1u16, 2, 3, 4, 5];
+        let _ = traced.step(&warm);
+        let probe = [6u16, 7, 8];
+        let mut traced_out = vec![0f32; probe.len() * VOCAB];
+        let rec = traced.step_into_traced(&probe, true, &mut traced_out);
+        assert_eq!(rec.len(), 3 * probe.len());
+        for i in 0..probe.len() {
+            let (copy_w, src, mass) = (rec[i * 3], rec[i * 3 + 1], rec[i * 3 + 2]);
+            assert!((0.0..=1.0).contains(&copy_w), "copy weight {copy_w}");
+            assert!(src >= 0.0 && (src as usize) < warm.len() + i, "source {src}");
+            assert!(mass > 0.0 && mass <= 1.0, "mass {mass}");
+        }
+
+        // One branch in the pointer block, no change to the logits: replay
+        // the same prefix on a second handle and compare.
+        let mut plain = Decoder::load(path).unwrap();
+        plain.ptr = Some(Pointer {
+            q: identity(d),
+            k: identity(d),
+            gate_w: vec![0.01; d],
+            gate_b: 0.1,
+            temp: 1.0,
+        });
+        plain.set_features(plain.active_features | FEATURE_POINTER);
+        let _ = plain.step(&warm);
+        let plain_out = plain.step_all(&probe);
+        assert_eq!(traced_out, plain_out, "tracing moved the logits");
+
+        // Without an active pointer head there are no signals to record.
+        let mut headless = Decoder::load(path).unwrap();
+        let mut out = vec![0f32; VOCAB];
+        assert!(headless.step_into_traced(&[9u16], false, &mut out).is_empty());
+        assert_eq!(headless.position(), 1, "the step still advanced");
     }
 
     /// The full snapshot backs the C ABI: it must restore state the
