@@ -199,18 +199,20 @@ class RoutingMixin(RouteRsMixin):
         mods = []
         for i in range(len(words) - 1, -1, -1):
             w = words[i]
+            prev = words[i - 1] if i else ""
             if not w or w.isdigit() or w in self.NUMBER_WORDS \
                     or w in self.LABEL_STOP or w in self.QUANT_WORDS \
                     or w in CREATE_VERBS or w in EDIT_VERBS \
                     or w in DELETE_VERBS or w in QUERY_VERBS or w in WEEK \
                     or w in ("down", "up", "off", "out") \
+                    or (prev == "we" and w == "need") \
+                    or (prev and "%s %s" % (prev, w) in verb_starts) \
                     or (len(w) >= 3 and any(
                         " " not in v and self._edit_le(w, v, 1)
                         for v in verb_starts)):
                 # particles of phrase verbs ("jot down milk") are grammar,
                 # not modifiers - the walk stops at the particle
                 break
-            prev = words[i - 1] if i else ""
             if prev.isdigit() or prev in self.NUMBER_WORDS \
                     or prev in self.DETERMINERS:
                 # "two cloves", "a punnet": the word counts the noun

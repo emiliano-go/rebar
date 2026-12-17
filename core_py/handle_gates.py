@@ -10,6 +10,9 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 
+_REBAR_CODE = None
+_REBAR_PR = None
+
 class HandleGatesMixin:
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
@@ -263,16 +266,27 @@ class HandleGatesMixin:
         if dbc is not None:
             return dbc
     def _handle_models_b(self, text, low, _raw):
-        try:
-            import rebar_code
-        except ImportError:
-            rebar_code = _ABSENT
+        global _REBAR_CODE, _REBAR_PR
         if os.environ.get("REBAR_CODE", "1") == "0":
             rebar_code = _ABSENT   # code mode toggled off: outline/review quiet
-        try:
-            import rebar_pr
-        except ImportError:
-            rebar_pr = _ABSENT
+        elif _REBAR_CODE is not None:
+            rebar_code = _REBAR_CODE
+        else:
+            try:
+                import rebar_code as _rc_mod
+                _REBAR_CODE = _rc_mod
+                rebar_code = _rc_mod
+            except ImportError:
+                rebar_code = _ABSENT
+        if _REBAR_PR is not None:
+            rebar_pr = _REBAR_PR
+        else:
+            try:
+                import rebar_pr as _rpr_mod
+                _REBAR_PR = _rpr_mod
+                rebar_pr = _rpr_mod
+            except ImportError:
+                rebar_pr = _ABSENT
         if (rebar_pr.PR_REVIEW_RE.search(text)
                 or rebar_pr.DIFF_RE.search(text)
                 or rebar_pr.TRIAGE_RE.search(text)

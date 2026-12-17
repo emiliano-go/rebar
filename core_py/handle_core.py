@@ -5,6 +5,7 @@ file stays under the size cap; behaviour unchanged.
 """
 import os
 import re
+import threading
 
 from core_py.shared_words import corrected_statement
 
@@ -14,6 +15,23 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
 
 
 from core_py import rebar_access# noqa: F401
+
+_TURN_TLS = threading.local()
+
+_NEGATION_BASE_VERBS = frozenset(
+    set(CREATE_VERBS) | set(EDIT_VERBS) | set(DELETE_VERBS) | set(QUERY_VERBS)
+    | {"register", "jot down", "note down", "tick",
+       "arrange", "organise", "organize",
+       # action verbs the shared CRUD lists omit (T3: "don't send
+       # the message to ana" used to reach messages:create): only
+       # negated requests naming one of these are refused, while
+       # "never mind"/"do not worry"/"don't know" stay untouched
+       "send", "buy", "purchase", "text", "email", "call",
+       "message", "write", "post", "pause", "resume", "start",
+       "stop", "pay", "transfer", "apply", "apply for",
+       "rate", "review", "track", "count", "share"}
+)
+
 
 def _control_char_response(text):
     """Refuse C0/C1 control characters in a request.
@@ -34,6 +52,11 @@ def _control_char_response(text):
     return None
 
 class HandleCoreMixin:
+    def last_route_info(self):
+        """Per-thread (routed, route_ms) captured during the most recent handle()."""
+        return (getattr(_TURN_TLS, "last_routed", None),
+                getattr(_TURN_TLS, "last_route_ms", 0))
+
     def _handle_parts(self, clauses, files=None, on_event=None):
         """Several requests in one turn, each answered and checked on its own.
 
@@ -47,6 +70,8 @@ class HandleCoreMixin:
         parts = []
         resolved_pending = set()
         armed_index = None
+        first_routed = None
+        total_route_ms = 0
         for index, clause in enumerate(clauses):
             is_decision = pure_confirm(clause) or pure_decline(clause)
             stashed = None
@@ -63,6 +88,10 @@ class HandleCoreMixin:
             res = self.handle(clause, files=files if index == 0 else None,
                               on_event=on_event)
             parts.append(res)
+            part_routed, part_route_ms = self.last_route_info()
+            if first_routed is None and part_routed is not None:
+                first_routed = part_routed
+            total_route_ms += part_route_ms
             if is_decision and had_pending and not getattr(self, "pending", None):
                 if armed_index is not None:
                     resolved_pending.add(armed_index)
@@ -112,6 +141,8 @@ class HandleCoreMixin:
         }
         if _lead.get("record") is not None:
             out["record"] = _lead["record"]
+        _TURN_TLS.last_routed = first_routed
+        _TURN_TLS.last_route_ms = total_route_ms
         return out
     def _hostile_screen(self, text):
         """Override phrasing: refuse the turn, or let the wrapper be inert.
@@ -168,21 +199,16 @@ class HandleCoreMixin:
                      r"(?:please\s+)?(.+)$", core)
         if m:
             rest = m.group(1)
-            verbs = set(CREATE_VERBS) | set(EDIT_VERBS) \
-                | set(DELETE_VERBS) | set(QUERY_VERBS) \
-                | {"register", "jot down", "note down", "tick",
-                   "arrange", "organise", "organize",
-                   # action verbs the shared CRUD lists omit (T3: "don't send
-                   # the message to ana" used to reach messages:create): only
-                   # negated requests naming one of these are refused, while
-                   # "never mind"/"do not worry"/"don't know" stay untouched
-                   "send", "buy", "purchase", "text", "email", "call",
-                   "message", "write", "post", "pause", "resume", "start",
-                   "stop", "pay", "transfer", "apply", "apply for",
-                   "rate", "review", "track", "count", "share"}
-            for t in (getattr(self, "tools", None) or {}).values():
-                for vs in (t.get("verbs") or {}).values():
-                    verbs.update(vs)
+            tools = getattr(self, "tools", None) or {}
+            cache_key = tuple((k, id(v)) for k, v in tools.items())
+            if getattr(self, "_negation_verbs_key", None) != cache_key:
+                verbs = set(_NEGATION_BASE_VERBS)
+                for t in tools.values():
+                    for vs in (t.get("verbs") or {}).values():
+                        verbs.update(vs)
+                self._negation_verbs_cache = frozenset(verbs)
+                self._negation_verbs_key = cache_key
+            verbs = self._negation_verbs_cache
             if any(rest == v or rest.startswith(v + " ") for v in verbs):
                 return ({"status": "abstain", "reason": "unsupported",
                          "note": "that request is negated, so nothing "
@@ -203,6 +229,10 @@ class HandleCoreMixin:
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
         _prev_wrapper_original = getattr(self, "_wrapper_original", None)
+        _prev_checked_ctrl = getattr(_TURN_TLS, "checked_ctrl", None)
+        _prev_checked_hostile = getattr(_TURN_TLS, "checked_hostile", None)
+        _TURN_TLS.last_routed = None
+        _TURN_TLS.last_route_ms = 0
         if hooks is not None or on_turn_start is not None \
                 or on_turn_end is not None or hooks_raise is not None:
             from core_py.hooks import normalise_hooks as _norm_hooks
@@ -212,6 +242,7 @@ class HandleCoreMixin:
             _ctrl = _control_char_response(text)
             if _ctrl is not None:
                 return _ctrl
+            _TURN_TLS.checked_ctrl = text
             # whole-turn hostile screen BEFORE clause splitting: a hostile
             # clause beside a valid one must not let the valid half execute
             # as a "partial" success (the compound path below would).
@@ -221,6 +252,7 @@ class HandleCoreMixin:
                 bad = self._hostile_screen(text)
                 if bad is not None:
                     return bad
+                _TURN_TLS.checked_hostile = text
             if hasattr(self, "_strip_polite_wrapper"):
                 _original_text = text
                 stripped = self._strip_polite_wrapper(text)
@@ -264,7 +296,7 @@ class HandleCoreMixin:
             # reasoned canonical): handle what the splitter decided,
             # which for every ordinary turn is the text itself
             _mh = _mh_early
-            if _mh is None and len(clauses) == 1 \
+            if _mh is None and len(clauses) == 1 and clauses[0] != text \
                     and hasattr(self, "_multihop_answer"):
                 _mh = self._multihop_answer(clauses[0])
             r = self._with_evidence(self._verify(
@@ -291,6 +323,8 @@ class HandleCoreMixin:
                     pass
             else:
                 self._wrapper_original = _prev_wrapper_original
+            _TURN_TLS.checked_ctrl = _prev_checked_ctrl
+            _TURN_TLS.checked_hostile = _prev_checked_hostile
         # a question the owner has already corrected says so, wherever it was
         # answered from. Some paths never reach the router (a possessive
         # question is answered from the facts store first), and a correction
@@ -477,9 +511,10 @@ class HandleCoreMixin:
         return ctx.result
 
     def _handle_inner(self, text, ctx=None):
-        _ctrl = _control_char_response(text)
-        if _ctrl is not None:
-            return _ctrl
+        if getattr(_TURN_TLS, "checked_ctrl", None) != text:
+            _ctrl = _control_char_response(text)
+            if _ctrl is not None:
+                return _ctrl
         # a correction announces itself first, and the announcement is stripped
         # before anything reads the sentence: every detector that decides what the
         # sentence IS anchors on where it starts
@@ -508,9 +543,10 @@ class HandleCoreMixin:
 
         # 1a. hostile + negation screens: after the pending gate (above),
         #     before routing/rewrites consume the sentence.
-        r = self._hostile_screen(text)
-        if r is not None:
-            return r
+        if getattr(_TURN_TLS, "checked_hostile", None) != text:
+            r = self._hostile_screen(text)
+            if r is not None:
+                return r
         r, text, low = self._negation_screen(text, low)
         if r is not None:
             return r

@@ -623,15 +623,12 @@ class Handler(BaseHTTPRequestHandler):
             if sse is not None:
                 emit_event(ev)
 
-        _t_route = time.time()
         # One controller for the whole turn: ctl() can evict an idle instance
-        # from the cache, and a second call between route() and handle() could
-        # hand this turn a different ToolCtl whose turn state (pending, route
-        # state) is empty. Holding `c` for the turn keeps it alive and pinned.
+        # from the cache, so holding `c` for the turn keeps it alive and pinned.
         c = ctl()
-        routed = c.route(text)
-        route_ms = int((time.time() - _t_route) * 1000)
         r = c.handle(text, on_event=on_event, session_id=_sc_sid)
+        routed, route_ms = (c.last_route_info()
+                            if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
         if isinstance(r, dict):
             self._tool = r.get("tool")
@@ -795,15 +792,16 @@ class Handler(BaseHTTPRequestHandler):
             gone = c.forget_learning(frm)
             return self._json(200, {"forgotten": gone,
                                     "aliases": self._aliases_payload()})
-        rows = c._load("facts") or []
-        keep = [r for r in rows
-                if not (str(r.get("title") or "").strip()
-                        and str(r["title"]).strip().lower() == frm.lower()
-                        and not re.match(r"^(.+?)'s\s+.+$",
-                                         str(r["title"]), re.I))]
-        deleted = len(rows) - len(keep)
-        with open(c._path("facts"), "w", encoding="utf-8") as fh:
-            json.dump(keep, fh, indent=1, ensure_ascii=False)
+        with c._turn_scope():
+            c._mark_write()
+            rows = c._load("facts") or []
+            keep = [r for r in rows
+                    if not (str(r.get("title") or "").strip()
+                            and str(r["title"]).strip().lower() == frm.lower()
+                            and not re.match(r"^(.+?)'s\s+.+$",
+                                             str(r["title"]), re.I))]
+            deleted = len(rows) - len(keep)
+            c._save("facts", keep)
         return self._json(200, {"deleted": deleted,
                                 "aliases": self._aliases_payload()})
 
@@ -1002,16 +1000,12 @@ class Handler(BaseHTTPRequestHandler):
                     if sse is not None:
                         emit_event(ev)
 
-                # the router's verdict, timed on its own: it is the first
-                # decision and costs nothing to state
-                _t_route = time.time()
-                try:
-                    routed = ctl().route(text)
-                except Exception:
-                    routed = None
-                route_ms = int((time.time() - _t_route) * 1000)
-                r = ctl().handle(text, files=files, on_event=on_event,
-                                 session_id=_sc_sid)
+                c = ctl()
+                r = c.handle(text, files=files, on_event=on_event,
+                             session_id=_sc_sid)
+                routed, route_ms = (c.last_route_info()
+                                    if hasattr(c, "last_route_info")
+                                    else (None, 0))
                 out = render(r)
                 if isinstance(r, dict):
                     # bounded labels only: status and reason are enums, so the

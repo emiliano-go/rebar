@@ -14,10 +14,12 @@ This memory only resolves what the person referred to (ordinals,
 pronouns). It never answers a question about the archive's contents:
 the archive and the tool pipeline remain the only source of answers.
 """
+import copy
 import hashlib
 import json
 import os
 import re
+import threading
 import time
 
 STORE = os.path.join(os.path.dirname(os.path.dirname(
@@ -218,24 +220,49 @@ def session_id_for(headers, messages):
     return "default"
 
 
+_STORE_LOCK = threading.Lock()
+_STORE_CACHE = {"key": None, "data": None}
+
+
 def _load():
-    try:
-        with open(STORE) as f:
-            data = json.load(f)
-        return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+    with _STORE_LOCK:
+        try:
+            st = os.stat(STORE)
+            key = (STORE, st.st_ino, st.st_mtime_ns, st.st_size)
+            if _STORE_CACHE["key"] == key and _STORE_CACHE["data"] is not None:
+                return copy.deepcopy(_STORE_CACHE["data"])
+            with open(STORE) as f:
+                data = json.load(f)
+            if not isinstance(data, dict):
+                data = {}
+            _STORE_CACHE["key"] = key
+            _STORE_CACHE["data"] = data
+            return copy.deepcopy(data)
+        except Exception:
+            _STORE_CACHE["key"] = None
+            _STORE_CACHE["data"] = None
+            return {}
 
 
 def _save(data):
-    try:
-        os.makedirs(os.path.dirname(STORE), exist_ok=True)
-        tmp = STORE + ".tmp"
-        with open(tmp, "w") as f:
-            json.dump(data, f)
-        os.replace(tmp, STORE)
-    except Exception:
-        pass
+    with _STORE_LOCK:
+        try:
+            os.makedirs(os.path.dirname(STORE), exist_ok=True)
+            tmp = STORE + ".tmp"
+            with open(tmp, "w") as f:
+                json.dump(data, f)
+            os.replace(tmp, STORE)
+            try:
+                st = os.stat(STORE)
+                _STORE_CACHE["key"] = (STORE, st.st_ino, st.st_mtime_ns,
+                                       st.st_size)
+                _STORE_CACHE["data"] = (copy.deepcopy(data)
+                                        if isinstance(data, dict) else {})
+            except Exception:
+                _STORE_CACHE["key"] = None
+                _STORE_CACHE["data"] = None
+        except Exception:
+            pass
 
 
 def subject_from_result(result, user_text=""):

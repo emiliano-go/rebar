@@ -1,5 +1,5 @@
 {
- "recall": 98,
+ "recall": 113,
  "recall_total": 113,
  "precision": 11,
  "precision_total": 11,
@@ -28,11 +28,11 @@
    "id": "A003",
    "kind": "recall",
    "text": "lunch cost me 25 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A004",
@@ -78,11 +78,11 @@
    "id": "A008",
    "kind": "recall",
    "text": "taxi cost me 18 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A009",
@@ -128,11 +128,11 @@
    "id": "A013",
    "kind": "recall",
    "text": "coffee cost me 4.25 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A014",
@@ -178,11 +178,11 @@
    "id": "A018",
    "kind": "recall",
    "text": "bus cost me 12.5 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A019",
@@ -228,11 +228,11 @@
    "id": "A023",
    "kind": "recall",
    "text": "groceries cost me 250 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A024",
@@ -278,11 +278,11 @@
    "id": "A028",
    "kind": "recall",
    "text": "dinner cost me 60 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A029",
@@ -328,11 +328,11 @@
    "id": "A033",
    "kind": "recall",
    "text": "ride cost me 15 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A034",
@@ -378,11 +378,11 @@
    "id": "A038",
    "kind": "recall",
    "text": "bill cost me 40 dollars",
-   "status": "abstain",
+   "status": "done",
    "tool": "expenses",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A039",
@@ -918,41 +918,41 @@
    "id": "A092",
    "kind": "recall",
    "text": "we need mlik from the store",
-   "status": "abstain",
-   "tool": null,
-   "action": null,
-   "ok": false,
-   "why": "tool None != shopping"
+   "status": "done",
+   "tool": "shopping",
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A093",
    "kind": "recall",
    "text": "we need bread from the store",
-   "status": "abstain",
+   "status": "done",
    "tool": "shopping",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A094",
    "kind": "recall",
    "text": "we need eggs form the store",
-   "status": "abstain",
+   "status": "done",
    "tool": "shopping",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A095",
    "kind": "recall",
    "text": "we need soap from the store",
-   "status": "abstain",
+   "status": "done",
    "tool": "shopping",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A096",
@@ -1098,31 +1098,31 @@
    "id": "A110",
    "kind": "recall",
    "text": "note that my wifi is net5 please",
-   "status": "abstain",
+   "status": "done",
    "tool": "facts",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A111",
    "kind": "recall",
    "text": "note that my office is acme tower",
-   "status": "abstain",
+   "status": "done",
    "tool": "facts",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A112",
    "kind": "recall",
    "text": "could you note that my sister is Maria for me",
-   "status": "abstain",
+   "status": "done",
    "tool": "facts",
-   "action": null,
-   "ok": false,
-   "why": "action None != create"
+   "action": "create",
+   "ok": true,
+   "why": ""
   },
   {
    "id": "A113",

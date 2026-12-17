@@ -411,6 +411,12 @@ def _meta_from_torch(ckpt):
     return _meta_from_checkpoint(ck)
 
 
+def _rust_only():
+    """True when the operator pinned Rust-only decoding (never import torch)."""
+    return (os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower() == "rust"
+            or os.environ.get("REBAR_DECODER_RUST_ONLY", "").strip() == "1")
+
+
 def _ckpt_meta(ckpt=None):
     """Arm/checkpoint metadata, loaded once per checkpoint identity.
 
@@ -427,6 +433,10 @@ def _ckpt_meta(ckpt=None):
         return hit
     meta = _meta_from_sidecar(ckpt)
     if meta is None:
+        if _rust_only():
+            return {"arm": {}, "flags": (False, False, False), "is_v7": False,
+                    "think": None, "summary_tiles": 0, "engram": False,
+                    "source": "none"}
         meta = _meta_from_torch(ckpt)
     _lru_put(_META_CACHE, key, meta, _META_MAX)
     return meta
@@ -1953,7 +1963,14 @@ def warm():
         return None
     t0 = time.time()
     try:
-        if backend() != "rust" or _rust() is None:
+        if backend() == "rust":
+            if _rust() is None:
+                if _rust_only():
+                    return None
+                _load()
+        else:
+            if _rust_only():
+                return None
             _load()
         decode("add milk to my shopping list")
     except Exception as e:
