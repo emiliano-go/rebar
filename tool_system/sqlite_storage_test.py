@@ -3,7 +3,7 @@
 
 Covers:
 1. CRUD round-trip under REBAR_STORAGE=sqlite + WAL mode verification.
-2. Auto-import from pre-existing <tool>.json on first _load (with derived ids).
+2. A pre-existing <tool>.json is not read implicitly; only the migrator imports it.
 3. Cross-process concurrent writes to shopping: both records survive.
 """
 import json
@@ -65,12 +65,12 @@ def test_crud_and_wal():
         shutil.rmtree(root, ignore_errors=True)
 
 
-def test_auto_import_from_json():
+def test_json_is_not_auto_imported():
+    """JSON archives are migrated explicitly, never read behind SQLite's back."""
     root = tempfile.mkdtemp(prefix="rebar_sqlite_import_")
     try:
         user_dir = os.path.join(root, "users", "default")
         os.makedirs(user_dir, exist_ok=True)
-        # Seed pre-existing shopping.json (one row without id to verify normalization)
         with open(os.path.join(user_dir, "shopping.json"), "w") as fh:
             json.dump(
                 [
@@ -82,15 +82,25 @@ def test_auto_import_from_json():
         ctl = tool_ctl.ToolCtl(data=root, user="default")
         assert sqlite_store.get_version(ctl.data, "shopping") is None
         rows = ctl._load("shopping")
-        assert len(rows) == 2, f"expected 2 imported rows, got {rows}"
+        assert rows == [], f"JSON was read without a migration: {rows}"
+        assert sqlite_store.get_version(ctl.data, "shopping") is None, (
+            "an implicit import wrote to SQLite")
+        # The migrator is the one supported way in.
+        subprocess.run(
+            [sys.executable, os.path.join(HERE, "migrate_to_sqlite.py"),
+             "--data-root", root,
+             "--registry", os.path.join(HERE, "rebartools",
+                                        "tools_registry.json")],
+            check=True, capture_output=True, text=True)
+        ctl._load_cache.clear()
+        rows = ctl._load("shopping")
+        assert len(rows) == 2, f"expected 2 migrated rows, got {rows}"
         assert rows[0]["item"] == "bread" and rows[0]["id"] == "s1"
         assert rows[1]["item"] == "butter" and rows[1].get("id"), (
-            f"expected derived id on imported row, got {rows[1]}"
+            f"expected derived id on migrated row, got {rows[1]}"
         )
-        # Verify it is now persisted in SQLite
         ver = sqlite_store.get_version(ctl.data, "shopping")
-        assert ver == 1, f"expected version 1 after auto-import, got {ver}"
-        # Removing the JSON file should not affect subsequent SQLite reads
+        assert ver == 1, f"expected version 1 after migration, got {ver}"
         os.unlink(os.path.join(user_dir, "shopping.json"))
         ctl._load_cache.clear()
         rows2 = ctl._load("shopping")
@@ -134,7 +144,7 @@ def test_cross_process_concurrent_writes():
 
 def main():
     test_crud_and_wal()
-    test_auto_import_from_json()
+    test_json_is_not_auto_imported()
     test_cross_process_concurrent_writes()
     print("sqlite_storage_test: PASS (3/3)")
 

@@ -1,8 +1,9 @@
 """SQLite WAL storage backend for rebar archives.
 
-Activated when REBAR_STORAGE=sqlite (default: "json"). Stores each user's
-archives in <data_dir>/rebar.db with WAL mode enabled so readers never block
-writers and writes are atomic and durable.
+The only storage backend: each user's archives live in <data_dir>/rebar.db
+with WAL mode enabled so readers never block writers and writes are atomic
+and durable. REBAR_STORAGE=json is refused; the JSON archives are migrated by
+tool_system/migrate_to_sqlite.py.
 """
 import json
 import os
@@ -22,10 +23,22 @@ CREATE TABLE IF NOT EXISTS archives (
 """
 
 
+MIGRATION_COMMAND = "python tool_system/migrate_to_sqlite.py --data-root <tool_data>"
+
+
 def storage_mode() -> str:
-    """Return active storage backend ('json' or 'sqlite')."""
-    mode = (os.environ.get("REBAR_STORAGE") or "json").strip().lower()
-    return "sqlite" if mode == "sqlite" else "json"
+    """Return the active storage backend. SQLite is the only one."""
+    mode = (os.environ.get("REBAR_STORAGE") or "sqlite").strip().lower()
+    if mode in ("", "sqlite"):
+        return "sqlite"
+    if mode == "json":
+        raise RuntimeError(
+            "rebar: REBAR_STORAGE=json is no longer supported: SQLite is the "
+            "only storage backend. Migrate the JSON archives first: %s"
+            % MIGRATION_COMMAND)
+    raise RuntimeError(
+        "rebar: unknown REBAR_STORAGE=%r: SQLite is the only storage backend "
+        "(unset it, or set REBAR_STORAGE=sqlite)" % mode)
 
 
 def db_path(data_dir: str) -> str:
@@ -57,9 +70,12 @@ def _connect(data_dir: str) -> sqlite3.Connection:
     os.makedirs(abs_dir, exist_ok=True)
     existed = os.path.exists(path)
     conn = sqlite3.connect(path, timeout=5.0, isolation_level=None)
+    # busy_timeout first: switching a fresh database to WAL needs a brief
+    # exclusive lock, and two processes opening the same new db must wait
+    # for each other instead of failing with "database is locked".
+    conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute("PRAGMA journal_mode=WAL;")
     conn.execute("PRAGMA synchronous=NORMAL;")
-    conn.execute("PRAGMA busy_timeout=5000;")
     conn.execute(_SCHEMA)
     if not existed:
         try:

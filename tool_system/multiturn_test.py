@@ -49,10 +49,7 @@ def say(text):
 
 
 def records(tool):
-    path = os.path.join(ROOT, "users", "default", tool + ".json")
-    if not os.path.exists(path):
-        return []
-    return json.load(open(path))
+    return ctl._load(tool)
 
 
 # P1. a pronoun edit resolves to the record the last turn touched

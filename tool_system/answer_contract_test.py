@@ -88,8 +88,13 @@ rows = [{"item": "coffee", "amount": 12, "date": "2026-12-01"},
         {"item": "milk", "amount": 30, "date": "2026-12-02"},
         {"item": "milk", "amount": 5, "date": "2026-12-03"}]
 def seed(tool, records):
-    with open(ctl._path(tool), "w") as fh:
-        json.dump(records, fh)
+    # Records go through the storage backend, not into a hand-written
+    # <tool>.json: with SQLite as the only store, a file the engine no longer
+    # reads seeded an empty table and made every total read as (0, 0).
+    from core_py import sqlite_store
+    # ctl.data is the turn's store (<root>/users/<user>); seeding DATA (the
+    # root) wrote a different database the turn never reads.
+    sqlite_store.save_records(ctl.data, tool, records)
 
 
 seed("expenses", rows)
