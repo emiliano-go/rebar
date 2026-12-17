@@ -170,7 +170,9 @@ def aggregate_plan(text, spec):
                     "note": ("%s is the number I add up, so I cannot also "
                              "group by it." % field)}
         show = "sum"
-        if COUNT_Q.search(low) and not SUM_Q.search(low):
+        if AVG_Q.search(low) and money_f:
+            show = "average"
+        elif COUNT_Q.search(low) and not SUM_Q.search(low):
             show = "count"
         elif not money_f:
             show = "count"
@@ -179,6 +181,14 @@ def aggregate_plan(text, spec):
         return {"kind": "max"}
     if money_f and MIN_Q.search(low):
         return {"kind": "min"}
+    if AVG_Q.search(low):
+        if money_f:
+            return {"kind": "average"}
+        can = sorted(f for f, ty in fields.items() if ty != "money")
+        return {"kind": "unsupported", "reason": "no_field",
+                "note": ("nothing here is an amount, so there is no average "
+                         "to give. I can count what is here, or break it down "
+                         "by %s." % (", ".join(can) or "no field"))}
     if COUNT_Q.search(low):
         return {"kind": "count"}
     if money_f and SUM_Q.search(low):
@@ -200,6 +210,9 @@ COMPARE_Q = re.compile(r"\bversus\b|\bvs\.?\b|\bcompared (?:to|with)\b", re.I)
 
 
 COUNT_Q = re.compile(r"\bhow many\b|\bnumber of\b|\bcount\b", re.I)
+
+
+AVG_Q = re.compile(r"\b(?:average|mean|avg)\b", re.I)
 
 
 SUM_Q = re.compile(r"\bhow much\b|\btotal\b|\bspen(?:t|d|ding)?\b|\bcost\b|"

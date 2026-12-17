@@ -9,6 +9,7 @@ the inline branches had. Imported back into rebar_api so
 `rebar_api._render_b*` paths are unchanged.
 """
 import random
+import re
 
 from api_text import _kv_md, _since
 
@@ -648,6 +649,78 @@ def _render_b22(r, st):
     return out
 
 
+# Developer vocabulary that may ride on a refusal's detail. It belongs to the
+# trace, which the person can open, not to the sentence they read first.
+_INTERNAL_DETAIL = ("contract:", "no compatible", "no_tool", "family_rejected",
+                    "fallback", "doorman", "intent decoder", "verdict",
+                    "trace", "replay", "unknown question type",
+                    "no document retrieved")
+
+_ACTION_WORD = {"create": "add", "query": "list or total",
+                "edit": "edit", "delete": "remove"}
+
+
+def _customer_detail(det):
+    """A detail safe to show a person: short prose, no pipeline vocabulary."""
+    d = str(det or "").strip()
+    if not d:
+        return ""
+    low = d.lower()
+    if any(m in low for m in _INTERNAL_DETAIL):
+        return ""
+    return d
+
+
+def _supported_verbs(actions):
+    if isinstance(actions, str):
+        actions = [a.strip() for a in actions.split(",") if a.strip()]
+    words = []
+    for a in actions or []:
+        w = _ACTION_WORD.get(str(a))
+        if w and w not in words:
+            words.append(w)
+    return ", ".join(words)
+
+
+def _singular(name):
+    n = str(name or "")
+    return n[:-1] if n.endswith("s") and not n.endswith("ss") else n
+
+
+def _a(name):
+    n = str(name or "")
+    return ("an " if n[:1].lower() in "aeiou" else "a ") + n
+
+
+def _refusal_case(r):
+    """What kind of dead end this is, from fields the engine already produced.
+
+    A tool that resolved but could not act is a different answer from a tool
+    that resolved and found no record, and both differ from words that named
+    nothing at all. The classification never invents a subject: the tool name
+    is the one the pipeline resolved, and the ask is the text it received.
+    """
+    reason = str(r.get("reason") or "")
+    tool = r.get("tool")
+    ask = str(r.get("ask") or "").strip()
+    if isinstance(tool, str) and tool:
+        if reason in ("nonexistent", "no_record", "no_subject"):
+            return {"kind": "no_record", "subject": tool}
+        if reason in ("no_action", "no_tool"):
+            return {"kind": "unsupported_action", "subject": tool}
+        return {}
+    if reason == "no_tool":
+        low = ask.lower()
+        personal = bool(re.search(
+            r"\b(?:my|our|i|me|we|mine|ours)\b", low))
+        question = ask.endswith("?") or bool(re.match(
+            r"^(?:who|what|when|where|which|why|how|whose)\b", low))
+        if question and not personal:
+            return {"kind": "off_domain"}
+        return {"kind": "unknown_subject", "subject": ask}
+    return {}
+
+
 def _render_b23(r, st):
     reason = r.get("reason", "")
     friendly = {
@@ -656,7 +729,7 @@ def _render_b23(r, st):
                       "told me covers it, so I won't guess or look it "
                       "up on the web."),
         "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
-        "no_tool": "That's out of my scope - I don't have a tool for that.",
+        "no_tool": "I can't do that one here.",
         "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
         "no_subject": "I couldn't tell what this is about, so I did nothing.",
         "no_value": "I couldn't tell what to record, so I did nothing.",
@@ -667,27 +740,61 @@ def _render_b23(r, st):
         "no_stock": "I don't track what you have on hand, so I didn't answer "
                     "from something else.",
     }
-    base = friendly.get(reason, "I won't answer that (%s)." % reason)
-    if reason == "ambiguous" and r.get("question"):
+    base = friendly.get(reason) or "I can't do that one here."
+    nxt = ""
+    case = _refusal_case(r)
+    kind = case.get("kind")
+    subject = str(case.get("subject") or "").strip()
+    if kind == "off_domain":
+        base = ("That isn't something I do - I work with your own records "
+                "(meetings, expenses, books, lists, documents), not the "
+                "world in general.")
+        nxt = ("If you want it looked up online, say **web** and I'll "
+               "search for it.")
+    elif kind == "unsupported_action":
+        verbs = (_supported_verbs(case.get("verbs")
+                                  or case.get("actions"))
+                 or "add, list or total, edit, remove")
+        base = "I know **%s**, but I can't do that with it." % subject
+        if verbs:
+            base += " What I can do with %s: %s." % (subject, verbs)
+        nxt = ("Name one of those verbs - for example 'add %s' - and I'll "
+               "do it." % _a(_singular(subject)))
+    elif kind == "no_record":
+        base = ("I don't have that on record - nothing filed under that "
+                "name covers it.")
+        if subject:
+            base = ("I don't have that on record for **%s** - nothing filed "
+                    "under that name covers it." % subject)
+        nxt = ("Tell me the name it's filed under, or add it first: 'add %s'."
+               % _a(_singular(subject or "record")))
+    elif kind == "unknown_subject":
+        if subject:
+            phr = subject if len(subject) <= 70 else subject[:67] + "..."
+            base = ("I don't know what '%s' refers to, and nothing on file "
+                    "matches it." % phr)
+        else:
+            base = ("I don't know what that refers to, and nothing on file "
+                    "matches it.")
+        nxt = ("Rephrase it - name the record you mean, or say what you "
+               "want me to do with it.")
+    elif reason == "ambiguous" and r.get("question"):
         # the engine already built the concrete disambiguation ask
         # ("Which one do you mean: X (date); Y (date)?") - surfacing it
         # beats the generic "several entries match" wording, which
         # lies when only one record is on file
         base = r["question"]
-    det = r.get("detail")
+    det = _customer_detail(r.get("detail"))
     out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
     note = (r.get("advice") or "").strip()
-    if note and note not in out:
+    if note and note not in out and not nxt:
         # a refusal that says what would work is the difference between a
         # dead end and a rephrase, and the engine already wrote the exit.
         # Only advice, never a detail note: "closest: dentist" is noise to
         # someone who asked about their office wifi.
         out += "\n\n%s" % note
-    if reason == "no_tool":
-        # every refusal is a dead end unless it names the exit:
-        # point at the help card, which teaches the canonical grammar
-        out += ("\n\nSay **help** to see everything I can do, or "
-                "**search the web for it** to look it up online.")
+    if nxt:
+        out += "\n\n%s" % nxt
     return out
 
 
@@ -916,6 +1023,8 @@ def _render_done(r, st):
                 return "**0 matching records:**"
             if agg == "sum":
                 return ("**Total: 0** across 0 matching records:")
+            if agg == "average":
+                return "**No matching records, so there is no average.**"
             if agg == "group":
                 return "**By %s:**\nno records" % r.get("groupBy", "value")
             return "I have nothing on record for that."
@@ -964,6 +1073,10 @@ def _render_done(r, st):
                 if show == "count":
                     body.append("- %s: %d record%s"
                                 % (g.get("key"), g.get("count"), many))
+                elif show == "average":
+                    body.append("- %s: average %.2f across %d record%s"
+                                % (g.get("key"), g.get("average") or 0,
+                                   g.get("count"), many))
                 else:
                     body.append("- %s: %g across %d record%s"
                                 % (g.get("key"), g.get("sum") or 0,
@@ -978,6 +1091,10 @@ def _render_done(r, st):
             a = compare.get("a") or {}
             b = compare.get("b") or {}
             def _line(side):
+                if not side.get("count"):
+                    # a named side with no records is said out loud: the
+                    # other figure must never be read as covering both
+                    return "- %s: no records" % side.get("key")
                 return ("- %s: %g across %d record%s"
                         % (side.get("key"), side.get("sum") or 0,
                            side.get("count"),
@@ -1004,6 +1121,11 @@ def _render_done(r, st):
         elif agg == "sum" and r.get("sum") is not None:
             head = ("**Total: %g** across %d matching record%s:"
                     % (r["sum"], n, "" if n == 1 else "s"))
+        elif agg == "average" and r.get("average") is not None:
+            head = ("**Average: %.2f** across %d matching record%s "
+                    "(total %g):"
+                    % (r["average"], n, "" if n == 1 else "s",
+                       r.get("sum") or 0))
         else:
             head = ""
         # Two or more distinct rows read as a table; one row keeps the line

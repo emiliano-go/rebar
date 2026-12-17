@@ -60,11 +60,17 @@ gate("the renderer prints both sides and the gap",
      "lunch: 37" in txt and "taxi: 30" in txt and "Difference: 7" in txt, txt)
 gate("the combined total is not printed as the answer", "67" not in txt, txt)
 
-# one noun with no rows of its own: nothing to compare, so abstain honestly
+# one noun with no rows of its own: still name it, and keep the real side
 r2 = ctl.handle("how much did i spend on lunch versus parking")
-gate("a side with no rows abstains instead of comparing",
-     r2.get("status") == "abstain" and r2.get("reason") == "comparison",
+cmp2 = r2.get("compare") or {}
+gate("a side with no rows is named, not dropped",
+     r2.get("status") == "done" and r2.get("aggregate") == "compare"
+     and cmp2.get("missing") == "parking"
+     and (cmp2.get("a") or {}).get("sum") == 37.0,
      json.dumps(r2)[:200])
+gate("the missing side keeps the other side's real total in the text",
+     "parking: no records" in rebar_api.render(r2)
+     and "lunch: 37" in rebar_api.render(r2), rebar_api.render(r2))
 
 shutil.rmtree(DATA, ignore_errors=True)
 print("%d gate(s) failed" % fails[0])
