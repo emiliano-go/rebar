@@ -72,7 +72,8 @@ sys.modules["intent_decoder"] = DECODER_STUB
 
 import api_views  # noqa: E402
 import mcp_client  # noqa: E402
-import web_fetch  # noqa: E402
+import web_fetch
+import grounding_tiers  # noqa: E402
 import rebar_api  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
@@ -200,11 +201,19 @@ for _head, _alts in mcp_client.SYNONYM_GROUPS:
 
 def _content_extra(answer, source):
     """Answer content words the source does not have and no synonym covers."""
-    have = Counter(web_fetch._content_tokens(web_fetch._strip_opener(answer)))
-    src = Counter(web_fetch._content_tokens(source))
+    have = Counter(grounding_tiers._tokens(web_fetch._strip_opener(answer)))
+    src = Counter(grounding_tiers._tokens(source))
     extra = have - src
+    # Two things are not alterations, and counting them reported honest
+    # renderings as alterations: punctuation (moving a clause behind a comma
+    # adds one; the tokenizer keeps it as kind "other") and the case a word
+    # takes at a sentence start ("Bash" for "bash", "Developed" for
+    # "developed"). Everything else must come from the source or a synonym.
+    src_words = {t.text.lower() for t in grounding_tiers._tokens(source)}
     return {w: n for w, n in extra.items()
-            if not (EQUIV.get(w, set()) & set(src))}
+            if getattr(w, "kind", "word") != "other"
+            and w.text.lower() not in src_words
+            and not (EQUIV.get(w.text.lower(), set()) & src_words)}
 
 
 def faithfulness_failures(source, answer):
@@ -310,10 +319,10 @@ def verbatim_4gram_overlap(answer, source):
     Measured over the answer's sentences and pooled, so one copied sentence
     cannot hide behind a short one.
     """
-    source_grams = set(_four_grams(web_fetch._content_tokens(source)))
+    source_grams = set(_four_grams(grounding_tiers._tokens(source)))
     matched = total = 0
     for sentence in _sentences(web_fetch._strip_opener(answer)):
-        grams = _four_grams(web_fetch._content_tokens(sentence))
+        grams = _four_grams(grounding_tiers._tokens(sentence))
         matched += sum(1 for g in grams if g in source_grams)
         total += len(grams)
     return ((matched / total) if total else 0.0), matched, total
@@ -338,9 +347,12 @@ for _i, _span in enumerate(SPANS):
         continue
     _measured += 1
     _rows = []
+    # The chooser no longer reads the source URL: fluency ranks the gated
+    # forms, so one claim has one rendering. The four-URL loop is kept so the
+    # row shape (and the gate message) stay comparable with earlier baselines.
+    _answer = web_fetch._realise(_span, first=True)
+    _ratio, _m, _n = verbatim_4gram_overlap(_answer, _span)
     for _url in NONCOPY_URLS[_i * 4:(_i + 1) * 4]:
-        _answer = web_fetch._realise(_span, _url, first=True)
-        _ratio, _m, _n = verbatim_4gram_overlap(_answer, _span)
         _rows.append((_ratio, _m, _n, _answer))
     print("NONCOPY  %02d overlaps=%s"
           % (_i, " ".join("%.3f(%d/%d)" % (r[0], r[1], r[2])

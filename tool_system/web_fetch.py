@@ -11,12 +11,12 @@ proxy, not through a direct integration with any engine. When the proxy
 is down, the model abstains honestly ("web unreachable") - it never
 guesses from thin air.
 """
-import hashlib
 import json
 import os
 import re
 import urllib.parse
 import urllib.request
+from collections import Counter
 
 try:  # imported as a package (tool_system.web_fetch)
     from .grounding_tiers import STOPWORDS, grounded
@@ -392,6 +392,10 @@ def _same_claim(a, b):
     return len(short) >= 40 and short in long
 
 
+LEADING_COPULA = re.compile(r"^(?:is|are|was|were)\b\s*", re.I)
+LEADING_PAREN = re.compile(r"^\((?P<aside>[^)]*)\)\s*(?P<rest>.+)$")
+
+
 def _definition_sentence(sentence, title, subject):
     """The lead sentence as a definition of the subject.
 
@@ -399,14 +403,16 @@ def _definition_sentence(sentence, title, subject):
     noun phrase: "A Unix shell is ...") is kept verbatim. A fragment gets
     the subject as its grammatical subject, so the answer reads as a
     definition instead of a bare label ("Bash is GNU Bourne-Again SHell").
+    A fragment that already opens with a copula or a parenthetical keeps
+    that opening: "is an open standard" becomes "Json is an open
+    standard", never "Json is is an open standard".
     """
     s = (sentence or "").strip()
     if not s:
         return ""
     low = s.lower()
     names = [_norm(title), _norm(subject)]
-    if any(n and (low.startswith(n + " ") or low.startswith(n + " is"))
-           for n in names):
+    if any(n and re.match(r"^%s\b" % re.escape(n), low) for n in names):
         return s
     if re.match(r"^(?:a|an|the)\s+\S+.*?\b(?:is|are)\b", s, re.I):
         return s
@@ -414,6 +420,16 @@ def _definition_sentence(sentence, title, subject):
     if not label:
         return s
     label = label[:1].upper() + label[1:]
+    if LEADING_COPULA.match(s):
+        # the fragment already supplies the verb: the label joins it, and
+        # a second copula is never manufactured
+        return "%s %s" % (label, s)
+    m = LEADING_PAREN.match(s)
+    if m:
+        rest = m.group("rest").strip()
+        if LEADING_COPULA.match(rest):
+            return "%s (%s) %s" % (label, m.group("aside").strip(), rest)
+        return s
     return "%s is %s" % (label, s[:1].lower() + s[1:])
 
 
@@ -424,9 +440,9 @@ OPENERS = ("In short, ", "Put simply, ")
 # ...", "based on ..."). A participle followed by a noun belongs to the noun
 # phrase ("programming language") and stays where it is.
 TRAILING_CLAUSE = re.compile(
-    r"^(?P<core>.+?)\s+(?P<clause>(?:[a-z]+ed|built|made|written|known|set|"
-    r"cut|run|held|given|taken)\s+(?:for|by|in|on|to|from|as|with|at|into|"
-    r"over|under|using)\b.+)$", re.I)
+    r"^(?P<core>.+?)\s+(?P<clause>(?:[a-z]+ed|[a-z]+ing|built|made|written|"
+    r"known|set|cut|run|held|given|taken)\s+(?:for|by|in|on|to|from|as|with|"
+    r"at|into|over|under|using)\b.+)$", re.I)
 COPULA = re.compile(
     r"^(?P<subj>.+?)\s+(?P<cop>is|are|was|were)\s+(?P<rest>.+)$", re.I)
 
@@ -473,16 +489,81 @@ def _grounded_or_verbatim(candidate, source):
     return (source or "").strip()
 
 
+# A modifier of the subject that can move without changing a content word.
+# A relative clause becomes non-restrictive when it moves ("that is free"
+# -> "which is free"); "that" and "which" are both stopwords, so the
+# content-token gate still holds.
+RELATIVE_CLAUSE = re.compile(
+    r"^(?P<core>.+?)\s+(?P<clause>(?:that|which|who)\s+.+)$", re.I)
+PARENTHETICAL = re.compile(r"\((?P<aside>[^)]*)\)")
+# A comma already marks the clause as non-restrictive, so it is safe to
+# move even when the participle is followed by a noun instead of a
+# preposition ("..., providing reliable delivery of bytes").
+COMMA_CLAUSE = re.compile(
+    r"^(?P<core>.+?),\s*(?P<clause>(?:[a-z]+ing|[a-z]+ed)\b.+)$", re.I)
+APPOSITIVE = re.compile(
+    r"^(?P<subj>[^,()]+?)\s*,\s*(?P<aside>[^,()]+?)\s*,\s*"
+    r"(?P<cop>is|are|was|were)\s+(?P<core>.+)$", re.I)
+# Only a complement that is a determiner-led noun phrase inverts into a
+# subject ("the GNU shell is Bash"); a predicative phrase ("used for X")
+# does not.
+INVERTIBLE = re.compile(r"^(?:a|an|the)\s+\S", re.I)
+
+
+def _cap(text):
+    return (text[:1].upper() + text[1:]) if text else text
+
+
 def _reorder_parts(sentence):
-    """(subject, copula, complement, trailing clause) or None."""
-    m = COPULA.match(sentence or "")
+    """Movable pieces of a claim, each a dict of subj, cop, core, aside and
+    kind ("relative", "parenthetical", "participle", "appositive").
+
+    Every piece is a modifier the sentence already carries, so moving it
+    can never invent a word: a trailing relative clause, a parenthetical, a
+    trailing participial clause, or an appositive between subject and
+    copula. Empty when nothing can move.
+    """
+    s = (sentence or "").strip()
+    if not s:
+        return []
+    m = APPOSITIVE.match(s)
+    if m:
+        return [{"subj": m.group("subj").strip(), "cop": m.group("cop"),
+                 "core": m.group("core").strip(),
+                 "aside": m.group("aside").strip(), "kind": "appositive"}]
+    m = COPULA.match(s)
     if not m:
-        return None
-    rest = TRAILING_CLAUSE.match(m.group("rest"))
-    if not rest or not rest.group("core").strip():
-        return None
-    return (m.group("subj").strip(), m.group("cop"),
-            rest.group("core").strip(), rest.group("clause").strip().rstrip("."))
+        return []
+    subj = m.group("subj").strip()
+    cop = m.group("cop")
+    rest = m.group("rest").strip()
+    parts = []
+    rm = RELATIVE_CLAUSE.match(rest)
+    if rm and rm.group("core").strip():
+        parts.append({"subj": subj, "cop": cop,
+                      "core": rm.group("core").strip(),
+                      "aside": rm.group("clause").strip().rstrip("."),
+                      "kind": "relative"})
+    pm = PARENTHETICAL.search(rest)
+    if pm:
+        core = (rest[:pm.start()] + rest[pm.end():]).strip(" ,;:")
+        if core:
+            parts.append({"subj": subj, "cop": cop, "core": core,
+                          "aside": pm.group(0).strip(),
+                          "kind": "parenthetical"})
+    cm = COMMA_CLAUSE.match(rest)
+    if cm and cm.group("core").strip():
+        parts.append({"subj": subj, "cop": cop,
+                      "core": cm.group("core").strip(" ,;:"),
+                      "aside": cm.group("clause").strip().rstrip("."),
+                      "kind": "participle"})
+    tm = TRAILING_CLAUSE.match(rest)
+    if tm and tm.group("core").strip():
+        parts.append({"subj": subj, "cop": cop,
+                      "core": tm.group("core").strip(" ,;:"),
+                      "aside": tm.group("clause").strip().rstrip("."),
+                      "kind": "participle"})
+    return parts
 
 
 def _repair_copula(sentence):
@@ -521,7 +602,12 @@ def _repair_copula(sentence):
     if m:
         subject = m.group("subject").strip()
         second = m.group("second").strip()
-        if _norm(second) != _norm(subject):
+        # only a repeat of the subject is a stutter: "Python (programming
+        # language) is python is ..." repairs, "Bash is a shell that is ..."
+        # is an ordinary relative clause and is left for _reorder_parts
+        if (_norm(second) != _norm(subject)
+                and (_norm(second) in _norm(subject)
+                     or _norm(subject) in _norm(second))):
             second = second[:1].upper() + second[1:]
             cand = "%s, or %s, is %s" % (subject, second,
                                          m.group("rest").strip())
@@ -530,13 +616,139 @@ def _repair_copula(sentence):
     return ""
 
 
-def _realisations(sentence, first=False):
+def _no_extra_repeats(candidate, source):
+    """True when a rendering repeats no word more often than its source.
+
+    The gate compares content tokens as a multiset; this also covers
+    stopwords, so a moved clause may not produce "is is" or "the the".
+    """
+    src = Counter(re.findall(r"[a-z0-9]+", (source or "").lower()))
+    for word, n in Counter(re.findall(r"[a-z0-9]+",
+                                     (candidate or "").lower())).items():
+        if n > 1 and n > src.get(word, 0):
+            return False
+    return True
+
+
+def _leading_subject(sentence):
+    """The subject a claim opens with: the words before its copula."""
+    m = COPULA.match((sentence or "").strip())
+    if not m:
+        return ""
+    return m.group("subj").split(",")[-1].strip()
+
+
+def _subject_key(text):
+    return re.sub(r"^(?:a|an|the)\s+", "", _norm(text))
+
+
+def _shared_subject(a, b):
+    """True when two claims name the same subject."""
+    ka = _subject_key(_leading_subject(a))
+    kb = _subject_key(_leading_subject(b))
+    if not ka or ka != kb:
+        return False
+    return ka not in ("it", "this", "that", "there", "they", "he", "she")
+
+
+def _opens_with_subject(text, key):
+    if not key:
+        return False
+    t = re.sub(r"^(?:a|an|the)\s+", "", _norm(text))
+    return t == key or t.startswith(key + " ")
+
+
+def _invertible(core):
+    core = core or ""
+    return (bool(INVERTIBLE.match(core)) and "," not in core
+            and ";" not in core and len(core.split()) <= 10)
+
+
+def _proper_subject(subj):
+    """A single named subject ("Bash", "TCP"), not an article-led phrase:
+    only a name reads as the predicate of an inversion."""
+    toks = (subj or "").split()
+    return (len(toks) == 1 and toks[0][:1].isupper()
+            and toks[0].lower() not in ("a", "an", "the"))
+
+
+_DANGLING = frozenset("of to in for with by and or the a an".split())
+
+
+def _fluency(form, source, previous=None):
+    """How well one gated rendering reads; higher is better.
+
+    Deterministic and content-free: it ranks the forms the gate already
+    accepted and can never add a word. It prefers a balanced comma aside,
+    a sentence that opens in uppercase, no one-word fronted fragment, no
+    word repeated beyond the source, and - after a claim on the same
+    subject - a shape that does not name the subject again.
+    """
+    text = (form or "").strip()
+    if not text:
+        return -100.0
+    score = 0.0
+    words = text.split()
+    if words[0][:1].islower():
+        score -= 6.0
+    if words[0][:1] in ",;:)":
+        score -= 6.0
+    body = _strip_opener(text)
+    chunks = [c.strip() for c in re.split(r",\s*", body) if c.strip()]
+    if len(chunks) > 1:
+        lens = [len(c.split()) for c in chunks]
+        opens_with_subject = _opens_with_subject(
+            chunks[0], _subject_key(_leading_subject(text)))
+        if min(lens) < 2 and not opens_with_subject:
+            score -= 3.0            # a one-word fronted fragment
+        balance = lens[1:] if opens_with_subject else lens
+        score -= 0.25 * max(0, max(balance) - min(balance) - 4)
+        if min(balance) >= 4:
+            score += 0.5            # a balanced aside reads as a sentence
+        front = chunks[0].split()
+        if front and front[-1].lower() in _DANGLING:
+            score -= 2.0
+    src = Counter(re.findall(r"[a-z0-9]+", (source or "").lower()))
+    for word, n in Counter(re.findall(r"[a-z0-9]+", text.lower())).items():
+        if n > 1 and n > src.get(word, 0):
+            score -= 8.0            # a word repeated that the source lacks
+    if previous:
+        prev = _subject_key(_leading_subject(previous))
+        if _shared_subject(previous, source):
+            # cohesion: two claims on one subject should not open the same
+            # way twice in a row, so prefer a shape that leads elsewhere
+            # (a fronted clause, an inversion) when the gate offers one.
+            if _opens_with_subject(previous, prev):
+                if _opens_with_subject(text, prev):
+                    score -= 4.0
+                else:
+                    score += 3.0
+                    if prev in _norm(text):
+                        score += 1.0
+    return score
+
+
+def _best_form(forms, source, previous=None):
+    """The highest-fluency form; the earliest wins a tie."""
+    best = forms[0]
+    best_score = _fluency(best, source, previous)
+    for f in forms[1:]:
+        sc = _fluency(f, source, previous)
+        if sc > best_score:
+            best, best_score = f, sc
+    return best
+
+
+def _realisations(sentence, first=False, previous=None):
     """Every honest shape of one claim, verbatim first.
 
-    A trailing clause may move to the front, into a comma aside, or behind a
-    comma; the first claim of an answer may also carry a discourse opener.
-    Nothing is generated: every form is built from the sentence's own words,
-    and any form the grounding gate rejects is dropped.
+    A movable modifier may go to the front, into a comma aside, or behind
+    a comma; the first claim of an answer may also carry a discourse
+    opener, and a claim that follows one with the same subject may invert
+    so the subject is not named twice in a row. Nothing is generated:
+    every form is built from the sentence's own words (a relative "that"
+    may become "which", both stopwords), and any form the content-token
+    gate rejects is dropped.
     """
     s = (sentence or "").strip().rstrip(" .")
     if not s:
@@ -545,40 +757,53 @@ def _realisations(sentence, first=False):
     base = repaired or s
     forms = [base]
     parts = _reorder_parts(base)
-    if parts:
-        subj, cop, core, clause = parts
-        forms.append("%s, %s, %s %s" % (subj, clause, cop, core))
-        forms.append("%s %s %s, %s" % (subj, cop, core, clause))
-        forms.append("%s, %s %s %s" % (clause[:1].upper() + clause[1:],
-                                      subj, cop, core))
+    for part in parts:
+        subj, cop, core = part["subj"], part["cop"], part["core"]
+        aside = part["aside"]
+        if part["kind"] == "participle":
+            forms.append("%s, %s, %s %s" % (subj, aside, cop, core))
+            forms.append("%s %s %s, %s" % (subj, cop, core, aside))
+            forms.append("%s, %s %s %s" % (_cap(aside), subj, cop, core))
+        elif part["kind"] == "relative":
+            rel = re.sub(r"^(?:that|which)\b", "which", aside, flags=re.I)
+            # the clause stays next to the noun it modifies; it only
+            # becomes non-restrictive, which is the one move that cannot
+            # reassign its antecedent
+            forms.append("%s %s %s, %s" % (subj, cop, core, rel))
+        elif part["kind"] == "parenthetical":
+            forms.append("%s %s %s %s" % (subj, aside, cop, core))
+            forms.append("%s %s %s %s" % (subj, cop, core, aside))
+        elif part["kind"] == "appositive":
+            forms.append("%s %s %s, %s" % (subj, cop, core, aside))
+    if previous and _shared_subject(previous, s):
+        m = COPULA.match(base)
+        if m:
+            core = m.group("rest").strip()
+            if _proper_subject(m.group("subj")) and _invertible(core):
+                forms.append("%s %s %s" % (_cap(core), m.group("cop"),
+                                           m.group("subj").strip()))
     if first and (parts or repaired):
         forms.extend(op + base for op in OPENERS)
     out = []
     for f in forms:
-        if f not in out and _gate(f, s):
+        if f not in out and _gate(f, s) and _no_extra_repeats(f, s):
             out.append(f)
     return out
 
 
-def _stable_index(url, n):
-    """A stable index in [0, n): the source URL is the only seed."""
-    if n <= 1:
-        return 0
-    h = hashlib.sha256((url or "").strip().encode("utf-8")).hexdigest()
-    return int(h[:12], 16) % n
+def _realise(sentence, first=False, previous=None):
+    """One honest rendering of a claim, chosen by fluency.
 
-
-def _realise(sentence, url, first=False):
-    """One honest rendering of a claim, chosen stably by source URL.
-
-    The same page always reads the same way; different pages land on
-    different forms. No ``random``: a fixed hash of the URL is the seed.
-    The chosen form is gated once more, so a rejected rendering falls back
-    to the verbatim sentence instead of being emitted.
+    Deterministic: the same claim in the same context always reads the
+    same, and the choice is a score over the gated forms, not a hash of
+    the source URL. The chosen form is then gated once more by the
+    grounding tier and falls back to the verbatim sentence rather than
+    being emitted.
     """
-    forms = _realisations(sentence, first)
-    chosen = forms[_stable_index(url, len(forms))] if forms else ""
-    return _grounded_or_verbatim(chosen, sentence)
+    forms = _realisations(sentence, first, previous)
+    if not forms:
+        return (sentence or "").strip()
+    return _best_form(forms, sentence, previous)
 
 
 def digest(query, hits):
@@ -607,11 +832,13 @@ def digest(query, hits):
     if not kept:
         return ("", "")
     claims = []
-    for i, (title, snip, url) in enumerate(kept, 1):
+    previous = None
+    for i, (title, snip, _url) in enumerate(kept, 1):
         sent = _lead_sentence(snip, title)
         if i == 1:
             sent = _definition_sentence(sent, title, _subject_words(query))
-            sent = _realise(sent, url, first=True)
+        sent = _realise(sent, first=(i == 1), previous=previous)
+        previous = sent
         claims.append("%s [%d]." % (sent, i))
     sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
                         for i, (t, _s, u) in enumerate(kept, 1))
