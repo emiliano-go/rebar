@@ -76,6 +76,23 @@ DOCS_SUMMARY_RE = re.compile(
     r"(?:short\s+|brief\s+|quick\s+)?(?:summary|overview|tl;?dr)\b"
     r"[^.?!]*[.?!]?\s*$", re.I)
 
+# A received upload asked back by deixis ("read that file"): the sentence
+# carries no path, so the newest file in the documents inbox is the one meant.
+DOCS_READ_FILE_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:(?:read|open|show|display|list|summari[sz]e)\s+"
+    r"(?:that|this|the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
+    r"(?:file|upload|attachment|document|xml)"
+    r"|what(?:'s|\s+is)\s+in\s+(?:that|this|the)\s+file)"
+    r"\s*(?:please\s*)?[?.!]*\s*$", re.I)
+
+# The archive holds data files as text too, but only these are parsed back into
+# records for a numeric question: an average over prose is not an average.
+DOCS_DATA_EXT = (".xml",)
+DOCS_AVERAGE_RE = re.compile(r"\b(?:average|avg)\b|\bmean\b(?!\s+by\b)", re.I)
+_NUM_VALUE_RE = re.compile(
+    r"^\s*(?:[A-Z]{3}\s*)?[$€£¥]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*"
+    r"(?:[A-Z]{3})?\s*$")
+
 # Routing guard: turns that obviously belong to the code lane or the
 # research lane must never be answered from the documents archive. With an
 # archive loaded, every utterance reaches _docs_answer through the
@@ -305,6 +322,184 @@ def _docs_own_snippet_explanation(text):
     value = ("Here is the code you shared:\n\n```%s\n%s\n```\n\n"
              "What it does, line by line:\n%s" % (lang, snippet, notes))
     return ("answer", value, [("", "")])
+
+
+def _number(value):
+    """A numeric cell as a float, or None.
+
+    Only a whole value counts: "19.99", "$1,234.50", "USD 18". An order id
+    ("SO-1001") and a date ("2026-11-02") merely contain digits, and averaging
+    them would be arithmetic over the wrong thing.
+    """
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        return float(value)
+    m = _NUM_VALUE_RE.match(str(value or ""))
+    if not m:
+        return None
+    try:
+        return float(m.group(1).replace(",", ""))
+    except ValueError:
+        return None
+
+
+def _money(amount, currency=""):
+    text = "%.2f" % amount
+    return ("%s %s" % (currency, text)) if currency else text
+
+
+def _xml_records(path):
+    """-> (root, record_tag, rows, fields) for an XML data file.
+
+    The record element is the most repeated child of the root, so
+    <orders><order>...</order>...</orders> reads as eight order rows with the
+    child tags as fields. Raises on malformed XML: the caller reports that
+    instead of pretending the file held no records.
+    """
+    import xml.etree.ElementTree as ET
+    root = ET.parse(path).getroot()
+    kids = [k for k in root if isinstance(k.tag, str)]
+    if not kids:
+        return root.tag, "", [], []
+    counts = {}
+    for k in kids:
+        counts[k.tag] = counts.get(k.tag, 0) + 1
+    record_tag, best = "", 0
+    for k in kids:
+        if counts[k.tag] > best:
+            best, record_tag = counts[k.tag], k.tag
+    rows = []
+    for el in root.iter(record_tag):
+        row = {}
+        for ch in el:
+            if not isinstance(ch.tag, str):
+                continue
+            if len(ch):
+                for g in ch.iter():
+                    if isinstance(g.tag, str) and (g.text or "").strip():
+                        row["%s.%s" % (ch.tag, g.tag)] = g.text.strip()
+            else:
+                row[ch.tag] = (ch.text or "").strip()
+        if row:
+            rows.append(row)
+    fields = []
+    for row in rows:
+        for key in row:
+            if key not in fields:
+                fields.append(key)
+    return root.tag, record_tag, rows, fields
+
+
+def _xml_summary(name, root, record_tag, rows, fields):
+    if not rows:
+        return ("%s is an XML document <%s> with no repeated records."
+                % (name, root))
+    head = ("%s holds %d <%s> record%s under <%s>, with fields: %s."
+            % (name, len(rows), record_tag, "" if len(rows) == 1 else "s",
+               root, ", ".join(fields)))
+    first = rows[0]
+    shown = ", ".join("%s=%s" % (k, first[k]) for k in fields
+                      if first.get(k))[:400]
+    return head + "\nFirst record: " + shown + "."
+
+
+def _avg_target(question, rows, fields):
+    """What "average" refers to in this data file: (label, row -> value).
+
+    An explicitly named field wins. "Average sale" is the average order
+    value (quantity x unit_price), not the average price of one unit: a sale
+    is the whole order. A bare average over a file with exactly one numeric
+    field uses that field.
+    """
+    q = re.sub(r"[_\-]+", " ", (question or "").lower())
+    named = [(f, f.lower().replace("_", " ")) for f in fields]
+    hits = [(f, label) for f, label in named
+            if label and re.search(r"\b%s\b" % re.escape(label), q)]
+    if hits:
+        f, label = max(hits, key=lambda pair: len(pair[1]))
+        return label, lambda row, f=f: _number(row.get(f))
+
+    def field(*names):
+        for f in fields:
+            if f.lower() in names:
+                return f
+        return None
+
+    qty = field("quantity", "qty", "units", "count")
+    price = field("unit_price", "unit price", "price", "cost", "amount")
+
+    def order_value(row):
+        a, b = (_number(row.get(qty)) if qty else None,
+                _number(row.get(price)) if price else None)
+        return a * b if a is not None and b is not None else None
+
+    if re.search(r"\b(?:sale|sales|order value|revenue|order total|"
+                 r"ticket|basket)\b", q):
+        if qty and price:
+            return "order value (quantity x unit_price)", order_value
+        if price:
+            return "unit price", lambda row: _number(row.get(price))
+    if re.search(r"\b(?:price|cost|rate|unit)\b", q) and price:
+        return "unit price", lambda row: _number(row.get(price))
+    if re.search(r"\b(?:quantity|units|items)\b", q) and qty:
+        return "quantity", lambda row: _number(row.get(qty))
+    # a bare "average?" with nothing else named: the order value is the one
+    # figure the file can give without inventing a subject
+    filler = {"what", "which", "is", "are", "was", "were", "the", "a", "an",
+              "of", "in", "from", "for", "on", "at", "to", "me", "my",
+              "average", "mean", "avg", "value", "values", "number",
+              "record", "records", "data", "file", "files", "order",
+              "orders", "please", "over", "all", "per"}
+    rest = [w for w in re.findall(r"[a-z0-9]+", q) if w not in filler]
+    if qty and price and not rest:
+        return "order value (quantity x unit_price)", order_value
+    numeric = [f for f in fields
+               if any(_number(row.get(f)) is not None for row in rows)]
+    if len(numeric) == 1:
+        return (numeric[0].replace("_", " "),
+                lambda row, f=numeric[0]: _number(row.get(f)))
+    return None
+
+
+def _average_block(name, record_tag, rows, fields, question):
+    """One cited average paragraph, or None when the question names no
+    field this file can average."""
+    target = _avg_target(question, rows, fields)
+    if target is None:
+        return None
+    label, value_of = target
+    currency_field = next((f for f in fields
+                           if f.lower() in ("currency", "curr")), None)
+    groups = {}
+    for row in rows:
+        value = value_of(row)
+        if value is None:
+            continue
+        cur = ((row.get(currency_field) or "").strip().upper()
+               if currency_field else "")
+        groups.setdefault(cur, []).append(value)
+    if not groups:
+        return None
+    total = len(rows)
+    kind = record_tag or "data"
+
+    def noun(n):
+        base = "record" if kind in ("", "record") else "%s record" % kind
+        return base if n == 1 else base + "s"
+
+    lines = []
+    for cur in groups:
+        values = groups[cur]
+        lines.append("- %s %s, over %d of %d %s"
+                     % (_money(sum(values) / len(values), cur), label,
+                        len(values), total, noun(total)))
+    head = "Average from %s (%d %s):" % (name, total, noun(total))
+    tail = "\nAveraged: %s, the mean of the per-record values." % label
+    if len(groups) > 1:
+        tail += (" Currencies are reported separately and never added "
+                 "together, so there is no single combined average.")
+    elif next(iter(groups)):
+        tail += " All records are in %s." % next(iter(groups))
+    return head + "\n" + "\n".join(lines) + tail
 
 
 class DocsMixin:
@@ -690,6 +885,11 @@ class DocsMixin:
         """Copy received (name, path) uploads into documents/inbox and
         make the documents tree part of the searchable archive."""
         import shutil
+        # the staged copies are read-only but readable; remembering them
+        # means a read request can still answer when the inbox copy failed
+        self._received_sources = [
+            (os.path.basename(name or "file"), src)
+            for name, src in (files or [])]
         inbox = os.path.join(self._docs_tree(), "inbox")
         os.makedirs(inbox, exist_ok=True)
         kept = []
@@ -711,6 +911,69 @@ class DocsMixin:
         if kept:
             self._docs_cover_tree()
         return kept
+
+    def _docs_read_received(self):
+        """Read back the file just received, citing it by name.
+
+        "Read that file" names no path, so the newest upload in the inbox is
+        the one meant; when the inbox copy failed, the staged source path is
+        read instead. A binary or malformed file is an honest refusal, never
+        a made-up summary.
+        """
+        sources = getattr(self, "_received_sources", []) or []
+        if sources:
+            # this turn received a file: "that file" is exactly it, even when
+            # the inbox copy failed - the staged path is still readable
+            name, path = sources[-1]
+            path = dict(self._docs_inbox_files()).get(name) or path
+            if not os.path.isfile(path):
+                return {"status": "abstain", "reason": "no_tool",
+                        "tool": "docs", "action": "query",
+                        "file_read": True,
+                        "detail": "%s was received but its copy is gone (%s)"
+                                  % (name, path)}
+            candidates = [(name, path)]
+        else:
+            candidates = self._docs_inbox_files()
+        if not candidates:
+            return {"status": "abstain", "reason": "no_subject", "tool": "docs",
+                    "action": "query",
+                    "file_read": True,
+                    "detail": "no readable received file - attach one first"}
+        name, path = candidates[-1]
+        try:
+            with open(path, "rb") as fh:
+                raw = fh.read(64 * 1024)
+        except OSError as e:
+            return {"status": "abstain", "reason": "no_tool", "tool": "docs",
+                    "action": "query",
+                    "file_read": True,
+                    "detail": "%s could not be read: %s" % (name, e)}
+        if b"\x00" in raw:
+            return {"status": "abstain", "reason": "no_tool", "tool": "docs",
+                    "action": "query",
+                    "file_read": True,
+                    "detail": "%s is a binary file, not readable text"
+                              % name}
+        if os.path.splitext(name)[1].lower() in DOCS_DATA_EXT:
+            try:
+                root, record_tag, rows, fields = _xml_records(path)
+            except Exception as e:
+                return {"status": "abstain", "reason": "no_tool",
+                        "tool": "docs", "action": "query",
+                        "file_read": True,
+                        "detail": "%s is not well-formed XML: %s"
+                                  % (name, e)}
+            value = _xml_summary(name, root, record_tag, rows, fields)
+        else:
+            text = raw.decode("utf-8", "replace")
+            lines = text.splitlines()
+            value = ("%s holds %d line%s (%d bytes). First lines:\n```text\n"
+                     "%s\n```" % (name, len(lines),
+                                  "" if len(lines) == 1 else "s", len(raw),
+                                  "\n".join(lines[:10])))
+        return {"status": "done", "tool": "docs", "action": "query",
+                "file_read": True, "value": value, "source": name}
 
     def _docs_cover_tree(self):
         """The documents tree (uploads and kind folders) joins the
@@ -821,6 +1084,11 @@ class DocsMixin:
                     if os.path.isdir(p2) or os.path.isfile(p2):
                         return self._docs_ingest(
                             p2, bool(DOCS_ALL_RE.search(text)))
+            # "read that file" after an upload: no path is in the sentence,
+            # so read the received file itself rather than routing the words
+            # as a records query that finds nothing and lets the web answer.
+            if DOCS_READ_FILE_RE.match(text.strip()):
+                return self._docs_read_received()
             return None
         path = m.group(1)
         # a captured non-path ("answer questions about philosophy") must fall
@@ -1118,6 +1386,60 @@ class DocsMixin:
                 "no example to quote — From: %s." % (topic, _src(tx, fname)),
                 [(tx, fname)])
 
+    def _docs_data_files(self):
+        return [str(f) for f in ((self.docs or {}).get("files") or [])
+                if os.path.isfile(str(f))]
+
+    def _docs_numeric_answer(self, text):
+        """Answer an average question from a structured file in the archive.
+
+        The archive holds the uploaded XML as text, but "average sale" shares
+        no word with the tags, so retrieval abstains and (with auto-web on)
+        the turn leaves for the open web. Parsing the records back gives the
+        figure deterministically: field values are read per record, grouped by
+        currency, and cited to the file. A question that cannot be averaged is
+        a named refusal, so the web never answers over data already on file.
+        """
+        if not DOCS_AVERAGE_RE.search(text or ""):
+            return None
+        if (re.search(r"\bwhat does\b.*\bmean\b", text or "", re.I)
+                and not re.search(r"\b(?:average|avg)\b", text or "", re.I)):
+            return None   # "what does X mean": a definition, not a figure
+        files = self._docs_data_files()
+        if not files:
+            return None
+        data, errors = [], []
+        for f in files:
+            if os.path.splitext(f)[1].lower() not in DOCS_DATA_EXT:
+                continue
+            try:
+                root, record_tag, rows, fields = _xml_records(f)
+            except Exception as e:
+                errors.append("%s: %s" % (os.path.basename(f), e))
+                continue
+            if rows:
+                data.append((f, record_tag, rows, fields))
+        if not data:
+            if errors:
+                return {"status": "abstain", "reason": "no_field",
+                        "tool": "docs", "action": "query",
+                        "detail": "the archived data could not be read: %s"
+                                  % "; ".join(errors[:3])}
+            return None
+        for f, record_tag, rows, fields in data:
+            block = _average_block(os.path.basename(f), record_tag, rows,
+                                   fields, text)
+            if block is not None:
+                return {"status": "done", "tool": "docs", "action": "query",
+                        "value": block, "source": os.path.basename(f)}
+        f, record_tag, rows, fields = data[0]
+        return {"status": "abstain", "reason": "no_field", "tool": "docs",
+                "action": "query",
+                "detail": ("%s holds %d %s record(s) with fields %s; no "
+                           "numeric field there matches that average"
+                           % (os.path.basename(f), len(rows),
+                              record_tag or "data", ", ".join(fields)))}
+
     def _docs_answer(self, text, depth=False, memory_only=False):
         """Consumer QA over the loaded archive. Answer/conflict -> response dict;
         abstain -> None with the reason stashed for the final no_tool note."""
@@ -1137,6 +1459,10 @@ class DocsMixin:
             self._docs_reload()
             if self.docs is None:
                 return None
+        if not memory_only:
+            numeric = self._docs_numeric_answer(text)
+            if numeric is not None:
+                return numeric
         _ingest, ce = self._docs_modules()
         # a trailing summary request rides on a real question: answer the
         # question, refuse the summary explicitly - silently ignoring half
