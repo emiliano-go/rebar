@@ -259,7 +259,7 @@ def test_sample_decode_refuses_think():
 @needs_torch
 def test_sample_decode_allows_eot():
     restore = env(REBAR_THINK="off", REBAR_INTENT_CKPT=None,
-                  REBAR_DECODE_TEMP=None)
+                  REBAR_DECODE_TEMP=None, REBAR_DECODER_BACKEND="torch")
     reset_decoder()
 
     class FakeModel:

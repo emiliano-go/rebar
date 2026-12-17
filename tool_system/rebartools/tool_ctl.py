@@ -75,6 +75,7 @@ from tools.docs_layer import DOCS_MAX_FILES  # noqa: F401
 from core_py.handle_core import HandleCoreMixin
 from core_py.handle_exec import HandleExecMixin
 from core_py.handle_gates import HandleGatesMixin
+from core_py.elaboration import ElaborationMixin
 from tools.wordbanks import WordbanksMixin
 from core_py.hooks import HookRegistryMixin, normalise_hooks
 from tools.learn_cmd import LearnCmdMixin
@@ -517,7 +518,7 @@ class ToolCtl(DocsMixin, PlanMixin, DbMixin, ResearchMixin,
               RoutinesMixin, JobsMixin, LearnCmdMixin, HandleCoreMixin,
               RegistryApiMixin, FallbackMixin, HandleGatesMixin,
               HandleExecMixin, WordbanksMixin, HookRegistryMixin,
-              GoalReconcileMixin):
+              GoalReconcileMixin, ElaborationMixin):
     # pending confirms survive across fresh ToolCtl instances: the LRU
     # evicts instances between turns, so in-memory-only pending was lost
     # and "click Confirm" typed as a new turn found nothing to confirm.

@@ -380,6 +380,11 @@ class HandleCoreMixin:
         self._turn_trace = None
         if _tr is not None and isinstance(r, dict) and not r.get("trace"):
             r["trace"] = _tr
+        # what this turn answered, for the next turn's elaboration follow-up:
+        # the cited material (docs source, web hits, record rows) rides on the
+        # result itself, so a follow-up reads it instead of searching again.
+        self._prev_turn = {"ask": getattr(self, "_last_ask", None),
+                           "result": r}
         return r
 
     def _handle_turn(self, text, files=None, on_event=None, on_token=None):
@@ -615,6 +620,15 @@ class HandleCoreMixin:
         r = self._askback_gate(text, low)
         if r is not None:
             return r
+        # 1.6 elaboration follow-up: a bare "more detail / simpler / an
+        #     example" continues the answer just given, from the material it
+        #     already cited. It runs before rewrites, docs and routing so the
+        #     follow-up phrase is never searched for as if it were a subject,
+        #     and a real request ("an example of a shopping list") keeps its
+        #     own pipeline because the shape match requires nothing else.
+        el = self._elaboration_turn(text)
+        if el is not None:
+            return el
         text, low, _raw = self._handle_rewrites(text, low)
         if _DEFN_DO_SHAPE.match(text):
             r = self._definition_turn(text)
