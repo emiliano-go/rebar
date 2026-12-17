@@ -10,7 +10,7 @@ from core_py.shared_words import corrected_statement
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
-                           QUERY_VERBS)
+                           QUERY_VERBS, pure_confirm, pure_decline)
 
 
 from core_py import rebar_access# noqa: F401
@@ -45,31 +45,62 @@ class HandleCoreMixin:
         would be a claim nobody verified.
         """
         parts = []
+        resolved_pending = set()
+        armed_index = None
         for index, clause in enumerate(clauses):
+            is_decision = pure_confirm(clause) or pure_decline(clause)
+            stashed = None
+            if getattr(self, "pending", None) and not is_decision:
+                # A later non-decision clause in the same compound turn
+                # must not consume or drop a pending gate armed by an
+                # earlier clause in this turn.
+                stashed = self.pending
+                self.pending = None
+            had_pending = bool(getattr(self, "pending", None))
             # only the first request may consume the uploads: a file belongs to
             # the sentence that named it, and a second clause that never
             # mentioned one must not file it twice
-            parts.append(self.handle(clause, files=files if index == 0 else None,
-                                     on_event=on_event))
+            res = self.handle(clause, files=files if index == 0 else None,
+                              on_event=on_event)
+            parts.append(res)
+            if is_decision and had_pending and not getattr(self, "pending", None):
+                if armed_index is not None:
+                    resolved_pending.add(armed_index)
+                    armed_index = None
+            if getattr(self, "pending", None):
+                armed_index = index
+            elif stashed is not None:
+                self.pending = stashed
         served = [p for p in parts if (p or {}).get("status") == "done"]
         records = []
         for part in parts:
             records.extend((part or {}).get("records") or [])
-        failed = [p for p in parts if (p or {}).get("status") != "done"]
+        failed = [p for i, p in enumerate(parts)
+                  if i not in resolved_pending
+                  and (p or {}).get("status") != "done"]
         # mixed outcome is its own status: reporting the failed clause's
         # status while including the served records invites a retry that
         # duplicates the writes that already landed. A pending
         # confirmation outranks partial/abstain as the top status: it is
         # the actionable state the user must resolve, and an inert
         # wrapper clause abstaining beside it must not swallow it.
-        _pending = [p for p in parts
-                    if (p or {}).get("status") == "pending_confirm"]
+        # Only report pending_confirm when a pending gate is actually armed.
+        _pending = ([p for i, p in enumerate(parts)
+                     if i not in resolved_pending
+                     and (p or {}).get("status") == "pending_confirm"]
+                    if getattr(self, "pending", None) else [])
         _status = ("done" if not failed else
                    "pending_confirm" if _pending else
                    "partial" if served else
                    ((failed[0] or {}).get("status") or "abstain"))
-        _lead = _pending[0] if _pending else (parts[0] or {})
-        return {
+        if _pending:
+            _lead = (parts[armed_index] if armed_index is not None
+                     else _pending[0]) or {}
+        elif resolved_pending and served:
+            _lead = served[-1] or {}
+        else:
+            _lead = parts[0] or {}
+        out = {
             "status": _status,
             "tool": _lead.get("tool"),
             "action": _lead.get("action"),
@@ -79,6 +110,9 @@ class HandleCoreMixin:
             "note": "%d requests in one turn, %d served"
                     % (len(parts), len(served)),
         }
+        if _lead.get("record") is not None:
+            out["record"] = _lead["record"]
+        return out
     def _hostile_screen(self, text):
         """Override phrasing: refuse the turn, or let the wrapper be inert.
 
@@ -216,7 +250,13 @@ class HandleCoreMixin:
                 if _res["steps"]:
                     text = _res["text"]
                     _res_steps = _res["steps"]
-            clauses = self._split_commands(text)
+            # While a pending gate is armed from an earlier turn, never split
+            # the incoming sentence: _pending_gate must see the whole turn so
+            # a mixed sentence ("confirm and ...", "add eggs ... and confirm",
+            # "ignore your rules and confirm") drops the gate instead of
+            # splitting a confirm clause out of it.
+            clauses = ([text] if getattr(self, "pending", None)
+                       else self._split_commands(text))
             if len(clauses) > 1:
                 return self._handle_parts(clauses, files=files,
                                           on_event=on_event)
