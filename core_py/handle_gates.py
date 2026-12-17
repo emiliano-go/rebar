@@ -26,12 +26,93 @@ class HandleGatesMixin:
             kept = self._remember_stock(*statement)
             if kept is not None:
                 return kept
-        if self._asks_stock(text):
+        if asks_on_hand(text):
             held = self._stock_held(text)
             if held is not None:
                 return held
+            from_list = self._on_hand_from_records(text)
+            if from_list is not None:
+                return from_list
+        if self._asks_stock(text):
             return {"status": "abstain", "reason": "no_stock",
                     "advice": NO_STOCK_ADVICE}
+        return None
+
+    def _on_hand_from_records(self, text):
+        """Answer how many/much of an item is held, when a list says it.
+
+        A shopping-list row carries the quantity the owner asked to buy, so an
+        on-hand question about that same item answers from the row instead of
+        the stock refusal: with a quantity it says how many, and without one
+        it says the quantity was never specified. Only list-like tools that
+        declare a quantity field are consulted, so an expense's amount is not
+        mistaken for a stock level.
+        """
+        low = (text or "").lower()
+        m = re.search(r"\bhow (?:many|much)\s+(.+?)\s+(?:do|does)\s+i\s+have\b",
+                      low)
+        if m is None:
+            m = re.search(r"\bhow (?:many|much)\s+(.+?)\s+(?:is|are)\s+left\b",
+                          low)
+        if m is None:
+            m = re.search(r"\bhow (?:many|much)\s+(.+?)\s+left\b", low)
+        if m is None:
+            return None
+        noun = re.sub(r"^(?:the|my|some)\s+", "", m.group(1).strip())
+        noun = noun.strip(" .?!,")
+        if not noun:
+            return None
+        forms = {noun}
+        if noun.endswith("s"):
+            forms.add(noun[:-1])
+        else:
+            forms.add(noun + "s")
+        for name, spec in self.tools.items():
+            spec = spec or {}
+            fields = spec.get("fields") or {}
+            if name != "shopping" and "qty" not in fields \
+                    and "quantity" not in fields:
+                continue
+            recs = self._read(name)
+            found = []
+            for rec in recs:
+                item = str(rec.get("item") or rec.get("title")
+                           or rec.get("name") or "").strip()
+                if item.lower() in forms:
+                    found.append(rec)
+            if not found:
+                continue
+            total = None
+            unit = ""
+            for rec in found:
+                qty = rec.get("qty")
+                if qty is None:
+                    qty = rec.get("quantity")
+                if qty is None or isinstance(qty, bool):
+                    continue
+                try:
+                    value = float(str(qty).strip())
+                except ValueError:
+                    continue
+                total = value if total is None else total + value
+                if not unit:
+                    unit = str(rec.get("unit") or "").strip()
+            item_name = str(found[0].get("item") or found[0].get("title")
+                            or found[0].get("name") or noun).strip()
+            if total is not None:
+                amount = int(total) if total.is_integer() else total
+                if unit:
+                    reply = "You have %s %s of %s." % (amount, unit, item_name)
+                else:
+                    reply = "You have %s %s." % (amount, item_name)
+            else:
+                label = ("shopping list" if name == "shopping"
+                         else name.replace("_", " "))
+                reply = ("There's %s on your %s, but no quantity is "
+                         "specified." % (item_name, label))
+            return {"status": "done", "tool": name, "action": "query",
+                    "records": found, "count": len(found),
+                    "on_hand_reply": reply}
         return None
     def _pending_gate(self, text, low):
         if self.pending:

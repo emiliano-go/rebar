@@ -64,6 +64,9 @@ def _kv_table(rows, show_counts=False):
                     isinstance(v, str) and len(v) >= 10 and v[4] == "-"
                     and v[7] == "-"):
                 v = _date_text(v)
+            elif key in ("item", "title", "name", "city", "who", "location") \
+                    and isinstance(v, str) and v:
+                v = v[:1].upper() + v[1:]
             cells.append(_cell(v))
         if not any(cells):
             empty += 1
@@ -1006,6 +1009,8 @@ def _render_docs(r, st):
 
 
 def _render_done(r, st):
+    if r.get("on_hand_reply"):
+        return r["on_hand_reply"]
     out = None
     act = r.get("action")
     if act == "query":
@@ -1037,6 +1042,18 @@ def _render_done(r, st):
             if agg == "group":
                 return "**By %s:**\nno records" % r.get("groupBy", "value")
             return "I have nothing on record for that."
+        if r.get("tool") in ("contacts", "meetings"):
+            deduped = []
+            seen_content = set()
+            for rec in recs:
+                key = tuple(sorted(
+                    (k, str(v)) for k, v in rec.items()
+                    if k not in ("id", "valid_from", "stated_since")))
+                if key in seen_content:
+                    continue
+                seen_content.add(key)
+                deduped.append(rec)
+            recs = deduped
         # identical rows collapse to one line with a count. Fifteen records
         # that print the same thing are one fact repeated, and a wall of
         # repeats reads as a bug while hiding the number that matters. The
@@ -1067,6 +1084,8 @@ def _render_done(r, st):
         # was written.
         agg = r.get("aggregate")
         n = r.get("count", len(recs))
+        if r.get("tool") in ("contacts", "meetings") and agg == "count":
+            n = len(recs)
         groups = r.get("groups") or []
         # A note is what the answer knows about its own figure that the
         # figure cannot say: which word narrowed it, and - when a word was

@@ -398,7 +398,7 @@ WEB_RE = re.compile(
 
 
 NO_STOCK_ADVICE = (
-    "nothing here measures what you have on hand. A shopping list records what "
+    "Nothing here measures what you have on hand. A shopping list records what "
     "you need to buy and expenses record what you spent, and neither is the "
     "same question as what is in the cupboard. Tell me ('remember that I have "
     "two litres of milk') and I will keep it as a dated note and read it back "

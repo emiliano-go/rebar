@@ -76,7 +76,7 @@ gate("contacts create sentence",
 # 6. contacts query: a record set is a list, so even one row is a table
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query table",
-     c3.startswith("| Title | Birthday | Saved since |") and "pablo" in c3
+     c3.startswith("| Title | Birthday | Saved since |") and "Pablo" in c3
      and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
@@ -146,7 +146,7 @@ gate("a counting question counts the rows",
          "You have 2 records matching that"), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
-     and not render(q_plain).startswith("**On record:**") and "lunch" in render(q_plain)
+     and not render(q_plain).startswith("**On record:**") and "Lunch" in render(q_plain)
      and "Count" not in render(q_plain) and "*(x" not in render(q_plain), render(q_plain))
 
 # 14. grouping and extremes run over the same rows, and a shape the tool
@@ -198,7 +198,7 @@ gate("a comparison never totals two items as one number",
 
 # two or more rows read as a markdown table; one row keeps the line form
 gate("two rows render as a table",
-     "|---|---|" in render(q_plain) and "lunch" in render(q_plain),
+     "|---|---|" in render(q_plain) and "Lunch" in render(q_plain),
      render(q_plain))
 gate("one row stays a line",
      "|---|---|" not in t2 and t2 == "Dentist: Dra. Rodriguez." and "**" not in t2 and "`" not in t2, t2)
@@ -217,7 +217,7 @@ def _check_plain():
     assert _cell(True) == "Yes" and _cell(False) == "No"
     t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "bought": False, "valid_from": "2026-12-08T19:14:10"}, 1)])
     assert "Count" not in t and "| Item | Bought | Saved since |" in t \
-        and "| milk | Yes | Dec 8, 2026 |" in t, t
+        and "| Milk | Yes | Dec 8, 2026 |" in t, t
     assert "monthly" not in t
     f = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3)])
     assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f \
