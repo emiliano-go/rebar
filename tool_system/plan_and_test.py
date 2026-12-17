@@ -13,6 +13,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rebartools.tool_ctl as tool_ctl
+from core_py import sqlite_store
 
 os.environ["REBAR_TOTEM"] = "0"
 ROOT = tempfile.mkdtemp(prefix="rebar_plan_and_")
@@ -25,16 +26,14 @@ def fresh(seed_shopping=True):
         shutil.rmtree(d)
     os.makedirs(d, exist_ok=True)
     if seed_shopping:
-        json.dump([{"id": "s1", "item": "milk", "qty": 1, "bought": False}],
-                  open(os.path.join(d, "shopping.json"), "w"))
+        sqlite_store.save_records(
+            d, "shopping",
+            [{"id": "s1", "item": "milk", "qty": 1, "bought": False}])
     return tool_ctl.ToolCtl(user="default", data=ROOT)
 
 
 def records(c, name):
-    p = os.path.join(ROOT, "users", "default", name + ".json")
-    if not os.path.exists(p):
-        return []
-    return json.load(open(p))
+    return c._load(name)
 
 
 def check(label, ok, detail=""):

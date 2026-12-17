@@ -49,8 +49,7 @@ CTL = ToolCtl(user="default", data=ROOT)
 
 
 def stored(name):
-    path = os.path.join(ROOT, "users", "default", name + ".json")
-    return json.load(open(path)) if os.path.exists(path) else []
+    return CTL._load(name)
 
 
 print("compound: one sentence, two requests")
