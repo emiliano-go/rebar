@@ -52,7 +52,8 @@ VIDEO_SOCIAL_PATH = re.compile(
 # A video or social snippet that narrates itself is not a definition, however
 # well its title matches the subject.
 NARRATION = re.compile(
-    r"\b(?:in this video|this video|watch|subscribe|like and subscribe)\b",
+    r"\b(?:in this video|this video|watch|subscribe|like and subscribe|"
+    r"thanks for watching)\b",
     re.I)
 
 # Lower is better. A Stack Overflow question is a fallback inside the
@@ -302,25 +303,93 @@ def _claim_tokens(text):
             if t not in STOPWORDS]
 
 
-def _restates_subject(text, subject, title=""):
+def _number_forms(word):
+    """The singular and plural spellings of one noun.
+
+    A snippet about quarks opens with "Quarks", not "Quark", and matching
+    only the bare subject reads that as a label. Only English inflection
+    is handled, and every form added is a form the same noun can take:
+    quark/quarks, box/boxes, gene/genes, city/cities.
+    """
+    w = (word or "").lower()
+    if not w:
+        return {w}
+    forms = {w}
+    if w.endswith("ies") and len(w) > 3:
+        forms.add(w[:-3] + "y")
+    elif w.endswith("es") and len(w) > 2:
+        forms.add(w[:-2])
+        forms.add(w[:-1])
+    elif w.endswith("s") and not w.endswith("ss") and len(w) > 1:
+        forms.add(w[:-1])
+    elif w.endswith(("s", "x", "z", "ch", "sh")):
+        forms.add(w + "es")
+    elif w.endswith("y") and len(w) > 1 and w[-2] not in "aeiou":
+        forms.add(w[:-1] + "ies")
+    else:
+        forms.add(w + "s")
+    return forms
+
+
+def _name_forms(name):
+    """A name with its last word in either number: "quark" -> quark/quarks."""
+    parts = (name or "").split()
+    if not parts:
+        return set()
+    head, last = parts[:-1], parts[-1]
+    return {" ".join(head + [f]) for f in _number_forms(last)}
+
+
+def _names_subject(text, subject, title=""):
+    """True when the text already names the subject, singular or plural.
+
+    A lead that names its subject is kept as written: prefixing the label
+    would produce "Quark is quarks are ...". A fronted clause may carry the
+    subject after a comma ("Having gained adoption, Bash is ..."), so the
+    part after the comma is checked too.
+    """
+    t = _norm(text)
+    if not t:
+        return False
+    for name in (_norm(subject), _norm(title)):
+        for form in _name_forms(name):
+            if t == form or t.startswith(form + " "):
+                return True
+    m = re.match(r"^[^,]{1,80},\s*(.+)$", (text or "").strip())
+    return bool(m) and _names_subject(m.group(1), subject, title)
+
+
+def _label_only(text, subject, title=""):
     """True when the snippet names the subject and says nothing about it."""
     t = _norm(text)
     if not t:
         return True
     names = [n for n in (_norm(subject), _norm(title)) if n]
     for name in names:
-        if t == name:
-            return True
-        if t.startswith(name + " "):
-            rest = t[len(name):].strip()
-            rest = re.sub(r"^(?:is|are|was|were|be|means|refers to)\b",
-                          "", rest).strip()
-            rest = re.sub(r"^(?:a|an|the)\b", "", rest).strip()
-            if not rest:
+        for form in _name_forms(name):
+            if t == form:
                 return True
+            if t.startswith(form + " "):
+                rest = t[len(form):].strip()
+                rest = re.sub(r"^(?:is|are|was|were|be|means|refers to)\b",
+                              "", rest).strip()
+                rest = re.sub(r"^(?:a|an|the)\b", "", rest).strip()
+                if not rest:
+                    return True
     subject_tokens = set(_claim_tokens(subject))
     body_tokens = set(_claim_tokens(t))
     return bool(body_tokens) and body_tokens <= subject_tokens
+
+
+def _restates_subject(text, subject, title=""):
+    """True when the text already names the subject, singular or plural.
+
+    Distinct from _label_only, which the snippet filter uses to reject a
+    bare title: a full sentence about quarks is not a label, but it must
+    still be kept as written rather than prefixed with "Quark is".
+    """
+    return _label_only(text, subject, title) or _names_subject(
+        text, subject, title)
 
 
 def _snippet_usable(text, subject, title=""):
@@ -328,7 +397,11 @@ def _snippet_usable(text, subject, title=""):
     text = re.sub(r"\s+", " ", text or "").strip()
     if not text:
         return False
-    if _restates_subject(text, subject, title):
+    if text.split()[-1].lower().strip(".,;:!?") in _DANGLING:
+        # a proxy-clipped snippet ends mid-phrase ("... added to the"):
+        # citing it would paste a thought that never finished
+        return False
+    if _label_only(text, subject, title):
         return False
     if _starts_with_predicate(text):
         return False
@@ -337,6 +410,9 @@ def _snippet_usable(text, subject, title=""):
     if _number_dominated(text):
         return False
     return True
+
+
+_DANGLING = frozenset("of to in for with by and or the a an".split())
 
 
 def _rows(data):
@@ -579,8 +655,27 @@ def _same_claim(a, b):
     return len(short) >= 40 and short in long
 
 
+# A fragment may open with the copula itself ("is an open standard"). Only a
+# copula WORD matches: the boundary keeps "wasabi" from looking like "was"
+# and a noun ending in "s" from being read as a verb.
 LEADING_COPULA = re.compile(r"^(?:is|are|was|were)\b\s*", re.I)
 LEADING_PAREN = re.compile(r"^\((?P<aside>[^)]*)\)\s*(?P<rest>.+)$")
+LEADING_PARTICIPLE = re.compile(r"^[A-Za-z]+(?:ed|ing)\b", re.I)
+
+
+def _complete_sentence(text):
+    """True when the text already has its own subject and finite verb.
+
+    Only a fragment needs the label as its grammatical subject. A complete
+    sentence about something else would become nonsense if the label were
+    glued on ("Bash is quarks are ..."), so it is kept as written.
+    """
+    s = (text or "").strip()
+    if not s or LEADING_COPULA.match(s) or LEADING_PAREN.match(s):
+        return False
+    if _starts_with_predicate(s) or LEADING_PARTICIPLE.match(s):
+        return False
+    return _has_finite_verb(s)
 
 
 def _definition_sentence(sentence, title, subject):
@@ -603,10 +698,13 @@ def _definition_sentence(sentence, title, subject):
         return s
     if re.match(r"^(?:a|an|the)\s+\S+.*?\b(?:is|are)\b", s, re.I):
         return s
+    if _complete_sentence(s):
+        return s
     if (_restates_subject(s, subject, title) or not _has_finite_verb(s)
             or _number_dominated(s)):
         return s
     label = (subject or title or "").strip()
+    label = re.sub(r"^[\W_]+|[\W_]+$", "", label, flags=re.UNICODE)
     if not label:
         return s
     label = label[:1].upper() + label[1:]
@@ -862,9 +960,6 @@ def _proper_subject(subj):
             and toks[0].lower() not in ("a", "an", "the"))
 
 
-_DANGLING = frozenset("of to in for with by and or the a an".split())
-
-
 def _fluency(form, source, previous=None):
     """How well one gated rendering reads; higher is better.
 
@@ -996,6 +1091,91 @@ def _realise(sentence, first=False, previous=None):
     return _best_form(forms, sentence, previous)
 
 
+_INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060\ufeff]")
+
+
+def _clean_prose(text):
+    """One claim as prose a person would write.
+
+    Invisible formatting characters are dropped, whitespace is collapsed,
+    a space after a hyphen before a number is closed up ("spin- 1/2"),
+    dangling separators go, and the sentence opens with a capital and ends
+    with a full stop. Only presentation changes: no word is added,
+    removed or replaced, so the claim says exactly what the source said.
+    """
+    s = _INVISIBLE.sub("", text or "")
+    s = re.sub(r"\s+", " ", s).strip()
+    s = re.sub(r"(?<=[A-Za-z0-9])-\s+(?=\d)", "-", s)
+    s = s.strip(" ,;:-")
+    if not s:
+        return ""
+    s = s[:1].upper() + s[1:]
+    if s[-1] not in ".!?":
+        s += "."
+    return s
+
+
+def _predicate(sentence):
+    """The part of a claim after its leading subject and copula, or ""."""
+    m = COPULA.match((sentence or "").strip())
+    if not m:
+        return ""
+    pred = m.group("rest").strip().rstrip(" .!?")
+    words = pred.split()
+    if (words and words[0][:1].isupper()
+            and words[0].lower() in STOPWORDS | {"the", "a", "an"}):
+        words[0] = words[0].lower()
+        pred = " ".join(words)
+    return pred
+
+
+def _compose_answer(claims):
+    """[(title, sentence, url)] -> one written answer paragraph.
+
+    The first cited claim is the lead, a complete sentence in the product's
+    voice. A claim that follows it and names the same subject is folded into
+    a second sentence with an anaphoric subject ("It is ... [2] and ... [3]")
+    instead of being pasted as another lead, so the answer reads as prose.
+    Every [n] stays attached to the words it supports and the numbering is
+    the source numbering. Nothing is generated: the folded predicates are the
+    claims' own words, and only the pronouns and the conjunction are new.
+    """
+    if not claims:
+        return ""
+    lead = _clean_prose(_realise(claims[0][1].rstrip(" ."), first=True))
+    if not lead:
+        return ""
+    lead_key = _subject_key(_leading_subject(lead))
+    merged = []   # (predicate, marker, copula)
+    rest = []     # (sentence, marker)
+    merging = True
+    for i, (_title, sent, _url) in enumerate(claims[1:], 2):
+        m = COPULA.match((sent or "").strip())
+        key = _subject_key(_leading_subject(sent))
+        pred = _predicate(sent)
+        cop = m.group("cop").lower() if m else ""
+        if (merging and lead_key and key == lead_key and pred
+                and (not merged or merged[0][2] == cop)):
+            merged.append((pred, i, cop))
+        else:
+            merging = False
+            rest.append((sent, i))
+    out = ["%s [1]." % lead.rstrip(" .!?")]
+    if merged:
+        cop = merged[0][2]
+        pronoun = "They" if cop in ("are", "were") else "It"
+        body = " and ".join("%s [%d]" % (pred, n)
+                            for pred, n, _c in merged)
+        out.append("%s %s %s." % (pronoun, cop, body))
+    previous = out[-1]
+    for sent, n in rest:
+        written = _clean_prose(_realise(sent.rstrip(" ."),
+                                        previous=previous))
+        previous = written
+        out.append("%s [%d]." % (written.rstrip(" .!?"), n))
+    return " ".join(out)
+
+
 def digest(query, hits):
     """hits -> (summary_markdown, sources_markdown). Deterministic
     extractive summary, docs-layer doctrine: one leading finished
@@ -1040,22 +1220,21 @@ def digest(query, hits):
     if not kept:
         return ("", "")
     chosen = []
-    previous = None
-    first = True
     for title, snip, url, _lang in kept:
         sent = _lead_sentence(snip, title)
-        if first:
-            sent = _definition_sentence(sent, title, _subject_words(query))
-        if not _snippet_usable(sent, subject, title):
+        # every claim is written, not only the first: a later fragment gets
+        # the subject as its grammatical subject too, and a claim that
+        # already names the subject is never prefixed with it again
+        sent = _definition_sentence(sent, title, subject)
+        sent = _clean_prose(sent)
+        if not sent or not _snippet_usable(sent, subject, title):
             continue
-        sent = _realise(sent, first=first, previous=previous)
-        previous = sent
-        first = False
         chosen.append((title, sent, url))
     if not chosen:
         return ("", "")
-    claims = ["%s [%d]." % (sent, i)
-              for i, (_title, sent, _url) in enumerate(chosen, 1)]
+    summary = _compose_answer(chosen)
+    if not summary:
+        return ("", "")
     sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
                         for i, (t, _s, u) in enumerate(chosen, 1))
-    return (" ".join(claims), sources)
+    return (summary, sources)
