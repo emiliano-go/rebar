@@ -225,7 +225,8 @@ class HandleCoreMixin:
         return None, text, low
 
     def handle(self, text, files=None, on_event=None, hooks=None,
-               on_turn_start=None, on_turn_end=None, hooks_raise=None):
+               on_turn_start=None, on_turn_end=None, hooks_raise=None,
+               on_token=None):
         """One choke point, so no answer reaches a caller bare.
 
         Everything a turn can answer goes through here. The answer is
@@ -311,7 +312,8 @@ class HandleCoreMixin:
             r = self._with_evidence(self._verify(
                 _mh if _mh is not None else
                 self._handle_turn(clauses[0] if clauses else text,
-                                  files=files, on_event=on_event)))
+                                  files=files, on_event=on_event,
+                                  on_token=on_token)))
             if isinstance(r, dict) and r.get("status") == "abstain":
                 # The refusal renderer needs to know what was asked. The text
                 # stays on the result (it is never customer output by itself);
@@ -370,7 +372,7 @@ class HandleCoreMixin:
             r["trace"] = _tr
         return r
 
-    def _handle_turn(self, text, files=None, on_event=None):
+    def _handle_turn(self, text, files=None, on_event=None, on_token=None):
         # `_turn_scope` keeps the in-process turn lock (turn state lives on
         # the instance) but takes the cross-process lock SHARED: read-only
         # turns in other processes no longer queue behind this one's decoder
@@ -378,6 +380,7 @@ class HandleCoreMixin:
         # before it loads anything (see RegistryApiMixin._turn_scope).
         with self._turn_scope():
             self._on_event = on_event
+            self._on_token = on_token
             try:
                 # received uploads (harness-staged read-only copies) are
                 # filed into the documents inbox first, so they are
@@ -492,6 +495,7 @@ class HandleCoreMixin:
                         "note": e.note}
             finally:
                 self._on_event = None
+                self._on_token = None
 
 
     def _handle(self, text):
