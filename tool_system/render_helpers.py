@@ -1139,13 +1139,18 @@ def _render_done(r, st):
                        r.get("sum") or 0))
         else:
             head = ""
-        # Two or more distinct rows read as a table; one row keeps the line
-        # form, so a single fact still answers in one sentence.
-        table = _record_table(
-            [(rec, len(seen[line]),
-              [str(x.get("id")) for x in seen[line] if x.get("id")])
-             for rec, line in rows],
-            bool(r.get("show_counts")))
+        # A figure keeps the shape it had: the number is the answer and the
+        # rows are its proof, so one supporting row stays a line. A plain
+        # listing is a record set - a list - and a list reads as a table even
+        # with one row. Facts stay the exception: a topic lookup ("what is my
+        # wifi") answers in one sentence and is not a list.
+        table_rows = [(rec, len(seen[line]),
+                       [str(x.get("id")) for x in seen[line] if x.get("id")])
+                      for rec, line in rows]
+        if head or all("value" in row[0] for row in table_rows):
+            table = _record_table(table_rows, bool(r.get("show_counts")))
+        else:
+            table = _kv_table(table_rows, bool(r.get("show_counts")))
         body = table if table is not None else "\n".join(out)
         return _head_body(head, body, tail_note)
     if act == "create":
