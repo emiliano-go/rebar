@@ -3,8 +3,9 @@
 The condenser must be able to say a claim in a second honest shape even when
 the claim has no movable trailing clause. A stuttered copula ("X is is Y") or
 a repeated subject ("X is x is Y") is repaired by keeping every content word
-and only dropping a stopword copula or adding an appositive "or". The content
-gate is unchanged and every rendering is checked against it.
+and only dropping a stopword copula or adding an appositive "or". The
+grounding gate decides every rendering, and a rejected one falls back to the
+verbatim sentence.
 
 No network, no engine, no LLM: the functions are called directly.
 
@@ -54,10 +55,10 @@ for f in aforms:
     chk("every apposition rendering passes the gate",
         web_fetch._gate(f, APPOS), f)
 
-# --- 3. the unchanged gate rejects lost or substituted content -----------
-chk("gate rejects a dropped content word",
-    not web_fetch._gate(STUTTER.replace(" protocol", ""), STUTTER),
-    STUTTER.replace(" protocol", ""))
+# --- 3. the gate rejects lost anchors or substituted content -------------
+chk("gate rejects a dropped anchor",
+    not web_fetch._gate(STUTTER.replace("HTTP ", ""), STUTTER),
+    STUTTER.replace("HTTP ", ""))
 chk("gate rejects a substituted content word",
     not web_fetch._gate(STUTTER.replace("protocol", "system"), STUTTER),
     STUTTER.replace("protocol", "system"))

@@ -1,7 +1,8 @@
 """Surface-realisation regression tests for the web lookup condenser.
 
-The same cited claim may be said in more than one honest shape, but the
-content words must survive exactly and the choice must be stable per
+The same cited claim may be said in more than one honest shape: Tier A
+anchors must survive exactly, Tier B predicates may vary only through
+inflection or the curated synonyms, and the choice must be stable per
 source URL. No network, no engine, no LLM: the functions are called
 directly.
 
@@ -45,15 +46,20 @@ chk("at least 4 distinct renderings", len(set(forms)) >= 4, repr(forms))
 chk("verbatim sentence is a rendering", BASH in forms, repr(forms))
 chk("a reordered rendering exists", any(f != BASH for f in forms), repr(forms))
 
-# --- 2. every rendering keeps the content-token multiset ------------------
+# --- 2. every rendering passes the grounding gate ------------------------
 for f in forms:
-    chk("gate keeps content tokens", gate(f, BASH), f)
+    chk("gate keeps the claim grounded", gate(f, BASH), f)
 
-# --- 3. seeded bad candidates are rejected by the gate --------------------
-bad_swap = BASH.replace("developed", "built")
-bad_drop = BASH.replace(" operating systems", "")
-chk("synonym swap is rejected", not gate(bad_swap, BASH), bad_swap)
-chk("dropped content is rejected", not gate(bad_drop, BASH), bad_drop)
+# --- 3. the gate's two tiers: curated variation vs lost anchors ----------
+# Tier B: a curated synonym may replace a predicate ...
+curated = BASH.replace("developed", "built")
+chk("curated synonym is accepted", gate(curated, BASH), curated)
+# ... but an uncurated one may not.
+uncurated = BASH.replace("developed", "invented")
+chk("uncurated synonym is rejected", not gate(uncurated, BASH), uncurated)
+# Tier A: an anchor (here the proper noun Unix) may never disappear.
+bad_drop = BASH.replace("Unix-like ", "")
+chk("dropped anchor is rejected", not gate(bad_drop, BASH), bad_drop)
 
 # --- 4. the chosen rendering is always a gated one ------------------------
 chosen = realise(BASH, URL, first=True)
