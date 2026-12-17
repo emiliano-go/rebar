@@ -212,7 +212,7 @@ def _check_plain():
     from render_helpers import _cell, _kv_table, _fact_table
     s = _kv_md({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"})
     # the house date shape is month-day-year, the same one _since speaks
-    assert ("Milk is on your shopping list (marked bought, added Dec 8, 2026)."
+    assert ("Milk is on your shopping list (Bought: Yes, Added: Dec 8, 2026)."
             == s), s
     assert _cell(True) == "Yes" and _cell(False) == "No"
     t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "bought": False, "valid_from": "2026-12-08T19:14:10"}, 1)])

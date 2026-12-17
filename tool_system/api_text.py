@@ -166,33 +166,44 @@ def _kv_md(rec, gone=False):
         base = ""
 
     details = []
-    for k in sorted(rec):
+    order = sorted(rec)
+    if "valid_from" in order:
+        # Added reads as the closing provenance note, after the record's own
+        # fields rather than nested alphabetically between them.
+        order.remove("valid_from")
+        order.append("valid_from")
+    for k in order:
         if k in consumed:
             continue
         v = rec[k]
         if isinstance(v, (dict, list)) or not isinstance(v, (str, int, float)) \
                 or str(v) == "":
             continue
-        label = k.replace("_", " ")
+        label = k.replace("_", " ").title()
         if k == "valid_from":
             day = _date_text(v)
             if day:
-                details.append("added %s" % day)
+                details.append("Added: %s" % day)
         elif k == "stated_since":
             since = _since(rec).strip()
             if since:
-                details.append(since)
+                if since.startswith("saved since "):
+                    since = since[len("saved since "):]
+                details.append("Since: %s" % since)
         elif k == "bought":
-            details.append("marked bought" if v is True
-                           else "not bought yet" if v is False
-                           else "bought %s" % v)
+            details.append("Bought: %s" % (
+                "Yes" if v is True else
+                "No" if v is False else v))
         elif isinstance(v, bool):
-            details.append("%s %s" % (label, "yes" if v else "no"))
+            details.append("%s: %s" % (label, "Yes" if v else "No"))
         elif isinstance(v, str) and len(v) >= 10 and v[4] == "-" \
                 and v[7] == "-":
-            details.append("%s %s" % (label, _date_text(v)))
+            details.append("%s: %s" % (label, _date_text(v)))
         else:
-            details.append("%s %s" % (label, v))
+            if k in ("city", "who", "location", "item", "title", "name",
+                     "customer", "product") and isinstance(v, str) and v:
+                v = v[:1].upper() + v[1:]
+            details.append("%s: %s" % (label, v))
 
     if not base:
         if not details:
