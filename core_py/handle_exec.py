@@ -12,7 +12,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      _question_shape,
                      TAKE_OFF_RE, UNSUPPORTED, _date_words, _has_word,
                      _noun_rx, _owned_lesson, _verb_hit, _verb_positions,
-                     _vocabulary, _without_date, aggregate_plan,
+                     _vocabulary, _without_date, aggregate_plan, COMPARE_Q,
                      could_be_a_slip, group_rows, misspells_the_store,
                      names_the_store, possessive_tail, qualifier_word,
                      row_noun, slip_readings, subject_word)
@@ -885,6 +885,16 @@ class HandleExecMixin:
                 # not carried into an answer about a different question
                 self._docs_note = None
             out = {"status": "abstain", "reason": "nonexistent", "tool": tool}
+            _none_plan = aggregate_plan(text, t)
+            _money_none = next((f for f, ty in (t.get("fields") or {}).items()
+                                if ty == "money"), None)
+            if (_none_plan and _none_plan.get("kind") == "average"
+                    and _money_none):
+                # an average over zero rows has no value to invent: say the
+                # count is zero and leave the average absent
+                return {"status": "done", "tool": tool, "action": "query",
+                        "records": [], "count": 0, "aggregate": "average",
+                        "sum": 0.0, "sumField": _money_none, "average": None}
             # a filtered-out query is an honest "not found", and the
             # near-misses say what WOULD match each condition alone
             if action == "query" and near:
@@ -955,32 +965,52 @@ class HandleExecMixin:
             if plan["kind"] == "unsupported":
                 if plan["reason"] == "comparison" and money_f:
                     # Two totals and the gap between them, each over the
-                    # rows that mention its own noun. Both sides need rows
-                    # of their own, or there is nothing to compare.
+                    # rows that mention its own noun. A side with no rows
+                    # is not a reason to withhold the other side: it is
+                    # named as missing and the figure that does exist is
+                    # still the answer, never one combined total.
                     nouns = fields.get("_nouns") or {}
                     keys = list(dict.fromkeys(
                         str(k).lower()
                         for k in (nouns.get("specific") or [])))
+                    if len(keys) < 2:
+                        # A compared word the tool never declared
+                        # ("parking") is still a side of the question:
+                        # read it from its own half of the sentence
+                        # instead of dropping the whole comparison.
+                        m = COMPARE_Q.search(text or "")
+                        if m:
+                            for half in (text[:m.start()],
+                                         "on " + text[m.end():]):
+                                w = qualifier_word(half)
+                                if w and w.lower() not in keys:
+                                    keys.append(w.lower())
                     sides = []
                     if len(keys) >= 2:
                         for key in keys[:2]:
                             rows = [r for r in cands
                                     if key in json.dumps(
                                         list(r.values())).lower()]
-                            if not rows:
-                                sides = []
-                                break
                             sides.append({
                                 "key": key,
                                 "sum": round(sum(float(r.get(money_f, 0))
                                                   for r in rows), 2),
                                 "count": len(rows)})
-                    if len(sides) == 2:
+                    if len(sides) == 2 and any(s["count"] for s in sides):
                         out["aggregate"] = "compare"
                         out["compare"] = {
                             "a": sides[0], "b": sides[1],
                             "diff": round(abs(sides[0]["sum"]
                                               - sides[1]["sum"]), 2)}
+                        missing = next((s["key"] for s in sides
+                                        if not s["count"]), None)
+                        if missing:
+                            present = next(s["key"] for s in sides
+                                           if s["count"])
+                            out["compare"]["missing"] = missing
+                            out["note"] = (
+                                "no records for %s, so the difference is "
+                                "%s's total alone" % (missing, present))
                         return out
                 return {"status": "abstain", "reason": plan["reason"],
                         "tool": tool, "count": len(cands),
@@ -990,6 +1020,15 @@ class HandleExecMixin:
                 out["groupBy"] = plan["field"]
                 out["show"] = plan["show"]
                 out["groups"] = group_rows(cands, plan["field"], money_f)
+                if plan["show"] == "average":
+                    for g in out["groups"]:
+                        g["average"] = (round((g.get("sum") or 0)
+                                              / g["count"], 2)
+                                        if g.get("count") else None)
+            elif plan["kind"] == "average":
+                n = out.get("count") or 0
+                out["average"] = (round((out.get("sum") or 0.0) / n, 2)
+                                  if n else None)
             elif plan["kind"] in ("min", "max") and money_f:
                 rows = [r for r in cands if r.get(money_f) is not None]
                 if rows:
@@ -1075,12 +1114,12 @@ class HandleExecMixin:
         except Exception:
             return None
         if not got:
-            # The archive covers the subject only by name, or not at all: a
-            # definition still has a source when one is reachable. The web is
-            # the answer only inside its own policy - auto-web on, or the
-            # person agreeing to it - so a search from here carries the same
-            # offer a refusal does and never outranks the archive.
-            return self._web_definition(text, subject)
+            # The archive has no heading naming the subject: this turn is not
+            # a definition the archive can give, so the ordinary pipeline
+            # keeps it (routing, then the web fallback, whose policy is its
+            # own). Only a caller that has already run that pipeline
+            # (web_only) may take the web from here.
+            return self._web_definition(text, subject) if web_only else None
         _status, value, span = got
         src = None
         if isinstance(span, tuple) and span:
@@ -1099,6 +1138,16 @@ class HandleExecMixin:
         left without a next step. With auto-web off and no agreement yet, the
         offer is the answer.
         """
+        if self._personal_ask(text):
+            # the same rule the auto-web fallback keeps: a question about the
+            # person's own records is never answered from the open internet.
+            # "what is my average expense" reads as a definition of
+            # "my average expense" to this lane, and the subject alone is not
+            # a licence to search for it.
+            return {"status": "abstain", "reason": "no_record",
+                    "detail": "nothing in your records mentions that",
+                    "note": ("asks about your own records, so it is not "
+                             "answered from the web")}
         autoweb = bool(getattr(self, "_auto_web", False))
         if self._surface("web").get("level") != "external":
             return None

@@ -23,6 +23,32 @@ def _diagram_envelope(text):
     return re.sub(r"```mermaid[^\n]*\n([\s\S]*?)\n```", repl, text)
 
 
+# Answer-text scaffolding: the compact trace/ui tail a showcase driver once
+# pasted after the prose. The structured fields (message.trace, message.ui)
+# are the dashboard's, and stay untouched; only a copy inside `content` is
+# removed. Each pattern is anchored at the end, so a sentence that merely
+# mentions a trace is not cut.
+_ANSWER_TRACE_TAIL_RE = re.compile(
+    r"\s*---\s*trace:.*?(?:\s*---\s*ui:\s*\[.*\])?\s*$", re.S)
+_ANSWER_UI_TAIL_RE = re.compile(r"\s*---\s*ui:\s*\[.*\]\s*$", re.S)
+_DANGLING_RULE_RE = re.compile(r"\s+---\s*$")
+
+
+def strip_answer_scaffolding(text):
+    """Drop a trailing `--- trace: ... --- ui: [...]` copy from answer text.
+
+    The trace and the UI cards belong on the structured fields the harness
+    renders; a customer reads the answer, not the machinery that produced
+    it. Idempotent, and a clean answer is returned unchanged.
+    """
+    if not isinstance(text, str) or not text:
+        return text
+    out = _ANSWER_TRACE_TAIL_RE.sub("", text)
+    out = _ANSWER_UI_TAIL_RE.sub("", out)
+    out = _DANGLING_RULE_RE.sub("", out)
+    return out.rstrip() if out != text else text
+
+
 def _say(kind, text, limit=300):
     """Bounded human log line.
 

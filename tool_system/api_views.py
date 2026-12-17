@@ -253,6 +253,14 @@ def _receipt(res):
         out["field"] = res["sumField"]
         out["claimed"] = res["sum"]
         return out
+    if shape == "average":
+        if res.get("average") is None or not res.get("sumField"):
+            return None
+        out["field"] = res["sumField"]
+        out["claimed"] = res["average"]
+        out["total"] = res.get("sum")
+        out["count"] = res.get("count")
+        return out
     if shape in ("min", "max"):
         extreme = res.get("extreme") or {}
         if extreme.get("value") is None or not extreme.get("field"):
