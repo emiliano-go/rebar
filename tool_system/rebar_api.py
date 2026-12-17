@@ -42,6 +42,15 @@ import session_context as _sc  # noqa: E402  (turn carry-over, referents, store)
 
 MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
+
+
+def _content_chunks(text, size=32):
+    """Split answer text for SSE without ever cutting a code point."""
+    if not text:
+        return [""]
+    return [text[i:i + size] for i in range(0, len(text), size)]
+
+
 def _parse_api_keys(raw):
     """Parse REBAR_API_KEYS as JSON object {'token': 'user', ...} or
     comma-separated 'token1=user1,token2=user2'. Raises ValueError on
@@ -649,7 +658,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _web_run_turn(self, req, stream, model, sse, emit_reasoning,
                       emit_event, cid_holder, created_holder,
-                      finish_turn, live_parts):
+                      finish_turn, live_parts, on_token=None):
         """The served class's own turn (the engine of the installed wheels).
 
         `rebartools` wheels pin their `handle()` without hooks, so the web
@@ -680,7 +689,8 @@ class Handler(BaseHTTPRequestHandler):
         # One controller for the whole turn: ctl(self._auth_user()) can evict an idle instance
         # from the cache, so holding `c` for the turn keeps it alive and pinned.
         c = ctl(self._auth_user())
-        r = c.handle(text, on_event=on_event, session_id=_sc_sid)
+        r = c.handle(text, on_event=on_event, session_id=_sc_sid,
+                     on_token=on_token)
         routed, route_ms = (c.last_route_info()
                             if hasattr(c, "last_route_info") else (None, 0))
         out = render(r)
@@ -971,7 +981,7 @@ class Handler(BaseHTTPRequestHandler):
         return req
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
-                  emit_event, cid_holder, created_holder):
+                  emit_event, cid_holder, created_holder, on_token=None):
         LAST_TRACE.set_user(CHAT_USER)
         text = ""
         original = ""
@@ -1056,7 +1066,7 @@ class Handler(BaseHTTPRequestHandler):
 
                 c = ctl(self._auth_user())
                 r = c.handle(text, files=files, on_event=on_event,
-                             session_id=_sc_sid)
+                             session_id=_sc_sid, on_token=on_token)
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
                                     else (None, 0))
@@ -1180,11 +1190,15 @@ class Handler(BaseHTTPRequestHandler):
         # SSE stream: the headers and the role delta left before the
         # pipeline ran; the reasoning deltas carried the live trace. What
         # remains is the answer, the stop marker, and honest usage.
-        sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
-             "ui": ui, "evidence": evidence,
-             "trace": LAST_TRACE.get("events", []),
-             "choices": [{"index": 0, "delta": {"content": out},
-                          "finish_reason": None}]})
+        for i, part in enumerate(_content_chunks(out)):
+            sse({"id": cid, "object": "chat.completion.chunk",
+                 "created": created, "model": model,
+                 "ui": ui if i == 0 else [],
+                 "evidence": evidence if i == 0 else [],
+                 "trace": LAST_TRACE.get("events", []) if i == 0 else [],
+                 "choices": [{"index": 0,
+                              "delta": {"content": part},
+                              "finish_reason": None}]})
         sse({"id": cid, "object": "chat.completion.chunk", "created": created, "model": model,
              "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]})
         if (req.get("stream_options") or {}).get("include_usage"):
@@ -1516,6 +1530,18 @@ class Handler(BaseHTTPRequestHandler):
             live_n[0] += 1
             emit_reasoning(format_event_line(live_n[0], ev) + "\n")
 
+        def emit_token(part):
+            # The Rust loop's draft, as it is produced. It is a separate
+            # delta field on purpose: the canonical answer is still the
+            # rendered result, and a client that only reads `content`
+            # sees exactly what it saw before.
+            if sse is not None and part:
+                sse({"id": cid_holder[0], "object": "chat.completion.chunk",
+                     "created": created_holder[0], "model": model,
+                     "choices": [{"index": 0,
+                                  "delta": {"rebar_decoder": part},
+                                  "finish_reason": None}]})
+
         cid_holder = ["chatcmpl-rebar-%d" % int(time.time() * 1000)]
         created_holder = [int(time.time())]
         if stream:
@@ -1545,7 +1571,8 @@ class Handler(BaseHTTPRequestHandler):
             COMPACTION_MARK in (extract_user_text(req.get("messages")) or ""))
         if _repo_path:
             res = self._run_turn(req, stream, model, sse, emit_reasoning,
-                                 emit_event, cid_holder, created_holder)
+                                 emit_event, cid_holder, created_holder,
+                                 on_token=emit_token if stream else None)
             if res["early"] is not None:
                 return res["early"]
             return self._finish_turn(req, stream, model, sse, live_parts,
@@ -1555,7 +1582,8 @@ class Handler(BaseHTTPRequestHandler):
                                      res["t0"])
         return self._web_run_turn(req, stream, model, sse, emit_reasoning,
                                   emit_event, cid_holder, created_holder,
-                                  self._finish_turn, live_parts)
+                                  self._finish_turn, live_parts,
+                                  on_token=emit_token if stream else None)
         return res
 
 

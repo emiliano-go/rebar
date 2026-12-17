@@ -348,14 +348,18 @@ class FallbackMixin:
                 try:
                     prop = intent_decoder.decode_prompt(
                         _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()), templates=_tmpls)
+                            facts=self._v2_facts()), templates=_tmpls,
+                        on_token=getattr(self, "_on_token", None))
                 except TypeError:
                     prop = intent_decoder.decode_prompt(
                         _bp(text, self._v2_candidates(text, r),
-                            facts=self._v2_facts()))
+                            facts=self._v2_facts()),
+                        on_token=getattr(self, "_on_token", None))
             else:
                 try:
-                    prop = intent_decoder.decode(text, templates=_tmpls)
+                    prop = intent_decoder.decode(
+                        text, templates=_tmpls,
+                        on_token=getattr(self, "_on_token", None))
                 except TypeError:
                     prop = intent_decoder.decode(text)
             if prop:
