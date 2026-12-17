@@ -189,6 +189,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/routing_snapshot_test.py` | changed since it was recorded (core_py/shared_words.py, tool_system/rebartools/tool_ctl.py): FAILS: 0 / 58 sentences | Routing-vocabulary snapshot: vocab.json parity + route() golden. |
 | `tool_system/rsc1_eval_test.py` | 10 checks, 0 failed | RSC-1 calibration and frozen semantic-contract suite checks. |
 | `tool_system/run_ledger_test.py` | changed since it was recorded: run_ledger_test: 17 passed, 0 failed | Run-ledger suite: a scheduled pipeline runs once per due instant. |
+| `tool_system/rust_constrained_sampling_test.py` | not recorded | Rust whole-generation sampling and grammar masking. |
 | `tool_system/rust_features_test.py` | RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
@@ -250,7 +251,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-235 files: 51 clean, 4 not clean, 0 skipped, 143 changed since recorded, 36 never recorded, 1 recorded by the sibling package.
+236 files: 51 clean, 4 not clean, 0 skipped, 143 changed since recorded, 37 never recorded, 1 recorded by the sibling package.
 
 4 of the 51 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
