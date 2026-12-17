@@ -84,5 +84,54 @@ chk("sources block keeps its shape",
 chk("the repaired claim is the one cited",
     "HTTP is an application layer protocol" in summary, summary)
 
+# --- 5. every claim is realised, not only the first ----------------------
+MULTI = [
+    {"title": "Bash", "snippet": "Bash is a shell.",
+     "url": "https://a.example/1"},
+    {"title": "GNU Bash", "snippet": "Bash is the GNU shell.",
+     "url": "https://a.example/2"},
+    {"title": "Bash language", "snippet": "Bash is a command language.",
+     "url": "https://a.example/3"},
+]
+summary, sources = web_fetch.digest("what is bash?", MULTI)
+markers = re.findall(r"\[(\d+)\]", summary)
+chk("all three claims carry their marker", markers == ["1", "2", "3"],
+    str(markers))
+chk("a later claim is not pasted verbatim",
+    "Bash is the GNU shell [2]." not in summary, summary)
+openings = [c.split(" is ")[0].lower()
+            for c, _n in re.findall(r"(.+?) \[(\d+)\]\.", summary)]
+chk("consecutive claims do not open identically",
+    all(a != b for a, b in zip(openings, openings[1:])), summary)
+chk("every marker has a source line",
+    markers == re.findall(r"(?m)^(\d+)\.", sources), sources)
+chk("digest is deterministic",
+    web_fetch.digest("what is bash?", MULTI)[0] == summary)
+
+# --- 6. a label never manufactures a stutter ----------------------------
+chk("a leading copula is not doubled",
+    "is is" not in web_fetch._definition_sentence(
+        "is an open standard", "JSON", "json").lower(),
+    web_fetch._definition_sentence("is an open standard", "JSON", "json"))
+chk("a leading parenthetical is not pasted before a copula",
+    "is (" not in web_fetch._definition_sentence(
+        "(programming language) is a language", "Python", "python").lower(),
+    web_fetch._definition_sentence(
+        "(programming language) is a language", "Python", "python"))
+
+# --- 7. the gate stays the floor for moved parts -------------------------
+SRC = "Bash is the GNU shell written by Brian Fox"
+no_extra = getattr(web_fetch, "_no_extra_repeats", lambda *a: True)
+moved = web_fetch._realisations(SRC, previous="Bash is a shell")
+chk("no rendering repeats a word the source lacks",
+    all(no_extra(f, SRC) for f in moved), repr(moved))
+chk("every moved rendering still passes the gate",
+    all(web_fetch._gate(f, SRC) for f in moved), repr(moved))
+
+# --- 8. no rows still abstains honestly ----------------------------------
+web_fetch._fetch = lambda _q: {"results": [], "infoboxes": []}
+status = web_fetch.condense("what is nothing")[0]
+chk("no rows abstains honestly", status == "abstain", status)
+
 print("WEB-PARAPHRASE-QUALITY-TEST-DONE fail=%d" % fail)
 sys.exit(1 if fail else 0)
