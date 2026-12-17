@@ -1000,6 +1000,9 @@ class Rebar6(Rebar5):
                 # key0 + j, key0 = this call's t_off minus the carried past.
                 aux = torch.zeros((), device=qb.device, dtype=torch.float32)
                 cnt = torch.zeros((), device=qb.device, dtype=torch.float32)
+                # Pointer probability at the true source, per query (0 off).
+                _pv = torch.zeros(B, _qe - _qs, device=qb.device,
+                                  dtype=qb.dtype)
                 src = getattr(self, "ptr_aux_full", None)
                 if src is not None and (
                         not torch.is_tensor(src) or src.dim() != 2
@@ -1023,9 +1026,11 @@ class Rebar6(Rebar5):
                             2, _ki.clamp(min=0).unsqueeze(-1)).squeeze(-1)
                         aux = -torch.log(_p[_valid] + 1e-9).sum()
                         cnt = _valid.float().sum()
-                return out, aux, cnt
+                        _pv[_valid] = _p[_valid]
+                return out, aux, cnt, _pv
 
             _aux_parts = []
+            _gate_parts = []
             for _qs in range(0, T, 1024):
                 _qe = min(T, _qs + 1024)
                 if getattr(self, "grad_ckpt", False) and self.training \
@@ -1037,17 +1042,28 @@ class Rebar6(Rebar5):
                     # even with the blocks checkpointed. Recompute per
                     # block in the backward; only the (block x vocab)
                     # outputs are retained. Inference never pays this.
-                    _blk, _aux, _cnt = checkpoint(
+                    _blk, _aux, _cnt, _pv = checkpoint(
                         _ptr_block, q[:, _qs:_qe], keys, _qs, _qe,
                         use_reentrant=False)
                 else:
-                    _blk, _aux, _cnt = _ptr_block(q[:, _qs:_qe], keys, _qs, _qe)
+                    _blk, _aux, _cnt, _pv = _ptr_block(
+                        q[:, _qs:_qe], keys, _qs, _qe)
                 copy_dist[:, _qs:_qe] = copy_dist[:, _qs:_qe] + _blk
                 _aux_parts.append((_aux, _cnt))
+                _gate_parts.append((_qs, _qe, _pv.detach()))
             if _aux_parts:
                 self._ptr_aux_sum = sum(p[0] for p in _aux_parts)
                 self._ptr_aux_cnt = sum(p[1] for p in _aux_parts)
             g = torch.sigmoid(self.ptr_gate(hn))
+            # Gate penalty at supervised copy positions: lower g in
+            # proportion to how well the pointer matched the true source.
+            # _pv is detached, so this trains ptr_gate only, never q/k.
+            if _gate_parts and self._ptr_aux_cnt is not None:
+                _gw = torch.zeros(B, T, device=ids.device, dtype=g.dtype)
+                for _qs, _qe, _pv in _gate_parts:
+                    _gw[:, _qs:_qe] = _pv
+                self._ptr_aux_sum = self._ptr_aux_sum + 2.0 * (
+                    g.squeeze(-1) * _gw).sum()
             p = g * torch.softmax(logits, dim=-1) + (1.0 - g) * copy_dist
             # copy_dist rows sum to 1 only where a past exists; at stream
             # position 0 the mixture would leak (1-g) of its mass to
