@@ -174,6 +174,155 @@ def _list_page(title, text):
     return bool(LIST_PAGE.search("%s %s" % (title or "", text or "")))
 
 
+# A snippet is evidence only when it is a sentence about the subject, in the
+# question's language. These checks are deliberately small, fail-closed
+# heuristics: when nothing survives, condense() abstains instead of citing a
+# fragment.
+LANGUAGE_STOPWORDS = {
+    "en": frozenset("""
+        a an and are as at be been being but by can could did do does for from
+        had has have he her him his how i if in into is it its may me might
+        must my no not of on or our she should so than that the their them
+        then there these they this to was we were what when where which who
+        why will with would you your
+    """.split()),
+    "es": frozenset("""
+        a al algo como con de del el ella ellas ellos en es esa ese eso esta
+        está están este esto fue ha han hasta hay la las lo los más me mi muy
+        no o para pero por que qué se sin sobre son su sus también te tiene
+        tienen tu un una uno y ya
+    """.split()),
+}
+LANGUAGE_NAMES = {"en": "English", "es": "Spanish"}
+_WORD_RE = re.compile(r"[^\W\d_]+", re.UNICODE)
+_DATE_LED = re.compile(
+    r"^\s*(?:(?:19|20)\d{2}[-/.]\d{1,2}[-/.]\d{1,2}"
+    r"|\d{1,2}[-/.]\d{1,2}[-/.](?:\d{2}|\d{4})"
+    r"|\d{1,2}\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)"
+    r"[a-z]*\.?\s+\d{2,4}"
+    r"|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
+    r"\s+\d{1,2},?\s+\d{2,4})", re.I)
+_MONTHS = frozenset("jan feb mar apr may jun jul aug sep oct nov dec".split())
+_FINITE_VERB_WORDS = frozenset("""
+    is are was were am be been being has have had do does did can could will
+    would shall should may might must provides means refers denotes describes
+    consists uses includes contains allows enables serves acts works runs
+    returns defines represents forms carries appears supports offers takes
+    gives makes keeps holds starts ends comes goes says explains watches
+    combine form played contested won released developed written based known
+    called named implemented designed created built made found held given
+    taken run set cut es son era eran fue fueron está están tiene tienen puede
+    pueden hay ha han
+""".split())
+_VERB_SUFFIX = re.compile(r"(?:ed|ó|aron|ieron|ió|aba|ían|ece|ecen)$", re.I)
+_PREDICATE_START = frozenset("""
+    is are was were am has have had do does did can could will would should
+    may might must es son era eran fue fueron está están
+""".split())
+
+
+def _words(text):
+    return [w.lower() for w in _WORD_RE.findall(text or "")]
+
+
+def _language_scores(text):
+    words = _words(text)
+    return {lang: sum(1 for w in words if w in stop)
+            for lang, stop in LANGUAGE_STOPWORDS.items()}
+
+
+def _language(text):
+    """The dominant stopword language of ``text``, or None when unclear."""
+    scores = _language_scores(text)
+    if not scores:
+        return None
+    lang, count = max(scores.items(), key=lambda kv: kv[1])
+    if count < 2:
+        return None
+    if sum(1 for c in scores.values() if c == count) > 1:
+        return None
+    return lang
+
+
+def _language_allowed(text, question_lang):
+    """False when a snippet is dominated by another language's stopwords."""
+    if not question_lang:
+        return True
+    snippet_lang = _language(text)
+    if snippet_lang is None or snippet_lang == question_lang:
+        return True
+    scores = _language_scores(text)
+    own = scores.get(snippet_lang, 0)
+    asked = scores.get(question_lang, 0)
+    return not (own >= 2 and own > asked)
+
+
+def _has_finite_verb(text):
+    words = _words(text)
+    if any(w in _FINITE_VERB_WORDS for w in words):
+        return True
+    return any(_VERB_SUFFIX.search(w) for w in words)
+
+
+def _starts_with_predicate(text):
+    words = _words(text)
+    return bool(words) and words[0] in _PREDICATE_START
+
+
+def _number_dominated(text):
+    """True for a date-led fragment or a snippet mostly made of dates/numbers."""
+    if _DATE_LED.match(text or ""):
+        return True
+    tokens = re.findall(r"[^\W\d_]+|\d+(?:[.,]\d+)*", text or "", re.UNICODE)
+    if not tokens:
+        return True
+    dated = sum(1 for t in tokens
+                if t[0].isdigit() or t.lower().rstrip(".")[:3] in _MONTHS)
+    return dated >= 2 and dated * 2 >= len(tokens)
+
+
+def _claim_tokens(text):
+    return [t for t in re.findall(r"[a-z0-9]+", (text or "").lower())
+            if t not in STOPWORDS]
+
+
+def _restates_subject(text, subject, title=""):
+    """True when the snippet names the subject and says nothing about it."""
+    t = _norm(text)
+    if not t:
+        return True
+    names = [n for n in (_norm(subject), _norm(title)) if n]
+    for name in names:
+        if t == name:
+            return True
+        if t.startswith(name + " "):
+            rest = t[len(name):].strip()
+            rest = re.sub(r"^(?:is|are|was|were|be|means|refers to)\b",
+                          "", rest).strip()
+            rest = re.sub(r"^(?:a|an|the)\b", "", rest).strip()
+            if not rest:
+                return True
+    subject_tokens = set(_claim_tokens(subject))
+    body_tokens = set(_claim_tokens(t))
+    return bool(body_tokens) and body_tokens <= subject_tokens
+
+
+def _snippet_usable(text, subject, title=""):
+    """A snippet worth citing: a sentence about the subject, not a label."""
+    text = re.sub(r"\s+", " ", text or "").strip()
+    if not text:
+        return False
+    if _restates_subject(text, subject, title):
+        return False
+    if _starts_with_predicate(text):
+        return False
+    if not _has_finite_verb(text):
+        return False
+    if _number_dominated(text):
+        return False
+    return True
+
+
 def _rows(data):
     """One row shape for everything the proxy returned: result rows and
     infoboxes. An infobox is a definition the search index already
@@ -229,7 +378,7 @@ def _host_tier(row):
     return HOST_NEUTRAL
 
 
-def _definition_score(row, subject):
+def _definition_score(row, subject, question_lang=None):
     """How well one row defines ``subject``; <= 0 means unusable.
 
     A title that is the subject (or the subject plus a parenthetical
@@ -242,6 +391,10 @@ def _definition_score(row, subject):
     if not _clean_url((row or {}).get("url")) or not text:
         return -1
     if _list_page(title, text):
+        return -1
+    if not _snippet_usable(text, subject, title):
+        return -1
+    if not _language_allowed(text, question_lang):
         return -1
     tier = _host_tier(row)
     if tier == HOST_DEPRIORITISED and NARRATION.search(text):
@@ -266,7 +419,7 @@ def _definition_score(row, subject):
     return score
 
 
-def _rank_rows(rows, subject):
+def _rank_rows(rows, subject, question_lang=None):
     """Usable rows, best definition first; stable on ties.
 
     Host preference is a tier before the definition score, so every
@@ -274,7 +427,7 @@ def _rank_rows(rows, subject):
     """
     scored = []
     for i, row in enumerate(rows or []):
-        s = _definition_score(row, subject)
+        s = _definition_score(row, subject, question_lang)
         if s > 0:
             scored.append((_host_tier(row), s, i, row))
     scored.sort(key=lambda t: (t[0], -t[1], t[2]))
@@ -294,6 +447,7 @@ def condense(query):
     # it comes back. List pages never answer: an attempt that returned only
     # disambiguation rows is not a result, it is a reason to try the next one.
     subject = _subject_words(query)
+    question_lang = _language(query)
     attempts = []
     for attempt in (_subject_words(query), _bang_query(query),
                     _sense_query(query), query):
@@ -310,12 +464,21 @@ def condense(query):
             continue
         rows = _rows(data)
         saw_rows = saw_rows or bool(rows)
-        ranked = _rank_rows(rows, subject)
+        ranked = _rank_rows(rows, subject, question_lang)
         if ranked:
             best = ranked
             break
     if not best:
         if saw_rows:
+            if question_lang and not any(
+                    _language_allowed(r.get("snippet") or "", question_lang)
+                    for r in rows):
+                return ("abstain",
+                        "no source in %s for '%s'" % (
+                            LANGUAGE_NAMES.get(question_lang,
+                                               question_lang.upper()),
+                            query),
+                        None, [])
             return ("abstain", "no definition found for '%s'" % query,
                     None, [])
         if failure is not None:
@@ -332,6 +495,8 @@ def condense(query):
     if not hits:
         return ("abstain", "no web results for '%s'" % query, None, [])
     summary, sources = digest(query, hits)
+    if not summary:
+        return ("abstain", "no definition found for '%s'" % query, None, [])
     value = summary
     if sources:
         value = "%s\n\n**Sources**\n%s" % (summary, sources)
@@ -415,6 +580,9 @@ def _definition_sentence(sentence, title, subject):
     if any(n and re.match(r"^%s\b" % re.escape(n), low) for n in names):
         return s
     if re.match(r"^(?:a|an|the)\s+\S+.*?\b(?:is|are)\b", s, re.I):
+        return s
+    if (_restates_subject(s, subject, title) or not _has_finite_verb(s)
+            or _number_dominated(s)):
         return s
     label = (subject or title or "").strip()
     if not label:
@@ -811,7 +979,9 @@ def digest(query, hits):
     extractive summary, docs-layer doctrine: one leading finished
     sentence per distinct source, each cited ``[n]``, and the numbered
     source list underneath. No generation, no ranking invention."""
-    kept = []
+    question_lang = _language(query)
+    subject = _subject_words(query)
+    accepted = []
     seen = set()
     for h in hits or []:
         url = _clean_url((h or {}).get("url"))
@@ -821,25 +991,49 @@ def digest(query, hits):
             continue
         if _list_page(title, snip):
             continue
+        if not _snippet_usable(snip, subject, title):
+            continue
+        if not _language_allowed(snip, question_lang):
+            continue
         if url in seen:
             continue
-        if any(_same_claim(snip, s) for _t, s, _u in kept):
+        if any(_same_claim(snip, s) for _t, s, _u, _l in accepted):
             continue
         seen.add(url)
-        kept.append((title, snip, url))
-        if len(kept) >= TOP:
-            break
+        accepted.append((title, snip, url, _language(snip)))
+    # Prefer one source per language before a second source in the same one.
+    kept = []
+    deferred = []
+    seen_langs = set()
+    for item in accepted:
+        lang = item[3]
+        if lang and lang in seen_langs:
+            deferred.append(item)
+        else:
+            if lang:
+                seen_langs.add(lang)
+            kept.append(item)
+    kept.extend(deferred)
+    kept = kept[:TOP]
     if not kept:
         return ("", "")
-    claims = []
+    chosen = []
     previous = None
-    for i, (title, snip, _url) in enumerate(kept, 1):
+    first = True
+    for title, snip, url, _lang in kept:
         sent = _lead_sentence(snip, title)
-        if i == 1:
+        if first:
             sent = _definition_sentence(sent, title, _subject_words(query))
-        sent = _realise(sent, first=(i == 1), previous=previous)
+        if not _snippet_usable(sent, subject, title):
+            continue
+        sent = _realise(sent, first=first, previous=previous)
         previous = sent
-        claims.append("%s [%d]." % (sent, i))
+        first = False
+        chosen.append((title, sent, url))
+    if not chosen:
+        return ("", "")
+    claims = ["%s [%d]." % (sent, i)
+              for i, (_title, sent, _url) in enumerate(chosen, 1)]
     sources = "\n".join("%d. [%s](%s)" % (i, t or _host(u), u)
-                        for i, (t, _s, u) in enumerate(kept, 1))
+                        for i, (t, _s, u) in enumerate(chosen, 1))
     return (" ".join(claims), sources)
