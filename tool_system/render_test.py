@@ -59,21 +59,25 @@ gate("pending markdown",
 
 # 4. confirm -> edit: bold topic, code value
 t4 = render(ctl.handle("confirm"))
+# one confirmation register now: a past-tense verb, then the record sentence
 gate("edit sentence",
-     t4 == "Done - updated: your dentist is now Dr. House." and "**" not in t4, t4)
+     t4 == "Updated: your dentist is now Dr. House." and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
 _fri = datetime.date.today() + datetime.timedelta(
     days=(4 - datetime.date.today().weekday()) % 7)
+# the house date shape is month-day-year, the same one _date_text speaks
+_fri_text = "%s %d, %d" % (_fri.strftime("%b"), _fri.day, _fri.year)
 gate("contacts create sentence",
-     "Title pablo" in c1 and "birthday %s" % _fri.isoformat() in c1 and "**" not in c1 and "`" not in c1, c1)
+     "Pablo is on record" in c1 and "birthday %s" % _fri_text in c1
+     and "**" not in c1 and "`" not in c1, c1)
 
 # 6. contacts query: bullet kv lines, leading with what the record is
 c3 = render(ctl.handle("what contacts do I have"))
 gate("contacts query sentence",
-     c3.startswith("Title pablo") and "pablo" in c3
-     and _fri.isoformat() in c3 and "**" not in c3, c3)
+     c3.startswith("Pablo is on record") and "Pablo" in c3
+     and _fri_text in c3 and "**" not in c3, c3)
 
 # 6b. gated contacts edit renders the markdown confirm card
 c1b = ctl.handle("Change the Pablo contact to Tuesday")
@@ -134,10 +138,12 @@ q_count = ctl.handle("how many expenses do i have")
 q_plain = ctl.handle("what expenses do i have")
 gate("a spending question sums the rows",
      q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
-     and render(q_sum).startswith("**Total: 37** across 2"), render(q_sum))
+     and render(q_sum).startswith(
+         "The total is **37** across 2 matching records"), render(q_sum))
 gate("a counting question counts the rows",
      q_count.get("aggregate") == "count" and q_count.get("count") == 2
-     and render(q_count).startswith("**2 matching records:"), render(q_count))
+     and render(q_count).startswith(
+         "You have 2 records matching that"), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
      and not render(q_plain).startswith("**On record:**") and "lunch" in render(q_plain)
@@ -163,7 +169,8 @@ gate("a counting grouping question counts instead of summing",
      render(q_counted))
 gate("the cheapest row is named, not left to be found",
      q_min.get("aggregate") == "min"
-     and "12" in render(q_min) and "lunch" in render(q_min) and "`12.0`" not in render(q_min), render(q_min))
+     and "12" in render(q_min) and "Lunch" in render(q_min)
+     and "`12.0`" not in render(q_min), render(q_min))
 gate("the dearest row is named",
      q_max.get("aggregate") == "max"
      and "25" in render(q_max), render(q_max))
@@ -204,13 +211,17 @@ def _check_plain():
     from api_text import _kv_md
     from render_helpers import _cell, _kv_table, _fact_table
     s = _kv_md({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"})
-    assert "Yes" in s and "saved since 2026-12-08" in s and "True" not in s, s
+    # the house date shape is month-day-year, the same one _since speaks
+    assert ("Milk is on your shopping list (marked bought, added Dec 8, 2026)."
+            == s), s
     assert _cell(True) == "Yes" and _cell(False) == "No"
     t = _kv_table([({"item": "milk", "bought": True, "valid_from": "2026-12-08T19:14:10"}, 1), ({"item": "juice", "bought": False, "valid_from": "2026-12-08T19:14:10"}, 1)])
-    assert "Count" not in t and "| Item | Bought | Saved since |" in t, t
+    assert "Count" not in t and "| Item | Bought | Saved since |" in t \
+        and "| milk | Yes | Dec 8, 2026 |" in t, t
     assert "monthly" not in t
     f = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3)])
-    assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f, f
+    assert "Count" not in f and "Saved since" in f and "*(x3)*" not in f \
+        and "Mar 2020" in f, f
     # a question that asks for every mention/source opts into count + exact ids
     f_all = _fact_table([({"title": "motto", "value": "x", "stated_since": "2020-03-01", "id": "f1"}, 3, ["f1", "f2", "f3"])], True)
     assert "| Count | Id |" in f_all and "| 3 | f1, f2, f3 |" in f_all, f_all
