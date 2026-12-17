@@ -24,6 +24,12 @@ VOCAB = 260
 # model/constants.py's EOT. Restated here so this module keeps its promise of
 # needing nothing but the standard library on a machine with no torch.
 EOT = 256
+# The C ABI this module was written against (decoder-rs/src/lib.rs's
+# ABI_VERSION). A library built for a different ABI may lay a struct out
+# differently or drop an entry point this module calls, so it is refused at
+# load time instead of being probed symbol by symbol: feature detection hides a
+# *missing* entry point, never a *changed* one.
+ABI_VERSION = 5
 # Optional-feature capability bits reported by rb_features (ABI v3). The low
 # bits describe the arithmetic the build can use; these are the ones serving
 # routes on. A library built before a bit existed simply does not report it,
@@ -333,6 +339,70 @@ class SampleOpts(ctypes.Structure):
         ("max_new", ctypes.c_size_t),
     ]
 
+
+class MaskDfa(ctypes.Structure):
+    """The C layout of decoder-rs's RbMaskDfa: an immutable byte DFA.
+
+    `term` is n_states bytes, `allowed` n_states*32 bits (bit i of state s
+    allows byte i) and `trans` n_states*256 u32 next-state ids (0xFFFFFFFF is
+    a dead transition).
+    """
+    _fields_ = [
+        ("n_states", ctypes.c_size_t),
+        ("start", ctypes.c_size_t),
+        ("term", ctypes.POINTER(ctypes.c_uint8)),
+        ("allowed", ctypes.POINTER(ctypes.c_uint8)),
+        ("trans", ctypes.POINTER(ctypes.c_uint32)),
+    ]
+
+
+class MaskDfaTable:
+    """Owns the buffers a MaskDfa points at; keep it alive during the call."""
+
+    def __init__(self, n_states, start, term, allowed, trans):
+        self.n_states = int(n_states)
+        self._term = (ctypes.c_uint8 * self.n_states)(*term)
+        self._allowed = (ctypes.c_uint8 * (self.n_states * 32))(*allowed)
+        self._trans = (ctypes.c_uint32 * (self.n_states * 256))(*trans)
+        self.struct = MaskDfa(self.n_states, int(start), self._term,
+                              self._allowed, self._trans)
+
+    @classmethod
+    def from_dfa(cls, dfa):
+        """Flatten a ByteDFA-like object (mask(sid), step(sid, b)).
+
+        The layout is the one `_masks`/`_trans` already have: per state the
+        allowed byte ids and the termination flag, plus 256 transitions.
+        """
+        n = len(dfa)
+        term = bytearray(n)
+        allowed = bytearray(n * 32)
+        trans = [0xFFFFFFFF] * (n * 256)
+        for sid in range(n):
+            ids, allow_term = dfa.mask(sid)
+            term[sid] = 1 if allow_term else 0
+            for b in ids:
+                if 0 <= b < 256:
+                    allowed[sid * 32 + b // 8] |= 1 << (b % 8)
+                    nxt = dfa.step(sid, b)
+                    if nxt is not None:
+                        trans[sid * 256 + b] = nxt
+        return cls(n, dfa.start, term, allowed, trans)
+
+
+def check_abi(abi_version):
+    """Raise unless `abi_version` is the ABI this module speaks.
+
+    The Rust library and this binding ship together; a mismatch means one of
+    them is from another build, and guessing which entry points survived is
+    how an ABI collision turns into a silently wrong decode.
+    """
+    if int(abi_version) != ABI_VERSION:
+        raise RuntimeError(
+            "decoder-rs ABI %d, this binding speaks ABI %d; rebuild both"
+            % (int(abi_version), ABI_VERSION))
+
+
 class RustDecoder:
     """One model, one session of state.
 
@@ -366,6 +436,8 @@ class RustDecoder:
         self.lib.rb_position.restype = ctypes.c_uint64
         self._abi = _bind(self.lib, "rb_abi_version", [], ctypes.c_uint32)
         self.abi_version = int(self._abi()) if self._abi is not None else 0
+        if self.abi_version:
+            check_abi(self.abi_version)
         self._step_all = _bind(
             self.lib, "rb_step_all",
             [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
@@ -394,6 +466,13 @@ class RustDecoder:
             self.lib, "rb_sample",
             [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
              ctypes.c_size_t, ctypes.POINTER(SampleOpts),
+             ctypes.POINTER(ctypes.c_uint16),
+             ctypes.POINTER(ctypes.c_size_t)], ctypes.c_int)
+        self._sample_masked = _bind(
+            self.lib, "rb_sample_masked",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(SampleOpts),
+             ctypes.POINTER(MaskDfa),
              ctypes.POINTER(ctypes.c_uint16),
              ctypes.POINTER(ctypes.c_size_t)], ctypes.c_int)
         self._snapshot = _bind(
@@ -491,6 +570,14 @@ class RustDecoder:
     @property
     def can_step_all(self):
         return self._step_all is not None
+
+    @property
+    def can_sample(self):
+        return self._sample is not None
+
+    @property
+    def can_sample_masked(self):
+        return self._sample_masked is not None
 
     @property
     def can_snapshot(self):
@@ -733,6 +820,71 @@ class RustDecoder:
                             float(conf)))
         return int(self._tok.value), float(self._logprob.value), records
 
+    def _sample_into(self, call, tokens, max_new, temperature, top_p, seed,
+                     table):
+        tokens = [int(t) for t in tokens]
+        n = len(tokens)
+        if n < 1:
+            raise ValueError("rb_sample needs a non-empty prompt")
+        max_new = max(0, int(max_new))
+        if max_new == 0:
+            return []
+        toks = getattr(self, "_toks", None)
+        if toks is None or len(toks) < n:
+            toks = (ctypes.c_uint16 * n)()
+            if n <= getattr(self, "band", 0):
+                self._toks = toks
+        for i, token in enumerate(tokens):
+            toks[i] = token
+        if self._sample_ids is None or self._sample_cap < max_new:
+            self._sample_ids = (ctypes.c_uint16 * max_new)()
+            self._sample_cap = max_new
+        opts = SampleOpts(float(temperature), float(top_p),
+                          int(seed) & 0xFFFFFFFFFFFFFFFF, max_new)
+        self._sample_len.value = 0
+        rc = call(self.h, toks, n, ctypes.byref(opts),
+                  self._sample_ids, ctypes.byref(self._sample_len))
+        if rc != 0:
+            raise RuntimeError("rb_sample returned %d at position %d"
+                               % (rc, self.position()))
+        return [int(self._sample_ids[i]) for i in range(self._sample_len.value)]
+
+    def sample(self, tokens, max_new, temperature=0.0, top_p=1.0, seed=0):
+        """Run a whole sampled generation in Rust and return the generated ids.
+
+        `tokens` is the prompt consumed from the current state; call reset()
+        first for an independent sample. Generation stops before EOT or after
+        `max_new` ids. temperature 0 is greedy, top_p 1 keeps the full
+        distribution, and the same seed replays the same ids. Only available
+        on a library that exports rb_sample.
+        """
+        if self._sample is None:
+            raise RuntimeError(
+                "this Rust library has no rb_sample; rebuild decoder-rs")
+        return self._sample_into(self._sample, tokens, max_new, temperature,
+                                 top_p, seed, None)
+
+    def sample_masked(self, tokens, max_new, table,
+                      temperature=0.0, top_p=1.0, seed=0):
+        """`sample` under a MaskDfaTable, with Rust owning the grammar cursor.
+
+        One call runs the whole generation: the mask crosses the FFI once as an
+        immutable table, never once per byte. Stops on EOT, newline (the
+        constrained path's terminator) or after `max_new` ids.
+        """
+        if self._sample_masked is None:
+            raise RuntimeError(
+                "this Rust library has no rb_sample_masked; rebuild decoder-rs")
+        if table is None:
+            raise ValueError("sample_masked needs a MaskDfaTable")
+
+        def call(h, toks, n, opts, out, out_len):
+            return self._sample_masked(h, toks, n, opts,
+                                       ctypes.byref(table.struct), out, out_len)
+
+        return self._sample_into(call, tokens, max_new, temperature, top_p,
+                                 seed, table)
+
     def snapshot(self):
         """An opaque copy of the state a following chunk may overwrite.
 
@@ -911,6 +1063,24 @@ class Stepper:
         to_mask = getattr(self.dec, "_mask_buffer", None)
         keep = to_mask(mask) if to_mask is not None else mask
         return _pick_masked(logits, keep)
+
+    @property
+    def can_sample(self):
+        return bool(getattr(self.dec, "can_sample", False))
+
+    @property
+    def can_sample_masked(self):
+        return bool(getattr(self.dec, "can_sample_masked", False))
+
+    def sample(self, tokens, max_new, temperature=0.0, top_p=1.0, seed=0):
+        """Whole-generation sampling in Rust (see RustDecoder.sample)."""
+        return self.dec.sample(tokens, max_new, temperature, top_p, seed)
+
+    def sample_masked(self, tokens, max_new, table,
+                      temperature=0.0, top_p=1.0, seed=0):
+        """Whole-generation sampling under a MaskDfaTable."""
+        return self.dec.sample_masked(tokens, max_new, table, temperature,
+                                      top_p, seed)
 
     @property
     def can_snapshot(self):

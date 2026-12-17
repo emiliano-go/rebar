@@ -1709,9 +1709,11 @@ def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
     Stepper-only by design - a copy-gate (v7), an index checkpoint, or a
     think config needs machinery the sampler does not carry, and returns
     [] rather than a silently different distribution. The Rust decoder runs
-    the unconstrained loop natively when it exports rb_sample; the torch
-    stepper remains the reference for constrained sampling and older
-    libraries. `top_p` and `seed` are optional additions: the default keeps
+    the loop natively when it exports rb_sample, and under the canonical
+    grammar when it exports rb_sample_masked: the grammar crosses the FFI once
+    as a determinized table, so masking costs no Python crossing per byte. The
+    torch stepper remains the reference for grammars the table cannot express
+    and for older libraries. `top_p` and `seed` are optional additions: the default keeps
     the old full-distribution draw, and a supplied seed replays the same k
     samples. Honors the same 120-byte ceiling as decode(); holds
     _DECODE_LOCK like every other decode.
@@ -1730,30 +1732,43 @@ def sample_decode(text, k=5, temp=0.7, max_new=320, constrain=None,
     base_seed = (int.from_bytes(os.urandom(8), "little") if seed is None
                  else int(seed) & 0xFFFFFFFFFFFFFFFF)
     with _DECODE_LOCK:
-        # The Rust loop is the serving path for an unconstrained sample when
-        # the library has rb_sample. Grammar masking and the feature arms that
-        # need per-byte Python state keep the torch reference below.
-        if not constrain and backend() == "rust" \
-                and not _ckpt_has_index() and not _ckpt_is_v7(_ckpt()):
+        # The Rust loop is the serving path when the library has the entry
+        # point for this mode. Grammar masking needs rb_sample_masked and a
+        # grammar the byte DFA expresses; the feature arms that hold mutable
+        # Python state (index, copy gate) keep the torch reference below.
+        rust = backend() == "rust" and not _ckpt_has_index() \
+            and not _ckpt_is_v7(_ckpt())
+        if rust:
             st = _rust()
             dec = getattr(st, "dec", None)
             need = _rust_required_bits()
             caps = int(getattr(dec, "features", 0) or 0)
-            if st is not None and getattr(dec, "can_sample", False) \
-                    and (not need or not (need & ~caps)):
-                prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
-                outs = []
-                for i in range(max(1, int(k))):
-                    dec.reset()
+            rust = (st is not None and (not need or not (need & ~caps)))
+        if rust and not constrain:
+            rust = bool(getattr(dec, "can_sample", False))
+        table = None
+        if rust and constrain:
+            table = _rust_mask_table(_fsm(constrain, templates))
+            rust = table is not None and bool(
+                getattr(dec, "can_sample_masked", False))
+        if rust:
+            prompt = [EOT] + list(bytes(text, "utf-8")) + list(TOOL_PREFIX)
+            outs = []
+            for i in range(max(1, int(k))):
+                dec.reset()
+                if table is not None:
+                    ids = dec.sample_masked(prompt, max_new, table, temp,
+                                            top_p, base_seed + i)
+                else:
                     ids = dec.sample(prompt, max_new, temp, top_p,
                                      base_seed + i)
-                    body = bytearray()
-                    for b in ids:
-                        if b in (EOT, 10) or b >= 256:
-                            break
-                        body.append(b)
-                    outs.append(bytes(body).decode("utf-8", "replace"))
-                return outs
+                body = bytearray()
+                for b in ids:
+                    if b in (EOT, 10) or b >= 256:
+                        break
+                    body.append(b)
+                outs.append(bytes(body).decode("utf-8", "replace"))
+            return outs
         m, torch, _pidx, base_state = _load()
         if base_state is not None or hasattr(m, "copy_gate"):
             return []
@@ -2013,6 +2028,40 @@ def _keep_mask(fsm):
     if not allow and not term:
         keep[EOT] = 1
     return keep
+
+
+_MASK_TABLES = {}
+
+
+def _rust_mask_table(fsm):
+    """The Rust-ready DFA for `fsm`, or None when the grammar is not expressible.
+
+    ByteDFA determinizes `Grammar` - the canonical-template language - into an
+    immutable integer-state table, so Rust can own the grammar cursor and the
+    per-byte loop never calls back into Python. Only the plain template FSM is
+    expressible: SourceGrammar (span index), BenchGrammar (tool descriptors),
+    TailGrammar/CompoundGrammar and SegmentedFsm carry Python-side state the
+    table cannot represent, and their callers stay on the torch reference.
+    """
+    from .grammar import Grammar, TrieGrammar, dfa_for
+    if isinstance(fsm, TrieGrammar):
+        dfa = fsm.dfa
+    elif type(fsm) is Grammar:
+        dfa = dfa_for(fsm.templates)
+    else:
+        return None
+    key = tuple(dfa.templates)
+    hit = _MASK_TABLES.get(key)
+    if hit is not None and hit[0] is dfa:
+        return hit[1]
+    from . import decoder_rs
+    table = decoder_rs.MaskDfaTable.from_dfa(dfa)
+    if len(_MASK_TABLES) >= 4:
+        _MASK_TABLES.clear()
+    # Keep the dfa beside its table: the cache in grammar.py can be cleared
+    # and a recycled id() must never answer for a different grammar.
+    _MASK_TABLES[key] = (dfa, table)
+    return table
 
 
 def _decode_rust(st, prompt, fsm, max_new, emit=None):
