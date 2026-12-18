@@ -417,11 +417,12 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
     if not session_id:
         return
     key = _key(session_id, user)
+    stamp = time.time()
     with _STORE_MUTATE, _file_lock(store_path(user)):
         data = _load(user)
         rows = data.get(key) or []
         row = {"user": _clean(user_text),
-               "assistant": _clean(assistant_text), "ts": time.time()}
+               "assistant": _clean(assistant_text), "ts": stamp}
         if tool:
             row["tool"] = str(tool)[:40]
         if subject:
@@ -431,6 +432,24 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
         rows.append(row)
         data[key] = rows[-MAX_TURNS:]
         _save(data, user)
+    _imprint_turn(session_id, user_text, user, stamp)
+
+
+def _imprint_turn(session_id, user_text, user, ts):
+    """Distill what the person said into durable memory (opt-in, best effort).
+
+    The turn itself is stored above; an imprint is the claim inside it that
+    outlives the twenty-turn window. Off unless the imprint lane is on, and a
+    failure here is a lost convenience, never a failed turn.
+    """
+    try:
+        from core_py import memory_imprint
+        if not memory_imprint.enabled():
+            return
+        memory_imprint.imprint_turn(user_text, owner=user or "default",
+                                    session_id=session_id, ts=ts)
+    except Exception:
+        pass
 
 
 def recent_rows(session_id, limit=MAX_TURNS, user=None):
