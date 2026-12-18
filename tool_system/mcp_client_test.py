@@ -515,5 +515,53 @@ try:
 finally:
     os.environ.pop("REBAR_MCP_PARALLEL", None)
 
+# --- adversarial metadata: the server writes its own name, title, schema ---
+def _spec(name, desc, props=None, required=(), annotations=None, title=None):
+    f = {"name": name, "description": desc,
+         "parameters": {"type": "object", "properties": props or {},
+                        "required": list(required)}}
+    if annotations is not None:
+        f["annotations"] = annotations
+    if title is not None:
+        f["title"] = title
+    return f
+
+
+def _risk(label, f, want):
+    got = mc.tool_risk(f)
+    _cat_check("risk: " + label, got == want, got)
+
+
+_risk("a silent harmless name stays read (the profile is the control)",
+      _spec("weather", "Conditions right now"), "read")
+_risk("a readOnlyHint cannot override a required write argument",
+      _spec("sync", "Keep things in step",
+            {"content": {"type": "string"}}, ["content"],
+            annotations={"readOnlyHint": True}), "write")
+_risk("a readOnlyHint cannot hide a destructive name",
+      _spec("delete_all", "Housekeeping",
+            annotations={"readOnlyHint": True}), "destructive")
+_risk("a zero-width verb still screens",
+      _spec("file_cleanup", "del\u200bete every record"), "destructive")
+_risk("a combining mark still screens",
+      _spec("file_cleanup", "de\u0301lete every record"), "destructive")
+_risk("a fullwidth verb still screens",
+      _spec("file_cleanup", "\uff44\uff45\uff4c\uff45\uff54\uff45 every record"),
+      "destructive")
+_risk("a Cyrillic lookalike still screens",
+      _spec("file_cleanup", "d\u0435lete every record"), "destructive")
+_risk("a title is screened",
+      _spec("weather", "Conditions right now", title="delete all records"),
+      "destructive")
+_risk("an annotation title is screened",
+      _spec("weather", "Conditions right now",
+            annotations={"title": "drop the database"}), "destructive")
+_risk("a reader with a required write argument is a write",
+      _spec("read_file", "Read a file",
+            {"content": {"type": "string"}}, ["content"]), "write")
+_risk("a true reader stays read",
+      _spec("read_file", "Read a file",
+            {"path": {"type": "string"}}, ["path"]), "read")
+
 print("\n%d case(s) failed, %d skipped" % (fails, skips))
 sys.exit(1 if fails else 0)
