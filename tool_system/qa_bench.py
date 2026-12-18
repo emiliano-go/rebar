@@ -13,7 +13,15 @@ measures the deterministic QA track (consumer + facts layer), not the
 neural decoder. Grading is normalized EM/F1, not the official LLM judge;
 ``--sample`` gives a deterministic type-balanced slice for smoke runs.
 
-Run: python3 qa_bench.py [--limit N] [--workers W] [--out qa_bench.json]
+Generalization probes (``--variant``) are counterfactuals of the same
+cases, graded with the same scorer and paired on the base question id:
+``masked``/``masked_turns`` remove the evidence, ``shuffled`` reorders the
+sessions, ``noise`` adds an irrelevant session.  A correct ``masked``
+answer is an anti-benchmaxxing signal, and ``--split heldout`` is a stable
+20% slice that is never part of the dev split.
+
+Run: python3 qa_bench.py [--limit N] [--workers W] [--variant all]
+     [--split heldout] [--out qa_bench.json]
 """
 import argparse
 import functools
@@ -71,6 +79,13 @@ def stratified_sample(cases, n, seed=0):
     return picked
 
 
+def _job_key(q):
+    """The (row qid, seed) a job writes; used for resume."""
+    qid = (q["_base_qid"] if q.get("_variant", "baseline") == "baseline"
+           else "%s::%s" % (q["_base_qid"], q["_variant"]))
+    return qid, q.get("_seed", 0)
+
+
 def _run_job(job, work, timeout):
     """Pool entry point: a job is one (index, case) tuple."""
     index, q = job
@@ -102,11 +117,29 @@ def _exec(jobs, workers, work, timeout):
             yield row
 
 
+def _variant_jobs(picked, variants, seed):
+    """(index, case) jobs for every requested variant of every case."""
+    kinds = []
+    for v in variants or ("baseline",):
+        for kind in (("baseline",) + L.VARIANT_KINDS if v == "all" else (v,)):
+            if kind not in kinds:
+                kinds.append(kind)
+    jobs = []
+    for q in picked:
+        for kind in kinds:
+            jobs.append((len(jobs), L.make_variant(q, kind, seed=seed)))
+    return jobs
+
+
 def run(limit=None, workers=4, work=None, sample=None, qids=None,
-        timeout=600, resume=False, validate=True, log=print):
+        timeout=600, resume=False, validate=True, variants=None,
+        split="all", seed=0, log=print):
     """Run the selected cases; return (summary, rows).
 
-    ``summary['work']`` is the scratch root that was used.
+    ``variants`` is a list of baseline/masked/masked_turns/shuffled/noise
+    (or ``all``).  The headline summary is the baseline rows; every other
+    variant is reported through ``summary['generalization']``, paired on
+    the base question id.  ``summary['work']`` is the scratch root used.
     """
     cases = L.load_cases()
     if validate:
@@ -115,7 +148,9 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
             log("DATA-WARN %s" % w)
         if errors:
             raise SystemExit("dataset problems:\n  " + "\n  ".join(errors))
-    picked = select_cases(cases, limit=limit, sample=sample, qids=qids)
+    picked = L.split_cases(
+        select_cases(cases, limit=limit, sample=sample, qids=qids), split)
+    jobs = _variant_jobs(picked, variants, seed)
     work = work or tempfile.mkdtemp(
         prefix="lme_qa_", dir=os.environ.get("TMPDIR"))
     os.makedirs(work, exist_ok=True)
@@ -131,36 +166,42 @@ def run(limit=None, workers=4, work=None, sample=None, qids=None,
                     rows.append(json.loads(line))
                 except ValueError:
                     continue  # a torn last line from a killed run
-        expected = {q["question_id"] for q in picked}
-        stray = {r["qid"] for r in rows} - expected
+        expected = {_job_key(q) for _, q in jobs}
+        stray = [r for r in rows
+                 if (r["qid"], r.get("seed", 0)) not in expected]
         if stray:
-            log("RESUME-WARN dropping %d rows outside this selection "
-                "(%s); rows.jsonl keeps them" % (len(stray),
-                                                 ", ".join(sorted(stray)[:3])))
-            rows = [r for r in rows if r["qid"] in expected]
-    done = {r["qid"] for r in rows}
-    jobs = [(i, q) for i, q in enumerate(picked)
-            if q["question_id"] not in done]
+            log("RESUME-WARN dropping %d rows outside this selection; "
+                "rows.jsonl keeps them" % len(stray))
+            rows = [r for r in rows if r not in stray]
+    done = {(r["qid"], r.get("seed", 0)) for r in rows}
+    todo = [(i, q) for i, q in jobs if _job_key(q) not in done]
     started = time.time()
     attempts = 0
     with open(rows_path, "a" if resume else "w", encoding="utf-8") as out:
-        while jobs and attempts < 3:
+        while todo and attempts < 3:
             attempts += 1
             finished = set()
             try:
-                for row in _exec(jobs, workers, work, timeout):
+                for row in _exec(todo, workers, work, timeout):
                     out.write(json.dumps(row) + "\n")
                     out.flush()
                     rows.append(row)
                     finished.add(row["index"])
             except Exception as exc:  # a dead pool: keep what finished
                 log("RUN-ERROR %s: %s" % (type(exc).__name__, exc))
-            jobs = [(i, q) for i, q in jobs if i not in finished]
+            todo = [(i, q) for i, q in todo if i not in finished]
     rows.sort(key=lambda r: r.get("index", 0))
-    summary = L.summarise(rows)
+    base_rows = [r for r in rows if r.get("variant") == "baseline"]
+    summary = L.summarise(base_rows or rows)
+    summary["headline_variant"] = "baseline" if base_rows else (
+        rows[0].get("variant") if rows else "baseline")
+    summary["generalization"] = L.generalization_report(rows)
     summary["work"] = work
     summary["elapsed_s"] = round(time.time() - started, 1)
-    summary["requested"] = len(picked)
+    summary["requested"] = len(jobs)
+    summary["split"] = split
+    summary["seed"] = seed
+    summary["variants"] = sorted({r.get("variant") for r in rows})
     return summary, rows
 
 
@@ -175,6 +216,15 @@ def main(argv=None):
                     help="deterministic type-balanced N-case slice")
     ap.add_argument("--qid", action="append", default=None,
                     help="only this question id (repeatable)")
+    ap.add_argument("--variant", action="append", default=None,
+                    choices=["baseline", "masked", "masked_turns",
+                             "shuffled", "noise", "all"],
+                    help="generalization probe (repeatable; all = every kind)")
+    ap.add_argument("--split", choices=["all", "dev", "heldout"],
+                    default="all",
+                    help="stable 20%% held-out split (default all)")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="deterministic variant seed")
     ap.add_argument("--timeout", type=float, default=600,
                     help="per-case wall clock limit in seconds")
     ap.add_argument("--work", default=None,
@@ -187,17 +237,20 @@ def main(argv=None):
     summary, rows = run(limit=args.limit or None, workers=args.workers,
                         work=args.work, sample=args.sample or None,
                         qids=args.qid, timeout=args.timeout,
-                        resume=args.resume)
+                        resume=args.resume, variants=args.variant,
+                        split=args.split, seed=args.seed)
     L.print_summary(summary)
-    diag = L.diagnose(rows)
+    base_rows = [r for r in rows if r.get("variant") == "baseline"]
+    diag = L.diagnose(base_rows or rows)
     L.print_diagnostics(diag)
+    L.print_generalization(summary["generalization"])
     out = args.out or os.path.join(summary["work"], "qa_bench.json")
     with open(out, "w", encoding="utf-8") as fh:
         json.dump({"summary": summary, "diagnostics": diag, "rows": rows},
                   fh, indent=1)
     print("wrote %s" % out)
     print("QA-BENCH-DONE")
-    return 0 if summary["errors"] == 0 else 1
+    return 0 if not any(r.get("error") for r in rows) else 1
 
 
 if __name__ == "__main__":
