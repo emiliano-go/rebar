@@ -50,6 +50,43 @@ _DAYS = (r"monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
          r"tomorrow|today")
 _TIME = r"\b\d{1,2}(:\d{2})?\s*(am|pm)?\b|noon|midnight"
 
+# General calendar cues.  Derived from the MASSIVE en-US *train* split only
+# (810 calendar_set utterances against the other intents): remind/reminder,
+# meeting, calendar, appointment, event and weekday/time words are the words
+# that separate calendar requests from the rest.  No dev/test utterance is
+# used, and the cues are ordinary English words, not dataset strings.
+_CAL_NOUN = re.compile(
+    r"\b(?:meeting|calendar|appointment|reminder|schedule|invitation)\b")
+_CAL_WEAK = re.compile(r"\b(?:event|party|birthday|anniversary|reservation)\b")
+_CAL_VERB = re.compile(
+    r"\b(?:remind|set|create|make|add|put|mark|plan|book|arrange)\b")
+_DAYWORD = re.compile(
+    r"\b(?:(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday)s?|"
+    r"today|tomorrow|tonight|weekdays?|weekend)\b")
+_TIMEWORD = re.compile(
+    r"\b(?:\d{1,2}(?::\d{2})?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)|noon|midnight)\b|"
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)"
+    r"(?:\s+(?:thirty|fifteen|forty five))?\s*(?:a\.?\s?m\.?|p\.?\s?m\.?)\b")
+_LIST_HINT = re.compile(
+    r"\b(?:reading|shopping)\s+list\b|\bstore\b|\bgrocer\w*\b|\bout of\b")
+
+
+def _calendar_cue(text, low):
+    """True when the request has a general calendar/meeting cue."""
+    if _CAL_NOUN.search(low) or re.search(r"\bremind\w*\b", low) \
+            or re.search(r"\bm+e{2,}t?ing\b", low):
+        return True
+    day, tim = bool(_DAYWORD.search(low)), bool(_TIMEWORD.search(low))
+    if day and tim:
+        return True
+    if _CAL_WEAK.search(low) and (day or tim):
+        return True
+    if day and _CAL_VERB.search(low):
+        return True
+    if re.search(r"\bsee\b.+\bon\b", low):
+        return True
+    return False
+
 
 def family_of(text):
     """Request-only family cue classifier (mirrors combine_eval.family_of).
@@ -58,13 +95,13 @@ def family_of(text):
     r["family"] before apply_rules().
     """
     low = text.lower()
+    # A calendar/meeting cue wins over the default list families, unless the
+    # request explicitly names a reading/shopping destination.
+    if _calendar_cue(text, low) and not _LIST_HINT.search(low):
+        return "cmdcopy-meet"
     if re.search(r"\b(remember|forget|note that|note tat|nte that)\b", low) \
             or re.search(r"\bmy\b.+\bis\b", low):
         return "cmdcopy-fact"
-    if re.search(r"\bm+e{2,}t?ing\b|\bcalendar\b", low) \
-            or (re.search(_DAYS, low) and re.search(_TIME, low)) \
-            or re.search(r"\bsee\b.+\bon\b", low):
-        return "cmdcopy-meet"
     toks = re.findall(r"[a-z]+", low)
     if re.search(r"\br(?:ead|aed|eda|eed)\w*\b|\bbook\b", low) \
             or any(difflib.get_close_matches(t, ["reading", "read"], n=1,
@@ -95,10 +132,10 @@ def req_day(text):
     if mk:
         seg = text[mk.end():]
     for src in (seg, text):
-        for w in WEEK + ["tomorrow", "today"]:
-            m = re.search(r"\b%s\b" % w, src, re.I)
-            if m:
-                return m.group(0)
+        m = re.search(r"\b(?:(?:%s)s?|tomorrow(?:'s|s)?|today)\b"
+                      % "|".join(WEEK), src, re.I)
+        if m:
+            return m.group(0)
     for tok in re.findall(r"[A-Za-z]+", text):
         hit = difflib.get_close_matches(tok.lower(), WEEK, n=1, cutoff=0.7)
         if hit:
@@ -150,6 +187,10 @@ def req_time(text):
     must be whole tokens, so a bad candidate can never degrade to a fragment
     such as 45pm.
     """
+    # "twelve noon" carries the hour word inside the annotated span.
+    m = re.search(r"\btwelve\s+noon\b", text, re.I)
+    if m:
+        return m.group(0).lower()
     low = re.sub(r":{2,}", ":", text.lower())
     m = re.search(r"(?:at|around)\s+([^\s,]+)", low)
     cand = [m.group(1)] if m else []
@@ -161,6 +202,19 @@ def req_time(text):
         if re.match(r"^\d{1,2}(:\d{2})?(am|pm)?$", c) or c in ("noon",
                                                               "midnight"):
             return c
+    # Spelled clock expressions ("two p. m.", "eight hundred am") are copied
+    # verbatim: the target keeps the request's own wording.
+    m = re.search(
+        r"\b((?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
+        r"twelve)(?:\s+hundred)?(?:\s+(?:thirty|fifteen|forty five))?\s*"
+        r"(?:a\.?\s?m\.?|p\.?\s?m\.?))", text, re.I)
+    if m:
+        return m.group(1)
+    # A bare spelled hour is a time only right after at/around.
+    m = re.search(r"\b(?:at|around)\s+((?:one|two|three|four|five|six|seven|"
+                  r"eight|nine|ten|eleven|twelve))\b", text, re.I)
+    if m:
+        return m.group(1)
     return None
 
 

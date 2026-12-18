@@ -354,23 +354,57 @@ def parse_fact(text):
     return dev, anch
 
 
+_PERSON_CUES = ("with", "meeting", "meet", "call", "invite", "see",
+                "appointment", "email", "text")
+
+
+def _person_cut(text, start):
+    """First offset after ``start`` where a non-person field begins."""
+    cuts = []
+    for val in (BR.req_day(text), BR.req_time(text)):
+        if not val:
+            continue
+        i = text.lower().find(val.lower())
+        if i >= start:
+            cuts.append(i)
+    m = re.search(r"\b(?:to|on|in)\s+my\s+\w+(?:\s+\w+)?", text[start:], re.I)
+    if m:
+        cuts.append(start + m.start())
+    # A date-like token or a field marker ends the person even when the
+    # date/time normaliser above did not recognise it.  Only when no date was
+    # parsed: otherwise a person named like a day ("Today") would be cut.
+    if not BR.req_day(text):
+        m = re.search(r"\b(?:\d{1,2}/\d{1,2}/\d{1,4}|(?:%s)s?|today|tomorrow)\b"
+                      % "|".join(BR.WEEK), text[start:], re.I)
+        if m:
+            cuts.append(start + m.start())
+    m = re.search(r"\b(?:on|at|for)\s+\S", text[start:], re.I)
+    if m and m.start() > 0:
+        cuts.append(start + m.start())
+    return min(cuts) if cuts else len(text)
+
+
 def parse_meet(text):
+    """Person span from the request, in cue priority order.
+
+    The date/time spans are located first and used only as cut points, so a
+    name is never extended across them.
+    """
     toks = _tokens(text)
-    words = [t[2] for t in toks]
-    mi = next((k for k, w in enumerate(words) if _near(w, "meeting")), None)
-    if mi is not None:
-        wi = next((k for k in range(mi + 1, len(words))
-                   if _near(words[k], "with")), None)
-        if wi is not None:
-            j = wi + 1
-            while j < len(words) and not (
-                    _near(words[j], "on") or _near(words[j], "for")):
-                j += 1
-            if j > wi + 1:
-                return text[toks[wi + 1][0]:toks[j - 1][1]].strip()
-            return ""
-    m = re.search(r"\bsee\s+(.+?)(?:\s+(?:on|for)\s+|\s*$)", text, re.I)
-    return m.group(1).strip() if m else ""
+    for cue in _PERSON_CUES:
+        for _s, e, w in toks:
+            if not _near(w, cue):
+                continue
+            cut = _person_cut(text, e)
+            seg = text[e:cut].strip()
+            seg = re.sub(r"^(?:to|for|on|at|in|a|an)\s+", "", seg, flags=re.I)
+            seg = re.sub(r"\s+(?:at|on|for|in|to|please|thanks)$", "", seg,
+                         flags=re.I)
+            if seg.lower() in ("a", "an", "on", "at", "for", "in", "to"):
+                seg = ""
+            if seg:
+                return seg
+    return ""
 
 
 def _strip_dest(text):
@@ -464,12 +498,32 @@ def template(parsed):
         return "remember that my %s is %s" % (parsed["device"],
                                               parsed["anchor"])
     if fam == "cmdcopy-meet":
-        d = parsed["day"] or ""
-        t = parsed["time"] or ""
-        line = "schedule a meeting with %s on %s at %s" % (
-            parsed["anchor"], d, t)
-        return line.replace("  ", " ").strip()
+        line = "schedule a meeting"
+        if parsed["anchor"]:
+            line += " with " + parsed["anchor"]
+        if parsed["day"]:
+            line += " on " + parsed["day"]
+        if parsed["time"]:
+            line += " at " + parsed["time"]
+        return line
     return "add %s to my %s list" % (parsed["anchor"], LIST[fam])
+
+
+def meet_parts(line):
+    """(person, date, time, canonical) split of a meeting line."""
+    line = line.strip()
+    head = "schedule a meeting"
+    if not line.startswith(head):
+        return None, None, None, False
+    rest = line[len(head):].strip()
+    vals = {"with": None, "on": None, "at": None}
+    for key in ("with", "on", "at"):
+        if rest.startswith(key + " "):
+            rest = rest[len(key) + 1:]
+            m = re.match(r"(.+?)(?= (?:on|at) |$)", rest)
+            vals[key] = m.group(1).strip()
+            rest = rest[m.end():].strip()
+    return vals["with"], vals["on"], vals["at"], not rest
 
 
 # --------------------------------------------------------------------- repair
@@ -522,6 +576,40 @@ def recover(text, family, out, selector=None):
     parsed = parse_request(text, family)
     fam = parsed["family"]
     anchor = parsed["anchor"]
+    if fam == "cmdcopy-meet":
+        p, d, t = anchor, parsed["day"], parsed["time"]
+        lp, ld, lt, canonical = meet_parts(line)
+        reason = ""
+        if BR.repeats(line):
+            reason = "repetition"
+        elif not canonical or (lp is None and ld is None and lt is None):
+            reason = "template"
+        else:
+            known = [v for v in (p, d, t) if v]
+
+            def bad(have, want):
+                if have == want:
+                    return False
+                if have is None:
+                    return want is not None
+                if have in known:
+                    return True  # date/time/person in the wrong field
+                return want is not None
+
+            if bad(lp, p):
+                reason = "person"
+            elif bad(ld, d):
+                reason = "date"
+            elif bad(lt, t):
+                reason = "time"
+        if not reason:
+            return line, False, "kept"
+        if not (p or d or t):
+            return line, False, "kept-no-anchor"
+        new = template(parsed)
+        if new == line:
+            return line, False, "kept-same"
+        return new, True, reason
     sl = slot(line, fam)
     cand = [t for _, _, t in candidates(text)]
     # No request-side anchor means no safe rewrite: a template filled with an
@@ -551,9 +639,6 @@ def recover(text, family, out, selector=None):
     if not reason:
         return line, False, "kept"
     new = template(parsed)
-    # Never invent a date/time that the request did not yield.
-    if fam == "cmdcopy-meet" and (not parsed["day"] or not parsed["time"]):
-        return line, False, "kept-missing-date"
     if new == line:
         return line, False, "kept-same"
     return new, True, reason
