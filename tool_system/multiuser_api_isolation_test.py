@@ -213,7 +213,7 @@ def _mem(title, statement, owner):
 def memory_gates():
     alice_item = _mem("wifi", "alice's wifi is net5", "alice")
     bob_item = _mem("wifi", "bob's wifi is bobnet", "bob")
-    legacy = _mem("old", "written before ownership tags", None)
+    legacy = _mem("old", "the legacy wifi is oldnet", None)
     gate("C a tagged row's owner is read from the tag",
          api_views._memory_owner(alice_item) == "alice")
     gate("C metadata wins when both are present",
@@ -227,8 +227,16 @@ def memory_gates():
          not api_views._memory_owned(bob_item, "alice"))
     gate("C bob may not read alice's row",
          not api_views._memory_owned(alice_item, "bob"))
-    gate("C legacy rows stay readable", api_views._memory_owned(legacy,
-                                                                "alice"))
+    # A legacy row is nobody's by record. In multi-tenant mode it is hidden
+    # from every workspace; only an explicit owner claim shows it.
+    saved_env = {k: os.environ.get(k) for k in
+                 ("REBAR_MULTI_TENANT", "REBAR_MEMORY_LEGACY_OWNER",
+                  "REBAR_CHAT_USER")}
+    os.environ["REBAR_MULTI_TENANT"] = "1"
+    os.environ.pop("REBAR_MEMORY_LEGACY_OWNER", None)
+    gate("C legacy rows are hidden in multi-tenant mode",
+         not api_views._memory_owned(legacy, "alice") and
+         not api_views._memory_owned(legacy, "bob"))
 
     by_user = {"alice": _FakeCtl("alice", [alice_item, bob_item, legacy]),
                "bob": _FakeCtl("bob", [alice_item, bob_item, legacy])}
@@ -239,10 +247,11 @@ def memory_gates():
         pb = api_views._memory_payload(user="bob")
         ta = [i["title"] for i in pa["items"]]
         tb = [i["title"] for i in pb["items"]]
-        gate("C alice's payload lists her rows and legacy",
-             "wifi" in ta and "old" in ta, ta)
-        gate("C bob's payload lists his rows and legacy",
-             "wifi" in tb and "old" in tb, tb)
+        gate("C alice's payload lists only her rows", ta == ["wifi"], ta)
+        gate("C bob's payload lists only his rows", tb == ["wifi"], tb)
+        gate("C the hidden legacy row is reported, not silent",
+             pa["legacy"]["hidden"] == 1 and pb["legacy"]["hidden"] == 1,
+             pa["legacy"])
         gate("C alice's payload never carries bob's statement",
              "bobnet" not in json.dumps(pa), json.dumps(pa)[:120])
         gate("C bob's payload never carries alice's statement",
@@ -258,8 +267,24 @@ def memory_gates():
              "net5" in json.dumps(ra), json.dumps(ra)[:120])
         gate("C bob's recall never reaches alice's memory",
              "net5" not in json.dumps(rb), json.dumps(rb)[:120])
+        gate("C neither recall reaches the unowned legacy row",
+             "oldnet" not in json.dumps(ra) + json.dumps(rb))
+        os.environ["REBAR_MEMORY_LEGACY_OWNER"] = "alice"
+        gate("C an explicit claim shows the legacy row to alice",
+             api_views._memory_owned(legacy, "alice") and
+             not api_views._memory_owned(legacy, "bob"))
+        gate("C the claimed row joins her recall only",
+             "oldnet" in json.dumps(
+                 api_views._recall("what is my wifi", user="alice")) and
+             "oldnet" not in json.dumps(
+                 api_views._recall("what is my wifi", user="bob")))
     finally:
         rebar_api.ctl = saved
+        for k, v in saved_env.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
 
 
 # ---------------------------------------------------------------- D import

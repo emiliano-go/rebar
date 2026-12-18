@@ -957,6 +957,14 @@ ENV_MEANING = {
                        "offered, with the permitted subset, for debugging the "
                        "MCP turn.",
     "REBAR_MCP_PROFILE": "MCP access profile: built-in read, write or danger, or a custom name under settings mcp_profiles. Unset defaults to read.",
+    "REBAR_MEMORY_LEGACY_OWNER": "Workspace that owns memory rows written "
+                                "before ownership tags existed; it is an "
+                                "explicit claim, and unset lets "
+                                "REBAR_MULTI_TENANT decide.",
+    "REBAR_MULTI_TENANT": "1 hides unowned legacy memory rows from every "
+                         "workspace, 0 gives them to the single workspace; "
+                         "unset infers multi-tenant from REBAR_API_KEYS or "
+                         "several workspaces under the data root.",
     "REBAR_METRICS_MAX_SERIES": "Distinct label sets one metric may hold before "
                                "new ones fold into an overflow series.",
     "REBAR_MCP_ALLOW": "Comma separated harness tools that may be called at all.",

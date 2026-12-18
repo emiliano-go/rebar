@@ -14,6 +14,8 @@ import sys
 import threading
 import time
 
+import memory_ownership
+
 
 
 def _api():
@@ -320,10 +322,14 @@ def _memory_owner(hit):
     return None
 
 
-def _memory_owned(hit, user):
-    """Whether this workspace may read a memory: its own, or legacy."""
-    owner = _memory_owner(hit)
-    return owner is None or owner == str(user)
+def _memory_owned(hit, user, root=None):
+    """Whether this workspace may read a memory.
+
+    An owned row belongs to its owner. A legacy row (no owner tag) follows
+    memory_ownership's policy: hidden in a multi-tenant deployment, the one
+    workspace's in a single-user one, and never silently everybody's.
+    """
+    return memory_ownership.owned_by(hit, user, root=root)
 
 
 def _memory_is_past(item):
@@ -379,16 +385,21 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
         return out
     # The store is one project for the whole machine, so a search by the
     # rebar tag alone returns every workspace's rows. Ownership is the
-    # user tag the writers put on each row: another user's memory is not
-    # this user's memory, and an untagged legacy row is nobody's.
-    hits = [h for h in hits if _memory_owned(h, c.user)]
+    # user tag the writers put on each row; a row with no tag is legacy and
+    # memory_ownership decides it (hidden in multi-tenant, the one
+    # workspace's in single-user), never "everybody's".
+    root = getattr(c, "root", None)
+    policy = memory_ownership.legacy_policy(root=root)
+    legacy = [h for h in hits if memory_ownership.owner_of(h) is None]
+    hits = [h for h in hits if _memory_owned(h, c.user, root=root)]
+    out["legacy"] = {"mode": policy["mode"], "owner": policy["owner"],
+                     "reason": policy["reason"],
+                     "hidden": (len(legacy) if policy["owner"] != c.user
+                                else 0),
+                     "claim": memory_ownership.claim_hint(policy)}
     items = []
     past = 0
     for hit in hits:
-        # the store is shared by every workspace on this machine: a search
-        # tagged only "rebar" returns other people's memories too
-        if not _memory_owned(hit, out["user"]):
-            continue
         if not history and _memory_is_past(hit):
             past += 1
             continue
@@ -415,6 +426,9 @@ def _memory_export(user=None):
             "exportedAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "store": doc["store"], "user": doc["user"],
             "classes": doc["classes"], "count": doc["total"],
+            # what was withheld and how to claim it: an export that silently
+            # stops at the readable rows would be a lie about the store
+            "legacy": doc.get("legacy"),
             "error": doc["error"], "items": doc["items"]}
 
 
@@ -598,7 +612,7 @@ def _recall_tokens(text):
                                for c in str(text or "").lower()).split() if w]
 
 
-def _recall_hop(client, question, items, user=None):
+def _recall_hop(client, question, items, user=None, root=None):
     """Follow one link out of the best memory, when the question needs it.
 
     A question can ask about two things at once ("where does my sister work") and
@@ -620,14 +634,14 @@ def _recall_hop(client, question, items, user=None):
     try:
         hits = [h for h in (client.memory_search(query=named,
                                                 tags=["rebar"], limit=6) or [])
-                if _memory_owned(h, user)]
+                if _memory_owned(h, user, root=root)]
     except Exception:
         return items, []
     trailed = []
     for hit in hits:
         if hit.get("id") in seen:
             continue
-        if not _memory_owned(hit, user):
+        if not _memory_owned(hit, user, root=root):
             continue
         item = _memory_item(hit)
         # The link is the subject, so a memory that does not contain it is not
@@ -729,6 +743,7 @@ def _recall(question, limit=6, as_of=None, user=None):
         return out
     _c = _ctl(user)
     who = getattr(_c, "user", None) or user or "default"
+    root = getattr(_c, "root", None)
     client = getattr(_c, "_totem", lambda: None)()
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
@@ -753,13 +768,16 @@ def _recall(question, limit=6, as_of=None, user=None):
         probes.append(expanded)
     hits = []
     seen = set()
+    legacy_hidden = set()
     try:
         for probe in probes:
             for hit in (client.memory_search(query=probe, tags=["rebar"],
                                              limit=max(limit * 3, 12),
                                              include_expired=bool(moment))
                         or []):
-                if not _memory_owned(hit, who):
+                if not _memory_owned(hit, who, root=root):
+                    if memory_ownership.owner_of(hit) is None:
+                        legacy_hidden.add(hit.get("id"))
                     continue
                 key = hit.get("id") or ("%s|%s" % (hit.get("title"), hit.get("statement")))
                 if key in seen:
@@ -770,6 +788,11 @@ def _recall(question, limit=6, as_of=None, user=None):
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
     out["asked"] = len(hits)
+    if legacy_hidden:
+        policy = memory_ownership.legacy_policy(root=root)
+        out["legacy"] = {"mode": policy["mode"], "owner": policy["owner"],
+                         "hidden": len(legacy_hidden),
+                         "claim": memory_ownership.claim_hint(policy)}
     wants = _recall_wants(words)
     ranked = []
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -811,7 +834,7 @@ def _recall(question, limit=6, as_of=None, user=None):
         ranked.append(item)
     ranked.sort(key=lambda i: i["score"], reverse=True)
     out["items"], out["via"] = _recall_hop(client, words, ranked[:limit],
-                                          user=who)
+                                          user=who, root=root)
     out["answerable"] = bool(out["items"])
     if not out["items"]:
         if moment is not None and out["dropped"]:
