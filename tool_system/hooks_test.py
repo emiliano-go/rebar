@@ -20,7 +20,9 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DECODER"] = "1"
 
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
+# the engine in this process: hooks are callables and are installed on the
+# controller, so they cannot be exercised through the MCP proxy
+import engine_inproc as tool_ctl  # noqa: E402
 import intent_decoder  # noqa: E402
 from core_py.hooks import BaseHook  # noqa: E402
 from core_py import sqlite_store  # noqa: E402

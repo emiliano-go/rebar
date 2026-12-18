@@ -168,6 +168,22 @@ class ToolCtl:
         local = object.__getattribute__(self, "_local")
         local[name] = value
 
+    def __delattr__(self, name):
+        # The mirror of __setattr__: an attribute injected on this handle lives
+        # in _local (or in the read cache), not in the instance __dict__, so the
+        # default delattr misses it and "del ctl.x" silently leaves x set. A
+        # caller that clears state that way - mcp_plan does - then sees it
+        # still there on the next read.
+        local = object.__getattribute__(self, "_local")
+        if name in local:
+            del local[name]
+            return
+        values = object.__getattribute__(self, "_values")
+        if name in values:
+            del values[name]
+            return
+        object.__delattr__(self, name)
+
     @classmethod
     def decision_key(cls, *args, **kwargs):
         return mcp_client.client().call("rebar_engine_class", {

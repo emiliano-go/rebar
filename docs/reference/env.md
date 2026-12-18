@@ -67,6 +67,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_LANG` | `en` | `model/rebar_lang/__init__.py` | Language of this install's question words; a code that is not shipped refuses at import instead of answering in English. |
 | `REBAR_LEARN` | `-` | `tool_system/bash_composite_test.py` | Learned noun store; 0 disables learning, which the tests do. |
 | `REBAR_LIST_TABLE_TEST_DATA` | `-` | `tool_system/list_table_test.py` | Scratch data root for the list-and-table suite, so it never touches a real archive. |
+| `REBAR_LIVE_WEB` | `-` | `tool_system/web_live_test.py` | Opt in to the live web lookup suite: it queries the configured search proxy and checks the answer contract, and without it the suite reports SKIP. A network result is not a gate, so it is never run by default. |
 | `REBAR_LONG_CKPT` | `-` | `organ/decoder.py` | Explicit long-context checkpoint path; overrides long_ckpt.json and the built-in 8k default. |
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
@@ -78,7 +79,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_DATA` | `-` | `tool_system/gen_docs.py` | Data root the harness tool client acts on. |
 | `REBAR_MCP_EXPANSIONS` | `1` | `tool_system/mcp_client.py` | 0 disables supervised query expansions in catalogue ranking. |
 | `REBAR_MCP_HARMLESS` | `-` | `tool_system/mcp_client.py` | Harness tools that need no confirmation because they only read. |
-| `REBAR_MCP_HOME` | `-` | `rebartools/mcp_client.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
+| `REBAR_MCP_HOME` | `-` | `tool_system/gen_docs.py` | Where the rebar-mcp checkout or installed package lives, for the MCP client that hosts the tool layer. Unset uses the installed package, then the sibling checkout. |
 | `REBAR_MCP_PARALLEL` | `-` | `tool_system/mcp_plan.py` | 1 groups independent read-only harness tool calls into one parallel batch; unset or 0 keeps one call at a time. |
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
@@ -179,4 +180,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-170 variables.
+171 variables.

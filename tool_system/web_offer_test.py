@@ -26,7 +26,9 @@ ROOT = "/tmp/rebar_suites/web_offer_test"  # isolated: never touch production
 shutil.rmtree(ROOT, ignore_errors=True)
 os.makedirs(ROOT, exist_ok=True)
 
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
+# the engine in this process: the suite fakes its lookup and flips auto-web,
+# which a proxy could not carry into the server child (see engine_inproc)
+import engine_inproc as tool_ctl  # noqa: E402
 from api_text import ui_metadata  # noqa: E402
 
 fails = [0]

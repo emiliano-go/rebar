@@ -159,6 +159,10 @@ FIELD_CUES = {
     "content": ("saying", "with content", "content"),
     "note": ("saying", "note"),
     "message": ("saying", "message"),
+    # a field literally called summary is named in the sentence ("with
+    # summary party"); without this cue the generic "to/for/with" rung took
+    # the object of the tool ("the calendar") as the summary.
+    "summary": ("summary", "titled", "called"),
 }
 
 

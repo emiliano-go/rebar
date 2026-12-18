@@ -31,6 +31,7 @@ REPO = os.path.dirname(HERE)
 def _mcp_repo():
     """The sibling rebar-mcp checkout that now holds the tools layer."""
     for cand in (os.environ.get("REBAR_MCP_PATH", ""),
+                 os.environ.get("REBAR_MCP_HOME", ""),
                  os.path.join(os.path.dirname(REPO), "rebar-mcp")):
         if cand and os.path.isdir(os.path.join(cand, "tools")) \
                 and os.path.isdir(os.path.join(cand, "rebar_mcp_server")):
@@ -38,6 +39,7 @@ def _mcp_repo():
     return os.path.join(os.path.dirname(REPO), "rebar-mcp")
 
 for cand in (os.environ.get("REBAR_MCP_PATH", ""),
+             os.environ.get("REBAR_MCP_HOME", ""),
              os.path.join(os.path.dirname(REPO), "rebar-mcp")):
     if cand and os.path.isdir(os.path.join(cand, "rebartools")):
         if cand not in sys.path:
@@ -810,6 +812,10 @@ ENV_MEANING = {
                                "is the phrase that changes behaviour.",
     "REBAR_LIST_TABLE_TEST_DATA": "Scratch data root for the list-and-table "
                                   "suite, so it never touches a real archive.",
+    "REBAR_LIVE_WEB": "Opt in to the live web lookup suite: it queries the "
+                      "configured search proxy and checks the answer contract, "
+                      "and without it the suite reports SKIP. A network result "
+                      "is not a gate, so it is never run by default.",
     "REBAR_NARRATE_RUST": "Use the Rust decoder for narration while the suite "
                           "measures it, instead of the default backend.",
     "REBAR_MCP_TRACE_PATH": "File the MCP trace writer appends one line per "

@@ -26,7 +26,9 @@ shutil.rmtree(ROOT, ignore_errors=True)
 DATA = os.path.join(ROOT, "users", "default")
 os.makedirs(DATA, exist_ok=True)
 
-import rebartools.tool_ctl as tool_ctl
+# the engine in this process: the suite stubs the web lookup and flips
+# auto-web, which the MCP proxy cannot carry into the server child
+import engine_inproc as tool_ctl
 from core_py import sqlite_store
 
 LEVELS = ("store", "compute", "external")
