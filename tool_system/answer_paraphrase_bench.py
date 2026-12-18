@@ -506,6 +506,11 @@ def latency_family():
     ]
     worst_ms, worst_turn = 0.0, ""
     try:
+        # Warm the serving path before timing: the first call opens the
+        # controller's session (over MCP that includes starting the tool
+        # server), and process startup is not an answer's latency. The 150 ms
+        # budget is about the answer, so it is measured on a warm controller.
+        ctl.handle("hello")
         for text in turns:
             t0 = time.perf_counter()
             result = ctl.handle(text)

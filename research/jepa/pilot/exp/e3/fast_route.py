@@ -77,8 +77,14 @@ class FastRouter:
             with ctx:
                 self.cap.clear()
                 self.model(ids)
-            h = self.cap[-1]  # (B, T, 128)
-            last = np.stack([h[r, lens[r] - 1].to(torch.float32).numpy() for r in range(len(chunk))])
+            h = self.cap[-1]  # (B, T, d)
+            # The head declares its own feature (last position, or the
+            # l2(last)||l2(mean) pool the production module builds): reading
+            # h[-1] alone left a 128-d row against a 256-d head.
+            last = np.stack([
+                sr._row_feature(self.head,
+                                h[r, :lens[r]].to(torch.float32).numpy())
+                for r in range(len(chunk))])
             labels, p1, marg = self._head_apply(last)
             for r, (idx, _norm) in enumerate(chunk):
                 p = float(p1[r]); m = float(marg[r])
