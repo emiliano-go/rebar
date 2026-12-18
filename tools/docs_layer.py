@@ -240,9 +240,13 @@ DIAGRAM_ANAPHORA = {"", "it", "that", "this", "them", "those", "these",
                     "explaining it", "of it", "about it", "that one",
                     "the same thing", "it please", "please"}
 
+# the language word may sit between "this" and "code" ("explain this python
+# code: ..."), and the snippet is what follows the colon
 _DOC_OWN_EXPLAIN_RE = re.compile(
-    r"^\s*explain\s+(?:me\s+)?(?:this\s+)?(?:code|snippet|script|program|"
-    r"function|loop|command|bash|python|javascript|js|shell)"
+    r"^\s*explain\s+(?:me\s+)?(?:this\s+|the\s+)?"
+    r"(?:(?:python|bash|shell|sh|javascript|js|ruby|perl|java|rust|go|"
+    r"c|c\+\+)\s+)?"
+    r"(?:code|snippet|script|program|function|loop|command)"
     r"\b\s*:?\s*(.*)$", re.I | re.S)
 _DOC_OWN_FENCE_RE = re.compile(r"```(\w*)\n(.*?)```", re.S)
 _DOC_WANTED_LANG_RE = re.compile(
@@ -2309,6 +2313,12 @@ class DocsMixin:
         had ingested the Bash manual got silence from it.
         """
         import html as _html
+        from tools.py_notes import python_concept
+        concept = python_concept(text)
+        if concept is not None:
+            # a known Python concept is explained, never answered with the
+            # bare file name of a document that merely mentions it
+            return ("answer", concept["reply"], [("", "")])
         own = _docs_own_snippet_explanation(text)
         if own is not None:
             return own

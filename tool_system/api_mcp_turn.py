@@ -6,6 +6,7 @@ these names, so no caller or test changes.
 """
 
 import os
+import re
 import sys
 
 # Harness-provided MCP tools. The harness sends its `tools` array on every
@@ -47,6 +48,64 @@ def _asks_for_documents(text):
     return bool(_DOC_REQUEST_RE.search(text or ""))
 
 
+_EXPLAIN_CODE_RE = re.compile(r"\bexplain\b[^.?!\n]{0,40}?\bcode\b", re.I)
+_PATH_RE = re.compile(
+    r"(?:^|\s)((?:~|\.{1,2})?/[\w.@+-]+(?:/[\w.@+-]+)*\.[A-Za-z]{1,5})\b")
+_FILENAME_RE = re.compile(
+    r"(?:^|\s)((?:~|\.{1,2})?/[\w.@+-]+(?:/[\w.@+-]+)*\.[A-Za-z]{1,5}"
+    r"|[\w@+-]+\.[A-Za-z]{1,5})\b")
+_HARNESS_ACTION_RE = re.compile(
+    r"\b(?:run|execute|save|write|create|delete|edit|install|open|"
+    r"commit|push|send|spawn|wait|list)\b", re.I)
+
+
+def _explains_inline_code(text):
+    """True when the turn is a plain inline-code explanation.
+
+    The organ answers these itself (tools/learn_cmd._code_command and the
+    docs own-snippet path). Offering the harness's agent and team tools to
+    them let `wait_agent` win the shortlist on generic word overlap and park
+    the turn for its whole 30 s timeout. A turn that also names a file path
+    or asks for an action keeps the harness tools: that is real work.
+    """
+    t = text or ""
+    if not (_EXPLAIN_CODE_RE.search(t)
+            or ("```" in t and re.search(r"\bexplain\b", t, re.I))):
+        return False
+    if _PATH_RE.search(t) or _HARNESS_ACTION_RE.search(t):
+        return False
+    return True
+
+
+def _reviews_a_local_file(text):
+    """True when the turn reviews/lints a file that exists on disk.
+
+    The review tool reads the file itself, so the harness's file and
+    deliverable tools must not claim the turn: a `present` call of the same
+    path answered "Presented <path>" instead of a review.
+    """
+    t = text or ""
+    # review/lint only: that is exactly what the review tool answers, so the
+    # veto never takes a turn the organ would then refuse.
+    if not re.search(r"\b(?:review|lint)\b", t, re.I):
+        return False
+    if _HARNESS_ACTION_RE.search(t):
+        return False
+    for m in _FILENAME_RE.finditer(t):
+        if os.path.isfile(os.path.expanduser(m.group(1))):
+            return True
+    return False
+
+
+def _organ_owns_turn(text):
+    """Why the harness tools should be left out of this turn, or None."""
+    if _explains_inline_code(text):
+        return "an inline code explanation is answered here"
+    if _reviews_a_local_file(text):
+        return "a local file review is answered here"
+    return None
+
+
 def _mcp_turn(controller, text, tools, messages):
     """Decide this turn over the harness's own tool list. Never raises.
 
@@ -59,6 +118,11 @@ def _mcp_turn(controller, text, tools, messages):
         except Exception:
             pass
     if not MCP_TOOLS or mcp_client is None:
+        return None
+    if _organ_owns_turn(text):
+        # the organ has a complete answer for this turn; the harness tools
+        # are for work the organ cannot do, and offering them here is what
+        # turned a code explanation into a 30 s `wait_agent`.
         return None
     record_route = None
     try:
