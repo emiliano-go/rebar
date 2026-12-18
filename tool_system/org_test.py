@@ -19,11 +19,22 @@ import tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rebartools.capture as capture
-import rebartools.tool_ctl as tool_ctl
+# The organisation layer's rules are engine rules, so this suite opens the
+# engine in process (the proxy would need every private helper on its strict
+# allowlist). O8 still exercises the operator CLI, which crosses the wire.
+import rebartools.tool_ctl as _proxy
+try:
+    import engine_inproc as tool_ctl
+except Exception:  # pragma: no cover - a checkout without the engine
+    tool_ctl = _proxy
 
 ROOT = tempfile.mkdtemp(prefix="rebar_org_")
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_STATE"] = os.path.join(ROOT, "state.json")
+# O8/O11 run the operator CLI, which crosses the MCP wire: consolidation and
+# metrics are organisation-wide operations, so this suite declares itself an
+# organisation server for the proxy (the in-process half needs no switch).
+os.environ.setdefault("REBAR_MCP_ALLOW_CROSS_USER", "1")
 
 
 def org(name):
@@ -128,11 +139,12 @@ fails += check("O6 no org is absent, not empty",
                     os.path.isdir(os.path.join(ROOT2, "orgs"))])[:160])
 
 # O7: every verdict the engine journals is a verdict the journal accepts
-_roots = [os.path.dirname(tool_ctl.__file__),
+_roots = [os.path.dirname(_proxy.__file__),
            os.path.join(os.path.dirname(os.path.dirname(
-               os.path.dirname(tool_ctl.__file__))), "core_py"),
+               os.path.dirname(_proxy.__file__))), "core_py"),
            os.path.join(os.path.dirname(os.path.dirname(
-               os.path.dirname(tool_ctl.__file__))), "tools")]
+               os.path.dirname(_proxy.__file__))), "tools")]
+_roots = [d for d in _roots if os.path.isdir(d)]
 src = "".join(open(os.path.join(d, f)).read()
               for d in _roots for f in os.listdir(d) if f.endswith('.py'))
 used = set(re.findall(
