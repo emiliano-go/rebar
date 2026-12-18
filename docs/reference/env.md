@@ -16,6 +16,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/rebar_cli.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `tool_system/if_test.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
 | `REBAR_BENCH_DIR` | `-` | `tool_system/bench.py` | Scratch directory the benchmark families write their archives into. Unset is a fresh temporary directory. |
+| `REBAR_BENCH_KEEP` | `-` | `tool_system/reason_context_bench.py` | Set to keep the benchmark's scratch directory after it finishes; unset removes it. |
+| `REBAR_BENCH_ROOT` | `/var/tmp` | `tool_system/reason_context_bench.py` | Directory the reasoning-context benchmark puts its scratch data root and document corpus in; unset uses /var/tmp. |
 | `REBAR_BOOKS` | `-` | `tool_system/mathbooks_test.py` | Directory of real books the mathbooks battery reads. Unset is ~/Documents/Books; absent, those cases defer. |
 | `REBAR_CANONICAL_TEMPLATES` | `-` | `organ/decoder.py` | Path to a JSON list (or {templates:[...]}) overriding the canonical templates read from training/intent_data.py; a path that does not exist falls back to that file. |
 | `REBAR_CAPTURE` | `-` | `tool_system/capture_test.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
@@ -118,7 +120,12 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
 | `REBAR_REASON_CHAIN` | `1` | `tools/calculator_cmd.py` | 1 (the default) lets the calculator follow dependent steps ("17 plus 26, then multiply that by 3"), capped at three steps; 0 answers single expressions only. |
+| `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane: each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
+| `REBAR_REASON_CONTEXT_BUDGET` | `-` | `tool_system/reason_context_bench.py` | Character budget for the rendered reasoning-context envelope; default 1200. |
+| `REBAR_REASON_CONTEXT_PROMPT` | `-` | `core_py/reason_context.py` | Characters of the reasoning context handed to the decoder's facts line; default 400. |
+| `REBAR_REASON_CONTEXT_TRACE` | `-` | `tool_system/reason_context_bench.py` | 1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it. |
 | `REBAR_REASON_MINCONF` | `-` | `tools/learn_cmd.py` | Confidence floor for single-cue reason intercepts in `tools/learn_cmd.py` (default 0.99). |
+| `REBAR_REASON_POLICY` | `-` | `tool_system/mcp_plan.py` | Plan policy for a turn: `checked` (the default) holds each step against its own done criterion and retries once on a different call, `baseline` counts a step done when the tool reported no error. |
 | `REBAR_REASON_SAMPLES` | `0` | `tools/learn_cmd.py` | Self-consistency budget for the reasoning path (tools/learn_cmd.py _reason_vote): sample up to N traces adaptively (stop when the majority is decisive), filter by echo + trace-consistency verifiers, majority-vote the tail. 0/unset = argmax decode. |
 | `REBAR_REASON_SPLIT_MINCONF` | `-` | `tools/learn_cmd.py` | Confidence floor for compound-tail reason intercepts (default 0.5). |
 | `REBAR_REASON_TEMP` | `0.7` | `tools/learn_cmd.py` | Sampling temperature for _reason_vote (default 0.7). |
@@ -140,6 +147,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SEMANTIC_CKPT` | `-` | `tool_system/semantic_route_test.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
 | `REBAR_SEMANTIC_FALLBACK` | `-` | `tool_system/semantic_fallback_test.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
 | `REBAR_SEMANTIC_HEAD` | `-` | `tool_system/semantic_autotrain_hookup_test.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SESSION_STORE` | `-` | `tool_system/reason_context_bench.py` | Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file. |
 | `REBAR_SETTINGS_FILE` | `-` | `core_py/rebar_window.py` | Settings file read instead of the one under the data root. |
 | `REBAR_SHOWCASE_DOC` | `-` | `tool_system/showcase_script_test.py` | Path to the showcase prompt script whose documented expected values the script-runner suite checks; unset uses the checkout's copy. |
 | `REBAR_SHOWCASE_TEST_DATA` | `-` | `tool_system/showcase_records_test.py` | Scratch data root for the showcase records suite, so the demo checks never touch a real archive. |
@@ -183,4 +191,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-174 variables.
+182 variables.

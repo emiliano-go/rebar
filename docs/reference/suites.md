@@ -127,9 +127,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_client_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 case(s) failed | - |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
 | `tool_system/mcp_plan_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MCP-PLAN-OK | mcp_plan gates: decomposition caps, ambiguity abstention, advance, |
-| `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
+| `tool_system/mcp_secret_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_plan.py): 7 checks, 0 failed | Pre-model secret/exfiltration gate regression checks. |
 | `tool_system/mcp_trace_test.py` | not recorded | mcp_trace gates: off by default, one bounded line when on, a failing |
-| `tool_system/mcp_unified_test.py` | changed since it was recorded (core_py/shared.py): 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
+| `tool_system/mcp_unified_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_plan.py): 0 case(s) failed | Regression gates for unified MCP routing, profiles, and entity binding. |
 | `tool_system/measured_record_test.py` | changed since it was recorded (tool_system/gen_docs.py, tool_system/rebartools/tool_ctl.py): MEASURED-RECORD-DONE fails=0 | The runner writes the table it measured, and the page cannot show it stale. |
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
@@ -170,6 +170,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
 | `tool_system/reason_bench_test.py` | GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
+| `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
 | `tool_system/rebarcode_mcp_test.py` | not recorded | rebar-code MCP contract: the external server is the executor. |
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
@@ -225,6 +226,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/suite_runner_test.py` | SUITE-RUNNER-OK | The evidence runner gives every suite the sibling tool packages on its path. |
 | `tool_system/summarize_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 1 | Summarize-safety battery: the extractive summarize shapes (roster, |
 | `tool_system/surface_contract_test.py` | changed since it was recorded: 0 unexpected | The surfaces outside the record registry, declared and obeyed. |
+| `tool_system/test_reason_context.py` | not recorded | Reasoning-context injection suite. |
 | `tool_system/test_registry_contract.py` | contract validation: 16 cases, 0 failed (recorded before digests were kept) | Negative validation suite for the tool contract. |
 | `tool_system/test_session_context.py` | not recorded | Session-context carry-over suite. |
 | `tool_system/throughput_test.py` | changed since it was recorded (organ/decoder.py, organ/decoder_rs.py): THROUGHPUT-FAILED 1 | Tokens per second, per backend, each measured in its own process. |
@@ -265,11 +267,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebartools/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebartools/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
 | `rebartools/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
-| `rebartools/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
-| `rebartools/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-254 files: 46 clean, 4 not clean, 0 skipped, 148 changed since recorded, 47 never recorded, 9 recorded by the sibling package.
+254 files: 46 clean, 4 not clean, 0 skipped, 148 changed since recorded, 49 never recorded, 7 recorded by the sibling package.
 
 4 of the 46 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
