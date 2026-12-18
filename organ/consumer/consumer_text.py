@@ -291,8 +291,26 @@ def _stem_same(a, b):
     return len(short) >= 4 and long_ == short + "e"
 
 
+def _stem_variants(s):
+    """The span stems t with _stem_same(s, t): s itself, s+'e', or s minus e.
+
+    Exact restatement of _stem_same for one side of the pair, so a join is a
+    few set intersections instead of len(ss) Python calls per subject stem.
+    """
+    v = {s}
+    if len(s) >= 4:
+        v.add(s + "e")
+    if s.endswith("e") and len(s) - 1 >= 4:
+        v.add(s[:-1])
+    return v
+
+
+def _stems_join_variants(variants, ss):
+    return all(not v.isdisjoint(ss) for v in variants)
+
+
 def _stems_join(stems, ss):
-    return all(any(_stem_same(s, t) for t in ss) for s in stems)
+    return _stems_join_variants([_stem_variants(s) for s in stems], ss)
 
 
 def join_on_record(stems, ctx):
@@ -321,7 +339,8 @@ def join_on_record(stems, ctx):
             # is still checked against the Python span stems below.
         except Exception:
             pass
-    return any(_stems_join(stems, ss) for ss in spanstems(ctx))
+    variants = [_stem_variants(s) for s in stems]
+    return any(_stems_join_variants(variants, ss) for ss in spanstems(ctx))
 
 # The install's language, loaded once at import. A code that is not shipped raises
 # here rather than answering in English, so a mistyped setting fails where it is read.

@@ -53,7 +53,7 @@ Recorded shape on a natural corpus (AMD Ryzen 7 5800X; recorded figures, documen
 
 - **Doc-id scope.** The consumer passes the ids it may cite; retrieval outside the scope returns nothing (see [Consumer and resolution](consumer.md)).
 - **Exact span fetch.** `sections` lists section refs; `fetch` returns the stored bytes of a byte range, so Layer 4 assembles evidence from originals, not summaries.
-- **Joins stay in the organ.** `join_on_record` matches sections across documents sharing stemmed anchor terms, in one call.
+- **Joins stay in the organ.** `join_on_record` matches sections across documents sharing stemmed anchor terms, in one call, and the match carries the consumer's trailing-e tolerance (`leave`/`leav`) and its 4096-byte window: a relationship must be attested inside one window, not merely somewhere in one long section. The Python span scan stays as the fallback for what the archive cannot see (the `### file (kind)` header line the consumer prepends), and it is the parity reference for the Rust rule. Measured on 200 documents / 1400 sections, the fallback path went from 6.2 ms to 0.39 ms per query and the mixed join set from 1.62 ms to 0.08 ms per query (see `perf/README.md`).
 - **Daemon transport.** The Python consumer talks to a long-lived `serve` process (JSON-lines operations listed in [The Rust boundary](rust-boundary.md)); if the daemon dies, the adapter falls back to spawning the CLI per call.
 ## Reference: from document bytes to segments
 
