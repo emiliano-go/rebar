@@ -128,6 +128,8 @@ Beyond chat completions, the same server exposes these reads. They require the s
 | `POST /v1/rebar/verify` | Recompute an answer's arithmetic server-side. |
 | `GET /ui` | The bundled chat page. |
 
+The machine-readable HTTP contract is [`docs/reference/openapi.json`](../reference/openapi.json) (OpenAPI 3.1). It fully describes the OpenAI-compatible core and a representative `/v1/rebar` subset; every other implemented route is listed in `x-rebar-extension-routes`, because `tool_system/rebar_api.py` remains the source of truth. A dependency-free standard-library client lives at [`integrations/rebar_client.py`](../../integrations/rebar_client.py), and the contract plus live-client smoke test is `tool_system/openapi_client_test.py`.
+
 ## Option B: MCP server over stdio
 
 `tool_system/rebar_mcp.py` speaks JSON-RPC 2.0 line-delimited over stdio (the same transport shape as the dsh-mcp-client). `initialize` echoes the client's `protocolVersion` when it sends one and falls back to `2024-11-05`. One controller per user is cached across calls, so pending confirmation gates survive within a conversation.

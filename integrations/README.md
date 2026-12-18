@@ -30,6 +30,8 @@ Runnable clients (no template editing needed, they read the same env values):
 
 The wire contract these examples follow is [OpenAI-compatible API integration](../docs/setup/api-integration.md).
 
+The machine-readable contract is [`docs/reference/openapi.json`](../docs/reference/openapi.json) (OpenAPI 3.1): it fully describes the OpenAI-compatible core plus a representative `/v1/rebar` subset, and lists every other implemented route in `x-rebar-extension-routes`. `rebar_client.py` is the dependency-free standard-library client behind `rebar_client_example.py`; the OpenAI SDK examples use the official packages and are optional.
+
 ## Caveats: keys each harness must adapt
 
 JSON templates have no comments, so every uncertain or harness specific choice is listed here instead of in the template files.

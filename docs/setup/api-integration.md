@@ -5,7 +5,7 @@ The HTTP service (`tool_system/rebar_api.py`) speaks the OpenAI chat-completions
 - The **last user message is the request**. Earlier messages are used only to recover the conversation's session identity and a few referents; they are not replayed into a model context.
 - The model's state lives in **records, pending confirmations and memory**, not in a chat transcript. Destructive actions complete on a later turn with `confirm` or `decline`.
 
-This page is the integration manual: exact request and response shapes, SSE framing, errors, limits, authentication, multi-user setup, and runnable examples. The generated [API reference](../reference/api.md) is the complete route table.
+This page is the integration manual: exact request and response shapes, SSE framing, errors, limits, authentication, multi-user setup, and runnable examples. The machine-readable contract is [`openapi.json`](../reference/openapi.json) (OpenAPI 3.1), and the generated [API reference](../reference/api.md) is the complete route table.
 
 ## Quick start
 
@@ -442,6 +442,9 @@ Organisation and identity routes are served by the same process but are not all 
 
 Runnable clients live in the integration kit:
 
+- [`docs/reference/openapi.json`](../reference/openapi.json) - the OpenAPI 3.1 contract for the OpenAI-compatible core and a representative `/v1/rebar` subset, with every other implemented route in `x-rebar-extension-routes`.
+- [`integrations/rebar_client.py`](https://github.com/emiliano-go/rebar/blob/master/integrations/rebar_client.py) - the dependency-free standard-library client used by the contract test and its example.
+- [`integrations/rebar_client_example.py`](https://github.com/emiliano-go/rebar/blob/master/integrations/rebar_client_example.py) - a runnable stdlib-client example.
 - [`integrations/api_curl_examples.sh`](https://github.com/emiliano-go/rebar/blob/master/integrations/api_curl_examples.sh) - health, models, chat, streaming, pending confirm, error cases.
 - [`integrations/openai_python_example.py`](https://github.com/emiliano-go/rebar/blob/master/integrations/openai_python_example.py) - the official Python SDK with a streaming client and pending-confirm handling.
 - [`integrations/openai_node_example.mjs`](https://github.com/emiliano-go/rebar/blob/master/integrations/openai_node_example.mjs) - the official Node/TypeScript SDK.
