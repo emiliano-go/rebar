@@ -364,10 +364,12 @@ def _render_b7(r, st):
     if act == "complete":
         out = "All steps done:\n\n" + "\n".join(pl)
         # A step's answer is not a step status: a code step returns its
-        # fenced block in `reply`, and listing only "done" would swallow
-        # the code the person asked for.
-        said = [x.get("reply") for x in (r.get("results") or [])
-                if isinstance(x, dict) and x.get("reply")]
+        # fenced block in `reply`, a document step returns the extract in
+        # `value`, and listing only "done" would swallow the answer the
+        # person asked for.
+        said = [x.get("reply") or x.get("value")
+                for x in (r.get("results") or [])
+                if isinstance(x, dict) and (x.get("reply") or x.get("value"))]
         if said:
             out += "\n\n" + "\n\n".join(said)
         return out

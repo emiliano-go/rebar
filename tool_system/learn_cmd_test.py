@@ -1,8 +1,9 @@
-"""Code-snippet answers arrive as fenced, language-tagged blocks.
+"""Code handling: explain-and-format work for arbitrary snippets; no bank.
 
 Evidence classes:
-  1. show-code  - "show me code that computes fibonacci in python" renders a
-                  ```python block; the bash twin renders ```bash.
+  1. no bank    - "show me code that ..." without material in an archive
+                  abstains honestly: the engine never invents code from a
+                  fixed template (the hardcoded snippet bank is gone).
   2. explain    - "explain this code: ..." echoes the user's own code fenced,
                   with its indentation intact.
   3. rendering  - rebar_api.render emits the reply verbatim: the fenced
@@ -42,27 +43,16 @@ def rendered(ctl, text):
 
 ctl = tool_ctl.ToolCtl(user="code", data=TMP_DATA)
 
-# --- 1. show-code: python ---
-r, txt = rendered(ctl, "show me code that computes fibonacci in python")
-gate("fib yields smalltalk reply", r.get("status") == "smalltalk", json.dumps(r)[:120])
-gate("fib rendered verbatim", txt == r.get("reply", "") and not txt.startswith("{"),
-     txt[:120].replace("\n", "\\n"))
-gate("fib opens ```python", txt.startswith("```python\n") or "\n```python\n" in txt, txt[:80])
-gate("fib carries def fib", "def fib(n):" in txt and "return fib(n - 1) + fib(n - 2)" in txt)
-gate("fib block closed", txt.count("```") == 2 and txt.rstrip().endswith("```"))
-
-# --- 1b. show-code: bash ---
-r, txt = rendered(ctl, "show me code that lists files in bash")
-gate("bash opens ```bash", "```bash\nls\n```" in txt, txt[:120].replace("\n", "\\n"))
-gate("bash block closed", txt.count("```") == 2)
-
-# --- 1c. show-code: no language named, template language wins ---
-r, txt = rendered(ctl, "show me code that computes fibonacci")
-gate("fib without lang still python", "```python" in txt and "def fib(n):" in txt, txt[:80])
-
-# --- 1d. show-code: conflicting language abstains honestly ---
-r, txt = rendered(ctl, "show me code that lists files in python")
-gate("bash task in python abstains", r.get("status") == "abstain", json.dumps(r)[:120])
+# --- 1. no snippet bank: a code request with no archive material abstains ---
+for prompt in ("show me code that computes fibonacci in python",
+               "show me code that lists files in bash",
+               "show me code that computes fibonacci",
+               "show me code that lists files in python"):
+    r, txt = rendered(ctl, prompt)
+    gate("no bank: %r abstains" % prompt[:40],
+         r.get("status") == "abstain", json.dumps(r)[:120])
+    gate("no bank: %r invents no code" % prompt[:40],
+         "```" not in txt and "def fib" not in txt, txt[:120])
 
 # --- 2. explain: user code echoed fenced, indentation intact ---
 given = ("def fib(n):\n"
@@ -75,8 +65,8 @@ gate("explain fences user code ```python", "```python\n" + given + "\n```" in tx
 gate("explain names fib", "fib(n)" in txt and "recursive" in txt, txt[-120:].replace("\n", " "))
 
 # --- 3. rendering: no raw JSON anywhere on these paths ---
-r, txt = rendered(ctl, "show me code that computes fibonacci in python")
-gate("no JSON leakage", '"status"' not in txt and '"tool"' not in txt, txt[:80].replace("\n", "\\n"))
+gate("no JSON leakage", '"status"' not in txt and '"tool"' not in txt,
+     txt[:80].replace("\n", "\\n"))
 
 # --- 4. fallthrough: unknown code task still abstains ---
 r, txt = rendered(ctl, "show me code that computes the weather in python")

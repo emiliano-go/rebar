@@ -10,7 +10,9 @@ Cases:
      the snippet, no manual citation, no Bash example.
   2. "explain this code" + fenced python block -> same.
   3. Non-Bash language question ("show me a python example ...") ->
-     must not return a Bash manual example.
+     answered from the Python documents in the corpus when they bear on
+     it, and never with a Bash manual example (the archive is asked for
+     the language the person named).
   4. Bash manual question -> still returns the cited Bash example.
 
 Exit 0 iff every check passes.
@@ -74,11 +76,10 @@ results = [
         ["case word in", "Bash Reference Manual", "esac"],
     ),
     check(
-        "non-bash language: no bash manual example",
+        "non-bash language: never a bash manual example",
         "show me a python example of a for loop",
-        [],
+        ["```python"],
         ["for name [ [in words", "Bash Reference Manual"],
-        expect_none=True,
     ),
     check(
         "bash manual still works",
