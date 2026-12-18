@@ -170,7 +170,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORGAN_MODEL_FUSION` | `-` | `organ/fusion.py` | Organ-model fusion modes, a comma list of `route`, `score`, `veto`, `budget`, `spans` and `consistency` (`all` turns every mode on, `default` is the shipped set, `-name` removes one). Unset runs the shipped default (`spans`); `off` is the explicit opt-out; see `organ/fusion.py` for what each mode crosses and what it measured. |
 | `REBAR_ORGAN_MODEL_FUSION_TOPK` | `6` | `organ/fusion.py` | Templates the `route` fusion mode keeps from the organ's ranking; default 6. A grammar is a union, so a narrow value is what actually removes a template. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
-| `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/longmemeval_run.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
+| `REBAR_ORGAN_RS_ARCHIVE` | `TMP + "/organ"` | `model/ingest_test.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
 | `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/consumer_text.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
 | `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Searches the Rust organ's search cache holds; default 16. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
