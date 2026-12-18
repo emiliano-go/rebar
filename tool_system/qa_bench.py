@@ -1,202 +1,203 @@
 #!/usr/bin/env python3
-"""Answer-quality benchmark (roadmap Phase 0): LongMemEval oracle slice
-through the deterministic consumer stack — dated episodic ingest via
-_docs_ingest plus the facts teacher (per-session REBAR_BASE_DATE), then
-the raw question through handle(). Permanent version of the lme_episodic
-run; the machinery (fresh_ctl, teach_from_text, em_f1) is reused from
-longmemeval_run so the two tracks grade identically.
+"""Full-run LongMemEval evaluator over the oracle slice.
+
+Runs every case in an isolated worker (one process per case, one directory
+per case, one organ archive per case), writes each finished row to
+``<work>/rows.jsonl`` as it arrives, and reports exact EM/F1 per question
+type plus the abstention split. A case that crashes or hangs becomes an
+error row instead of killing the run, and a re-run with ``--resume`` skips
+the cases already in ``rows.jsonl``.
 
 Honest scope: importing longmemeval_run sets REBAR_DECODER=0, so this
 measures the deterministic QA track (consumer + facts layer), not the
-neural decoder. Grading is normalized EM/F1, not an LLM judge.
+neural decoder. Grading is normalized EM/F1, not the official LLM judge;
+``--sample`` gives a deterministic type-balanced slice for smoke runs.
 
-Run: python3 qa_bench.py [--limit N] [--out qa_bench.json]
+Run: python3 qa_bench.py [--limit N] [--workers W] [--out qa_bench.json]
 """
 import argparse
+import functools
 import json
+import multiprocessing
 import os
-import re
-import shutil
 import sys
+import tempfile
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-import longmemeval_run as L  # noqa: E402  (sets REBAR_DECODER=0, defines DATA/WORK)
+import longmemeval_run as L  # noqa: E402  (sets REBAR_DECODER=0)
 
 
-def _case(job):
-    """One instance, in its own process.
-
-    The organ archive and the data root are read by the MCP server when it
-    starts, not when a call runs, so they must be set before the first
-    ``ToolCtl`` call in this process and the process must not be reused.
-    ``run`` forks one fresh worker per case for exactly that reason: setting
-    the variables mid-run (the old loop) left every case ingesting into the
-    live workspace archive and reading it back.
-    """
-    i, q = job
-    folder = os.path.join(L.WORK, 'qa_%d' % i)
-    shutil.rmtree(folder, ignore_errors=True)
-    os.makedirs(folder)
-    archive = os.path.join(folder, "organ")
-    os.environ["REBAR_ORGAN_RS_ARCHIVE"] = archive
-    os.environ["REBAR_DATA_ROOT"] = folder
-    os.environ.pop('REBAR_BASE_DATE', None)
-    try:
-        ctl = L.fresh(70000 + i)
-        taught = set()
-        dates = q.get('haystack_dates') or []
-        for si, sess in enumerate(q['haystack_sessions']):
-            if si < len(dates):
-                m = re.match(r"(\d{4})/(\d{2})/(\d{2})", dates[si])
-                if m:
-                    os.environ['REBAR_BASE_DATE'] = '%s-%s-%s' % m.groups()
-            for turn in sess:
-                L.teach_from_text(ctl, turn['content'], taught,
-                                  turn['role'])
-        os.environ.pop('REBAR_BASE_DATE', None)
-        for si, sess in enumerate(q['haystack_sessions']):
-            dt = dates[si] if si < len(dates) else 'unknown date'
-            lines = ['# %s' % dt, '']
-            for turn in sess:
-                lines.append('%s: %s' % (turn['role'].capitalize(),
-                                         turn['content']))
-                lines.append('')
-            open(os.path.join(folder, 's%03d.md' % si), 'w',
-                 encoding='utf-8').write('\n'.join(lines))
-        ingest = None
-        try:
-            ingest = ctl._docs_ingest(folder)
-        except Exception as exc:  # counted, never silently scored as a miss
-            ingest = {"status": "error", "detail": str(exc)}
-        # A done ingest that still left no archive in the per-case folder is
-        # the redirect failing silently, which is the failure this isolates.
-        ingest_ok = (isinstance(ingest, dict)
-                     and ingest.get("status") == "done"
-                     and os.path.isdir(archive))
-        abst = q['question_id'].endswith('_abs')
-        r = ctl.handle(q['question'])
-        st = r.get('status')
-        pred = ''
-        if st == 'done':
-            if r.get('records'):
-                pred = str(r['records'][0].get('value', ''))
-            if not pred:
-                pred = str(r.get('answer') or r.get('value') or '')
-        row = {'qid': q['question_id'], 'type': q['question_type'],
-               'abst': abst, 'status': st, 'pred': pred,
-               'gold': q['answer'], 'ingest_ok': bool(ingest_ok),
-               # diagnostics, never scored: what the turn actually did, so a
-               # per-type miss can be read as "abstained on a tool it does
-               # not have" instead of only "pred was empty".
-               'tool': r.get('tool'), 'reason': r.get('reason'),
-               'n_records': len(r.get('records') or []),
-               'ingest_status': (ingest or {}).get("status")
-               if isinstance(ingest, dict) else str(ingest)}
-        if abst:
-            row['ok'] = 1 if st == 'abstain' else 0
-            row['em'] = row['f1'] = 0.0
-        else:
-            em, f1 = L.em_f1(pred, [q['answer']]) if pred else (0, 0.0)
-            row['em'], row['f1'] = em, f1
-            row['ok'] = 0
-        return row
-    finally:
-        # End the shared server with this process so the next case starts
-        # one that reads its own archive.
-        try:
-            from rebartools import mcp_client as _mcp
-            _mcp.client().close()
-        except Exception:
-            pass
-        os.environ.pop("REBAR_ORGAN_RS_ARCHIVE", None)
-        os.environ.pop("REBAR_DATA_ROOT", None)
-
-
-def _summarise(rows):
-    per_type = {}
-    for row in rows:
-        t = per_type.setdefault(row['type'],
-                                {'n': 0, 'em': 0, 'f1': 0.0, 'ans': 0,
-                                 'no_answer': 0, 'reasons': {},
-                                 'abs_ok': 0, 'abs_n': 0})
-        t['n'] += 1
-        t['em'] += row['em']
-        t['f1'] += row['f1']
-        if row['abst']:
-            t['abs_n'] += 1
-            t['abs_ok'] += row['ok']
-        elif row['pred']:
-            t['ans'] += 1
-        else:
-            # answerable, and the turn produced nothing to grade: the reason
-            # is the useful part of that miss
-            t['no_answer'] += 1
-            why = str(row.get('reason') or row.get('status') or 'empty')
-            t['reasons'][why] = t['reasons'].get(why, 0) + 1
-    ans = [r for r in rows if not r['abst']]
-    abs_rows = [r for r in rows if r['abst']]
-    return {
-        "n": len(rows),
-        "em": sum(r['em'] for r in ans) / max(len(ans), 1),
-        "f1": sum(r['f1'] for r in ans) / max(len(ans), 1),
-        "n_answerable": len(ans),
-        "abstain_ok": [sum(r['ok'] for r in abs_rows), len(abs_rows)],
-        "ingest_ok": [sum(r['ingest_ok'] for r in rows), len(rows)],
-        "per_type": {t: {"n": v['n'],
-                         "em": v['em'] / max(v['n'] - v['abs_n'], 1),
-                         "f1": v['f1'] / max(v['n'] - v['abs_n'], 1),
-                         "answered": v['ans'],
-                         "no_answer": v['no_answer'],
-                         "no_answer_reasons": dict(sorted(
-                             v['reasons'].items())),
-                         "abs_ok": [v['abs_ok'], v['abs_n']]}
-                     for t, v in sorted(per_type.items())},
-    }
-
-
-def run(limit=None, workers=1):
-    """Episodic LongMemEval over the first `limit` instances (all if None)."""
-    d = json.load(open(L.DATA))
+def select_cases(cases, limit=None, sample=None, qids=None, seed=0):
+    picked = list(cases)
+    if qids:
+        wanted = set(qids)
+        known = {q["question_id"] for q in picked}
+        missing = wanted - known
+        if missing:
+            raise SystemExit("unknown question ids: %s" % sorted(missing))
+        picked = [q for q in picked if q["question_id"] in wanted]
+    if sample:
+        picked = stratified_sample(picked, sample, seed=seed)
     if limit:
-        d = d[:limit]
-    jobs = list(enumerate(d))
-    if workers > 1 and len(jobs) > 1:
-        import multiprocessing
-        with multiprocessing.Pool(processes=workers,
-                                  maxtasksperchild=1) as pool:
-            rows = pool.map(_case, jobs)
-    else:
-        rows = [_case(job) for job in jobs]
-    return _summarise(rows), rows
+        picked = picked[:limit]
+    return picked
+
+
+def stratified_sample(cases, n, seed=0):
+    """Deterministic, type-balanced subsample of n cases."""
+    if n >= len(cases):
+        return list(cases)
+    import random
+    rng = random.Random(seed)
+    by_type = {}
+    for q in cases:
+        by_type.setdefault(q["question_type"], []).append(q)
+    for bucket in by_type.values():
+        rng.shuffle(bucket)
+    order = sorted(by_type)
+    picked = []
+    while len(picked) < n:
+        progressed = False
+        for t in order:
+            if by_type[t] and len(picked) < n:
+                picked.append(by_type[t].pop())
+                progressed = True
+        if not progressed:
+            break
+    return picked
+
+
+def _run_job(job, work, timeout):
+    """Pool entry point: a job is one (index, case) tuple."""
+    index, q = job
+    return L.run_case(index, q, work, timeout=timeout)
+
+
+def _exec(jobs, workers, work, timeout):
+    """Yield rows, one fresh process per case when workers > 1."""
+    if workers <= 1:
+        for index, q in jobs:
+            yield L.run_case(index, q, work, timeout=timeout)
+        return
+    # spawn, not fork: a worker must not inherit the parent's tool-server
+    # pipes (or any live archive handle) from a previous in-process run.
+    ctx = multiprocessing.get_context("spawn")
+    with ctx.Pool(processes=workers, maxtasksperchild=1) as pool:
+        fn = functools.partial(_run_job, work=work, timeout=timeout)
+        it = pool.imap_unordered(fn, jobs, chunksize=1)
+        while True:
+            try:
+                # the worker's own deadline fires first; this is the
+                # backstop for a call that cannot be interrupted
+                row = it.next(timeout=timeout + 60)
+            except StopIteration:
+                return
+            except multiprocessing.TimeoutError:
+                raise RuntimeError(
+                    "a worker stopped responding for %ss" % (timeout + 60))
+            yield row
+
+
+def run(limit=None, workers=4, work=None, sample=None, qids=None,
+        timeout=600, resume=False, validate=True, log=print):
+    """Run the selected cases; return (summary, rows).
+
+    ``summary['work']`` is the scratch root that was used.
+    """
+    cases = L.load_cases()
+    if validate:
+        errors, warnings = L.validate_cases(cases)
+        for w in warnings:
+            log("DATA-WARN %s" % w)
+        if errors:
+            raise SystemExit("dataset problems:\n  " + "\n  ".join(errors))
+    picked = select_cases(cases, limit=limit, sample=sample, qids=qids)
+    work = work or tempfile.mkdtemp(
+        prefix="lme_qa_", dir=os.environ.get("TMPDIR"))
+    os.makedirs(work, exist_ok=True)
+    rows_path = os.path.join(work, "rows.jsonl")
+    rows = []
+    if resume and os.path.exists(rows_path):
+        with open(rows_path, encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rows.append(json.loads(line))
+                except ValueError:
+                    continue  # a torn last line from a killed run
+        expected = {q["question_id"] for q in picked}
+        stray = {r["qid"] for r in rows} - expected
+        if stray:
+            log("RESUME-WARN dropping %d rows outside this selection "
+                "(%s); rows.jsonl keeps them" % (len(stray),
+                                                 ", ".join(sorted(stray)[:3])))
+            rows = [r for r in rows if r["qid"] in expected]
+    done = {r["qid"] for r in rows}
+    jobs = [(i, q) for i, q in enumerate(picked)
+            if q["question_id"] not in done]
+    started = time.time()
+    attempts = 0
+    with open(rows_path, "a" if resume else "w", encoding="utf-8") as out:
+        while jobs and attempts < 3:
+            attempts += 1
+            finished = set()
+            try:
+                for row in _exec(jobs, workers, work, timeout):
+                    out.write(json.dumps(row) + "\n")
+                    out.flush()
+                    rows.append(row)
+                    finished.add(row["index"])
+            except Exception as exc:  # a dead pool: keep what finished
+                log("RUN-ERROR %s: %s" % (type(exc).__name__, exc))
+            jobs = [(i, q) for i, q in jobs if i not in finished]
+    rows.sort(key=lambda r: r.get("index", 0))
+    summary = L.summarise(rows)
+    summary["work"] = work
+    summary["elapsed_s"] = round(time.time() - started, 1)
+    summary["requested"] = len(picked)
+    return summary, rows
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--limit", type=int, default=0,
-                    help="first N instances (0 = all)")
+                    help="first N cases (0 = all)")
     ap.add_argument("--workers", type=int, default=4,
-                    help="fresh processes per case (1 = serial in-process)")
-    ap.add_argument("--out", default=os.path.join(L.WORK, "qa_bench.json"))
+                    help="isolated worker processes (1 = serial in-process)")
+    ap.add_argument("--sample", type=int, default=0,
+                    help="deterministic type-balanced N-case slice")
+    ap.add_argument("--qid", action="append", default=None,
+                    help="only this question id (repeatable)")
+    ap.add_argument("--timeout", type=float, default=600,
+                    help="per-case wall clock limit in seconds")
+    ap.add_argument("--work", default=None,
+                    help="scratch root (default: a fresh temp dir)")
+    ap.add_argument("--resume", action="store_true",
+                    help="skip cases already in <work>/rows.jsonl")
+    ap.add_argument("--out", default=None,
+                    help="result JSON (default: <work>/qa_bench.json)")
     args = ap.parse_args(argv)
-    summary, rows = run(args.limit or None, workers=args.workers)
-    print('QA-BENCH n=%d EM %.3f F1 %.3f (answerable n=%d) abstention %d/%d '
-          'isolated ingest %d/%d'
-          % (summary["n"], summary["em"], summary["f1"],
-             summary["n_answerable"], summary["abstain_ok"][0],
-             summary["abstain_ok"][1], summary["ingest_ok"][0],
-             summary["ingest_ok"][1]))
-    for t, v in summary["per_type"].items():
-        print('  %-24s n=%-3d EM %.3f F1 %.3f ans=%-3d abs_ok %d/%d'
-              % (t, v["n"], v["em"], v["f1"], v["answered"],
-                 v["abs_ok"][0], v["abs_ok"][1]))
-    with open(args.out, "w") as fh:
-        json.dump({"summary": summary, "rows": rows}, fh, indent=1)
-    print("wrote %s" % args.out)
+    summary, rows = run(limit=args.limit or None, workers=args.workers,
+                        work=args.work, sample=args.sample or None,
+                        qids=args.qid, timeout=args.timeout,
+                        resume=args.resume)
+    L.print_summary(summary)
+    diag = L.diagnose(rows)
+    L.print_diagnostics(diag)
+    out = args.out or os.path.join(summary["work"], "qa_bench.json")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"summary": summary, "diagnostics": diag, "rows": rows},
+                  fh, indent=1)
+    print("wrote %s" % out)
     print("QA-BENCH-DONE")
-    return 0
+    return 0 if summary["errors"] == 0 else 1
 
 
 if __name__ == "__main__":
