@@ -22,8 +22,13 @@ import re
 import threading
 import time
 
-STORE = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), ".rebar", "session_context.json")
+# The turn log is per deployment, not per checkout: tests, a second instance
+# and the served API on one machine must not read each other's conversations.
+# REBAR_SESSION_STORE names the file so each run can own one; the checkout
+# default keeps a normal install working with no configuration.
+STORE = os.environ.get("REBAR_SESSION_STORE") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    ".rebar", "session_context.json")
 MAX_TURNS = 20
 
 ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,

@@ -284,12 +284,36 @@ NUM_WORDS = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4,
              "hundred": 100}
 
 
-RE_MONEY = re.compile(r"\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:dollars?|bucks)\b")
+# A figure as people write one: grouped thousands and up to two decimals.
+# One pattern, because splitting it is how "12.50" became 50 - the integer
+# scan read the cents as a second amount and the last one won.
+RE_FIGURE = (r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?")
+
+
+def figure_value(s):
+    """The number a written figure means.
+
+    "1,200" is one thousand two hundred (a comma between three-digit groups
+    is a thousands separator) while "12,50" is twelve and a half (a comma
+    before one or two digits is a decimal mark). Reading every comma as a
+    decimal turned 1,200 into 1.2; reading every one as a separator turned
+    12,50 into 1250.
+    """
+    s = str(s).strip()
+    if re.fullmatch(r"\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?", s):
+        return float(s.replace(",", ""))
+    return float(s.replace(",", "."))
+
+
+_FIGURE_RX = re.compile(RE_FIGURE)
+
+RE_MONEY = re.compile(r"\$\s*(%s)|(%s)\s*(?:dollars?|bucks)\b"
+                      % (RE_FIGURE, RE_FIGURE))
 
 
 RE_MONEY_BARE = re.compile(r"\b(?:(?:spent|paid|pay|cost|costs|charged|charge"
                            r"|worth|for|of)\s+)(?:\$|usd\s*)?"
-                           r"(\d+(?:[.,]\d{1,2})?)\b")
+                           r"(%s)\b" % RE_FIGURE)
 
 
 RE_NUM = re.compile(r"\b(\d+)\b")
