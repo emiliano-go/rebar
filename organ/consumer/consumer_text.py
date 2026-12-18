@@ -439,26 +439,82 @@ def qtype(q):
         return "diagram"
     return "unknown"
 
-# Document-context reach, in bytes of archive text (the archive is latin-1:
-# one byte is one character). This is the DOCUMENT context window (16k/32k
-# class, selectable by deployment), not the decoder's attention window: the
-# decoder still attends over a fixed small window, while the consumer may
-# read this many bytes of evidence per answer. REBAR_DOC_CONTEXT_BUDGET sets
-# it exactly; REBAR_DOC_CONTEXT_WINDOW selects the 16k or 32k preset (the
-# presets assume the corpus's usual ~4 bytes per token, and are a reach
-# budget, not a tokenizer measurement).
-_DOC_CONTEXT_PRESETS = {"16k": 64 * 1024, "32k": 128 * 1024}
+# The document context window is a harness budget, but the organ is a layer
+# below the harness and may not import it (see the layering gate). So the
+# budget arrives as data: the caller puts it on ctx, the deployment may set
+# the environment, and the default below is the smallest honest fallback.
+# 16k bytes = 16k tokens in this byte-level model, the small-machine default.
+DOCUMENT_CONTEXT_DEFAULT = 16384
 
 
-def doc_context_budget():
+def _env_number(name, default):
+    raw = os.environ.get(name)
+    if raw in (None, ""):
+        return default
+    text = str(raw).strip().lower().replace("_", "")
+    mult = 1
+    if text and text[-1] in ("k", "m", "g"):
+        mult = {"k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}[text[-1]]
+        text = text[:-1]
+    try:
+        return int(float(text) * mult)
+    except (TypeError, ValueError):
+        return default
+
+
+def _document_budget(ctx=None):
+    """Bytes of document evidence this turn may carry.
+
+    ctx wins (the harness resolved the setting for this workspace), then
+    REBAR_DOC_CONTEXT_WINDOW, then the 16k fallback.
+    """
+    if isinstance(ctx, dict):
+        for key in ("document_context_budget", "doc_context_window"):
+            value = ctx.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                    and value > 0:
+                return int(value)
+    return max(1, _env_number("REBAR_DOC_CONTEXT_WINDOW",
+                              DOCUMENT_CONTEXT_DEFAULT))
+
+
+def _retrieval_limit(ctx=None):
+    if isinstance(ctx, dict):
+        value = ctx.get("retrieval_k")
+        if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                and value > 0:
+            return int(value)
+    return max(1, _env_number("REBAR_RETRIEVAL_K", 20))
+
+
+def _admit(spans, budget):
+    """Admit spans until the budget is spent; the first always fits.
+
+    The floor rule is the context package's (organ-rs/src/context.rs): an
+    empty result with nothing dropped is indistinguishable from an empty
+    archive, while one oversized span plus a drop count says what happened.
+    Returns (kept, used, dropped).
+    """
+    kept, used, dropped = [], 0, 0
+    for span in spans:
+        cost = len(span[0])
+        if kept and used + cost > budget:
+            dropped += 1
+            continue
+        kept.append(span)
+        used += cost
+    return kept, used, dropped
+
+
+def doc_context_budget(ctx=None):
+    """Document-context byte budget; explicit env override, then harness/ctx."""
     raw = os.environ.get("REBAR_DOC_CONTEXT_BUDGET")
     if raw:
         try:
             return max(1, int(raw))
         except (TypeError, ValueError):
             pass
-    return _DOC_CONTEXT_PRESETS.get(
-        os.environ.get("REBAR_DOC_CONTEXT_WINDOW", "16k"), 64 * 1024)
+    return _document_budget(ctx)
 
 
 def ranked_spans(query, L, ctx, k=10):
@@ -472,24 +528,24 @@ def ranked_spans(query, L, ctx, k=10):
     this ctx's documents (ctx["rust_doc_ids"]). No Rust organ (or any
     Rust failure) means abstention: there is no Python fallback index.
 
-    The Rust context package is preferred over bare search hits: it
-    returns exact section bytes under a byte budget (search text is
-    truncated at 2000 chars), carries SourceRef provenance and version
-    conflicts, and is one daemon round trip. REBAR_CONTEXT_PACKAGE=0
-    restores the search-hits path; an older organ binary without the
-    `context` op falls back automatically. The package (when one was
-    used) is left on ctx["_context_package"] for citation code.
+    The document context window bounds what comes back: hits are admitted
+    until their characters are spent, the first is always admitted, and the
+    rest are counted. The report is written to ``ctx["document_context"]``
+    so a caller can say "I read 12 of 20 sections" instead of implying it
+    read everything the organ found.
     """
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is None:
         return []
     try:
+        k = min(int(k), _retrieval_limit(ctx))
+        budget = _document_budget(ctx)
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
         pkg = None
         if (os.environ.get("REBAR_CONTEXT_PACKAGE", "1") != "0"
                 and hasattr(rust, "context_package")):
-            budget = doc_context_budget()
+            budget = doc_context_budget(ctx)
             pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
                                        budget=budget, intent="ranked_spans")
         if pkg is not None:
@@ -502,7 +558,13 @@ def ranked_spans(query, L, ctx, k=10):
         for h in rust.search_hits(query, k=k, doc_ids=doc_ids):
             fname = filemap.get(h["doc_id"], h["doc_id"])
             out.append(("### %s (text)\n" % fname + h["text"], fname))
-        return out
+        kept, used, dropped = _admit(out, budget)
+        if isinstance(ctx, dict):
+            ctx["document_context"] = {
+                "budget": budget, "used": used, "kept": len(kept),
+                "found": len(out), "dropped": dropped,
+                "unit": "tokens/bytes (one byte per token)"}
+        return kept
     except Exception:
         return []
 

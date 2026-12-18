@@ -41,14 +41,70 @@ def _env_int(name, default):
 
 # Bounded caches: a slice only pays for the chunks it spans, and a long-lived
 # daemon session cannot grow without limit while it serves many documents.
-_CHUNK_CACHE_ENTRIES = _env_int("REBAR_ORGAN_CHUNK_CACHE_ENTRIES", 64)
-_CHUNK_CACHE_BYTES = _env_int("REBAR_ORGAN_CHUNK_CACHE_BYTES", 8 << 20)
-_DOC_CACHE_BYTES = _env_int("REBAR_ORGAN_DOC_CACHE_BYTES", 8 << 20)
-_FETCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_FETCH_CACHE_ENTRIES", 128)
-_FETCH_CACHE_BYTES = _env_int("REBAR_ORGAN_FETCH_CACHE_BYTES", 8 << 20)
-_SEARCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_SEARCH_CACHE_ENTRIES", 16)
-_CONTEXT_CACHE_ENTRIES = _env_int("REBAR_ORGAN_CONTEXT_CACHE_ENTRIES", 16)
-_JOIN_CACHE_ENTRIES = _env_int("REBAR_ORGAN_JOIN_CACHE_ENTRIES", 64)
+#
+# The harness resolves the numbers (core_py.harness_caps) and pushes them in
+# with configure_caches(): this layer is below core_py and may not import it
+# (the layering gate), so the budget crosses as data. An explicit environment
+# variable still wins over the pushed value, and the constructors read at call
+# time so a configured budget applies without re-importing the module.
+_CACHE_SETTINGS = {}
+_CACHE_ROWS = {
+    # local name: (environment, harness cap, default)
+    "chunk_entries": ("REBAR_ORGAN_CHUNK_CACHE_ENTRIES",
+                      "organ_chunk_cache_entries", 64),
+    "chunk_bytes": ("REBAR_ORGAN_CHUNK_CACHE_BYTES",
+                    "organ_chunk_cache_bytes", 8 << 20),
+    "doc_bytes": ("REBAR_ORGAN_DOC_CACHE_BYTES",
+                  "organ_doc_cache_bytes", 8 << 20),
+    "fetch_entries": ("REBAR_ORGAN_FETCH_CACHE_ENTRIES",
+                      "organ_fetch_cache_entries", 128),
+    "fetch_bytes": ("REBAR_ORGAN_FETCH_CACHE_BYTES",
+                    "organ_fetch_cache_bytes", 8 << 20),
+    "search_entries": ("REBAR_ORGAN_SEARCH_CACHE_ENTRIES",
+                       "organ_search_cache_entries", 16),
+    "context_entries": ("REBAR_ORGAN_CONTEXT_CACHE_ENTRIES",
+                        "organ_context_cache_entries", 16),
+    "join_entries": ("REBAR_ORGAN_JOIN_CACHE_ENTRIES",
+                     "organ_join_cache_entries", 64),
+}
+
+
+def _cache_value(key):
+    env_name, cap_name, default = _CACHE_ROWS[key]
+    raw = os.environ.get(env_name)
+    if raw not in (None, ""):
+        return _env_int(env_name, default)
+    return int(_CACHE_SETTINGS.get(cap_name, default))
+
+
+def configure_caches(budgets=None, entries=None):
+    """Apply harness-resolved cache numbers; return the effective config.
+
+    ``budgets`` and ``entries`` are keyed by harness cap name
+    (``organ_fetch_cache_bytes``, ...). Called by the deployment surface that
+    is allowed to read the settings, before controllers are built. Nothing is
+    allocated here: the next RustOrgan reads the numbers.
+    """
+    _CACHE_SETTINGS.update(budgets or {})
+    _CACHE_SETTINGS.update(entries or {})
+    return cache_configuration()
+
+
+def cache_configuration():
+    """The numbers the next cache construction will use."""
+    return {key: _cache_value(key) for key in _CACHE_ROWS}
+
+
+# Kept at their historical names for callers that read them; the constructors
+# below use _cache_value() so configure_caches() can change them at runtime.
+_CHUNK_CACHE_ENTRIES = _cache_value("chunk_entries")
+_CHUNK_CACHE_BYTES = _cache_value("chunk_bytes")
+_DOC_CACHE_BYTES = _cache_value("doc_bytes")
+_FETCH_CACHE_ENTRIES = _cache_value("fetch_entries")
+_FETCH_CACHE_BYTES = _cache_value("fetch_bytes")
+_SEARCH_CACHE_ENTRIES = _cache_value("search_entries")
+_CONTEXT_CACHE_ENTRIES = _cache_value("context_entries")
+_JOIN_CACHE_ENTRIES = _cache_value("join_entries")
 
 
 class _LRU:
@@ -183,11 +239,14 @@ class VirtualDoc:
         # locates the span without touching the chunk list at all.
         self._ends = [c[1] for c in chunks]
         self._len = chunks[-1][1] if chunks else 0
-        self._cache_entries = (_CHUNK_CACHE_ENTRIES if cache_entries is None
+        self._cache_entries = (max(1, _cache_value("chunk_entries"))
+                               if cache_entries is None
                                else max(1, int(cache_entries)))
-        self._cache_max_bytes = (_CHUNK_CACHE_BYTES if cache_bytes is None
+        self._cache_max_bytes = (max(1, _cache_value("chunk_bytes"))
+                                 if cache_bytes is None
                                  else max(1, int(cache_bytes)))
-        self._doc_cache_bytes = (_DOC_CACHE_BYTES if doc_cache_bytes is None
+        self._doc_cache_bytes = (max(0, _cache_value("doc_bytes"))
+                                 if doc_cache_bytes is None
                                  else max(0, int(doc_cache_bytes)))
         self._cache = OrderedDict()
         self._cache_bytes = 0
@@ -360,10 +419,11 @@ class RustOrgan:
         self._caps = None
         # The archive is immutable per (doc, version, byte range), so these
         # caches stay valid across daemon restarts; close() releases them.
-        self._fetch_cache = _LRU(_FETCH_CACHE_ENTRIES, _FETCH_CACHE_BYTES)
-        self._search_cache = _LRU(_SEARCH_CACHE_ENTRIES)
-        self._context_cache = _LRU(_CONTEXT_CACHE_ENTRIES)
-        self._join_cache = _LRU(_JOIN_CACHE_ENTRIES)
+        self._fetch_cache = _LRU(_cache_value("fetch_entries"),
+                                 _cache_value("fetch_bytes"))
+        self._search_cache = _LRU(_cache_value("search_entries"))
+        self._context_cache = _LRU(_cache_value("context_entries"))
+        self._join_cache = _LRU(_cache_value("join_entries"))
 
     @classmethod
     def from_env(cls):
@@ -703,6 +763,20 @@ class RustOrgan:
                 cache.clear()
             except Exception:
                 pass
+
+    def cache_report(self):
+        """Live cache usage against the configured caps, for a health view."""
+        return {
+            "fetch": {"entries": len(self._fetch_cache),
+                      "bytes": self._fetch_cache.nbytes,
+                      "max_entries": _cache_value("fetch_entries"),
+                      "max_bytes": _cache_value("fetch_bytes")},
+            "search": {"entries": len(self._search_cache),
+                       "max_entries": _cache_value("search_entries")},
+            "join": {"entries": len(self._join_cache),
+                     "max_entries": _cache_value("join_entries")},
+            "configured": cache_configuration(),
+        }
 
     def __del__(self):
         try:
