@@ -94,6 +94,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_consumer_test.py` | not recorded | Unit battery for the episodic consumer path (organ/consumer/consumer_episodic). |
 | `tool_system/episodic_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
+| `tool_system/episodic_temporal_test.py` | not recorded | Temporal mechanisms of the episodic path, with invariance checks. |
 | `tool_system/eval_interval_test.py` | changed since it was recorded (organ/decoder.py, training/train_intent.py): AttributeError: module 'eval_window' has no attribute 'interval' | The reading gate's resolution: what a column of 110 rows can and cannot say. |
 | `tool_system/fact_dated_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): DONE | A fact the owner dates began when they said it did, not when they said it. |
 | `tool_system/fact_history_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): FACT-HISTORY-OK | A corrected fact keeps the value it replaced, and both reads agree. |
@@ -344,7 +345,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-329 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 92 never recorded, 31 recorded by the sibling package.
+330 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 93 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
