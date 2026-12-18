@@ -21,7 +21,33 @@ import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REGISTRY = os.path.join(HERE, "rebartools", "tools_registry.json")
+
+
+def default_registry():
+    """The registry the answer was produced under.
+
+    The tool layer (and its shipped registry) lives in rebar-mcp, so the old
+    path beside this checker is only the last resort: an explicit redirect
+    wins, then the rebar-mcp checkout the engine reads, then the legacy copy.
+    """
+    env = os.environ.get("REBAR_REGISTRY_FILE")
+    if env:
+        return env
+    home = os.environ.get("REBAR_MCP_HOME")
+    if not home:
+        try:
+            from rebartools import mcp_client
+            home = mcp_client.mcp_home()
+        except Exception:
+            home = None
+    if home:
+        shipped = os.path.join(home, "tools_registry.json")
+        if os.path.isfile(shipped):
+            return shipped
+    return os.path.join(HERE, "rebartools", "tools_registry.json")
+
+
+REGISTRY = default_registry()
 
 
 def project(spec, rec):

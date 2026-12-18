@@ -341,7 +341,17 @@ class HandleGatesMixin:
                 # still ANSWERED: dropping the gate and answering beats
                 # replying "declined" to a question the user did ask, which
                 # is how one lost "confirm" turned every follow-up into noise.
-                out = self.handle(text)
+                # The pending gate re-dispatches the same user turn through
+                # the whole pipeline. It is not a new clause, so it must not
+                # fire turn hooks a second time: the outer _handle already
+                # fired on_turn_start for this text and will fire on_turn_end
+                # with the result this replay produces.
+                _saved_replay = getattr(self, "_in_gate_replay", False)
+                self._in_gate_replay = True
+                try:
+                    out = self.handle(text)
+                finally:
+                    self._in_gate_replay = _saved_replay
                 if isinstance(out, dict) and "dropped" not in out:
                     out["dropped"] = {
                         "action": lost.get("action"),

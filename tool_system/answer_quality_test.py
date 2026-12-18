@@ -33,7 +33,9 @@ os.environ["REBAR_DATA_ROOT"] = WORK
 os.environ["REBAR_TOOL_DATA"] = WORK
 os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(WORK, "organ")
 
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
+# the engine in this process: the suite turns auto-web on, stubs the lookup
+# and changes REBAR_NAME mid-run, none of which cross the MCP wire
+import engine_inproc as tool_ctl  # noqa: E402
 
 CORPUS = "/home/eclipse/Documents/bash-test"
 fails = [0]
