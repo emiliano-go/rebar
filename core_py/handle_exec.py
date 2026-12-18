@@ -865,6 +865,9 @@ class HandleExecMixin:
         r = self._create_values(text, tool, t, fields, since)
         if r is not None:
             return r
+        r = self._unclaimed_payload(text, tool, t, fields)
+        if r is not None:
+            return r
         cur_f = next((f for f, ft in t["fields"].items()
                       if ft.split("@", 1)[0] == "value"
                       and ft.split("@", 1)[-1] == "currency"), None)
@@ -947,6 +950,44 @@ class HandleExecMixin:
             # answer must not call them the owner's "your ana"
             out["named_subject"] = fields["_named_subject"]
         return out
+
+    def _unclaimed_payload(self, text, tool, t, fields):
+        """Refuse a colon payload the routed tool has no field for.
+
+        "add these notes to Pablo: called about the invoice" routes on Pablo,
+        but contacts declares no field that can hold the notes. Writing a
+        contact and dropping them is a silent half-answer, and the old
+        behaviour was worse: the payload's own word chose another tool and
+        wrote an unrelated invoice. When none of the payload's content words
+        reach any extracted value, say what the tool does hold instead.
+        """
+        m = re.match(r"^\s*[^:]+:\s*(.+)$", text or "", re.S)
+        if not m:
+            return None
+        payload = m.group(1)
+        words = {w for w in re.findall(r"[a-z]{3,}", payload.lower())
+                 if w not in LEARN_STOP}
+        if not words:
+            return None
+        name_f = ("item" if "item" in t["fields"]
+                  else ("title" if "title" in t["fields"] else None))
+        held = " ".join(str(v) for k, v in fields.items()
+                        if k != name_f and not k.startswith("_")
+                        and isinstance(v, str))
+        if words & set(re.findall(r"[a-z]{3,}", held.lower())):
+            return None
+        if not re.search(r"[,;:\n]|\s-\s|--|\u2022", payload) \
+                and name_f and fields.get(name_f):
+            # A short, unpunctuated payload can honestly be the record's own
+            # name ("an issue: printer jam"), which is the name field's job.
+            # List punctuation means a body of entries instead, and a title
+            # that swallowed it is not a field that holds it.
+            return None
+        declared = ", ".join(f for f in t["fields"])
+        return {"status": "abstain", "reason": "unsupported_field",
+                "tool": tool,
+                "note": ("%s has no field for that - it holds: %s"
+                         % (tool, declared))}
 
     # -- one create that names several things ------------------------------
     #

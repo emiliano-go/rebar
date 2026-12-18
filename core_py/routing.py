@@ -416,6 +416,19 @@ class RoutingMixin(RouteRsMixin):
         # resolution needs the sentence too: a tie is only a tie when the turn
         # could not tell the records apart, and only the text knows that
         self._turn_text = low
+        # What follows a colon is the request's content, not its command:
+        # "add these notes to Pablo: called about the invoice" is about Pablo,
+        # and routing on the payload chose the invoice tool and wrote an
+        # invoice nobody asked for. The head decides when it names anything;
+        # otherwise the whole sentence still gets its say.
+        head = score_low.split(":", 1)[0]
+        head_toks = [w for w in re.split(r"[^a-z0-9:/]+", head) if w]
+        head_res = None
+        if ":" in score_low and head.strip():
+            _hcore = self._rust_route_core(head, head_toks)
+            if _hcore is not None:
+                head_res = self._route_finish(
+                    head_toks, self._route_core_hits(head, _hcore), head)
         _core = self._rust_route_core(score_low, toks)
         if _core is None:
             raise RuntimeError(
@@ -423,6 +436,12 @@ class RoutingMixin(RouteRsMixin):
                 "(rb_route_core): build core-rs "
                 "(cargo build --release --manifest-path core-rs/Cargo.toml) "
                 "or point REBAR_FASTPATH_LIB at librebar_core.so")
+        if head_res is not None:
+            return head_res
+        # the head named nothing: undo anything the head's attempt left and
+        # let the whole sentence decide
+        self._route_spec_override = False
+        self._turn_titles = {}
         return self._route_finish(
             toks, self._route_core_hits(score_low, _core), score_low)
     def _route_core_hits(self, low, core):
