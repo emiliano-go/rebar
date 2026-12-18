@@ -43,7 +43,7 @@ Design notes (why this shape):
 
 Env knobs (read at call time, so a deployment and a suite can differ):
 
-    REBAR_IMPRINT=1                 turn the pipeline on (default off)
+    REBAR_IMPRINT=0                 turn the pipeline off (default on)
     REBAR_IMPRINT_STORE=<path>       store file, or a directory for per-user
                                     files. Unset: the data root's per-user
                                     workspace, then the checkout's .rebar/
@@ -133,8 +133,13 @@ def _cap_value(name, fallback):
 # ---------------------------------------------------------------------------
 
 def enabled():
-    """Whether the imprint pipeline is on for this process."""
-    raw = (os.environ.get("REBAR_IMPRINT") or "0").strip().lower()
+    """Whether the imprint pipeline is on for this process.
+
+    On unless the deployment opts out: ``REBAR_IMPRINT=0`` (or
+    ``off``/``false``/``no``) disables it, and an empty value counts as
+    unset. An unrecognised value keeps the historical not-enabled reading.
+    """
+    raw = (os.environ.get("REBAR_IMPRINT", "1") or "1").strip().lower()
     return raw in ("1", "on", "true", "yes")
 
 

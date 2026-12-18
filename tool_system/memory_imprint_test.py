@@ -278,6 +278,20 @@ def main():
           and stats["entries"] == len(mi.inspect("alice", limit=1000))
           and stats["bytes"] > 0, stats)
 
+    # --- 14. the switch -------------------------------------------------------
+    saved = os.environ.pop(mi.ENV, None)
+    try:
+        check("imprint is on when the variable is unset",
+              mi.enabled() is True)
+        os.environ[mi.ENV] = "0"
+        check("imprint opts out with an explicit 0",
+              mi.enabled() is False)
+    finally:
+        if saved is None:
+            os.environ.pop(mi.ENV, None)
+        else:
+            os.environ[mi.ENV] = saved
+
     print("\nmemory_imprint_test: %s (%d checks)"
           % ("PASS" if ok else "FAIL", checks))
     print("MEMORY-IMPRINT-DONE")

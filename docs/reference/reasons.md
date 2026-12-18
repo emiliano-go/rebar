@@ -37,7 +37,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec.py:400` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `teach_refused` | `tools/learn_cmd.py:460` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `teach_refused` | `tools/learn_cmd.py:451` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:206` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:90` | 13 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:65` | 4 | A field was named that this tool does not declare. |

@@ -85,13 +85,13 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_FUSION_TRACE` | `-` | `core_py/fallback.py` | `1` writes one stderr line per candidate the `score` fusion mode asks the model to score. |
 | `REBAR_GITHUB_ROOT` | `-` | `tool_system/codebase_test.py` | Root holding the sibling checkouts the codebase batteries probe. Unset is derived from this repo's own location. |
 | `REBAR_GPU_MEM_BYTES` | `-` | `organ/window_profiles.py` | GPU memory the window auto-choice may assume, in bytes, for hosts where this module cannot ask the driver (it is stdlib-only by design). |
-| `REBAR_GRAMMAR_DFA` | `0` | `organ/decoder.py` | 1 replaces the per-decode canonical NFA with the shared determinized ByteDFA; default 0 keeps the NFA. Tail mode always uses the DFA. |
+| `REBAR_GRAMMAR_DFA` | `1` | `organ/decoder.py` | 1 (the default) uses the shared determinized ByteDFA instead of the per-decode canonical NFA; 0 keeps the NFA. Tail mode always uses the DFA. |
 | `REBAR_GRAMMAR_SEGMENTED` | `-` | `organ/decoder.py` | 1 wraps the grammar in SegmentedFsm (free derivation then constrained tail); kept for the older full-grammar path; tail mode wins when both are set. |
 | `REBAR_GRAMMAR_TEMPLATES` | `-` | `organ/decoder.py` | Grammar template file the constrained decoder uses. |
 | `REBAR_HOME` | `-` | `rebar_mcp_server/server.py` | Named in rebar-mcp's server docstring for standalone use: the rebar checkout supplying core_py. The spawned server gets this checkout on PYTHONPATH automatically. |
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
-| `REBAR_IMPRINT` | `-` | `core_py/memory_imprint.py` | 1 turns the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. Unset is off, so nothing is written automatically. |
+| `REBAR_IMPRINT` | `1` | `core_py/memory_imprint.py` | 1 (the default) keeps the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. 0 turns it off, so nothing is written automatically. |
 | `REBAR_IMPRINT_MAX_ENTRIES` | `-` | `core_py/harness_caps.py` | Active imprints kept per owner before capacity forgets the lowest-scored; default 2000. |
 | `REBAR_IMPRINT_MAX_PER_DOCUMENT` | `-` | `core_py/harness_caps.py` | Imprints one ingested document may contribute; default 40. |
 | `REBAR_IMPRINT_MAX_SCAN_CHARS` | `-` | `core_py/harness_caps.py` | Characters of one document the imprint scan reads; default 20000. |
@@ -135,7 +135,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_MAX_TOOL_PAGES` | `100` | `tool_system/mcp_host.py` | tools/list pages followed before a server that repeats a cursor is refused. |
 | `REBAR_MCP_MAX_USERS` | `64` | `tool_system/rebar_mcp.py` | Engine controllers the model-facing MCP server keeps cached; older ones are closed. |
 | `REBAR_MCP_METHOD_ALLOW` | `-` | `rebar_mcp_server/server.py` | Extra ToolCtl method names a strict MCP server exposes over `rebar_engine_call`, comma-separated. |
-| `REBAR_MCP_PARALLEL` | `-` | `tool_system/mcp_plan.py` | 1 groups independent read-only harness tool calls into one parallel batch; unset or 0 keeps one call at a time. |
+| `REBAR_MCP_PARALLEL` | `1` | `tool_system/mcp_plan.py` | 1 (the default) groups independent read-only harness tool calls into one parallel batch; 0 keeps one call at a time. |
 | `REBAR_MCP_PARALLEL_WRITES` | `-` | `tool_system/mcp_plan.py` | 1 lets write and destructive harness tools join a parallel batch; unset keeps writes sequential. |
 | `REBAR_MCP_PATH` | `-` | `tool_system/gen_docs.py` | Where the harness tool package lives, when it is not beside rebar. |
 | `REBAR_MCP_PLAN` | `1` | `tool_system/mcp_client.py` | 0 disables multi-step plan decomposition in harness-tool turns. |
@@ -182,7 +182,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RATE_PER_MIN` | `240` | `tool_system/rebar_api.py` | Sustained requests per minute per key. |
 | `REBAR_REASON` | `-` | `tools/learn_cmd.py` | 1 lets a trace-trained decoder arm reason over the whole turn before splitting (tools/learn_cmd.py _reason_split/_reason_single): compound tails split into canonical parts, same-tool tails stay whole for the plan layer, singles intercept only when unrouted or negation-cued, echo-guarded. Needs REBAR_CONSTRAIN=0 and a trace arm (research/THINK.md). |
 | `REBAR_REASON_CHAIN` | `1` | `tools/calculator_cmd.py` | 1 (the default) lets the calculator follow dependent steps ("17 plus 26, then multiply that by 3"), capped at three steps; 0 answers single expressions only. |
-| `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane: each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
+| `REBAR_REASON_CONTEXT` | `-` | `tool_system/reason_context_bench.py` | 1 enables the reasoning-context lane (opt-in): each turn builds a bounded, owner-tagged envelope from records, session memory, documents and organ state, and an abstention may be answered from it with source ids. Unset is off, leaving the turn unchanged. |
 | `REBAR_REASON_CONTEXT_BUDGET` | `-` | `tool_system/reason_context_bench.py` | Character budget for the rendered reasoning-context envelope; default 1200. |
 | `REBAR_REASON_CONTEXT_PROMPT` | `-` | `core_py/reason_context.py` | Characters of the reasoning context handed to the decoder's facts line; default 400. |
 | `REBAR_REASON_CONTEXT_TRACE` | `-` | `tool_system/reason_context_bench.py` | 1 attaches the envelope summary (sizes, dropped reasons, source ids) to results that consulted it. |

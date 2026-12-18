@@ -32,6 +32,9 @@ MAX_PARALLEL = 4
 MAX_TURNS = 25
 RESULT_CAP = 8000
 
+PARALLEL_ENV = "REBAR_MCP_PARALLEL"
+PARALLEL_WRITES_ENV = "REBAR_MCP_PARALLEL_WRITES"
+
 #: Which plan policy a turn runs.
 #:
 #: ``baseline`` counts a step done when the tool did not report an error.
@@ -65,8 +68,14 @@ def decompose(text):
 
 
 def parallel_enabled():
-    return os.environ.get("REBAR_MCP_PARALLEL", "").strip().lower() in (
-        "1", "true", "yes", "on")
+    """Whether independent read-only calls may be batched.
+
+    On unless the deployment opts out: ``REBAR_MCP_PARALLEL=0`` disables
+    batching. Writes stay sequential regardless; they need the separate
+    ``REBAR_MCP_PARALLEL_WRITES`` opt-in.
+    """
+    raw = (os.environ.get("REBAR_MCP_PARALLEL", "1") or "1").strip().lower()
+    return raw in ("1", "true", "yes", "on")
 
 
 def parallel_writes_enabled():

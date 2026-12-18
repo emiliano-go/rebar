@@ -569,7 +569,7 @@ def _grammar_key():
             os.environ.get("REBAR_SPAN_INDEX", ""),
             os.environ.get("REBAR_CANONICAL_TEMPLATES", ""),
             os.environ.get("REBAR_CONSTRAIN_TAIL", "0"),
-            os.environ.get("REBAR_GRAMMAR_DFA", "0"),
+            os.environ.get("REBAR_GRAMMAR_DFA", "1"),
             os.environ.get("REBAR_TRACE_MAX", "0"),
             os.environ.get("REBAR_MAX_CLAUSES", "2"))
 
@@ -1045,7 +1045,11 @@ def _fsm(constrain, templates=None, source=""):
         return None
     span_index = bool(os.environ.get("REBAR_SPAN_INDEX") == "1" and source)
     tail = _tail_mode()
-    use_dfa = bool(tail or os.environ.get("REBAR_GRAMMAR_DFA", "0") == "1")
+    # Shared determinized DFA by default: the language is identical to the
+    # per-decode NFA (grammar_dfa_test compares them) and stepping is a dict
+    # lookup instead of a set walk. 0 keeps the older NFA path.
+    _dfa_raw = (os.environ.get("REBAR_GRAMMAR_DFA", "1") or "1").strip().lower()
+    use_dfa = bool(tail or _dfa_raw not in ("0", "off", "false", "no"))
     if templates:
         tmpls = list(templates)
         if tail:
