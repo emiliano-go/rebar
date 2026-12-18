@@ -517,7 +517,7 @@
     },
     "retrieval.11mb.rust_search_us": {
       "value": 307,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "organ-rs search benchmark",
@@ -526,7 +526,7 @@
     },
     "retrieval.11mb.python_search_us": {
       "value": 38952,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -563,7 +563,7 @@
     },
     "retrieval.114mb.python_search_us": {
       "value": 410552,
-      "unit": "µs",
+      "unit": "\u00b5s",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -1815,6 +1815,46 @@
       "test": "tool_system/reason_context_bench.py",
       "date": "2026-12-18",
       "status": "measured"
+    },
+    "window.2k.intent_exact_pct": {
+      "value": 95.0,
+      "unit": "percent exact",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "date": "2026-12-18",
+      "status": "measured",
+      "test": "training/eval_profile_pair.py --limit 200 (intent/val.jsonl, canonical tail)",
+      "basis": "2k arm 95.0 vs shipped 128 arm 81.0 on the same 200 rows, exact McNemar p=2.5e-07; report research/results/2k_attention_quality_20261218.md"
+    },
+    "window.2k.reason_exact_pct": {
+      "value": 88.5,
+      "unit": "percent exact",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "date": "2026-12-18",
+      "status": "measured",
+      "test": "training/eval_profile_pair.py --limit 200 (reason_long_v6/val.jsonl minus 12 leaked rows, canonical tail)",
+      "basis": "2k arm 88.5 vs shipped 128 arm 46.0 on the same 200 rows, exact McNemar p=1.1e-24"
+    },
+    "window.2k.rust_decode_ms": {
+      "value": 1.23,
+      "unit": "ms per byte",
+      "precision": 2,
+      "source": "docs/architecture/tiers.md",
+      "date": "2026-12-18",
+      "status": "measured",
+      "test": "rust_timing.py via organ.decoder._rust (serving loop, 2,048-byte prompt)",
+      "basis": "Rust is the deployment path; torch measured ~11 ms/byte on the same prompt. 128 arm: 0.88 ms/byte"
+    },
+    "window.2k.rust_rss_mb": {
+      "value": 47.6,
+      "unit": "MB",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "date": "2026-12-18",
+      "status": "measured",
+      "test": "rust_timing.py via organ.decoder._rust",
+      "basis": "resident after a 2,048-byte prompt; the 128 arm is 32.8 MB"
     }
   }
 }

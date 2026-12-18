@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-18",
+  "arm_128": {
+    "ckpt": "models/rebar-intent-v3d.pt",
+    "sha256": "fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb"
+  },
+  "arm_2k": {
+    "ckpt": "/data/ornith-byte/reason_arm8w2048.pt",
+    "sha256": "28eaff3ca010c486c78dab85cb25bbde058f743e676c169373376e740f678711",
+    "dump": "/data/ornith-byte/reason_arm8w2048.pt.rs.bin",
+    "geometry": "window 2048, carry 2048, win_kv 2048, tile 256, trace_format 1"
+  },
+  "paired": {
+    "intent_200": {
+      "n": 200,
+      "exact_tail_a": 81.0,
+      "exact_tail_b": 95.0,
+      "exact_raw_a": 81.0,
+      "exact_raw_b": 10.0,
+      "derived_a": 0.0,
+      "derived_b": 90.0,
+      "ce_a": 0.0432,
+      "ce_b": 0.7937,
+      "mcnemar_exact_tail": {
+        "b": 2,
+        "c": 30,
+        "p": 2.4633482098579407e-07
+      }
+    },
+    "reason_200": {
+      "n": 200,
+      "exact_tail_a": 46.0,
+      "exact_tail_b": 88.5,
+      "exact_raw_a": 6.0,
+      "exact_raw_b": 88.0,
+      "derived_a": 0.0,
+      "derived_b": 94.0,
+      "ce_a": 7.0516,
+      "ce_b": 0.0042,
+      "mcnemar_exact_tail": {
+        "b": 1,
+        "c": 86,
+        "p": 1.137373342260413e-24
+      }
+    },
+    "reason_strat_buckets": {
+      "0-128": {
+        "n": 40,
+        "exact_tail_a": 55.0,
+        "exact_tail_b": 90.0,
+        "exact_raw_a": 5.0,
+        "exact_raw_b": 87.5,
+        "derived_a": 0.0,
+        "derived_b": 95.0,
+        "ce_a": 7.0131,
+        "ce_b": 0.0051,
+        "mcnemar_exact_tail": {
+          "b": 0,
+          "c": 14,
+          "p": 0.0001220703125
+        }
+      },
+      "128-512": {
+        "n": 40,
+        "exact_tail_a": 0.0,
+        "exact_tail_b": 80.0,
+        "exact_raw_a": 0.0,
+        "exact_raw_b": 80.0,
+        "derived_a": 0.0,
+        "derived_b": 100.0,
+        "ce_a": 7.8363,
+        "ce_b": 0.0055,
+        "mcnemar_exact_tail": {
+          "b": 0,
+          "c": 32,
+          "p": 4.656612873077393e-10
+        }
+      },
+      "512-1024": {
+        "n": 2,
+        "exact_tail_a": 0.0,
+        "exact_tail_b": 100.0,
+        "exact_raw_a": 0.0,
+        "exact_raw_b": 100.0,
+        "derived_a": 0.0,
+        "derived_b": 100.0,
+        "ce_a": 7.0149,
+        "ce_b": 0.0001,
+        "mcnemar_exact_tail": {
+          "b": 0,
+          "c": 2,
+          "p": 0.5
+        }
+      },
+      "1024-2048": {
+        "n": 40,
+        "exact_tail_a": 2.5,
+        "exact_tail_b": 92.5,
+        "exact_raw_a": 0.0,
+        "exact_raw_b": 92.5,
+        "derived_a": 0.0,
+        "derived_b": 100.0,
+        "ce_a": 7.5734,
+        "ce_b": 0.0032,
+        "mcnemar_exact_tail": {
+          "b": 0,
+          "c": 36,
+          "p": 2.9103830456733704e-11
+        }
+      }
+    },
+    "wrapped_128": {
+      "n": 32,
+      "exact_tail_a": 0.0,
+      "exact_tail_b": 81.2,
+      "exact_raw_a": 0.0,
+      "exact_raw_b": 0.0,
+      "derived_a": 0.0,
+      "derived_b": 100.0,
+      "ce_a": 1.6507,
+      "ce_b": 1.4776,
+      "mcnemar_exact_tail": {
+        "b": 0,
+        "c": 26,
+        "p": 2.9802322387695312e-08
+      }
+    },
+    "wrapped_512": {
+      "n": 32,
+      "exact_tail_a": 0.0,
+      "exact_tail_b": 65.6,
+      "exact_raw_a": 0.0,
+      "exact_raw_b": 0.0,
+      "derived_a": 0.0,
+      "derived_b": 100.0,
+      "ce_a": 1.6262,
+      "ce_b": 1.5242,
+      "mcnemar_exact_tail": {
+        "b": 0,
+        "c": 21,
+        "p": 9.5367431640625e-07
+      }
+    },
+    "wrapped_1024": {
+      "n": 32,
+      "exact_tail_a": 0.0,
+      "exact_tail_b": 65.6,
+      "exact_raw_a": 0.0,
+      "exact_raw_b": 0.0,
+      "derived_a": 0.0,
+      "derived_b": 100.0,
+      "ce_a": 1.6659,
+      "ce_b": 1.482,
+      "mcnemar_exact_tail": {
+        "b": 0,
+        "c": 21,
+        "p": 9.5367431640625e-07
+      }
+    },
+    "wrapped_1536": {
+      "n": 32,
+      "exact_tail_a": 0.0,
+      "exact_tail_b": 12.5,
+      "exact_raw_a": 0.0,
+      "exact_raw_b": 0.0,
+      "derived_a": 0.0,
+      "derived_b": 100.0,
+      "ce_a": 1.79,
+      "ce_b": 1.4831,
+      "mcnemar_exact_tail": {
+        "b": 0,
+        "c": 4,
+        "p": 0.125
+      }
+    },
+    "wrapped_2048": {
+      "n": 32,
+      "exact_tail_a": 0.0,
+      "exact_tail_b": 0.0,
+      "exact_raw_a": 0.0,
+      "exact_raw_b": 0.0,
+      "derived_a": 0.0,
+      "derived_b": 68.8,
+      "ce_a": 1.629,
+      "ce_b": 1.5474,
+      "mcnemar_exact_tail": {
+        "b": 0,
+        "c": 0,
+        "p": 1.0
+      }
+    }
+  },
+  "timing": {
+    "torch": {
+      "128": [
+        {
+          "prompt_bytes": 128,
+          "prefill_ms": 775.3,
+          "decode_ms_median": 12.7,
+          "kv_mb": 1.05,
+          "rss_mb": 1498.8
+        },
+        {
+          "prompt_bytes": 512,
+          "prefill_ms": 119.1,
+          "decode_ms_median": 11.42,
+          "kv_mb": 1.05,
+          "rss_mb": 1498.8
+        },
+        {
+          "prompt_bytes": 1024,
+          "prefill_ms": 220.6,
+          "decode_ms_median": 11.07,
+          "kv_mb": 1.05,
+          "rss_mb": 1498.8
+        },
+        {
+          "prompt_bytes": 2048,
+          "prefill_ms": 409.1,
+          "decode_ms_median": 10.95,
+          "kv_mb": 1.05,
+          "rss_mb": 1498.8
+        }
+      ],
+      "2k": [
+        {
+          "prompt_bytes": 128,
+          "prefill_ms": 34.3,
+          "decode_ms_median": 10.79,
+          "kv_mb": 16.78,
+          "rss_mb": 1517.6
+        },
+        {
+          "prompt_bytes": 512,
+          "prefill_ms": 104.9,
+          "decode_ms_median": 11.11,
+          "kv_mb": 16.78,
+          "rss_mb": 1517.6
+        },
+        {
+          "prompt_bytes": 1024,
+          "prefill_ms": 204.2,
+          "decode_ms_median": 11.81,
+          "kv_mb": 16.78,
+          "rss_mb": 1517.6
+        },
+        {
+          "prompt_bytes": 2048,
+          "prefill_ms": 415.8,
+          "decode_ms_median": 11.29,
+          "kv_mb": 16.78,
+          "rss_mb": 1517.6
+        }
+      ]
+    },
+    "rust": {
+      "128": [
+        {
+          "prompt_bytes": 128,
+          "window": 128,
+          "tile": 64,
+          "prefill_ms": 24.9,
+          "decode_ms_median": 0.52,
+          "rss_mb": 32.5
+        },
+        {
+          "prompt_bytes": 512,
+          "window": 128,
+          "tile": 64,
+          "prefill_ms": 71.7,
+          "decode_ms_median": 0.631,
+          "rss_mb": 32.7
+        },
+        {
+          "prompt_bytes": 1024,
+          "window": 128,
+          "tile": 64,
+          "prefill_ms": 138.7,
+          "decode_ms_median": 0.633,
+          "rss_mb": 32.7
+        },
+        {
+          "prompt_bytes": 2048,
+          "window": 128,
+          "tile": 64,
+          "prefill_ms": 276.2,
+          "decode_ms_median": 0.875,
+          "rss_mb": 32.8
+        }
+      ],
+      "2k": [
+        {
+          "prompt_bytes": 128,
+          "window": 2048,
+          "tile": 256,
+          "prefill_ms": 29.8,
+          "decode_ms_median": 0.827,
+          "rss_mb": 33.3
+        },
+        {
+          "prompt_bytes": 512,
+          "window": 2048,
+          "tile": 256,
+          "prefill_ms": 75.7,
+          "decode_ms_median": 0.773,
+          "rss_mb": 47.4
+        },
+        {
+          "prompt_bytes": 1024,
+          "window": 2048,
+          "tile": 256,
+          "prefill_ms": 148.0,
+          "decode_ms_median": 1.13,
+          "rss_mb": 47.5
+        },
+        {
+          "prompt_bytes": 2048,
+          "window": 2048,
+          "tile": 256,
+          "prefill_ms": 317.8,
+          "decode_ms_median": 1.232,
+          "rss_mb": 47.6
+        }
+      ]
+    }
+  },
+  "longctx": {
+    "2048": {
+      "128": {
+        "n": 40,
+        "positive_n": 32,
+        "visible_n": 27,
+        "out_of_view_n": 5,
+        "exact_visible": 0.0,
+        "exact_out_of_view": 40.0,
+        "exact_positive": 6.2,
+        "exact_negative": 50.0,
+        "exact_all": 15.0,
+        "among_answered_visible": 0.0
+      },
+      "2k": {
+        "n": 40,
+        "positive_n": 32,
+        "visible_n": 27,
+        "out_of_view_n": 5,
+        "exact_visible": 0.0,
+        "exact_out_of_view": 0.0,
+        "exact_positive": 0.0,
+        "exact_negative": 0.0,
+        "exact_all": 0.0,
+        "among_answered_visible": 0.0
+      }
+    },
+    "128": {
+      "128": {
+        "n": 40,
+        "positive_n": 32,
+        "visible_n": 27,
+        "out_of_view_n": 5,
+        "exact_visible": 0.0,
+        "exact_out_of_view": 40.0,
+        "exact_positive": 6.2,
+        "exact_negative": 37.5,
+        "exact_all": 12.5,
+        "among_answered_visible": 0.0
+      },
+      "2k": {
+        "n": 40,
+        "positive_n": 32,
+        "visible_n": 27,
+        "out_of_view_n": 5,
+        "exact_visible": 0.0,
+        "exact_out_of_view": 40.0,
+        "exact_positive": 6.2,
+        "exact_negative": 12.5,
+        "exact_all": 7.5,
+        "among_answered_visible": 0.0
+      }
+    }
+  },
+  "tool_use": {
+    "128": {
+      "bench_ok": true,
+      "bench_families": {
+        "unseen_tool": [
+          6,
+          6
+        ],
+        "figures": [
+          4,
+          4
+        ],
+        "personal_memory": [
+          4,
+          4
+        ],
+        "honesty": [
+          3,
+          3
+        ],
+        "beyond_engine": [
+          10,
+          10
+        ]
+      },
+      "mcp": {
+        "n": 16,
+        "discovery": [
+          13,
+          13
+        ],
+        "pick": [
+          8,
+          13
+        ],
+        "args": [
+          8,
+          13
+        ],
+        "exec": [
+          8,
+          13
+        ],
+        "refuse_ok": [
+          3,
+          3
+        ],
+        "latency_med_ms": 4.36
+      },
+      "bfcl": "blocked: tool_system/bfcl_run.py:395 ctl.registry AttributeError (pre-existing, both arms)"
+    },
+    "2k": {
+      "bench_ok": true,
+      "bench_families": {
+        "unseen_tool": [
+          6,
+          6
+        ],
+        "figures": [
+          4,
+          4
+        ],
+        "personal_memory": [
+          4,
+          4
+        ],
+        "honesty": [
+          3,
+          3
+        ],
+        "beyond_engine": [
+          10,
+          10
+        ]
+      },
+      "mcp": {
+        "n": 16,
+        "discovery": [
+          13,
+          13
+        ],
+        "pick": [
+          8,
+          13
+        ],
+        "args": [
+          8,
+          13
+        ],
+        "exec": [
+          8,
+          13
+        ],
+        "refuse_ok": [
+          3,
+          3
+        ],
+        "latency_med_ms": 4.33
+      },
+      "bfcl": "blocked: tool_system/bfcl_run.py:395 ctl.registry AttributeError (pre-existing, both arms)"
+    }
+  },
+  "serving": {
+    "trace_before": "torch decode \"add milk to my shopping list\" vs Rust serving \"none\"; _rust_refusal named the trace hand-off",
+    "trace_after": "Rust serves the trace arm; 45/45 rows identical to torch (30 intent + 15 reason val rows)",
+    "window_profile_test": "34 of 34 passed (includes 2k Rust/torch pick parity)",
+    "decoder_audit_test": "new hand-off gate passes; 4 failures identical on clean master",
+    "parity_rows": 45,
+    "parity_mismatch": 0
+  }
+}

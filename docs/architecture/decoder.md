@@ -35,7 +35,7 @@ In `_slot_fill` on the extraction path, a separate **copy-only span tagger** may
 
 - `REBAR_DECODER_BACKEND=rust` pins Rust. `=torch` is refused in serving with a warning (torch is the offline reference, not a serving path); `REBAR_TORCH_PARITY=1` is the explicit opt-in for an offline parity run.
 - Offline (no `REBAR_DECODER=1`), the old selection is unchanged so the parity suites can still ask for the reference: Rust is chosen **only when a weights dump exists that belongs to exactly this checkpoint** (sidecar identity is file size plus mtime, the same pair the decode cache keys on; one stat instead of hashing 12 MB; the sidecar must also carry no truthy `index` value, the weights file must exist, and the dump's recorded geometry must agree with the sidecar's). A latched Rust load failure for this checkpoint identity (`_RS is False` and `_RS_ID` matches) keeps auto selection on torch; a promotion or rollback re-resolves it. Checkpoint-identity re-keying happens on the `_rust()` load path, not inside `backend()`.
-- Offline auto mode still selects torch for trace hand-off arms and positive sampling temperature (the Rust served loop has no trace hand-off, and Best-of-N shadows are torch-only). In serving those are refused with a named reason instead: the service never imports torch behind a fallback. The optional features an arm needs (pointer head, think mode, copy gate while `REBAR_COPYGATE` allows it, persistent index, engram, summarised carry) are requested as `rb_features` capability bits: a library that does not report a bit cannot serve that feature.
+- Offline auto mode still selects torch for positive sampling temperature (Best-of-N shadows are torch-only). Trace hand-off arms are no longer diverted: the hand-off is a rule over picked bytes (`_trace_handoff`), not arithmetic the port lacks, so both loops apply it and a trace arm is served by Rust like any other. The optional features an arm needs (pointer head, think mode, copy gate while `REBAR_COPYGATE` allows it, persistent index, engram, summarised carry) are requested as `rb_features` capability bits: a library that does not report a bit cannot serve that feature.
 
 On host A on 18/12/2026 the serving checkpoint selected the Rust stepper: `intent_decoder.backend()` printed `backend rust`. The Rust stepper (`decoder-rs` via `organ/decoder_rs.py`) is keyed by checkpoint identity on the load path, so a promotion or rollback re-resolves the stepper for the new checkpoint (subject to the latched-failure caveat above). Long prompts are not moved to torch: the Rust path refuses past its documented ceiling with a warning, and document context beyond the decoder's attention window is the organ's retrieval job, not the decoder's. Logits parity against torch is gated on a fixed battery and is an offline check.
 
@@ -121,8 +121,6 @@ def backend():
         return "rust"
     if _serving() and not _torch_parity():
         return "rust"                 # serving: Rust, never a silent fallback
-    if _ckpt_is_trace():
-        return "torch"   # trace hand-off (free prefix, constrained tail)
     if _sample_temp() > 0:
         return "torch"   # sampling is torch-only (Best-of-N shadows)
     if _RS is False and _RS_ID == _load_key():
@@ -190,7 +188,7 @@ Greedy argmax over the FSM is the serving default. `sample_decode(text, k, temp)
 
 ## Trace hand-off arms
 
-A checkpoint family exists where the model runs free over a prefix and constrained decoding takes over for the tail (the trace hand-off). `backend()` detects it (`_ckpt_is_trace`) and forces torch: the Rust dump carries no trace hand-off math, so serving it would diverge silently. Trace format is recorded on the arm (`arm_kw["trace_format"]`, or forced by `REBAR_TRACE=1`), separate from v7 detection by `copy_gate.*` state-dict keys (`_ckpt_is_v7` with a `(path, mtime_ns, size)` cache): backend choice is a function of checkpoint contents, never of filenames or operator memory.
+A checkpoint family exists where the model runs free over a prefix and constrained decoding takes over for the tail (the trace hand-off). The grammar stays off until the `` >> `` marker and is stepped only after it; that ordering lives in `_trace_handoff` and is applied by both decode loops, torch and Rust, because the masking is decided in Python and handed to the stepper. A trace arm is therefore served by Rust, byte-identical to torch on a battery of intent and reason rows and gated by `window_profile_test.py` at the wider profile. Trace format is recorded on the arm (`arm_kw["trace_format"]`, or forced by `REBAR_TRACE=1`), separate from v7 detection by `copy_gate.*` state-dict keys (`_ckpt_is_v7` with a `(path, mtime_ns, size)` cache): backend choice is a function of checkpoint contents, never of filenames or operator memory.
 ## Entry points (`organ/decoder.py`)
 
 | Function | Signature | Used for |
