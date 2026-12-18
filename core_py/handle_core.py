@@ -8,7 +8,7 @@ import re
 import threading
 
 from core_py.shared_words import (DOCS_NO, DOCS_YES,
-                                  corrected_statement)
+                                  _name_forms, corrected_statement)
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
@@ -25,6 +25,13 @@ from core_py.offers import typed_command
 _DEFN_DO_SHAPE = re.compile(
     r"^\s*what\s+(?:does|do)\s+(?:the\s+|a\s+|an\s+)?[\w.+-]+\s+do\s*\??\s*$",
     re.I)
+
+#: A definition question, whatever its subject. Used after routing to tell a
+#: record tool's empty answer from a knowledge question it claimed by a common
+#: noun ("what is a list comprehension in python" is not a shopping request).
+_DEFN_SHAPE = re.compile(
+    r"^\s*(?:(?:what|who)\s+(?:is|are|was|were)|what\s+(?:does|do|did)|"
+    r"define)\b", re.I)
 
 _TURN_TLS = threading.local()
 
@@ -66,6 +73,44 @@ class HandleCoreMixin:
         """Per-thread (routed, route_ms) captured during the most recent handle()."""
         return (getattr(_TURN_TLS, "last_routed", None),
                 getattr(_TURN_TLS, "last_route_ms", 0))
+
+    def _definition_rescue(self, text, r):
+        """A definition-shaped turn an empty record tool should not own.
+
+        "what is a list comprehension in python" routed to shopping on the
+        single word "list", then answered "nothing filed under that name".
+        The noun is a common one, not evidence that the person is asking
+        about their own records. When the record tool found nothing and the
+        turn is a definition with no personal ask and no tool-specific
+        evidence, the definition lane gets the turn back: the archive if it
+        can answer, otherwise an honest definition abstain (with the web
+        offer when that surface is available).
+        """
+        if not isinstance(r, dict) or r.get("status") != "abstain" \
+                or r.get("reason") not in ("no_record", "nonexistent"):
+            return None
+        tool = r.get("tool")
+        if not tool or tool not in self.tools:
+            return None
+        t = self.tools.get(tool) or {}
+        if not t.get("archive"):
+            return None       # not a record tool
+        if not _DEFN_SHAPE.match(text or "") or self._personal_ask(text):
+            return None
+        low = (text or "").lower()
+        if any(re.search(r"\b%s\b" % re.escape(f), low)
+               for f in _name_forms(tool)):
+            return None       # the tool's own name was said
+        if any(str(k).lower() in low for k in t.get("strong_keywords") or []):
+            return None
+        if any(str(n).lower() in low
+               for n in (t.get("nouns") or {}).get("specific") or []):
+            return None       # a record the tool actually knows
+        d = self._definition_turn(text, web_only=True)
+        if isinstance(d, dict) and (d.get("status") == "done"
+                                    or d.get("advice")):
+            return d
+        return None
 
     def _handle_parts(self, clauses, files=None, on_event=None):
         """Several requests in one turn, each answered and checked on its own.
@@ -445,6 +490,9 @@ class HandleCoreMixin:
                     return win
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
+                rescued = self._definition_rescue(text, r)
+                if rescued is not None:
+                    r = rescued
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
                 # no record answers, the loaded archive is the last

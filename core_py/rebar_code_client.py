@@ -394,7 +394,7 @@ _STRUCTURED_KEYS = (
 )
 
 
-def shape_answer(kind, res):
+def shape_answer(kind, res, path=None):
     """External tool result -> the dict the code-mode renderer reads."""
     out = {"status": "done", "answer_source": "rebar-code"}
     out["tool"] = {"review": "review", "outline": "outline",
@@ -414,6 +414,10 @@ def shape_answer(kind, res):
             for key in _STRUCTURED_KEYS:
                 if key in inner and key not in out:
                     out[key] = inner[key]
+    if kind == "review" and not out.get("file") and path:
+        # the server may answer in prose only; the file it reviewed is still
+        # the one this turn named, and the renderer's header needs it
+        out["file"] = path
     text = _answer_text(res)
     if text:
         out["markdown"] = text
@@ -437,7 +441,7 @@ def answer(kind, text="", files=None, path=None, code=None, language=None,
                "path": path, "code": code, "language": language,
                "security": True if security else None}
     args = build_arguments(c.tool_schema(name), desired)
-    return shape_answer(kind, c.call(name, args))
+    return shape_answer(kind, c.call(name, args), path=path)
 
 
 def code_mode(kind, text, files=None, path=None, code=None, language=None,
