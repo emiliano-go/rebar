@@ -256,27 +256,66 @@ class RegistryApiMixin:
         block = dict(block) if isinstance(block, dict) else {}
         block["doc_context_window"] = value
         settings[harness_caps.SETTINGS_KEY] = block
+        from core_py import window_profiles
+        settings["doc_context_window"] = (
+            window_profiles.document_name(value) or str(value))
         saved = self._settings_save(settings)
         result = self._doc_window_result()
         result["applies"] = "next turn" if saved else "unsaved"
         return result
     def _docwindow_result(self):
-        from core_py import harness_caps, window_profiles
-        row = harness_caps.effective("doc_context_window", self.data)
+        from core_py import window_profiles
+        document = window_profiles.document_profile(self.data)
+        size = int(document["bytes"])
         return {"status": "done", "tool": "settings", "action": "edit",
-                "docWindow": row["value"], "profile": window_profiles.document_name(row["value"]) or str(row["value"]),
-                "attention": False, "value": str(row["value"]),
-                "source": row["source"],
+                "docWindow": size,
+                "profile": document["profile"],
+                "attention": False, "value": str(size),
+                "source": document["source"],
                 "note": ("document context %d (%s profile); this is a "
                          "document budget, not the attention window"
-                         % (row["value"], window_profiles.document_name(row["value"]) or str(row["value"])))}
+                         % (size, document["profile"]))}
 
     def _docwindow_cmd(self, text):
         m = DOCWINDOW_RE.match((text or "").strip())
         if not m:
             return None
         want = (m.group(1) or "").strip().lower()
-        return self._doc_window_cmd("doc window %s" % (want or "status"))
+        if want in ("", "status"):
+            return self._docwindow_result()
+        from core_py import harness_caps, window_profiles
+        if want != "auto":
+            try:
+                size = window_profiles.parse_document(want)
+            except window_profiles.WindowProfileError as exc:
+                return {"status": "error", "tool": "settings",
+                        "action": "edit", "error": str(exc)}
+            if size is None or size < 4 * 1024:
+                return {"status": "error", "tool": "settings",
+                        "action": "edit",
+                        "error": "not a document profile: %r" % (want,)}
+        settings = self._settings_load()
+        if want == "auto":
+            settings.pop("doc_context_window", None)
+            block = settings.get(harness_caps.SETTINGS_KEY)
+            if isinstance(block, dict):
+                block = dict(block)
+                block.pop("doc_context_window", None)
+                if block:
+                    settings[harness_caps.SETTINGS_KEY] = block
+                else:
+                    settings.pop(harness_caps.SETTINGS_KEY, None)
+        else:
+            settings["doc_context_window"] = (
+                window_profiles.document_name(size) or str(size))
+            block = settings.get(harness_caps.SETTINGS_KEY)
+            block = dict(block) if isinstance(block, dict) else {}
+            block["doc_context_window"] = size
+            settings[harness_caps.SETTINGS_KEY] = block
+        saved = self._settings_save(settings)
+        result = self._docwindow_result()
+        result["applies"] = "next turn" if saved else "unsaved"
+        return result
 
     def _authorize(self, tool, action, kind="tool", **ctx):
         """Raise AccessDenied when the policy refuses this capability.
