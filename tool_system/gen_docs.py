@@ -80,6 +80,7 @@ REASON_MEANING = {
     "unsupported": "The request asks for something the tool set has no tool for.",
     "unsupported_field": "A field was named that this tool does not declare.",
     "access_denied": "Policy forbids this tool, this argument, or this caller.",
+    "cross_user_denied": "A cross-user aggregation was refused in a restricted MCP session.",
     "action_not_allowed": "The tool exists but does not declare that action.",
     "teach_refused": "A suggestion to teach a new word was declined, so nothing was learned.",
     "nonexistent": "The record the action points at is not in the archive.",
@@ -1150,6 +1151,12 @@ ENV_MEANING = {
     "REBAR_MCP_ALLOW_CROSS_USER": "1 permits direct cross-user aggregation "
                                   "methods in a strict MCP session; unset "
                                   "refuses them for one session.",
+    "REBAR_MCP_ALLOW_RAW_WRITES": "1 lets a strict MCP session call the raw "
+                                  "write methods (do_create/do_edit/do_delete, "
+                                  "_settings_save, _mark_write, _save); unset "
+                                  "refuses them so writes go through handle and "
+                                  "its confirmation gate. The rebar proxy opts "
+                                  "in for its own background writes.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",

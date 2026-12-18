@@ -14,6 +14,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `comparison` | `core_py/shared_words.py:157` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:533` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
+| `cross_user_denied` | `rebar_mcp_server/engine.py:812` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
 | `failed` | `tools/crud.py:905` | 4 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `no_action` | `core_py/handle_exec.py:234` | 4 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:29` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
@@ -41,4 +42,4 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `unsupported_field` | `core_py/fallback.py:65` | 4 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-34 reasons.
+35 reasons.
