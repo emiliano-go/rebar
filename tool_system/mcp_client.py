@@ -2389,7 +2389,12 @@ def _host_execute(ctl, call, permit=None):
         result = host.call(name, args, permit=permit)
     except Exception as e:
         return {"role": "tool", "content": "Error: %s" % e, "isError": True}
-    content = result.get("structuredContent")
+    # An error result's readable explanation is in content; preferring
+    # structuredContent there would hide the server's error message.
+    if result.get("isError"):
+        content = result.get("content") or result.get("structuredContent")
+    else:
+        content = result.get("structuredContent")
     if content is None:
         content = result.get("content") or ""
     msg = {"role": "tool", "content": content}

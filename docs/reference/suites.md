@@ -151,6 +151,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/mcp_binder_test.py` | not recorded | Binder parity, whole-span extraction and pre-execution validators. |
 | `tool_system/mcp_client_env_test.py` | 1 case(s) failed (exit 1) | The MCP child gets workspace configuration, never credentials. |
 | `tool_system/mcp_client_test.py` | changed since it was recorded: 0 case(s) failed, 6 skipped | - |
+| `tool_system/mcp_host_compat_test.py` | not recorded | MCP host protocol-compatibility tests. |
 | `tool_system/mcp_host_integration_test.py` | not recorded | MCP host integration: real external servers when present, stubs always. |
 | `tool_system/mcp_host_limits_test.py` | not recorded | Bounds on what an untrusted MCP child server can make this process do. |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |
@@ -355,7 +356,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-340 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 102 never recorded, 31 recorded by the sibling package.
+341 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 103 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

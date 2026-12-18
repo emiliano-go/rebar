@@ -25,7 +25,11 @@ import subprocess
 import threading
 import time
 
-PROTOCOL_VERSION = "2025-03-26"
+# Latest protocol this client actually implements: cursor pagination,
+# structured tool output and resource links.  A newer server may answer with
+# its own latest version, which is kept in StdioClient.protocol_version; the
+# 2026-07-28 spec is not implemented here yet.
+PROTOCOL_VERSION = "2025-06-18"
 
 # A child MCP server is untrusted input. One JSON-RPC message is one line, and
 # a line is read with a limit so a server that never sends a newline cannot
@@ -78,7 +82,11 @@ class StdioClient:
         self.timeout = timeout
         self.proc = None
         self.protocol_version = None
+        self.server_info = {}
+        self.instructions = ""
         self.stderr_tail = []
+        self.log_tail = []
+        self.list_changed = []
         self._next_id = 1
         self._pending = {}
         self._cond = threading.Condition()
@@ -100,10 +108,11 @@ class StdioClient:
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {},
                 "clientInfo": {"name": "rebar", "version": "0.1.0"}})
-            if isinstance(resp, dict) and resp.get("protocolVersion"):
-                self.protocol_version = resp["protocolVersion"]
-            else:
-                self.protocol_version = PROTOCOL_VERSION
+            resp = resp if isinstance(resp, dict) else {}
+            self.protocol_version = (resp.get("protocolVersion")
+                                     or PROTOCOL_VERSION)
+            self.server_info = resp.get("serverInfo") or {}
+            self.instructions = resp.get("instructions") or ""
             self._notify("notifications/initialized", {})
         except BaseException:
             # A child whose handshake failed is unreachable: no caller holds
@@ -130,14 +139,60 @@ class StdioClient:
                     msg = json.loads(line)
                 except Exception:
                     continue
-                mid = msg.get("id") if isinstance(msg, dict) else None
+                if not isinstance(msg, dict):
+                    continue
+                if msg.get("method") is not None:
+                    if msg.get("id") is not None:
+                        self._answer_server_request(msg)
+                    else:
+                        self._note_notification(msg)
+                    continue
+                mid = msg.get("id")
                 with self._cond:
                     if mid in self._pending:
                         self._pending[mid]["msg"] = msg
                         self._cond.notify_all()
-                    # notifications and stray ids are ignored by design
+                    # A response for an id nobody waits on (a timed-out
+                    # request) is ignored by design.
         except Exception:
             pass
+
+    def _answer_server_request(self, msg):
+        """Answer requests the server sends to this client.
+
+        Ignoring them leaves the server blocked until its own timeout, so
+        ping is answered and every capability this client does not implement
+        gets an explicit JSON-RPC error instead of silence.
+        """
+        method = msg.get("method")
+        mid = msg.get("id")
+        if method == "ping":
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {}}
+        elif method == "roots/list":
+            resp = {"jsonrpc": "2.0", "id": mid, "result": {"roots": []}}
+        else:
+            resp = {"jsonrpc": "2.0", "id": mid,
+                    "error": {"code": -32601,
+                              "message": "Method not found: %s" % method}}
+        try:
+            self._send(resp)
+        except Exception:
+            pass
+
+    def _note_notification(self, msg):
+        method = msg.get("method") or ""
+        params = msg.get("params") or {}
+        if method == "notifications/message":
+            entry = {"level": params.get("level"),
+                     "logger": params.get("logger"),
+                     "data": str(params.get("data"))[:STDERR_LINE]}
+            self.log_tail.append(entry)
+            del self.log_tail[:-50]
+            return
+        if method.endswith("/list_changed"):
+            kind = method[len("notifications/"):-len("/list_changed")]
+            if kind not in self.list_changed:
+                self.list_changed.append(kind)
 
     def _stderr_loop(self):
         try:
@@ -229,10 +284,23 @@ class StdioClient:
 
     def close(self):
         proc = self.proc
-        if proc is not None and proc.poll() is None:
+        if proc is None:
+            return
+        # Spec shutdown for stdio: close the child's input first so it can
+        # exit on EOF, then escalate to SIGTERM and only then SIGKILL.
+        try:
+            if proc.stdin is not None:
+                proc.stdin.close()
+        except Exception:
+            pass
+        try:
+            proc.wait(timeout=2)
+        except Exception:
+            pass
+        if proc.poll() is None:
             try:
                 proc.terminate()
-                proc.wait(timeout=5)
+                proc.wait(timeout=3)
             except Exception:
                 try:
                     proc.kill()
@@ -245,6 +313,40 @@ class StdioClient:
                 except Exception:
                     pass
         self.proc = None
+
+
+def _content_text(block):
+    """Render one MCP content block as text for the model.
+
+    Binary payloads are described, never pasted: a base64 image in the
+    context is both useless to a text model and a context bomb.  Resource
+    text is kept because it is readable data the model can use.
+    """
+    if isinstance(block, str):
+        return block
+    if not isinstance(block, dict):
+        return json.dumps(block, default=str)
+    kind = block.get("type")
+    if kind == "text":
+        return str(block.get("text", ""))
+    if kind in ("image", "audio"):
+        data = block.get("data") or ""
+        return "[%s %s, %d bytes]" % (
+            kind, block.get("mimeType") or "unknown", len(data))
+    if kind == "resource_link":
+        return "[resource_link %s %s]" % (
+            block.get("name") or "", block.get("uri") or "")
+    if kind == "resource":
+        res = block.get("resource") or {}
+        uri = res.get("uri") or ""
+        if res.get("text") is not None:
+            return "[resource %s]\n%s" % (uri, res.get("text"))
+        blob = res.get("blob") or ""
+        return "[resource %s %s, %d bytes]" % (
+            uri, res.get("mimeType") or "", len(blob))
+    # Unknown block: keep its metadata, drop any raw payload field.
+    safe = {k: v for k, v in block.items() if k not in ("data", "blob")}
+    return json.dumps(safe, default=str)
 
 
 def _fingerprint(spec):
@@ -353,11 +455,22 @@ class Host:
         if isinstance(result, dict):
             structured = result.get("structuredContent")
             is_error = bool(result.get("isError"))
-            for block in result.get("content") or []:
-                if isinstance(block, dict) and block.get("type") == "text":
-                    parts.append(str(block.get("text", "")))
-                else:
-                    parts.append(json.dumps(block, default=str))
+            content = result.get("content")
+            if isinstance(content, list):
+                blocks = content
+            elif content is None:
+                blocks = []
+            else:
+                blocks = [content]
+            for block in blocks:
+                parts.append(_content_text(block))
+            # A server may return structuredContent only; the text form is
+            # then the JSON, which is what later steps can bind from.
+            if not parts and structured is not None:
+                parts.append(json.dumps(structured, ensure_ascii=False,
+                                        default=str))
+        elif result is not None:
+            parts.append(_content_text(result))
         return {"content": "\n".join(parts),
                 "structuredContent": structured,
                 "isError": is_error,
