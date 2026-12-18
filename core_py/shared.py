@@ -1169,5 +1169,5 @@ from core_py.shared_words import (  # noqa: E402,F401
     _name_forms, _slip, _vocabulary, aggregate_plan,
     asks_on_hand, corrected_statement, declares_stock, misspells_the_store,
     names_the_store, possessive_tail, qualifier_word, store_forms,
-    subject_word,
+    subject_word, topic_text,
 )
