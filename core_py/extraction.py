@@ -11,6 +11,7 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      number_value)
 from core_py.extraction_roles import currency_value, role_value
 from core_py.shared_words import cap_run, DATE_WORDS, WEEK
+from core_py import temporal
 from core_py.extraction_values import (named_fill, _NUMBER_RX,
                                        _number_of, _measure_at,
                                        _target_unit, _unit_factor,
@@ -161,6 +162,17 @@ class ExtractionMixin:
                                     int(dm.group(1))).isoformat()
                 except ValueError:
                     pass
+        # composed expressions before the week table: "day after tomorrow"
+        # contains "tomorrow", and the table would answer it as tomorrow -
+        # one day early, from two answers that are each right alone. The
+        # temporal reader owns the ordering rule (see core_py/temporal.py).
+        from core_py.shared_words import base_date as _today
+        _got = temporal.parse(text, base=_today())
+        if _got:
+            if _got.get("kind") == "day":
+                return _got["date"]
+            if _got.get("kind") == "range":
+                return _got["start"]
         # per-call week: the import-time WEEK goes stale after midnight
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
         from core_py.shared_words import _base_week
@@ -183,6 +195,21 @@ class ExtractionMixin:
                         and self._edit_le(tok, w, 1)]
                 if len(near) == 1:
                     return week[near[0]]
+        return None
+
+    def ex_date_range(self, text):
+        """The span a sentence states, as (start, end), or None.
+
+        A span is not a day with a longer name: "which meetings do I have
+        between Monday and Wednesday" asks about three days, and answering
+        with Monday alone silently drops the rest. The caller filters with
+        the pair; ex_date still returns the first day for a create, where a
+        record has one date.
+        """
+        from core_py.shared_words import base_date
+        got = temporal.parse(text, base=base_date())
+        if got and got.get("kind") == "range":
+            return got["start"], got["end"]
         return None
 
     def stated_since(self, text):

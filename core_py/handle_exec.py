@@ -1332,6 +1332,15 @@ class HandleExecMixin:
     def _handle_query_tail(self, text, low, tool, t, action, fields, ident_text, target_text, since):
         fields["_day_part"] = self.day_part(ident_text)
         early, dim = None, None
+        # A span ("between Monday and Wednesday") is a filter over days, not
+        # a day: the single date the extractor reads from it is its first
+        # endpoint, and keeping it would narrow the query to that one day and
+        # silently drop the rest of the span. The span is applied to the rows
+        # below, after the ordinary subject filter has run, so a record still
+        # has to be about the thing asked for.
+        _span = self.ex_date_range(ident_text) if action == "query" else None
+        if _span:
+            fields.pop("date", None)
         if action == "query":
             # a question this tool cannot answer is refused before the filter
             # runs. "how much honey by hive" names a field the tool does not
@@ -1370,6 +1379,16 @@ class HandleExecMixin:
                             for kind, vals in nouns.items()}
         mode, cands, near = self.resolve(tool, fields,
                                           query_mode=(action == "query"))
+        if _span:
+            lo, hi = _span
+
+            def _row_day(row):
+                raw = str(row.get("date") or row.get("valid_from") or "")
+                return raw[:10]
+
+            cands = [row for row in cands if lo <= _row_day(row) <= hi]
+            mode = "act" if cands else "none"
+            fields["_span"] = _span
         self._query_state = (mode, cands, near)
         if mode == "all" and action == "query":
             # A query that extracts nothing names the whole archive, and "how
@@ -1483,6 +1502,12 @@ class HandleExecMixin:
                             ident_text, target_text, since):
         mode, cands, near = self._query_state
         if mode == "none":
+            if fields.get("_span"):
+                lo, hi = fields["_span"]
+                return {"status": "abstain", "reason": "nonexistent",
+                        "tool": tool,
+                        "note": "no record in %s is dated between %s and %s"
+                                % (tool, lo, hi)}
             if not t.get("unique_topic"):
                 fr = self._facts_rescue(fields)
                 if fr is not None:
