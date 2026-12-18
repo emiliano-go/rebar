@@ -7,7 +7,7 @@ REBAR answers in tiers. Tier 0 is the engine: deterministic code over the owner'
 | tier | what answers | needs |
 |---|---|---|
 | 0 | the engine alone | nothing beyond Python |
-| 1 | the engine, then the intent decoder | torch and a checkpoint |
+| 1 | the engine, then the intent decoder | the Rust decoder and a checkpoint (torch only in the offline reference) |
 
 ## Bare-metal host specifications
 

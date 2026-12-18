@@ -14,7 +14,7 @@ From nothing to a model that answers, on one CPU.
 
 Windows works through WSL. The scripts are POSIX shell.
 
-Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes. Records, routing and the torch decoder still run. Document ingest and document questions need the organ, and they fail with a named error until you install Rust from https://rustup.rs and re-run.
+Rust (`cargo`) builds the organ and decoder during bootstrap. Without it, bootstrap warns and finishes. Records and rules still run. Decoder repairs, document ingest and document questions need the Rust crates, and they fail with a named error until you install Rust from https://rustup.rs and re-run.
 
 ## One command
 
@@ -83,11 +83,11 @@ Each suite gets its own data root, so a test never touches your records.
 
 | Symptom | Cause |
 |---|---|
-| Every answer abstains at the decoder | torch is not importable or no checkpoint loads; decoder failures log to stderr (`rebar intent decoder failed: ...`) rather than failing silently. Check `.venv/bin/python -c 'import torch'` and the trace's decoder step. |
+| Every answer abstains at the decoder | The Rust decoder library or a fresh weight dump for the checkpoint is missing, or no checkpoint loads; decoder failures log to stderr (`rebar intent decoder failed: ...`) rather than failing silently. Check the `rebar decoder warm` line and the trace's decoder step; torch is the offline reference, not the serving fallback. |
 | `no arm at ...` from the demo | No arm in `models/` and no `REBAR_INTENT_CKPT` pointing at one. Put the file in `models/` by hand (the release asset currently 404s) or set `REBAR_INTENT_CKPT` to an existing checkpoint. |
 | Checksum mismatch | A partial download, or a file placed by hand that is not the published arm. The expected sha256 is `fe88fad2...2494fb`. |
 | `could not create .venv` | Install `python3-venv` (Debian, Ubuntu). |
-| Slow first answer | torch import costs about two seconds once per process; the HTTP service warms the decoder in a background thread at startup when `REBAR_DECODER=1`. |
+| Slow first answer | The first answer pays the decoder warm-up (on host A on 18/12/2026 the Rust warm-up measured about 26 ms); the HTTP service warms it in a background thread at startup when `REBAR_DECODER=1`. Torch's roughly two-second import is paid only by an offline reference process. |
 
 ## Remove it
 
