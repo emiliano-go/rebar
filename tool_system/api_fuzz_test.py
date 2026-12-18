@@ -121,6 +121,9 @@ def sse_events(raw_bytes):
     for line in raw_bytes.decode("utf-8", "replace").split("\n"):
         if not line.startswith("data: "):
             continue
+        if line[6:].strip() == "[DONE]":
+            # the OpenAI end-of-stream sentinel is not a JSON payload
+            continue
         try:
             out.append(json.loads(line[6:]))
         except ValueError:

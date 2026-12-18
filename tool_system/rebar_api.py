@@ -47,8 +47,14 @@ MODEL_ID = os.environ.get("REBAR_API_MODEL", "rebar")
 PORT = int(os.environ.get("REBAR_API_PORT", "8791"))
 
 
-def _content_chunks(text, size=32):
-    """Split answer text for SSE without ever cutting a code point."""
+def _content_chunks(text, size=256):
+    """Split answer text for SSE without ever cutting a code point.
+
+    One SSE event costs a JSON encode, a chunked write and a flush. The answer
+    is already complete when these are sent, so 256-character events keep the
+    first-content latency identical while cutting the write count for a long
+    answer eightfold (32 was the old size).
+    """
     if not text:
         return [""]
     return [text[i:i + size] for i in range(0, len(text), size)]
@@ -162,6 +168,39 @@ METRICS = rebar_ops.Metrics()
 RATE = rebar_ops.RateLimiter(RATE_PER_MIN, RATE_BURST)
 IDEM = rebar_ops.Idempotency()
 STARTED = time.time()
+
+# One stable timestamp for every /v1/models answer: a model's `created` is
+# when it appeared, not when it was listed.
+MODEL_CREATED = int(STARTED)
+# The only origins a browser page may read this API from. The socket is
+# loopback-only, so this is about which local page, not which machine.
+_CORS_ORIGIN_RE = re.compile(r"^http://(127\.0\.0\.1|localhost):\d+$")
+
+# OpenAI clients branch on `error.type`/`error.code`; several SDKs raise a
+# generic APIError when they are absent. The HTTP status stays the source of
+# truth - these maps only name it in the shape an SDK reads.
+_OPENAI_ERROR_TYPES = {
+    400: "invalid_request_error", 401: "authentication_error",
+    403: "permission_error", 404: "not_found_error",
+    405: "method_not_allowed", 408: "timeout_error",
+    409: "conflict_error", 410: "gone_error",
+    411: "invalid_request_error", 413: "invalid_request_error",
+    415: "invalid_request_error", 422: "invalid_request_error",
+    429: "rate_limit_error", 500: "internal_error",
+    501: "not_implemented", 502: "server_error",
+    503: "service_unavailable",
+}
+_OPENAI_ERROR_CODES = {
+    401: "invalid_api_key", 404: "not_found", 405: "method_not_allowed",
+    413: "request_too_large", 429: "rate_limit_exceeded",
+    500: "internal_error", 503: "overloaded",
+}
+
+
+def _model_entry():
+    """One model in the OpenAI `/v1/models` shape."""
+    return {"id": MODEL_ID, "object": "model", "created": MODEL_CREATED,
+            "owned_by": "rebar"}
 
 # Management routes change what this process may do - spawn an MCP server,
 # fetch an arbitrary URL, install a profile, run a proactive task - so they
@@ -483,6 +522,12 @@ def _chat_shape_error(req):
                 if not isinstance(part, (dict, str)):
                     return ("messages[%d].content[%d] must be an object "
                             "or a string" % (i, j))
+                if isinstance(part, dict) and "text" in part \
+                        and not isinstance(part.get("text"), str):
+                    # the turn text is joined from these parts; a non-string
+                    # text used to raise inside the engine as a 500
+                    return ("messages[%d].content[%d].text must be a string"
+                            % (i, j))
             continue
         return "messages[%d].content must be a string or a list" % i
     return None
@@ -609,6 +654,10 @@ def render(r):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    # Small responses are written as headers then body. Without TCP_NODELAY the
+    # peer's delayed ACK adds ~40 ms to every keep-alive request; the
+    # StreamRequestHandler applies this flag to the connection socket.
+    disable_nagle_algorithm = True
     # StreamRequestHandler applies this to the connection socket, so every read
     # and write gets a deadline. A connection that says nothing costs one
     # thread for this long, not one thread forever.
@@ -663,31 +712,68 @@ class Handler(BaseHTTPRequestHandler):
 
     def _raw(self, code, body, ctype="application/json", headers=None):
         """Send bytes as-is, for /metrics and replayed idempotent answers."""
+        headers = dict(headers or {})
+        for name, value in self._cors_headers().items():
+            headers.setdefault(name, value)
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Request-Id", getattr(self, "_rid", ""))
-        for name, value in (headers or {}).items():
+        for name, value in headers.items():
             self.send_header(name, value)
         self.end_headers()
         if not getattr(self, "_head", False):
             self.wfile.write(body)
 
+    def _cors_headers(self):
+        """CORS headers for a loopback browser origin, else nothing.
+
+        The socket is bound to 127.0.0.1 already, so this only decides which
+        local page may read the answer - never which machine may ask.
+        """
+        origin = self.headers.get("Origin") or ""
+        if _CORS_ORIGIN_RE.match(origin):
+            return {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
+        return {}
+
+    @staticmethod
+    def _error_envelope(code, obj):
+        """Name an error the way OpenAI clients read it.
+
+        Routes keep writing their own short `{"error": {"message": ...}}` (and
+        a few write a bare string); this fills in `type`, `param` and `code`
+        from the status so every SDK sees one shape, without each route
+        having to know the OpenAI vocabulary.
+        """
+        if code < 400 or not isinstance(obj, dict) or "error" not in obj:
+            return obj
+        err = obj.get("error")
+        if isinstance(err, str):
+            err = {"message": err}
+        elif isinstance(err, dict):
+            err = dict(err)
+        else:
+            return obj
+        err.setdefault("message", "request failed")
+        err.setdefault("type", _OPENAI_ERROR_TYPES.get(code, "api_error"))
+        err.setdefault("param", None)
+        err.setdefault("code", _OPENAI_ERROR_CODES.get(code))
+        out = dict(obj)
+        out["error"] = err
+        return out
+
     def _json(self, code, obj, headers=None):
+        obj = self._error_envelope(code, obj)
         body = json.dumps(obj).encode()
+        headers = dict(headers or {})
+        for name, value in self._cors_headers().items():
+            headers.setdefault(name, value)
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("X-Request-Id", getattr(self, "_rid", ""))
-        for name, value in (headers or {}).items():
+        for name, value in headers.items():
             self.send_header(name, value)
-        origin = self.headers.get("Origin") or ""
-        # the harness web UI runs on its own loopback port and reads what the
-        # model keeps; nothing off this machine may. the socket is bound to
-        # 127.0.0.1 already, so this only widens what a local page can see.
-        if re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
-            self.send_header("Access-Control-Allow-Origin", origin)
-            self.send_header("Vary", "Origin")
         self.end_headers()
         if not getattr(self, "_head", False):
             self.wfile.write(body)
@@ -740,8 +826,9 @@ class Handler(BaseHTTPRequestHandler):
                        "REBAR_API_KEYS, or REBAR_ALLOW_ANONYMOUS=1 for a "
                        "single-user local server")
         else:
-            message = "bad key"
-        return self._json(401, {"error": {"message": message}})
+            message = "invalid API key"
+        return self._json(401, {"error": {"message": message}},
+                          {"WWW-Authenticate": 'Bearer realm="rebar"'})
 
     def _auth_user(self):
         return getattr(self, "_req_user", None) or CHAT_USER
@@ -983,29 +1070,26 @@ class Handler(BaseHTTPRequestHandler):
         if ok:
             return None
         METRICS.inc("rebar_rejected_total", {"why": "rate"})
-        body = json.dumps({"error": {"message":
-                                     "too many turns, retry in %ds"
-                                     % retry}}).encode()
-        self.send_response(429)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Retry-After", str(retry))
-        self.send_header("Connection", "close")
-        self.end_headers()
-        self.wfile.write(body)
-        self.close_connection = True
+        if not self._discard_body():
+            self.close_connection = True
+        self._json(429, {"error": {
+            "message": "too many turns, retry in %ds" % retry,
+            "type": "rate_limit_error", "code": "rate_limit_exceeded"}},
+            {"Retry-After": str(retry)})
         return True
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
-        if not re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
+        if not _CORS_ORIGIN_RE.match(origin):
             self.close_connection = True
             return self._raw(403, b"", "text/plain")
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", origin)
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods",
+                         "GET, HEAD, POST, OPTIONS")
         self.send_header("Access-Control-Allow-Headers",
-                         "Authorization, Content-Type, Idempotency-Key, X-Rebar-UI")
+                         "Authorization, Content-Type, Idempotency-Key, "
+                         "X-Rebar-UI, X-Rebar-Org")
         self.send_header("Access-Control-Max-Age", "600")
         self.send_header("Vary", "Origin")
         self.end_headers()
@@ -1016,6 +1100,8 @@ class Handler(BaseHTTPRequestHandler):
         return self.do_GET()
 
     def _method_not_allowed(self):
+        if not self._discard_body():
+            self.close_connection = True
         return self._json(405, {"error": {"message": "method not allowed"}},
                           {"Allow": "GET, HEAD, POST, OPTIONS"})
 
@@ -1127,10 +1213,21 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/models", "/models"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, {
-                "object": "list",
-                "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "rebar"}],
-            })
+            return self._json(200, {"object": "list", "data": [_model_entry()]})
+        model_prefix = next((p for p in ("/v1/models/", "/models/")
+                             if path.startswith(p)), None)
+        if model_prefix is not None:
+            # Same key as the list: a model id is not a secret, but the
+            # surface that names what this server answers is one surface.
+            if not self._authorized():
+                return self._unauthorized()
+            mid = urllib.parse.unquote(path[len(model_prefix):]).strip("/")
+            if mid == MODEL_ID:
+                return self._json(200, _model_entry())
+            return self._json(404, {"error": {
+                "message": "model %r does not exist" % mid,
+                "type": "invalid_request_error", "param": "model",
+                "code": "model_not_found"}})
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -1349,6 +1446,18 @@ class Handler(BaseHTTPRequestHandler):
         sse({"id": cid, "object": "chat.completion.chunk",
              "created": created, "model": model,
              "choices": [{"index": 0, "delta": {}, "finish_reason": finish}]})
+        return self._sse_end(sse)
+
+    def _sse_end(self, sse):
+        """Close one SSE answer the way OpenAI clients expect.
+
+        `data: [DONE]` is the sentinel every OpenAI SDK waits for before it
+        ends the iterator; the chunked terminator closes the HTTP body. The
+        sentinel goes out even for an empty answer, so a client never has to
+        guess whether a stream ended or was cut.
+        """
+        if sse is not None:
+            sse("[DONE]")
         self.wfile.write(b"0\r\n\r\n")
         self.wfile.flush()
         self._sse = False
@@ -1435,6 +1544,9 @@ class Handler(BaseHTTPRequestHandler):
         # a client that never sends a body would otherwise park one of the
         # bounded slots for the whole socket timeout, with no key at all.
         if not self._authorized():
+            # Do not read a body for an unauthenticated caller: closing is
+            # both safe (nothing is left to parse) and cheaper than waiting
+            # for bytes it was never entitled to have processed.
             self.close_connection = True
             return self._unauthorized()
         if not _TURN_SLOTS.acquire(blocking=False):
@@ -1442,7 +1554,9 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True      # the body was never read
             return self._json(503, {"error": {
                 "message": "busy: %d turns already running, retry shortly"
-                           % MAX_INFLIGHT}})
+                           % MAX_INFLIGHT,
+                "type": "service_unavailable", "code": "overloaded"}},
+                {"Retry-After": "1"})
         try:
             return self._post()
         except (BrokenPipeError, ConnectionResetError) as exc:
@@ -1760,6 +1874,39 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(400, {"error": {"message": problem}})
         return req
 
+    def _discard_body(self):
+        """Read and drop an unread request body; True when the connection
+        can carry another request afterwards.
+
+        An early answer (405, 404, 403, 429) that leaves the body in the
+        socket does not just waste it: the next request on a keep-alive
+        connection is parsed from those bytes, which is how a stray JSON
+        body became a 501. Draining is bounded by MAX_BODY, and anything
+        that cannot be drained safely closes the connection instead.
+        """
+        te = (self.headers.get("Transfer-Encoding") or "").strip().lower()
+        if te and "chunked" in te:
+            try:
+                self._read_chunked()
+                return True
+            except (ValueError, _BodyTooLarge, OSError):
+                return False
+        try:
+            n = int(self.headers.get("Content-Length", "0"))
+        except (TypeError, ValueError):
+            return False
+        if n < 0 or n > MAX_BODY:
+            return False
+        try:
+            while n:
+                part = self.rfile.read(min(n, 65536))
+                if not part:
+                    return False
+                n -= len(part)
+        except OSError:
+            return False
+        return True
+
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
                   emit_event, cid_holder, created_holder, on_token=None):
         LAST_TRACE.set_user(self._auth_user())
@@ -2037,9 +2184,7 @@ class Handler(BaseHTTPRequestHandler):
         if isinstance(stream_opts, dict) and stream_opts.get("include_usage"):
             sse({"id": cid, "object": "chat.completion.chunk", "created": created,
                  "model": model, "choices": [], "usage": usage})
-        self.wfile.write(b"0\r\n\r\n")
-        self.wfile.flush()
-        self._sse = False
+        self._sse_end(sse)
 
     def _post(self):
         path = urllib.parse.urlparse(self.path).path
@@ -2105,6 +2250,8 @@ class Handler(BaseHTTPRequestHandler):
                          "/v1/rebar/proactive/notifications/read/",
                          "/v1/rebar/proactive/notifications/ack",
                          "/v1/rebar/proactive/notifications/ack/"):
+            if not self._discard_body():
+                self.close_connection = True
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
@@ -2115,6 +2262,8 @@ class Handler(BaseHTTPRequestHandler):
         if need:
             refused = self._admin_refusal(*need)
             if refused is not None:
+                if not self._discard_body():
+                    self.close_connection = True
                 return refused
         # Configuring MCP servers (and so choosing the commands this install
         # runs) is an operator action, not something every dashboard visitor
@@ -2124,6 +2273,8 @@ class Handler(BaseHTTPRequestHandler):
                             "/v1/rebar/mcp/profile/")) \
                 and not self._require_admin():
             METRICS.inc("rebar_rejected_total", {"why": "admin"})
+            if not self._discard_body():
+                self.close_connection = True
             return
         if org_route is not None:
             body = self._read_body()
@@ -2546,18 +2697,29 @@ class Handler(BaseHTTPRequestHandler):
                                   "delta": {"rebar_decoder": part},
                                   "finish_reason": None}]})
 
-        cid_holder = ["chatcmpl-rebar-%d" % int(time.time() * 1000)]
+        # Millisecond time alone collides when two turns start together, and
+        # a client that keys its state by id would then merge two answers.
+        cid_holder = ["chatcmpl-rebar-%d-%04x" % (
+            int(time.time() * 1000), random.getrandbits(16))]
         created_holder = [int(time.time())]
         if stream:
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
             self.send_header("Cache-Control", "no-cache")
             self.send_header("Transfer-Encoding", "chunked")
+            self.send_header("X-Request-Id", getattr(self, "_rid", ""))
+            for name, value in self._cors_headers().items():
+                self.send_header(name, value)
             self.end_headers()
             self._sse = True
 
             def _chunk(obj):
-                data = (b"data: " + json.dumps(obj).encode() + b"\n\n")
+                # `[DONE]` is the one frame that is not JSON: it is the
+                # sentinel, written literally as OpenAI clients expect.
+                if obj == "[DONE]":
+                    data = b"data: [DONE]\n\n"
+                else:
+                    data = b"data: " + json.dumps(obj).encode() + b"\n\n"
                 self.wfile.write(b"%x\r\n" % len(data) + data + b"\r\n")
                 self.wfile.flush()
 

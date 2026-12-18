@@ -106,10 +106,17 @@ def trace_text(payload):
 
 
 def sse_events(raw):
-    """Every `data:` payload of an SSE body, parsed; [] on a broken frame."""
+    """Every JSON `data:` payload of an SSE body; [] on a broken frame.
+
+    `data: [DONE]` is the OpenAI end-of-stream sentinel, not a payload: it
+    is skipped rather than parsed (the stream tests below still require the
+    frames they read to be JSON).
+    """
     out = []
     for line in raw.decode("utf-8", "replace").split("\n"):
         if not line.startswith("data: "):
+            continue
+        if line[6:].strip() == "[DONE]":
             continue
         try:
             out.append(json.loads(line[6:]))
