@@ -77,6 +77,12 @@ def _clear(ctl):
         del ctl._mcp_plan
     except AttributeError:
         pass
+    # The engine handle is a proxy: __setattr__ keeps monkeypatches in its
+    # local map, so deleting the attribute alone leaves the plan readable
+    # and the next turn advances a plan that was already finished.
+    local = getattr(ctl, "_local", None)
+    if isinstance(local, dict):
+        local.pop("_mcp_plan", None)
 
 
 def _signature(call):
