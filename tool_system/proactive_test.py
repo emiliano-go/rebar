@@ -149,7 +149,9 @@ check("failed act run leaves last_run unset",
 # --- wired recording hook and local act execution ---
 ctl2 = ToolCtl(user="protest2", data=tempfile.mkdtemp())
 ctl2._settings_save({"rebar_record": True})
-check("record hook installs on request", ctl2.ensure_record_hook(), ctl2._hooks)
+# The hook list lives in the MCP engine process now, so the local proxy has
+# no `_hooks` to inspect; the journal gates below are the observable proof.
+check("record hook installs on request", ctl2.ensure_record_hook(), "refused")
 for _ in range(3):
     ctl2.handle("add milk to my shopping list")
     ctl2.handle("show my shopping list")

@@ -59,13 +59,16 @@ The server binds to `127.0.0.1` (see [operations](../setup/operations.md)). "Key
 | `POST` | `/v1/rebar/proactive/approve` | yes | Approve one pattern card. |
 | `POST` | `/v1/rebar/proactive/schedule` | yes | Schedule an approved pattern; the schedule may name its IANA zone. |
 | `POST` | `/v1/rebar/proactive/tick` | yes | Run one proactive pass now. |
-| `GET` | `/v1/rebar/proactive/tasks` | yes | Standing tasks. |
+| `GET` | `/v1/rebar/proactive/tasks` | yes | Standing tasks with schedule, timezone, next run and state. |
 | `POST` | `/v1/rebar/proactive/tasks` | yes | Save one standing task. |
 | `POST` | `/v1/rebar/proactive/tasks/delete` | yes | Drop one standing task. |
 | `POST` | `/v1/rebar/proactive/tasks/approve` | yes | Approve one standing task. |
 | `POST` | `/v1/rebar/proactive/tasks/run` | yes | Run one standing task now. |
+| `POST` | `/v1/rebar/proactive/tasks/cancel` | yes | Cancel (pause) one standing task, or resume it with enabled=true. |
 | `POST` | `/v1/rebar/proactive/feedback` | yes | Record brief feedback or a snooze. |
 | `POST` | `/v1/rebar/proactive/notifications/read` | yes | Mark coordinator notifications read. |
+| `GET` | `/v1/rebar/proactive/notifications` | yes | Coordinator notifications, with the quiet-hours window. |
+| `POST` | `/v1/rebar/proactive/notifications/ack` | yes | Acknowledge (and optionally dismiss) coordinator notifications. |
 | `POST` | `/v1/rebar/reconcile` | yes | Make one record tool hold exactly a structured goal, with verification. |
 
 `--check` fails when a path listed here no longer appears in `rebar_api.py`.
