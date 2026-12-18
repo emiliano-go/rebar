@@ -7,6 +7,7 @@ used by benches and suites are unchanged.
 import os
 import re
 import sys
+from functools import lru_cache
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -152,6 +153,7 @@ _VERB_BASE = {
 }
 
 
+@lru_cache(maxsize=8192)
 def stem5(w):
     """Light stem then 5-byte prefix: 'meeting'->'meet', 'charging'->'charg',
     'delivery'->'deliv'. Applied at WORD level on BOTH sides, so 'book' does NOT match
@@ -167,6 +169,7 @@ def stem5(w):
 
 _ID_TOKEN_RE = re.compile(r"^[a-z]+[0-9][a-z0-9]*$")
 
+@lru_cache(maxsize=8192)
 def token_stem(w):
     """Stem one token. Letter-led alphanumeric ids (r116, q12, h059) keep
     their letters and strip padding zeros, so the question side and the
