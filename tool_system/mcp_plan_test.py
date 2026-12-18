@@ -162,5 +162,23 @@ try:
 finally:
     os.environ.pop("REBAR_MCP_PARALLEL_WRITES", None)
 
+# explicit negative results: an answer to a search, a failure to a direct read
+def checked(step_text, result):
+    return mp._check_result({"text": step_text,
+                             "expect": mp._expectation(step_text)}, result)
+
+gate("a search that explicitly finds nothing is a legitimate answer",
+     checked("search the notes for the archived item", "no matches")[0])
+gate("a query that explicitly has no rows is a legitimate answer",
+     checked("query the table for customer names", "no results")[0])
+gate("a measure query that returns no number is still refuted",
+     not checked("query the table for revenue", "no results")[0])
+gate("a direct read that reports not-found is still a failure",
+     not checked("read the file /var/data/secret", "not found")[0])
+gate("a blank result is a failure even for a search",
+     not checked("search the notes for the budget", "")[0])
+gate("an explicit no-match does not satisfy a count step",
+     not checked("count the open tickets for support", "no matches")[0])
+
 print("FAILURES: %d" % len(FAILS) if FAILS else "MCP-PLAN-OK")
 sys.exit(1 if FAILS else 0)
