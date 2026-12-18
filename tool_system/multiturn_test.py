@@ -33,7 +33,11 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import rebartools.tool_ctl as tool_ctl
+# The engine runs in this process: the suite reads engine internals
+# (_resolve_anaphor, _corrections_get) that the MCP proxy cannot expose, and a
+# proxy would leave any patch in the test process while the server child kept
+# the shipped behaviour.
+import engine_inproc as tool_ctl  # noqa: E402
 
 ROOT = os.path.join(tempfile.gettempdir(), "rebar_suites", "multiturn_test")
 shutil.rmtree(ROOT, ignore_errors=True)

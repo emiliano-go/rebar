@@ -81,7 +81,10 @@ def main():
     os.environ["REBAR_TOTEM_PROJECT"] = store
     os.environ.pop("REBAR_TOTEM_EPISODIC", None)
 
-    from rebartools import tool_ctl
+    # The engine runs in this process: this suite reads engine internals
+    # (_doc_tags is a classmethod on the engine's ToolCtl), and the MCP proxy
+    # is a wire client that exposes neither classmethods nor private methods.
+    import engine_inproc as tool_ctl
 
     ctl = tool_ctl.ToolCtl(user="probe", data=data)
     folder = fixture(root)

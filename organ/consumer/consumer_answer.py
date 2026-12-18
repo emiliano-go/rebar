@@ -680,11 +680,20 @@ def _answer_date(q, ctx, depth, stems, spans):
     if not stems:
         return ("abstain", "no anchor term", None)
     hits = []
-    for tx, hdr in spans[:6]:
+    # The six-candidate bound belongs to the anchored spans, not to the raw
+    # retrieval list: a long PDF ranks many of its own pages above a short
+    # note, and slicing spans[:6] before the anchor filter let six unanchored
+    # pages consume the whole budget (the dentist note was never read and the
+    # branch abstained with "no date near anchor").
+    anchored = []
+    for tx, hdr in spans:
         body = body_of(tx)
         pos = anchor_positions(body, stems)
-        if not pos:
-            continue
+        if pos:
+            anchored.append((body, pos, hdr))
+            if len(anchored) >= 6:
+                break
+    for body, pos, hdr in anchored:
         # years are ambient in prose (copyright pages, prefaces) while a
         # dd/mm/yy is a self-contained token: the year fallback demands a
         # tighter anchor distance so a neighbouring sentence's year never

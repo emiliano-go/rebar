@@ -12,6 +12,7 @@ dir, a Totem citation counted as a mismatch, and malformed persisted
 pipelines crashing validation/execution/scheduling.
 """
 import datetime
+import email.message
 import io
 import json
 import os
@@ -98,7 +99,13 @@ class FakeHandler:
     """The slice of a BaseHTTPRequestHandler these methods actually use."""
 
     def __init__(self, headers=None):
-        self.headers = headers or {}
+        # The real Handler gets an email.message.Message from
+        # BaseHTTPRequestHandler; a plain dict cannot express the repeated
+        # headers (two Content-Length lines) that _read_body must refuse, so
+        # the fake has to be the same type as the thing it stands in for.
+        self.headers = email.message.Message()
+        for key, value in (headers or {}).items():
+            self.headers[key] = value
         self.sent = []
         self.wfile = io.BytesIO()
         self.rfile = io.BytesIO()
@@ -145,6 +152,18 @@ try:
           out is None and getattr(bad, "code", None) == 400
           and bad.close_connection is True,
           (getattr(bad, "code", None), out, bad.close_connection))
+    dup = FakeHandler()
+    dup.headers["Content-Length"] = "3"
+    dup.headers["Content-Length"] = "4"
+    out = rebar_api.Handler._read_body(dup)
+    check("conflicting Content-Length headers are refused",
+          out is None and getattr(dup, "code", None) == 400
+          and dup.close_connection is True,
+          (getattr(dup, "code", None), out, dup.close_connection))
+    good = FakeHandler({"Content-Length": "8"})
+    good.rfile = io.BytesIO(b'{"a": 1}')
+    check("a well-framed JSON body is read",
+          rebar_api.Handler._read_body(good) == {"a": 1})
 
     allowed = FakeHandler({"Origin": "http://localhost:4321"})
     rebar_api.Handler._json(allowed, 200, {"ok": True})

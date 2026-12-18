@@ -44,7 +44,11 @@ with open(REG, "w") as fh:
     json.dump({"tools": []}, fh)
 os.environ["REBAR_REGISTRY_FILE"] = REG
 
-import rebartools.tool_ctl as tool_ctl  # noqa: E402
+# The engine runs in this process: the binding gates below monkeypatch the
+# slot tagger, and through the MCP proxy those patches stayed in the test
+# process while the server child kept the shipped tagger (the same trap
+# trace_test hit). engine_inproc opens the engine directly.
+import engine_inproc as tool_ctl  # noqa: E402
 import slot_extractor  # noqa: E402
 
 SPEC = {
