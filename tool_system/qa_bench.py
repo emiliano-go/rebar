@@ -57,15 +57,13 @@ def _case(job):
                 L.teach_from_text(ctl, turn['content'], taught,
                                   turn['role'])
         os.environ.pop('REBAR_BASE_DATE', None)
+        from organ.consumer.ingest import session_markdown
         for si, sess in enumerate(q['haystack_sessions']):
             dt = dates[si] if si < len(dates) else 'unknown date'
-            lines = ['# %s' % dt, '']
-            for turn in sess:
-                lines.append('%s: %s' % (turn['role'].capitalize(),
-                                         turn['content']))
-                lines.append('')
-            open(os.path.join(folder, 's%03d.md' % si), 'w',
-                 encoding='utf-8').write('\n'.join(lines))
+            sid = (q.get('haystack_session_ids') or [])[si] if si < len(
+                q.get('haystack_session_ids') or []) else 's%03d' % si
+            open(os.path.join(folder, 's%03d.md' % si), 'wb').write(
+                session_markdown(sid, dt, sess))
         ingest = None
         try:
             ingest = ctl._docs_ingest(folder)
@@ -142,10 +140,32 @@ def _summarise(rows):
     }
 
 
-def run(limit=None, workers=1):
-    """Episodic LongMemEval over the first `limit` instances (all if None)."""
+def run(limit=None, workers=1, per_type=None, seed=0):
+    """Episodic LongMemEval over the first `limit` instances (all if None),
+    or a seeded sample of `per_type` instances from every question type.
+
+    The first N instances are not a benchmark: the file is grouped by type,
+    so a limit of 100 measures two of the six types and calls it a score.
+    A stratified sample reports every stratum, and the strata counts say
+    how many of each were available.
+    """
     d = json.load(open(L.DATA))
-    if limit:
+    strata = None
+    if per_type:
+        import random
+        rng = random.Random(seed)
+        by = {}
+        for i, q in enumerate(d):
+            by.setdefault(q['question_type'], []).append(i)
+        picked = []
+        for t in sorted(by):
+            idx = by[t][:]
+            rng.shuffle(idx)
+            picked.extend(idx[:per_type])
+        picked.sort()
+        d = [d[i] for i in picked]
+        strata = {t: (min(per_type, len(v)), len(v)) for t, v in sorted(by.items())}
+    elif limit:
         d = d[:limit]
     jobs = list(enumerate(d))
     if workers > 1 and len(jobs) > 1:
@@ -155,7 +175,11 @@ def run(limit=None, workers=1):
             rows = pool.map(_case, jobs)
     else:
         rows = [_case(job) for job in jobs]
-    return _summarise(rows), rows
+    summary = _summarise(rows)
+    if strata:
+        summary['strata'] = {t: {'picked': a, 'available': b}
+                             for t, (a, b) in strata.items()}
+    return summary, rows
 
 
 def main(argv=None):
@@ -164,9 +188,14 @@ def main(argv=None):
                     help="first N instances (0 = all)")
     ap.add_argument("--workers", type=int, default=4,
                     help="fresh processes per case (1 = serial in-process)")
+    ap.add_argument("--per-type", type=int, default=0,
+                    help="seeded sample of N instances per question type")
+    ap.add_argument("--seed", type=int, default=0,
+                    help="sampling seed for --per-type")
     ap.add_argument("--out", default=os.path.join(L.WORK, "qa_bench.json"))
     args = ap.parse_args(argv)
-    summary, rows = run(args.limit or None, workers=args.workers)
+    summary, rows = run(args.limit or None, workers=args.workers,
+                        per_type=args.per_type or None, seed=args.seed)
     print('QA-BENCH n=%d EM %.3f F1 %.3f (answerable n=%d) abstention %d/%d '
           'isolated ingest %d/%d'
           % (summary["n"], summary["em"], summary["f1"],
@@ -177,6 +206,10 @@ def main(argv=None):
         print('  %-24s n=%-3d EM %.3f F1 %.3f ans=%-3d abs_ok %d/%d'
               % (t, v["n"], v["em"], v["f1"], v["answered"],
                  v["abs_ok"][0], v["abs_ok"][1]))
+    if summary.get("strata"):
+        print('  strata: ' + ', '.join('%s %d/%d' % (t, v['picked'],
+                                                    v['available'])
+                                      for t, v in summary["strata"].items()))
     with open(args.out, "w") as fh:
         json.dump({"summary": summary, "rows": rows}, fh, indent=1)
     print("wrote %s" % args.out)

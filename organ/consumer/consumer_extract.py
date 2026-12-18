@@ -45,6 +45,7 @@ try:
     from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from .consumer_span import minimal_span
     from .consumer_memory import memory_span
+    from .consumer_episodic import answer_episodic
 except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -58,6 +59,7 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from consumer_span import minimal_span
     from consumer_memory import memory_span
+    from consumer_episodic import answer_episodic
 
 
 def _choice_candidates(q):
@@ -159,6 +161,38 @@ def _subject_names(q, stems):
 
 
 def answer(q, L, ctx, depth=False):
+    """The consumer's answer, specialised handler first, episodic path after.
+
+    The handlers below were written for prose archives and each owns one
+    question shape. A conversational archive asks shapes nobody wrote a
+    handler for, and the specialist then abstains for a reason that is
+    about its own vocabulary ("subject combination not on record"), not
+    about the archive. So every abstention is offered to the general
+    episodic path (consumer_episodic), which reads the retrieved turns and
+    extracts the answer shape the question asks for. An episodic answer is
+    only taken when it actually produced one; the specialist's named
+    abstention is kept otherwise, so a refusal still says why.
+    """
+    # A transcript-shaped archive is episodic by nature: its evidence is a
+    # turn by a speaker, so the general path goes first and the prose
+    # handlers remain the fallback. On a prose archive the order is the
+    # reverse. The genre comes from ingestion, not from the file name.
+    _shape = qtype(q)
+    _prose_owns = _shape in ("choice", "date", "diff", "expire", "verify",
+                            "doc", "diagram")
+    if (ctx or {}).get("dialogue_turns", 0) >= 4 and not _prose_owns:
+        ep = answer_episodic(q, L, ctx)
+        if ep[0] == "answer":
+            return ep
+    r = _answer_prose(q, L, ctx, depth)
+    if r[0] == "abstain":
+        ep = answer_episodic(q, L, ctx)
+        if ep[0] == "answer":
+            return ep
+    return r
+
+
+def _answer_prose(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
     q = re.sub(r"\b([A-Z])[\s\-\.]{1,2}(\d{1,4})\b", r"\1\2", q)

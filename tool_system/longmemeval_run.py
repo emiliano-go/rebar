@@ -31,7 +31,7 @@ from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
 DATA = "/data/longmemeval/data/longmemeval_oracle.json"
-WORK = "/tmp/lme_rebar"
+WORK = os.environ.get("LME_WORK", "/data/agent-work/tmp/lme_rebar")
 REG = json.load(open(tool_ctl.BUNDLED))
 
 # ---- deterministic fact teacher (user turns only) -----------------------
