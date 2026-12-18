@@ -269,7 +269,8 @@ def named_fill(t, out, text, alias_stop):
         return
     fields = [f for f, ft in t["fields"].items()
               if f not in out and "@" in ft
-              and ft.split("@", 1)[0] == "value"]
+              and ft.split("@", 1)[0] == "value"
+              and not _NON_NAME_FIELD.search(f.lower())]
     if not fields:
         return
     meta = t.get("field_meta") or {}
@@ -621,3 +622,14 @@ def date_value_fill(engine, t, out, text):
         text = re.sub(r"\b(?:19|20)\d{2}[/-]\d{1,2}[/-]\d{1,2}\b", " ", text)
         text = re.sub(r"\b\d{1,2}/\d{1,2}/(?:\d{2}|\d{4})\b", " ", text)
     return text
+
+
+# A capitalized phrase is a NAME: it can be a city, a title, an artist, an
+# organization. It is not a time, a distance, a count, a rating or a relation,
+# and copying it into those slots only hides the value they need. The typed
+# readers in extraction_bind own those fields.
+_NON_NAME_FIELD = re.compile(
+    r"(?:^|_)(?:time|date|day|year|hour|minute|month|duration|timerange"
+    r"|relation|distance|unit|condition|temperature|sort|order|owner"
+    r"|select|rating|score|count|number|size|party|percent|ratio|price"
+    r"|amount|currency|boolean|flag)(?:_|$)")

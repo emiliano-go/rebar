@@ -1,6 +1,67 @@
 """Role-based fallback extraction for string call arguments."""
 import re
 
+# Connectors that stay inside a name: "Monument of Lihula", "Young at Heart".
+_NAME_CONNECT = {"of", "in", "the", "and", "at", "de", "van", "der", "da",
+                 "du", "la", "le", "for", "on", "to", "a", "an"}
+
+# Written numbers a duration can start with: "one minute from now".
+_WN = ("zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven"
+       "|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen"
+       "|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety")
+_NUM_ALT = r"(?:\d+|%s)" % _WN
+
+
+def name_at(s):
+    """The capitalized name run at the start of s, connectors kept.
+
+    "Monument of Lihula" is one name: a lowercase connector (and any
+    determiner after it) belongs to the run when a capitalized word follows.
+    The old ASCII cap pattern stopped at the first lowercase word, so a
+    place named with "of" was cut to its first word.
+    """
+    toks = list(re.finditer(r"[A-Za-z\u00c0-\u024f][\w.'&:/-]*", s or ""))
+    if not toks or not toks[0].group(0)[0].isupper():
+        return ""
+    words = [toks[0].group(0)]
+    k = 1
+    while k < len(toks):
+        w = toks[k].group(0)
+        if w[0].isupper():
+            words.append(w)
+            k += 1
+            continue
+        if w.lower() in _NAME_CONNECT:
+            j = k
+            while j < len(toks) and toks[j].group(0).lower() in _NAME_CONNECT:
+                j += 1
+            if j < len(toks) and toks[j].group(0)[0].isupper():
+                words.extend(t.group(0) for t in toks[k:j + 1])
+                k = j + 1
+                continue
+        break
+    return " ".join(words)
+
+
+def _after(text, cue):
+    """(name, start, end) for the name run after the cue pattern, or None."""
+    m = re.search(cue, text, re.I)
+    if not m:
+        return None
+    rest = text[m.end():]
+    v = name_at(rest)
+    if not v:
+        return None
+    start = m.end() + len(rest) - len(rest.lstrip())
+    return (v, start, start + len(v))
+
+
+def _clean(v):
+    v = v.strip(" ,;")
+    if v.endswith(".") and not re.search(r"[A-Z]\.$", v):
+        v = v.rstrip(".")
+    return v
+
 
 def role_value(anchor, text):
     """Role fallback for string fields: origin/destination, locations,
@@ -29,24 +90,42 @@ def role_value(anchor, text):
     end = bool(toks & {"end", "destination", "dest", "target",
                        "arrival", "ending"})
     if start:
-        m = re.search(r"\bfrom\s+" + cap, text)
+        m = re.search(r"\bfrom\s+", text, re.I)
         if m:
-            return (clean(m.group(1)), m.start(1), m.end(1))
-        m = re.search(r"\bbetween\s+" + cap + r"\s+and\s+" + cap, text)
+            # "from Lisbon to Porto" names two roles: the origin ends where
+            # the next one begins.
+            seg = re.split(r"\b(?:to|and)\b", text[m.end():], maxsplit=1)[0]
+            v = name_at(seg)
+            if v:
+                return (_clean(v), m.end(), m.end() + len(v))
+        m = re.search(r"\bbetween\s+", text, re.I)
         if m:
-            return (clean(m.group(1)), m.start(1), m.end(1))
+            seg = re.split(r"\band\b", text[m.end():], maxsplit=1)[0]
+            v = name_at(seg)
+            if v:
+                return (_clean(v), m.end(), m.end() + len(v))
     if end:
-        m = re.search(r"\bto\s+" + cap, text)
+        m = re.search(r"\bto\s+", text, re.I)
         if m:
-            return (clean(m.group(1)), m.start(1), m.end(1))
-        m = re.search(r"\bbetween\s+" + cap + r"\s+and\s+" + cap, text)
-        if m:
-            return (clean(m.group(2)), m.start(2), m.end(2))
+            seg = re.split(r"\b(?:from|and)\b", text[m.end():], maxsplit=1)[0]
+            v = name_at(seg)
+            if v:
+                return (_clean(v), m.end(), m.end() + len(v))
+        m = re.search(r"\bbetween\s+", text, re.I)
+        if m and re.search(r"\band\s+", text[m.end():], re.I):
+            ma = re.search(r"\band\s+", text[m.end():], re.I)
+            base = m.end() + ma.end()
+            v = name_at(text[base:])
+            if v:
+                return (_clean(v), base, base + len(v))
     if toks & {"location", "place", "city", "address", "state",
                "country", "region", "poi", "geographic", "habitat"}:
         m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
         if m:
             return (clean(m.group(1)), m.start(1), m.end(1))
+        got = _after(text, r"\b(?:in|at|near)\s+")
+        if got:
+            return (_clean(got[0]), got[1], got[2])
         # a habitat or region is an ordinary noun: "in forest"
         m = re.search(r"\b(?:in|at|near)\s+"
                       r"(?!the\b|a\b|an\b|my\b|your\b)"
@@ -56,9 +135,9 @@ def role_value(anchor, text):
     if toks & {"artist", "singer", "band", "author", "writer",
                "director", "actor", "actress", "performer", "composer",
                "creator", "company", "organization", "brand"}:
-        m = re.search(r"\b(?:by|from)\s+" + cap, text)
-        if m:
-            return (clean(m.group(1)), m.start(1), m.end(1))
+        got = _after(text, r"\b(?:by|from)\s+")
+        if got:
+            return (_clean(got[0]), got[1], got[2])
     if toks & {"substance", "material", "chemical", "element",
                "compound", "metal", "gas", "liquid", "solution"}:
         m = re.search(
@@ -70,9 +149,9 @@ def role_value(anchor, text):
                "museum", "library", "park", "airport", "station",
                "school", "hospital", "clinic", "cafe", "bar",
                "theater", "theatre"}:
-        m = re.search(r"\b(?:at|in|near|to)\s+" + cap, text)
-        if m:
-            return (clean(m.group(1)), m.start(1), m.end(1))
+        got = _after(text, r"\b(?:at|in|near|to)\s+")
+        if got:
+            return (_clean(got[0]), got[1], got[2])
     if toks & {"date", "timerange", "time_range", "daterange",
                "date_range", "start_date", "end_date", "day",
                "weekday", "month"}:
@@ -87,10 +166,10 @@ def role_value(anchor, text):
             r"|october|november|december)"
             r"|monday|tuesday|wednesday|thursday|friday|saturday"
             r"|sunday|weekend"
-            r"|(?:in|within)\s+\d+\s+(?:minutes?|hours?|days?|weeks?"
-            r"|months?|years?)"
-            r"|\d+\s+(?:minutes?|hours?|days?|weeks?|months?|years?)"
-            r"\s+from now"
+            r"|(?:in|within)\s+" + _NUM_ALT +
+            r"\s+(?:minutes?|hours?|days?|weeks?|months?|years?)"
+            r"|" + _NUM_ALT +
+            r"\s+(?:minutes?|hours?|days?|weeks?|months?|years?)\s+from now"
             r"|\d{1,2}(?::\d{2})?\s*(?:am|pm)"
             r"|(?:zero|one|two|three|four|five|six|seven|eight|nine|ten"
             r"|eleven|twelve)\s*(?:am|pm)"
