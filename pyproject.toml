@@ -10,6 +10,10 @@ readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [{ name = "Emiliano" }]
+# Offline English lexicon for training/anchor_recover.py's spelling repair.
+# english-words is pure Python (8.2 MB wheel), MIT-licensed, and ships
+# Webster's 2nd (234,450 lowercase entries) without validation-specific terms.
+dependencies = ["english-words==2.0.2"]
 
 [project.urls]
 Homepage = "https://github.com/emiliano-go/rebar"
