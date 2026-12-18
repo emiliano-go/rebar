@@ -23,6 +23,9 @@ os.makedirs(os.path.join(ROOT, "users"), exist_ok=True)
 os.environ["REBAR_REGISTRY_FILE"] = os.path.join(ROOT, "registry.json")
 os.environ["REBAR_DATA_ROOT"] = ROOT
 os.environ["REBAR_TOTEM"] = "0"
+# Direct register/unregister gates use the shared registry; strict MCP keeps
+# that process-wide surface off unless the deployment opts in.
+os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 sys.path.insert(0, HERE)
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
