@@ -133,7 +133,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/loop_measure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LOOP-MEASURE-OK (0 failed) | The songe loop, measured with the real repair model. |
 | `tool_system/mathbooks_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILED: ingested corpus is the real text (megabytes, not stubs), en doc-find: integration by parts -> the Solutions Manual, en whatis: linear combination quotes a book that defines it, en: a character one byte can carry comes back as itself, en theorem whatis: MVT answered from the calculus book, proof request refuses (never fabricates) | MATH-BOOKS QA battery for the REBAR consumer QA model. |
 | `tool_system/mcp_client_env_test.py` | not recorded | The MCP child gets workspace configuration, never credentials. |
-| `tool_system/mcp_client_test.py` | changed since it was recorded (core_py/shared.py, tool_system/mcp_client.py): 0 case(s) failed, 6 skipped | - |
+| `tool_system/mcp_client_test.py` | changed since it was recorded: 0 case(s) failed, 6 skipped | - |
 | `tool_system/mcp_host_integration_test.py` | not recorded | MCP host integration: real external servers when present, stubs always. |
 | `tool_system/mcp_host_limits_test.py` | not recorded | Bounds on what an untrusted MCP child server can make this process do. |
 | `tool_system/mcp_host_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | MCP host layer tests (roadmap Phase 4): stdio JSON-RPC client, |

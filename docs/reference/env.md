@@ -87,12 +87,14 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MAX_BODY` | `str(8 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest request body accepted, in bytes. |
 | `REBAR_MAX_CLAUSES` | `2` | `organ/decoder.py` | Maximum clauses in a tail-constrained canonical (single or ' and '-joined); default 2. |
 | `REBAR_MAX_INFLIGHT` | `64` | `tool_system/rebar_api.py` | Requests allowed to run at once before the next is refused. |
-| `REBAR_MAX_UPLOAD` | `str(64 * 1024 * 1024)` | `tool_system/rebar_api.py` | Largest attachment an intake handle may stage, in bytes. The digest is checked while it is copied. |
+| `REBAR_MAX_UPLOAD` | `str(64 * 1024 * 1024)` | `rebar_mcp_server/server.py` | Largest attachment an intake handle may stage, in bytes. The digest is checked while it is copied. |
 | `REBAR_MCP` | `-` | `tool_system/sweep.py` | Where the sibling tool repository lives, which `sweep.py` puts on the path for the suite that measures the tiers. |
 | `REBAR_MCP_ALLOW` | `-` | `tool_system/mcp_client.py` | Comma separated harness tools that may be called at all. |
 | `REBAR_MCP_ALLOWED_REGISTRY` | `-` | `rebar_mcp_server/server.py` | Extra registry files (os.pathsep-separated) a strict MCP session may name, beyond the one the process started with. |
 | `REBAR_MCP_ALLOWED_ROOTS` | `-` | `rebar_mcp_server/server.py` | Extra data roots (os.pathsep-separated) a strict MCP session may open, beyond REBAR_DATA_ROOT/REBAR_TOOL_DATA and the server's own. |
 | `REBAR_MCP_ALLOWED_USERS` | `-` | `rebar_mcp_server/server.py` | Comma-separated workspace users a strict MCP server will serve; unset serves any plain user name under an allowed root. |
+| `REBAR_MCP_ALLOW_BROAD` | `-` | `rebar_mcp_server/server.py` | undescribed |
+| `REBAR_MCP_ALLOW_CROSS_USER` | `-` | `rebar_mcp_server/server.py` | undescribed |
 | `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/mcp_client.py` | 1 permits schema defaults to bind as approved_default arguments. |
 | `REBAR_MCP_ATTR_ALLOW` | `-` | `rebar_mcp_server/server.py` | Extra ToolCtl attribute names a strict MCP server exposes over `rebar_engine_attr`, comma-separated. |
 | `REBAR_MCP_CALLER_TOKEN` | `-` | `rebar_mcp_server/server.py` | Secret a strict MCP server requires from the process that opened a session. |
@@ -227,4 +229,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-218 variables.
+220 variables.
