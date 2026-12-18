@@ -111,6 +111,28 @@ def gold_map(path):
     return g
 
 
+def _container_hit(v, got):
+    """One gold container value against what the call bound.
+
+    BFCL wraps every expected value in a list (the accepted spellings), and
+    a container answer nests that convention: a dict's leaves are lists, and
+    a list item may itself be a list. Structural equality on the raw JSON
+    therefore marks a correct call wrong. Compare shape first, then let each
+    leaf accept any of its listed values.
+    """
+    if v == got:
+        return True
+    if isinstance(v, dict) and isinstance(got, dict):
+        return set(v) == set(got) and all(
+            _container_hit(x, got[k]) for k, vv in v.items()
+            for x in (vv if isinstance(vv, list) else [vv]))
+    if isinstance(v, list) and isinstance(got, list):
+        return any(_container_hit(x, got) for x in v) or (
+            len(v) == len(got)
+            and all(_container_hit(a, b) for a, b in zip(v, got)))
+    return False
+
+
 def build_spec(fn, idx, used_kws, ntoks, names_set=None):
     """One BFCL function -> one contract-compliant tool spec (derivation v2).
 
@@ -178,6 +200,14 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             # 3rd+ string arg (the measured args 5.0% ceiling).
             fields[arg] = "value@" + arg.lower().lstrip("_")
             arg_map[arg] = arg
+        elif ty in ("array", "object", "dict", "tuple", "any"):
+            # structured args are not scalar fields: the spec carries the
+            # original JSON Schema and the schema-guided binder fills them.
+            # The field entry is the store's declaration (do_create copies
+            # only declared fields); the scalar pass's guess is kept only
+            # when the binder has nothing better.
+            fields[arg] = "value@" + arg.lower().lstrip("_")
+            arg_map[arg] = arg
         else:
             dropped.append(arg)
     if not fields:
@@ -193,7 +223,11 @@ def build_spec(fn, idx, used_kws, ntoks, names_set=None):
             "id_prefix": "b%d" % idx,
             "nouns": {"specific": name_toks[:6], "generic": []},
             "description": fn.get("description", ""),
-            "field_meta": field_meta}
+            "field_meta": field_meta,
+            # the function's own schema: container properties (array,
+            # object, tuple, any, nested) bind through the schema-guided
+            # binder
+            "parameters": fn.get("parameters") or {}}
     return spec, arg_map, dropped
 
 
@@ -255,6 +289,7 @@ def _grade_call(gold_name, inst_id, q, r, arg_map, dropped, gold):
                     or (isinstance(v, str) and v != ""
                         and isinstance(got, str)
                         and got.strip().lower() == v.strip().lower())
+                    or (isinstance(v, (list, dict)) and _container_hit(v, got))
                     for v in vals)
                 if not hit and "" in vals \
                         and arg_map.get(arg) in ("title", "rest"):
@@ -500,6 +535,7 @@ def main():
                         or (isinstance(v, str) and v != ""
                             and isinstance(got, str)
                             and got.strip().lower() == v.strip().lower())
+                        or (isinstance(v, (list, dict)) and _container_hit(v, got))
                         for v in vals)
                     if not hit and "" in vals \
                             and arg_map.get(arg) in ("title", "rest"):
