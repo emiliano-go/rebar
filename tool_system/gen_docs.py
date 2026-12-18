@@ -812,8 +812,14 @@ ENV_MEANING = {
                     "before the copy gate. Default on. Hook-rewritten "
                     "proposals are never hybrid-repaired.",
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
-                             "model. Unset selects `rust` when a dump matches "
-                             "the checkpoint, `torch` otherwise.",
+                             "model. Serving is always `rust`; a `torch` pin in "
+                             "a serving process is refused unless "
+                             "REBAR_TORCH_PARITY=1. Offline, unset selects "
+                             "`rust` when a dump matches the checkpoint, "
+                             "`torch` otherwise.",
+    "REBAR_TORCH_PARITY": "1 lets the torch decoder serve in a process that "
+                          "sets REBAR_DECODER=1, for an offline parity run "
+                          "only. Unset keeps serving Rust-only.",
     "REBAR_DECODER_DEVICE": "Device `decode_many` batches on: `cpu` (the default) "
                             "or `cuda`. Only the batched path moves the model, and "
                             "it takes a private copy, because the model `_load()` "

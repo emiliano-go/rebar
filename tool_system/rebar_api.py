@@ -180,9 +180,13 @@ _TURN_SLOTS = threading.Semaphore(max(1, MAX_INFLIGHT))
 _INFLIGHT = [0]  # requests currently in a handler, for /healthz and /metrics
 # Decoder warm-up state, owned by api_runtime's warm thread and only read
 # here: "unavailable" (off, failed, or no checkpoint), "loading" (the thread
-# is paying the torch import and the checkpoint now), "warm" (a decode is
-# ready before the first question). ms is the warm cost when it finished.
-_DECODER = {"state": "unavailable", "ms": None}
+# is paying the decoder load now), "warm" (a decode is ready before the first
+# question). ms is the warm cost when it finished, backend is the arithmetic
+# that serves ("rust"; torch only in an offline parity run), and detail names
+# the reason when it is not ready - a state without a reason is how a silent
+# fallback stayed invisible.
+_DECODER = {"state": "unavailable", "ms": None, "backend": None,
+            "detail": None}
 _DECODER_LOCK = threading.Lock()
 
 
@@ -196,11 +200,13 @@ def decoder_state():
         return dict(_DECODER)
 
 
-def set_decoder_state(state, ms=None):
+def set_decoder_state(state, ms=None, backend=None, detail=None):
     """Record what the warm thread is doing, for /healthz."""
     with _DECODER_LOCK:
         _DECODER["state"] = state
         _DECODER["ms"] = ms
+        _DECODER["backend"] = backend
+        _DECODER["detail"] = detail
 
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
@@ -864,7 +870,9 @@ class Handler(BaseHTTPRequestHandler):
                 # which tier can answer, and how far the warm-up got: both are
                 # read from state, neither loads anything
                 "tier": _tier_payload()["declared"],
-                "decoder": _dec["state"], "decoder_ms": _dec["ms"]})
+                "decoder": _dec["state"], "decoder_ms": _dec["ms"],
+                "decoder_backend": _dec["backend"],
+                "decoder_detail": _dec["detail"]})
         if path == "/metrics":
             if not self._authorized():
                 return self._unauthorized()
@@ -882,6 +890,15 @@ class Handler(BaseHTTPRequestHandler):
                 METRICS.set("rebar_decoder_hits", st["hits"])
                 METRICS.set("rebar_decoder_misses", st["misses"])
                 METRICS.set("rebar_decoder_loaded", 1 if st["loaded"] else 0)
+                # Which arithmetic serves, and whether torch is even allowed
+                # here: the served path is Rust, so a 1 under torch_allowed in
+                # a serving process is a policy violation, not a setting.
+                METRICS.set("rebar_decoder_rust_loaded",
+                            1 if st.get("rust_loaded") else 0)
+                METRICS.set("rebar_decoder_torch_allowed",
+                            1 if st.get("torch_allowed") else 0)
+                METRICS.set("rebar_decoder_serving",
+                            1 if st.get("serving") else 0)
             return self._raw(200, METRICS.render().encode("utf-8"),
                              "text/plain; version=0.0.4; charset=utf-8")
         if path in ("/v1/models", "/models"):

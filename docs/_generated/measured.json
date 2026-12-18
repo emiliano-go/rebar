@@ -5057,19 +5057,20 @@
    "imports": {
     "model/constants.py": "f3cde97127bdb458444a1f465d859e098412d2c5cc5e610836a7afc25e79716d",
     "model/copyfix2.py": "7a954e77c89f72d39b57974887a8f452b55efd731cdc767ee0c686330abb406a",
-    "model/v6.py": "7ddec0c7f0b936018ba8b1930938a51f79d791c72fb10b27ea5b3d1f3549b4f0",
+    "model/v6.py": "23de16c4ba09f28a14552ed1fc24027b6468b7fcf5a351821771ddc320e50622",
     "model/v7.py": "e7168bd2b6ca6e4c0108a9ec784ddfc60e235c1f033514971bd06a9730e839e9",
     "organ/__init__.py": "f4901c45215cda2485b450b1b299b221fb17fa7ef000f5918881e6bf0bcaf394",
-    "organ/decoder.py": "24e5601aa42c8a26a7add594f37682b637d495cab726650ef40c5c2b1418e4bd",
-    "organ/grammar.py": "fcd3c2eb6089ea0278e1408257096728f08328a55dfdccd3282b02a80f8d19b5",
+    "organ/decoder.py": "d94726a7f59568cc26f12ad14cb8de272ae6a88cade1603d95dde550cac24431",
+    "organ/decoder_rs.py": "e0c7bc29c4f6871f2379d8944de10ebcee32237e6ef0f16fda52b20d5dc1ce9d",
+    "organ/grammar.py": "eedf07aa66d65124106259221abad53282884f4d390beba5c12fb0d4d1bba74b",
     "tool_system/dump_decoder_weights.py": "734128a64d56d96e7a136d8b64976f882633168d3c9a96941fd518dc6748c41d",
     "tool_system/grammar.py": "40ad9073ce287ba4b11612b755563584a3dc269a6df540a167274a14a9f4f319",
-    "tool_system/serving_rework_test.py": "d9ac189c6a8f7ea22075f6073617822975c28dff778e52289c3b3f7f4d898562"
+    "tool_system/serving_rework_test.py": "48efcf9b958071bbb3963d01df788312d7cc82b77c0d6601a488219a75487d44"
    },
    "rc": 0,
-   "recorded": "16/12/26",
-   "result": "SERVING-REWORK-OK: 22 gate(s), 0 failed",
-   "sha256": "d9ac189c6a8f7ea22075f6073617822975c28dff778e52289c3b3f7f4d898562",
+   "recorded": "18/12/26",
+   "result": "SERVING-REWORK-OK: 27 gate(s), 0 failed",
+   "sha256": "48efcf9b958071bbb3963d01df788312d7cc82b77c0d6601a488219a75487d44",
    "status": "pass"
   },
   "session_stamp_test": {
@@ -5589,20 +5590,20 @@
   "throughput_test": {
    "file": "tool_system/throughput_test.py",
    "imports": {
-    "core_py/rebar_window.py": "a55cb6817ccbc76cfed9f82fdba41b5d3608989db91b8d43f047e893aa92662a",
+    "core_py/rebar_window.py": "ed500ffc78656ed5adb2de4c729ce0f02f89d08c54324e5895c44d992914d7f2",
     "model/kvcache.py": "9c51bc5cb3bdfd7b319ffb08eb1abf654ba22de03c1bf23e2f452e2e3a4c4008",
-    "organ/decoder.py": "24e5601aa42c8a26a7add594f37682b637d495cab726650ef40c5c2b1418e4bd",
-    "organ/decoder_rs.py": "eb9f1afcc8ea489973f04b4be31907dcd4cbf92a0fda7cad14b1732f973feadb",
+    "organ/decoder.py": "d94726a7f59568cc26f12ad14cb8de272ae6a88cade1603d95dde550cac24431",
+    "organ/decoder_rs.py": "e0c7bc29c4f6871f2379d8944de10ebcee32237e6ef0f16fda52b20d5dc1ce9d",
     "organ/kvcache.py": "e60ef735122ce05330a76c9b3b2bc42f98dddf8b3fb708e73e06d9f461fae965",
     "tool_system/decoder_rs.py": "2e50646fd2f1ddbb0d78326d2617e99e7ccd30ec06408fa939aed83ea000c708",
     "tool_system/intent_decoder.py": "0828f0adcace4148b4278b6d7808df258605d4235fdb7dfbe807ef9c2e49e2a0",
-    "tool_system/throughput_test.py": "b8b3ab8f70ce13bc7b0484e78fbe9c7b9741d868c6140f59f42c65586b5b6599"
+    "tool_system/throughput_test.py": "0af96ee9535204cd816d883ecddbf5c31c130bb8445404baa5919db8cafd6ca8"
    },
-   "rc": 1,
-   "recorded": "16/12/26",
-   "result": "THROUGHPUT-FAILED 1",
-   "sha256": "b8b3ab8f70ce13bc7b0484e78fbe9c7b9741d868c6140f59f42c65586b5b6599",
-   "status": "fail"
+   "rc": 0,
+   "recorded": "18/12/26",
+   "result": "THROUGHPUT-OK",
+   "sha256": "0af96ee9535204cd816d883ecddbf5c31c130bb8445404baa5919db8cafd6ca8",
+   "status": "pass"
   },
   "tile_retrieval_test": {
    "file": "tool_system/tile_retrieval_test.py",

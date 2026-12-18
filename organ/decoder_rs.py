@@ -443,6 +443,20 @@ class RustDecoder:
             [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
              ctypes.c_size_t, ctypes.POINTER(ctypes.c_float)],
             ctypes.c_int)
+        # The whole-prompt entry points: the split at band and tile edges
+        # happens in Rust, so a prefill is one crossing instead of one per
+        # segment and no caller has to reimplement the split to stay batched.
+        self._prefill = _bind(
+            self.lib, "rb_prefill",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(ctypes.c_float)],
+            ctypes.c_int)
+        self._prefill_pick = _bind(
+            self.lib, "rb_prefill_pick",
+            [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint16),
+             ctypes.c_size_t, ctypes.POINTER(ctypes.c_uint8),
+             ctypes.POINTER(ctypes.c_uint16), ctypes.POINTER(ctypes.c_float)],
+            ctypes.c_int)
         # The mask is one byte per vocabulary entry (0 = masked out), the
         # picked token is a u16 (rb_step_pick's out_tok) and the logprob f32.
         self._step_pick = _bind(
@@ -570,6 +584,14 @@ class RustDecoder:
     @property
     def can_step_all(self):
         return self._step_all is not None
+
+    @property
+    def can_prefill(self):
+        return self._prefill is not None
+
+    @property
+    def can_prefill_pick(self):
+        return self._prefill_pick is not None
 
     @property
     def can_sample(self):
@@ -711,6 +733,71 @@ class RustDecoder:
             raise RuntimeError("rb_step_all returned %d at position %d"
                                % (rc, self.position()))
         return self._all_view[: n * VOCAB]
+
+    def _prefill_tokens(self, tokens):
+        """Fill a buffer of any length with `tokens`; (buffer, n)."""
+        n = len(tokens)
+        if n < 1:
+            raise ValueError("a prefill needs at least one token")
+        buf = getattr(self, "_pf_toks", None)
+        if buf is None or len(buf) < n:
+            buf = (ctypes.c_uint16 * n)()
+            self._pf_toks = buf
+        for i, token in enumerate(tokens):
+            buf[i] = int(token)
+        return buf, n
+
+    def prefill_into(self, tokens):
+        """Advance a whole prompt and return the last row as a view.
+
+        One Rust call splits the prompt at band and tile edges internally,
+        which is the same sequence of forwards the stepper loop makes. A
+        library without rb_prefill falls back to that loop here, so callers
+        see one interface either way.
+        """
+        tokens = [int(t) for t in tokens]
+        if self._prefill is None:
+            row = None
+            i = 0
+            while i < len(tokens):
+                pos = self.position()
+                room = min(self.band - pos % self.band,
+                           self.tile - pos % self.tile)
+                j = min(len(tokens), i + room)
+                row = self.step_into(tokens[i:j])
+                i = j
+            return row
+        buf, n = self._prefill_tokens(tokens)
+        rc = self._prefill(self.h, buf, n, self._out)
+        if rc != 0:
+            raise RuntimeError("rb_prefill returned %d at position %d"
+                               % (rc, self.position()))
+        return self._out_view
+
+    def prefill_pick(self, tokens, mask=None):
+        """Prefill a whole prompt and pick the next token under `mask`.
+
+        Same pick rule and mask handling as step_pick, but the prompt is one
+        batched call; without rb_prefill_pick the caller's own split loop is
+        the fallback.
+        """
+        if self._prefill_pick is None:
+            raise RuntimeError(
+                "this Rust library has no rb_prefill_pick; rebuild decoder-rs")
+        if mask is None:
+            keep = None
+        else:
+            keep = self._mask_buffer(mask)
+            if not self._mask_allowed:
+                raise ValueError("the mask allows no token")
+        buf, n = self._prefill_tokens([int(t) for t in tokens])
+        rc = self._prefill_pick(self.h, buf, n, keep,
+                                ctypes.byref(self._tok),
+                                ctypes.byref(self._logprob))
+        if rc != 0:
+            raise RuntimeError("rb_prefill_pick returned %d at position %d"
+                               % (rc, self.position()))
+        return int(self._tok.value), float(self._logprob.value)
 
     def _mask_buffer(self, mask):
         """Fill the reusable 260-byte ABI mask and record how many allow.
@@ -990,6 +1077,8 @@ class Stepper:
         tokens = list(tokens)
         self.prefill_calls += 1
         self.prefill_tokens += len(tokens)
+        if getattr(self.dec, "can_prefill", False):
+            return self.dec.prefill_into(tokens)
         logits = None
         i = 0
         while i < len(tokens):
@@ -1048,6 +1137,8 @@ class Stepper:
         tokens = list(tokens)
         self.prefill_calls += 1
         self.prefill_tokens += len(tokens)
+        if getattr(self.dec, "can_prefill_pick", False):
+            return self.dec.prefill_pick(tokens, mask)
         logits = None
         i = 0
         while i < len(tokens):
