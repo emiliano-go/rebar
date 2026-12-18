@@ -137,6 +137,15 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
         src.start + SCAN_CAP_PER_SECTION.min(*scan_left));
     // (line start, indices of focus stems on that line)
     let mut lines: Vec<(u64, Vec<u16>)> = Vec::new();
+    let lookup: std::collections::HashMap<&str, u16> = stems.iter().enumerate()
+        .map(|(i, s)| (s.as_str(), i as u16)).collect();
+    // First-byte filter: a word can only match a wanted stem that starts
+    // with its first letter, so most words are skipped without lowercasing,
+    // stemming or hashing.
+    let mut first = [false; 256];
+    for s in stems {
+        if let Some(&b) = s.as_bytes().first() { first[b as usize] = true; }
+    }
     let mut carry: Vec<u8> = Vec::new();
     let mut carry_at = src.start;
     let mut at = src.start;
@@ -157,13 +166,13 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
                     // it instead of carrying it forward, so the carry can
                     // never grow to the section's size.
                     if blob.len() - pos >= SCAN_CHUNK as usize {
-                        record_line(&blob[pos..], carry_at + pos as u64, stems, &mut lines);
+                        record_line(&blob[pos..], carry_at + pos as u64, &lookup, &first, &mut lines);
                         pos = blob.len();
                     }
                     break;
                 }
             };
-            record_line(&blob[pos..nl], carry_at + pos as u64, stems, &mut lines);
+            record_line(&blob[pos..nl], carry_at + pos as u64, &lookup, &first, &mut lines);
             pos = nl;
         }
         carry = blob[pos..].to_vec();
@@ -171,7 +180,7 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
         at = end;
     }
     if !carry.is_empty() && lines.len() < MAX_MATCH_LINES {
-        record_line(&carry, carry_at, stems, &mut lines);
+        record_line(&carry, carry_at, &lookup, &first, &mut lines);
     }
     *scan_left = scan_left.saturating_sub(at - src.start);
     if lines.is_empty() {
@@ -206,16 +215,46 @@ fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
 }
 
 /// Append one line's focus-stem indices when it carries any.
-fn record_line(line: &[u8], at: u64, stems: &[String], out: &mut Vec<(u64, Vec<u16>)>) {
-    let text = String::from_utf8_lossy(line);
-    let mut hits: Vec<u16> = crate::token::tokenize(&text).iter()
-        .filter_map(|t| {
-            let st = crate::token::stem(t);
-            stems.iter().position(|s| *s == st).map(|i| i as u16)
-        })
-        .collect();
+///
+/// The scan is the latency of a long-section excerpt, so the common all-ASCII
+/// line avoids `tokenize`/`stem`'s per-word allocations: a byte scanner over
+/// the same alphanumeric runs, one reused lowercase buffer and `stem_into`.
+/// Non-ASCII lines keep the exact Unicode tokenizer path - archive text is
+/// latin-1, and dropping an accented word would change which line matched.
+fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u16>,
+               first: &[bool; 256],
+               out: &mut Vec<(u64, Vec<u16>)>) {
+    let mut hits: Vec<u16> = Vec::new();
+    if line.iter().any(|b| !b.is_ascii()) {
+        let text = String::from_utf8_lossy(line);
+        for t in crate::token::tokenize(&text) {
+            if let Some(&i) = lookup.get(crate::token::stem(&t).as_str()) {
+                hits.push(i);
+            }
+        }
+    } else {
+        let mut low = String::with_capacity(32);
+        let mut stem = String::with_capacity(8);
+        let mut i = 0usize;
+        while i < line.len() {
+            if line[i].is_ascii_alphanumeric() || line[i] == b'_' {
+                let s = i;
+                while i < line.len()
+                    && (line[i].is_ascii_alphanumeric() || line[i] == b'_') { i += 1; }
+                if i - s >= 2 {
+                    if !first[line[s].to_ascii_lowercase() as usize] { continue; }
+                    low.clear();
+                    for &c in &line[s..i] { low.push(c.to_ascii_lowercase() as char); }
+                    let st = crate::token::stem_into(&low, &mut stem);
+                    if let Some(&idx) = lookup.get(st) { hits.push(idx); }
+                }
+            } else {
+                i += 1;
+            }
+        }
+    }
     if hits.is_empty() { return; }
-    hits.sort();
+    hits.sort_unstable();
     hits.dedup();
     out.push((at, hits));
 }
@@ -344,8 +383,13 @@ impl ContextPackage {
             if !grew { break; }
         }
         // Conflicts: same document + same section heading from different
-        // versions. Collected per section and reported in sorted order, so the
-        // package's conflict list does not depend on retrieval order.
+        // versions. A query hit only ever carries the latest version, so
+        // every stored version of an evidence document joins the
+        // comparison, not only the ones in the package: an older version is
+        // otherwise unobservable, and silently dropping it would turn
+        // "latest" into "only". Collected per section and reported in sorted
+        // order, so the package's conflict list does not depend on
+        // retrieval order.
         let mut by_section: BTreeMap<(String, String), Vec<u32>> = BTreeMap::new();
         for ev in &evidence {
             if !ev.source.section.is_empty() {
@@ -355,15 +399,31 @@ impl ContextPackage {
                     .push(ev.source.version);
             }
         }
-        let mut conflicts = Vec::new();
+        let mut conflicts: Vec<String> = Vec::new();
         for ((doc_id, section), mut versions) in by_section {
             versions.sort_unstable();
             versions.dedup();
+            let stored: Vec<u32> = arch.versions_of(&doc_id)
+                .iter().map(|m| m.version).collect();
+            let latest = stored.first().copied()
+                .unwrap_or_else(|| versions.last().copied().unwrap_or(1));
+            let mut pairs: Vec<(u32, u32)> = Vec::new();
+            for &v in &stored {
+                if v != latest { pairs.push((v.min(latest), v.max(latest))); }
+            }
+            for &v in &versions {
+                if v != latest { pairs.push((v.min(latest), v.max(latest))); }
+            }
             for i in 0..versions.len() {
                 for j in i + 1..versions.len() {
-                    conflicts.push(format!("{}#{} versions {} vs {}",
-                                           doc_id, section, versions[i], versions[j]));
+                    pairs.push((versions[i], versions[j]));
                 }
+            }
+            pairs.sort_unstable();
+            pairs.dedup();
+            for (a, b) in pairs {
+                let s = format!("{}#{} versions {} vs {}", doc_id, section, a, b);
+                if !conflicts.contains(&s) { conflicts.push(s); }
             }
         }
         // verification
@@ -394,6 +454,51 @@ impl ContextPackage {
                 dropped_by_budget: dropped,
             },
         })
+    }
+
+    /// Add the older versions of evidence documents as extra evidence: the
+    /// query-visible half of version discovery. The retrieval index holds the
+    /// latest version only, so without this a query can never read what the
+    /// previous version said. Each older version is read with the same
+    /// focused window as a hit, capped by `max_item_bytes`, and keeps its own
+    /// version in the provenance - nothing is overwritten. A version whose
+    /// bytes do not fit is still named in `verification.conflicts`.
+    pub fn add_older_versions(&mut self, arch: &Archive, focus: &str,
+                              max_item_bytes: u64) -> Result<(), crate::Error> {
+        let stems = focus_stems(focus);
+        let mut seen: HashSet<(String, u32)> = self.evidence.iter()
+            .map(|e| (e.source.doc_id.clone(), e.source.version)).collect();
+        let mut scan_left = SCAN_CAP_PER_PACKAGE;
+        let mut docs: Vec<String> = self.evidence.iter()
+            .map(|e| e.source.doc_id.clone()).collect();
+        docs.sort();
+        docs.dedup();
+        for doc in docs {
+            let latest = self.evidence.iter()
+                .filter(|e| e.source.doc_id == doc)
+                .map(|e| e.source.version).max().unwrap_or(0);
+            for meta in arch.versions_of(&doc) {
+                if meta.version >= latest || !seen.insert((doc.clone(), meta.version)) {
+                    continue;
+                }
+                let src = SourceRef { doc_id: doc.clone(), version: meta.version,
+                    start: 0, end: meta.len, section: String::new() };
+                let (start, end) =
+                    excerpt_range(arch, &src, max_item_bytes, &stems, &mut scan_left)?;
+                let read = SourceRef { start, end, ..src.clone() };
+                let bytes = arch.fetch(&read)?;
+                if bytes.is_empty() { continue; }
+                self.evidence.push(EvidenceItem {
+                    source: src,
+                    excerpt: latin1(&bytes),
+                    role: EvidenceRole::Evidence,
+                    score: 0.0,
+                    excerpt_start: start,
+                    truncated: start > 0 || end < meta.len,
+                });
+            }
+        }
+        Ok(())
     }
 
     pub fn abstain(intent: &str, scope: &str) -> Self {
@@ -558,6 +663,48 @@ mod tests {
 
     fn hit(src: &SourceRef, score: f64) -> Hit {
         Hit { source: src.clone(), score, channels: vec!["bm25".into()] }
+    }
+
+    #[test]
+    fn versions_of_lists_older_versions_newest_first() {
+        let (arch, _b, v1, v2) = versioned_setup();
+        let vs = arch.versions_of(&v1.doc_id);
+        assert_eq!(vs.len(), 2, "{vs:?}");
+        assert_eq!(vs[0].version, v2.version);
+        assert_eq!(vs[1].version, v1.version);
+        assert!(arch.versions_of("no-such-doc").is_empty());
+    }
+
+    #[test]
+    fn query_hit_reports_an_older_version_without_explicit_refs() {
+        let (arch, _b, v1, v2) = versioned_setup();
+        let hits = vec![hit(&v2, 0.9)];
+        let pkg = ContextPackage::build(&arch, "q", "s", &hits, 100000, vec![]).unwrap();
+        // the query can only see the latest version, but the package says the
+        // older one is on record instead of presenting latest as the only one
+        assert_eq!(pkg.evidence.len(), 1);
+        assert_eq!(pkg.evidence[0].source.version, v2.version);
+        assert_eq!(pkg.verification.conflicts.len(), 1, "{:?}", pkg.verification.conflicts);
+        assert!(pkg.verification.conflicts[0].contains(
+            &format!("versions {} vs {}", v1.version, v2.version)),
+            "{}", pkg.verification.conflicts[0]);
+    }
+
+    #[test]
+    fn older_versions_can_be_added_as_evidence() {
+        let (arch, _b, v1, v2) = versioned_setup();
+        let hits = vec![hit(&v2, 0.9)];
+        let mut pkg = ContextPackage::build(&arch, "q", "s", &hits, 100000, vec![]).unwrap();
+        pkg.add_older_versions(&arch, "sales", 4096).unwrap();
+        assert!(pkg.evidence.len() >= 2, "{:?}", pkg.evidence
+            .iter().map(|e| (e.source.version, e.excerpt.len())).collect::<Vec<_>>());
+        let old = pkg.evidence.iter().find(|e| e.source.version == v1.version)
+            .expect("older version in the package");
+        assert!(!old.excerpt.is_empty());
+        assert!(old.excerpt.contains("sales 30"), "{:?}", old.excerpt);
+        // provenance stays per version: nothing was overwritten by the latest
+        assert!(pkg.evidence.iter().any(|e| e.source.version == v2.version));
+        assert!(pkg.verification.conflicts.len() == 1);
     }
 
     #[test]

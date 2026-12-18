@@ -277,6 +277,27 @@ def join_on_record(stems, ctx):
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     return bool(rust is not None and rust.join_on_record(stems))
 
+def join_on_record_multi(stems, ctx):
+    """Cross-document join: evidence spans per stem, or None when unavailable.
+
+    The single-span join refuses a relationship spread over two documents
+    ("Vega owns Halcyon" in one brief, "Halcyon's launch window" in another).
+    This asks the Rust organ for the multi-span verdict: every stem attested,
+    the spans connected through selective bridge stems, with each span's
+    provenance so the answer can cite the chain. Returns a dict with `join`,
+    `spans`, `missing`, `disconnected` and `conflicts`.
+    """
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    if rust is None:
+        return None
+    headers = ctx.get("rust_headers") or None
+    doc_ids = ctx.get("rust_doc_ids") or None
+    fn = getattr(rust, "join_record_multi", None)
+    if fn is None:
+        return {"join": bool(rust.join_on_record(stems)), "spans": [],
+                "missing": [], "disconnected": [], "conflicts": []}
+    return fn(stems, headers, doc_ids)
+
 # The install's language, loaded once at import. A code that is not shipped raises
 # here rather than answering in English, so a mistyped setting fails where it is read.
 _L = lang.load()
@@ -504,6 +525,18 @@ def ranked_spans(query, L, ctx, k=10):
                                    budget=budget, intent="ranked_spans")
         if pkg is None:
             return []
+        # An older version of an evidence document is invisible to a query:
+        # the index holds the latest one. When the package reports such a
+        # conflict, ask once more for the older bytes and answer from both
+        # versions instead of silently presenting the latest as the only one.
+        conflicts = ((pkg.get("verification") or {}).get("conflicts") or [])
+        if conflicts:
+            full = rust.context_package(query, k=k, doc_ids=doc_ids,
+                                        budget=budget, intent="ranked_spans",
+                                        include_versions=True)
+            if full is not None and len(full.get("evidence") or []) > len(
+                    pkg.get("evidence") or []):
+                pkg = full
         ctx["_context_package"] = pkg
         evidence = pkg.get("evidence") or []
         if isinstance(ctx, dict):
@@ -721,4 +754,4 @@ def _explain_prose(section):
 
 
 
-__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_line_scores', 'anchor_matches', 'anchor_positions', 'anchor_stems', 'best_anchor_line', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']
+__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_line_scores', 'anchor_matches', 'anchor_positions', 'anchor_stems', 'best_anchor_line', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'join_on_record_multi', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']

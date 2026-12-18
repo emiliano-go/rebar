@@ -154,6 +154,63 @@ pub fn stem(word: &str) -> String {
     w.to_string()
 }
 
+/// Allocation-free `stem`: the same rule, written into `buf`.
+///
+/// The match-window scan stems every word of a section; `stem` allocates a
+/// String per word even when nothing matches. This writes into one reused
+/// buffer instead, which is the difference between a scan dominated by
+/// allocator traffic and one dominated by reading bytes.
+pub fn stem_into<'a>(word: &str, buf: &'a mut String) -> &'a str {
+    buf.clear();
+    buf.push_str(word);
+    if word.len() < 4 || !word.is_ascii()
+        || !word.bytes().all(|b| b.is_ascii_alphabetic()) {
+        return buf;
+    }
+    fn strip_double(buf: &mut String) {
+        let b = buf.as_bytes();
+        if b.len() >= 2 {
+            let last = b[b.len() - 1];
+            if last == b[b.len() - 2]
+                && !matches!(last, b'a' | b'e' | b'i' | b'o' | b'u') {
+                buf.pop();
+            }
+        }
+    }
+    let n = word.len();
+    if word.ends_with("ies") && n - 3 >= 2 {
+        buf.truncate(n - 3);
+        buf.push('y');
+        return buf;
+    }
+    if word.ends_with("ing") && n - 3 >= 3 {
+        buf.truncate(n - 3);
+        strip_double(buf);
+        return buf;
+    }
+    if word.ends_with("ed") && n - 2 >= 3 {
+        buf.truncate(n - 2);
+        strip_double(buf);
+        return buf;
+    }
+    for suf in ["sses", "xes", "zes", "ches", "shes"] {
+        if word.ends_with(suf) {
+            buf.truncate(n - suf.len());
+            return buf;
+        }
+    }
+    if word.ends_with("es") && n - 2 >= 3 && !word.ends_with("ss") {
+        buf.truncate(n - 2);
+        return buf;
+    }
+    if word.ends_with('s') && n > 3
+        && !word.ends_with("ss") && !word.ends_with("us") {
+        buf.truncate(n - 1);
+        return buf;
+    }
+    buf
+}
+
 /// Extract dates as normalized `YYYYMMDD` strings:
 /// `YYYY-MM-DD`, `YYYY/MM/DD`, `DD.MM.YYYY`, compact `YYYYMMDD`.
 pub fn extract_dates(text: &str) -> Vec<String> {
@@ -211,6 +268,14 @@ mod tests {
         assert_eq!(stem("runs"), "run");
         assert_eq!(stem("café"), "café");
         assert_eq!(stem("gas"), "gas");
+    }
+    #[test]
+    fn stem_into_matches_stem() {
+        for w in ["painting", "painted", "paints", "ponies", "running", "runs",
+                  "café", "gas", "leaves", "boxes", "harbour", "x", "a1", "busy"] {
+            let mut buf = String::new();
+            assert_eq!(stem_into(w, &mut buf), stem(w), "{w}");
+        }
     }
     #[test]
     fn nfd_equals_nfc() {
