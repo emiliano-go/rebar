@@ -32,6 +32,11 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_DECODER` | off | `1` enables the repair decoder (tier 1). Without it, abstentions stay refusals (with guess prompts). |
 | `REBAR_INTENT_CKPT` | distill pointer, else the shipped `models/rebar-intent-v3d.pt` when present, else `/data/ornith-byte/rebar8_intent.pt` (legacy) | Pinning a specific arm for a service or bench, overriding the promotion pointer. A fresh install finds the downloaded `models/` arm without setting this; the legacy path only applies when `models/` is empty. |
 | `REBAR_CODE` | `1` | Code mode (scaffold/generate/review/outline handlers). `0` disables code mode turns; normal routing answers instead. |
+| `REBAR_CODE_HOME` | sibling `rebar-code` checkout | Where the rebar-code MCP server lives; `$REBAR_CODE_HOME/codegen/serve` is the launcher. |
+| `REBAR_CODE_CMD` | unset | Full command line for the rebar-code MCP server, overriding `REBAR_CODE_HOME` and `REBAR_CODE_SERVER`. |
+| `REBAR_CODE_SERVER` | unset | The rebar-code server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`. |
+| `REBAR_CODE_TIMEOUT` | `30` | Seconds one rebar-code MCP reply may take before the call fails with an honest error. |
+| `REBAR_CODE_LOCAL` | `1` | `0` refuses the local compatibility copy when no external rebar-code server is available, instead of falling back with an explicit note. |
 | `REBAR_DECODER_BACKEND` | auto | `torch` or `rust` forces the arithmetic for comparisons; auto selects by dump freshness and checkpoint features. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |
