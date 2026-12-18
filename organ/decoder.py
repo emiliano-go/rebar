@@ -9,8 +9,8 @@ degrades to the doorman's original refusal and nothing else.
 Weights-only doctrine: the model runs WITHOUT the persistent index
 (use_index=False both at train and inference time), so the skill survives a
 fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT,
-then the promoted pointer, then the shipped models/rebar-intent-v3d.pt, then
-the legacy /data/ornith-byte/rebar8_intent.pt fallback.
+then the promoted pointer, then the shipped arm under models/, then the
+legacy absolute fallback named in organ/paths.py.
 
 Two inferences in the same process cost what one costs. The decoder never sees
 the user's records, so a proposal is a function of the text and the weights
@@ -226,7 +226,8 @@ def long_ckpt():
             return ck
     except Exception:
         pass
-    return "/data/ornith-byte/xctx/s2r8k5/s2r8k5-w8192-step3500.pt"
+    from .paths import LEGACY_LONG_CKPT
+    return LEGACY_LONG_CKPT
 
 
 def _ckpt():
@@ -242,10 +243,11 @@ def _ckpt():
     pointed = _pointer_ckpt()
     if pointed:
         return pointed
-    shipped = os.path.join(PARENT, "models", "rebar-intent-v3d.pt")
+    from .paths import SHIPPED_INTENT_CKPT as shipped
     if os.path.exists(shipped):
         return shipped
-    return "/data/ornith-byte/rebar8_intent.pt"
+    from .paths import LEGACY_INTENT_CKPT
+    return LEGACY_INTENT_CKPT
 
 
 def _think_cfg():
