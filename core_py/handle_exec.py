@@ -722,7 +722,18 @@ class HandleExecMixin:
                     fields[name_f] = self._novel_snap
                 else:
                     named = self._named_subject(text, t)
+                    person_named = bool(named)
                     if not named:
+                        # a subject the sentence names after "for"/"on" is
+                        # still a subject even when another tool owns the
+                        # word: the route was decided by this sentence, not
+                        # by the noun alone.
+                        named = self._complement_label(text, tool, t, fields)
+                        if named:
+                            fields[name_f] = named
+                    if named and not fields.get(name_f):
+                        fields[name_f] = named
+                    if not fields.get(name_f):
                         # nothing can name this record - refuse rather than
                         # write one no query could ever address. A near-miss
                         # name is normally the decoder's to repair; when it has
@@ -733,13 +744,20 @@ class HandleExecMixin:
                                 "tool": tool,
                                 "note": "create would produce an unnamed "
                                         "record"}
-                    fields[name_f] = named
-                    # carried to the result, not stored: the record is about
-                    # that person, so an answer must not call them the owner's
-                    # "your ana". Only the sentence just taught is affected, so
-                    # the flag does not belong in the record's fields.
-                    if not _owned_lesson(text):
+                    if person_named and not _owned_lesson(text):
+                        # carried to the result, not stored: the record is
+                        # about that person, so an answer must not call them
+                        # the owner's "your ana". Only the sentence just
+                        # taught is affected, so the flag does not belong in
+                        # the record's fields.
                         fields["_named_subject"] = named
+        if name_f and not fields.get(name_f):
+            # a generic noun ("invoice", "meeting") named the kind but not
+            # the record: the sentence's own "for X" / "on X" is the subject
+            # when it has one, so two invoices do not both become "invoice".
+            label = self._complement_label(text, tool, t, fields)
+            if label:
+                fields[name_f] = label
         self._create_name_state = (name_f, nouns)
         return None
     def _create_values(self, text, tool, t, fields, since):
