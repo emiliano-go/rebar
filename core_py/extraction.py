@@ -597,7 +597,7 @@ class ExtractionMixin:
         # ('initial_velocity' <-> 'initial velocity')
         for a0, a1 in self._anchor_matches(anchor, text):
             rest = text[a1:]
-            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:|by|with|for)\s+"
+            sep = (r"\s*(?:(?:of|is|to|at|equals?|=|:|by|with|for)\s*"
                    r"(?:(?:a|an|the)\s+)?"
                    r"(?:(?:rate|value|speed|distance|duration|height|mass|"
                    r"force|temperature|time|amount|factor|number|level|"
@@ -871,6 +871,30 @@ class ExtractionMixin:
                 out[field] = int(v) if v == int(v) else v
                 stripped = stripped[:m.start()] + " " + stripped[m.end():]
                 break
+        # unit-aware bind: a description that names its unit ("in seconds",
+        # "meters/second") is the contract for what a number carrying that
+        # unit means. Read those before positional order, which otherwise
+        # hands "5 seconds" and "10 meters/second" to whichever field is
+        # declared first (a measured swap: initial_velocity=5, time=10).
+        for field in list(missing_num):
+            if field in out:
+                continue
+            meta = (lenient_meta.get(field)
+                    if isinstance(lenient_meta, dict) else None)
+            desc = str((meta or {}).get("description") or "").lower()
+            words = sorted({w for w in re.findall(r"[a-z\u00b5\u03bc]+", desc)
+                            if _unit_factor(w)}, key=len, reverse=True)
+            for w in words:
+                m = re.search(r"(%s)\s*%s\b" % (RE_FIGURE_SCI, re.escape(w)),
+                              stripped, re.I)
+                if m is None:
+                    continue
+                v = number_value(m.group(1))
+                if v is None:
+                    continue
+                out[field] = int(v) if v == int(v) else v
+                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+                break
         # positional fill (call tools only): unfilled anchored NUMBER
         # fields take the unclaimed numbers in appearance order ("gcd of
         # 12 and 18" -> num1=12, num2=18) - the declaration order is the
@@ -903,6 +927,19 @@ class ExtractionMixin:
                     stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
                     continue
                 v, used = wn
+                # "two numbers, say 36 and 48" counts the arguments; it is
+                # not an argument. A written number directly before a
+                # plural of a declared field's own name is a count of the
+                # things that field measures, so it never fills one.
+                tail = re.match(r"\s*([A-Za-z]+)", stripped[wm.start() + used:])
+                counted = tail.group(1).lower() if tail else ""
+                if counted.endswith("s") and any(
+                        f.lower().replace("_", "").startswith(
+                            counted.rstrip("s"))
+                        for f in t["fields"]):
+                    stripped = (stripped[:wm.start()] + " "
+                                + stripped[wm.start() + used:])
+                    continue
                 f = todo.pop(0)
                 out[f] = v
                 stripped = (stripped[:wm.start()] + " "
