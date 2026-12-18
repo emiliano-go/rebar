@@ -118,6 +118,70 @@ fn focus_stems(focus: &str) -> Vec<String> {
     out
 }
 
+/// Which speaker a transcript turn heading names, if it names one.
+///
+/// The heading shape is the one the consumer's transcript writer emits
+/// ("... > 04 User (2023/04/10 (Mon) 17:15)"), so this reads the last
+/// heading segment only and stays None for ordinary document headings.
+fn section_speaker(section: &str) -> Option<bool> {
+    let last = section.rsplit(" > ").next().unwrap_or(section);
+    let mut it = last.split_whitespace();
+    let _ordinal = it.next();
+    match it.next() {
+        Some(w) if w.eq_ignore_ascii_case("user") => Some(true),
+        Some(w) if w.eq_ignore_ascii_case("assistant") => Some(false),
+        _ => None,
+    }
+}
+
+/// The speaker a question is about: +1 when it is about the user's own
+/// turns ("I", "my"), -1 when it addresses the assistant ("you", "your"),
+/// 0 when it names neither.
+///
+/// In a conversation the person asking a first-person question is asking
+/// about what they said; a second-person question is asking about what the
+/// assistant said. Retrieval otherwise ranks both speakers by the same
+/// bag of words, and the assistant's long, topic-echoing replies crowd the
+/// user's short turns out of the working set.
+fn person_of(query: &str) -> i8 {
+    let mut first = false;
+    let mut second = false;
+    // raw words, not tokenize(): the one-letter pronoun "I" is a token the
+    // archive tokenizer deliberately drops, and it is the whole signal here
+    for word in query.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()) {
+        match word.to_ascii_lowercase().as_str() {
+            "i" | "me" | "my" | "mine" | "we" | "us" | "our" | "ours" => first = true,
+            "you" | "your" | "yours" | "yourself" => second = true,
+            _ => {}
+        }
+    }
+    match (first, second) {
+        (true, false) => 1,
+        (false, true) => -1,
+        _ => 0,
+    }
+}
+
+/// Reorder hits so the turns of the speaker the question is about come
+/// first, within a bounded oversampled window.
+///
+/// The score keeps its ranking weight (a preferred turn is promoted, never
+/// invented), and the original order breaks ties, so a query with no
+/// transcript turns or no person is returned unchanged.
+fn prefer_speaker(hits: Vec<Hit>, person: i8, k: usize) -> Vec<Hit> {
+    if person == 0 || hits.len() <= k {
+        return hits.into_iter().take(k).collect();
+    }
+    // A stable partition, not a score multiplier: the turns of the speaker
+    // the question is about are the population it asks about, and a mere
+    // boost still lets long replies of the other speaker crowd them out.
+    // Relevance order is kept inside each group.
+    let (want, rest): (Vec<Hit>, Vec<Hit>) = hits.into_iter()
+        .partition(|h| matches!(section_speaker(&h.source.section),
+                                Some(is_user) if (person > 0) == is_user));
+    want.into_iter().chain(rest).take(k).collect()
+}
+
 /// Absolute range of the excerpt to read for one hit.
 ///
 /// A section shorter than the cap is read whole. A longer one is scanned for
@@ -259,13 +323,68 @@ fn record_line(line: &[u8], at: u64, lookup: &std::collections::HashMap<&str, u1
     out.push((at, hits));
 }
 
+/// The hits a context package is assembled from: search, then the speaker
+/// prior when the question names one.
+///
+/// Oversampling is what makes the prior effective: the k-th hit may be the
+/// last of one speaker, and a working set of only the other speaker cannot
+/// answer "what did I say". The window is bounded (4x k, at most 200) so a
+/// large k never turns into an unbounded search.
+pub fn context_hits(arch: &Archive, q: &Query, k: usize) -> Vec<Hit> {
+    let person = person_of(&q.text);
+    let want = if person == 0 { k } else { k.saturating_mul(4).min(200) };
+    let pool = arch.search_query(q, want);
+    let selected = prefer_speaker(pool.clone(), person, k);
+    pair_exchanges(selected, &pool, k + k / 2)
+}
+
+/// The ordinal of a transcript turn heading ("... > 04 User (date)" -> 4).
+fn section_ordinal(section: &str) -> Option<u32> {
+    let last = section.rsplit(" > ").next().unwrap_or(section);
+    last.split_whitespace().next()?.parse().ok()
+}
+
+/// Keep an assistant reply together with the user turn that prompted it.
+///
+/// A reply is long and echoes the question's words, so it outranks the short
+/// turn it answers; the fact the person stated lives in that turn. When the
+/// prompting turn was retrieved (it is in `pool`) but did not make the cut,
+/// the pair is admitted together, bounded by `cap` and by the byte budget
+/// downstream. Identity dedup keeps a turn that was selected on its own.
+fn pair_exchanges(selected: Vec<Hit>, pool: &[Hit], cap: usize) -> Vec<Hit> {
+    let mut seen: HashSet<(String, u64, u64)> = selected.iter()
+        .map(|h| (h.source.doc_id.clone(), h.source.start, h.source.end))
+        .collect();
+    let mut out: Vec<Hit> = Vec::with_capacity(cap);
+    for h in selected {
+        let reply = section_speaker(&h.source.section) == Some(false);
+        let ord = section_ordinal(&h.source.section);
+        out.push(h.clone());
+        if out.len() >= cap || !reply {
+            continue;
+        }
+        let Some(ord) = ord else { continue };
+        let prompt = pool.iter().find(|c| {
+            c.source.doc_id == h.source.doc_id
+                && section_speaker(&c.source.section) == Some(true)
+                && section_ordinal(&c.source.section) == Some(ord.saturating_sub(1))
+                && seen.insert((c.source.doc_id.clone(), c.source.start, c.source.end))
+        });
+        if let Some(p) = prompt {
+            out.push(p.clone());
+        }
+        if out.len() >= cap { break; }
+    }
+    out
+}
+
 impl ContextPackage {
     /// Assemble a package for one query under a scope, the same way the
     /// `context` CLI and daemon op do: search, then build over the hits.
     pub fn from_query(arch: &Archive, intent: &str, query: &str, k: usize,
                       budget_bytes: usize, scope: &QueryScope) -> Result<Self, crate::Error> {
         let q = Query { text: query.to_string(), scope: scope.clone() };
-        let hits = arch.search_query(&q, k);
+        let hits = context_hits(arch, &q, k);
         if hits.is_empty() {
             return Ok(Self::abstain(intent, query));
         }
@@ -586,6 +705,91 @@ mod tests {
         assert!(json.contains("\"intent\":\"compare\""));
         assert!(json.contains("\"evidence\""));
         assert!(json.contains("\"verification\""));
+    }
+    #[test]
+    fn speaker_prior_prefers_the_turns_the_question_is_about() {
+        // first-person question: the user's turns come first, order kept
+        let hit = |section: &str, score: f64| Hit {
+            source: SourceRef { doc_id: "d".into(), version: 1, start: 0, end: 1,
+                                section: section.into() },
+            score, channels: Vec::new() };
+        let hits = vec![
+            hit("S - 2023/04/10 > 00 Assistant (2023/04/10)", 0.9),
+            hit("S - 2023/04/10 > 01 User (2023/04/10)", 0.8),
+            hit("S - 2023/04/10 > 02 Assistant (2023/04/10)", 0.7),
+            hit("S - 2023/04/10 > 03 User (2023/04/10)", 0.6),
+        ];
+        let out = prefer_speaker(hits.clone(), 1, 2);
+        assert_eq!(out[0].source.section, hits[1].source.section);
+        assert_eq!(out[1].source.section, hits[3].source.section);
+        // second-person question flips the preference
+        let out = prefer_speaker(hits.clone(), -1, 2);
+        assert_eq!(out[0].source.section, hits[0].source.section);
+        assert_eq!(out[1].source.section, hits[2].source.section);
+        // no person: unchanged order
+        let out = prefer_speaker(hits.clone(), 0, 2);
+        assert_eq!(out[0].source.section, hits[0].source.section);
+        assert_eq!(out[1].source.section, hits[1].source.section);
+        // ordinary document headings name no speaker and are never demoted
+        assert_eq!(section_speaker("# A > Budget"), None);
+        assert_eq!(person_of("How many items did I return?"), 1);
+        assert_eq!(person_of("What did you recommend?"), -1);
+        assert_eq!(person_of("How many items were returned?"), 0);
+    }
+    #[test]
+    fn exchange_pairing_keeps_the_prompt_with_its_reply() {
+        let hit = |section: &str, score: f64| {
+            let start = section.len() as u64 * 100;
+            Hit { source: SourceRef { doc_id: "d".into(), version: 1, start,
+                                      end: start + 50, section: section.into() },
+                  score, channels: Vec::new() }
+        };
+        let pool = vec![
+            hit("S > 02 User (d1)", 0.4),
+            hit("S > 03 Assistant (d1)", 0.9),
+            hit("S > 04 User (d1)", 0.3),
+            hit("T > 07 Assistant (d2)", 0.8),
+        ];
+        // the reply is selected, its prompting turn is not: both come out,
+        // the prompt right after the reply
+        let out = pair_exchanges(vec![pool[1].clone()], &pool, 4);
+        assert_eq!(out.len(), 2);
+        assert_eq!(out[0].source.section, "S > 03 Assistant (d1)");
+        assert_eq!(out[1].source.section, "S > 02 User (d1)");
+        // a prompt already selected is not admitted twice
+        let out = pair_exchanges(vec![pool[0].clone(), pool[1].clone()], &pool, 4);
+        assert_eq!(out.len(), 2);
+        // a reply with no retrieved prompt stays alone, and the cap holds
+        let out = pair_exchanges(vec![pool[3].clone()], &pool, 4);
+        assert_eq!(out.len(), 1);
+        let out = pair_exchanges(vec![pool[1].clone()], &pool, 1);
+        assert_eq!(out.len(), 1);
+        // ordinary document headings are not transcript turns: nothing pairs
+        let plain = vec![hit("# Notes > Budget", 1.0)];
+        assert_eq!(pair_exchanges(plain.clone(), &plain, 4).len(), 1);
+    }
+    #[test]
+    fn first_person_query_keeps_user_turns_in_the_package() {
+        let base = std::env::temp_dir().join(format!("rebar-ctx-role-{}-{}", std::process::id(), std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().subsec_nanos()));
+        let src = base.join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        let mut text = String::from("# Session s1 - 2023/04/10\n\n");
+        text.push_str("## 00 User (2023/04/10)\nI returned the boots to Zara and picked up the navy blazer.\n\n");
+        for i in 0..12 {
+            text.push_str(&format!("## {:02} Assistant (2023/04/10)\nHere is general advice number {} about returns, exchanges, stores and picking up items.\n\n", i + 1, i));
+        }
+        std::fs::write(src.join("t.md"), text).unwrap();
+        let mut arch = A::create(&base.join("arch")).unwrap();
+        arch.ingest(&src.join("t.md"), None).unwrap();
+        let q = Query { text: "How many items did I return or pick up?".into(),
+                        scope: QueryScope::default() };
+        let hits = context_hits(&arch, &q, 8);
+        assert!(hits.iter().any(|h| h.source.section.contains("User")),
+                "user turn is not in {:?}", hits.iter().map(|h| &h.source.section).collect::<Vec<_>>());
+        let pkg = ContextPackage::build_focused(&arch, "answer", "q", &hits,
+                                                32768, 32768, Vec::new(), &q.text).unwrap();
+        assert!(pkg.evidence.iter().any(|e| e.excerpt.contains("navy blazer")),
+                "the user's own turn is not in the package");
     }
     #[test]
     fn unverified_computed_not_promoted() {
