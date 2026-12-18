@@ -109,5 +109,17 @@ gate("mistake dispatches as a rephrase ask",
      r_mistake.get("status") == "smalltalk"
      and "try again" in (r_mistake.get("reply") or ""), r_mistake)
 
+# ---- a definition that fell through routing still offers the lookup -----
+# The definition lane can only offer after the ordinary pipeline has run
+# (web_only); without that call site the offer existed in the function and
+# never reached the answer, so this gate is the call site's contract.
+calls.clear()
+ctl._auto_web = False
+r_def = ctl.handle("what is a quokka")
+gate("a definition refusal carries the web offer",
+     r_def.get("status") == "abstain"
+     and "search online" in (r_def.get("advice") or ""), r_def)
+gate("the offer does not search before consent", not calls, calls)
+
 print("\n%d unexpected" % len(fails))
 sys.exit(1 if fails else 0)

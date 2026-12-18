@@ -29,6 +29,19 @@ LEARN_LIST_RE = re.compile(
     r"^(?:list|show)\s+(?:my\s+)?(?:aliases|learned|teachings)\b", re.I)
 
 
+# A comma followed by an explicit request verb starts a second request. The
+# verb is what makes it safe: "add milk, eggs and bread" is still one list of
+# items, while "add milk, remove eggs" is two requests and used to be read as
+# one delete, which removed the milk. Longest verb first so "how much" wins
+# over "how".
+_COMPOUND_COMMA_RE = re.compile(
+    r",\s+(?=(?:%s)\b)" % "|".join(
+        re.escape(v) for v in sorted(
+            set(CREATE_VERBS + DELETE_VERBS + EDIT_VERBS + QUERY_VERBS),
+            key=len, reverse=True)),
+    re.I)
+
+
 LEARN_FORGET_RE = re.compile(
     r'^forget (?:the\s+)?alias (?:for\s+)?["\']?(.{2,60}?)["\']?[?.!]*$', re.I)
 
@@ -2449,6 +2462,21 @@ class LearnCmdMixin:
             at = text.lower().find(" and ")
             sep_len = 5
             sep_is_and = True
+            if at < 0:
+                # No "and", but a comma before an explicit verb still joins
+                # two requests. Hand both halves back as clauses rather than
+                # letting the first one's tool read the second one's words as
+                # its own arguments.
+                m = _COMPOUND_COMMA_RE.search(text)
+                if m:
+                    left = text[:m.start()].strip()
+                    right = text[m.end():].strip()
+                    # The left half has to be a request of its own: "no, add
+                    # milk" leads with a discourse marker, and splitting it
+                    # off would answer "no" and lose the request that
+                    # followed.
+                    if left and right and self.route(left) is not None:
+                        return [left, right]
         if at < 0:
             if os.environ.get("REBAR_CLAUSE_SPLIT", "0") == "1":
                 m = re.search(r" and ", text.lower())

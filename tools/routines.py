@@ -42,6 +42,19 @@ _ES_HOWTO = re.compile(r"^(?:como|que\s+(?:puedo|debo|hago|necesito)|"
                        r"donde\s+puedo|para\s+que)\b")
 
 
+# English opens a question the same way the Spanish battery does. The
+# how-to arm is what keeps "how do I fix my bike chain" a searchable
+# question: it is a request for instructions, not for something the
+# owner's own store holds. "where do I live" is the opposite shape and
+# has to read as personal even though it carries no possessive.
+_EN_ASK = re.compile(r"^(?:what|who|where|when|which|whose|how|why|am|did|"
+                     r"do|does|is|are|was|were|have|has|had)\b")
+
+_EN_HOWTO = re.compile(r"^(?:how\s+(?:do|can|could|should|would|must)\b"
+                       r"|(?:what|where|which)\s+(?:can|could|should|"
+                       r"would)\s+i\b)")
+
+
 WHAT_IS_RE = re.compile(r"\bwhat(?:'s| is| are| was| were)\b", re.I)
 
 
@@ -165,6 +178,14 @@ class RoutinesMixin:
                 return True
             if re.match(r"^(?:show|list|tell) (?:me )?(?:my|our)\b", flat):
                 return True
+        if (_EN_ASK.match(flat) and re.search(r"\bi\b", flat)
+                and not _EN_HOWTO.match(flat)):
+            # "where do I live", "what do I have": the first person is a
+            # pronoun rather than a possessive, and the answer can only
+            # come from the owner's own store. The Spanish half always
+            # read "yo" this way; English did not, so the same question
+            # was refused in one language and searched in the other.
+            return True
         mine = bool(_ES_MINE.search(flat))
         asks = bool(_ES_ASK.search(flat))
         if mine and not asks:

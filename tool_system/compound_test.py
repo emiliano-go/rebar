@@ -137,6 +137,20 @@ check("the item is gone",
       not any(row.get("item") == "honey" for row in stored("shopping")),
       stored("shopping"))
 
+# 8. a comma before an explicit verb is a second request, not an argument of
+#    the first. "add milk, remove eggs" used to be read as one delete and
+#    removed the milk; the eggs were never on file and never mentioned again.
+r = CTL.handle("add milk, remove unicorn")
+check("a comma before a verb is handled as two requests",
+      bool(r.get("parts")), r.get("note"))
+check("and the remove verb does not retarget the item before the comma",
+      not (CTL.pending
+           and (CTL.pending.get("record") or {}).get("item") == "milk"),
+      CTL.pending)
+check("the item before the comma is still stored",
+      any(row.get("item") == "milk" for row in stored("shopping")),
+      stored("shopping"))
+
 shutil.rmtree(ROOT, ignore_errors=True)
 print("COMPOUND-%s: %d gate(s) failed"
       % ("OK" if not FAILS else "FAIL", len(FAILS)))

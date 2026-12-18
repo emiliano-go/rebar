@@ -486,6 +486,22 @@ class HandleCoreMixin:
                         # call on, and "why" claims to show the whole way here
                         refused["fallback_trace"] = r["fallback_trace"]
                     return refused
+                # A definition question that fell through routing still gets
+                # the definition lane's offer: with auto-web off the lane asks
+                # before searching instead of leaving a dead-end refusal, and
+                # carries the subject so the typed "web" reply looks up the
+                # right thing. The lane is only re-entered here, after the
+                # ordinary pipeline has had its turn, which is what web_only
+                # means; with auto-web on the fallback below already searches.
+                if (not self._auto_web and isinstance(r, dict)
+                        and r.get("status") == "abstain"
+                        and r.get("reason") == "no_tool"
+                        and not r.get("tool") and not r.get("file_read")):
+                    _defn = self._definition_turn(text, web_only=True)
+                    if isinstance(_defn, dict) and (
+                            _defn.get("status") == "done"
+                            or _defn.get("advice")):
+                        r = _defn
                 if (self._auto_web and isinstance(r, dict)
                         and not r.get("file_read")
                         and r.get("status") == "abstain"
