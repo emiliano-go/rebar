@@ -319,6 +319,116 @@ def cmd_metrics(args):
     return 0
 
 
+def _org_ctl(args):
+    return _engine().ToolCtl(user=args.user, data=data_root())
+
+
+def _print(value):
+    print(json.dumps(value, indent=2, sort_keys=True))
+    return 0 if not (isinstance(value, dict) and value.get("ok") is False) else 1
+
+
+def cmd_org(args):
+    """Organisations and membership, on the same model the API serves.
+
+    Every answer is the tool server's own dict: the CLI has no rules of its
+    own, so a role that may not invite is refused here exactly as it is over
+    HTTP. ``org accept`` is the join flow (a code), ``org join`` the open one.
+    """
+    c = _org_ctl(args)
+    verb = args.orgcmd
+    if verb == "list":
+        return _print(c.org_list(all_orgs=bool(args.all)))
+    if verb == "create":
+        return _print(c.org_create(args.name, slug=args.slug))
+    if verb == "show":
+        return _print(c.org_get(args.org))
+    if verb == "update":
+        return _print(c.org_update(args.org, name=args.name,
+                                   join_mode=args.join_mode))
+    if verb == "delete":
+        return _print(c.org_delete(args.org))
+    if verb == "members":
+        return _print(c.org_members(args.org))
+    if verb == "add-member":
+        return _print(c.org_member_add(args.org, args.member,
+                                       role=args.role))
+    if verb == "set-role":
+        return _print(c.org_member_set_role(args.org, args.member,
+                                            args.role))
+    if verb == "remove-member":
+        return _print(c.org_member_remove(args.org, args.member))
+    if verb == "leave":
+        return _print(c.org_leave(args.org))
+    if verb == "invite":
+        return _print(c.org_invite_create(
+            args.org, role=args.role, email=args.email,
+            expires_days=args.expires_days, max_uses=args.max_uses))
+    if verb == "invites":
+        return _print(c.org_invites(args.org))
+    if verb == "revoke":
+        return _print(c.org_invite_revoke(args.org, args.invite))
+    if verb == "accept":
+        return _print(c.org_invite_accept(args.code))
+    if verb == "join":
+        return _print(c.org_join(args.org, code=args.code))
+    if verb == "settings":
+        return _print(c.org_settings(args.org))
+    if verb == "set-settings":
+        patch = json.loads(args.json) if args.json else {}
+        if args.cap:
+            caps = dict(patch.get("caps") or {})
+            for part in args.cap:
+                if "=" not in part:
+                    raise SystemExit("--cap needs name=value, got %r" % part)
+                name, value = part.split("=", 1)
+                caps[name.strip()] = value.strip()
+            patch["caps"] = caps
+        return _print(c.org_settings_set(args.org, patch))
+    if verb == "audit":
+        return _print(c.org_audit(args.org, limit=args.limit))
+    if verb == "activity":
+        return _print(c.org_activity(args.org, limit=args.limit))
+    if verb == "quota":
+        return _print(c.org_quota(args.org))
+    if verb == "secret":
+        if args.secretcmd == "list":
+            return _print(c.org_secrets(args.org))
+        if args.secretcmd == "delete":
+            return _print(c.org_secret_delete(args.org, args.name))
+        value = args.value
+        if value is None:
+            value = sys.stdin.readline().rstrip("\n")
+        return _print(c.org_secret_set(args.org, args.name, value))
+    raise SystemExit("unknown org command %r" % verb)
+
+
+def cmd_user(args):
+    """The caller's own account profile and onboarding."""
+    c = _org_ctl(args)
+    if args.usercmd == "profile":
+        if args.set:
+            fields = {}
+            allowed = {"display_name", "email", "locale", "timezone",
+                       "onboarded"}
+            for part in args.set:
+                if "=" not in part:
+                    raise SystemExit("--set needs name=value, got %r" % part)
+                name, value = part.split("=", 1)
+                if name.strip() not in allowed:
+                    raise SystemExit("unknown profile field %r (one of %s)"
+                                     % (name.strip(),
+                                        ", ".join(sorted(allowed))))
+                fields[name.strip()] = value.strip()
+            return _print(c.profile_set(**fields))
+        return _print(c.profile())
+    if args.usercmd == "onboarding":
+        return _print(c.onboarding())
+    if args.usercmd == "onboard":
+        return _print(c.onboarding_step(args.step, args.value))
+    raise SystemExit("unknown user command %r" % args.usercmd)
+
+
 def cmd_check(args):
     """Score the configured decoder at the moments your journal recorded.
 
@@ -436,6 +546,119 @@ def build_parser():
 
     p = sub.add_parser("serve", help="run the API in the foreground")
     p.set_defaults(fn=cmd_serve)
+
+    p = sub.add_parser("org", help="organisations, members, invites, settings")
+    org = p.add_subparsers(dest="orgcmd", required=True)
+    q = org.add_parser("list", help="organisations you belong to")
+    q.add_argument("--all", action="store_true",
+                   help="every organisation (installation admin)")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("create", help="create one; you become its owner")
+    q.add_argument("name")
+    q.add_argument("--slug", default=None)
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("show", help="one organisation")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("update", help="rename or change the join mode")
+    q.add_argument("org")
+    q.add_argument("--name", default=None)
+    q.add_argument("--join-mode", dest="join_mode", default=None,
+                   choices=["invite", "open", "closed"])
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("delete", help="soft-delete (owner)")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("members", help="members and roles")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("add-member", help="add an existing person (admin)")
+    q.add_argument("org")
+    q.add_argument("member")
+    q.add_argument("--role", default="member",
+                   choices=["viewer", "member", "admin"])
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("set-role", help="change a role (admin; owner to transfer)")
+    q.add_argument("org")
+    q.add_argument("member")
+    q.add_argument("role", choices=["viewer", "member", "admin", "owner"])
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("remove-member", help="remove somebody (admin)")
+    q.add_argument("org")
+    q.add_argument("member")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("leave", help="leave an organisation")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("invite", help="mint an invite code (admin)")
+    q.add_argument("org")
+    q.add_argument("--role", default="member",
+                   choices=["viewer", "member", "admin"])
+    q.add_argument("--email", default=None)
+    q.add_argument("--expires-days", dest="expires_days", type=int, default=7)
+    q.add_argument("--max-uses", dest="max_uses", type=int, default=1)
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("invites", help="invites of one organisation (admin)")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("revoke", help="revoke an invite (admin)")
+    q.add_argument("org")
+    q.add_argument("invite")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("accept", help="redeem an invite code")
+    q.add_argument("code")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("join", help="join an open organisation")
+    q.add_argument("org")
+    q.add_argument("--code", default=None)
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("settings", help="join mode, defaults, caps, quota")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("set-settings", help="change settings (admin)")
+    q.add_argument("org")
+    q.add_argument("--json", default=None, help="a settings object")
+    q.add_argument("--cap", action="append", default=[],
+                   help="a harness cap as name=value (repeatable)")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("audit", help="the organisation's audit trail (admin)")
+    q.add_argument("org")
+    q.add_argument("--limit", type=int, default=50)
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("activity", help="recent activity (members)")
+    q.add_argument("org")
+    q.add_argument("--limit", type=int, default=50)
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("quota", help="turn and member limits and their use")
+    q.add_argument("org")
+    q.set_defaults(fn=cmd_org)
+    q = org.add_parser("secret", help="organisation secrets (admin)")
+    secret = q.add_subparsers(dest="secretcmd", required=True)
+    r = secret.add_parser("list", help="names only; values are write-only")
+    r.add_argument("org")
+    r.set_defaults(fn=cmd_org)
+    r = secret.add_parser("set", help="set one (reads stdin without --value)")
+    r.add_argument("org")
+    r.add_argument("name")
+    r.add_argument("--value", default=None)
+    r.set_defaults(fn=cmd_org)
+    r = secret.add_parser("delete", help="remove one")
+    r.add_argument("org")
+    r.add_argument("name")
+    r.set_defaults(fn=cmd_org)
+
+    p = sub.add_parser("user", help="your profile and onboarding")
+    user = p.add_subparsers(dest="usercmd", required=True)
+    q = user.add_parser("profile", help="show or update your profile")
+    q.add_argument("--set", action="append", default=[],
+                   help="field=value (display_name, email, locale, timezone)")
+    q.set_defaults(fn=cmd_user)
+    q = user.add_parser("onboarding", help="what is still missing")
+    q.set_defaults(fn=cmd_user)
+    q = user.add_parser("onboard", help="answer one onboarding step")
+    q.add_argument("step", choices=["profile", "org", "scope"])
+    q.add_argument("--value", default=None)
+    q.set_defaults(fn=cmd_user)
 
     p = sub.add_parser("bench", help="load the running API")
     p.add_argument("--turns", type=int, default=200)

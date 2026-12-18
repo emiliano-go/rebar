@@ -73,6 +73,10 @@ class ModelAPI:
         self._started = time.time()
         self.user = user
         self.settings_file = settings_file
+        self._init_args = {"data": data, "registry": registry,
+                           "policy": policy, "hooks": hooks,
+                           "hooks_raise": hooks_raise}
+        self._org_models = {}
         self._ctl = ToolCtl(user=user, data=data, registry=registry,
                             policy=policy, hooks=hooks,
                             hooks_raise=hooks_raise)
@@ -90,6 +94,13 @@ class ModelAPI:
         closer = getattr(self._ctl, "close", None)
         if callable(closer):
             closer()
+        for model in list(getattr(self, "_org_models", {}).values()):
+            if model is self:
+                continue
+            org_closer = getattr(model._ctl, "close", None)
+            if callable(org_closer):
+                org_closer()
+        self._org_models = {}
 
     @property
     def controller(self):
@@ -105,17 +116,22 @@ class ModelAPI:
         return self.settings_file or self.data
 
     # -- turns -----------------------------------------------------------
-    def ask(self, text, session_id=None, files=None):
+    def ask(self, text, session_id=None, files=None, org=None):
         """One turn from text. Returns the engine's result dict.
 
         Stable keys a caller may rely on: ``status`` ("done" or "abstain"),
         ``answer``/``detail`` (the text), ``tool`` and ``action`` when a tool
-        ran, ``trace`` when the decision trace is attached.
+        ran, ``trace`` when the decision trace is attached. ``org`` runs the
+        turn in that organisation's shared workspace after a membership
+        check; without it the turn is in this model's own workspace.
         """
+        if org:
+            return self.for_org(org).ask(text, session_id=session_id,
+                                         files=files)
         return self._ctl.handle(str(text), session_id=session_id,
                                 files=files)
 
-    def turn(self, messages, session_id=None):
+    def turn(self, messages, session_id=None, org=None):
         """One turn from an OpenAI-style message list (or a plain string).
 
         Only the last human message is Rebar's input, exactly as the HTTP
@@ -123,6 +139,8 @@ class ModelAPI:
         is what carries a referent forward. A trailing ``[rebar-session:id]``
         mark on the message selects the session when ``session_id`` is unset.
         """
+        if org:
+            return self.for_org(org).turn(messages, session_id=session_id)
         if isinstance(messages, str):
             return self.ask(messages, session_id=session_id)
         from api_text import extract_user_text, _strip_session_mark
@@ -246,6 +264,129 @@ class ModelAPI:
 
     def set_profile(self, name):
         return self.profile(name)
+
+    # -- organisations ---------------------------------------------------
+    def for_org(self, org, for_turn=True):
+        """This model bound to one organisation's shared workspace.
+
+        The returned object answers records(), memory(), retrieve(), ask()
+        and the rest from the org workspace, so every subsystem is in the
+        same scope. Membership is checked on the caller's own workspace, and
+        the workspace id is derived from the organisation, never supplied.
+        Raises PermissionError when the caller may not use that scope.
+        """
+        key = (str(org), bool(for_turn))
+        hit = self._org_models.get(key)
+        if hit is not None:
+            return hit
+        scope = self._ctl.org_scope(org, for_turn=bool(for_turn))
+        if not scope.get("ok"):
+            raise PermissionError(scope.get("error") or "org scope refused")
+        ToolCtl = _engine_class(self.in_process)
+        args = dict(self._init_args)
+        ctl = ToolCtl(user=scope["workspace_user"], settings_root=(
+            scope.get("settings_root")), **args)
+        clone = object.__new__(type(self))
+        clone.in_process = self.in_process
+        clone._started = self._started
+        clone.user = scope["workspace_user"]
+        clone.settings_file = os.path.join(scope["settings_root"],
+                                          "settings.json")
+        clone._init_args = self._init_args
+        clone._org_models = self._org_models
+        clone._ctl = ctl
+        self._org_models[key] = clone
+        return clone
+
+    def org_scope(self, org, for_turn=True):
+        """What an org scope resolves to for this person, or a refusal dict."""
+        return self._ctl.org_scope(org, for_turn=for_turn)
+
+    def account(self):
+        """This person's account profile (the MCP tool profile is profile())."""
+        return self._ctl.profile()
+
+    def set_account(self, **fields):
+        """Update display_name/email/locale/timezone/onboarded."""
+        return self._ctl.profile_set(**fields)
+
+    def onboarding(self):
+        return self._ctl.onboarding()
+
+    def onboarding_step(self, step, value=None):
+        return self._ctl.onboarding_step(step, value)
+
+    def orgs(self, all_orgs=False):
+        return self._ctl.org_list(all_orgs=all_orgs)
+
+    def org(self, org):
+        return self._ctl.org_get(org)
+
+    def create_org(self, name, slug=None):
+        return self._ctl.org_create(name, slug=slug)
+
+    def update_org(self, org, name=None, join_mode=None):
+        return self._ctl.org_update(org, name=name, join_mode=join_mode)
+
+    def delete_org(self, org):
+        return self._ctl.org_delete(org)
+
+    def join_org(self, org, code=None):
+        return self._ctl.org_join(org, code=code)
+
+    def accept_org_invite(self, code):
+        return self._ctl.org_invite_accept(code)
+
+    def leave_org(self, org):
+        return self._ctl.org_leave(org)
+
+    def org_members(self, org):
+        return self._ctl.org_members(org)
+
+    def add_org_member(self, org, user, role="member"):
+        return self._ctl.org_member_add(org, user, role=role)
+
+    def set_org_role(self, org, user, role):
+        return self._ctl.org_member_set_role(org, user, role)
+
+    def remove_org_member(self, org, user):
+        return self._ctl.org_member_remove(org, user)
+
+    def org_invites(self, org):
+        return self._ctl.org_invites(org)
+
+    def invite_to_org(self, org, role="member", email=None, expires_days=7,
+                      max_uses=1):
+        return self._ctl.org_invite_create(
+            org, role=role, email=email, expires_days=expires_days,
+            max_uses=max_uses)
+
+    def revoke_org_invite(self, org, invite):
+        return self._ctl.org_invite_revoke(org, invite)
+
+    def org_settings(self, org):
+        return self._ctl.org_settings(org)
+
+    def set_org_settings(self, org, patch):
+        return self._ctl.org_settings_set(org, patch)
+
+    def org_audit(self, org, limit=50):
+        return self._ctl.org_audit(org, limit=limit)
+
+    def org_activity(self, org, limit=50):
+        return self._ctl.org_activity(org, limit=limit)
+
+    def org_quota(self, org):
+        return self._ctl.org_quota(org)
+
+    def org_secrets(self, org):
+        return self._ctl.org_secrets(org)
+
+    def set_org_secret(self, org, name, value):
+        return self._ctl.org_secret_set(org, name, value)
+
+    def delete_org_secret(self, org, name):
+        return self._ctl.org_secret_delete(org, name)
 
     # -- caps / settings -------------------------------------------------
     def caps(self):

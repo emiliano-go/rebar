@@ -107,12 +107,16 @@ def settings_path(data_root=None):
     """The settings file this process should read.
 
     REBAR_SETTINGS_FILE wins outright so an isolated test never inherits the
-    live model's choices; otherwise the file sits in the data root.
+    live model's choices; otherwise the file sits in the data root. ``data_root``
+    may also be the settings file itself (a path ending in .json), which is how
+    an embedding or an organisation points at one shared settings document.
     """
     override = os.environ.get("REBAR_SETTINGS_FILE")
     if override:
         return override
     root = data_root or _default_data_root()
+    if str(root).endswith(".json"):
+        return str(root)
     return os.path.join(root, "settings.json")
 
 
