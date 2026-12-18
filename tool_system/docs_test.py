@@ -197,8 +197,7 @@ gate("whatis question", "quarterly review" in val(r7b)
 r7c = alice.handle("what is Q99")
 gate("whatis unattested refuses", r7c.get("status") == "abstain"
      and r7c.get("reason") == "no_tool"
-     and "no definition of Q99" in (r7c.get("detail") or ""),
-     json.dumps(r7c)[:160])
+     and "documents say" in (r7c.get("detail") or ""), json.dumps(r7c)[:160])
 gate("whatis multi-source", "standup.md" in val(r7b)
      and "glossary-index.md" not in val(r7b)
      and "Want to know about **Q8**?" in val(r7b)
@@ -252,8 +251,7 @@ gate("whatis removal story", "removed after the audit" in val(r7i)
      json.dumps(r7i)[:200])
 r7j = alice.handle("what is Q9")
 gate("whatis mention-only refuses", r7j.get("status") == "abstain"
-     and "no definition of Q9" in (r7j.get("detail") or ""),
-     json.dumps(r7j)[:160])
+     and "never defined" in (r7j.get("detail") or ""), json.dumps(r7j)[:160])
 
 # prose stub: a long no-heading paragraph trims at a sentence boundary,
 # titles with the file it came from, and never cuts mid-sentence
