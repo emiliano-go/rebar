@@ -29,6 +29,9 @@ import run_ledger
 
 STATE_NAME = "proactive_state.json"
 TASKS_NAME = "proactive_tasks.json"
+QUIET_HOURS_KEY = "proactive_quiet_hours"
+QUIET_DEFAULTS = {"enabled": False, "start": "22:00", "end": "07:00",
+                  "timezone": ""}
 
 _SENSITIVE_PATTERNS = (
     re.compile(r"\b(?:\d[ -]*?){13,19}\b"),          # payment-card shaped
@@ -420,6 +423,99 @@ def _safe_text(value):
     return text
 
 
+def _settings(ctl):
+    """The workspace settings, or {} when the store cannot be read."""
+    try:
+        return ctl._settings_load() or {}
+    except Exception:
+        return {}
+
+
+def _clock_minutes(value):
+    """Minutes after midnight for an HH:MM string, or None when malformed."""
+    try:
+        hh, mm = (int(x) for x in str(value).split(":")[:2])
+    except (TypeError, ValueError):
+        return None
+    if not (0 <= hh <= 23 and 0 <= mm <= 59):
+        return None
+    return hh * 60 + mm
+
+
+def _zone(name):
+    return pl.schedule_zone({"timezone": name}) if name else None
+
+
+def quiet_hours(ctl):
+    """The effective quiet-hours window: enabled, HH:MM bounds, IANA zone."""
+    raw = _settings(ctl).get(QUIET_HOURS_KEY)
+    out = dict(QUIET_DEFAULTS)
+    if isinstance(raw, dict):
+        out["enabled"] = bool(raw.get("enabled"))
+        for key in ("start", "end"):
+            if _clock_minutes(raw.get(key)) is not None:
+                out[key] = str(raw.get(key))
+        zone = str(raw.get("timezone") or "").strip()
+        if zone and _zone(zone) is not None:
+            out["timezone"] = zone
+    if not out["timezone"]:
+        out["timezone"] = pl.local_zone_name()
+    return out
+
+
+def validate_quiet_hours(raw):
+    """Normalise a quiet-hours object from the API, raising ValueError."""
+    if not isinstance(raw, dict):
+        raise ValueError("quiet_hours must be an object")
+    out = {"enabled": bool(raw.get("enabled"))}
+    for key in ("start", "end"):
+        minutes = _clock_minutes(raw.get(key))
+        if minutes is None:
+            raise ValueError("%s must be a HH:MM time" % key)
+        out[key] = "%02d:%02d" % divmod(minutes, 60)
+    zone = str(raw.get("timezone") or "").strip() or pl.local_zone_name()
+    if _zone(zone) is None:
+        raise ValueError("unknown timezone %r" % (zone,))
+    out["timezone"] = zone
+    if out["start"] == out["end"]:
+        raise ValueError("start and end must differ")
+    return out
+
+
+def in_quiet_hours(ctl, now=None):
+    """Whether `now` falls inside the configured quiet window."""
+    qh = quiet_hours(ctl)
+    if not qh["enabled"]:
+        return False
+    zone = _zone(qh["timezone"])
+    if zone is None:
+        return False
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    local = now.astimezone(zone)
+    minute = local.hour * 60 + local.minute
+    start = _clock_minutes(qh["start"]) or 0
+    end = _clock_minutes(qh["end"]) or 0
+    if start < end:
+        return start <= minute < end
+    return minute >= start or minute < end
+
+
+def quiet_window_end(ctl, now=None):
+    """The instant the current quiet window ends, or None when not quiet."""
+    if not in_quiet_hours(ctl, now):
+        return None
+    qh = quiet_hours(ctl)
+    zone = _zone(qh["timezone"])
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    local = now.astimezone(zone)
+    end = _clock_minutes(qh["end"]) or 0
+    candidate = local.replace(hour=end // 60, minute=end % 60,
+                              second=0, microsecond=0)
+    if candidate <= local:
+        candidate += datetime.timedelta(days=1)
+    return candidate.astimezone(datetime.timezone.utc)
+
+
 def _normalize_recipe(recipe):
     if isinstance(recipe, str):
         if recipe == "brief":
@@ -625,6 +721,82 @@ def approve_task(ctl, task_id, approved=True):
 
 def list_tasks(ctl):
     return [t for t in _load_store(ctl)["tasks"] if isinstance(t, dict)]
+
+
+def task_view(ctl, task, now=None):
+    """One task as a client needs it: schedule, zone, next run and state.
+
+    The store keeps only what was saved. A client that had to derive "when
+    does this fire next" itself would reimplement the schedule rules (and
+    get the DST edge wrong), so the view resolves them once, here.
+    """
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    out = dict(task)
+    triggers = task.get("triggers") or [task.get("trigger") or {}]
+    schedule = task.get("schedule")
+    if not isinstance(schedule, dict):
+        schedule = next((t.get("schedule") for t in triggers
+                         if isinstance(t, dict) and t.get("type") == "time"
+                         and isinstance(t.get("schedule"), dict)), None)
+    out["schedule"] = schedule
+    out["timezone"] = (schedule or {}).get("timezone") or pl.local_zone_name()
+    out["next_run"] = None
+    out["due"] = False
+    if isinstance(schedule, dict) and schedule:
+        try:
+            out["due"] = pl.is_due({"schedule": schedule},
+                                   task.get("last_run"), now)
+            nxt = pl.next_run(schedule, now)
+            out["next_run"] = nxt.isoformat(timespec="seconds") if nxt else None
+        except Exception:
+            pass
+    out["needs_approval"] = bool(task.get("requires_approval")) \
+        and not task.get("approved")
+    if not task.get("enabled", True):
+        out["state"] = "paused"
+    elif out["needs_approval"]:
+        out["state"] = "awaiting_approval"
+    elif task.get("paused_reason"):
+        out["state"] = "attention"
+    else:
+        out["state"] = "active"
+    return out
+
+
+def task_views(ctl, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    return [task_view(ctl, t, now) for t in list_tasks(ctl)]
+
+
+def set_task_enabled(ctl, task_id, enabled, reason=None):
+    """Pause or resume one task without deleting it (cancel keeps the row)."""
+    store = _load_store(ctl)
+    found = None
+    for task in store["tasks"]:
+        if isinstance(task, dict) and task.get("id") == str(task_id):
+            task["enabled"] = bool(enabled)
+            task["updated_at"] = _now_iso()
+            if enabled:
+                if task.get("paused_reason") in ("cancelled", "paused by you",
+                                                 "approval revoked"):
+                    task["paused_reason"] = ""
+            else:
+                task["paused_reason"] = reason or task.get("paused_reason") \
+                    or "paused by you"
+            found = task
+            break
+    _save_store(ctl, store)
+    return task_view(ctl, found) if found is not None else None
+
+
+def cancel_task(ctl, task_id):
+    """Cancel a task's future runs while keeping its history and settings."""
+    return set_task_enabled(ctl, task_id, False, reason="cancelled")
+
+
+def feedback_state(ctl):
+    """What a person already said about brief items, keyed by item id."""
+    return dict(_load_store(ctl).get("feedback") or {})
 
 
 def _parse_dt(value):
@@ -852,11 +1024,17 @@ def _run_task_recipe(ctl, task, now):
         return {"status": "failed", "reason": str(exc)}
 
 
-def _append_notification(store, kind, title, detail="", status="waiting",
-                         source="", item_id=None):
+def _append_notification(ctl, store, kind, title, detail="", status="waiting",
+                         source="", item_id=None, bypass_quiet=False):
     notes = store.setdefault("notifications", [])
     nums = [int(str(n.get("id", "n0"))[1:]) for n in notes
             if isinstance(n, dict) and str(n.get("id", "n0"))[1:].isdigit()]
+    quiet_until = None
+    # An approval request is the one thing quiet hours must not swallow:
+    # nothing moves until the person answers it.
+    if not bypass_quiet and status != "awaiting_approval":
+        end = quiet_window_end(ctl)
+        quiet_until = end.isoformat(timespec="seconds") if end else None
     note = {
         "id": "n%d" % (max(nums or [0]) + 1),
         "kind": kind,
@@ -867,6 +1045,8 @@ def _append_notification(store, kind, title, detail="", status="waiting",
         "item_id": item_id,
         "at": _now_iso(),
         "read": False,
+        "acknowledged": False,
+        "quiet_until": quiet_until,
     }
     notes.append(note)
     store["notifications"] = notes[-100:]
@@ -876,14 +1056,23 @@ def _append_notification(store, kind, title, detail="", status="waiting",
 def add_notification(ctl, kind, title, detail="", status="waiting",
                      source="", item_id=None):
     store = _load_store(ctl)
-    note = _append_notification(store, kind, title, detail, status, source, item_id)
+    note = _append_notification(ctl, store, kind, title, detail, status,
+                                source, item_id)
     _save_store(ctl, store)
     return note
 
 
-def notifications(ctl, include_read=False):
+def notifications(ctl, include_read=False, include_quiet=False, now=None):
+    now = now or datetime.datetime.now(datetime.timezone.utc)
     rows = [n for n in _load_store(ctl).get("notifications", [])
             if isinstance(n, dict) and (include_read or not n.get("read"))]
+    if not include_quiet and in_quiet_hours(ctl, now):
+        # A notification raised in quiet hours is kept, not delivered: it
+        # appears once the window ends (or quiet hours are switched off)
+        # instead of being lost.
+        rows = [n for n in rows
+                if not (n.get("quiet_until")
+                        and (_parse_dt(n.get("quiet_until")) or now) > now)]
     return sorted(rows, key=lambda n: n.get("at") or "", reverse=True)
 
 
@@ -893,6 +1082,32 @@ def mark_notifications_read(ctl, ids=None):
     for note in store.get("notifications", []):
         if isinstance(note, dict) and (not wanted or note.get("id") in wanted):
             note["read"] = True
+    _save_store(ctl, store)
+    return notifications(ctl)
+
+
+def acknowledge_notifications(ctl, ids=None, dismiss=False):
+    """Mark notifications handled (and optionally drop them).
+
+    `read` says a person saw it; `acknowledged` says they dealt with it. The
+    brief's waiting queue only keeps unacknowledged items, so acking is what
+    makes a notification stop asking for attention.
+    """
+    store = _load_store(ctl)
+    wanted = set(ids or [])
+    kept = []
+    at = _now_iso()
+    for note in store.get("notifications", []):
+        if not isinstance(note, dict):
+            continue
+        if not wanted or note.get("id") in wanted:
+            note["read"] = True
+            note["acknowledged"] = True
+            note["acknowledged_at"] = at
+            if dismiss:
+                continue
+        kept.append(note)
+    store["notifications"] = kept
     _save_store(ctl, store)
     return notifications(ctl)
 
@@ -931,10 +1146,11 @@ def _tick_tasks(ctl, now, mode):
             task["last_status"] = "awaiting_approval"
             task["paused_reason"] = "requires approval"
             _append_notification(
-                store, "task", "Task needs approval: %s" % task.get("name"),
+                ctl, store, "task", "Task needs approval: %s" % task.get("name"),
                 "Switch to act and approve this task to let it run.",
                 status="awaiting_approval",
-                source="task:%s" % task.get("id"), item_id="task:%s" % task.get("id"))
+                source="task:%s" % task.get("id"),
+                item_id="task:%s" % task.get("id"), bypass_quiet=True)
             actions.append({"id": task.get("id"), "name": task.get("name"),
                             "action": "awaiting_approval",
                             "status": "awaiting_approval"})
@@ -973,7 +1189,7 @@ def _tick_tasks(ctl, now, mode):
             "result": _safe_text(json.dumps(result, default=str))[:500]})
         if status != "done":
             _append_notification(
-                store, "task", "Task failed: %s" % task.get("name"),
+                ctl, store, "task", "Task failed: %s" % task.get("name"),
                 str(task.get("paused_reason") or result.get("reason") or status),
                 status=status, source="task:%s" % task.get("id"),
                 item_id="task:%s" % task.get("id"))
@@ -1034,11 +1250,11 @@ def run_task_now(ctl, task_id, now=None):
         task["last_status"] = "awaiting_approval"
         task["paused_reason"] = "requires approval"
         _append_notification(
-            store, "task", "Task needs approval: %s" % task.get("name"),
+            ctl, store, "task", "Task needs approval: %s" % task.get("name"),
             "Approve this task before running it.",
             status="awaiting_approval",
             source="task:%s" % task.get("id"),
-            item_id="task:%s" % task.get("id"))
+            item_id="task:%s" % task.get("id"), bypass_quiet=True)
         _save_store(ctl, store)
         return {"id": task.get("id"), "action": "run_now",
                 "status": "awaiting_approval"}
@@ -1052,7 +1268,7 @@ def run_task_now(ctl, task_id, now=None):
         "result": _safe_text(json.dumps(result, default=str))[:500]})
     if status != "done":
         _append_notification(
-            store, "task", "Task failed: %s" % task.get("name"),
+            ctl, store, "task", "Task failed: %s" % task.get("name"),
             str(task.get("paused_reason") or result.get("reason") or status),
             status=status, source="task:%s" % task.get("id"),
             item_id="task:%s" % task.get("id"))
@@ -1070,7 +1286,7 @@ def _hidden_by_feedback(store, item_id, now):
     if not isinstance(fb, dict):
         return False
     signal = fb.get("signal")
-    if signal == "dismiss":
+    if signal in ("dismiss", "not_useful"):
         return True
     if signal == "snooze":
         until = _parse_dt(fb.get("until"))
