@@ -545,6 +545,33 @@ fn apply_scope(scope: &Json, q: &mut Query) {
     q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
 }
 
+fn req_strings(req: &Json, key: &str) -> Vec<String> {
+    req.get(key).and_then(|v| v.as_arr())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .unwrap_or_default()
+}
+
+/// `headers`: [[doc_id, "### file (kind)\n"], ...] -> map.
+fn req_headers(req: &Json) -> std::collections::HashMap<String, String> {
+    let mut headers = std::collections::HashMap::new();
+    if let Some(arr) = req.get("headers").and_then(|v| v.as_arr()) {
+        for pair in arr {
+            if let Some(p) = pair.as_arr() {
+                if let (Some(d), Some(h)) = (p.first().and_then(|x| x.as_str()),
+                                            p.get(1).and_then(|x| x.as_str())) {
+                    headers.insert(d.to_string(), h.to_string());
+                }
+            }
+        }
+    }
+    headers
+}
+
+fn req_doc_scope(req: &Json) -> Option<std::collections::HashSet<String>> {
+    let ids: std::collections::HashSet<String> = req_strings(req, "doc_ids").into_iter().collect();
+    if ids.is_empty() { None } else { Some(ids) }
+}
+
 fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
     let err = |m: &dyn std::fmt::Display| format!("{{\"error\":{}}}", json_str(&m.to_string()));
     let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
@@ -696,6 +723,25 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     .unwrap_or_default();
                 Ok(format!("{{\"ok\":true,\"join\":{}}}", arch.join_on_record(&stems)))
             }
+            // Count spans covering every stem under the consumer's count rule.
+            // `headers` is the consumer's synthetic `### file (kind)` line per
+            // doc id, so the Rust count sees exactly the bytes Python scans.
+            "count_spans" => {
+                let stems = req_strings(req, "stems");
+                let headers = req_headers(req);
+                let scope = req_doc_scope(req);
+                let n = arch.count_spans(&stems, &headers, scope.as_ref());
+                Ok(format!("{{\"ok\":true,\"count\":{n}}}"))
+            }
+            // The consumer's exact span join: header line included, doc-id
+            // scope applied. A verdict here needs no Python span scan.
+            "join_on_record_spans" => {
+                let stems = req_strings(req, "stems");
+                let headers = req_headers(req);
+                let scope = req_doc_scope(req);
+                Ok(format!("{{\"ok\":true,\"join\":{}}}",
+                    arch.join_on_record_spans(&stems, &headers, scope.as_ref())))
+            }
             "fetch" => {
                 let doc_id = req.get("doc_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let version = req.get("version").and_then(|v| v.as_usize()).unwrap_or(1) as u32;
@@ -703,6 +749,25 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 let end = req.get("end").and_then(|v| v.as_usize()).unwrap_or(0) as u64;
                 let bytes = arch.fetch(&SourceRef { doc_id, version, start, end, section: String::new() })?;
                 Ok(format!("{{\"bytes_b64\":{}}}", json_str(&b64_encode(&bytes))))
+            }
+            // Batched fetch: the consumer's virtual document reads thousands of
+            // section ranges per query; one request per range costs a daemon
+            // round trip each. Refs keep input order; blobs are base64.
+            "fetch_many" => {
+                let refs: Vec<SourceRef> = req.get("refs").and_then(|v| v.as_arr())
+                    .map(|a| a.iter().filter_map(|r| {
+                        Some(SourceRef {
+                            doc_id: r.get("doc_id")?.as_str()?.to_string(),
+                            version: r.get("version")?.as_usize()? as u32,
+                            start: r.get("start")?.as_usize()? as u64,
+                            end: r.get("end")?.as_usize()? as u64,
+                            section: String::new(),
+                        })
+                    }).collect())
+                    .unwrap_or_default();
+                let blobs = arch.fetch_many(&refs)?;
+                let arr: Vec<String> = blobs.iter().map(|b| json_str(&b64_encode(b))).collect();
+                Ok(format!("{{\"ok\":true,\"blobs\":[{}]}}", arr.join(",")))
             }
             "stats" => {
                 let (docs, sections, tiles, key_bytes) = arch.stats();

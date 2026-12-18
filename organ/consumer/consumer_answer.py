@@ -738,10 +738,28 @@ def _answer_count(q, ctx, depth, stems, spans):
     fact is ill-defined, so abstain - aggregation needs a subject."""
     if not stems:
         return ("abstain", "no anchor term", None)
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    headers = ctx.get("rust_headers") if isinstance(ctx, dict) else None
+    # The Rust scan counts the same spans over the same bytes (header line
+    # included), so it replaces the Python loop when the daemon and the
+    # exact headers are both available; otherwise the loop below stays.
+    if rust is not None and headers is not None and hasattr(rust, "count_spans"):
+        try:
+            n = rust.count_spans(stems, headers, ctx.get("rust_doc_ids"))
+        except Exception:
+            n = None
+        if n is not None:
+            if not n:
+                return ("abstain", "no mentions found near the topic", None)
+            return ("answer", "%d mentions" % n, spans)
     doc = ctx["doc"]
+    # Materialize once: a per-span slice of the virtual document is a daemon
+    # round trip per section (12k on the live archive), and the count reads
+    # every span anyway. Same bytes, same rule, one fetch.
+    text = doc.decode("latin-1") if hasattr(doc, "decode") else doc
     n = 0
     for s0, s1, _hdr in ctx["spans"]:
-        tx = doc[s0:s1].decode("latin-1") if isinstance(doc[s0:s1], (bytes, bytearray)) else doc[s0:s1]
+        tx = text[s0:s1]
         have = {stem5(m.group(0)) for m in re.finditer(r"[A-Za-z]{2,}", tx)}
         if stems <= have:
             n += 1
