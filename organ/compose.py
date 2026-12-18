@@ -5,8 +5,8 @@ grounding, assembly) lives in core-rs (rb_compose_plan /
 rb_compose_assemble). This module only marshals the outline
 (sections -> titles/paragraphs with topic starts), calls the model
 once per topic boundary to draft a merge paragraph, and hands the
-results back for grounded assembly. Without the Rust library it
-degrades to extractive juxtaposition (titles + paragraphs).
+results back for grounded assembly. The Rust library is required:
+there is no Python composition path.
 """
 import os
 from array import array
@@ -25,8 +25,6 @@ def _fastpath_lib():
     if _LIB_TRIED:
         return _LIB
     _LIB_TRIED = True
-    if os.environ.get("REBAR_FASTPATH", "1") == "0":
-        return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
     cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
@@ -111,15 +109,6 @@ def _default_generate_many(prompt_texts):
         return [None] * len(prompt_texts)
 
 
-def _fallback(topics):
-    parts = []
-    for heading, paras in topics:
-        if heading:
-            parts.append(heading)
-        parts.extend(paras)
-    return "\n\n".join(parts)
-
-
 def _draft_merges(prompts, generate):
     """Draft every merge prompt, preserving prompt order.
 
@@ -154,7 +143,11 @@ def compose_sections(sections, generate=None):
         return ""
     lib = _fastpath_lib()
     if lib is None:
-        return _fallback(topics)
+        raise RuntimeError(
+            "compose_sections requires the core-rs library "
+            "(rb_compose_plan/rb_compose_assemble): build core-rs "
+            "(cargo build --release --manifest-path core-rs/Cargo.toml) "
+            "or point REBAR_FASTPATH_LIB at librebar_core.so")
     import ctypes
     titles = [h for h, _ in topics]
     paras = [p for _, ps in topics for p in ps]
@@ -172,7 +165,7 @@ def compose_sections(sections, generate=None):
         p_cp, len(p_cp), p_lens, len(paras), st_arr,
         ctypes.byref(out_buf), ctypes.byref(out_offs), ctypes.byref(out_len))
     if rc != 0:
-        return _fallback(topics)
+        raise RuntimeError("rb_compose_plan failed (rc=%d)" % rc)
     nt = len(topics)
     strings = _unpack(lib, out_buf, out_offs, out_len.value)
     prompts = strings[2 * nt:]
@@ -194,7 +187,7 @@ def compose_sections(sections, generate=None):
         m_cp, len(m_cp), m_lens, len(merges),
         ctypes.byref(doc_buf), ctypes.byref(doc_len))
     if rc != 0:
-        return _fallback(topics)
+        raise RuntimeError("rb_compose_assemble failed (rc=%d)" % rc)
     try:
         cps = ctypes.cast(
             doc_buf, ctypes.POINTER(ctypes.c_uint32 * doc_len.value)).contents \

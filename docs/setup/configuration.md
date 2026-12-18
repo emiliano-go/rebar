@@ -53,7 +53,6 @@ Rebar configures through environment variables, not files. There is no config fi
 |---|---|---|
 | `REBAR_ORGAN_RS` | off unless `1`/`true`/`yes`, or `REBAR_ORGAN_RS_ARCHIVE` is set | Serving documents through the Rust organ (the production path). |
 | `REBAR_ORGAN_RS_BIN` | repo build output | The `rebar-organ` binary lives elsewhere. |
-| `REBAR_FASTPATH` | on | `0` disables all `core-rs` kernels (routing and span candidates fall back to the Python reference implementations, parity-tested). |
 | `REBAR_FASTPATH_LIB` | repo build output candidate | The `librebar_core.so` path (tried after the conventional build path; see [The Rust boundary](../architecture/rust-boundary.md)). |
 | `REBAR_ROUTE_DEBUG` | off | `1` re-raises Rust route-core load failures instead of degrading, during development. |
 

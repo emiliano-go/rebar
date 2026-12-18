@@ -236,82 +236,11 @@ def stemvocab(ctx):
     word absent from the whole archive is not."""
     sv = ctx.get("_stemvocab")
     if sv is None:
-        sv = {token_stem(m.group(0)) for m in
-              re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}",
-                          ctx["doc"].decode("latin-1"))}
-        ctx["_stemvocab"] = sv
+        raise RuntimeError(
+            "stemvocab requires the Rust organ's py_stems op: "
+            "build organ-rs (cargo build --release "
+            "--manifest-path organ-rs/Cargo.toml) or set REBAR_ORGAN_RS_BIN")
     return sv
-
-JOIN_WINDOW = 4096
-"""Byte cap on the unit a JOIN is attested in. A span larger than this is a
-file, not one semantic unit: measured 07/12/26 on the fastapi archive, the
-question 'what is the capital of france' passed the join via @francisbergin
-plus a lone 'capitalize' half a megabyte apart inside the 747KB
-release-notes.md, and was answered with an uppercase-tutorial citation.
-Spans at or under the cap (the median span is 4096B, the delivery-date
-emails included) are never split, so every measured join case is unchanged;
-only file-scale spans get windowed."""
-
-
-def spanstems(ctx):
-    """Per-span stem sets, computed once per corpus and cached on ctx.
-
-    The span (document/file) is the semantic unit a JOIN is attested in:
-    'server maintenance window' is on record only if some one document says
-    all three. Spans above JOIN_WINDOW split into aligned sub-spans: a
-    relationship is words that appear TOGETHER, and half a megabyte of
-    release notes is not together."""
-    ss = ctx.get("_spanstems")
-    if ss is None:
-        ss = []
-        for s0, s1, _ in ctx["spans"]:
-            if s1 - s0 <= JOIN_WINDOW:
-                chunks = [(s0, s1)]
-            else:
-                chunks = [(w, min(w + JOIN_WINDOW, s1))
-                          for w in range(s0, s1, JOIN_WINDOW)]
-            for c0, c1 in chunks:
-                ss.append({stem5(m.group(0))
-                           for m in re.finditer(r"[A-Za-z]{2,}",
-                                                ctx["doc"][c0:c1].decode("latin-1"))})
-        ctx["_spanstems"] = ss
-    return ss
-
-def _stem_same(a, b):
-    """Two stems name the same word when they differ only by a trailing e.
-
-    stem5 truncates to five bytes after one suffix strip, and the strip is
-    asymmetric on a word whose base ends in e: 'leaves' loses 'es' ('leav')
-    while 'leave' is already five bytes and keeps its e. Both sides are the
-    same word, so a JOIN must not fail on that difference alone.
-    """
-    if a == b:
-        return True
-    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
-    return len(short) >= 4 and long_ == short + "e"
-
-
-def _stem_variants(s):
-    """The span stems t with _stem_same(s, t): s itself, s+'e', or s minus e.
-
-    Exact restatement of _stem_same for one side of the pair, so a join is a
-    few set intersections instead of len(ss) Python calls per subject stem.
-    """
-    v = {s}
-    if len(s) >= 4:
-        v.add(s + "e")
-    if s.endswith("e") and len(s) - 1 >= 4:
-        v.add(s[:-1])
-    return v
-
-
-def _stems_join_variants(variants, ss):
-    return all(not v.isdisjoint(ss) for v in variants)
-
-
-def _stems_join(stems, ss):
-    return _stems_join_variants([_stem_variants(s) for s in stems], ss)
-
 
 def join_on_record(stems, ctx):
     """True if the subject stems co-occur in at least ONE span anywhere in the archive.
@@ -330,17 +259,7 @@ def join_on_record(stems, ctx):
     anchor strips ('appointment' vs 'check-up') are NOT covered - that class needs
     word-sense knowledge (the learned layer, v2 roadmap P2/P3)."""
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
-    if rust is not None:
-        try:
-            verdict = rust.join_on_record(stems)
-            if verdict:
-                return True
-            # a False verdict is exact-stem only: the trailing-e pair above
-            # is still checked against the Python span stems below.
-        except Exception:
-            pass
-    variants = [_stem_variants(s) for s in stems]
-    return any(_stems_join_variants(variants, ss) for ss in spanstems(ctx))
+    return bool(rust is not None and rust.join_on_record(stems))
 
 # The install's language, loaded once at import. A code that is not shipped raises
 # here rather than answering in English, so a mistyped setting fails where it is read.
@@ -455,13 +374,13 @@ def ranked_spans(query, L, ctx, k=10):
     this ctx's documents (ctx["rust_doc_ids"]). No Rust organ (or any
     Rust failure) means abstention: there is no Python fallback index.
 
-    The Rust context package is preferred over bare search hits: it
-    returns exact section bytes under a byte budget (search text is
-    truncated at 2000 chars), carries SourceRef provenance and version
-    conflicts, and is one daemon round trip. REBAR_CONTEXT_PACKAGE=0
-    restores the search-hits path; an older organ binary without the
-    `context` op falls back automatically. The package (when one was
-    used) is left on ctx["_context_package"] for citation code.
+    Retrieval is the Rust context package: it returns exact section
+    bytes under a byte budget (search text is truncated at 2000 chars),
+    carries SourceRef provenance and version conflicts, and is one
+    daemon round trip. An organ binary without the `context` op cannot
+    retrieve: that is an abstention, never a silent search-hits
+    substitute. The package is left on ctx["_context_package"] for
+    citation code.
     """
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is None:
@@ -469,23 +388,16 @@ def ranked_spans(query, L, ctx, k=10):
     try:
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
-        pkg = None
-        if (os.environ.get("REBAR_CONTEXT_PACKAGE", "1") != "0"
-                and hasattr(rust, "context_package")):
-            budget = doc_context_budget()
-            pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
-                                       budget=budget, intent="ranked_spans")
-        if pkg is not None:
-            ctx["_context_package"] = pkg
-            return [("### %s (text)\n" % filemap.get(e.get("doc_id"), e.get("doc_id"))
-                     + e.get("excerpt", ""),
-                     filemap.get(e.get("doc_id"), e.get("doc_id")))
-                    for e in (pkg.get("evidence") or [])]
-        out = []
-        for h in rust.search_hits(query, k=k, doc_ids=doc_ids):
-            fname = filemap.get(h["doc_id"], h["doc_id"])
-            out.append(("### %s (text)\n" % fname + h["text"], fname))
-        return out
+        pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
+                                   budget=doc_context_budget(),
+                                   intent="ranked_spans")
+        if pkg is None:
+            return []
+        ctx["_context_package"] = pkg
+        return [("### %s (text)\n" % filemap.get(e.get("doc_id"), e.get("doc_id"))
+                 + e.get("excerpt", ""),
+                 filemap.get(e.get("doc_id"), e.get("doc_id")))
+                for e in (pkg.get("evidence") or [])]
     except Exception:
         return []
 
@@ -651,4 +563,4 @@ def _explain_prose(section):
 
 
 
-__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'JOIN_WINDOW', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_positions', 'anchor_stems', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'spanstems', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']
+__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_positions', 'anchor_stems', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']
