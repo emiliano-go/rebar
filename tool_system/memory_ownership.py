@@ -38,10 +38,6 @@ API_KEYS_ENV = "REBAR_API_KEYS"
 DATA_ROOT_ENV = "REBAR_DATA_ROOT"
 
 
-def _truthy(raw):
-    return str(raw or "").strip().lower() not in ("", "0", "false", "no", "off")
-
-
 def owner_of(hit):
     """The recorded owner of one memory row, or None when it predates owners."""
     if not isinstance(hit, dict):
@@ -69,6 +65,60 @@ def _workspaces(root):
         return None
 
 
+def _api_keys(env):
+    """Whether the configured API key map names any user, parsed not guessed.
+
+    REBAR_API_KEYS is a JSON object or token=user pairs. A malformed value is
+    the deployment's error and is treated as present (the safe direction: it
+    can only hide legacy rows), while an explicitly empty map is absent.
+    """
+    raw = str(env.get(API_KEYS_ENV) or "").strip()
+    if not raw:
+        return False
+    try:
+        if raw.startswith("{"):
+            return bool(json.loads(raw))
+        return any("=" in part for part in raw.split(",") if part.strip())
+    except ValueError:
+        return True
+
+
+def _multi_tenant(env, names, root):
+    """The deployment's multi-tenant answer, one rule in one place.
+
+    The canonical rules live in core_py.rebar_access.multi_tenant_mode when
+    that module is importable (and only for the real environment, since that
+    function reads os.environ itself). Otherwise the same precedence runs
+    here: an explicit REBAR_MULTI_TENANT value, then the API key map, then the
+    workspace count. An invalid explicit value raises rather than guessing.
+    """
+    if env is os.environ:
+        try:
+            from core_py.rebar_access import multi_tenant_mode
+        except Exception:
+            multi_tenant_mode = None
+        if multi_tenant_mode is not None:
+            try:
+                return bool(multi_tenant_mode(
+                    api_keys=env.get(API_KEYS_ENV) or None,
+                    users_root=root))
+            except TypeError:
+                # a signature this checkout does not know: fall through to
+                # the local copy of the same rules
+                pass
+    raw = env.get(MULTI_TENANT_ENV)
+    if raw is not None and str(raw).strip() != "":
+        value = str(raw).strip().lower()
+        if value in ("1", "true", "yes", "on"):
+            return True
+        if value in ("0", "false", "no", "off"):
+            return False
+        raise ValueError("%s must be 1/0, got %r" % (MULTI_TENANT_ENV, raw))
+    if _api_keys(env):
+        return True
+    return bool(names is not None and len(names) > 1)
+
+
 def legacy_policy(root=None, chat_user=None, env=None):
     """{owner, mode, reason} for rows that carry no owner tag.
 
@@ -82,21 +132,10 @@ def legacy_policy(root=None, chat_user=None, env=None):
     if explicit:
         return {"owner": explicit, "mode": "claimed",
                 "reason": "%s names the owner" % LEGACY_OWNER_ENV}
-    raw = env.get(MULTI_TENANT_ENV)
-    if raw is not None and str(raw).strip() != "":
-        if _truthy(raw):
-            return {"owner": None, "mode": "hidden",
-                    "reason": "%s=1: multi-tenant reads hide unowned rows"
-                              % MULTI_TENANT_ENV}
-        return {"owner": chat, "mode": "single",
-                "reason": "%s=0: one workspace owns the legacy rows" % chat}
-    if str(env.get(API_KEYS_ENV) or "").strip():
-        return {"owner": None, "mode": "hidden",
-                "reason": "%s maps several users to tokens" % API_KEYS_ENV}
     names = _workspaces(root)
-    if names is not None and len(names) > 1:
+    if _multi_tenant(env, names, root):
         return {"owner": None, "mode": "hidden",
-                "reason": "%d workspaces under the data root" % len(names)}
+                "reason": "multi-tenant deployment: unowned rows are hidden"}
     if names:
         # exactly one workspace: that is the deployment the legacy rows were
         # written for, and it is named by the directory, not assumed

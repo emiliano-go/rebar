@@ -332,6 +332,33 @@ def _memory_owned(hit, user, root=None):
     return memory_ownership.owned_by(hit, user, root=root)
 
 
+def _memory_client(ctl):
+    """The Totem client this process reads the shared store with.
+
+    An in-process controller owns the mirror switch and hands out a live
+    client. The MCP proxy cannot: a client object does not survive the wire
+    (it arrives as its repr string) and its private accessor is not on the
+    strict surface, so asking it would look exactly like a mirror that is
+    off. What is local is decided locally - a class that defines _totem
+    answers for itself, and the proxy defers to this process's own switch
+    and client, because the store is a file both processes name. Returns
+    (client, why_not): exactly one is None.
+    """
+    local_switch = getattr(type(ctl), "_totem", None) is not None
+    got = ctl._totem() if local_switch else None
+    if got is not None and hasattr(got, "memory_search"):
+        return got, None
+    if local_switch and got is None:
+        return None, "the memory mirror is off, so nothing is written or read"
+    if os.environ.get("REBAR_TOTEM") != "1":
+        return None, "the memory mirror is off, so nothing is written or read"
+    try:
+        import totem_client
+        return totem_client.shared_client(), None
+    except Exception as e:  # noqa: BLE001 - the panel reports it as its error
+        return None, "%s: %s" % (type(e).__name__, e)
+
+
 def _memory_is_past(item):
     """Whether a memory is something that was true rather than something that is.
 
@@ -367,9 +394,9 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    client = getattr(c, "_totem", lambda: None)()
+    client, why_not = _memory_client(c)
     if client is None:
-        out["error"] = "the memory mirror is off, so nothing is written or read"
+        out["error"] = why_not
         return out
     # Ask for the rows that stopped being true as well, whatever the caller asked
     # to see. The store quietly stops offering a closed window to a plain search,
@@ -744,9 +771,9 @@ def _recall(question, limit=6, as_of=None, user=None):
     _c = _ctl(user)
     who = getattr(_c, "user", None) or user or "default"
     root = getattr(_c, "root", None)
-    client = getattr(_c, "_totem", lambda: None)()
+    client, why_not = _memory_client(_c)
     if client is None:
-        out["error"] = "the memory mirror is off, so nothing is written or read"
+        out["error"] = why_not
         return out
     words = (question or "").strip()
     if not words:
