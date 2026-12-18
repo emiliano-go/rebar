@@ -170,6 +170,9 @@ class VirtualDoc:
     (``self._lock`` in ``_turn_scope``), so the cache needs no lock of
     its own. The RustOrgan caches it fetches through are locked."""
 
+    #: Section ranges per batched fetch when materializing the whole document.
+    _FETCH_BATCH = 4096
+
     def __init__(self, organ, chunks, cache_entries=None, cache_bytes=None,
                  doc_cache_bytes=None):
         # chunks: [(vstart, vend, header_bytes, doc_id, version, start, end)]
@@ -240,8 +243,39 @@ class VirtualDoc:
     def _materialize(self):
         if self._mat is not None:
             return self._mat
-        data = b"".join(self._chunk_bytes(i)
-                        for i in range(len(self._chunks)))
+        fetch_many = getattr(self._organ, "fetch_many", None)
+        if fetch_many is None:
+            data = b"".join(self._chunk_bytes(i)
+                            for i in range(len(self._chunks)))
+        else:
+            # One daemon round trip per batch instead of one per section:
+            # a full decode of a 3,824-document archive is ~12k ranges.
+            parts = []
+            for base in range(0, len(self._chunks), self._FETCH_BATCH):
+                idxs = range(base, min(base + self._FETCH_BATCH, len(self._chunks)))
+                slots = [None] * len(idxs)
+                refs, todo = [], []
+                for j, i in enumerate(idxs):
+                    data = self._cache.get(i)
+                    if data is not None:
+                        self._cache.move_to_end(i)
+                        self._cache_hits += 1
+                        slots[j] = data
+                        continue
+                    _vs, _ve, header, doc_id, ver, start, end = self._chunks[i]
+                    refs.append((doc_id, ver, start, end))
+                    todo.append((j, i, header))
+                blobs = fetch_many(refs) if refs else []
+                if blobs is None:
+                    for j, i, _h in todo:
+                        slots[j] = self._chunk_bytes(i)
+                else:
+                    for (j, _i, header), body in zip(todo, blobs):
+                        self._cache_misses += 1
+                        self._fetches += 1
+                        slots[j] = header + body
+                parts.extend(slots)
+            data = b"".join(parts)
         if self._doc_cache_bytes and len(data) <= self._doc_cache_bytes:
             self._mat = data
         return data
@@ -575,6 +609,60 @@ class RustOrgan:
             data = r.stdout
         self._fetch_cache.put(key, data)
         return data
+
+    def fetch_many(self, refs):
+        """Fetch several (doc_id, version, start, end) ranges in one daemon
+        call. Returns bytes in request order, or None when the daemon is
+        unavailable so callers can fall back to fetch_bytes per range."""
+        if not refs:
+            return []
+        keys = [(d, v, s, e) for d, v, s, e in refs]
+        cached = [self._fetch_cache.get(k) for k in keys]
+        if all(c is not None for c in cached):
+            return cached
+        resp = self._call({"op": "fetch_many",
+                           "refs": [{"doc_id": d, "version": v, "start": s, "end": e}
+                                    for d, v, s, e in keys]})
+        if resp is None:
+            return None
+        blobs = resp.get("blobs") or []
+        if len(blobs) != len(keys):
+            return None
+        out = []
+        for k, b in zip(keys, blobs):
+            data = base64.b64decode(b)
+            self._fetch_cache.put(k, data)
+            out.append(data)
+        return out
+
+    def join_on_record_spans(self, stems, headers, doc_ids=None):
+        """The consumer's exact join verdict over its spans.
+
+        `headers` maps doc id to the synthetic `### file (kind)` line, so the
+        Rust rule sees the same span bytes as `consumer_text.join_on_record`
+        (header line included, windows aligned to the span start) and is
+        limited to `doc_ids`. Returns True/False, or None without a daemon.
+        """
+        resp = self._call({"op": "join_on_record_spans", "stems": list(stems),
+                           "headers": [[d, h] for d, h in sorted(headers.items())],
+                           "doc_ids": list(doc_ids or [])})
+        if resp is None:
+            return None
+        return bool(resp.get("join"))
+
+    def count_spans(self, stems, headers, doc_ids=None):
+        """Spans covering every stem under the consumer's count rule.
+
+        `headers` maps doc id to the synthetic `### file (kind)` line the
+        consumer prepends to each span, so the Rust scan sees the same bytes
+        as the Python loop. Returns None when the daemon is unavailable.
+        """
+        resp = self._call({"op": "count_spans", "stems": list(stems),
+                           "headers": [[d, h] for d, h in sorted(headers.items())],
+                           "doc_ids": list(doc_ids or [])})
+        if resp is None:
+            return None
+        return int(resp.get("count", 0))
 
     def join_on_record(self, stems):
         """True/False co-occurrence verdict, or None if unavailable."""
