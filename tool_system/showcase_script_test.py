@@ -587,17 +587,19 @@ class _Resp:
 seen = {}
 
 
-def _fake_urlopen(req, timeout=None):
+def _fake_open_url(req, timeout=None, allow_address=None):
     seen["url"] = req.full_url
     return _Resp()
 
 
-_orig_urlopen = web_fetch.urllib.request.urlopen
-web_fetch.urllib.request.urlopen = _fake_urlopen
+# _fetch goes through net_guard.open_url (the one guarded path), so the
+# patch has to land there or the real guard stays in place.
+_orig_urlopen = web_fetch.net_guard.open_url
+web_fetch.net_guard.open_url = _fake_open_url
 try:
     web_fetch._fetch(WHOLE)
 finally:
-    web_fetch.urllib.request.urlopen = _orig_urlopen
+    web_fetch.net_guard.open_url = _orig_urlopen
 qs = urllib.parse.parse_qs(urllib.parse.urlsplit(seen.get("url") or "").query)
 gate("the explicit web query is URL-encoded whole",
      qs.get("q") == [WHOLE], seen.get("url"))

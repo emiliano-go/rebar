@@ -104,17 +104,20 @@ class _Resp:
         return json.dumps({"results": []}).encode()
 
 
-def fake_urlopen(req, timeout=None):
+def fake_open_url(req, timeout=None, allow_address=None):
     seen["url"] = req.full_url
     return _Resp()
 
 
-_orig = web_fetch.urllib.request.urlopen
-web_fetch.urllib.request.urlopen = fake_urlopen
+# _fetch goes through net_guard.open_url (the one guarded path); patching
+# urllib.request.urlopen here would leave the real guard in place and the
+# gate would measure nothing.
+_orig = web_fetch.net_guard.open_url
+web_fetch.net_guard.open_url = fake_open_url
 try:
     web_fetch._fetch("who won the football world cup in 2022")
 finally:
-    web_fetch.urllib.request.urlopen = _orig
+    web_fetch.net_guard.open_url = _orig
 qs = urllib.parse.parse_qs(urllib.parse.urlsplit(seen.get("url") or "").query)
 gate("C1 the query is URL-encoded, not spliced into the path",
      qs.get("q") == ["who won the football world cup in 2022"], seen.get("url"))
