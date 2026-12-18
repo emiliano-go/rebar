@@ -90,9 +90,21 @@ def pure_gates(g):
                   and (two["ckpt"] or "").endswith("reason_arm8w2048.pt"), two)
                 g("and the document window did not move with it",
                   W.document_profile()["bytes"] == 16 * 1024)
-                g("a 2k profile with no dump reports that torch serves it",
-                  two["dump_present"] is False
-                  and "torch path" in two["note"], two)
+                # The gate is about the profile's answer when no dump exists,
+                # not about this host's artifact inventory: once the 2k dump is
+                # installed beside the arm (the deployment this suite exists
+                # for), the sidecar is present and the old assertion measured
+                # the machine instead. An alias in tmp has the arm's weights
+                # and no sidecar, so the no-dump branch is the same one every
+                # time.
+                alias = os.path.join(tmp, "arm2k-no-dump.pt")
+                if not os.path.exists(alias):
+                    os.symlink(two["ckpt"], alias)
+                with Env(REBAR_CKPT_2K=alias):
+                    bare = W.attention_profile()
+                    g("a 2k profile with no dump reports that torch serves it",
+                      bare["dump_present"] is False
+                      and "torch path" in bare["note"], bare)
             with Env(REBAR_WINDOW_PROFILE="2k", REBAR_DOC_CONTEXT_WINDOW="32k"):
                 g("32k moves the document budget only",
                   W.document_profile()["bytes"] == 32 * 1024

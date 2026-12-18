@@ -737,6 +737,44 @@ def test_grammar_adjacent_slots_hand_over():
     assert g.feed("x y"), g.state
 
 
+def test_trace_handoff_orders_marker_before_grammar():
+    """The hand-off opens the grammar after the marker, never on it.
+
+    Both loops now share `_trace_handoff`; the ordering is the part that was
+    missing from the Rust loop, where the grammar applied from byte 0 and the
+    same prompt decoded to `none` while torch produced the command. The last
+    marker byte is the boundary: it is picked with the free mask and only the
+    byte after it is constrained.
+    """
+    class Fsm:
+        def __init__(self):
+            self.stepped = []
+
+        def step(self, b):
+            self.stepped.append(b)
+            return True
+
+    fsm = Fsm()
+    now, note = D._trace_handoff(fsm, True)
+    for b in b"tool meds | action create ":
+        assert now() is None, "grammar must stay off in the derivation"
+        assert note(b) is False
+    assert fsm.stepped == [], fsm.stepped
+    was = None
+    for b in b">> ":
+        assert now() is None
+        was = note(b)
+    assert was is False, "the marker's last byte is not stepped"
+    assert now() is fsm, "the grammar opens after the marker"
+    assert note(ord("l")) is True
+    assert fsm.stepped == [], "note() decides, the loop steps"
+    # a non-trace arm is constrained from the first byte and steps every byte
+    fsm2 = Fsm()
+    now2, note2 = D._trace_handoff(fsm2, False)
+    assert now2() is fsm2
+    assert note2(ord("x")) is True
+
+
 @needs_torch
 def test_torch_pick_logprob_is_masked():
     """The torch picker reports the same conditional score as the ABI."""
@@ -989,6 +1027,8 @@ GATES = [
     ("the grammar mask is never all-zero", test_keep_mask_is_never_empty),
     ("adjacent slots hand over in the grammar FSM",
      test_grammar_adjacent_slots_hand_over),
+    ("the trace hand-off opens the grammar after the marker",
+     test_trace_handoff_orders_marker_before_grammar),
     ("the torch picker's logprob is mask-normalized",
      test_torch_pick_logprob_is_masked),
     ("a sidecar is authoritative only for its own identity",
