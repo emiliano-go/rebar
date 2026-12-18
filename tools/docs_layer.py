@@ -5,6 +5,8 @@ import re
 import sys
 
 from core_py.shared import BUILTIN_SPECS, _ABSENT, _MODEL_DIR
+from tools.currency_cmd import (RATE_DATE, RATE_SOURCE, convert_amount,
+                                currency_code, rate_text)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(_MODEL_DIR) if _MODEL_DIR else os.path.dirname(HERE)
@@ -373,8 +375,75 @@ def _md_cell(value):
     return str(value).replace("|", "\\|").replace("\n", " ").strip()
 
 
-def _md_table(headers, rows, numeric=()):
-    """A markdown table; the columns in `numeric` are right-aligned."""
+def _sort_request(headers, numeric, question):
+    """An explicit sort the owner asked for: ("alpha"|"metric", column)."""
+    q = (question or "").lower()
+    if re.search(r"\balphabetical(?:ly)?\b", q):
+        return "alpha", 0
+    m = re.search(r"\bsort(?:ed)?\s+by\s+([a-z][a-z ]{0,24})", q)
+    if not m:
+        return None
+    said = m.group(1).strip()
+    for i, h in enumerate(headers):
+        hl = str(h).lower()
+        if hl and re.search(r"\b%s\b" % re.escape(hl), said):
+            return ("metric" if i in numeric else "alpha"), i
+    return None
+
+
+def _ordered_rows(headers, rows, numeric, question="", primary=None):
+    """Rows in a meaningful order: the primary metric highest first.
+
+    The owner's complaint was a table "ordered" by currency, where the
+    biggest figure could be anywhere. An explicit "sort by X" or
+    "alphabetical" wins; a month/date column is chronological; otherwise
+    the first numeric column ranks descending, and equal values keep a
+    stable tie-break on the remaining text columns (currency first).
+    `primary` names the ranking column when a computed one (a converted
+    value) is the point of the table rather than the first number.
+    """
+    numeric = set(numeric)
+    text_cols = [i for i in range(len(headers)) if i not in numeric]
+
+    def num(row, i):
+        v = _number(row[i])
+        return v if v is not None else float("-inf")
+
+    req = _sort_request(headers, numeric, question)
+    if req:
+        kind, col = req
+        if kind == "alpha":
+            return sorted(rows, key=lambda r: (str(r[col]).lower(),
+                          ) + tuple(str(r[i]).lower() for i in text_cols))
+        return sorted(rows, key=lambda r: (-num(r, col),
+                      ) + tuple(str(r[i]).lower() for i in text_cols))
+    date_col = next((i for i, h in enumerate(headers)
+                     if re.search(r"\b(?:month|date|year|day|period)\b",
+                                  str(h), re.I)), None)
+    if date_col is not None and date_col not in numeric:
+        return sorted(rows, key=lambda r: (str(r[date_col]),
+                      ) + tuple(-num(r, i) for i in sorted(numeric))
+                      + tuple(str(r[i]).lower() for i in text_cols
+                              if i != date_col))
+    if primary is None:
+        primary = next(iter(sorted(numeric)), None)
+    if primary is None:
+        return sorted(rows, key=lambda r: tuple(str(c).lower() for c in r))
+    return sorted(rows, key=lambda r: (-num(r, primary),
+                  ) + tuple(str(r[i]).lower() for i in text_cols)
+                  + tuple(-num(r, i) for i in sorted(numeric)
+                          if i != primary))
+
+
+def _md_table(headers, rows, numeric=(), question="", preserve=False,
+              primary=None):
+    """A markdown table; the columns in `numeric` are right-aligned.
+
+    Rows are ordered by their primary metric unless `preserve` says the
+    builder already ranked them (a per-currency ranking keeps its blocks).
+    """
+    if not preserve:
+        rows = _ordered_rows(headers, rows, set(numeric), question, primary)
     out = ["| " + " | ".join(_md_cell(h) for h in headers) + " |",
            "|" + "|".join("---:" if i in numeric else "---"
                           for i in range(len(headers))) + "|"]
@@ -667,12 +736,100 @@ def _block_text(block, name="", total=0, noun="", cite=False):
     """A computed table, its short definition note, and the source only
     when the question asked for it."""
     text = _md_table(block["headers"], block["rows"],
-                     block.get("numeric") or ())
+                     block.get("numeric") or (),
+                     question=block.get("question", ""),
+                     preserve=block.get("order") == "preserve",
+                     primary=block.get("primary"))
     if block.get("note"):
         text += "\n\n" + block["note"]
     if cite and name:
         text += "\n\n" + _cite_line(name, total, noun)
     return text
+
+
+def _most_sold_table(rows, product_field, currency, quantity, amount,
+                     limit=3):
+    """Top products by units sold, ranked inside each currency."""
+    per = {}
+    for row in rows:
+        units = _number(row.get(quantity)) if quantity else None
+        if units is None:
+            continue
+        cur = currency(row)
+        prod = (row.get(product_field) or "(none)").strip()
+        slot = per.setdefault(cur, {}).setdefault(prod, [0.0, 0.0, 0])
+        slot[0] += units
+        slot[1] += amount(row) or 0.0
+        slot[2] += 1
+    body = []
+    for cur in sorted(per, key=lambda c: (-sum(v[0] for v in per[c].values()),
+                                         c)):
+        ranked = sorted(per[cur].items(),
+                        key=lambda kv: (-kv[1][0], -kv[1][1], kv[0]))
+        for prod, (units, value, _n) in ranked[:limit]:
+            body.append([cur or "(none)", prod, "%g" % units, _num(value)])
+    if not body:
+        return None
+    return {"title": "Most sold product per currency",
+            "headers": ["Currency", "Product", "Units sold", "Order value"],
+            "rows": body, "numeric": (2, 3), "order": "preserve",
+            "note": ("Ranked by units sold within each currency (highest "
+                     "first); ties go to the higher order value, then the "
+                     "product name. Currencies are never added together.")}
+
+
+_CONVERT_CUE_RE = re.compile(
+    r"\b(?:in|to|into|converted\s+to|as)\s+"
+    r"([A-Za-z$\u20ac\u00a3\u00a5\u20b9\u20a9\u20ba\u20bd]{2,12})\b", re.I)
+
+
+def _conversion_target(question):
+    """The currency a business answer should be converted to, or None."""
+    for m in _CONVERT_CUE_RE.finditer(question or ""):
+        code = currency_code(m.group(1))
+        if code:
+            return code
+    return None
+
+
+def _converted_block(block, target, col=1):
+    """Add converted-value and rate columns, keeping the original figures.
+
+    A row whose currency has no bundled rate says so instead of borrowing
+    another row's rate; the original amount is never silently replaced.
+    """
+    if not target:
+        return block
+    headers = list(block["headers"]) + ["In %s" % target, "Rate"]
+    rows = []
+    for raw in block["rows"]:
+        row = list(raw)
+        cur = str(row[0] or "").strip().upper()
+        amount = _number(row[col]) if col < len(row) else None
+        if not cur or cur == "(NONE)":
+            rows.append(row + ["no currency on record", "-"])
+            continue
+        got = (convert_amount(amount, cur, target)
+               if amount is not None else None)
+        if got is None:
+            rows.append(row + ["no rate for %s" % cur, "-"])
+        else:
+            rows.append(row + [_num(got[0]),
+                               rate_text(cur, target, got[1])])
+    block = dict(block)
+    block["headers"] = headers
+    block["rows"] = rows
+    block["numeric"] = (tuple(block.get("numeric") or ())
+                        + (len(headers) - 2,))
+    # the converted value is what the owner asked to see, so it ranks the
+    # table; a month/date table still stays chronological (the order rule
+    # checks the date column first)
+    block["primary"] = len(headers) - 2
+    note = ("Converted at the rate shown in each row; the original amounts "
+            "stay in their own currency. Rates: %s, dated %s."
+            % (RATE_SOURCE, RATE_DATE))
+    block["note"] = ((block["note"] + " ") if block.get("note") else "") + note
+    return block
 
 
 def _business_block(name, record_tag, rows, fields, question):
@@ -708,6 +865,12 @@ def _business_block(name, record_tag, rows, fields, question):
             return a * b
         return b
 
+    target = _conversion_target(q)   # "average sales in USD", or None
+
+    def show(block):
+        block["question"] = q
+        return _block_text(block, name, total, noun, cite)
+
     # 0. a record named by its id is that record, not an aggregate
     if oid:
         lowq = q.lower()
@@ -736,7 +899,7 @@ def _business_block(name, record_tag, rows, fields, question):
     if DOCS_AVERAGE_RE.search(q):
         block = _average_table(rows, fields, q)
         if block is not None:
-            return _block_text(block, name, total, noun, cite)
+            return show(_converted_block(block, target))
 
     # 3. counts, including a count per currency
     if re.search(r"\b(?:count|how many|number of)\b", qn):
@@ -747,9 +910,9 @@ def _business_block(name, record_tag, rows, fields, question):
             block = {"title": "Count by currency",
                      "headers": ["Currency", "Orders"],
                      "rows": [[c or "(none)", n]
-                              for c, n in sorted(counts.items())],
+                              for c, n in counts.items()],
                      "numeric": (1,)}
-            return _block_text(block, name, total, noun, cite)
+            return show(block)
         if re.search(r"\b(?:orders?|records?|rows?|entries)\b", qn):
             text = "This data holds %d %s." % (total, noun)
             if cite:
@@ -776,7 +939,19 @@ def _business_block(name, record_tag, rows, fields, question):
             block = _ranked_table(rows, dim, currency, amount,
                                   int(m_top.group(1) or 3))
             if block is not None:
-                return _block_text(block, name, total, noun, cite)
+                return show(_converted_block(block, target, col=2))
+
+    # 5.5 most sold: the top-selling product(s) by units inside each
+    #     currency. "Most sold per currency" is a ranking question, not a
+    #     currency total - answering it with totals answered a question
+    #     nobody asked.
+    m_most = re.search(r"\b(?:most|top|best|highest)[- ]+sell(?:ing|s)?\b"
+                       r"|\bmost\s+sold\b|\bbest[- ]?sellers?\b"
+                       r"|\bmost\s+popular\b", qn)
+    if m_most and prod and qty:
+        block = _most_sold_table(rows, prod, currency, qty, amount)
+        if block is not None:
+            return show(_converted_block(block, target, col=3))
 
     # 6. grouped totals by a named dimension
     m_group = re.search(r"\b(?:by|per|group(?:ed)?\s+by|for each)\s+"
@@ -790,9 +965,9 @@ def _business_block(name, record_tag, rows, fields, question):
                          "headers": ["Currency", "Total order value",
                                      "Orders"],
                          "rows": [[c, _num(sum(v)), len(v)]
-                                  for c, v in sorted(per.items())],
+                                  for c, v in per.items()],
                          "numeric": (1, 2)}
-                return _block_text(block, name, total, noun, cite)
+                return show(_converted_block(block, target))
         dim = {"customer": cust, "product": prod, "month": when}.get(dimword)
         if dim:
             if dimword == "month":
@@ -801,7 +976,7 @@ def _business_block(name, record_tag, rows, fields, question):
                 label_of = lambda row, d=dim: (row.get(d) or "(none)").strip()
             block = _grouped_table(rows, dimword, label_of, currency, amount)
             if block is not None:
-                return _block_text(block, name, total, noun, cite)
+                return show(_converted_block(block, target, col=2))
 
     # 7. extremes
     m_ext = re.search(r"\b(min|minimum|lowest|cheapest|max|maximum|highest|"
@@ -828,9 +1003,9 @@ def _business_block(name, record_tag, rows, fields, question):
                                    row.get(oid) or row.get(cust)
                                    or row.get(prod) or "",
                                    _record_line(row, fields, 4))]
-                              for c, (value, row) in sorted(best.items())],
+                              for c, (value, row) in best.items()],
                      "numeric": (1,)}
-            return _block_text(block, name, total, noun, cite)
+            return show(_converted_block(block, target))
 
     # 8. totals / revenue
     if re.search(r"\b(?:total|sum|revenue|sales?|turned over)\b", qn):
@@ -841,14 +1016,14 @@ def _business_block(name, record_tag, rows, fields, question):
                          "headers": ["Currency", "Total order value",
                                      "Orders"],
                          "rows": [[c, _num(sum(v)), len(v)]
-                                  for c, v in sorted(per.items())],
+                                  for c, v in per.items()],
                          "numeric": (1, 2),
                          "note": ("Summed as quantity x unit_price per "
                                   "record.")}
                 if len(per) > 1:
                     block["note"] += (" Currencies are grouped and never "
                                       "added together.")
-                return _block_text(block, name, total, noun, cite)
+                return show(_converted_block(block, target))
 
     # 9. read-back: "what is in orders.xml" is a summary, not a search hit
     names_file = (re.search(r"\.(?:xml|csv)\b", qn)
@@ -1015,7 +1190,13 @@ def _summary_part(rows, fields, part):
 
 
 def _summary_export(rows, fields, text):
-    """-> (headers, rows) for a requested summary, or None."""
+    """-> (headers, rows) for a requested summary, or None.
+
+    Rows are grouped by metric in the order the owner asked for the metrics,
+    and inside one metric the highest value comes first (a refusal row, which
+    has no value, stays last): the same reading order as the on-screen
+    business tables.
+    """
     parts = [p.strip() for p in re.split(r"\s+and\s+", text or "")
              if p.strip()]
     body = []
@@ -1023,7 +1204,18 @@ def _summary_export(rows, fields, text):
         body.extend(_summary_part(rows, fields, part))
     if not body:
         return None
-    return ["Metric", "Group", "Value", "Records"], body
+    groups = {}
+    for row in body:
+        groups.setdefault(row[0], []).append(row)
+
+    def key(row):
+        v = _number(row[2])
+        return (0, -v) if v is not None else (1, str(row[1]))
+
+    ordered = []
+    for metric in groups:      # the request's metric order is kept
+        ordered.extend(sorted(groups[metric], key=key))
+    return ["Metric", "Group", "Value", "Records"], ordered
 
 
 class DocsMixin:

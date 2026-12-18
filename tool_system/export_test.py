@@ -228,6 +228,20 @@ gate("summary spreadsheet holds averages, not rows",
      d.get("format") == "xlsx" and "Average" in sheet
      and "SO-1001" not in sheet, sheet[:160])
 
+# a summary table reads like the on-screen one: highest value first, so the
+# biggest group is not buried between two alphabetical neighbours
+r = ctl.handle("export average sales as csv")
+d = one_download(r)
+rows = csv_rows(d["path"]) if d.get("path") else []
+vals = []
+for row in rows[1:]:
+    try:
+        vals.append(float(str(row[2]).replace(",", "")))
+    except (IndexError, ValueError):
+        pass
+gate("summary rows are ordered by value, highest first",
+     len(vals) >= 2 and vals == sorted(vals, reverse=True), str(rows)[:200])
+
 r = ctl.handle("export average per country as csv")
 d = one_download(r)
 rows = csv_rows(d["path"]) if d.get("path") else []
