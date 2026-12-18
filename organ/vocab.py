@@ -16,8 +16,9 @@ _MODEL_DIR = os.path.join(
 if _MODEL_DIR not in sys.path:
     sys.path.insert(0, _MODEL_DIR)
 
+from arms import SHIPPED_INTENT_CKPT  # noqa: E402  (model/arms.py)
 from constants import EOT  # noqa: E402  (model/constants.py, path set above)
 
 TOOL_PREFIX = b"\ntool> "
 
-__all__ = ["EOT", "TOOL_PREFIX"]
+__all__ = ["EOT", "SHIPPED_INTENT_CKPT", "TOOL_PREFIX"]

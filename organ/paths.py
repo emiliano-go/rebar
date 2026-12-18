@@ -12,13 +12,11 @@ them to the same answer instead.
 """
 import os
 
+from .vocab import SHIPPED_INTENT_CKPT
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MODEL_DIR = os.path.join(REPO, "model")
-MODELS_DIR = os.path.join(REPO, "models")
-
-#: The arm every published default names. Resolution order for a live run is
-#: still env, then a promoted pointer, then this (see organ/decoder.py).
-SHIPPED_INTENT_CKPT = os.path.join(MODELS_DIR, "rebar-intent-v3d.pt")
+MODELS_DIR = os.path.dirname(SHIPPED_INTENT_CKPT)
 
 #: Feature head trained by organ/semantic_autotrain.py.
 SEMANTIC_HEAD = os.path.join(REPO, "organ", "semantic_head.npz")
