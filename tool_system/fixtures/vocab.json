@@ -711,6 +711,27 @@
         "emails"
       ]
     },
+    "notes": {
+      "keywords": [
+        "note",
+        "notes",
+        "jot",
+        "memo",
+        "memos"
+      ],
+      "name": "notes",
+      "nouns": {
+        "generic": [
+          "note",
+          "memo"
+        ],
+        "specific": []
+      },
+      "strong": [
+        "note",
+        "notes"
+      ]
+    },
     "orders": {
       "keywords": [
         "order",

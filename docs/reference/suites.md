@@ -235,7 +235,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
 | `tool_system/semantic_autotrain_hookup_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-HOOKUP-SKIPPED | Gate suite for the opt-in auto-retrain hook on tool registration. |
 | `tool_system/semantic_autotrain_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-OK | Gate suite for organ/semantic_autotrain.py (gated background auto-retrain). |
-| `tool_system/semantic_contract_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 22 checks, 0 failed | Regression tests for the deterministic semantic proposal contract. |
+| `tool_system/semantic_contract_test.py` | changed since it was recorded: 22 checks, 0 failed | Regression tests for the deterministic semantic proposal contract. |
 | `tool_system/semantic_fallback_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-FALLBACK-OK | Gate tests for the opt-in learned semantic fallback in _handle_route. |
 | `tool_system/semantic_route_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-ROUTE-OK | Gate suite for the learned semantic router (organ/semantic_route.py). |
 | `tool_system/semantic_screen_test.py` | SEMANTIC-SCREEN-OK | Gate tests for keyword-path control-character and negation screens. |
@@ -283,7 +283,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/uploaded_json_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): UPLOADED-JSON-DONE: 0 | Uploaded JSON and Markdown tables are data, not just documents. |
 | `tool_system/uploaded_xml_test.py` | not recorded | Uploaded XML/CSV business flow: handle -> inbox -> read -> business answers. |
 | `tool_system/verify_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
-| `tool_system/vocab_drift_test.py` | changed since it was recorded (core_py/paths.py, core_py/shared.py): FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
+| `tool_system/vocab_drift_test.py` | changed since it was recorded: FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
 | `tool_system/web_fetch_subject_test.py` | not recorded | Subject-selection regression tests for the web lookup condenser. |
 | `tool_system/web_human_answer_test.py` | not recorded | Human-answer regression tests for the web lookup condenser. |
 | `tool_system/web_live_test.py` | not recorded | Live web lookup against the real search proxy, when one is configured. |
@@ -308,6 +308,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebar-mcp/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
 | `rebar-mcp/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
+| `rebar-mcp/tests/test_contact_flow.py` | recorded by the sibling package's own runner | Contact and note flow over the real MCP wire. |
 | `rebar-mcp/tests/test_contract_parity.py` | recorded by the sibling package's own runner | Parity between vocabulary that is split across the two repositories. |
 | `rebar-mcp/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
 | `rebar-mcp/tests/test_docs_sequential_ingest.py` | recorded by the sibling package's own runner | Sequential document ingests accumulate: no folder is lost by reading another. |
@@ -328,12 +329,13 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
+| `rebar-mcp/tests/test_registry_contract.py` | recorded by the sibling package's own runner | The registry contract: every tool declares itself completely. |
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-318 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 85 never recorded, 27 recorded by the sibling package.
+320 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 85 never recorded, 29 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
