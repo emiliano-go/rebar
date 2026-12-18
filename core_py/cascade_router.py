@@ -19,11 +19,27 @@ Decision order (fail-closed on unexpected errors):
 """
 import re
 
+# A write is an imperative act, not any occurrence of a write-ish word.  The
+# verb must open the request (after optional politeness), so a question that
+# merely contains "book" or "set aside" is not a write.
+_WRITE_VERBS = (r"add|create|remember|log|schedule|mark|remove|delete|update|"
+                r"set|note|save|book|put|track|record|write down|jot|remind")
 WRITE_SHAPE = re.compile(
-    r"\b(add|create|remember|log|schedule|mark|remove|delete|update|set|note|"
-    r"save|book|put|track|record)\b", re.I)
+    r"^\s*(?:(?:please|kindly|hey|ok|okay)[,\s]+|"
+    r"(?:can|could|would|will)\s+you\s+|i\s+(?:want|need|would like)\s+to\s+)?"
+    r"(?:" + _WRITE_VERBS + r")\b", re.I)
 CODE_MARK = re.compile(r"\b(function|regex|code|python|sql|class|bug|stack trace|"
-                       r"implementation|algorithm|quicksort)\b", re.I)
+                       r"implementation|algorithm|quicksort|mergesort|"
+                       r"binary search|linked list)\b", re.I)
+# A task/reminder whose payload is open-ended thinking (explain, summarise,
+# analyse, draft, research) asks for knowledge or code, not a record the
+# owner already holds.  A task with a concrete action payload ("buy milk",
+# "call Ana") is ordinary owner data and stays local.
+TASK_NOUN = re.compile(r"\b(task|todo|to-do|reminder|ticket)\b", re.I)
+COGNITIVE_VERB = re.compile(
+    r"\b(explain|summari[sz]e|describe|analy[sz]e|compare|contrast|research|"
+    r"find out|figure out|understand|learn|draft|write|design|prove|derive|"
+    r"debug|review|evaluate)\b", re.I)
 OPEN_LEAD = re.compile(
     r"^(compare|explain|summari[sz]e|write|draft|describe|analy[sz]e|design|"
     r"give me|list me all|what changed)\b", re.I)
@@ -50,6 +66,26 @@ address birthplace birthday age date founder discoverer explorer
 _RELATION_HEAD = "|".join(sorted(RELATION_HEADS))
 DEFINITE_ROLE_NP = re.compile(
     r"\bthe\s+[\w'-]+(?:\s+[\w'-]+){0,1}\s+(" + _RELATION_HEAD + r")\b", re.I)
+
+# General lexical class of record kinds and record fields.  A question naming
+# one of these is owner-data shaped: the record store abstaining (empty list,
+# no contact yet) is not evidence that the answer lives on the open web, so
+# the world-knowledge question guard must stay out of it.
+RECORD_HEADS = frozenset("""
+task tasks todo todos meeting meetings event events appointment appointments
+expense expenses invoice invoices contact contacts note notes list lists
+reminder reminders password phone email address book books reading shopping
+item items record records log entry entries
+""".split())
+_RECORD_HEAD = "|".join(sorted(RECORD_HEADS))
+# Owner-data shaped means the record kind/field is what is being asked about
+# ("what tasks are open", "what is the phone number of Ana"), i.e. it is the
+# head right after the WH auxiliary.  "who wrote the book dune" mentions a
+# record kind but asks a world-knowledge question, so it is not suppressed.
+RECORD_SHAPED = re.compile(
+    r"^\s*(?:what|which|how many|how much|where|when)\b"
+    r"(?:\s+(?:is|are|was|were|do|does|did|have|has|can|could))?"
+    r"\s+(?:the\s+|my\s+|our\s+|a\s+|an\s+)?(" + _RECORD_HEAD + r")\b", re.I)
 
 GAP_REASONS = ("no_tool", "unsupported")
 QUESTION_GAP_REASONS = ("nonexistent", "unsupported", "unsupported_field",
@@ -91,6 +127,11 @@ def knowledge_payload(row):
     text = row["text"]
     if CODE_MARK.search(text):
         return True
+    if TASK_NOUN.search(text) and COGNITIVE_VERB.search(text):
+        # "create a task to explain merge sort": the task payload is a piece
+        # of knowledge/code work, so the task cannot be filed as a record
+        # write; flag it and let a capable model answer.
+        return True
     if RELATIONAL.search(text):
         return True
     return bool(DEFINITE_ROLE_NP.search(text))
@@ -122,10 +163,87 @@ def question_world_knowledge(row):
         return False
     if archive_loaded(row):
         return False
+    if RECORD_SHAPED.search(text):
+        # "what tasks are open", "what is the phone number of Ana": a record
+        # kind or field is named, so an empty store is not proof of a web
+        # answer.  Keep the turn in the record lane.
+        return False
     if row.get("status") != "abstain":
         return False
     return row.get("reason") in QUESTION_GAP_REASONS
 
+
+UNKNOWN_ANSWER = re.compile(
+    r"^\s*(unknown|n/?a|none|no answer|not found|i (?:do not|don't) know|"
+    r"cannot|can't|no information)\b", re.I)
+
+
+def _content_tokens(text):
+    """Tokens a grounded answer must be able to point at in its source.
+
+    Numbers, dates and capitalised names are the checkable content; the
+    answer's prose scaffolding ("Want to know about ...") is not a claim.
+    Lowercased words of 4+ letters are included, stop words excluded.
+    """
+    out = set()
+    for tok in re.findall(r"\d[\d:./-]*|[A-Za-z][\w'-]*", text):
+        if tok[0].isdigit():
+            out.add(tok.lower())
+        elif tok[0].isupper() and len(tok) > 2:
+            out.add(tok.lower())
+        elif len(tok) >= 5 and tok.lower() not in STOP_WORDS:
+            out.add(tok.lower())
+    return out
+
+
+STOP_WORDS = frozenset("""
+about above after again also and answer any because been before being both
+could does doing down each from further have here into just more most much
+only other over same should some such than that their them then there these
+they this those through under until very want were what when where which
+while will with would your yours know
+""".split())
+
+
+def verify_document_answer(row):
+    """Evidence check for a local documents answer.
+
+    A document answer is treated as safe local only when it is grounded in
+    the text it cites.  Checks, all observable:
+
+      * unknown/empty   - no answer, or an "unknown/not found" answer
+      * uncited         - the answer names no source
+      * unsupported     - the cited source text is available and none of the
+                          answer's checkable content tokens occur in it
+      * conflict        - the lane reported a source conflict
+
+    `source_text` is the retrieved passage the citation points at (the
+    archive section when the lane only returns a citation).  When it is not
+    supplied the grounding check is skipped, not assumed to pass: the flag
+    `doc_answer_unverified` says so.
+
+    Returns (verified: bool, flags: list[str]).
+    """
+    if not document_answered(row):
+        return True, []
+    flags = []
+    answer = str(row.get("answer") or "").strip()
+    source = str(row.get("source") or "").strip()
+    if not answer or UNKNOWN_ANSWER.search(answer):
+        flags.append("doc_answer_unknown")
+    if not source:
+        flags.append("doc_answer_uncited")
+    if row.get("status") == "conflict":
+        flags.append("doc_answer_conflict")
+    source_text = row.get("source_text")
+    if answer and source and source_text is not None:
+        hay = str(source_text).lower()
+        missing = sorted(t for t in _content_tokens(answer) if t not in hay)
+        if missing:
+            flags.append("doc_answer_ungrounded")
+    elif answer and source and source_text is None:
+        flags.append("doc_answer_unverified")
+    return (not flags), flags
 
 def personal_lane(row):
     """Observable privacy gate: the turn speaks about the owner's own data."""
@@ -140,18 +258,20 @@ def personal_lane(row):
     return False
 
 
-def documents_gate(row):
-    """Classify the documents lane: 'answered' | 'missing' | None."""
+def documents_gate(row, verify=True):
+    """Classify the documents lane: 'answered' | 'unverified' | 'missing' | None."""
     if not archive_loaded(row):
         return None
     if document_answered(row):
-        return "answered"
+        if not verify:
+            return "answered"
+        return "answered" if verify_document_answer(row)[0] else "unverified"
     if row.get("status") == "abstain":
         return "missing"
     return None
 
 
-def route(row, docs_variant="local", guard=True):
+def route(row, docs_variant="local", guard=True, verify_docs=True):
     """Gated D1 prototype. Pure, fail-closed: on an unknown error -> escalate.
 
     Returns (escalate: bool, flags: list[str]).
@@ -165,9 +285,18 @@ def route(row, docs_variant="local", guard=True):
         if row.get("status") == "pending_confirm" \
                 and not WRITE_SHAPE.search(row["text"]):
             return True, ["pending_without_write"]
-        lane = documents_gate(row)
+        lane = documents_gate(row, verify=verify_docs)
         if lane == "answered":
             return False, flags
+        if lane == "unverified":
+            _ok, vflags = verify_document_answer(row)
+            flags.extend(vflags)
+            # A document answer that is not grounded in its source is held,
+            # not trusted as local.  The 'local' variant is the unsafe
+            # baseline kept only for comparison.
+            if docs_variant == "local":
+                return False, flags + ["doc_unverified_local"]
+            return True, flags + ["doc_unverified_escalate"]
         if lane == "missing":
             if docs_variant == "local":
                 return False, ["doc_missing_local"]
