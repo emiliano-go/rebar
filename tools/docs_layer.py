@@ -84,20 +84,21 @@ DOCS_SUMMARY_RE = re.compile(
 # that/this because a harness strips the attachment handle and can leave the
 # bare "Read that".
 _READ_NOUN = r"(?:file|upload|attachment|document|xml|csv|data)"
+_READ_THING = (r"(?:that|this|it)(?:\s+(?:uploaded\s+|received\s+|new\s+)?"
+               + _READ_NOUN + r")?")
 DOCS_READ_FILE_RE = re.compile(
     r"^\s*(?:please\s+)?(?:"
-    r"(?:read|open|show|display|list|summari[sz]e|tell\s+me\s+about)\s+"
-    r"(?:(?:that|this)(?:\s+(?:uploaded\s+|received\s+|new\s+)?"
-    + _READ_NOUN + r")?"
-    r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
+    r"(?:read|open|show(?:\s+me)?|display|list|summari[sz]e|"
+    r"tell\s+me\s+about)\s+"
+    + r"(?:" + _READ_THING
+    + r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
     + _READ_NOUN + r")"
-    r"|what(?:'s|\s+is)\s+in\s+(?:(?:that|this)(?:\s+(?:uploaded\s+|"
-    r"received\s+|new\s+)?" + _READ_NOUN + r")?"
-    r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
+    + r"|what(?:'s|\s+is)\s+in\s+(?:" + _READ_THING
+    + r"|(?:the|my|your)\s+(?:uploaded\s+|received\s+|new\s+)?"
     + _READ_NOUN + r")"
-    r"|what\s+(?:does|did)\s+(?:that|this)\s+" + _READ_NOUN
+    + r"|what\s+(?:does|did)\s+(?:that|this|it)\s+" + _READ_NOUN
     + r"\s+(?:say|contain|hold)"
-    r")\s*(?:please\s*)?[?.!]*\s*$", re.I)
+    + r")\s*(?:again\s*)?(?:please\s*)?[?.!]*\s*$", re.I)
 
 # The archive holds data files as text too, but only these are parsed back into
 # records for a numeric question: an average over prose is not an average.
@@ -112,9 +113,11 @@ _BUSINESS_INTENT_RE = re.compile(
     r"maximum|cheapest|most expensive|highest|lowest|top|best|"
     r"group(?:ed)? by|per|profit|margin|cost|tax|discount|markup)\b"
     r"|\.(?:xml|csv)\b", re.I)
+_MONEY = r"[$€£¥₹₽₩₪₺₴]"
 _NUM_VALUE_RE = re.compile(
-    r"^\s*(?:[A-Z]{3}\s*)?[$€£¥]?\s*(-?\d[\d,]*(?:\.\d+)?)\s*"
-    r"(?:[A-Z]{3})?\s*$")
+    r"^\s*(?:[A-Z]{3}\s*)?(?P<s1>[-+])?\s*" + _MONEY + r"?\s*"
+    r"(?P<s2>[-+])?\s*(?P<num>\d(?:[\d.,]*\d)?)\s*"
+    r"(?P<s3>[-+])?\s*" + _MONEY + r"?\s*(?:[A-Z]{3})?\s*$")
 
 # Routing guard: turns that obviously belong to the code lane or the
 # research lane must never be answered from the documents archive. With an
@@ -350,17 +353,50 @@ def _docs_own_snippet_explanation(text):
 def _number(value):
     """A numeric cell as a float, or None.
 
-    Only a whole value counts: "19.99", "$1,234.50", "USD 18". An order id
-    ("SO-1001") and a date ("2026-11-02") merely contain digits, and averaging
-    them would be arithmetic over the wrong thing.
+    Only a whole value counts: "19.99", "$1,234.50", "USD 18", "-$50.00",
+    "(50.00)". An order id ("SO-1001") and a date ("2026-11-02") merely
+    contain digits, and averaging them would be arithmetic over the wrong
+    thing.
     """
     if isinstance(value, (int, float)) and not isinstance(value, bool):
         return float(value)
-    m = _NUM_VALUE_RE.match(str(value or ""))
+    text = str(value or "").strip()
+    negative = False
+    if text.startswith("(") and text.endswith(")"):
+        negative, text = True, text[1:-1].strip()
+    m = _NUM_VALUE_RE.match(text)
     if not m:
         return None
+    got = _decimal(m.group("num"))
+    if got is None:
+        return None
+    if "-" in ((m.group("s1") or "") + (m.group("s2") or "")
+               + (m.group("s3") or "")):
+        negative = not negative
+    return -got if negative else got
+
+
+def _decimal(body):
+    """A number body as a float, reading the separators by their position.
+
+    With both a comma and a dot the last one is the decimal separator
+    ("1,234.50", "1.234,50"); a lone comma with two digits after it is a
+    decimal comma ("12,50"), and every other comma groups thousands
+    ("1,234").
+    """
+    if "," in body and "." in body:
+        if body.rfind(",") > body.rfind("."):
+            body = body.replace(".", "").replace(",", ".")
+        else:
+            body = body.replace(",", "")
+    elif "," in body:
+        head, _, tail = body.rpartition(",")
+        if head and "," not in head and len(tail) == 2:
+            body = head + "." + tail
+        else:
+            body = body.replace(",", "")
     try:
-        return float(m.group(1).replace(",", ""))
+        return float(body)
     except ValueError:
         return None
 
@@ -373,6 +409,17 @@ def _num(amount):
 def _md_cell(value):
     """One markdown table cell: a pipe or a newline would break the row."""
     return str(value).replace("|", "\\|").replace("\n", " ").strip()
+
+
+def _month_label(value):
+    """The YYYY-MM of a date cell, or the cell as written when it is not ISO.
+
+    Slicing every value to seven characters turned "01/11/2026" into
+    "01/11/2", a month nobody can read.
+    """
+    text = str(value or "").strip()
+    m = re.match(r"(\d{4})-(\d{2})", text)
+    return "-".join(m.groups()) if m else (text or "(none)")
 
 
 def _sort_request(headers, numeric, question):
@@ -463,38 +510,62 @@ def _per_currency(rows, currency, amount):
     return per
 
 
+def _xml_local(tag):
+    """A tag or attribute name without its XML namespace."""
+    tag = str(tag)
+    return tag.rsplit("}", 1)[-1] if "}" in tag else tag
+
+
+def _xml_row(el):
+    """One record's fields: attributes and child tags, nested as parent.child."""
+    row = {}
+    for key, val in el.attrib.items():
+        val = str(val or "").strip()
+        if val:
+            row[_xml_local(key)] = val
+    for ch in el:
+        if not isinstance(ch.tag, str):
+            continue
+        tag = _xml_local(ch.tag)
+        if len(ch):
+            for g in ch.iter():
+                if isinstance(g.tag, str) and (g.text or "").strip():
+                    row["%s.%s" % (tag, _xml_local(g.tag))] = g.text.strip()
+        else:
+            row[tag] = (ch.text or "").strip()
+    return row
+
+
 def _xml_records(path):
     """-> (root, record_tag, rows, fields) for an XML data file.
 
     The record element is the most repeated child of the root, so
     <orders><order>...</order>...</orders> reads as eight order rows with the
-    child tags as fields. Raises on malformed XML: the caller reports that
+    child tags as fields. Namespaces are dropped from the names (a document
+    under xmlns="..." still holds <order> rows with <unit_price> fields),
+    attributes count as fields, and a root whose children are all leaves is
+    itself the one record. Raises on malformed XML: the caller reports that
     instead of pretending the file held no records.
     """
     import xml.etree.ElementTree as ET
     root = ET.parse(path).getroot()
+    root_tag = _xml_local(root.tag)
     kids = [k for k in root if isinstance(k.tag, str)]
     if not kids:
-        return root.tag, "", [], []
+        return root_tag, "", [], []
     counts = {}
     for k in kids:
         counts[k.tag] = counts.get(k.tag, 0) + 1
-    record_tag, best = "", 0
+    record_key, best = "", 0
     for k in kids:
         if counts[k.tag] > best:
-            best, record_tag = counts[k.tag], k.tag
+            best, record_key = counts[k.tag], k.tag
+    if best <= 1 and all(len(k) == 0 for k in kids):
+        row = _xml_row(root)
+        return root_tag, root_tag, [row] if row else [], list(row)
     rows = []
-    for el in root.iter(record_tag):
-        row = {}
-        for ch in el:
-            if not isinstance(ch.tag, str):
-                continue
-            if len(ch):
-                for g in ch.iter():
-                    if isinstance(g.tag, str) and (g.text or "").strip():
-                        row["%s.%s" % (ch.tag, g.tag)] = g.text.strip()
-            else:
-                row[ch.tag] = (ch.text or "").strip()
+    for el in root.iter(record_key):
+        row = _xml_row(el)
         if row:
             rows.append(row)
     fields = []
@@ -502,7 +573,7 @@ def _xml_records(path):
         for key in row:
             if key not in fields:
                 fields.append(key)
-    return root.tag, record_tag, rows, fields
+    return root_tag, _xml_local(record_key), rows, fields
 
 
 def _xml_summary(name, root, record_tag, rows, fields):
@@ -583,7 +654,13 @@ def _avg_target(question, rows, fields):
                     and not f.lower().endswith("_id")]
         if measures:
             numeric = measures
-    if len(numeric) == 1:
+    # A question that names a subject this file has no number for is a
+    # refusal, not an invitation to average whichever column is numeric:
+    # "average sales" over a file with only quantity is not average quantity.
+    if len(numeric) == 1 and (
+            not rest or all(
+                w in " ".join(fields).lower()
+                for w in rest)):
         return (numeric[0].replace("_", " "),
                 lambda row, f=numeric[0]: _number(row.get(f)))
     return None
@@ -622,10 +699,25 @@ def _average_table(rows, fields, question):
 
 
 def _csv_records(path):
-    """-> (stem, "row", rows, fields) for a CSV data file."""
+    """-> (stem, "row", rows, fields) for a CSV data file.
+
+    The encoding strips a UTF-8 BOM (Excel writes one, and it would otherwise
+    become part of the first column's name), and the delimiter is sniffed from
+    the header so a semicolon- or tab-separated export reads as columns
+    instead of one long name.
+    """
     import csv
-    with open(path, newline="", encoding="utf-8", errors="replace") as fh:
-        reader = csv.DictReader(fh)
+    with open(path, newline="", encoding="utf-8-sig", errors="replace") as fh:
+        sample = fh.read(4096)
+        fh.seek(0)
+        try:
+            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
+            # Only the delimiter is taken from the sniff: a header line rarely
+            # carries quoted cells, so the sniffer cannot judge quoting and
+            # would otherwise leave the outer quotes inside the values.
+            reader = csv.DictReader(fh, delimiter=dialect.delimiter)
+        except csv.Error:
+            reader = csv.DictReader(fh)
         # read the header while the file is open: after the with block an
         # unread empty file would raise "I/O operation on closed file"
         header = list(reader.fieldnames or [])
@@ -734,6 +826,24 @@ def _grouped_table(rows, dim_label, label_of, currency, amount):
 
 
 _METRIC_WORDS = ("profit", "margin", "cost", "tax", "discount", "markup")
+
+
+def _missing_amount(qn, qty, price):
+    """The money columns a question names but the records do not hold."""
+    absent = []
+    if re.search(r"\b(?:sales?|revenue|turnover|order\s+value|price|amount)\b",
+                 qn) and price is None:
+        absent.append("unit_price")
+    if re.search(r"\b(?:quantity|units)\b", qn) and qty is None:
+        absent.append("quantity")
+    return absent
+
+
+def _missing_amount_text(absent, fields, verb):
+    return ("This data has no %s field, so I can't %s %s from it. It holds: "
+            "%s. I won't guess a figure or ask another tool for one."
+            % (" or ".join(absent), verb, " or ".join(absent),
+               ", ".join(fields)))
 
 
 # "Where did you get that", "cite the source", "which file": the owner asked
@@ -904,13 +1014,22 @@ def _business_block(name, record_tag, rows, fields, question):
     # 0. a record named by its id is that record, not an aggregate
     if oid:
         lowq = q.lower()
+        hits = []
         for row in rows:
             ident = str(row.get(oid) or "").strip()
-            if ident and ident.lower() in lowq:
-                line = "Record %s:\n%s" % (ident, _record_line(row, fields))
-                if cite:
-                    line += "\n\n" + _cite_line(name, total, noun)
-                return line
+            # whole-token match: "SO-100" must not claim the SO-1001 record
+            if ident and re.search(r"(?<![\w-])%s(?![\w-])"
+                                   % re.escape(ident.lower()), lowq):
+                hits.append((ident, row))
+        if hits:
+            ident, row = hits[0]
+            line = "Record %s%s:\n%s" % (
+                ident, "" if len(hits) == 1
+                else " (first of %d with that id)" % len(hits),
+                _record_line(row, fields))
+            if cite:
+                line += "\n\n" + _cite_line(name, total, noun)
+            return line
 
     # 1. a metric the file does not hold: refuse by name, never guess
     missing = [m for m in _METRIC_WORDS
@@ -925,11 +1044,35 @@ def _business_block(name, record_tag, rows, fields, question):
             text += "\n\n" + _cite_line(name, total, noun)
         return text
 
+    # 1.5 a dimension the question splits by: refuse by name when the data
+    #     has no such column, instead of silently answering a different
+    #     question (a "by month" total without dates is not a monthly total)
+    m_dim = re.search(r"\b(?:by|per|for\s+each|group(?:ed)?\s+by)\s+"
+                      r"(customer|product|month|currency)\b", qn)
+    if m_dim:
+        role = {"customer": cust, "product": prod, "month": when,
+                "currency": cur}[m_dim.group(1)]
+        if role is None:
+            text = ("This data has no %s column to group by, so I can't "
+                    "answer that as asked. It holds: %s."
+                    % (m_dim.group(1), ", ".join(fields)))
+            if cite:
+                text += "\n\n" + _cite_line(name, total, noun)
+            return text
+
     # 2. average: the per-currency paragraph, with its count and definition
     if DOCS_AVERAGE_RE.search(q):
         block = _average_table(rows, fields, q)
         if block is not None:
             return show(_converted_block(block, target))
+        # the subject was named but the file has no number for it: say which
+        # column is missing instead of averaging an unrelated one
+        absent = _missing_amount(qn, qty, price)
+        if absent:
+            text = _missing_amount_text(absent, fields, "average")
+            if cite:
+                text += "\n\n" + _cite_line(name, total, noun)
+            return text
 
     # 3. counts, including a count per currency
     if re.search(r"\b(?:count|how many|number of)\b", qn):
@@ -1001,7 +1144,7 @@ def _business_block(name, record_tag, rows, fields, question):
         dim = {"customer": cust, "product": prod, "month": when}.get(dimword)
         if dim:
             if dimword == "month":
-                label_of = lambda row, d=dim: str(row.get(d) or "")[:7] or "(none)"
+                label_of = lambda row, d=dim: _month_label(row.get(d))
             else:
                 label_of = lambda row, d=dim: (row.get(d) or "(none)").strip()
             block = _grouped_table(rows, dimword, label_of, currency, amount)
@@ -1054,6 +1197,12 @@ def _business_block(name, record_tag, rows, fields, question):
                     block["note"] += (" Currencies are grouped and never "
                                       "added together.")
                 return show(_converted_block(block, target))
+        absent = _missing_amount(qn, qty, price)
+        if absent:
+            text = _missing_amount_text(absent, fields, "total")
+            if cite:
+                text += "\n\n" + _cite_line(name, total, noun)
+            return text
 
     # 9. read-back: "what is in orders.xml" is a summary, not a search hit
     names_file = (re.search(r"\.(?:xml|csv)\b", qn)
@@ -2448,21 +2597,41 @@ class DocsMixin:
         files = self._docs_data_files()
         if not files:
             return None
-        data, errors = [], []
-        for f in files:
+        data, errors, empty = [], [], []
+        for i, f in enumerate(files):
             try:
                 root, record_tag, rows, fields = _data_records(f)
             except Exception as e:
+                if i == 0:
+                    # the newest upload is the subject: a broken one is said
+                    # out loud, never skipped in favour of an older file
+                    return {"status": "abstain", "reason": "no_field",
+                            "tool": "docs", "action": "query",
+                            "detail": "%s could not be read: %s"
+                                      % (os.path.basename(f), e)}
                 errors.append("%s: %s" % (os.path.basename(f), e))
                 continue
             if rows:
                 data.append((f, record_tag, rows, fields))
+            else:
+                if i == 0:
+                    return {"status": "abstain", "reason": "no_record",
+                            "tool": "docs", "action": "query",
+                            "detail": "%s holds no records, so there is "
+                                      "nothing to answer from."
+                                      % os.path.basename(f)}
+                empty.append(os.path.basename(f))
         if not data:
             if errors:
                 return {"status": "abstain", "reason": "no_field",
                         "tool": "docs", "action": "query",
                         "detail": "the received data could not be read: %s"
                                   % "; ".join(errors[:3])}
+            if empty:
+                return {"status": "abstain", "reason": "no_record",
+                        "tool": "docs", "action": "query",
+                        "detail": "%s holds no records, so there is nothing "
+                                  "to answer from." % empty[0]}
             return None
         for f, record_tag, rows, fields in data:
             block = _business_block(os.path.basename(f), record_tag, rows,
