@@ -19,7 +19,7 @@ Rebar configures through environment variables, not files. There is no config fi
 | Variable | Default | Set it when |
 |---|---|---|
 | `REBAR_API_PORT` | `8791` | The port is taken, or you run several installs. |
-| `REBAR_API_KEY` | empty = accept all callers | Always, before the port is reachable from anything but loopback. Bearer token; mismatches get 401. |
+| `REBAR_API_KEY` | empty | Set a Bearer token before the port is reachable from anything but loopback. With no key (and no `REBAR_ALLOW_ANONYMOUS=1`) callers get 401; mismatches get 401. `REBAR_API_KEYS` maps many tokens to users instead. |
 | `REBAR_API_MODEL` | `rebar` | Your harness should select the model under a different id. |
 | `REBAR_REQUEST_TIMEOUT` | `20` (seconds) | How long a silent connection may idle before it is closed; it does not bound an in-process turn. |
 | `REBAR_MAX_INFLIGHT` | `64` | Tuning concurrency headroom on small machines. |

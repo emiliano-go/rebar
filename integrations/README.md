@@ -6,8 +6,8 @@ Ready to copy templates for wiring rebar into another harness, either as a model
 
 | Shape | Harness type | Config file | Env vars | Verify step |
 |---|---|---|---|---|
-| HTTP model provider | opencode | `opencode.json.example`, the `provider.rebar` block | Service process uses `env.example`. The opencode process needs `REBAR_API_KEY` set to the same value when the service key is set, because the template reads it by env substitution | `curl -s http://127.0.0.1:8791/v1/models` lists `rebar`, then select the rebar provider model in opencode and send a teach turn followed by a query turn |
-| HTTP model provider | DSH and dsh-rebar | `dsh-provider.json.example` (values document, see caveats) | Service process uses `env.example` | Same curl check, then select the registered model in the DSH model selector and send `remember that my sister is Maria` followed by `who is my sister?` |
+| HTTP model provider | opencode | `opencode.json.example`, the `provider.rebar` block | Service process uses `env.example`. The opencode process needs `REBAR_API_KEY` set to the same value when the service key is set, because the template reads it by env substitution | `curl -s -H "Authorization: Bearer $REBAR_API_KEY" http://127.0.0.1:8791/v1/models` lists `rebar`, then select the rebar provider model in opencode and send a teach turn followed by a query turn |
+| HTTP model provider | DSH and dsh-rebar | `dsh-provider.json.example` (values document, see caveats) | Service process uses `env.example` | Same curl check (with the Bearer header), then select the registered model in the DSH model selector and send `remember that my sister is Maria` followed by `who is my sister?` |
 | HTTP model provider | Any OpenAI compatible client | Provider values in `dsh-provider.json.example`: `api` is DSH dialect, the `baseURL` and model id values are the portable part | Service process uses `env.example`. Add a Bearer `REBAR_API_KEY` header in the client when the service key is set | `curl -s http://127.0.0.1:8791/v1/chat/completions` with model `rebar`, one teach turn, one query turn, then a destructive turn completed by a bare `confirm` turn |
 | MCP server over stdio | opencode | `opencode.json.example`, the `mcp.rebar` block | Server entry `environment` block sets `REBAR_DATA_ROOT`, `REBAR_TOTEM`, and `REBAR_TOTEM_PROJECT` for the MCP process | Start opencode with the config merged, confirm the six rebar tools are listed, call `rebar_status`, then call `rebar_handle` with text `Hi` |
 | MCP server over stdio | Generic MCP client | `mcp-servers.json.example` | Server entry `env` block sets `REBAR_DATA_ROOT`, `REBAR_TOTEM`, and `REBAR_TOTEM_PROJECT` for the MCP process | Send `initialize` and confirm `serverInfo` name `rebar`, then `tools/list` shows the six tools and a `rebar_handle` teach and query pair round trips facts |
@@ -21,17 +21,26 @@ Ready to copy templates for wiring rebar into another harness, either as a model
 - `mcp-servers.json.example`: generic MCP client servers config with the rebar stdio server under the widely used `mcpServers` shape.
 - `dsh-provider.json.example`: DSH and dsh-rebar provider registration values (`api` `openai-completions`, `baseURL` `http://127.0.0.1:8791/v1`, model `rebar`) in a neutral values shape following the example already documented in the harness integration doc.
 
+Runnable clients (no template editing needed, they read the same env values):
+
+- `api_curl_examples.sh`: health, models, one plain turn, one streaming turn, the pending-confirm flow, error cases and a CORS preflight.
+- `openai_python_example.py`: the official OpenAI Python SDK, with `--stream` and `--confirm-flow`.
+- `openai_node_example.mjs`: the official OpenAI Node SDK, with `--stream` and `--confirm-flow`.
+- `stdlib_client_example.py`: `urllib` plus a hand-written SSE parser, no third-party package.
+
+The wire contract these examples follow is [OpenAI-compatible API integration](../docs/setup/api-integration.md).
+
 ## Caveats: keys each harness must adapt
 
 JSON templates have no comments, so every uncertain or harness specific choice is listed here instead of in the template files.
 
 - opencode provider id and model key: the template uses provider id `rebar` and model key `rebar`, so the selector name is `rebar/rebar`. Renaming either key renames the selector entry. The model key is the wire model id sent to the server. The server reports `rebar` from `/v1/models` by default (`REBAR_API_MODEL` to change) and accepts any model value on chat requests, so keep the wire id and the service model id aligned.
-- opencode `apiKey`: the template uses `{env:REBAR_API_KEY}` substitution, which requires an opencode version that expands env substitution in config strings. When the service key is empty the server accepts all loopback callers and any placeholder value works. When the service key is set, the opencode process env must carry the same value, or replace the substitution with the literal key. Verify substitution support in your opencode version before relying on it.
+- opencode `apiKey`: the template uses `{env:REBAR_API_KEY}` substitution, which requires an opencode version that expands env substitution in config strings. The service key must match the one the server was started with (or the server must run with `REBAR_ALLOW_ANONYMOUS=1`, in which case any placeholder works). Replace the substitution with the literal key if your opencode version does not expand it.
 - opencode MCP entry: `type` `local`, `command` as an array, `enabled`, and `environment` are the opencode local server dialect. Generic MCP clients instead expect `command` as a single string plus an `args` array and an `env` object, as in `mcp-servers.json.example`. Do not mix the two dialects in one file.
 - Generic MCP top level key: `mcpServers` is the shape documented for many MCP clients and is the shape the harness integration doc uses as its wire example, but it is not universal. Some clients use a different top level key or a settings UI. Keep the server entry values (`command`, `args`, `env`) and adapt the wrapper to your client.
 - DSH provider file shape: no canonical DSH config file shape exists in this repository. The repo documents only the registration values (`api`, `baseURL`, model id) and the wire shapes. `dsh-provider.json.example` is therefore a plain key and value document to copy values from into the dsh-rebar model selector or provider registration, not a drop in file. The `models` list key follows the shape example in the harness integration doc.
 - Paths: template commands use relative paths (`.venv/bin/python` and `tool_system/rebar_mcp.py`) and assume the client launches the server with the repository root as working directory. Many MCP clients launch servers from elsewhere, so production configs should use absolute paths for both the interpreter and `rebar_mcp.py`. The same applies to `REBAR_DATA_ROOT` and `REBAR_TOTEM_PROJECT` values.
-- Service values are deployment choices: port `8791`, data root, Totem project root, chat user, and API key in `env.example` are starting points for a loopback service. Change the port when it is taken, set a real `REBAR_API_KEY` before the port is reachable from anyone but loopback, and keep one HTTP process per chat user.
+- Service values are deployment choices: port `8791`, data root, Totem project root, chat user, and API key in `env.example` are starting points for a loopback service. Change the port when it is taken, set a real `REBAR_API_KEY` before the port is reachable from anyone but loopback, and use `REBAR_API_KEYS` when one HTTP process must serve several users.
 
 ## MCP behavior notes
 

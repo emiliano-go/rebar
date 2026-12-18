@@ -15,7 +15,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
 | The capture journal | Off unless `REBAR_CAPTURE` is set, so there is nothing for the moment check to score and nothing to train on by default. Record mutation journals (`journal_<tool>.jsonl`) are written on every create, edit and delete regardless. | [env.md](../reference/env.md) |
-| The API | The chat pages (`/ui`, `/ui/aliases`) and health checks (`/healthz`, `/health`) answer without the key. Every route also accepts the dashboard pair (`X-Rebar-UI: 1` with a loopback `Origin`) when `REBAR_API_KEY` is set, so the key does not stop another local loopback page; loopback plus the key is the whole of its protection, and anything else needs your own authentication in front. | [api.md](../reference/api.md) |
+| The API | The chat pages (`/ui`, `/ui/aliases`) and health checks (`/healthz`, `/health`) answer without the key. Every other route needs a Bearer token, and with no key configured it refuses callers unless `REBAR_ALLOW_ANONYMOUS=1`; a loopback `Origin` only earns CORS headers, not access. Loopback plus the key is the whole of its protection, and anything else needs your own authentication in front. | [api.md](../reference/api.md) |
 
 ## The model
 
