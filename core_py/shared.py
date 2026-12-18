@@ -864,7 +864,7 @@ def _owned_lesson(text):
     return bool(re.match(r"(?:my|our)\s+", _lesson_subject_phrase(text)))
 
 
-def _verb_positions(low, verbs):
+def _verb_positions(low, verbs, exact=False):
     """Earliest character position of a verb-group hit, inflection-tolerant
     per word. Position decides when two groups both hit: 'move the refund
     delay scheduling ticket' is an EDIT (move at 0) even though the noun
@@ -885,6 +885,10 @@ def _verb_positions(low, verbs):
         if w in vset:
             if best is None or m.start() < best:
                 best = m.start()
+            continue
+        if exact:
+            # exact pass: only a word that IS the verb counts, so a nearer
+            # typo match in this group cannot outrank another group's verb
             continue
         # A plural-stem hit after a possessive/determiner is a noun, not a
         # verb ("for my records: remove milk" - "records" stems to the

@@ -38,6 +38,26 @@ class FallbackMixin:
             if len(m) >= 2:
                 ident_text = " ".join(m[:-1])
                 target_text = m[-1].strip()
+            else:
+                # No "to"/"as": the value may simply trail the sentence
+                # ("mark the Acme invoice paid", "edit contact Ana city
+                # Berlin"). Try the longest tail that names a declared field
+                # value, so the record keeps everything before it. Without
+                # this the edit armed with no change at all and its confirm
+                # answered done while writing nothing.
+                # the value is the tail, so the shortest tail that names one
+                # wins: the longest read "Silva city Berlin" as the place
+                # Silva and rewrote the city with the person's surname.
+                words = text.split()
+                for start in range(len(words) - 1,
+                                   max(0, len(words) - 4), -1):
+                    cand = " ".join(words[start:])
+                    got = self.target_changes(tool, cand)
+                    if got:
+                        changes = got
+                        ident_text = " ".join(words[:start])
+                        target_text = cand
+                        break
             if target_text:
                 changes = self.target_changes(tool, target_text)
                 if not changes:

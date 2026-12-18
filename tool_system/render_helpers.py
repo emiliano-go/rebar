@@ -39,6 +39,12 @@ def _currencies(recs):
     return sorted(known)
 
 
+def _unstated(recs):
+    """Whether some row never said its currency."""
+    return any(not str((rec or {}).get("currency") or "").strip()
+               for rec in recs or [])
+
+
 def _sum_text(recs, money_field, total):
     """A money total that names its currency and never adds USD to EUR.
 
@@ -52,10 +58,11 @@ def _sum_text(recs, money_field, total):
     known = _currencies(recs)
     if not known:
         return "%g" % total
-    if len(known) == 1:
-        # a bare amount beside one stated currency joins that currency's
-        # total: the showcase ledger is USD and its rows without a currency
-        # field are still dollars, not a second unnamed currency
+    if len(known) == 1 and not _unstated(recs):
+        # every row states the same currency: one figure, stated once.
+        # A bare amount beside it is NOT folded in - the docstring above
+        # already promised that, and the shortcut that did fold it turned
+        # "10 dollars, 5 euros, 20 dollars" into a confident EUR 35.00
         return _money_text(total, known[0])
     buckets, unstated = {}, 0.0
     for rec in recs or []:
@@ -78,7 +85,7 @@ def _average_text(recs, money_field, average):
         # no currency was ever stated: keep the two-decimal average the
         # answer has always shown, since there is nothing to name instead
         return "%.2f" % average
-    if len(known) == 1:
+    if len(known) == 1 and not _unstated(recs):
         return _money_text(average, known[0])
     buckets = {}
     for rec in recs or []:
@@ -1323,7 +1330,8 @@ def _render_done(r, st):
         # a set that mixes currencies reports each separately instead of
         # adding dollars to euros.
         known_cur = _currencies(recs)
-        single_cur = known_cur[0] if len(known_cur) == 1 else None
+        single_cur = (known_cur[0] if len(known_cur) == 1
+                      and not _unstated(recs) else None)
         money_field = r.get("sumField") or "amount"
         if agg == "group" and groups:
             show = r.get("show") or "sum"
@@ -1365,6 +1373,18 @@ def _render_done(r, st):
                     # a named side with no records is said out loud: the
                     # other figure must never be read as covering both
                     return "- %s: no records" % side.get("key")
+                if side.get("sums"):
+                    # a side that mixes currencies keeps each total apart:
+                    # one number here would be dollars added to euros
+                    return ("- %s: %s across %d record%s"
+                            % (side.get("key"),
+                               " + ".join(
+                                   ("%s %.2f" % (cur, val)
+                                    if cur != "unstated"
+                                    else "%.2f (currency unstated)" % val)
+                                   for cur, val in side["sums"].items()),
+                               side.get("count"),
+                               "" if side.get("count") == 1 else "s"))
                 cur = side.get("currency") or single_cur
                 return ("- %s: %s across %d record%s"
                         % (side.get("key"),
@@ -1373,7 +1393,12 @@ def _render_done(r, st):
                            "" if side.get("count") == 1 else "s"))
             side_curs = {str(s.get("currency")).upper()
                          for s in sides if s.get("currency")}
-            if len(side_curs) > 1:
+            if any(s.get("sums") for s in sides) \
+                    or compare.get("diff") is None:
+                # a mixed side has no one total, so there is no difference
+                # to subtract from the other side
+                diff = "not comparable across currencies"
+            elif len(side_curs) > 1:
                 # subtracting a euro total from a dollar total is not a
                 # difference, so no number is printed for it
                 diff = "not comparable across currencies"
