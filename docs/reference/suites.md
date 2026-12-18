@@ -195,6 +195,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |
+| `tool_system/reason_chain_test.py` | not recorded | reason_chain: generated fact graphs, both phrasings, held-out by seed. |
 | `tool_system/reason_context_rs_test.py` | not recorded | Equivalence gate for the Rust reason-context scoring kernel. |
 | `tool_system/reasoning_bench_test.py` | not recorded | Reasoning suite gate: the checked plan policy must beat the baseline. |
 | `tool_system/rebar_mcp_test.py` | changed since it was recorded (tool_system/totem_client.py): REBARMCP-DONE | rebar_mcp.py protocol test: the server the harness will connect to. |
@@ -320,7 +321,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-305 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 77 never recorded, 22 recorded by the sibling package.
+306 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 78 never recorded, 22 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
