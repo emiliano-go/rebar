@@ -237,6 +237,10 @@ class HandleCoreMixin:
         refused.
 
         """
+        # phrasing rotation is per person: this process may answer for many
+        # users, and one user's recent sentences must not shape another's
+        from core_py import voice as _voice
+        _voice.set_user(getattr(self, "user", ""))
         _ask = (text or "").strip() or None
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)

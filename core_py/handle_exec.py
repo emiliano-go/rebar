@@ -79,9 +79,55 @@ class HandleExecMixin:
         except Exception:
             return None
 
+    # A bare "<field> <value>" after a record turn ("owner Ana", "due
+    # friday") is a follow-up edit of the record just written, not a new
+    # request: it names no tool and no verb, so ordinary routing can only
+    # refuse it. Only declared, editable fields of that record's own tool
+    # match, and the value must parse as the field's type.
+    _FOLLOW_FIELD_RE = re.compile(
+        r"^\s*(?P<field>[A-Za-z_]+)\s+(?:to\s+|is\s+)?(?P<value>.+?)"
+        r"\s*[.!?]?\s*$")
+
+    def _field_followup(self, text):
+        rec = getattr(self, "_last_record", None)
+        if not rec or not rec.get("id"):
+            return None
+        t = self.tools.get(rec.get("tool")) or {}
+        fields = t.get("fields") or {}
+        m = self._FOLLOW_FIELD_RE.match(text or "")
+        if not m:
+            return None
+        field = m.group("field").lower()
+        if field not in fields or field in ("id", "title", "item", "source"):
+            return None
+        value = m.group("value").strip()
+        ftype = fields[field]
+        fn = getattr(self, "ex_" + ftype, None)
+        parsed = fn(value) if fn else None
+        if parsed is None and ftype == "person":
+            parsed = self._snap_person(value)
+        if parsed is None:
+            return None
+        old = next((r for r in self._read(rec["tool"])
+                    if r.get("id") == rec.get("id")), None)
+        if old is None:
+            return None
+        changes = {field: parsed}
+        self.pending = {"action": "edit", "tool": rec["tool"],
+                        "record": old, "changes": changes}
+        return {"status": "pending_confirm", "tool": rec["tool"],
+                "action": "edit", "record": old, "changes": changes,
+                "echo": "Edit '%s' -> %s? say confirm"
+                        % (old.get("item", old.get("title", old["id"])),
+                           changes)}
+
     def _handle_route(self, text, low, _raw):
         self._semantic_action = None
+        self._assign_target = False
         self._route_correction = self._corrected_tool(_raw)
+        follow = self._field_followup(text)
+        if follow is not None:
+            return follow
 
         # 3.5 unsupported phrasings (parts that do not exist own these)
         if _has_word(low, UNSUPPORTED):
@@ -283,6 +329,17 @@ class HandleExecMixin:
                     and re.search(r"\bto\s+(?:my|the|your)\s+"
                                   r"(?:shopping|reading)\s+list\b", scan):
                 action = "create"
+        # "assign the login issue to Pablo": assign is not a CRUD verb, but
+        # a tool that declares an assignee reads it as an edit of that
+        # field. Only when no other verb classified the turn - "open an
+        # issue and assign it to Pablo" is still a create.
+        if action is None and "edit" in t["actions"] \
+                and "assignee" in (t.get("fields") or {}) \
+                and re.search(r"\bassign(?:ed|ing)?\b", low):
+            action = "edit"
+            # the target after "to" is the assignee itself, not a value with
+            # a field cue in front of it ("assign the login issue to Pablo")
+            self._assign_target = True
         # 4.5 contract v2: per-tool verb overrides. A tool declaring
         # "verbs": {"create": [...]} classifies on its OWN vocabulary -
         # BFCL-style call verbs (calculate, find, get, ...) work without
@@ -597,6 +654,22 @@ class HandleExecMixin:
                             break
                     if fields.get(name_f):
                         break
+        if name_f and not fields.get(name_f) and not nouns.get("specific"):
+            # "add an invoice for Beta 300": the customer after "for" names
+            # the record even when it is not one of the registry's known
+            # nouns. Falling through to the generic noun wrote "invoice" as
+            # the title, and no later query could name the row by the name
+            # the sentence gave it.
+            m = re.search(
+                r"\bfor\s+([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*)?)"
+                r"(?=\s+\d|\s+\$|\s+(?:due|by|amount)\b|,|\.|$)",
+                text)
+            _cur = {"usd", "eur", "gbp", "ars", "uyu", "brl", "jpy",
+                    "cad", "aud", "chf", "mxn", "inr"}
+            if m and m.group(1).lower() not in DATE_WORDS \
+                    and m.group(1).lower() not in _cur \
+                    and m.group(1).lower() not in LEARN_STOP:
+                fields[name_f] = m.group(1).strip()
         if name_f and not fields.get(name_f) \
                 and not nouns.get("specific") \
                 and not gen_ok and not who_ok:

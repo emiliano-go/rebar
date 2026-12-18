@@ -173,6 +173,23 @@ gate("V8 every confirmation offers both bold words",
 gate("V8 confirmations do not echo one opening",
      len({lead(c) for c in cards}) >= 2, [lead(c) for c in cards])
 
+# --- V10: rotation belongs to one person, not the process ---------------
+voice.reset()
+voice.set_user("alice")
+alice_one = voice.choose("shared", ("one", "two", "three"), "same ask")
+voice.set_user("bob")
+bob_one = voice.choose("shared", ("one", "two", "three"), "same ask")
+voice.set_user("alice")
+alice_two = voice.choose("shared", ("one", "two", "three"), "same ask")
+gate("V10 another user's turn does not rotate mine",
+     alice_one == alice_two, (alice_one, alice_two, bob_one))
+_opts = ("one", "two", "three")
+_start = voice._seeded(_opts, "same ask")
+gate("V10 each user starts from their own seed",
+     bob_one == (_opts[_start:] + _opts[:_start])[0],
+     (bob_one, alice_one))
+voice.reset()
+
 # --- V9: no random draw in the voice path --------------------------------
 real_choice = random.choice
 

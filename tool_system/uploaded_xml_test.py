@@ -231,13 +231,17 @@ gate("average cites no source by default",
      and not r_avg.get("source"),
      rebar_api.render(r_avg)[:160])
 r_cite = ctl.handle("Average sales? cite the source")
+def cites_source(text):
+    # the frame varies with the house voice; the file and its count do not
+    return "orders.xml" in text and "(8 order records)" in text
+
 gate("average cites the source when asked",
-     "Source: orders.xml (8 order records)." in value(r_cite),
+     cites_source(value(r_cite)),
      value(r_cite).replace("\n", " ")[-120:])
 r_where = ctl.handle("Where did you get that?")
 gate("'where did you get that' answers with the source",
      r_where.get("status") == "done"
-     and "Source: orders.xml (8 order records)." in value(r_where),
+     and cites_source(value(r_where)),
      json.dumps(r_where)[:180])
 
 check("total sales per currency",
@@ -255,8 +259,8 @@ gate("number of orders",
 
 r = ctl.handle("Quantity sold?")
 gate("quantity sold",
-     r.get("status") == "done"
-     and "19 units across 8 order records" in value(r), value(r)[:120])
+     r.get("status") == "done" and "19 units" in value(r)
+     and "8 order records" in value(r), value(r)[:120])
 
 check("average unit price",
       ctl.handle("Average unit price?"),

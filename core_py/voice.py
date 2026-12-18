@@ -9,17 +9,32 @@ number, a name, a label or a citation: the caller fills those into the
 chosen template, which is why variety here cannot change an answer's
 facts.
 """
+import contextvars
 import hashlib
 import threading
 
 _LOCK = threading.Lock()
+# The person this turn belongs to. One MCP server process answers many
+# users, so rotation state that ignored the user would let one person's
+# recent phrasings suppress another's - the "last few turns" are only a
+# conversation when they are the same conversation.
+_USER = contextvars.ContextVar("rebar_voice_user", default="")
 # lane -> [(context key, choice), ...] for the last choice made there, so a
 # repeated identical request is answered identically instead of rotating.
 _LAST = {}
 # one shared recent list: a confirmation and a refusal in consecutive turns
 # should not both open with "Done"
-_RECENT = []
+_RECENT = {}
 _KEEP = 4
+
+
+def set_user(user):
+    """Bind the voice rotation to the person this turn is for."""
+    _USER.set(str(user or ""))
+
+
+def _user():
+    return _USER.get()
 
 
 def _key(context):
@@ -46,21 +61,23 @@ def choose(lane, options, *context):
     if len(options) == 1:
         return options[0]
     key = _key(context)
+    user = _user()
     with _LOCK:
-        last = _LAST.get(lane)
+        last = _LAST.get((user, lane))
         if last is not None and last[0] == key:
             return last[1]
+        recent = _RECENT.setdefault(user, [])
         start = _seeded(options, key)
         ordered = options[start:] + options[:start]
-        picked = next((o for o in ordered if o not in _RECENT), None)
+        picked = next((o for o in ordered if o not in recent), None)
         if picked is None:
             # every entry was used recently: wrap, but never repeat the
             # sentence the previous turn opened with
             picked = next((o for o in ordered
-                           if not _RECENT or o != _RECENT[0]), ordered[0])
-        _LAST[lane] = (key, picked)
-        _RECENT.insert(0, picked)
-        del _RECENT[_KEEP:]
+                           if not recent or o != recent[0]), ordered[0])
+        _LAST[(user, lane)] = (key, picked)
+        recent.insert(0, picked)
+        del recent[_KEEP:]
         return picked
 
 
@@ -68,4 +85,5 @@ def reset():
     """Forget the recent choices (a fresh conversation, or a test)."""
     with _LOCK:
         _LAST.clear()
-        del _RECENT[:]
+        _RECENT.clear()
+    _USER.set("")
