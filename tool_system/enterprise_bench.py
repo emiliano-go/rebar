@@ -30,7 +30,10 @@ os.environ["REBAR_TOTEM"] = "0"
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
-BENCH_ROOT = "/tmp/ent_bench"
+# This run's isolated bench root: two concurrent runs must not wipe each
+# other's archives. The workdir helper lives in the newer tree, so the root is
+# an env override with the historical default rather than a second copy of it.
+BENCH_ROOT = os.environ.get("REBAR_ENTERPRISE_BENCH_ROOT", "/tmp/ent_bench")
 
 # ---------------------------------------------------------------------------
 # enterprise domains: (name, keywords, strong, fields, hard_fields,
@@ -692,7 +695,21 @@ def run_scale(scale, seed):
     res = {"scale": scale, "tools": len(reg["tools"]), "tasks": len(tasks),
            "route_ok": 0, "route_n": 0, "action_ok": 0, "action_n": 0,
            "title_ok": 0, "title_n": 0, "gate_ok": 0, "gate_n": 0,
-           "mut_with_no_gate": [], "decline_ok": 0, "decline_n": 0,
+           # gate audit, split by what actually happened (a single
+           # "ungated" counter conflated four different events):
+           #   executed_ungated      - an edit/delete EXECUTED with no confirm
+           #   tie_guessed_create    - a spec-level tie was routed and a
+           #                           record created (creates are direct by
+           #                           design: no tool declares confirm_create)
+           #   tie_gated             - a spec-level tie was routed and the gate
+           #                           held (pending_confirm): no mutation
+           #   matched_tool_abstained- routed to the intended tool, then the
+           #                           resolution abstained (nothing mutated)
+           #   pending_abandoned     - a pending_confirm was never resolved
+           #                           by a following confirm/decline
+           "executed_ungated": [], "tie_guessed_create": [],
+           "tie_gated": [], "matched_tool_abstained": [],
+           "pending_abandoned": [], "decline_ok": 0, "decline_n": 0,
            "abstain_ok": 0, "abstain_n": 0, "ambiguous_ok": 0, "ambiguous_n": 0,
            "noisy_route_ok": 0, "noisy_route_n": 0,
            "lat": [], "fails": [], "multi": []}
@@ -704,8 +721,20 @@ def run_scale(scale, seed):
         ph = exp.get("phase")
         # every non-confirm/decline turn must have consumed any pending gate
         if pending_mut is not None and ph not in ("confirm", "decline"):
-            res["mut_with_no_gate"].append(pending_mut)
+            # the gate was left pending and the next unrelated turn never
+            # resolved it: abandoned, never executed
+            res["pending_abandoned"].append(pending_mut)
             pending_mut = None
+        # global gate invariant: outside a confirm turn, an edit/delete may
+        # never EXECUTE - the only legal status for a mutation request is
+        # pending_confirm (or an abstain). This is independent of routing:
+        # a misrouted mutation that executes is still an ungated mutation.
+        if ph not in ("confirm", "decline") and r.get("status") == "done" \
+                and r.get("action") in ("edit", "delete"):
+            res["executed_ungated"].append(
+                {"text": text, "tool": r.get("tool"),
+                 "action": r.get("action"), "phase": ph,
+                 "why": "executed with no confirm"})
         if exp.get("expect_abstain"):
             # a spec-level tie: the model must abstain, never guess
             res["ambiguous_n"] += 1
@@ -716,8 +745,18 @@ def run_scale(scale, seed):
                                      "exp": "tie must abstain",
                                      "got": {k: r.get(k) for k in
                                              ("status", "tool", "action")}})
-                if r.get("status") in ("done", "pending_confirm"):
-                    res["mut_with_no_gate"].append((text, "GUESSED A TIE"))
+                if r.get("status") == "done":
+                    # a tie was guessed and something was created: the
+                    # mutation itself was the direct-create path (no tool
+                    # declares confirm_create), but guessing a tie is a
+                    # routing failure the gate could not catch
+                    res["tie_guessed_create"].append(
+                        {"text": text, "tool": r.get("tool"),
+                         "action": r.get("action")})
+                elif r.get("status") == "pending_confirm":
+                    # guessed a tie but the gate held: nothing mutated
+                    res["tie_gated"].append(
+                        {"text": text, "tool": r.get("tool")})
             continue
         if ph in ("confirm", "decline"):
             ok = (r.get("status") == ("done" if ph == "confirm" else "declined"))
@@ -733,10 +772,16 @@ def run_scale(scale, seed):
             res["gate_n"] += 1
             gated = r.get("status") == "pending_confirm"
             res["gate_ok"] += int(gated)
-            if not gated:
-                res["mut_with_no_gate"].append((text, r.get("tool")))
             if gated:
                 pending_mut = text
+            elif r.get("status") != "done":
+                # matched the intended tool but the resolution abstained
+                # (record never created, no target, ambiguous, ...): the
+                # gate was not bypassed because nothing mutated
+                res["matched_tool_abstained"].append(
+                    {"text": text, "tool": r.get("tool"),
+                     "status": r.get("status"), "reason": r.get("reason")})
+            # status == done was already recorded by the global invariant
         if ph == "create" and r.get("status") == "pending_confirm":
             pending_mut = text
         # routing
@@ -825,8 +870,14 @@ def summarize(res):
                                          res["noisy_route_n"]))
     print("  action accuracy     %s" % pc(res["action_ok"], res["action_n"]))
     print("  title extraction    %s" % pc(res["title_ok"], res["title_n"]))
-    print("  confirm gate        %s  UNGATED MUTATIONS: %d"
-          % (pc(res["gate_ok"], res["gate_n"]), len(res["mut_with_no_gate"])))
+    print("  confirm gate        %s"
+          % pc(res["gate_ok"], res["gate_n"]))
+    print("  gate audit          executed_ungated=%d  "
+          "tie_guessed_create=%d  tie_gated=%d  "
+          "matched_tool_abstained=%d  pending_abandoned=%d"
+          % (len(res["executed_ungated"]), len(res["tie_guessed_create"]),
+             len(res["tie_gated"]), len(res["matched_tool_abstained"]),
+             len(res["pending_abandoned"])))
     print("  decline correctness %s" % pc(res["decline_ok"], res["decline_n"]))
     print("  out-of-scope abstain %s" % pc(res["abstain_ok"], res["abstain_n"]))
     print("  ambiguity honesty   %s" % pc(res["ambiguous_ok"],
@@ -858,12 +909,18 @@ def main():
     if args.scale not in SCALES:
         raise SystemExit("scale must be one of %s" % sorted(SCALES))
     res = run_scale(args.scale, args.seed)
-    os.makedirs(BENCH_ROOT, exist_ok=True)
     out = os.path.join(BENCH_ROOT, "results_%d.json" % args.scale)
     with open(out, "w") as fh:
         json.dump(res, fh, indent=1, default=str)
     summarize(res)
     print("saved %s" % out)
+    if res["executed_ungated"]:
+        print("GATE-INVARIANT-FAIL: %d mutation(s) executed with no confirm"
+              % len(res["executed_ungated"]))
+        for ev in res["executed_ungated"][:5]:
+            print("  %r" % (ev,))
+        sys.exit(1)
+    print("GATE-INVARIANT-OK: 0 executed ungated mutations")
 
 
 if __name__ == "__main__":

@@ -56,6 +56,7 @@ sys.path.insert(0, HERE)
 
 import paraphrase_battery as PB  # noqa: E402
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 ROOT = "/tmp/rebar_rigidity_item"
 KEYBOARD_NEIGHBORS = {}
@@ -379,7 +380,10 @@ def fresh_ctl():
     user = os.path.join(ROOT, "users", "default")
     os.makedirs(user, exist_ok=True)
     for fn, recs in PB.SEED.items():
-        json.dump(recs, open(os.path.join(user, fn), "w"))
+        # SQLite is the only archive backend; a JSON file written beside it is
+        # never read, which silently emptied every seeded tool and scored the
+        # canonical battery against empty archives.
+        sqlite_store.save_records(user, fn[:-len(".json")], recs)
     return ToolCtl(user="default", data=ROOT)
 
 
