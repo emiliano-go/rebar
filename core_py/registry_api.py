@@ -14,6 +14,7 @@ import threading
 from core_py import jsonl
 from core_py import rebar_access
 from core_py import rebar_window# noqa: F401
+from core_py import window_profiles
 from core_py import sqlite_store
 from core_py.shared import BASE_DATE, BUILTIN_SPECS
 from core_py.shared import validate_tool
@@ -71,8 +72,14 @@ AUTOWEB_RE = re.compile(
 
 
 WINDOW_RE = re.compile(
-    r"^(?:window|reach|context[\s-]?(?:window|size))"
-    r"[\s:=-]*(\d+|status)?[.!]?\s*$", re.I)
+    r"^(?:window|reach|context[\s-]?(?:window|size)|attention[\s-]?window)"
+    r"[\s:=-]*([\w.]+|status)?[.!]?\s*$", re.I)
+
+
+DOCWINDOW_RE = re.compile(
+    r"^(?:doc[\s-]?window|document[\s-]?(?:window|context)|"
+    r"context[\s-]?budget|doc[\s-]?budget)"
+    r"[\s:=-]*([\w.]+|status)?[.!]?\s*$", re.I)
 
 
 class RegistryApiMixin:
@@ -156,17 +163,29 @@ class RegistryApiMixin:
         return self._autoweb_result()
 
     def _window_result(self):
-        want = rebar_window.configured(self.data)
+        attention = rebar_window.profile(self.data)
+        document = rebar_window.document(self.data)
         return {"status": "done", "tool": "settings", "action": "edit",
-                "window": want, "value": str(want),
+                "window": attention["window"],
+                "profile": attention["profile"],
+                "trained": attention["trained"],
+                "extrapolated": attention["extrapolated"],
+                "checkpoint": attention.get("ckpt"),
+                "dump": attention.get("dump"),
+                "dumpPresent": attention.get("dump_present"),
+                "docWindow": document["bytes"],
+                "docProfile": document["profile"],
+                "value": str(attention["window"]),
                 "note": rebar_window.describe(self.data)}
 
     def _window_cmd(self, text):
-        """'window 2048' / 'window status' -> a settings result, else None.
+        """'window 2k' / 'window auto' / 'window status' -> a settings result.
 
-        The window sizes the carried keys and the mask, so it is fixed when the
-        model is built: this records the choice and says when it takes effect
-        rather than implying a running decoder changed its reach.
+        The attention window sizes the carried keys and the mask, so it is
+        fixed when the model is built: this records the choice and says when
+        it takes effect rather than implying a running decoder changed its
+        reach. A non-trained number is refused here; an explicitly allowed
+        experiment is still labelled extrapolated by the profile record.
         """
         m = WINDOW_RE.match((text or "").strip())
         if not m:
@@ -175,9 +194,72 @@ class RegistryApiMixin:
         if want in ("", "status"):
             return self._window_result()
         st = self._settings_load()
-        st[rebar_window.SETTING] = rebar_window.clamp(want)
+        if want == "auto":
+            st[rebar_window.SETTING] = "auto"
+            st[window_profiles.ATTENTION_SETTING] = "auto"
+        else:
+            try:
+                window = window_profiles.parse_attention(want)
+                if window is None:
+                    raise window_profiles.WindowProfileError(
+                        "not an attention window: %r" % (want,))
+                if window not in window_profiles.ATTENTION_TRAINED:
+                    raise window_profiles.WindowProfileError(
+                        "attention window %d is not a trained profile" % window)
+            except window_profiles.WindowProfileError as why:
+                return {"status": "error", "tool": "settings",
+                        "action": "edit", "error": str(why),
+                        "trained": sorted(window_profiles.ATTENTION_TRAINED)}
+            st[rebar_window.SETTING] = window
+            st[window_profiles.ATTENTION_SETTING] = window
         saved = self._settings_save(st)
         res = self._window_result()
+        res["applies"] = "next start" if saved else "unsaved"
+        return res
+
+    def _docwindow_result(self):
+        document = rebar_window.document(self.data)
+        return {"status": "done", "tool": "settings", "action": "edit",
+                "docWindow": document["bytes"],
+                "profile": document["profile"],
+                "attention": False,
+                "value": str(document["bytes"]),
+                "note": ("document context %d (%s profile); this is a "
+                         "document budget, not the attention window"
+                         % (document["bytes"], document["profile"]))}
+
+    def _docwindow_cmd(self, text):
+        """'docwindow 32k' / 'docwindow auto' -> a document-context setting.
+
+        Kept apart from the attention window on purpose: 16k and 32k are how
+        much document the reader may be handed, never a claim about how far
+        the attention mask reaches.
+        """
+        m = DOCWINDOW_RE.match((text or "").strip())
+        if not m:
+            return None
+        want = (m.group(1) or "").lower()
+        if want in ("", "status"):
+            return self._docwindow_result()
+        st = self._settings_load()
+        if want == "auto":
+            st["doc_context_window"] = "auto"
+        else:
+            try:
+                size = window_profiles.parse_document(want)
+                if size not in window_profiles.DOCUMENT_CHOICES:
+                    raise window_profiles.WindowProfileError(
+                        "document context %s is not a profile (16k or 32k)"
+                        % (want,))
+            except window_profiles.WindowProfileError as why:
+                return {"status": "error", "tool": "settings",
+                        "action": "edit", "error": str(why),
+                        "choices": sorted(window_profiles.DOCUMENT_CHOICES)}
+            # Store the preset name, not the byte value: the consumer owns the
+            # bytes-per-token assumption, and the name is what the user chose.
+            st["doc_context_window"] = window_profiles.document_name(size)
+        saved = self._settings_save(st)
+        res = self._docwindow_result()
         res["applies"] = "next start" if saved else "unsaved"
         return res
 

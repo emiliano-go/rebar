@@ -1109,7 +1109,33 @@ ENV_MEANING = {
                                "on before running a suite; below it a suite is "
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
-    "REBAR_WINDOW": "Context window in bytes.",
+    "REBAR_WINDOW": "Attention window in bytes (legacy spelling). Only a "
+                    "trained reach is selectable by default; a wider number is "
+                    "extrapolation and is labelled as such.",
+    "REBAR_WINDOW_PROFILE": "Trained attention profile by name (`128`, `2k`). "
+                            "Selecting a profile also selects the arm that was "
+                            "trained at it.",
+    "REBAR_ATTENTION_WINDOW": "Attention window in bytes instead of a profile "
+                             "name; the same trained-set rule as "
+                             "REBAR_WINDOW_PROFILE.",
+    "REBAR_DOC_PROFILE": "Document context profile by name (`16k`, `32k`); "
+                         "shorthand for REBAR_DOC_CONTEXT_WINDOW.",
+    "REBAR_ALLOW_EXTRAPOLATED_WINDOW": "1 allows an attention window no arm was "
+                                      "trained at. Every record then labels it "
+                                      "extrapolated, never trained.",
+    "REBAR_CKPT_": "Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the "
+                   "2k attention arm.",
+    "REBAR_CKPT_2K": "Checkpoint of the 2k attention arm, when it is not where "
+                     "the profile records it.",
+    "REBAR_DUMP_": "Per-profile Rust dump override, e.g. REBAR_DUMP_2K for the "
+                   "2k attention arm.",
+    "REBAR_DUMP_2K": "Rust dump of the 2k attention arm, when it is not beside "
+                     "its checkpoint.",
+    "REBAR_DECODER_DUMP": "Rust decoder dump for the selected arm, when it is "
+                          "kept outside the checkpoint's directory.",
+    "REBAR_GPU_MEM_BYTES": "GPU memory the window auto-choice may assume, in "
+                           "bytes, for hosts where this module cannot ask the "
+                           "driver (it is stdlib-only by design).",
     "REBAR_ENGRAM_ENABLE": "1 lets the document-retrieval engram sidecar "
                            "influence a ranking; unset leaves document scoring "
                            "to BM25 and the other channels.",

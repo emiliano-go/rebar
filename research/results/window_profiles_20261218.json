@@ -1,0 +1,112 @@
+{
+  "at": "2026-12-18T12:57:37-0300",
+  "document": {
+    "kind": "document",
+    "bytes": 65536,
+    "profile": "16k",
+    "attention": false,
+    "trained_attention": false,
+    "source": "default",
+    "requested": null,
+    "requirement": null,
+    "truncated": false,
+    "note": ""
+  },
+  "rows": [
+    {
+      "profile": "128",
+      "attention_window": 128,
+      "trained": true,
+      "extrapolated": false,
+      "ckpt": "/home/eclipse/Documents/GitHub/rebar/models/rebar-intent-v3d.pt",
+      "val": "/data/ornith-byte/intent/val.jsonl",
+      "load_ms": 57.9,
+      "rss_mb_before": 541.9,
+      "rss_mb_after": 579.2,
+      "hwm_mb": 579.9,
+      "kv_mb": 1.05,
+      "prefill_ms": 329.8,
+      "decode_ms_median": 5.3,
+      "decode_ms_max": 5.9,
+      "exact_n": 3,
+      "exact_of": 4,
+      "exact_pct": 75.0,
+      "quality_samples": [
+        {
+          "ok": true,
+          "got": "what is on my shopping list",
+          "want": "what is on my shopping list"
+        },
+        {
+          "ok": false,
+          "got": "schedule a meeting with Ravi on tomorrow at 9:30",
+          "want": "schedule a meeting with Ruby on tomorrow at 9:30"
+        },
+        {
+          "ok": true,
+          "got": "what is on my shopping list",
+          "want": "what is on my shopping list"
+        },
+        {
+          "ok": true,
+          "got": "log my ibuprofen dose at 10:15am",
+          "want": "log my ibuprofen dose at 10:15am"
+        }
+      ],
+      "rust": {
+        "window": 128,
+        "tile": 64,
+        "prefill_ms": 136.9,
+        "decode_ms_median": 0.5
+      }
+    },
+    {
+      "profile": "2k",
+      "attention_window": 2048,
+      "trained": true,
+      "extrapolated": false,
+      "ckpt": "/data/ornith-byte/reason_arm8w2048.pt",
+      "val": "/data/ornith-byte/reason_long_v6/val.jsonl",
+      "load_ms": 69.5,
+      "rss_mb_before": 591.8,
+      "rss_mb_after": 621.6,
+      "hwm_mb": 622.0,
+      "kv_mb": 16.78,
+      "prefill_ms": 375.8,
+      "decode_ms_median": 7.2,
+      "decode_ms_max": 8.5,
+      "exact_n": 3,
+      "exact_of": 4,
+      "exact_pct": 75.0,
+      "quality_samples": [
+        {
+          "ok": true,
+          "got": "tool meetings | action create | who Ivan | date 15/12/26 | time 6pm >> schedule ",
+          "want": "tool meetings | action create | who Ivan | date 15/12/26 | time 6pm >> schedule "
+        },
+        {
+          "ok": false,
+          "got": "step 1 tool meds | action create | title omeprazole | time 9am ; step 2 tool fac",
+          "want": "step 1 tool meds | action create | title omeprazole | time 9am ; step 2 tool fac"
+        },
+        {
+          "ok": true,
+          "got": "tool expenses | action create | amount 92 | item water >> i spent 92 dollars on ",
+          "want": "tool expenses | action create | amount 92 | item water >> i spent 92 dollars on "
+        },
+        {
+          "ok": true,
+          "got": "step 1 tool expenses | action query ; step 2 tool expenses | action query | item",
+          "want": "step 1 tool expenses | action query ; step 2 tool expenses | action query | item"
+        }
+      ],
+      "rust": {
+        "window": 2048,
+        "tile": 256,
+        "prefill_ms": 129.3,
+        "decode_ms_median": 1.0
+      }
+    }
+  ],
+  "note": "attention rows are reaches; the document profile is a retrieval budget and is not a reach. Quality is each arm on its own validation set, so it is not a paired same-model comparison."
+}
