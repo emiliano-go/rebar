@@ -1,0 +1,291 @@
+"""Standalone regression suite for anchor_recover.
+
+Plain script, no pytest:
+
+    python training/anchor_recover_test.py
+
+Covers recover() target-independence (a row dict with only text/family/out),
+no rewriting of already-exact outputs, one inline fixture per known miss
+class, idempotence, family/template structure handling, general typo
+tolerance (repeated letters / one edit, generated rather than listed) and the
+guard/abstain path.  Every fixture is inline, so the suite has no data-path
+dependency and runs in well under a second.
+"""
+import ast
+import inspect
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import anchor_recover as AR  # noqa: E402
+import bound_rules as BR  # noqa: E402
+
+# name, text, family, generated out, expected changed, expected reason,
+# expected recovered line (None means "same as out").
+CASES = [
+    # repeated garbage line
+    ("repetition", "add milk to my shopping list", "cmdcopy-shop",
+     "add xxxxxxxxxx to my shopping list", True, "repetition",
+     "add milk to my shopping list"),
+    # malformed family template
+    ("template", "my boiler is 30 psi", "cmdcopy-fact",
+     "remember that my boiler", True, "template",
+     "remember that my boiler is 30 psi"),
+    # request has no anchor span: abstain, never build an empty-anchor line
+    ("empty-anchor-abstain", "schedule a meeting on monday at noon",
+     "cmdcopy-meet", "schedule a meeting with x on monday at noon", False,
+     "kept-no-anchor", None),
+    # generated slot is not a span of the request
+    ("slot-not-request-candidate", "put accordingly on my shopping list",
+     "cmdcopy-shop", "add according to my shopping list", True,
+     "slot-not-request-candidate", "add accordingly to my shopping list"),
+    # slot is a strict prefix of the request anchor
+    ("truncation-or-extension", "i want to read the book about cats",
+     "cmdcopy-read", "add the book to my reading list", True,
+     "truncation-or-extension",
+     "add the book about cats to my reading list"),
+    # slot swallowed the destination phrase
+    ("destination-in-slot",
+     "note that my boiler is low pressure, put it on my list",
+     "cmdcopy-fact", "remember that my boiler is on my list", True,
+     "destination-in-slot", "remember that my boiler is low pressure"),
+    # slot and anchor are both request spans but differ
+    ("anchor-mismatch", "my boiler is a b c d e f please", "cmdcopy-fact",
+     "remember that my boiler is b c d e f", True, "anchor-mismatch",
+     "remember that my boiler is a b c d e f"),
+    # wrong device noun in the generated line
+    ("device", "my boiler is 30 psi", "cmdcopy-fact",
+     "remember that my heating is 30 psi", True, "device",
+     "remember that my boiler is 30 psi"),
+    # guard: never invent a date/time the request did not yield
+    ("missing-date-abstain", "schedule a meeting with bob", "cmdcopy-meet",
+     "schedule a meeting with bob", False, "kept-missing-date", None),
+    # well-formed line whose slot parses empty
+    ("empty-slot", "my boiler is 30 psi", "cmdcopy-fact",
+     "remember that my boiler is ,", True, "empty-slot",
+     "remember that my boiler is 30 psi"),
+]
+
+EXACT_LINES = [
+    ("add substantial to my reading list", "cmdcopy-read",
+     "add substantial to my reading list"),
+    ("my boiler is 30 psi", "cmdcopy-fact",
+     "remember that my boiler is 30 psi"),
+    ("schedule a meeting with bob on monday at noon", "cmdcopy-meet",
+     "schedule a meeting with bob on monday at noon"),
+    ("put milk on my shopping list", "cmdcopy-shop",
+     "add milk to my shopping list"),
+    # "withh": the tolerant parser still finds the anchor, so the exact line
+    # is left untouched (not rewritten from an empty parse).
+    ("schedule a meeting withh Research on saturday at 6pm", "cmdcopy-meet",
+     "schedule a meeting with Research on saturday at 6pm"),
+]
+
+PURE_FUNCS = ("recover", "parse_request", "parse_fact", "parse_meet",
+              "parse_list", "structural_family", "slot", "template",
+              "_device", "_well_formed", "ranked", "candidates", "units")
+
+
+def _run(name, fn):
+    try:
+        fn()
+    except AssertionError as exc:
+        print("FAIL %s: %s" % (name, exc))
+        raise
+    print("PASS %s" % name)
+
+
+def _double(word, k):
+    return word[:k] + word[k] * 2 + word[k + 1:]
+
+
+def _drop(word, k):
+    return word[:k] + word[k + 1:]
+
+
+def test_target_independence():
+    # recover() takes scalars only: no row dict, so no target/values.
+    params = list(inspect.signature(AR.recover).parameters)
+    assert params == ["text", "family", "out", "selector"], params
+    # A row dict with only text/family/out is enough for the rules stage.
+    row = {"text": "put accordingly on my shopping list",
+           "family": "cmdcopy-shop",
+           "out": "add according to my shopping list"}
+    only = BR.apply_rules(row)
+    assert only == "add according to my shopping list", only
+    rec = AR.recover(row["text"], row["family"], row["out"])
+    assert rec == ("add accordingly to my shopping list", True,
+                   "slot-not-request-candidate"), rec
+    # Adding target/values must not change anything.
+    poisoned = dict(row, target="add accordingly to my shopping list",
+                    values=["accordingly"])
+    assert BR.apply_rules(poisoned) == only
+    assert AR.recover(poisoned["text"], poisoned["family"],
+                      poisoned["out"]) == rec
+    # Static check: no non-training function mentions target/values.
+    src = open(AR.__file__, encoding="utf-8").read()
+    tree = ast.parse(src)
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.FunctionDef) or node.name not in PURE_FUNCS:
+            continue
+        seg = ast.get_source_segment(src, node)
+        for bad in ('["target"]', '["values"]', "'target'", "'values'"):
+            assert bad not in seg, (node.name, bad)
+        names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+        assert "target" not in names and "values" not in names, node.name
+    # The one anchor read is training-only (Selector.fit over train rows).
+    fit = next(n for n in ast.walk(tree)
+               if isinstance(n, ast.FunctionDef) and n.name == "fit")
+    fit_seg = ast.get_source_segment(src, fit)
+    assert 'r["values"][0]' in fit_seg
+
+
+def test_no_rewrite_exact():
+    for text, family, out in EXACT_LINES:
+        line, changed, why = AR.recover(text, family, out)
+        assert line == out and not changed and why == "kept", (
+            text, line, changed, why)
+
+
+def test_known_miss_classes():
+    assert len({c[0] for c in CASES}) == 10, "need 10 distinct miss classes"
+    for name, text, family, out, want_changed, want_why, want_line in CASES:
+        line, changed, why = AR.recover(text, family, out)
+        assert changed is want_changed, (name, changed, want_changed)
+        assert why == want_why, (name, why, want_why)
+        if want_line is not None:
+            assert line == want_line, (name, line, want_line)
+        else:
+            assert line == out, (name, line, out)
+
+
+def test_idempotent():
+    for name, text, family, out, want_changed, _why, _line in CASES:
+        first, changed, _ = AR.recover(text, family, out)
+        if not changed:
+            continue
+        second, changed2, _ = AR.recover(text, family, first)
+        assert second == first and not changed2, (name, first, second,
+                                                  changed2)
+    for text, family, out in EXACT_LINES:
+        first, changed, _ = AR.recover(text, family, out)
+        second, changed2, _ = AR.recover(text, family, first)
+        assert second == first and not changed2, (text, first, second)
+
+
+def test_family_template_structure():
+    samples = [
+        ("my boiler is 30 psi", "cmdcopy-fact"),
+        ("schedule a meeting with bob on monday at noon", "cmdcopy-meet"),
+        ("i want to read the book about cats", "cmdcopy-read"),
+        ("put milk on my shopping list", "cmdcopy-shop"),
+    ]
+    for text, family in samples:
+        parsed = AR.parse_request(text, family)
+        line = AR.template(parsed)
+        assert AR._well_formed(line, parsed["family"]), (text, parsed, line)
+        assert parsed["anchor"], (text, parsed)
+    # Request-only family fallback: a meeting request routed as read is meet.
+    assert AR.structural_family(
+        "schedule a meeting with bob", "cmdcopy-read") == "cmdcopy-meet"
+    # List name follows the family, not the request wording.
+    assert AR.template(AR.parse_request(
+        "i want to read alpha", "cmdcopy-read")) == \
+        "add alpha to my reading list"
+    assert AR.template(AR.parse_request(
+        "put alpha on my shopping list", "cmdcopy-shop")) == \
+        "add alpha to my shopping list"
+
+
+def test_general_typo_tolerance():
+    # The tolerance is a property of the matcher, not a list of literals:
+    # any doubled letter or single deletion of a cue word still matches.
+    for w in ("meeting", "with", "want", "read", "save", "need", "store",
+              "shopping", "reading", "add", "put"):
+        assert AR._near(w, w), w
+        if len(w) >= 4:
+            for k in range(1, len(w)):
+                assert AR._near(_double(w, k), w), (w, k)
+        if len(w) >= 5:
+            for k in range(2, len(w) - 1):
+                assert AR._near(_drop(w, k), w), (w, k)
+    # Unrelated words are not pulled in by the tolerance.
+    for a, b in (("milk", "meeting"), ("list", "with"), ("cat", "read")):
+        assert not AR._near(a, b), (a, b)
+
+
+def test_general_typo_parsing():
+    meet = "set up a meeting with Bob on monday at noon"
+    variants = [meet, meet.replace("meeting", "meeeting"),
+                meet.replace("meeting", "meting"),
+                meet.replace("with", "withh"), meet.replace("with", "wiith"),
+                meet.replace("with", "wth")]
+    for text in variants:
+        assert AR.parse_meet(text) == "Bob", (text, AR.parse_meet(text))
+    for text, want in [
+        ("i want to read alpha", "alpha"),
+        ("i waant to reed alpha", "alpha"),
+        ("savee beta on my shopping list", "beta"),
+        ("savve beta on my shopping list", "beta"),
+        ("we neeed gamma from the stoe", "gamma"),
+        ("my reading list to, add delta", "delta"),
+        ("i'm out of epsilon", "epsilon"),
+    ]:
+        assert AR.parse_list(text) == want, (text, AR.parse_list(text))
+    assert AR.structural_family(
+        "set up a meeeting withh Bob", "cmdcopy-read") == "cmdcopy-meet"
+    assert AR.structural_family(
+        "put x on my shopping list", "cmdcopy-read") == "cmdcopy-shop"
+    assert AR.structural_family(
+        "save x for my next read", "cmdcopy-read") == "cmdcopy-read"
+
+
+def test_guard_abstain():
+    # No date/time in the request: keep the line instead of inventing one.
+    line, changed, why = AR.recover(
+        "schedule a meeting with bob", "cmdcopy-meet",
+        "schedule a meeting with bob")
+    assert line == "schedule a meeting with bob" and not changed
+    assert why == "kept-missing-date"
+    # Ambiguous input: a day but no time -> keep the original line.
+    line, changed, why = AR.recover(
+        "schedule a meeting with bob on monday", "cmdcopy-meet",
+        "schedule a meeting with bob on monday")
+    assert line == "schedule a meeting with bob on monday" and not changed
+    assert why == "kept-missing-date", why
+    # Ambiguous input: the request is only a destination, so no anchor can
+    # be parsed; keep the line instead of rewriting it.
+    line, changed, why = AR.recover(
+        "on my shopping list", "cmdcopy-shop", "add  to my shopping list")
+    assert line == "add  to my shopping list" and not changed
+    assert why == "kept-no-anchor", why
+
+
+def test_ambiguous_no_crash():
+    samples = ["", "   ", "...", "on my shopping list", "schedule a meeting",
+               "my boiler", "totally unknown wording", "add",
+               "my boiler is \u2728 weird"]
+    for text in samples:
+        for family in ("cmdcopy-fact", "cmdcopy-meet", "cmdcopy-read",
+                       "cmdcopy-shop"):
+            res = AR.recover(text, family, "")
+            assert isinstance(res, tuple) and len(res) == 3, (text, family, res)
+            assert isinstance(res[0], str) and isinstance(res[1], bool)
+            assert isinstance(res[2], str), (text, family, res)
+
+
+def main():
+    tests = [test_target_independence, test_no_rewrite_exact,
+             test_known_miss_classes, test_idempotent,
+             test_family_template_structure, test_general_typo_tolerance,
+             test_general_typo_parsing, test_guard_abstain,
+             test_ambiguous_no_crash]
+    for fn in tests:
+        _run(fn.__name__, fn)
+    print("ALL %d TESTS PASSED" % len(tests))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

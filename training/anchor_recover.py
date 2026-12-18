@@ -1,0 +1,452 @@
+"""Request-only recovery of a malformed anchor slot.
+
+The decoder can use the request text, the family it already predicted and its
+own generated line.  It never receives ``target`` or ``values``.
+
+Two independent request-side views are combined:
+
+* ``candidates`` -- whitespace-token spans (plus quoted/flag spans) that could
+  be the anchor;
+* ``Selector`` -- a logistic ranker over those spans, fitted on
+  ``/var/tmp/ptr2-stage/cmdcopy/train.jsonl`` anchors only;
+* ``parse_request`` -- the family template read back from the request
+  (anchor, device noun, weekday, time).
+
+Request words are matched tolerantly (repeated letters collapsed, bounded
+edit distance) instead of listing misspellings, so a typo is treated the same
+way whether or not it was seen during development.
+
+``recover`` only rewrites when the generated line is demonstrably suspect
+(repetition, a malformed template, a missing/truncated/extra anchor, or a
+wrong device noun).  A line whose anchor is already a request candidate and
+whose template is well formed is left untouched.
+"""
+import difflib
+import re
+
+import bound_rules as BR
+
+TRIM = "\"'. ,;:!?()[]{}<>"
+DEVICES = ("heating", "car", "vet", "boiler", "router")
+LIST = {"cmdcopy-read": "reading", "cmdcopy-shop": "shopping"}
+
+_TOKEN = re.compile(r"\S+")
+_TAIL = re.compile(
+    r"\s*(?:um|please|thanks|when\s+you\s+get.*|"
+    r"if\s+you\s+do(?:n'?t)?\s+mind)\s*$", re.I)
+_DATE_TAIL = re.compile(
+    r"\b(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|"
+    r"tomorrow|today|noon|midnight|\d{1,2}:\d{2}|\d{1,2}\s*(?:am|pm))\b",
+    re.I)
+_LEAD = re.compile(r"^\s*(?:(?:so|uh|like|quick one)\s*[,:]\s*|"
+                   r"you know\s*,\s*|please\s+)?", re.I)
+_TRAIL = re.compile(r"\s+(?:down|uh|um|you know|please)$", re.I)
+
+
+# ------------------------------------------------------- tolerant matching
+def _squash(word):
+    """Collapse runs of a repeated letter: 'looong' -> 'long'."""
+    return re.sub(r"(.)\1+", r"\1", word.lower())
+
+
+def _lev(a, b, cap):
+    """Levenshtein distance, capped (returns cap + 1 once above cap)."""
+    if abs(len(a) - len(b)) > cap:
+        return cap + 1
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
+                           prev[j - 1] + (ca != cb)))
+        prev = cur
+    return prev[-1]
+
+
+def _transpose(a, b):
+    """True when ``a`` is ``b`` with exactly one adjacent letter swap."""
+    if len(a) != len(b) or a == b:
+        return False
+    i = next((k for k in range(len(a)) if a[k] != b[k]), None)
+    if i is None or i + 1 >= len(a):
+        return False
+    return (a[i] == b[i + 1] and a[i + 1] == b[i]
+            and a[i + 2:] == b[i + 2:])
+
+
+def _near(token, word):
+    """True when ``token`` is ``word`` up to repeats and a small edit.
+
+    Short words (<= 3 chars) must match exactly after repeat collapsing;
+    longer words allow one adjacent transposition, one edit (<= 5 chars) or
+    two edits (>= 6 chars).
+    """
+    t = _squash(token.replace("'", "").replace("\u2019", "").strip(TRIM))
+    w = _squash(word)
+    if t == w or _transpose(t, w):
+        return True
+    n = max(len(t), len(w))
+    if n < 4 or abs(len(t) - len(w)) > 2:
+        return False
+    return _lev(t, w, 2) <= (1 if n <= 5 else 2)
+
+
+def _tokens(text):
+    return [(m.start(), m.end(), m.group(0)) for m in _TOKEN.finditer(text)]
+
+
+def _has_word(text, word):
+    return any(_near(tok, word) for _, _, tok in _tokens(text))
+
+
+def _seq(words, k, seq):
+    return k + len(seq) <= len(words) and all(
+        _near(words[k + i], w) for i, w in enumerate(seq))
+
+
+# --------------------------------------------------------------- candidates
+def units(text):
+    out = []
+    for m in re.finditer(r"\S+", text):
+        s, e = m.span()
+        while s < e and text[s] in TRIM:
+            s += 1
+        while e > s and text[e - 1] in TRIM:
+            e -= 1
+        if e > s:
+            out.append((s, e, text[s:e].lower()))
+    return out
+
+
+def candidates(text, max_units=5):
+    """Return (start, end, text) for whitespace-token spans, up to 5 units."""
+    us = units(text)
+    seen = {}
+    for i in range(len(us)):
+        for j in range(i, min(len(us), i + max_units)):
+            seen[(us[i][0], us[j][1])] = True
+    return [(s, e, text[s:e]) for (s, e) in sorted(seen)]
+
+
+# ---------------------------------------------------------------- selector
+CUE = set("is with see put add save read want need of grab toss to on for "
+          "from my that meeting list store".split())
+
+
+def _canon(token):
+    """Map a request token to the cue it most resembles, else lowercase."""
+    low = token.lower()
+    for cue in CUE:
+        if _near(low, cue):
+            return cue
+    return low
+
+
+def _features(text, s, e, us, i, j, family):
+    sub = text[s:e]
+    low = sub.lower()
+    toks = sub.split()
+    prev = _canon(us[i - 1][2]) if i else ""
+    nxt = _canon(us[j + 1][2]) if j + 1 < len(us) else ""
+    pre = text[:s].lower().rstrip()
+    suf = text[e:].lower().lstrip()
+    f = [len(sub), len(toks), sum(c.isupper() for c in sub),
+         sum(c.isdigit() for c in sub), sub.count("-"), sub.count(" "),
+         sub.count("_"), sub.count("."), sub.count("/"),
+         float(sub.startswith("--")), float(any(c.isdigit() for c in sub)),
+         float("." in sub), float("/" in sub), float("_" in sub),
+         float(" " in sub), float("-" in sub),
+         float(any(c.isupper() for c in sub)), float(sub[:1].isupper()),
+         float(low.islower()), float(sub.isalpha()), float("," in sub)]
+    f += [s / max(1, len(text)), e / max(1, len(text)),
+          i / max(1, len(us)), j / max(1, len(us)), len(us) - 1 - j]
+    for w in ("is", "with", "see", "put", "add", "save", "read", "want",
+              "need", "of", "grab", "toss", "to", "on", "for", "from", "my",
+              "that", "meeting", "list", "store"):
+        f += [float(prev == w), float(nxt == w)]
+    pre_toks = re.findall(r"[A-Za-z']+", pre)
+    last = pre_toks[-1] if pre_toks else ""
+    prev2 = pre_toks[-2] if len(pre_toks) > 1 else ""
+    f += [float(_near(last, "is")),
+          float(any(_near(last, w) for w in ("with", "see"))),
+          float(any(_near(last, w) for w in (
+              "put", "add", "save", "read", "want", "need", "of", "grab",
+              "toss")) or (prev2 == "want" and _near(last, "read"))),
+          float(bool(re.match(r"(on|for|to|from|,|when|please|um|at)\b",
+                              suf))),
+          float(bool(re.match(r"to my|on my|from the|for my", suf))),
+          float(bool(re.search(r"\b(on|for)\s+\S+.*\bat\b", suf))),
+          float(bool(_DATE_TAIL.fullmatch(sub.strip()))),
+          float(bool(_DATE_TAIL.search(sub)))]
+    for fam in ("cmdcopy-fact", "cmdcopy-meet", "cmdcopy-read",
+                "cmdcopy-shop"):
+        f.append(float(family == fam))
+    f += [float(all(_canon(t) in CUE for t in toks)),
+          float(_canon(toks[0]) in CUE), float(_canon(toks[-1]) in CUE)]
+    return f
+
+
+class Selector:
+    """Logistic candidate ranker; fit() sees train anchors, predict() only
+    request text."""
+
+    def __init__(self):
+        self.clf = {}
+
+    def fit(self, rows):
+        import numpy as np
+        from sklearn.linear_model import LogisticRegression
+        from sklearn.pipeline import make_pipeline
+        from sklearn.preprocessing import StandardScaler
+        by = {}
+        for r in rows:
+            by.setdefault(r["family"], []).append(r)
+        for fam, rs in by.items():
+            X, y = [], []
+            for r in rs:
+                text, anchor = r["text"], r["values"][0]
+                us = units(text)
+                for s, e, _ in candidates(text):
+                    i = next(k for k, u in enumerate(us) if u[0] == s)
+                    j = next(k for k, u in enumerate(us) if u[1] == e)
+                    X.append(_features(text, s, e, us, i, j, fam))
+                    y.append(int(text[s:e] == anchor))
+            self.clf[fam] = make_pipeline(
+                StandardScaler(),
+                LogisticRegression(max_iter=3000, class_weight="balanced"))
+            self.clf[fam].fit(np.asarray(X), np.asarray(y))
+        return self
+
+    def ranked(self, text, family):
+        fam = family if family in self.clf else next(iter(self.clf))
+        us = units(text)
+        cs = candidates(text)
+        X = []
+        for s, e, _ in cs:
+            i = next(k for k, u in enumerate(us) if u[0] == s)
+            j = next(k for k, u in enumerate(us) if u[1] == e)
+            X.append(_features(text, s, e, us, i, j, family))
+        import numpy as np
+        sc = self.clf[fam].predict_proba(np.asarray(X))[:, 1]
+        order = sorted(range(len(cs)), key=lambda q: -sc[q])
+        return [(cs[q][2], float(sc[q])) for q in order]
+
+
+# -------------------------------------------------------------- request parse
+def parse_fact(text):
+    m = re.search(r"\bmy\s+([A-Za-z]+)\s+(?:is|si)\s+(.+)$", text, re.I)
+    if not m:
+        m = re.search(r"\bis\s+(.+)$", text, re.I)
+        dev, anch = "heating", (m.group(1) if m else text)
+    else:
+        dev, anch = m.group(1).lower(), m.group(2)
+        hit = difflib.get_close_matches(dev, list(DEVICES), n=1, cutoff=0.72)
+        if hit:
+            dev = hit[0]
+    anch = anch.split(",", 1)[0]
+    anch = _TAIL.sub("", anch).strip()
+    return dev, anch
+
+
+def parse_meet(text):
+    toks = _tokens(text)
+    words = [t[2] for t in toks]
+    mi = next((k for k, w in enumerate(words) if _near(w, "meeting")), None)
+    if mi is not None:
+        wi = next((k for k in range(mi + 1, len(words))
+                   if _near(words[k], "with")), None)
+        if wi is not None:
+            j = wi + 1
+            while j < len(words) and not (
+                    _near(words[j], "on") or _near(words[j], "for")):
+                j += 1
+            if j > wi + 1:
+                return text[toks[wi + 1][0]:toks[j - 1][1]].strip()
+            return ""
+    m = re.search(r"\bsee\s+(.+?)(?:\s+(?:on|for)\s+|\s*$)", text, re.I)
+    return m.group(1).strip() if m else ""
+
+
+def _strip_dest(text):
+    """Drop a trailing destination phrase ('on my list', 'from the store')."""
+    toks = _tokens(text)
+    words = [t[2] for t in toks]
+    for k in range(len(words)):
+        if _seq(words, k, ("need", "to", "go", "on", "my")) \
+                or _seq(words, k, ("to", "go", "on", "my")):
+            return text[:toks[k][0]].rstrip()
+        if _seq(words, k, ("from", "the")) and k + 2 < len(words) \
+                and words[k + 2].lower().startswith("st"):
+            return text[:toks[k][0]].rstrip()
+        if (_near(words[k], "on") or _near(words[k], "to")
+                or _near(words[k], "for")) and k + 1 < len(words) \
+                and _near(words[k + 1], "my"):
+            return text[:toks[k][0]].rstrip()
+    return text
+
+
+_LEAD_VERBS = ("put", "add", "save", "grab", "toss")
+
+
+def _lead2(text):
+    """Strip an imperative lead-in, tolerating misspelled cue words."""
+    toks = _tokens(text)
+    w = [t[2] for t in toks]
+    n = 0
+    if len(w) >= 4 and _near(w[0], "i") and _near(w[1], "want") \
+            and _near(w[2], "to") and _near(w[3], "read"):
+        n = 4
+    elif len(w) >= 4 and _near(w[0], "i") and _near(w[1], "need") \
+            and _near(w[2], "you") and _near(w[3], "to"):
+        n = 4
+    elif w and any(_near(w[0], v) for v in _LEAD_VERBS):
+        n = 1
+    elif len(w) >= 2 and _near(w[0], "we") and _near(w[1], "need"):
+        n = 2
+    elif len(w) >= 3 and _near(w[0], "im") and _near(w[1], "out") \
+            and _near(w[2], "of"):
+        n = 3
+    elif len(w) >= 5 and _near(w[0], "my") \
+            and (_near(w[1], "reading") or _near(w[1], "shopping")) \
+            and _near(w[2], "list") and _near(w[3], "to") \
+            and _near(w[4], "add"):
+        n = 5
+    return text[toks[n - 1][1]:].lstrip() if n else text
+
+
+def parse_list(text):
+    s = _strip_dest(text.strip())
+    s = _LEAD.sub("", s).strip()
+    for _ in range(3):
+        s = _lead2(s)
+        s = _LEAD.sub("", s).strip()
+    s = _TRAIL.sub("", s)
+    return re.sub(r"^[,;:\s]+|[,;:\s]+$", "", s)
+
+
+def structural_family(text, family):
+    """Safer family fallback from request cues only."""
+    low = text.lower()
+    if _has_word(text, "meeting") and _has_word(text, "with"):
+        return "cmdcopy-meet"
+    if family in ("cmdcopy-read", "cmdcopy-shop"):
+        if re.search(r"shopping|shop\w*|grocer", low) \
+                or _has_word(text, "store"):
+            return "cmdcopy-shop"
+        if re.search(r"reading|read\w*", low):
+            return "cmdcopy-read"
+    return family
+
+
+def parse_request(text, family):
+    fam = structural_family(text, family)
+    if fam == "cmdcopy-fact":
+        dev, anchor = parse_fact(text)
+        return dict(family=fam, anchor=anchor, device=dev,
+                    day=None, time=None)
+    if fam == "cmdcopy-meet":
+        return dict(family=fam, anchor=parse_meet(text), device=None,
+                    day=BR.req_day(text), time=BR.req_time(text))
+    return dict(family=fam, anchor=parse_list(text), device=None,
+                day=None, time=None)
+
+
+def template(parsed):
+    fam = parsed["family"]
+    if fam == "cmdcopy-fact":
+        return "remember that my %s is %s" % (parsed["device"],
+                                              parsed["anchor"])
+    if fam == "cmdcopy-meet":
+        d = parsed["day"] or ""
+        t = parsed["time"] or ""
+        line = "schedule a meeting with %s on %s at %s" % (
+            parsed["anchor"], d, t)
+        return line.replace("  ", " ").strip()
+    return "add %s to my %s list" % (parsed["anchor"], LIST[fam])
+
+
+# --------------------------------------------------------------------- repair
+def slot(line, family):
+    line = line.strip()
+    if family == "cmdcopy-fact":
+        m = re.match(r"^remember that my .+? is (.+)$", line)
+        if m:
+            return m.group(1).split(",", 1)[0].strip()
+        m = re.search(r"\bis\s+(.+)$", line)
+        return m.group(1).strip() if m else ""
+    if family == "cmdcopy-meet":
+        m = re.match(r"^schedule a meeting with (.+?) (?:on|for) .+ at .+$",
+                     line)
+        if m:
+            return m.group(1).strip()
+        m = re.search(r"\bwith\s+(.+?)(?:\s+(?:on|for)\s+|$)", line)
+        return m.group(1).strip() if m else ""
+    m = re.match(r"^add (.+?) to my (reading|shopping) list$", line)
+    if m:
+        return m.group(1).strip()
+    m = re.match(r"^add (.+)$", line)
+    return m.group(1).strip() if m else ""
+
+
+def _device(line):
+    m = re.match(r"^remember that my ([A-Za-z]+) is ", line.strip())
+    return m.group(1).lower() if m else None
+
+
+def _well_formed(line, family):
+    line = line.strip()
+    if family == "cmdcopy-fact":
+        return bool(re.match(r"^remember that my [A-Za-z]+ is .+$", line))
+    if family == "cmdcopy-meet":
+        return bool(re.match(
+            r"^schedule a meeting with .+ on .+ at .+$", line))
+    return bool(re.match(r"^add .+ to my (reading|shopping) list$", line))
+
+
+def recover(text, family, out, selector=None):
+    """Return (recovered_first_line, changed, reason).
+
+    ``selector`` is optional; when given it is used only to check whether the
+    current slot is itself a plausible request candidate.
+    """
+    # Recovery is the last stage of the combined decoder: start from the line
+    # already produced by the fixed boundary rules.
+    line = BR.apply_rules({"text": text, "family": family, "out": out})
+    parsed = parse_request(text, family)
+    fam = parsed["family"]
+    anchor = parsed["anchor"]
+    sl = slot(line, fam)
+    cand = [t for _, _, t in candidates(text)]
+    # No request-side anchor means no safe rewrite: a template filled with an
+    # empty anchor is worse than the line the decoder already produced.
+    if not anchor:
+        return line, False, "kept-no-anchor"
+    reason = ""
+    if BR.repeats(line):
+        reason = "repetition"
+    elif not _well_formed(line, fam):
+        reason = "template"
+    elif not sl or not anchor:
+        reason = "empty-slot"
+    elif sl != anchor:
+        if sl not in cand:
+            reason = "slot-not-request-candidate"
+        elif anchor.startswith(sl) or sl.startswith(anchor):
+            reason = "truncation-or-extension"
+        elif re.search(r"\bmy\b.+\blist\b", sl):
+            reason = "destination-in-slot"
+        elif difflib.SequenceMatcher(None, sl, anchor).ratio() >= 0.8:
+            reason = "anchor-mismatch"
+    elif re.search(r"\bmy\b.+\blist\b", sl):
+        reason = "destination-in-slot"
+    elif fam == "cmdcopy-fact" and _device(line) != parsed["device"]:
+        reason = "device"
+    if not reason:
+        return line, False, "kept"
+    new = template(parsed)
+    # Never invent a date/time that the request did not yield.
+    if fam == "cmdcopy-meet" and (not parsed["day"] or not parsed["time"]):
+        return line, False, "kept-missing-date"
+    if new == line:
+        return line, False, "kept-same"
+    return new, True, reason
