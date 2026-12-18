@@ -30,7 +30,46 @@ _PICK_REQUEST_RE = re.compile(
     r"is|are|was|were|can|could|would|should|will|list|show|tell|find|"
     r"give|search|export)\b", re.I)
 
+# "explain this python code: <snippet>" -> the snippet itself, so the
+# external code_explain tool receives code rather than the whole phrase.
+_CODE_PAYLOAD_RE = re.compile(
+    r"^(?:this\s+|the\s+)?(?:[a-z+#]+\s+)?(?:code|snippet)\s*:\s*(.+)$",
+    re.I | re.S)
+
+# one step back, in the words a person uses for it: "undo", "undo that",
+# "revert", "roll back", "take that back". Anything longer is a sentence
+# with its own subject ("undo the milk edit") and is not this command.
+_UNDO_RE = re.compile(
+    r"^\s*(?:please\s+)?(?:undo|revert|roll\s*back"
+    r"|take\s+(?:that|it)\s+back)"
+    r"(?:\s+(?:that|it|this|the\s+last(?:\s+(?:change|action|one))?))?"
+    r"\s*[.!?]*\s*$", re.I)
+
+
+def _code_payload(target):
+    m = _CODE_PAYLOAD_RE.match((target or "").strip())
+    return (m.group(1).strip() if m else (target or "").strip())
+
 class HandleGatesMixin:
+    def _undo_command(self, text, low):
+        """Take back the last write, or cancel what is still pending.
+
+        A pending change is a question on screen, not a mutation: undo
+        answers it by dropping it, and never reaches past it to an older
+        committed write the person is no longer looking at.
+        """
+        if not _UNDO_RE.match(text or ""):
+            return None
+        if self.pending:
+            lost = dict(self.pending)
+            self.pending = None
+            if lost.get("label_ask"):
+                self._label_settle(lost["label_ask"], "same")
+            return {"status": "declined", "tool": lost.get("tool"),
+                    "action": lost.get("action"),
+                    "reply": "dropped - nothing was changed."}
+        return self.undo_last()
+
     def _local_rebar_code(self):
         """The compatibility copy of the code handlers, or None.
 
