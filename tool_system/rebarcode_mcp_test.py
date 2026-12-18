@@ -254,6 +254,9 @@ got, err = run_case("external-review", "review %s" % SAMPLE, FAKE_ENV)
 gate("B3 review is executed by the external server",
      got is not None and "FAKE-REBAR-CODE review" in got["text"],
      (got or {}).get("text") or err[-300:])
+gate("B3 the external review keeps a reviewed header",
+     got is not None and "Reviewed %s" % SAMPLE in got["text"],
+     (got or {}).get("text") or err[-300:])
 
 got, err = run_case("external-explain",
                     "explain this python code: def add(a, b): return a + b",
