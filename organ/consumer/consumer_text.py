@@ -13,10 +13,10 @@ sys.path.insert(0, HERE)
 import rebar_lang as lang
 
 TILE = 1024
-try:
-    from .bench_data import BENCH, SPANS, doc  # noqa: F401
-except ImportError:  # loaded flat (script mode)
-    from bench_data import BENCH, SPANS, doc  # noqa: F401
+# The benchmark corpus used to be imported here, so every process that loaded
+# the consumer paid to build it (regexes over the whole fixture text, plus
+# numpy) before answering a single question. Only the extract module's
+# __main__ self-check reads it, and it imports bench_data there.
 
 # Natural-language dates count too ('14 April', 'March 2027', '3 de abril'):
 # conversational archives (LongMemEval-shaped) write dates in words, and

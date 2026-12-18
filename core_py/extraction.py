@@ -1,4 +1,5 @@
 """Typed extraction and resolution (ToolCtl mixin)."""
+import functools
 import math
 import re
 
@@ -22,6 +23,17 @@ from core_py.extraction_values import (named_fill, _NUMBER_RX,
 # stored at a hundredth of its price. The lookarounds keep a match from
 # starting inside a longer number or after a decimal point.
 _AMOUNT = re.compile(r"(?<![\d.])(\d+(?:[.,]\d{1,2})?)(?![\d])")
+
+# Word runs of a title, and the tokenized title itself: _named_by_title asks
+# the same stored titles on every turn, so the split is memoized by the exact
+# title string (a pure function of it) instead of re-running the regex over
+# every record of the store each time.
+_ALNUM_RX = re.compile(r"[a-z0-9]+")
+
+
+@functools.lru_cache(maxsize=8192)
+def _title_tokens(title):
+    return frozenset(_ALNUM_RX.findall(title))
 
 _VALUE_STOP = (
     "and|or|with|without|where|when|while|for|given|using|of|in|on|at|to|"
@@ -1095,16 +1107,14 @@ class ExtractionMixin:
         generic word as a name answered with whichever row happened to be filed
         under it.
         """
-        turn = set(re.findall(r"[a-z0-9]+",
-                              getattr(self, "_turn_text", "") or ""))
+        turn = set(_ALNUM_RX.findall(getattr(self, "_turn_text", "") or ""))
         if not turn:
             return None
         generic = {str(g).strip().lower() for g in (generic or [])}
         named = []
         for rec in records:
-            own = set(re.findall(
-                r"[a-z0-9]+",
-                str(rec.get("title") or rec.get("item") or "").lower()))
+            own = _title_tokens(
+                str(rec.get("title") or rec.get("item") or "").lower())
             if own and own <= turn and not own <= generic:
                 named.append(rec)
         return named[0] if len(named) == 1 else None
@@ -1162,6 +1172,11 @@ class ExtractionMixin:
             or nouns["specific"] or dp or extra_persons
         time_f = next((f for f, ty in t["fields"].items()
                        if ty == "time"), None)
+        # The person column is a property of the tool, not of the record, and
+        # it was looked up again for every row of the store on every turn.
+        person_f = next((f for f, ty in t["fields"].items()
+                         if ty == "person"), None)
+        person_relevant = time_f is not None or person_f is not None
         # conditions are the extracted values a query asks to AND together
         conds = [(f, str(ident[f]).lower()) for f in _ident_fields
                  if ident.get(f)]
@@ -1198,12 +1213,9 @@ class ExtractionMixin:
                 elif query_mode:
                     all_ok = False
             for p in extra_persons:
-                if time_f is None and not any(ty == "person"
-                                              for ty in t["fields"].values()):
+                if not person_relevant:
                     continue
-                pf = next((f for f, ty in t["fields"].items()
-                           if ty == "person"), None)
-                if pf and p.lower() in str(r.get(pf, "")).lower():
+                if person_f and p.lower() in str(r.get(person_f, "")).lower():
                     s += 2
                     near.setdefault(("_persons", p.lower()), []).append(r)
                 elif query_mode:
