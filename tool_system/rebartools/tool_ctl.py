@@ -124,6 +124,7 @@ class ToolCtl:
             "policy_env": policy_env,
         })
         object.__setattr__(self, "_sid", None)
+        object.__setattr__(self, "_stoken", None)
         object.__setattr__(self, "_values", {})
         object.__setattr__(self, "_local", {})
         # callbacks and hook functions cannot cross the wire; a caller that
@@ -140,14 +141,24 @@ class ToolCtl:
             cfg = dict(object.__getattribute__(self, "_cfg"))
             # the caller's registry view wins: tests redirect it after import
             cfg["registry_file"] = _shared.REG
-            sid = mcp_client.client().call("rebar_open_session",
-                                           cfg)["session"]
+            cfg["caller_token"] = mcp_client.client().caller_token
+            opened = mcp_client.client().call("rebar_open_session", cfg)
+            sid = opened["session"]
             object.__setattr__(self, "_sid", sid)
+            object.__setattr__(self, "_stoken", opened.get("session_token"))
         return sid
+
+    def _session_args(self):
+        """The session pair every server-side call must present."""
+        args = {"session": self._session()}
+        token = object.__getattribute__(self, "_stoken")
+        if token is not None:
+            args["session_token"] = token
+        return args
 
     # -- the turn surface --------------------------------------------------
     def handle(self, text, **kw):
-        args = {"text": text, "session": self._session()}
+        args = {"text": text, **self._session_args()}
         # only what the wire can carry: a callback (on_event, on_token) is a
         # local observer by nature and stays in this process
         args.update({k: _jsonable(v) for k, v in kw.items()
@@ -157,7 +168,7 @@ class ToolCtl:
     # -- everything else, over MCP ----------------------------------------
     def _call(self, method, args, kwargs):
         return mcp_client.client().call("rebar_engine_call", {
-            "session": self._session(), "method": method,
+            **self._session_args(), "method": method,
             "args": _jsonable(list(args)), "kwargs": _jsonable(kwargs)})
 
     def __getattr__(self, name):
@@ -171,7 +182,7 @@ class ToolCtl:
             return values[name]
         try:
             got = mcp_client.client().call("rebar_engine_attr",
-                                           {"session": self._session(),
+                                           {**self._session_args(),
                                             "name": name})
         except mcp_client.McpError:
             raise AttributeError(name) from None
