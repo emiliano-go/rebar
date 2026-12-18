@@ -30,8 +30,18 @@ REPO = os.path.dirname(HERE)
 
 def _mcp_repo():
     """The sibling rebar-mcp checkout that now holds the tools layer."""
-    for cand in (os.environ.get("REBAR_MCP_PATH", ""),
-                 os.path.join(os.path.dirname(REPO), "rebar-mcp")):
+    cands = [os.environ.get("REBAR_MCP_PATH", "")]
+    # In a worktree there is no sibling checkout, and the installed package
+    # (or REBAR_MCP_HOME) is the only place the tools layer lives: ask the
+    # MCP client, which already knows that resolution order, instead of
+    # silently rendering against a path that does not exist.
+    try:
+        from rebartools.mcp_client import mcp_home
+        cands.append(mcp_home())
+    except Exception:
+        pass
+    cands.append(os.path.join(os.path.dirname(REPO), "rebar-mcp"))
+    for cand in cands:
         if cand and os.path.isdir(os.path.join(cand, "tools")) \
                 and os.path.isdir(os.path.join(cand, "rebar_mcp_server")):
             return cand

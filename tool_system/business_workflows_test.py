@@ -183,6 +183,8 @@ gate("an invoice keeps its decimal amount",
      r.get("status") == "done" and r["record"].get("amount") == 500.5,
      r.get("record"))
 run(ctl, "add an invoice for Beta 300 due 2026-12-01")
+beta = first(rows(ctl, "invoices"), "title", "Beta")
+gate("an invoice is titled by the customer it names", bool(beta), rows(ctl, "invoices"))
 r = run(ctl, "what invoices do i have")
 gate("both invoices are counted and summed",
      r.get("count") == 2 and r.get("sum") == 800.5,
@@ -210,6 +212,14 @@ r = run(ctl, "add an issue: login broken assign to Ana due 2026-12-24")
 gate("an issue keeps its due date",
      r.get("status") == "done" and r["record"].get("due") == "2026-12-24",
      r.get("record"))
+r = run(ctl, "assign the login broken issue to Pablo")
+gate("assigning an issue asks first",
+     r.get("status") == "pending_confirm"
+     and (r.get("changes") or {}).get("assignee") == "Pablo", r)
+run(ctl, "confirm")
+login = first(rows(ctl, "issues"), "title", "login broken")
+gate("the assignee is written after the confirm",
+     login.get("assignee") == "Pablo", login)
 
 # --------------------------------------------------------- shopping, stock
 ctl = store("stock")
@@ -249,6 +259,14 @@ r = run(ctl, "add a goal: ship v2 due 2027-01-31")
 gate("a goal keeps its label and deadline",
      r["record"].get("title") == "ship v2"
      and r["record"].get("due") == "2027-01-31", r.get("record"))
+r = run(ctl, "owner Ana")
+gate("a bare field follow-up edits the last goal",
+     r.get("status") == "pending_confirm"
+     and (r.get("changes") or {}).get("owner") == "Ana", r)
+run(ctl, "confirm")
+gate("the goal owner is written after the confirm",
+     first(rows(ctl, "goals"), "title", "ship v2").get("owner") == "Ana",
+     rows(ctl, "goals"))
 r = run(ctl, "what goals do i have")
 gate("the two goals are distinguishable",
      sorted(x["title"] for x in r.get("records") or [])
