@@ -109,9 +109,15 @@ def format_event_line(i, e):
 
 
 
-def format_trace():
-    """The last decision's path, rendered for the chat."""
-    evs = LAST_TRACE.get("events") or []
+def format_trace(events=None):
+    """The last decision's path, rendered for the chat.
+
+    `events` is the turn's own composed trace when the caller has it: the
+    global LAST_TRACE is only the last decision, and two concurrent turns
+    share it, so a response must render its own list rather than whichever
+    turn finished last.
+    """
+    evs = (LAST_TRACE.get("events") if events is None else events) or []
     if not evs:
         return ("Nothing to explain yet - ask me something first.")
     lines = ["How I decided your last message:", ""]
@@ -141,4 +147,3 @@ class _LiveTrace(list):
                 self.on_event(ev)
             except Exception:
                 pass
-
