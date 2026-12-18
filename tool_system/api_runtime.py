@@ -62,6 +62,9 @@ def _data_root():
     root = os.environ.get("REBAR_DATA_ROOT")
     if root:
         return root
+    root = os.environ.get("REBAR_TOOL_DATA")
+    if root:
+        return root
     from rebartools import tool_ctl as _tc
     return _tc.DATA
 
