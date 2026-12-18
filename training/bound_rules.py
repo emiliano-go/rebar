@@ -60,7 +60,8 @@ _CAL_NOUN = re.compile(
     r"diary|appt|stand-?up|sync|agenda)\b")
 _CAL_WEAK = re.compile(
     r"\b(?:event|party|birthday|anniversary|reservation|coffee|lunch|"
-    r"dinner|drinks|interview|chat|call|catch-?up)\b")
+    r"dinner|drinks|interview|chat|call|catch-?up|brunch|holiday|vacation|"
+    r"wedding)\b")
 _CAL_VERB = re.compile(
     r"\b(?:remind|set|create|make|add|put|mark|plan|book|arrange|organi[sz]e|"
     r"reserve|hold|confirm|pencil|squeeze|meet|see|invite|text|email)\b")
@@ -84,13 +85,19 @@ def _calendar_cue(text, low):
                   or re.search(r"\bm+e{2,}t\w*ing\b", low))
     if strong:
         return True
-    if _CAL_WEAK.search(low) and (day or tim):
+    # MASSIVE cues: any date or time expression, a weak event noun on its
+    # own, a scheduling verb beside one, or a timer/alarm word.
+    if day or tim:
+        return True
+    if _CAL_WEAK.search(low) and not re.search(r"\bmy\b.+\bis\b", low):
         return True
     if _CAL_WITH.search(low) and (day or tim):
         return True
-    if _CAL_VERB.search(low) and day:
+    if _CAL_VERB.search(low) and (day or tim):
         return True
     if _CAL_APT.search(low) and (day or tim):
+        return True
+    if re.search(r"\btimer\b|\balarm\b|\bnotification\b", low):
         return True
     if re.search(r"\bsee\b.+\bon\b", low):
         return True
@@ -105,8 +112,13 @@ def family_of(text):
     """
     low = text.lower()
     # A calendar/meeting cue wins over the default list families, unless the
-    # request explicitly names a reading/shopping destination.
-    if _calendar_cue(text, low) and not _LIST_HINT.search(low):
+    # request explicitly names a reading/shopping destination.  A strong
+    # calendar noun ("book a meeting") outranks an ambiguous list hint such as
+    # "book"; weak event nouns still defer to the list hint.
+    strong = bool(_CAL_NOUN.search(low) or re.search(r"\bremind\w*\b", low)
+                  or re.search(r"\bm+e{2,}t\w*ing\b", low))
+    if _calendar_cue(text, low) and (strong or req_day(text) or req_time(text)
+                                     or not _LIST_HINT.search(low)):
         return "cmdcopy-meet"
     if re.search(r"\b(remember|forget|note that|note tat|nte that)\b", low) \
             or re.search(r"\bmy\b.+\bis\b", low):
@@ -132,12 +144,75 @@ _WEEKDAY = r"(?:%s|%s)" % (_WD_FULL, _WD_ABBR)
 _ORD_WORD = (r"first|second|third|fourth|fifth|sixth|seventh|eighth|"
              r"ninth|tenth|eleventh|twelfth|thirteenth|fourteenth|"
              r"fifteenth|sixteenth|seventeenth|eighteenth|nineteenth|"
-             r"twentieth|thirtieth|thirty[- ]first")
+             r"twentieth|thirtieth|twenty[- ]\w+|thirty[- ]\w+")
 _ORD = r"(?:\d{1,2}(?:st|nd|rd|th)?|%s)" % _ORD_WORD
 _NUM_WORD = (r"one|two|three|four|five|six|seven|eight|nine|ten|eleven|"
              r"twelve")
 _NUM = r"(?:%s)" % _NUM_WORD
 _DAYPART = r"morning|afternoon|evening|night"
+
+# MASSIVE-style day grammar: cardinal day words ("feb four"), relative
+# phrases ("every friday", "next month"), bare ordinals after on/by and a
+# month-only fallback.  The genfix span grammar below runs first; these fill
+# the shapes it does not already cover, so neither side loses its parses.
+def _cardinals():
+    small = ["one", "two", "three", "four", "five", "six", "seven", "eight",
+             "nine", "ten", "eleven", "twelve", "thirteen", "fourteen",
+             "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"]
+    tens = ["twenty", "thirty"]
+    out = list(small)
+    for t in tens:
+        out.append(t)
+        out += [t + " " + s for s in small[:9]]
+    return out
+
+
+CARDINALS = _cardinals()
+_ORD_SPECIAL = {"one": "first", "two": "second", "three": "third",
+                "five": "fifth", "eight": "eighth", "nine": "ninth",
+                "twelve": "twelfth", "twenty": "twentieth",
+                "thirty": "thirtieth"}
+
+
+def _ordinal(word):
+    parts = word.split()
+    last = parts[-1]
+    return " ".join(parts[:-1] + [_ORD_SPECIAL.get(last, last + "th")])
+
+
+ORDINALS = [_ordinal(w) for w in CARDINALS] + [
+    "%d%s" % (n, "th" if 11 <= n % 100 <= 13 else
+              {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th"))
+    for n in range(1, 32)]
+_ORD_RX = "|".join(sorted(ORDINALS, key=len, reverse=True))
+_ORD_WORD_RX = "|".join(sorted(
+    [o for o in ORDINALS if not any(c.isdigit() for c in o)],
+    key=len, reverse=True))
+_CARD_RX = "|".join(sorted(CARDINALS, key=len, reverse=True))
+_DAYNUM_RX = _ORD_RX + "|" + _CARD_RX + r"|\d{1,2}(?:st|nd|rd|th)?"
+_MONTH_DAY = re.compile(
+    r"\b(?:%s)\s+(?:the\s+)?(?:%s)(?:\s+(?:two\s+thousand\s+and\s+\w+|"
+    r"twenty\s+\w+))?" % (_MONTH, _DAYNUM_RX), re.I)
+_DAY_MONTH = re.compile(
+    r"\b(?:the\s+)?(?:%s)(?:\s+of)?\s+(?:%s)(?:\s+two\s+thousand\s+and\s+"
+    r"\w+)?" % (_DAYNUM_RX, _MONTH), re.I)
+_MONTH_ONLY = re.compile(r"\b(?:%s)\b" % _MONTH, re.I)
+_REL_DATE = re.compile(
+    r"\b(?:day\s+after\s+tomorrow|day\s+before\s+yesterday|tonight|today|"
+    r"tomorrow(?:'s|s)?|weekdays?|"
+    r"(?:next|this|last|coming|following)\s+(?:week|month|year|day|"
+    r"night)\b|"
+    r"every\s+(?:other\s+)?(?:day|week|month|year|weekday)|"
+    r"every\s+(?:other\s+)?(?:%s)|" % _WEEKDAY +
+    r"next\s+two\s+weeks|next\s+three\s+\w+|week\s+from\s+today|"
+    r"end\s+of\s+the\s+month|"
+    r"(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+    r"(?:days?|weeks?|months?)(?:\s+from\s+now)?|"
+    r"after\s+(?:two|three|four|five|six|seven|\d+)\s+days|"
+    r"(?:%s)\s+(?:through|to)\s+(?:%s))"
+    % (_WEEKDAY, _WEEKDAY), re.I)
+_BARE_ORD = re.compile(
+    r"\b(?:on|by)\s+(?:the\s+)?((?:%s))\b" % _ORD_RX, re.I)
 
 # Date spans, most specific first.  Each pattern is a general English date
 # grammar (weekday/month names, ordinals, relative words, numeric forms); the
@@ -145,6 +220,16 @@ _DAYPART = r"morning|afternoon|evening|night"
 _DATE_PATTERNS = (
     r"\b\d{4}-\d{2}-\d{2}\b",                       # 2026-12-19
     r"(?<![\d/])\b\d{1,2}/\d{1,2}(?:/\d{2,4})?\b(?![\d/])",  # 19/12, 31/1/27
+    r"\bday\s+before\s+yesterday\b",
+    r"\bevery\s+(?:other\s+)?(?:%s)\b" % _WEEKDAY,
+    r"\bnext\s+two\s+weeks\b",
+    r"\bnext\s+three\s+\w+\b",
+    r"\bweek\s+from\s+today\b",
+    r"\bend\s+of\s+the\s+month\b",
+    r"\b(?:one|two|three|four|five|six|seven|eight|nine|ten|\d+)\s+"
+    r"(?:days?|weeks?|months?)(?:\s+from\s+now)?\b",
+    r"\bafter\s+(?:two|three|four|five|six|seven|\d+)\s+days\b",
+    r"\b(?:%s)\s+(?:through|to)\s+(?:%s)\b" % (_WEEKDAY, _WEEKDAY),
     r"\b(?:%s)\.?,?\s+(?:the\s+)?%s\s+(?:of\s+)?(?:%s)"
     r"(?:,?\s+\d{4})?\b" % (_WEEKDAY, _ORD, _MONTH),  # Fri 19 Dec
     r"\b(?:the\s+)?%s\s+(?:%s)\s+of\s+(?:%s)\b"
@@ -229,10 +314,44 @@ def req_day(text):
         return m.group(0)
     d = _first_span(text, _DATE_PATTERNS)
     if d:
-        return d
+        if re.search(r"\bevery\s+$", text[:text.lower().find(d.lower())],
+                     re.I):
+            d = "every " + d
+        # Spelled ordinals are date entities without the determiner
+        # ("on the fifteenth" -> "fifteenth"); digit ordinals keep the
+        # determiner because internal targets are copied verbatim.
+        bare = re.fullmatch(r"the\s+(%s)" % _ORD_WORD_RX, d, re.I)
+        return bare.group(1) if bare else d
+    # MASSIVE shapes the genfix span list does not cover: cardinal month-day
+    # ("feb four"), relative words, a bare ordinal after on/by and a month.
+    for rx in (_MONTH_DAY, _DAY_MONTH):
+        m = rx.search(text)
+        if m:
+            span = m.group(0).strip()
+            if re.search(r"\bevery\s+$", text[:m.start()], re.I):
+                span = "every " + span
+            return span
+    m = _REL_DATE.search(text)
+    if m:
+        return m.group(0).strip()
+    m = _BARE_ORD.search(text)
+    if m:
+        return m.group(1).strip()
+    # A misspelled ordinal after on/the/by is still a date token: return it as
+    # written so the copied span keeps the request spelling.
+    words = re.findall(r"[A-Za-z]+", text)
+    for k, tok in enumerate(words):
+        if tok.lower() not in CARDINALS and difflib.get_close_matches(
+                tok.lower(), ORDINALS, n=1, cutoff=0.8):
+            before = words[:k]
+            if before and before[-1].lower() in ("on", "the", "by"):
+                return tok
+    m = _MONTH_ONLY.search(text)
+    if m and m.group(0).lower() != "may":
+        return m.group(0)
     for tok in re.findall(r"[A-Za-z]+", text):
         hit = difflib.get_close_matches(tok.lower(), WEEK, n=1, cutoff=0.7)
-        if hit:
+        if hit and tok[:1].lower() == hit[0][:1]:
             return hit[0].capitalize() if tok[0].isupper() else hit[0]
     return None
 
@@ -289,15 +408,51 @@ def req_time(text):
     # (5::45pm -> 5:45pm); target templates use the normalised value.
     if re.search(r"\b\d{1,2}::\d{2}", text):
         return _best_span(re.sub(r":{2,}", ":", text), _TIME_PATTERNS)
+    low = text.lower()
+    m = re.search(r"\btwelve\s+noon\b", text, re.I)
+    if m:
+        return m.group(0)
+    # Durations keep their leading in/after/before when the request has it.
+    m = re.search(
+        r"\b((?:in|after|before|for)\s+)?((?:an?|one|two|three|four|five|six|"
+        r"seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|\d+)\s+"
+        r"(?:minutes?|hours?|days?|weeks?))(\s+(?:before|early|from\s+now))?",
+        low)
+    if m:
+        return (m.group(1) or "") + m.group(2) + (m.group(3) or "")
+    m = re.search(r"\bbefore\s+(\d{1,2}(?::\d{2})?\s*"
+                  r"(?:a\.?\s?m\.?|p\.?\s?m\.?))", text, re.I)
+    if m:
+        return "before " + m.group(1)
     t = _best_span(text, _TIME_PATTERNS)
     if t:
+        m = re.match(r"^(?:at|around|by)\s+(%s)$" % _NUM, t)
+        if m:
+            t = m.group(1)
         return t
     for tok in re.findall(r"[A-Za-z]+", text):
+        # Short words such as "non" are prefixes of "noon", not typos of it.
+        if len(tok) < 4:
+            continue
         hit = difflib.get_close_matches(tok.lower(), ["noon", "midnight"], n=1,
                                        cutoff=0.75)
         if hit:
             return hit[0]
+    m = re.search(r"\b(morning|afternoon|evening|night|lunchtime|weekend)\b",
+                  low)
+    if m:
+        return m.group(1)
     return None
+
+
+def _target_day(d):
+    """MASSIVE date slots exclude next/this modifiers; req_day keeps them.
+
+    req_day is a general-English API and preserves the request's modifier
+    ("next Tuesday"), while the calendar target template follows the dataset
+    convention of a bare weekday ("tuesday").
+    """
+    return re.sub(r"^(?:next|this|coming|upcoming)\s+", "", d, flags=re.I)
 
 
 def rule_complete(r, line):
@@ -312,7 +467,7 @@ def rule_complete(r, line):
         d, t = req_day(r["text"]), req_time(r["text"])
         base = re.sub(r" (on|for) .*$", "", line)
         if d and t:
-            return "%s on %s at %s" % (base, d, t)
+            return "%s on %s at %s" % (base, _target_day(d), t)
     return line
 
 
@@ -343,6 +498,7 @@ def rule_meet_date(r, line):
     d = req_day(r["text"])
     if not d:
         return line
+    d = _target_day(d)
     m = re.search(r" (on|for) (.+?) at ", line)
     if m:
         return line[:m.start()] + " on %s at " % d + line[m.end():]

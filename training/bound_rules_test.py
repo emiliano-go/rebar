@@ -322,6 +322,7 @@ def main():
     test_calendar_cues()
     test_meeting_fields()
     test_multiword_spans()
+    test_general_dates_cues()
     if FAILS:
         print("FAILED %d/%d checks: %s"
               % (len(FAILS), CHECKS, ", ".join(FAILS)))
@@ -401,6 +402,53 @@ def test_multiword_spans():
                  "book a room for a meeting with Ana on Dec 22 at 7:15"):
         check("calendar cue %r" % text[:24], BR.family_of(text)
               == "cmdcopy-meet", BR.family_of(text))
+
+
+def test_general_dates_cues():
+    print("-- general dates and cues")
+    day_cases = [
+        ("schedule a meeting on December 25", "December 25"),
+        ("meet on 25th December", "25th December"),
+        ("meet on the 25th", "the 25th"),
+        ("on the fifteenth", "fifteenth"),
+        # req_day keeps the request modifier (master behaviour); the target
+        # template drops it to match the dataset's bare-weekday convention.
+        ("next Monday at noon", "next Monday"),
+        ("vacation next month", "next month"),
+        ("repeat every friday", "every friday"),
+        ("15/12/26", "15/12/26"),
+        ("feb four at two p. m.", "feb four"),
+    ]
+    for text, want in day_cases:
+        got = BR.req_day(text)
+        check("req_day %r" % text[:24], got == want, "got %r" % got)
+    time_cases = [
+        ("ten minutes before", "ten minutes before"),
+        ("at five p. m.", "five p. m."),
+        ("in the morning", "morning"),
+        ("this weekend", "weekend"),
+    ]
+    for text, want in time_cases:
+        got = BR.req_time(text)
+        check("req_time %r" % text[:24], got == want, "got %r" % got)
+    got = BR.rule_meet_date(
+        {"family": "cmdcopy-meet", "text": "next Monday at noon"},
+        "schedule a meeting with Bob on Sunday at 9am")
+    check("rule_meet_date drops next modifier",
+          got == "schedule a meeting with Bob on Monday at 9am", "got %r" % got)
+    meet = ["today needs to be marked as my cheat day", "four p. m.",
+            "add birthday with mom for next month",
+            "set a timer for five minutes for cookies"]
+    for text in meet:
+        got = BR.family_of(text)
+        check("general calendar cue %r" % text[:24], got == "cmdcopy-meet",
+              "got %r" % got)
+    for text, fam in (("my boiler is date-time, don't forget",
+                       "cmdcopy-fact"),
+                      ("add event tickets to my reading list",
+                       "cmdcopy-read")):
+        got = BR.family_of(text)
+        check("general cue guard %r" % text[:24], got == fam, "got %r" % got)
 
 
 if __name__ == "__main__":
