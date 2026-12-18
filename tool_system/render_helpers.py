@@ -1559,6 +1559,12 @@ _MARK_REC = (
 def _render_done(r, st):
     if r.get("on_hand_reply"):
         return r["on_hand_reply"]
+    if r.get("action") == "session_context":
+        # a recap is prose the organ already wrote; the envelope around it is
+        # for callers. Rendering the dict here put raw JSON in the chat, while
+        # the HTTP surface special-cased the same answer back to its reply -
+        # two surfaces, two answers, one of them unreadable.
+        return r.get("reply") or "no earlier turns in this session yet"
     if r.get("tool") == "currency":
         # a conversion is one short prose answer (table lines and rates);
         # the envelope's structured fields are for callers, not the chat

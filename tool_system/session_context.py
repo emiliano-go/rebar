@@ -22,9 +22,53 @@ import re
 import threading
 import time
 
-STORE = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), ".rebar", "session_context.json")
+# The turn log is per deployment, not per checkout: tests, a second instance
+# and the served API on one machine must not read each other's conversations.
+# REBAR_SESSION_STORE names the file so each run can own one; the checkout
+# default keeps a normal install working with no configuration.
+STORE = os.environ.get("REBAR_SESSION_STORE") or os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+    ".rebar", "session_context.json")
 MAX_TURNS = 20
+
+# One store file holds every workspace's sessions, so a session id alone is not
+# an identity: two people (or two harnesses) can send the same X-Session-Id and
+# the second would read the first's turns. The key is the pair, joined by a
+# separator that session ids cannot contain, and every read names its user.
+_KEY_SEP = "\x1f"
+
+
+def _key(session_id, user=None):
+    """The store key for one session, scoped to its user when one is named."""
+    sid = str(session_id)
+    return "%s%s%s" % (str(user), _KEY_SEP, sid) if user else sid
+
+
+def _user_of(key):
+    """The user a store key belongs to (None for a pre-scoping key)."""
+    parts = str(key).split(_KEY_SEP, 1)
+    return parts[0] if len(parts) == 2 else None
+
+
+def _safe_user(user):
+    """A workspace id that is one file name and cannot climb out of the dir."""
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", str(user)).strip(".-")
+    return name or "_"
+
+
+def store_path(user=None):
+    """The file one workspace's turns live in.
+
+    A named user gets a file of its own beside the legacy store, so the
+    isolation is a directory entry and not only a key convention: a reader
+    that forgets to filter still cannot open another workspace's file by
+    asking for its own. No user keeps the old single file, which is what the
+    command-line readers and the suites that set STORE directly use.
+    """
+    if not user:
+        return STORE
+    return os.path.join(os.path.dirname(STORE), "session_context",
+                        "%s.json" % _safe_user(user))
 
 ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
             "fifth": 5, "sixth": 6, "seventh": 7, "eighth": 8,
@@ -252,14 +296,15 @@ _STORE_MUTATE = threading.RLock()
 _STORE_CACHE = {"key": None, "data": None}
 
 
-def _load():
+def _load(user=None):
+    path = store_path(user)
     with _STORE_LOCK:
         try:
-            st = os.stat(STORE)
-            key = (STORE, st.st_ino, st.st_mtime_ns, st.st_size)
+            st = os.stat(path)
+            key = (path, st.st_ino, st.st_mtime_ns, st.st_size)
             if _STORE_CACHE["key"] == key and _STORE_CACHE["data"] is not None:
                 return copy.deepcopy(_STORE_CACHE["data"])
-            with open(STORE) as f:
+            with open(path) as f:
                 data = json.load(f)
             if not isinstance(data, dict):
                 data = {}
@@ -272,17 +317,18 @@ def _load():
             return {}
 
 
-def _save(data):
+def _save(data, user=None):
+    path = store_path(user)
     with _STORE_LOCK:
         try:
-            os.makedirs(os.path.dirname(STORE), exist_ok=True)
-            tmp = STORE + ".tmp"
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            tmp = path + ".tmp"
             with open(tmp, "w") as f:
                 json.dump(data, f)
-            os.replace(tmp, STORE)
+            os.replace(tmp, path)
             try:
-                st = os.stat(STORE)
-                _STORE_CACHE["key"] = (STORE, st.st_ino, st.st_mtime_ns,
+                st = os.stat(path)
+                _STORE_CACHE["key"] = (path, st.st_ino, st.st_mtime_ns,
                                        st.st_size)
                 _STORE_CACHE["data"] = (copy.deepcopy(data)
                                         if isinstance(data, dict) else {})
@@ -321,32 +367,99 @@ def subject_from_result(result, user_text=""):
 
 
 def record_turn(session_id, user_text, assistant_text, tool=None,
-                subject=None):
+                subject=None, user=None):
     """Append one turn durably; keep the last MAX_TURNS per session.
 
-    Each row is (turn text, tool, subject/entity, timestamp). Memory here
-    only resolves what the person referred to; it never answers a question
-    about the archive's contents.
+    Each row is (turn text, tool, subject/entity, timestamp, owner). `user`
+    is both the store scope and the row owner: the same session id from
+    another workspace is another conversation, and a reader can refuse a row
+    that was written into a shared store by someone else. Memory here only
+    resolves what the person referred to; it never answers a question about
+    the archive's contents.
     """
     if not session_id:
         return
+    key = _key(session_id, user)
     with _STORE_MUTATE:
-        data = _load()
-        rows = data.get(session_id) or []
+        data = _load(user)
+        rows = data.get(key) or []
         row = {"user": _clean(user_text),
                "assistant": _clean(assistant_text), "ts": time.time()}
         if tool:
             row["tool"] = str(tool)[:40]
         if subject:
             row["subject"] = _clean(subject)[:80]
+        if user:
+            row["owner"] = str(user)[:64]
         rows.append(row)
-        data[session_id] = rows[-MAX_TURNS:]
-        _save(data)
+        data[key] = rows[-MAX_TURNS:]
+        _save(data, user)
 
 
-def recent_rows(session_id, limit=MAX_TURNS):
+def recent_rows(session_id, limit=MAX_TURNS, user=None):
     """The last `limit` stored rows (dicts) for one session."""
-    return list((_load().get(session_id) or [])[-limit:])
+    return list((_load(user).get(_key(session_id, user)) or [])[-limit:])
+
+
+def user_rows(user, limit=MAX_TURNS):
+    """Every row this user's sessions hold, newest last.
+
+    The read behind "what did I just say" when no session id is given: it is
+    the question of one person, so it answers from that person's keys only -
+    a global store read would hand the newest turn to whoever asks first.
+    """
+    prefix = "%s%s" % (str(user), _KEY_SEP) if user else ""
+    rows = []
+    for key, sess in (_load(user) or {}).items():
+        if prefix and not str(key).startswith(prefix):
+            continue
+        if not prefix and _user_of(key) is not None:
+            continue
+        if isinstance(sess, list):
+            rows.extend(r for r in sess if isinstance(r, dict))
+    rows.sort(key=lambda r: r.get("ts", 0))
+    return rows[-limit:]
+
+
+def indexed_rows(session_id, limit=MAX_TURNS, user=None):
+    """(absolute index, row) for the last `limit` rows of one session.
+
+    Reads the store of `user` (the caller's own workspace) under the same
+    user-scoped key the writer used, so a shared session id cannot name
+    another workspace's conversation. The index is the row's position in
+    the stored session, not in the returned window: a source id built from
+    it still names the same row after more turns are appended.
+    """
+    rows = _load(user).get(_key(session_id, user)) or []
+    start = max(0, len(rows) - limit)
+    return [(index, row) for index, row in enumerate(rows[start:], start)
+            if isinstance(row, dict)]
+
+
+def rows_by_session(owner=None):
+    """Every session's rows from `owner`'s store, keyed by session id.
+
+    A caller that wants memories from earlier conversations must say whose
+    they are, and the read goes to that user's own store file: a global read
+    would hand another workspace's turns to whoever asks first. Rows with no
+    owner are legacy and are returned only when no owner filter was asked
+    for, never handed to a named user.
+    """
+    data = _load(owner)
+    out = {}
+    for key, rows in data.items():
+        if not isinstance(rows, list):
+            continue
+        owner_of_key = _user_of(key)
+        if owner is not None and owner_of_key not in (None, str(owner)):
+            continue
+        sid = key.split(_KEY_SEP, 1)[1] if owner_of_key is not None else key
+        kept = [r for r in rows
+                if isinstance(r, dict)
+                and (owner is None or r.get("owner") == owner)]
+        if kept:
+            out[str(sid)] = kept
+    return out
 
 
 def merge_turns(rows, preamble, limit=MAX_TURNS):
@@ -367,9 +480,9 @@ def merge_turns(rows, preamble, limit=MAX_TURNS):
     return merged + extra[-5:]
 
 
-def stored_turns(session_id, limit=5):
+def stored_turns(session_id, limit=5, user=None):
     """Last `limit` (role, text) pairs for the organ / later turns."""
-    rows = (_load().get(session_id) or [])[-limit:]
+    rows = (_load(user).get(_key(session_id, user)) or [])[-limit:]
     out = []
     for r in rows:
         if r.get("user"):

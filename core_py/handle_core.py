@@ -462,6 +462,7 @@ class HandleCoreMixin:
         with self._turn_scope():
             self._on_event = on_event
             self._on_token = on_token
+            _prev_reason_ctx = getattr(self, "_reason_ctx", None)
             try:
                 # received uploads (harness-staged read-only copies) are
                 # filed into the documents inbox first, so they are
@@ -488,11 +489,31 @@ class HandleCoreMixin:
                 win = self._window_cmd(text)
                 if win is not None:
                     return win
+                # Context injection: build the bounded, owner-tagged envelope
+                # once for this turn. It feeds the decoder's facts line (see
+                # fallback._v2_facts) and, only when the ordinary pipeline
+                # abstains, the memory answer lane below. A failure here is a
+                # missing convenience, never a failed turn.
+                try:
+                    from core_py import reason_context as _reason_ctx_mod
+                    if _reason_ctx_mod.enabled():
+                        self._reason_ctx = _reason_ctx_mod.build_for(
+                            self, text, user=getattr(self, "user", "default"),
+                            session_id=getattr(self, "session_id", None))
+                    else:
+                        self._reason_ctx = None
+                except Exception:
+                    self._reason_ctx = None
                 r = self._handle(text)
                 r = self._intent_fallback(text, r)
                 rescued = self._definition_rescue(text, r)
                 if rescued is not None:
                     r = rescued
+                try:
+                    from core_py import reason_context as _reason_ctx_mod
+                    r = _reason_ctx_mod.answer_turn(self, text, r)
+                except Exception:
+                    pass
                 # personal-history questions with my/our skip the ordinary
                 # docs gate because the tool pipeline owns records; when
                 # no record answers, the loaded archive is the last
@@ -621,6 +642,13 @@ class HandleCoreMixin:
             finally:
                 self._on_event = None
                 self._on_token = None
+                if _prev_reason_ctx is None:
+                    try:
+                        del self._reason_ctx
+                    except AttributeError:
+                        pass
+                else:
+                    self._reason_ctx = _prev_reason_ctx
 
 
     def _handle(self, text):

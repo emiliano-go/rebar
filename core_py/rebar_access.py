@@ -50,6 +50,17 @@ class AccessDenied(Exception):
 class AccessPolicy:
     """Base policy: allow everything, hide nothing. Subclass or wrap."""
 
+    def to_spec(self):
+        """A JSON-able description of this policy, or None if it has none.
+
+        An object cannot cross the MCP boundary, so a policy that can
+        describe itself crosses as data and is rebuilt on the other side
+        by policy_from_spec(). None means "not representable": the caller
+        must configure the policy by environment (REBAR_POLICY or
+        REBAR_POLICY_FILE) instead of the server silently running open.
+        """
+        return None
+
     def allowed(self, user, req):
         return True, None
 
@@ -60,7 +71,9 @@ class AccessPolicy:
 class OpenPolicy(AccessPolicy):
     """The default: single-user back-compat. Workspace isolation (one
     directory per uid, uid fixed at construction) is the only boundary."""
-    pass
+
+    def to_spec(self):
+        return {}
 
 
 def _match(cap, pat):
@@ -164,6 +177,9 @@ class RulePolicy(AccessPolicy):
             out.append(r)
         return out
 
+    def to_spec(self):
+        return {"rules": self.rules}
+
 
 PRIVILEGES = ("read", "local_write", "external_read", "external_write",
               "destructive", "administrative")
@@ -229,6 +245,12 @@ class CapabilityPolicy(AccessPolicy):
         ok, note = self.inner.allowed(user, req)
         if not ok:
             return False, note
+        # An admin request asks to change the registry itself; the spec it
+        # carries describes the tool being installed, not the caller's
+        # authority, so it cannot be the thing that grants administrative
+        # access. The wrapped policy already decided that.
+        if (req.get("kind") or "tool") == "admin":
+            return True, note
         tool = req.get("tool")
         spec = req.get("spec")
         if spec is None:
@@ -241,6 +263,15 @@ class CapabilityPolicy(AccessPolicy):
 
     def visible(self, user, tool, records):
         return self.inner.visible(user, tool, records)
+
+    def to_spec(self):
+        # the capability wrapper is implied when a rules spec is rebuilt;
+        # per-tool specs have no wire form yet, so say so rather than
+        # crossing without them
+        if self.specs:
+            return None
+        inner = getattr(self.inner, "to_spec", None)
+        return inner() if callable(inner) else None
 
 
 def answer_contract(spec):
@@ -318,6 +349,10 @@ class SafePolicy(AccessPolicy):
     def __init__(self, inner=None):
         self.inner = inner if inner is not None else OpenPolicy()
 
+    def to_spec(self):
+        inner = getattr(self.inner, "to_spec", None)
+        return inner() if callable(inner) else None
+
     def allowed(self, user, req):
         try:
             out = self.inner.allowed(user, req)
@@ -353,6 +388,29 @@ class SafePolicy(AccessPolicy):
         return []
 
 
+def from_config(cfg):
+    """Rebuild a policy from its to_config() form.
+
+    Unknown or malformed configuration raises: a policy that cannot be
+    understood must stop the caller, never quietly become the open default.
+    A bare rules dict (the documented RulePolicy shape) is accepted too.
+    """
+    if not isinstance(cfg, dict):
+        raise ValueError("policy config must be an object, got %r"
+                         % type(cfg).__name__)
+    kind = cfg.get("kind")
+    if kind is None:
+        return RulePolicy(cfg)
+    if kind == "open":
+        return OpenPolicy()
+    if kind == "rules":
+        rules = cfg.get("rules")
+        if not isinstance(rules, dict):
+            raise ValueError("rules policy needs a rules object")
+        return RulePolicy(rules)
+    raise ValueError("unknown policy kind %r" % (kind,))
+
+
 def policy_from_file(path=None):
     """Load declarative RBAC rules from a JSON file and wrap them in
     SafePolicy(CapabilityPolicy(RulePolicy(rules))).
@@ -365,6 +423,44 @@ def policy_from_file(path=None):
     with open(path, "r", encoding="utf-8") as fh:
         rules = json.load(fh)
     return SafePolicy(CapabilityPolicy(RulePolicy(rules)))
+
+
+def policy_from_spec(spec):
+    """Rebuild a policy from the JSON-able spec it crossed a wire as.
+
+    Accepted shapes (one form per spec, never mixed):
+      None                                -> None (no policy: open)
+      {}                                  -> open rules
+      {"rules": {...}}                    -> the declarative RBAC rules
+      {"file": path}                      -> policy_from_file(path)
+      {"module": "m", "factory": "f"}      -> load_policy("m:f")
+      {user: {"allow"/"deny"/"hide": ...}} -> the rules document itself
+
+    This is the counterpart of AccessPolicy.to_spec(): together they let a
+    policy cross the MCP boundary as data instead of arriving as a repr
+    string. A malformed spec raises ValueError - a policy that cannot be
+    rebuilt must refuse the session, never fall back to open.
+    """
+    if spec is None:
+        return None
+    if not isinstance(spec, dict):
+        raise ValueError("policy spec must be a JSON object, got %s"
+                         % type(spec).__name__)
+    reserved = {"rules", "file", "module", "factory"} & set(spec)
+    if not reserved:
+        # a bare rules document: RulePolicy validates its shape
+        return SafePolicy(CapabilityPolicy(RulePolicy(spec)))
+    forms = reserved & {"rules", "file", "module"}
+    if len(forms) != 1 or ("factory" in reserved and "module" not in reserved):
+        raise ValueError("policy spec mixes forms: %s" % sorted(spec))
+    if "rules" in spec:
+        return SafePolicy(CapabilityPolicy(RulePolicy(spec["rules"])))
+    if "file" in spec:
+        return policy_from_file(str(spec["file"]))
+    mod, fac = spec.get("module"), spec.get("factory")
+    if not isinstance(mod, str) or not mod or not isinstance(fac, str) or not fac:
+        raise ValueError("policy spec module form needs module and factory")
+    return load_policy("%s:%s" % (mod, fac))
 
 
 def load_policy(env=None):

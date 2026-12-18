@@ -51,6 +51,24 @@ def _content_chunks(text, size=32):
     return [text[i:i + size] for i in range(0, len(text), size)]
 
 
+_EXPORT_NAME_BAD = re.compile(r"[\x00-\x1f\x7f\"\\]")
+
+
+def _export_name(raw):
+    """The basename of an export request, or None when it cannot be one.
+
+    A NUL reached os.path.isfile and raised ValueError, so the request was a
+    500 instead of a 404; a quote or a backslash would break out of the
+    Content-Disposition header; a non-ASCII name cannot be carried by that
+    latin-1 header at all. An empty or dot name stays a plain basename and is
+    answered as "no such export" by the caller.
+    """
+    name = os.path.basename(raw or "")
+    if _EXPORT_NAME_BAD.search(name) or any(ord(ch) > 126 for ch in name):
+        return None
+    return name
+
+
 def _parse_api_keys(raw):
     """Parse REBAR_API_KEYS as JSON object {'token': 'user', ...} or
     comma-separated 'token1=user1,token2=user2'. Raises ValueError on
@@ -85,6 +103,25 @@ def _parse_api_keys(raw):
 
 API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
 API_KEYS = _parse_api_keys(os.environ.get("REBAR_API_KEYS", ""))  # multi-tenant token -> user map
+
+
+def _parse_users(raw):
+    """Parse a comma-separated user list into a set of names."""
+    return {part.strip() for part in (raw or "").split(",") if part.strip()}
+
+
+# A shared secret between the dashboard proxy and this engine. When set, the
+# proxy may assert a user identity for the request it forwards; without it only
+# Authorization headers and the loopback fallback identify a caller.
+PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
+# Characters a workspace user name may contain: it becomes a directory name.
+_USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
+
+
+def _valid_user(name):
+    """Whether a claimed user name is one this engine could have made."""
+    return (isinstance(name, str) and bool(_USER_NAME.match(name))
+            and name not in (".", ".."))
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -133,6 +170,11 @@ def set_decoder_state(state, ms=None):
 os.environ.setdefault("REBAR_TOTEM", "1")
 CHAT_USER = os.environ.get("REBAR_CHAT_USER", "default")
 
+# Who may use the administrative dashboard surface (MCP server configuration).
+# Empty means the workspace owner: the single-user deployment keeps working,
+# while a multi-user one names its operators explicitly.
+ADMIN_USERS = _parse_users(os.environ.get("REBAR_ADMIN_USERS")) or {CHAT_USER}
+
 # The served `ToolCtl` is the checkout's package, not the wheel: the tool
 # directory precedes site-packages on sys.path, so `rebartools.tool_ctl` here is
 # `tool_system/rebartools/tool_ctl.py` and its `handle()` accepts the Session id
@@ -157,6 +199,7 @@ from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
                       _since, compaction_checkpoint, extract_user_text,
+                      json_body_problem, reject_json_constant,
                       session_id_of, strip_answer_scaffolding, ui_metadata)
 
 # The wheels carry their own `extract_user_text`, which knows nothing of the
@@ -255,6 +298,14 @@ def _chat_shape_error(req):
     turn at all. Answering 200 with "I don't know what that refers to" (or
     crashing on `m.get` with a 500) hides the client bug.
     """
+    model = req.get("model")
+    if model is not None and not isinstance(model, str):
+        # it is echoed back in the response, so a number or an object would
+        # put a non-string where every OpenAI client expects the model name
+        return "'model' must be a string"
+    if "tools" in req and req.get("tools") is not None \
+            and not isinstance(req.get("tools"), list):
+        return "'tools' must be a list"
     msgs = req.get("messages")
     if not isinstance(msgs, list) or not msgs:
         return "'messages' must be a non-empty list"
@@ -484,6 +535,20 @@ class Handler(BaseHTTPRequestHandler):
             tokens[API_KEY] = CHAT_USER
         if API_KEYS:
             tokens.update(API_KEYS)
+        # The dashboard proxy is the only caller that can speak for a browser
+        # user; it proves itself with a shared secret and names the user it
+        # authenticated (Cloudflare Access in front of it). Without the secret
+        # both headers are ignored, so a local client cannot claim a user.
+        asserted = self.headers.get("X-Rebar-User")
+        if PROXY_TOKEN and asserted is not None:
+            given = self.headers.get("X-Rebar-Proxy-Token") or ""
+            try:
+                trusted = hmac.compare_digest(given, PROXY_TOKEN)
+            except TypeError:
+                trusted = False
+            if trusted and _valid_user(asserted.strip()):
+                self._req_user = asserted.strip()
+                return True
         if not tokens:
             self._req_user = CHAT_USER
             return True
@@ -505,6 +570,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _auth_user(self):
         return getattr(self, "_req_user", None) or CHAT_USER
+
+    def _is_admin(self):
+        """Whether the caller may change this install's server configuration."""
+        return self._auth_user() in ADMIN_USERS
+
+    def _require_admin(self):
+        """Answer 403 and return False unless the caller is an operator."""
+        if self._is_admin():
+            return True
+        self._json(403, {"error": {"message": "admin user required"}})
+        return False
 
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
@@ -547,9 +623,15 @@ class Handler(BaseHTTPRequestHandler):
             # no path a caller names can reach anything the engine did not
             # just write there.
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
-            name = os.path.basename((qs.get("file") or [""])[0])
+            name = _export_name((qs.get("file") or [""])[0])
+            if name is None:
+                return self._json(400, {"error": {"message": "bad export name"}})
             fpath = os.path.join(ctl(self._auth_user()).data, "exports", name)
-            if not name or not os.path.isfile(fpath):
+            try:
+                found = bool(name) and os.path.isfile(fpath)
+            except (OSError, ValueError):
+                found = False
+            if not found:
                 return self._json(404, {"error": {"message": "no such export"}})
             with open(fpath, "rb") as fh:
                 body = fh.read()
@@ -761,7 +843,7 @@ class Handler(BaseHTTPRequestHandler):
         _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
         _sc_sid = session_id_of(req.get("messages")) or _sc_sid
         _sc_turns = _sc.merge_turns(
-            _sc.recent_rows(_sc_sid),
+            _sc.recent_rows(_sc_sid, user=self._auth_user()),
             _sc.compact_preamble(req.get("messages"), drop_current=True))
         original = extract_user_text(req.get("messages"))
         text = _sc.resolve_referent(original, _sc_turns)
@@ -806,7 +888,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                user=self._auth_user())
         except Exception:
             pass
         return finish_turn(req, stream, model, sse, live_parts,
@@ -829,6 +912,14 @@ class Handler(BaseHTTPRequestHandler):
                            % MAX_INFLIGHT}})
         try:
             return self._post()
+        except (BrokenPipeError, ConnectionResetError) as exc:
+            # The client left before the answer was delivered. Nothing was
+            # received and no state is wrong, so this is not a 500: the old
+            # path logged one and then could not even send it.
+            rebar_ops.log(rid=getattr(self, "_rid", ""), event="client_gone",
+                          path=self._route(), error=type(exc).__name__)
+            self.close_connection = True
+            return None
         except Exception as exc:
             status, payload = api_errors.http_error(
                 exc, getattr(self, "_rid", ""))
@@ -996,7 +1087,11 @@ class Handler(BaseHTTPRequestHandler):
         # Imported here rather than at the top for the same reason totem_client
         # is: a machine that has the mirror switched off still serves the rest.
         import memory_import
-        got = memory_import.import_document(doc, write=not dry)
+        # the import is a write by this workspace: claim the rows for the
+        # authenticated user so a bundle can never plant a memory another
+        # user would read as their own
+        got = memory_import.import_document(doc, write=not dry,
+                                           owner=self._auth_user())
         return self._json(400 if got.get("reason") else 200, got)
 
     def _read_chunked(self):
@@ -1013,6 +1108,8 @@ class Handler(BaseHTTPRequestHandler):
             line = self.rfile.readline(65537)
             if not line:
                 raise ValueError("truncated chunked body")
+            if not line.endswith(b"\n"):
+                raise ValueError("chunk size line is not newline-terminated")
             try:
                 size = int(line.split(b";", 1)[0].strip(), 16)
             except ValueError:
@@ -1033,7 +1130,10 @@ class Handler(BaseHTTPRequestHandler):
             if len(data) != size:
                 raise ValueError("truncated chunk")
             parts.append(data)
-            self.rfile.read(2)  # the CRLF after each chunk
+            # the CRLF after each chunk is framing, not payload: ignoring it
+            # made a body with a wrong terminator parse as if it were valid
+            if self.rfile.read(2) != b"\r\n":
+                raise ValueError("bad chunk terminator")
 
     def _read_body(self):
         """One JSON object from the request body, or None after answering.
@@ -1096,7 +1196,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(408, {"error": {"message":
                                                   "request body timed out"}})
         try:
-            req = json.loads(raw or b"{}")
+            req = json.loads(raw or b"{}",
+                             parse_constant=reject_json_constant)
         except Exception as e:
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message": "bad request: %s" % e}})
@@ -1104,6 +1205,13 @@ class Handler(BaseHTTPRequestHandler):
             METRICS.inc("rebar_rejected_total", {"why": "json"})
             return self._json(400, {"error": {"message":
                                               "body must be a JSON object"}})
+        problem = json_body_problem(req)
+        if problem:
+            # Valid JSON syntax, but not representable text or too deep:
+            # every writer downstream (log, MCP stdin, archive) encodes UTF-8
+            # strictly and every serialiser recurses.
+            METRICS.inc("rebar_rejected_total", {"why": "json"})
+            return self._json(400, {"error": {"message": problem}})
         return req
 
     def _run_turn(self, req, stream, model, sse, emit_reasoning,
@@ -1129,7 +1237,7 @@ class Handler(BaseHTTPRequestHandler):
             # sessions with the same opening line would share.
             _sc_sid = session_id_of(req.get("messages")) or _sc_sid
             _sc_turns = _sc.merge_turns(
-                _sc.recent_rows(_sc_sid),
+                _sc.recent_rows(_sc_sid, user=self._auth_user()),
                 _sc.compact_preamble(req.get("messages"), drop_current=True))
             original = text
             text = _sc.resolve_referent(text, _sc_turns)
@@ -1230,7 +1338,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                user=self._auth_user())
         except Exception:
             pass
         return {"early": None, "out": out, "r": r, "events": events,
@@ -1406,6 +1515,15 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        # Configuring MCP servers (and so choosing the commands this install
+        # runs) is an operator action, not something every dashboard visitor
+        # may do. The proxy's identity assertion decides who the visitor is.
+        if (path.startswith("/v1/rebar/connections/")
+                or path in ("/v1/rebar/mcp/profile",
+                            "/v1/rebar/mcp/profile/")) \
+                and not self._require_admin():
+            METRICS.inc("rebar_rejected_total", {"why": "admin"})
+            return
         if path in ("/v1/rebar/verify", "/v1/rebar/verify/"):
             return self._verify_route()
         if path in ("/v1/rebar/reconcile", "/v1/rebar/reconcile/"):
@@ -1690,7 +1808,9 @@ class Handler(BaseHTTPRequestHandler):
                 status, ctype, body = hit
                 METRICS.inc("rebar_idempotent_total")
                 return self._raw(status, body, ctype)
-        model = req.get("model", MODEL_ID)
+        # shape check above guarantees None or a string; a null means the
+        # client did not choose, so the served model is named, not echoed null
+        model = req.get("model") or MODEL_ID
         # live trace streaming: the SSE channel opens before the pipeline
         # runs, and every decision event leaves as a reasoning delta the
         # moment it happens - the harness shows the running decision

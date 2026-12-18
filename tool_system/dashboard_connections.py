@@ -6,9 +6,11 @@ streamable HTTP, normalises the result into dashboard items and keeps a small
 local cache so the dashboard opens instantly.
 """
 import datetime
+import ipaddress
 import json
 import os
 import shlex
+import socket
 import threading
 import time
 import urllib.error
@@ -20,6 +22,72 @@ import mcp_host
 _LOCK = threading.RLock()
 _CLIENTS = {}
 _REFRESHING = set()
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Refuse every redirect: a checked URL must not become an unchecked one."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
+def _http_allow():
+    """Hosts or CIDRs the operator explicitly allows the dashboard to reach."""
+    raw = os.environ.get("REBAR_CONNECTION_HTTP_ALLOW", "")
+    return [part.strip() for part in raw.split(",") if part.strip()]
+
+
+def _allowed_address(addr, host):
+    for entry in _http_allow():
+        if entry.lower() == host.lower():
+            return True
+        try:
+            if addr in ipaddress.ip_network(entry, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
+def _check_http_url(url):
+    """Refuse an HTTP(S) MCP URL that could reach the dashboard's own host.
+
+    A connection URL is typed by a dashboard user and fetched by the engine,
+    so without this it is a server-side request forgery: `http://127.0.0.1:
+    <engine>/...`, a cloud metadata address or any private host on the engine's
+    network. Only http(s) is fetched, every resolved address is checked (not
+    only the literal host), and an operator can allow a host or CIDR with
+    REBAR_CONNECTION_HTTP_ALLOW when a local MCP server is intended.
+    """
+    parsed = urllib.parse.urlparse(str(url or ""))
+    if parsed.scheme not in ("http", "https"):
+        raise ValueError("MCP server URL must be http or https")
+    host = parsed.hostname
+    if not host:
+        raise ValueError("MCP server URL needs a host")
+    try:
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError:
+        raise ValueError("MCP server URL has an invalid port")
+    try:
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except socket.gaierror as exc:
+        raise ValueError("Could not resolve MCP server host: %s" % exc)
+    for info in infos:
+        addr = ipaddress.ip_address(info[4][0])
+        if addr.is_link_local or addr.is_multicast or addr.is_reserved \
+                or addr.is_unspecified:
+            raise ValueError(
+                "MCP server URL resolves to a refused address (%s)" % addr)
+        if (addr.is_private or addr.is_loopback) \
+                and not _allowed_address(addr, host):
+            raise ValueError(
+                "MCP server URL resolves to a private or local address (%s); "
+                "set REBAR_CONNECTION_HTTP_ALLOW to allow it" % addr)
+    return url
 
 WIDGETS = ("list", "cards", "calendar", "stats")
 AUTO_FIELDS = {
@@ -165,7 +233,7 @@ def _server_config(data_dir, incoming=None, name=""):
         url = str(cfg.get("url") or "").strip()
         if not url:
             raise ValueError("MCP server URL is required")
-        out["url"] = url
+        out["url"] = _check_http_url(url)
         headers = cfg.get("headers")
         if isinstance(headers, str) and headers.strip():
             headers = _json_object(headers, "headers")
@@ -215,8 +283,11 @@ class _HttpMcp:
             headers["Mcp-Session-Id"] = self.session
         req = urllib.request.Request(
             self.url, data=json.dumps(msg).encode(), headers=headers, method="POST")
+        # Re-checked per request: the name was resolved once when the server was
+        # configured, and DNS can answer differently later (rebinding).
+        _check_http_url(self.url)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with _OPENER.open(req, timeout=self.timeout) as resp:
                 sid = resp.headers.get("Mcp-Session-Id")
                 if sid:
                     self.session = sid
@@ -252,6 +323,9 @@ class _HttpMcp:
                     "MCP HTTP 401: this server requires OAuth authorization. "
                     "Use a server/token that accepts a static Authorization header, "
                     "or connect the app through the Plugins account flow.")
+            if 300 <= exc.code < 400:
+                raise ValueError(
+                    "MCP HTTP %d: redirects are not followed" % exc.code)
             raise ValueError("MCP HTTP %d%s" % (exc.code, (": " + detail) if detail else ""))
         except urllib.error.URLError as exc:
             raise ValueError("Could not reach MCP server: %s" % exc.reason)

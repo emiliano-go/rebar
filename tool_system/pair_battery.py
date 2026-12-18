@@ -192,10 +192,10 @@ def generate():
 
 
 def words(text):
-    try:
-        stop = tool_ctl.JOIN_STOP
-    except AttributeError:
-        from tools.docs_layer import JOIN_STOP as stop
+    # JOIN_STOP belongs to the tool implementation, which lives in
+    # rebar-mcp; the engine proxy reads it over MCP like every other
+    # tool-owned constant.
+    stop = tool_ctl.JOIN_STOP
     return set(w for w in
                 (__import__("re").findall(r"[a-z0-9]{4,}", text.lower()))
                 if w not in stop)

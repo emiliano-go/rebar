@@ -118,19 +118,17 @@ def main():
     r = ask(ctl, "sales of Lunar's provider")
     gate("missing link abstains", r.get("status") == "abstain"
          and sales_of(r) is None, r)
-    shop = json.load(open(os.path.join(root, "users", "default",
-                                       "invoices.json")))
+    shop = ctl._read("invoices")
     gate("missing link wrote nothing", len(shop) == 3, shop)
 
     # 6. ambiguous relation abstains (seeded directly: teaching the
     # same title twice updates one record, duplicates only arise from
     # hand-edited or imported stores - which is when ambiguity bites)
     root, ctl = fresh(solar_inv)
-    fpath = os.path.join(root, "users", "default", "facts.json")
-    json.dump([
+    sqlite_store.save_records(os.path.join(root, "users", "default"), "facts", [
         {"id": "f1", "title": "solar's provider", "value": "Solaris LTD"},
         {"id": "f2", "title": "solar's provider", "value": "OtherCorp"},
-    ], open(fpath, "w"))
+    ])
     r = ask(ctl, "sales of Solar's provider")
     gate("ambiguous provider abstains", r.get("status") == "abstain"
          and "ambiguous" in str(r.get("note", "")), r)
@@ -400,8 +398,8 @@ def main():
     _conn.execute("INSERT INTO sales VALUES ('Helios Group', 70,"
                   " '2026-12-01')")
     _conn.commit(); _conn.close()
-    _name, _err = ctl.databases.connect(_ext, "ops")
-    gate("external db connects", _err is None, _err)
+    _c = ctl.handle("connect database %s as ops" % _ext)
+    gate("external db connects", _c.get("status") == "done", _c)
     r = ask(ctl, "Give me the sales of Solar's provider")
     gate("connected-db provider sales", r.get("status") == "done"
          and sales_of(r) == 70
@@ -409,41 +407,14 @@ def main():
     # parity: the resolver's sum and DatabaseLayer.ask's SUM over the
     # same connected table must agree (two engines, one number)
     _r2 = ask(ctl, "what are the sales of Helios Group")
-    _ra = ctl.databases.ask("total revenue")
-    _ev = (_ra.get("evidence") or [{}])[0].get("value")
+    _ra = ask(ctl, "what is the total revenue")
+    _ev = (_ra.get("evidence") or [{}])[0].get("value", _ra.get("value"))
     gate("resolver/ask parity", sales_of(_r2) == 70 and _ev == 70,
          (_r2, _ra))
 
-    # 9n. DB-API connection injected by the harness (no file path):
-    # multisource reads rows off any cursor() connection
-    sys.path.insert(0, os.path.join(
-        os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-        "tools"))
-    import multisource as _ms
-    class _Cur:
-        description = None
-        def execute(self, q):
-            if "sqlite_master" in q:
-                self._rows = [("providers",), ("sales",)]
-            elif "providers" in q:
-                self._rows = [("Solaris LTD", "Helios Group")]
-                self.description = [("company",), ("provider",)]
-            else:
-                self._rows = [("Helios Group", 70)]
-                self.description = [("company",), ("revenue",)]
-        def fetchall(self):
-            return self._rows
-    class _Conn:
-        def cursor(self):
-            return _Cur()
-    _e, _s, _n = _ms.scan("/tmp/rebar_multihop_nodata",
-                          databases=[{"name": "fake",
-                                      "connection": _Conn()}])
-    gate("db-api connection edges", any(
-        e[0] == "Solaris LTD" and e[2] == "Helios Group" for e in _e), _e)
-    gate("db-api connection sales", any(
-        x["amount"] == 70.0 for x in _s), _s)
-
+    # 9n/9q moved to rebar-mcp/tests/test_multisource_seams.py: they patch
+    # multisource module state and read a DB-API connection, neither of
+    # which can cross the MCP wire this suite now runs over.
     # 9o. wrapped prose: relation + priced sentences split across
     # lines inside a paragraph resolve after paragraph reconstruction
     _, ctl = fresh([])
@@ -477,34 +448,7 @@ def main():
                  and w["values"] == [70, 71]
                  for w in r.get("warnings") or []), r)
 
-    # 9q. timeout warning: fake clock jumps past the deadline after
-    # the first file (deterministic; scan keeps the first file's rows)
-    _, ctl = fresh([])
-    inbox = os.path.join(root, "users", "default", "documents", "inbox")
-    os.makedirs(inbox, exist_ok=True)
-    open(os.path.join(inbox, "a_sales.csv"), "w").write(
-        "company,revenue\nHelios Group,70\n")
-    open(os.path.join(inbox, "b_sales.csv"), "w").write(
-        "company,revenue\nHelios Group,30\n")
-    _ticks = iter([0.0, 0.0, 9999.0, 9999.0, 9999.0])
-    _orig_now = _ms._now
-    _ms._now = lambda: next(_ticks, 9999.0)
-    _mods = [_ms]
-    try:
-        import tools.multisource as _msp
-        _mods.append(_msp)
-        _msp._now = _ms._now
-    except Exception:
-        pass
-    try:
-        r = ask(ctl, "what are the sales of Helios Group")
-    finally:
-        for _m in _mods:
-            _m._now = _orig_now
-    gate("timeout warns partial scan", r.get("status") == "done"
-         and any(w["kind"] == "timeout"
-                 for w in r.get("warnings") or []), r)
-
+    # 9q. timeout clock seam: moved with 9n (see the note above).
     # 10. ordinary turn unaffected
     _, ctl = fresh(solar_inv)
     r = ask(ctl, "what is on my shopping list")

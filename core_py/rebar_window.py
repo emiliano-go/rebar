@@ -24,7 +24,23 @@ MIN = 64
 MAX = 32768        # 4x the largest reach anyone has measured a use for
 SETTING = "window"
 
-_DATA_ROOT = os.path.expanduser("~/.rebar/data/users/default")
+def _default_data_root():
+    """The data root this process serves, never a hardcoded other user's.
+
+    A process started for a workspace has REBAR_DATA_ROOT (and usually
+    REBAR_CHAT_USER) in its environment. Falling back to the literal
+    `~/.rebar/data/users/default` meant a user with no argument read the
+    default workspace's setting - another person's choice on a multi-user
+    install.
+    """
+    root = os.environ.get("REBAR_DATA_ROOT")
+    user = (os.environ.get("REBAR_CHAT_USER") or "").strip()
+    if root and user:
+        return os.path.join(root, "users", user)
+    if root:
+        return root
+    return os.path.join(os.path.expanduser("~"), ".rebar", "data",
+                        "users", "default")
 
 
 def settings_path(data_root=None):
@@ -36,7 +52,7 @@ def settings_path(data_root=None):
     override = os.environ.get("REBAR_SETTINGS_FILE")
     if override:
         return override
-    root = data_root or os.environ.get("REBAR_DATA_ROOT") or _DATA_ROOT
+    root = data_root or _default_data_root()
     return os.path.join(root, "settings.json")
 
 
