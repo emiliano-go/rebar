@@ -192,7 +192,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
 | `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
-| `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory span reader: grounded spans or abstention. |
+| `tool_system/qa_memory_test.py` | changed since it was recorded: QA-MEMORY-OK | Personal-memory reader: grounded spans, dated reasoning, abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
 | `tool_system/reason_bench_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): GATE PASS: improved gains +7 with no category regression | Reasoning bench: a fixed task set through the real pipeline, A/B measured. |

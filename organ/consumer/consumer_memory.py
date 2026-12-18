@@ -508,6 +508,13 @@ def _span_quality(sentence, toks, i, j, qa, frame="run"):
         q += 0.5
     elif frame == "apposition":
         q += 0.8
+    elif frame == "head":
+        q += 0.8
+    if frame == "loc" and qa["kind"] != "where" \
+            and text.lower() in str(qa.get("q", "")).lower():
+        # A place the question itself names is context ("at the state
+        # university"), not the value being asked for.
+        q -= 2.0
     n_q = sum(1 for t in toks[i:j + 1] if t.cls == "Q")
     q -= 0.45 * max(0, n_q - 1)
     qpos = [k for k, t in enumerate(toks) if t.cls == "Q"]
@@ -606,6 +613,7 @@ def _frame_spans(sentence, toks, qa):
     they are preferred over a bare run beside the cue."""
     out = []
     n = len(toks)
+    qstems = {_stem(w) for w in qa.get("content", [])}
     for k, t in enumerate(toks):
         if t.low in _COPULA or t.low in _NAME_VERB:
             j = k + 1
@@ -645,6 +653,26 @@ def _frame_spans(sentence, toks, qa):
                 else:
                     break
             out.append((j, e, "loc"))
+        # "a degree in Economics", "my major is in CS": the question's own
+        # noun followed by in/of names the value, independent of any tool
+        if t.low in ("in", "of") and k > 0 \
+                and _stem(toks[k - 1].low) in qstems and k + 1 < n:
+            j = k + 1
+            while j < n and toks[j].cls == "S" and toks[j].low in (
+                    "a", "an", "the", "my", "our", "your", "some", "new"):
+                j += 1
+            if j < n and toks[j].cls in ("N", "Q"):
+                e = j
+                while e + 1 < n:
+                    nt = toks[e + 1]
+                    if nt.cls in ("N", "Q", "G"):
+                        e += 1
+                    elif nt.cls == "S" and nt.low in _NP_JOIN and e + 2 < n \
+                            and toks[e + 2].cls in ("N", "Q"):
+                        e += 1
+                    else:
+                        break
+                out.append((j, e, "head"))
     return out
 
 
@@ -690,7 +718,8 @@ def _explicit_value(sentence, qa):
             r"\b(?:my|our|the)\s+" + re.escape(tgt) + r"\s+(?:is|was|are|were)"
             r"\s+([^.;!?]{2,60})",
             r"\b" + re.escape(tgt) + r"\s+(?:is|was|are|were)\s+([^.;!?]{2,60})",
-            r"\b" + re.escape(tgt) + r"\s+(?:of|in)\s+([^.;!?]{2,50})",
+            r"\b" + re.escape(tgt) + r"\s+(?:of|in)\s+([^.;!?]{2,50}?)"
+            r"(?=\s+(?:at|from|in|on|for|with|during)\b|[.;!?]|$)",
         ]
         for p in pats:
             for m in re.finditer(p, sentence, re.I):
@@ -1295,62 +1324,6 @@ def memory_span(question, doc, min_overlap=MIN_OVERLAP):
     # flat document is only personal when the question says so
     if not qa["personal"] and not any(seg.date for seg in segments):
         return None
-    recs = _sentences_dated(doc)
-    if not recs:
-        return None
-    # A word every sentence uses ("book", "user") says little about which
-    # sentence answers; a word only a few use says a lot. Plain overlap let
-    # the common words decide, which is the classic reason a long archive
-    # answers with the most talkative passage rather than the right one.
-    qstems = {_stem(w) for w in qcontent}
-    df = {}
-    bags = []
-    for sentence, _date in recs:
-        ws = {_stem(w) for w in _content(sentence)}
-        bags.append(ws)
-        for w in ws:
-            df[w] = df.get(w, 0) + 1
-    n = float(len(recs))
-
-    def weight(w):
-        return 1.0 + math.log(n / (1.0 + df.get(w, 0)))
-
-    scored = []
-    for (sentence, date), ws in zip(recs, bags):
-        hit = qstems & ws
-        if hit:
-            scored.append((sum(weight(w) for w in hit), len(hit),
-                           date, sentence))
-    if not scored:
-        return None
-    # A question with fewer content words than the floor can never match it:
-    # the floor is capped by what the question actually said - but only down
-    # to three. One shared word is not evidence ("what is my degree" must not
-    # answer from any sentence containing "degree"), while a three-word
-    # question that shares all three is.
-    need = (min_overlap if len(qcontent) < 3
-            else min(min_overlap, len(qcontent)))
-    scored = [c for c in scored if c[1] >= max(1, need)]
-    if not scored:
-        return None
-    top = max(c[0] for c in scored)
-    # near-ties are what the date settles: two sentences saying the same
-    # thing about a changed value score alike, and the newer one is the
-    # answer to a present-tense question.
-    near = [c for c in scored if c[0] >= top - 1.0 and c[2] is not None]
-    if len(near) > 1:
-        if _PAST_FIRST_Q.search(question):
-            pick = min(near, key=lambda c: (c[2], -c[0]))
-        else:
-            # the archive is a log: a later statement about the same thing
-            # is the current belief. Document order is not a tie-break for
-            # memory - it is just the order the files happened to be read.
-            pick = max(near, key=lambda c: (c[2], c[0]))
-    else:
-        pick = max(scored, key=lambda c: c[0])
-    best_sentence = pick[3]
-    candidate = _extract(question, best_sentence)
-    if not candidate:
     sents = _sentence_segments(segments)
     if not sents:
         return None
