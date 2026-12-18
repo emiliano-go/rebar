@@ -552,6 +552,19 @@ class RoutingMixin(RouteRsMixin):
                     if named:
                         hits[name] = sc
         if not hits:
+            # A specific noun is topic evidence on its own. "remove the
+            # honey" names a shopping row, but honey is only a declared noun
+            # (not also a keyword like milk), so nothing scored and the turn
+            # routed nowhere. Only tools nothing else claimed are considered,
+            # and the weight stays below a real keyword hit: a noun says what
+            # the turn is about, not what to do with it.
+            for name, t in self.tools.items():
+                matched = [w for w in
+                           ((t.get("nouns") or {}).get("specific") or [])
+                           if _noun_rx(w).search(low)]
+                if matched:
+                    hits[name] = 0.5 * max(len(w) for w in matched)
+        if not hits:
             # Nothing in the registry names a tool, which is the only place a
             # routine may speak: where a keyword or a noun already answered, the
             # stated vocabulary decides and a habit must not overrule it. A

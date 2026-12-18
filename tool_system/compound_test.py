@@ -122,20 +122,31 @@ check("and the one request it contains is still served",
       len(stored("meetings")) == before + 1,
       len(stored("meetings")) - before)
 
-# 7. a pending write made by the first half is not dropped by the second half
+# 7. two intents with a delete compose into a plan: the delete waits at the
+# gate and the meeting is NOT written until confirm (the script's P22 rule)
 CTL.handle("add honey to my shopping list")
+check("a declared noun alone still names its tool",
+      CTL.route("remove the honey") == "shopping",
+      CTL.route("remove the honey"))
+meetings_before = len(stored("meetings"))
 r = CTL.handle("remove honey from my shopping list and schedule a meeting "
                "with Leo on monday at 10am")
 check("the first half still waits for a decision",
       (CTL.pending or {}).get("action") == "delete"
       and (CTL.pending or {}).get("tool") == "shopping",
       CTL.pending)
+check("and the second half is not written before the decision",
+      len(stored("meetings")) == meetings_before,
+      stored("meetings")[meetings_before:])
 r = CTL.handle("confirm")
-check("and the next turn can confirm it",
-      r.get("status") == "done" and r.get("action") == "delete", r)
+check("and the next turn runs both plan steps",
+      r.get("status") == "done" and r.get("action") == "complete", r)
 check("the item is gone",
       not any(row.get("item") == "honey" for row in stored("shopping")),
       stored("shopping"))
+check("and the meeting landed on confirm",
+      len(stored("meetings")) == meetings_before + 1,
+      stored("meetings")[meetings_before:])
 
 # 8. a comma before an explicit verb is a second request, not an argument of
 #    the first. "add milk, remove eggs" used to be read as one delete and

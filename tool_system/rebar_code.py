@@ -38,14 +38,17 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 
-REVIEW_RE = re.compile(
-    r"\b(?:review|lint)\s+(?:the\s+)?(?:code\s+(?:at|in)\s+)?"
-    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I)
-REVIEW_WHOLE = ("my code", "the code", "code", "the app", "app",
-                "this app", "the tree", "tree", "the scaffold",
-                "scaffold")
+# The command grammar lives in the system layer, shared with the gates:
+# recognition must never depend on this compatibility copy.
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+from core_py.code_commands import (OUTLINE_RE, REVIEW_RE,  # noqa: E402
+                                   REVIEW_WHOLE)
+
 REVIEW_MAX_FINDINGS = 25
 TESTS_TIMEOUT = 120
 
@@ -539,10 +542,6 @@ def scaffold_cegis(files, text):
 
 
 # ---------- outline: a grounded module map for maintainers ----------
-
-OUTLINE_RE = re.compile(
-    r"\b(?:outline|explain)\s+(?:the\s+)?(?:code\s+(?:at|in)\s+)?"
-    r"(?:file\s+)?(?:at\s+)?(.+?)\s*$", re.I)
 
 
 def outline(files, text):

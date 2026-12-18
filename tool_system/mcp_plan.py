@@ -102,9 +102,8 @@ def _clear(ctl):
     except AttributeError:
         pass
     # ToolCtl (the MCP proxy) keeps instance attributes in _local through
-    # its __setattr__, and has no __delattr__, so the delete above raises
-    # AttributeError and the plan would stay visible after it finished.
-    # Clearing the backing map is the same removal for that shape.
+    # its __setattr__, its __delattr__ removes the local override; clearing the backing map is
+    # the same removal for that shape.
     local = getattr(ctl, "_local", None)
     if isinstance(local, dict):
         local.pop("_mcp_plan", None)

@@ -146,8 +146,11 @@ gate("second partial result completes the batch",
 # writes stay single unless the operator opts in
 ctl = fresh()
 wclauses = [
-    "add an event to the calendar with summary party",
-    "add an event to the calendar with summary lunch",
+    # Phrased so each clause binds a distinct summary: "with summary party"
+    # bound both clauses to the same call, and the batch gate refuses a
+    # repeated call for a reason that has nothing to do with writes.
+    "add an event called party to the calendar",
+    "add an event called lunch to the calendar",
 ]
 gate("write clauses are not batched by default",
      mp.start_parallel(ctl, wclauses, TOOLS) is None, "write escaped gate")

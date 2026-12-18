@@ -2,6 +2,8 @@
 
 The consumer (`organ/consumer/`) turns retrieval into answers over documents. Its dispatcher (`consumer_extract.answer`) folds the question, classifies its shape, and runs at most one handler; outcomes include fall-through `None` to the caller, `conflict` results, answers with no span or with spans attached, and abstentions naming why. The record-tool turns (expenses, meetings, facts) run in the engine core instead; this page owns the document side and the cross-source resolution that runs before routing.
 
+Paths beginning `tools/` below name modules in the rebar-mcp repository, which owns the tool implementations; this checkout holds the rules layer (`core_py/`) they call.
+
 ## Retrieval into the consumer
 
 `ranked_spans(query, L, ctx, k=10)` is the only retrieval path: it calls the Rust organ through `ctx["rust"]`, scoped to `ctx["rust_doc_ids"]`, and re-wraps hits in the Python span shape (`### <filename> (text)` header plus stored text) so downstream body handling is unchanged. No Rust organ, or any Rust failure, means an empty result and then an abstention: there is no Python fallback index.

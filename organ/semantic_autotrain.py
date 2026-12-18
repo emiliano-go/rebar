@@ -74,14 +74,18 @@ def _default_tools_path():
 
     organ/ may not import the tool layer (layering_test), so this reads the
     same path the engine reads from the environment instead of constructing
-    a ToolCtl just to learn it.
+    a ToolCtl just to learn it: REBAR_REGISTRY_FILE, then the MCP checkout
+    (REBAR_MCP_HOME or the sibling), then the legacy local path.
     """
     env = os.environ.get("REBAR_REGISTRY_FILE")
     if env:
         return env
-    home = os.environ.get("REBAR_MCP_HOME")
-    if home:
-        return os.path.join(home, "tools_registry.json")
+    for cand in (os.environ.get("REBAR_MCP_HOME"),
+                 os.path.join(os.path.dirname(_REPO), "rebar-mcp")):
+        if cand:
+            p = os.path.join(cand, "tools_registry.json")
+            if os.path.exists(p):
+                return p
     return os.path.join(_REPO, "tool_system", "rebartools",
                         "tools_registry.json")
 
@@ -310,6 +314,7 @@ def load_tools(path=None):
         if isinstance(data, list):
             return {str(t["name"]): t for t in data if isinstance(t, dict) and t.get("name")}
         raise ValueError("unexpected tool registry shape in %s" % p)
+    # No fallback through the tool package: organ may not import it.
     raise FileNotFoundError(
         "no tool registry at %s: set REBAR_REGISTRY_FILE to the "
         "rebar-mcp tools_registry.json (or REBAR_MCP_HOME to its "
@@ -415,10 +420,13 @@ def _coverage(meta, classes, tool_map):
     }
 
 
-def update_status(tools, artifact_path=DEFAULT_ARTIFACT):
+def update_status(tools, artifact_path=DEFAULT_ARTIFACT, mcp_tools=None):
     """Compare the live registry against the artifact; never raises."""
+    mcp_map = mcp_tool_specs(mcp_tools) if mcp_tools else {}
     try:
         tool_map = _as_tool_map(tools)
+        tool_map.update({k: v for k, v in mcp_map.items()
+                         if k not in tool_map})
         digest = registry_digest(tool_map)
     except Exception as exc:
         return {
@@ -460,6 +468,9 @@ def update_status(tools, artifact_path=DEFAULT_ARTIFACT):
         "digest_ok": bool(digest_ok),
         "artifact": artifact_path,
         "classes": classes,
+        "mcp_tools": sorted(mcp_map),
+        "mcp_missing_tools": [t for t in sorted(mcp_map)
+                              if t in cov["missing_tools"]],
     }
 
 
@@ -1086,7 +1097,7 @@ def _val_gate_reasons(base_metrics, cand_metrics, cfg):
 
 
 def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=None,
-            cache_path=None):
+            cache_path=None, mcp_tools=None):
     """Retrain the head for missing tools/actions, gate it, swap atomically.
 
     Returns a dict with status: "up_to_date", "swapped", "rejected" or
@@ -1133,7 +1144,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
 
         import numpy as np
 
+        mcp_map = mcp_tool_specs(mcp_tools) if mcp_tools else {}
         tool_map = _as_tool_map(tools)
+        tool_map.update({k: v for k, v in mcp_map.items()
+                         if k not in tool_map})
+        report["mcp_tools"] = sorted(mcp_map)
         classes_old, meta_old = _load_artifact_meta(artifact_path)
         cov = _coverage(meta_old, classes_old, tool_map)
         digest = registry_digest(tool_map)
@@ -1168,7 +1183,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             and not rebuild
             and meta_old.get("registry_digest") == digest
         ):
-            return finish("up_to_date", swapped=False, reasons=[])
+            return finish("up_to_date", swapped=False, training_ran=False,
+                          reasons=[])
 
         cap = cfg.get("max_new_classes")
         if cap is not None and int(cap) > 0 \
@@ -1178,6 +1194,16 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 swapped=False,
                 reasons=["too many missing classes: %d > %d"
                          % (len(missing_classes), int(cap))],
+            )
+        if missing_classes and not torch_available():
+            # Honest outcome: the head cannot be trained here, and saying
+            # "error" with a torch traceback made an absent dependency look
+            # like a broken artifact. The artifact is left byte-identical.
+            return finish(
+                "skipped", swapped=False, skipped=True, training_ran=False,
+                torch_available=False,
+                reasons=["torch is not installed; %d new class(es) were not "
+                         "trained" % len(missing_classes)],
             )
 
         feat, th = _import_pilot()
@@ -1694,7 +1720,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
         report["runtime_reloaded"] = _notify_runtime_reload()
         # core fields plus legacy keys used by existing tests when present
         kw = dict(
-            swapped=True, reasons=[],
+            swapped=True, reasons=[], training_ran=True,
             artifact_bytes=os.path.getsize(artifact_path),
             classes=len(classes),
             new_classes=sorted(set(missing_classes)),
@@ -1707,6 +1733,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
     except Exception as exc:
         import traceback
 
+        if _missing_torch(exc):
+            return finish("skipped", swapped=False, skipped=True,
+                          training_ran=False, torch_available=False,
+                          reasons=["torch is not installed; the semantic "
+                                   "head was not trained"])
         return finish("error", swapped=False, reasons=["%s: %s" % (type(exc).__name__, exc)],
                       traceback=traceback.format_exc())
 
@@ -1764,7 +1795,7 @@ def _hook_paths(out_dir=None):
     return artifact, out
 
 
-def request_update(tools, out_dir=None, **kw):
+def request_update(tools, out_dir=None, mcp_tools=None, **kw):
     """Opt-in hook: after a registry change, schedule a background retrain.
 
     Disabled unless ``REBAR_SEMANTIC_AUTOROUTE=1`` (returns ``None`` then).
@@ -1775,12 +1806,13 @@ def request_update(tools, out_dir=None, **kw):
         return None
     try:
         artifact, out = _hook_paths(out_dir)
-        return schedule_update(tools, artifact_path=artifact, out_dir=out, **kw)
+        return schedule_update(tools, artifact_path=artifact, out_dir=out,
+                               mcp_tools=mcp_tools, **kw)
     except Exception as exc:
         return {"scheduled": False, "reason": "hook error: %s" % exc}
 
 
-def maybe_update_on_init(tools, out_dir=None):
+def maybe_update_on_init(tools, out_dir=None, mcp_tools=None):
     """Opt-in startup catch-up: schedule only when the artifact is stale.
 
     A process that starts after a tool was registered or removed while it was
@@ -1791,16 +1823,20 @@ def maybe_update_on_init(tools, out_dir=None):
         return None
     try:
         artifact, out = _hook_paths(out_dir)
-        st = update_status(tools, artifact)
+        st = update_status(tools, artifact, mcp_tools=mcp_tools)
         status = st.get("status")
         if status in ("needs_retrain", "error"):
-            res = schedule_update(tools, artifact_path=artifact, out_dir=out)
+            res = schedule_update(tools, artifact_path=artifact, out_dir=out,
+                                  mcp_tools=mcp_tools)
             return {
                 "status": status,
                 "scheduled": bool(res.get("scheduled")),
                 "reason": res.get("reason"),
                 "schedule": res,
                 "missing_tools": st.get("missing_tools", []),
+                "mcp_missing_tools": st.get("mcp_missing_tools", []),
+                "torch_available": res.get("torch_available",
+                                           torch_available()),
             }
         return {"status": status, "scheduled": False}
     except Exception as exc:
@@ -1886,7 +1922,8 @@ def _acquire_lock(lock_path, stale_after=3600):
 
 
 def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
-                    gate_config=None, lock_path=None, stale_after=3600):
+                    gate_config=None, lock_path=None, stale_after=3600,
+                    mcp_tools=None):
     """Start a background retrain; return immediately (never blocks serving).
 
     The lockfile makes concurrent callers no-op: the second caller gets
@@ -1922,7 +1959,7 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
             "status_path": status_path,
         }
     try:
-        tools_copy = copy.deepcopy(_as_tool_map(tools))
+        tools_copy = copy.deepcopy(merge_tool_maps(tools, mcp_tools))
         cfg_copy = copy.deepcopy(gate_config) if gate_config else None
     except Exception as exc:
         try:
@@ -1944,6 +1981,8 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
             "started_unix": int(time.time()),
             "scheduled": True,
             "pid": os.getpid(),
+            "mcp_tools": sorted(mcp_tool_specs(mcp_tools)) if mcp_tools else [],
+            "torch_available": torch_available(),
         })
     except OSError as exc:
         try:
@@ -1981,6 +2020,7 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
         "scheduled": True,
         "lock_path": lock_path,
         "status_path": status_path,
+        "torch_available": torch_available(),
         "thread": thread,
     }
 

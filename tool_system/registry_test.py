@@ -48,7 +48,10 @@ _fixture(BASH, "examples/scripts/zprintf",
          "#!/bin/bash\nread name\nprintf 'ok\\n'\n")
 _fixture(FASTAPI, "docs_src/bigger_applications/app/routers/items.py",
          "list = []\nprint(list)\n")
-passed, failed = 0, 0
+ORGAN = os.environ.get("REBAR_ORGAN_RS_BIN") or os.path.join(
+    os.path.dirname(HERE), "organ-rs", "target", "release", "rebar-organ")
+
+passed, failed, skipped = 0, 0, 0
 
 
 def gate(name, ok, detail=""):
@@ -59,6 +62,13 @@ def gate(name, ok, detail=""):
     else:
         failed += 1
         print("FAIL %s | %s" % (name, detail))
+
+
+def skip(names, why):
+    global skipped
+    skipped += len(names)
+    for name in names:
+        print("SKIP %s | %s" % (name, why))
 
 
 # ---- R0: the registry itself is well-formed ----
@@ -78,49 +88,61 @@ gate("R0c every safe pair carries evidence",
 
 ctl = ToolCtl(user="u-reg", data=os.path.join(ROOT, "data"))
 
-# ---- R1: the flask 'post' hazard warns on py scaffolds ----
-ctl.handle("read the whole repo at " + FLASK)
-r1 = ctl.handle("scaffold warn_app from examples/tutorial/flaskr renaming "
-                "post to review everywhere")
-w1 = r1.get("warnings") or []
-gate("R1a the measured post hazard warns",
-     len(w1) == 1 and "post" in w1[0] and "HTTP" in w1[0],
-     str(w1)[:300])
-gate("R1b the scaffold still does exactly what was asked",
-     r1.get("status") == "done" and r1.get("renames") == {"post": "review"},
-     "%s %s" % (r1.get("status"), r1.get("renames")))
+# ---- R1-R5: these need the document archive, hence the organ binary ----
+if not os.path.exists(ORGAN):
+    skip(["R1a the measured post hazard warns",
+          "R1b the scaffold still does exactly what was asked",
+          "R2a the measured-safe blog->reviews map warns nothing",
+          "R3a the measured read hazard warns on shell templates",
+          "R4a the py 'list' hazard warns on python templates",
+          "R5a the chat render shows MEASURED HAZARD"],
+         "no rebar-organ binary (build organ-rs or set REBAR_ORGAN_RS_BIN)")
+else:
+    os.environ["REBAR_ORGAN_RS_BIN"] = ORGAN
 
-# ---- R2: safe measured pairs stay silent ----
-r2 = ctl.handle("scaffold ok_app from examples/tutorial renaming "
-                "blog to reviews everywhere")
-gate("R2a the measured-safe blog->reviews map warns nothing",
-     r2.get("status") == "done" and not (r2.get("warnings") or []),
-     str(r2.get("warnings"))[:200])
+    # ---- R1: the flask 'post' hazard warns on py scaffolds ----
+    ctl.handle("read the whole repo at " + FLASK)
+    r1 = ctl.handle("scaffold warn_app from examples/tutorial/flaskr renaming "
+                    "post to review everywhere")
+    w1 = r1.get("warnings") or []
+    gate("R1a the measured post hazard warns",
+         len(w1) == 1 and "post" in w1[0] and "HTTP" in w1[0],
+         str(w1)[:300])
+    gate("R1b the scaffold still does exactly what was asked",
+         r1.get("status") == "done" and r1.get("renames") == {"post": "review"},
+         "%s %s" % (r1.get("status"), r1.get("renames")))
 
-# ---- R3: the bash 'read' hazard warns on shell generates ----
-ctl.handle("read the whole repo at " + BASH)
-r3 = ctl.handle("generate z2 from examples/scripts/zprintf renaming "
-                "read to scan everywhere")
-w3 = r3.get("warnings") or []
-gate("R3a the measured read hazard warns on shell templates",
-     len(w3) == 1 and "read" in w3[0] and "builtin" in w3[0],
-     str(w3)[:300])
+    # ---- R2: safe measured pairs stay silent ----
+    r2 = ctl.handle("scaffold ok_app from examples/tutorial renaming "
+                    "blog to reviews everywhere")
+    gate("R2a the measured-safe blog->reviews map warns nothing",
+         r2.get("status") == "done" and not (r2.get("warnings") or []),
+         str(r2.get("warnings"))[:200])
 
-# ---- R4: the py 'list' hazard warns on python generates ----
-ctl.handle("read the whole repo at " + FASTAPI)
-r4 = ctl.handle("generate items2 from "
-                "docs_src/bigger_applications/app/routers/items.py renaming "
-                "list to items")
-w4 = r4.get("warnings") or []
-gate("R4a the py 'list' hazard warns on python templates",
-     len(w4) == 1 and "list" in w4[0],
-     str(w4)[:300])
+    # ---- R3: the bash 'read' hazard warns on shell generates ----
+    ctl.handle("read the whole repo at " + BASH)
+    r3 = ctl.handle("generate z2 from examples/scripts/zprintf renaming "
+                    "read to scan everywhere")
+    w3 = r3.get("warnings") or []
+    gate("R3a the measured read hazard warns on shell templates",
+         len(w3) == 1 and "read" in w3[0] and "builtin" in w3[0],
+         str(w3)[:300])
 
-# ---- R5: the renderer surfaces the warning ----
-import rebar_api  # noqa: E402
-txt = rebar_api.render(r4)
-gate("R5a the chat render shows MEASURED HAZARD",
-     "MEASURED HAZARD" in txt and "'list'" in txt, txt[:250])
+    # ---- R4: the py 'list' hazard warns on python generates ----
+    ctl.handle("read the whole repo at " + FASTAPI)
+    r4 = ctl.handle("generate items2 from "
+                    "docs_src/bigger_applications/app/routers/items.py renaming "
+                    "list to items")
+    w4 = r4.get("warnings") or []
+    gate("R4a the py 'list' hazard warns on python templates",
+         len(w4) == 1 and "list" in w4[0],
+         str(w4)[:300])
 
-print("REGISTRY-DONE %d pass, %d fail" % (passed, failed))
+    # ---- R5: the renderer surfaces the warning ----
+    import rebar_api  # noqa: E402
+    txt = rebar_api.render(r4)
+    gate("R5a the chat render shows MEASURED HAZARD",
+         "MEASURED HAZARD" in txt and "'list'" in txt, txt[:250])
+
+print("REGISTRY-DONE %d pass, %d fail, %d skip" % (passed, failed, skipped))
 sys.exit(1 if failed else 0)

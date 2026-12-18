@@ -1003,6 +1003,20 @@ class ExtractionMixin:
             if one is not None:
                 tied = [one]
         if len(tied) > 1:
+            # The session subject: a pronoun edit/delete ("move it to
+            # Monday") was rewritten to the label of the record the last
+            # turn touched, but a label is not unique - several meetings are
+            # called "meeting with Nina" and several expenses "lunch". The
+            # rewritten sentence is about that one record, so it wins the
+            # tie its own label created; a turn that did not carry a pronoun
+            # sets no subject and is never steered.
+            subject = getattr(self, "_anaphor_record", None) or {}
+            sid = str(subject.get("id") or "")
+            if sid:
+                picked = [r for r in tied if str(r.get("id")) == sid]
+                if picked:
+                    tied = picked
+        if len(tied) > 1:
             # Two records can both be named and still not be equally good
             # answers. This is the hybrid arm and it only speaks inside a tie,
             # so a choice the registry already made is never overruled, but a

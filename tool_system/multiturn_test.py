@@ -113,6 +113,24 @@ say("confirm")
 chk("P9", "expense amount changed",
     (records("expenses") or [{}])[0].get("amount") == 30.0, "")
 
+# P9b. a repeated label must not steal the subject: several rows are called
+# "lunch", and the pronoun belongs to the one the last turn created.
+say("i spent 10 dollars on lunch")
+say("i spent 20 dollars on lunch")
+say("i spent 25 dollars on lunch")
+subject = (records("expenses") or [{}])[-1]
+out = say("change it to 40 dollars")
+chk("P9b", "a pronoun edits the row the last turn made, not a same-named one",
+    out.get("status") == "pending_confirm"
+    and (out.get("record") or {}).get("id") == subject.get("id"),
+    json.dumps((out.get("record") or {}).get("id")))
+say("confirm")
+chk("P9c", "and that row is the one changed",
+    any(r.get("id") == subject.get("id") and r.get("amount") == 40
+        for r in records("expenses")),
+    json.dumps([(r.get("id"), r.get("amount"))
+                for r in records("expenses")])[:200])
+
 # P10. a pending gate no longer eats the next turn
 before = len(records("shopping"))
 say("remove the milk")

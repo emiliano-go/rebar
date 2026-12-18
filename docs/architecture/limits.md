@@ -24,7 +24,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 - **It is small.** 3.08M parameters, 128 wide, 8 layers, byte level. It repairs phrasing; it does not reason about the world.
 - **It is capped at 120 bytes.** Longer requests are out of scope and abstain, as [The model](model.md) states. The cap hides that rather than fixing it, which makes it the sharpest open defect in the system.
 - **Routing is vocabulary, not understanding.** A tool with no word for your request abstains. It does not infer a tool from context, and it does not search a semantic space.
-- **One battery miss remains.** Recall is 169 of 170 with precision 18 of 18, and the miss is R146 (a typo'd person name, `Mrco` for `Marco`; see `tool_system/paraphrase_results.json`).
+- **One battery miss remains.** Recall is 169 of 170 with precision 18 of 18, and the miss is R146 (a typo'd person name, `Mrco` for `Marco`; see `tool_system/paraphrase_battery.py`).
 
 ## Repairs and learning
 

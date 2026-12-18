@@ -24,7 +24,15 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 DATA = tempfile.mkdtemp(prefix="routing_names_")
 os.environ["REBAR_TOTEM"] = "0"
 
-with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as fh:
+# The registry moved to rebar-mcp when the tool layer did; the copy under
+# tool_system/rebartools is only a compatibility stub. Read the declaration
+# the running server actually loads, from the sibling checkout when the
+# local copy is not there.
+_REGISTRY = os.path.join(HERE, "rebartools", "tools_registry.json")
+if not os.path.exists(_REGISTRY):
+    _REGISTRY = os.path.join(os.path.dirname(ROOT), "rebar-mcp",
+                            "tools_registry.json")
+with open(_REGISTRY) as fh:
     raw = json.load(fh)
 rows = raw["tools"] if isinstance(raw, dict) and "tools" in raw else raw
 names = [t["name"] for t in rows]
