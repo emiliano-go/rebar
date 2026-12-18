@@ -79,7 +79,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_EXACT_ARITH` | `1` | `tools/calculator_cmd.py` | 1 (the default) checks every arithmetic answer with a second, exact rational evaluation and prints a terminating exact value instead of decimal noise; 0 keeps the decimal display only. |
 | `REBAR_EXPANSIONS_FILE` | `-` | `tool_system/mcp_client.py` | Path to expansions.json (default tool_system/expansions.json). |
 | `REBAR_FACTS_CHAIN` | `1` | `tools/routines.py` | 1 (the default) walks possessive relation chains over the facts store ("Solar's provider's provider"), capped at four hops; 0 answers the flat first match only. |
-| `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | undescribed |
+| `REBAR_FASTPATH` | `1` | `organ/consumer/consumer_text.py` | 1 (the default) uses the Rust anchor/stem/match kernels when `librebar_organ.so` is loadable; 0 keeps the Python rule for parity checks and fallback. |
 | `REBAR_FASTPATH_LIB` | `-` | `organ/spanselect.py` | Explicit path to `librebar_core.so`, tried after the built-in `core-rs/target/release` location. |
 | `REBAR_FIXTURES` | `-` | `tool_system/skeleton_test.py` | Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have. |
 | `REBAR_FOOTPRINT_ALT_PY` | `-` | `tool_system/footprint_test.py` | Second interpreter `footprint_test.py` runs the decoder probe under, so a lighter build is compared rather than described. |

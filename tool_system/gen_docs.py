@@ -964,6 +964,9 @@ ENV_MEANING = {
     "REBAR_FASTPATH_LIB": "Explicit path to `librebar_core.so`, tried after "
                           "the built-in `core-rs/target/release` "
                           "location.",
+    "REBAR_FASTPATH": "1 (the default) uses the Rust anchor/stem/match kernels "
+                      "when `librebar_organ.so` is loadable; 0 keeps the "
+                      "Python rule for parity checks and fallback.",
     "REBAR_FOOTPRINT_ALT_PY": "Second interpreter `footprint_test.py` runs the "
                               "decoder probe under, so a lighter build is "
                               "compared rather than described.",
