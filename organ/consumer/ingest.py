@@ -461,6 +461,23 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
     organ.ingest_blobs(blobs)
     vdoc, ctx = _archive_ctx(organ, filemap, kinds, order, page_idx, dialogue,
                              used_ids, tile, doc_dates)
+    # The structured memory sidecar: the same documents read once into typed
+    # statements (events, state changes, counts, preferences, dated mentions),
+    # kept PER DOCUMENT. A second ingest into the same archive merges the
+    # previous sidecar and only replaces the documents it re-read, which is
+    # the same rule the document view follows - the archive is persistent, so
+    # rebuilding from scratch would forget the earlier sessions while they are
+    # still on disk. It rides on ctx["ledger"]; a consumer that never asks a
+    # memory question pays only the extraction, and the text view above is
+    # unchanged.
+    try:
+        from .ledger import LedgerIndex
+    except ImportError:  # loaded flat (script/test path inserts)
+        from ledger import LedgerIndex
+    ledger = LedgerIndex.from_dict(base.get("ledger"))
+    ledger.add_documents([(doc_id, blob.decode("latin-1", "ignore"))
+                          for doc_id, blob in blobs])
+    ctx["ledger"] = ledger
     return vdoc, None, ctx
 
 
