@@ -159,7 +159,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
 | `REBAR_NARRATE_RUST` | `1` | `organ/narrate.py` | Use the Rust decoder for narration while the suite measures it, instead of the default backend. |
-| `REBAR_ORG` | `-` | `tools/learning.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
+| `REBAR_ORG` | `-` | `rebar_mcp_server/orgs.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Chunks the Rust organ's chunk cache holds; default 64. |
 | `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Number of context packages the organ adapter caches before eviction. |
