@@ -41,7 +41,7 @@ On host A on 18/12/2026 the serving checkpoint selected the Rust stepper: `inten
 
 Speculative verification (`step_all` plus snapshot/rollback in `decoder-rs`) is implemented and measured parity-identical, but not enabled in serving: prompt-lookup acceptance was too low on the repair shapes that occur.
 
-Window honesty: the trained window is 128 bytes. Larger windows (`REBAR_WINDOW`, `RB_WINDOW`) are configuration for experiments and are labelled extrapolated everywhere they appear.
+Window honesty: two numbers, never one. The **attention window** is the reach a checkpoint was trained for: 128 on the shipped arm, 2048 on the 2k arm (`reason_arm8w2048`). `REBAR_WINDOW_PROFILE=2k` (or `window 2k` in the settings surface) selects it, and the profile also selects the arm - a window is a property of the weights, so the two choices cannot be made separately. A window no arm was trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and then every record labels it extrapolated, never trained. The **document context window** (`REBAR_DOC_CONTEXT_WINDOW=16k|32k`) is how much document the reader may be handed: it is a retrieval budget, it does not move the attention mask, and no report calls it a reach. `core_py/window_profiles.py` owns both records; `organ/decoder.py:stats()` and the cost payload report the selected profile beside the window the loaded decoder actually reports.
 
 ## The pointer head and the copy bias
 

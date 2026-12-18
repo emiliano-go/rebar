@@ -142,18 +142,27 @@ def _think_args(cfg):
     return int(mode), steps, anchor, lo, hi
 
 
-def weights_for(ckpt):
-    return ckpt + ".rs.bin"
+def weights_for(ckpt, dump=None):
+    """The dump selected for this checkpoint.
+
+    `dump` is the profile's explicit choice; without it the side-by-side
+    convention applies. Naming the file here rather than at each call site is
+    what keeps the freshness check, the sidecar and the Rust open looking at
+    the same artifact when a profile keeps its dump outside the model
+    directory.
+    """
+    return dump or (ckpt + ".rs.bin")
 
 
-def sidecar_for(ckpt):
-    return ckpt + ".rs.json"
+def sidecar_for(ckpt, dump=None):
+    """The sidecar of the selected dump: ``foo.rs.bin`` -> ``foo.rs.json``."""
+    return os.path.splitext(weights_for(ckpt, dump))[0] + ".json"
 
 
-def describe(ckpt):
+def describe(ckpt, dump=None):
     """The sidecar as a dict, or None when it is missing or unreadable."""
     try:
-        with open(sidecar_for(ckpt)) as fh:
+        with open(sidecar_for(ckpt, dump)) as fh:
             return json.load(fh)
     except (OSError, ValueError):
         return None
@@ -287,7 +296,7 @@ def dumped_geometry(path):
     return found or None
 
 
-def fresh(ckpt, allow_index=False):
+def fresh(ckpt, allow_index=False, dump=None):
     """Whether a dump exists that belongs to exactly this checkpoint.
 
     Identity is (size, mtime_ns) rather than a hash: the same pair the decode
@@ -303,7 +312,7 @@ def fresh(ckpt, allow_index=False):
     rb_features for FEATURE_INDEX - decoder.py's backend routing does exactly
     that, and keeps the torch path when the bit is absent.
     """
-    meta = describe(ckpt)
+    meta = describe(ckpt, dump)
     geom = geometry_of(meta)
     if not geom:
         return False
@@ -314,9 +323,9 @@ def fresh(ckpt, allow_index=False):
     if not (meta.get("size") == st.st_size
             and meta.get("mtime_ns") == st.st_mtime_ns
             and (allow_index or not meta.get("index"))
-            and os.path.exists(weights_for(ckpt))):
+            and os.path.exists(weights_for(ckpt, dump))):
         return False
-    dumped = dumped_geometry(weights_for(ckpt))
+    dumped = dumped_geometry(weights_for(ckpt, dump))
     if not dumped:
         return False
     if not all(dumped.get(key) == geom[key] for key in GEOMETRY_KEYS):
@@ -1191,7 +1200,7 @@ class Stepper:
         return self.dec.position()
 
 
-def load(ckpt, lib=None, allow_index=False):
+def load(ckpt, lib=None, allow_index=False, dump=None):
     """A fresh stepper for this checkpoint, or None when it cannot be served.
 
     `allow_index` opts an index checkpoint in; the handle's capability bits
@@ -1204,13 +1213,13 @@ def load(ckpt, lib=None, allow_index=False):
         here = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         lib = os.path.join(here, "decoder-rs", "target", "release",
                            "librebar_decoder.so")
-    meta = describe(ckpt)
+    meta = describe(ckpt, dump)
     geom = geometry_of(meta)
     if not os.path.exists(lib) or not geom \
-            or not fresh(ckpt, allow_index=allow_index):
+            or not fresh(ckpt, allow_index=allow_index, dump=dump):
         return None
     try:
-        stepper = Stepper(RustDecoder(lib, weights_for(ckpt), geom))
+        stepper = Stepper(RustDecoder(lib, weights_for(ckpt, dump), geom))
     except (OSError, RuntimeError, ValueError):
         return None
     if isinstance(meta, dict) and meta.get("index") \

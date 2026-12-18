@@ -131,6 +131,16 @@ def _tier_payload():
         except Exception as e:
             counters = {"error": "%s: %s" % (type(e).__name__, e)}
     ckpt = (os.environ.get("REBAR_INTENT_CKPT") or "").strip()
+    # The two windows are reported as two records, never one number: a
+    # deployment that sets a 32k document budget has not widened attention, and
+    # a health payload that prints one "window" invites exactly that reading.
+    try:
+        from core_py import rebar_window
+        attention = rebar_window.profile()
+        document = rebar_window.document()
+    except Exception as why:
+        attention = document = {"error": "%s: %s" % (type(why).__name__, why)}
+    loaded = counters.get("loadedWindow") if isinstance(counters, dict) else None
     return {
         "declared": 1 if os.environ.get("REBAR_DECODER") == "1" else 0,
         "checkpoint": ckpt or None,
@@ -138,6 +148,13 @@ def _tier_payload():
         "decoderImported": dec is not None,
         "backend": _backend_of(dec),
         "decoderCounters": counters,
+        "window": {
+            "attention": attention,
+            "document": document,
+            "loaded": loaded,
+            "match": (None if loaded is None else
+                      loaded == (attention or {}).get("window")),
+        },
         "reset": "counters are the decoder's own, in memory",
     }
 
