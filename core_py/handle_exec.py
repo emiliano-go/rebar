@@ -19,6 +19,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
 from core_py.handle_core import _TURN_TLS
 from core_py.spec_evidence import call_grounded
 from core_py.extraction_values import list_chunks
+from core_py import memory_gate
 
 class HandleExecMixin:
     def _prov_mark(self, key, value):
@@ -122,6 +123,51 @@ class HandleExecMixin:
                         % (old.get("item", old.get("title", old["id"])),
                            changes)}
 
+    def _memory_gate(self, text, tool=None, t=None, action=None,
+                     outcome="no_tool"):
+        """Hand a refused personal-history turn to the docs lane.
+
+        A record store holds a structured subset of a person's history; when
+        it holds no record (no_tool, no_record, nonexistent) the archive may
+        still hold the evidence, and a false abstention is worse than a cited
+        answer. Callers run this only on a refusal, so a store that answered
+        is never pre-empted. A clear store command stays with its store: the
+        turn names the store, the reading was decisive, and the archive is
+        not that store. The docs lane applies its own access policy and
+        returns None when it has no grounded answer, so the refusal survives
+        instead of being papered over.
+        """
+        if outcome not in ("no_tool", "no_record", "nonexistent"):
+            return None
+        if not memory_gate.personal_history(text):
+            return None
+        if tool is not None and action != "query":
+            # a write is a command even when it fails: the archive cannot
+            # create, edit or delete the record the person asked for
+            return None
+        dominant = bool(tool is not None and self._route_is_dominant())
+        if tool is not None and t is not None and dominant \
+                and memory_gate.names_store(text, t):
+            return None
+        if not (self.docs is not None
+                or os.path.exists(self._docs_manifest_path())):
+            return None
+        try:
+            got = self._docs_answer(text)
+        except Exception:
+            return None
+        if not memory_gate.acceptable_answer(got):
+            return None
+        got = dict(got)
+        got["handoff"] = {
+            "from": tool or "none",
+            "why": ("no record in %s, so the documents were read" % tool
+                    if tool else
+                    "no tool matched, so the documents were read"),
+            "route_dominant": dominant,
+        }
+        return got
+
     def _handle_route(self, text, low, _raw):
         self._semantic_action = None
         self._assign_target = False
@@ -197,6 +243,13 @@ class HandleExecMixin:
                 return doc
             learned = self._semantic_fallback(text)
             if learned is None:
+                # nothing routed the turn: before refusing, a first-person
+                # question about the owner's own history gets one grounded
+                # read of the archive. It is a refusal-only handoff - a tool
+                # that matched never reaches this line.
+                da = self._memory_gate(text, outcome="no_tool")
+                if da is not None:
+                    return da
                 r = {"status": "abstain", "reason": "no_tool"}
                 if self._docs_note:
                     r["detail"] = "documents say: %s" % self._docs_note
@@ -1499,10 +1552,18 @@ class HandleExecMixin:
                                 "you meant.") % " or ".join(sorted(near)[:3]))
                     else:
                         say = ""
+                    reason = ("no_subject"
+                              if could_be_a_slip(word, tool, t, cands)
+                              else "no_record")
+                    # The store holds nothing about the subject. For a
+                    # personal-history question the archive may still hold
+                    # it; the gate refuses writes and clear store commands
+                    # on its own, and abstains when the archive is silent.
+                    da = self._memory_gate(text, tool, t, action, reason)
+                    if da is not None:
+                        return da
                     return {"status": "abstain",
-                            "reason": ("no_subject"
-                                       if could_be_a_slip(word, tool, t, cands)
-                                       else "no_record"),
+                            "reason": reason,
                             "tool": tool,
                             "advice": ("nothing here is about %s, so there is "
                                        "no such figure to give. Ask for the "
@@ -1556,6 +1617,13 @@ class HandleExecMixin:
                 # honest end of the turn, and the note it would have added is
                 # not carried into an answer about a different question
                 self._docs_note = None
+            # A question about the owner's own history that the store cannot
+            # place may still be in the archive; the gate keeps writes and
+            # clear store commands with their store, and abstains when the
+            # archive has nothing grounded.
+            da = self._memory_gate(text, tool, t, action, "nonexistent")
+            if da is not None:
+                return da
             out = {"status": "abstain", "reason": "nonexistent", "tool": tool}
             _none_plan = aggregate_plan(text, t)
             _money_none = next((f for f, ty in (t.get("fields") or {}).items()
