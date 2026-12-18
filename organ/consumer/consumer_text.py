@@ -422,6 +422,28 @@ def qtype(q):
         return "diagram"
     return "unknown"
 
+# Document-context reach, in bytes of archive text (the archive is latin-1:
+# one byte is one character). This is the DOCUMENT context window (16k/32k
+# class, selectable by deployment), not the decoder's attention window: the
+# decoder still attends over a fixed small window, while the consumer may
+# read this many bytes of evidence per answer. REBAR_DOC_CONTEXT_BUDGET sets
+# it exactly; REBAR_DOC_CONTEXT_WINDOW selects the 16k or 32k preset (the
+# presets assume the corpus's usual ~4 bytes per token, and are a reach
+# budget, not a tokenizer measurement).
+_DOC_CONTEXT_PRESETS = {"16k": 64 * 1024, "32k": 128 * 1024}
+
+
+def doc_context_budget():
+    raw = os.environ.get("REBAR_DOC_CONTEXT_BUDGET")
+    if raw:
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            pass
+    return _DOC_CONTEXT_PRESETS.get(
+        os.environ.get("REBAR_DOC_CONTEXT_WINDOW", "16k"), 64 * 1024)
+
+
 def ranked_spans(query, L, ctx, k=10):
     """Retrieve sections from the Rust organ (the only retrieval path).
 
@@ -432,6 +454,14 @@ def ranked_spans(query, L, ctx, k=10):
     body_of/_file_header handling is unchanged. Search is scoped to
     this ctx's documents (ctx["rust_doc_ids"]). No Rust organ (or any
     Rust failure) means abstention: there is no Python fallback index.
+
+    The Rust context package is preferred over bare search hits: it
+    returns exact section bytes under a byte budget (search text is
+    truncated at 2000 chars), carries SourceRef provenance and version
+    conflicts, and is one daemon round trip. REBAR_CONTEXT_PACKAGE=0
+    restores the search-hits path; an older organ binary without the
+    `context` op falls back automatically. The package (when one was
+    used) is left on ctx["_context_package"] for citation code.
     """
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is None:
@@ -439,6 +469,18 @@ def ranked_spans(query, L, ctx, k=10):
     try:
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
+        pkg = None
+        if (os.environ.get("REBAR_CONTEXT_PACKAGE", "1") != "0"
+                and hasattr(rust, "context_package")):
+            budget = doc_context_budget()
+            pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
+                                       budget=budget, intent="ranked_spans")
+        if pkg is not None:
+            ctx["_context_package"] = pkg
+            return [("### %s (text)\n" % filemap.get(e.get("doc_id"), e.get("doc_id"))
+                     + e.get("excerpt", ""),
+                     filemap.get(e.get("doc_id"), e.get("doc_id")))
+                    for e in (pkg.get("evidence") or [])]
         out = []
         for h in rust.search_hits(query, k=k, doc_ids=doc_ids):
             fname = filemap.get(h["doc_id"], h["doc_id"])
