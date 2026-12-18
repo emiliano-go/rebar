@@ -101,6 +101,32 @@ gate("review names the missing engine in words",
 gate("review says one finding, not one findings",
      "1 finding." in synth, synth)
 
+# The external rebar-code server writes its own Markdown head and names its
+# unavailable engines as internal functions. The integrated renderer keeps
+# that Markdown but must word it like a rebar review: the path after
+# "Reviewed", and the engine a reader knows.
+EXT = {"status": "done", "tool": "review", "action": "review",
+       "file": "/x/sample.py", "lines": 6, "ext": ".py", "mode": "lint",
+       "findings": [{"engine": "structure", "file": "sample.py", "line": 4,
+                     "code": "mutable-default",
+                     "message": "greet has a mutable default argument"}],
+       "total_findings": 1, "counts": {"structure": 1},
+       "engines_na": ["pyflakes_findings"], "clean": False,
+       "answer_source": "rebar-code",
+       "markdown": ("`/x/sample.py`: 6 lines, lint mode, 1 finding.\n\n"
+                    "| line | engine | code | message |\n"
+                    "| --- | --- | --- | --- |\n"
+                    "| 4 | structure | mutable-default | greet has a mutable "
+                    "default argument |\n\n"
+                    "Not available on this machine: `pyflakes_findings`.\n")}
+ext = rebar_api.render(EXT)
+gate("external review markdown keeps a reviewed header",
+     "Reviewed /x/sample.py" in ext, ext)
+gate("external review markdown keeps its own body",
+     "| line | engine |" in ext, ext)
+gate("external review names the missing engine in words",
+     "Not run (unavailable): pyflakes." in ext, ext)
+
 # ------------------------------------------------- 2. explain inline code
 text = ask(ctl, "explain this python code: def add(a, b): return a + b")
 gate("explain this python code answers", "def add(a, b)" in text, text)
@@ -120,6 +146,15 @@ gate("a concept question with no archive abstains",
 text = rebar_api.render(r)
 gate("a concept question with no archive recites no bank",
      "shared object" not in text and "def greet(names=[])" not in text, text)
+
+# A concept whose name is also a record keyword ("list" is shopping's) is
+# still a knowledge question: the record tool found nothing, so it must not
+# own the turn or answer it as a missing record.
+r = ctl.handle("what is a list comprehension in python")
+gate("a concept with a record-like noun does not reach a record tool",
+     r.get("tool") != "shopping" and r.get("status") == "abstain", r)
+gate("a concept with a record-like noun abstains in definition shape",
+     "documents say" in (r.get("detail") or ""), r)
 
 # ------------------------------- 4. Python concept: answers from the archive
 _ORGAN = os.environ.get("REBAR_ORGAN_RS_BIN") or os.path.join(

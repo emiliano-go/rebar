@@ -675,7 +675,7 @@ def _render_b17(r, st):
 
 def _render_b18(r, st):
     if r.get("markdown"):
-        return r["markdown"] + _code_source_note(r)
+        return _review_markdown(r["markdown"], r) + _code_source_note(r)
     fs = r.get("findings") or []
     engines = ", ".join(sorted((r.get("counts") or {}).keys())) or \
         "the engines"
@@ -716,6 +716,43 @@ def _render_b18(r, st):
         lines.append("(showing %d of %d)" % (len(fs),
                                               r["total_findings"]))
     return "\n".join(lines) + _code_source_note(r)
+
+
+#: The external rebar-code review states its head with the path in backticks
+#: and its unavailable engines by their internal function names. Both are
+#: facts about its implementation, not about the review, and a reader of the
+#: answer should see the same words the local renderer uses.
+_EXT_REVIEW_HEAD = re.compile(r"^`([^`]+)`:\s*(.*)$")
+_EXT_REVIEW_NA = re.compile(
+    r"Not available on this machine:\s*([^.\n]+)\.", re.M)
+
+
+def _review_markdown(md, r):
+    """The external review Markdown, worded like a rebar review.
+
+    The body - the finding table, every line and message - is kept exactly as
+    the server wrote it; only the head and the unavailable-engine line are
+    normalized, so the answer still shows the external result rather than a
+    re-rendering of part of it.
+    """
+    text = str(md or "")
+    lines = text.splitlines()
+    if lines:
+        m = _EXT_REVIEW_HEAD.match(lines[0])
+        if m:
+            lines[0] = "Reviewed %s: %s" % (m.group(1), m.group(2))
+            text = "\n".join(lines)
+    if "Reviewed " not in text:
+        subject = r.get("file")
+        if subject:
+            text = "Reviewed %s.\n\n%s" % (subject, text)
+
+    def _na(m):
+        names = re.findall(r"`([^`]+)`", m.group(1))
+        return "Not run (unavailable): %s." % ", ".join(
+            _engine_label(n) for n in names)
+
+    return _EXT_REVIEW_NA.sub(_na, text)
 
 
 def _render_b19(r, st):

@@ -1432,19 +1432,40 @@ class HandleExecMixin:
             # asking is not consent: with auto-web off the offer is the
             # answer until the person says "web" (or presses the button)
             self._web_offer = subject
+            note = self._definition_note(subject)
             return {"status": "abstain", "reason": "no_tool",
-                    "detail": ("the archive has no definition of %s"
-                               % subject),
+                    "detail": ("documents say: the archive has no "
+                               "definition of %s%s"
+                               % (subject,
+                                  " (%s)" % note if note else "")),
                     "advice": "I can search online for it - want me to?"}
         w = self._web_lookup("%s" % subject, resort=True)
         if isinstance(w, dict) and w.get("status") == "done":
             w["definition"] = subject
             return w
         self._web_offer = subject
+        note = self._definition_note(subject)
         return {"status": "abstain", "reason": "no_tool",
-                "detail": ("the archive has no definition of %s and the web "
-                           "found none either" % subject),
+                "detail": ("documents say: the archive has no definition "
+                           "of %s%s and the web found none either"
+                           % (subject,
+                              " (%s)" % note if note else "")),
                 "advice": "I can search online for it - want me to?"}
+
+    def _definition_note(self, subject):
+        """The docs note, when it is about this subject.
+
+        A consumer abstain reason can be pipeline vocabulary ("no document
+        retrieved") that says nothing about the term asked about; carrying it
+        into the answer both loses the subject and shows the machinery. A note
+        that names the subject - "Q9 is mentioned but never defined" - is the
+        reason the definition is missing, so it stays.
+        """
+        note = getattr(self, "_docs_note", None)
+        if not note:
+            return None
+        head = (subject or "").split()[0].lower() if subject else ""
+        return note if head and head in note.lower() else None
 
     def _claimed_tool(self, text):
         """The one tool the words themselves point at, or None.

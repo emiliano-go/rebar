@@ -427,10 +427,21 @@ gate("P37 review names line 4's mutable default",
      r.get("tool") == "review" and r.get("status") == "done"
      and any(f.get("line") == 4 and f.get("code") == "mutable-default"
              and "greet" in (f.get("message") or "") for f in fs), fs)
+# Which lint engines the external server could run is a fact about the
+# machine (ruff is installed here, absent there), not about the review. The
+# promise is the header, the finding, and the unavailable engines named as
+# engines a reader knows - never their internal *_findings names.
+_na = re.search(r"Not run \(unavailable\): ([^.\n]+)\.", txt)
+_na_names = ({w.strip() for w in _na.group(1).split(",")} if _na else set())
+_na_expected = {re.sub(r"_findings?$", "", e).replace("_", "-")
+                for e in (r.get("engines_na") or [])}
+_na_ok = (_na_names == _na_expected if _na_expected else _na is None)
 gate("P37 review renders the header and the not-run engines",
      ("Reviewed %s" % SAMPLE) in txt
      and "greet has a mutable default argument" in txt
-     and "Not run (unavailable): pyflakes, ruff." in txt, txt)
+     and _na_ok
+     and "pyflakes_findings" not in txt,
+     (txt, r.get("engines_na")))
 r, txt = ask(ctl, "explain this python code: def add(a, b): return a + b")
 gate("P38 explain quotes and explains the snippet line by line",
      "def add(a, b)" in txt and "line by line" in txt
