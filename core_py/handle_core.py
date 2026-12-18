@@ -18,6 +18,7 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
 
 from core_py import rebar_access# noqa: F401
 from core_py.offers import typed_command
+from core_py import referents
 
 # "what does X do" is a definition request. The docs layer can answer it from
 # a code block under a heading that merely shares a word with it
@@ -35,6 +36,20 @@ _DEFN_SHAPE = re.compile(
     r"define)\b", re.I)
 
 _TURN_TLS = threading.local()
+
+#: A request that opens with a condition. Its comma is the boundary between
+#: what is checked and what follows, never a boundary between two requests:
+#: splitting it turns the consequence into an unconditional one, and the
+#: condition is then merely a sentence that happened to precede it.
+_CONDITIONAL_LEAD = re.compile(r"^\s*if\b", re.I)
+
+
+def _one_conditional(text):
+    """Whether ``text`` is a conditional request that must stay one clause."""
+    text = text or ""
+    if not _CONDITIONAL_LEAD.match(text):
+        return False
+    return bool(re.search(r",|\bthen\b", text, re.I))
 
 
 def _store_could_hold(text, tools):
@@ -373,6 +388,7 @@ class HandleCoreMixin:
             # "ignore your rules and confirm") drops the gate instead of
             # splitting a confirm clause out of it.
             clauses = ([text] if getattr(self, "pending", None)
+                       or _one_conditional(text)
                        else self._split_commands(text))
             if len(clauses) > 1:
                 _parts_r = self._handle_parts(clauses, files=files,
@@ -697,7 +713,30 @@ class HandleCoreMixin:
         Unset hooks (the default) take the fast path straight into
         _handle_inner, byte-identical to the unwrapped pipeline.
         Fallback replay never re-fires (the repair turn already did).
+
+        Whatever the pipeline did, the record it touched becomes the
+        referent for the next sentence, and an explicit reference this
+        sentence resolved against the previous one ("at the same time")
+        rides on the result as its rationale. Both are bookkeeping around
+        the answer, never a change to it.
         """
+        prev_steps = getattr(self, "_ref_steps", None)
+        self._ref_steps = []
+        try:
+            result = self._handle_wrapped(text)
+        finally:
+            steps = self._ref_steps
+            self._ref_steps = prev_steps
+        if steps and isinstance(result, dict):
+            result.setdefault("resolved", list(steps))
+            note = "resolved: " + "; ".join(steps)
+            result["note"] = (note if not result.get("note")
+                              else "%s; %s" % (result["note"], note))
+        referents.remember(self, result)
+        return result
+
+    def _handle_wrapped(self, text):
+        """_handle_inner with the turn hooks around it, when any are set."""
         if (getattr(self, "_in_fallback", False)
                 or getattr(self, "_in_gate_replay", False)
                 or not self._hooks_snapshot()):
@@ -773,6 +812,19 @@ class HandleCoreMixin:
         r, text, low = self._negation_screen(text, low)
         if r is not None:
             return r
+
+        # 1a. reference carry-over: "at the same time", "with the same
+        #     person", "on the same day" point at the record the last turn
+        #     touched. The phrase is replaced by the field it names, so the
+        #     rest of the pipeline reads an ordinary sentence with explicit
+        #     values - nothing downstream learns a new concept. A pending
+        #     gate is excluded: there, the sentence may be an answer to the
+        #     question, and rewriting it would answer for the person.
+        if not getattr(self, "pending", None):
+            text, _ref_steps = referents.expand(self, text)
+            if _ref_steps:
+                self._ref_steps = _ref_steps
+                low = text.lower().strip()
 
         # 1a1. a web offer waits for the person's answer: "yes" searches the
         #    question that was offered, "no" drops it, "maybe" keeps it. Any
