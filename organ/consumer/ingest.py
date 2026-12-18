@@ -25,7 +25,9 @@ import gzip
 import html
 import os
 import re
+import sqlite3
 import subprocess
+import urllib.parse
 import zipfile
 
 
@@ -36,6 +38,10 @@ def _sniff(head: bytes) -> str:
         return "zip-container"
     if head.startswith(b"\x1f\x8b"):
         return "gzip"
+    if head.startswith(b"SQLite format 3\x00"):
+        return "sqlite"
+    if head.lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<?xml"):
+        return "xml"
     return "text"
 
 
@@ -127,6 +133,82 @@ def _pptx(zf: zipfile.ZipFile) -> bytes:
     return _as_latin1("\n".join(out).encode("utf-8"))
 
 
+def _odf(zf: zipfile.ZipFile) -> bytes:
+    """ODT/ODS/ODP: the visible text lives in content.xml (zip-wrapped XML)."""
+    with zf.open("content.xml") as fh:
+        xml = _read_capped(fh).decode("utf-8", "ignore")
+    # paragraph/heading/row ends are line breaks before tags are stripped,
+    # so a paragraph does not run into the next one
+    xml = re.sub(r"</text:(?:p|h|list-item)>|</table:table-row>", "\n", xml)
+    return _as_latin1(_strip_tags(xml).encode("utf-8"))
+
+
+def _epub(zf: zipfile.ZipFile) -> bytes:
+    """EPUB: zip-wrapped XHTML chapters; META-INF and the OPF are packaging."""
+    out, total = [], 0
+    names = sorted(n for n in zf.namelist()
+                   if re.search(r"\.x?html?$", n, re.I) and not n.startswith("META-INF/"))
+    for name in names[:512]:
+        with zf.open(name) as fh:
+            xml = _read_capped(fh, max(1, _READ_CAP - total)).decode("utf-8", "ignore")
+        total += len(xml.encode("utf-8", "ignore"))
+        out.append(_strip_tags(xml))
+    return _as_latin1("\n".join(out).encode("utf-8"))
+
+
+def _xml_text(raw: bytes) -> bytes:
+    """Generic XML: keep the text, drop tags/attributes, one line per element text.
+
+    Malformed XML is not refused at ingest (unlike the business-record reader,
+    which validates): a document archive should still retrieve what a broken
+    feed actually says. ElementTree is used when it parses, a tag strip otherwise.
+    """
+    try:
+        # ElementTree materializes the whole tree; for a large feed the linear
+        # tag strip is the safer read (same cap, bounded memory).
+        if len(raw) > 8 * 1024 * 1024:
+            raise ValueError("large xml: use the linear strip")
+        import xml.etree.ElementTree as ET
+        root = ET.fromstring(raw)
+        parts = [t for t in root.itertext() if t and t.strip()]
+        text = "\n".join(parts)
+    except Exception:
+        text = _strip_tags(raw.decode("utf-8", "ignore"))
+    text = re.sub(r"[ \t]+\n", "\n", text)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    return _as_latin1(text.encode("utf-8"))
+
+
+def _sqlite_text(path: str) -> bytes:
+    """SQLite database as readable rows: `### table <name>` then tab-joined rows.
+
+    Read-only connection (mode=ro), table names quoted, row values rendered by
+    SQLite itself. Bounded by the same _READ_CAP as every other decoder, so a
+    huge database is refused loudly instead of filling memory.
+    """
+    uri = "file:%s?mode=ro" % urllib.parse.quote(os.path.abspath(path), safe="/")
+    con = sqlite3.connect(uri, uri=True)
+    try:
+        con.text_factory = lambda b: b.decode("utf-8", "replace")
+        cur = con.cursor()
+        names = [r[0] for r in cur.execute(
+            "select name from sqlite_master where type='table' order by name")]
+        out, total = [], 0
+        for name in names[:256]:
+            out.append("### table %s" % name)
+            quoted = '"%s"' % name.replace('"', '""')
+            for row in cur.execute("select * from %s limit 10000" % quoted):
+                line = "\t".join("" if v is None else str(v) for v in row)
+                total += len(line) + 1
+                if total > _READ_CAP:
+                    raise RuntimeError("sqlite text exceeds %d MB cap"
+                                       % (_READ_CAP // 1024 // 1024))
+                out.append(line)
+        return _as_latin1("\n".join(out).encode("utf-8"))
+    finally:
+        con.close()
+
+
 def _zip_container(path: str):
     with zipfile.ZipFile(path) as zf:
         names = zf.namelist()
@@ -136,7 +218,12 @@ def _zip_container(path: str):
             return _xlsx(zf), "xlsx"
         if any(re.match(r"ppt/slides/slide\d+\.xml$", n) for n in names):
             return _pptx(zf), "pptx"
-    raise RuntimeError("zip container without word/, xl/ or ppt/ parts: %s" % path)
+        if "content.xml" in names:
+            return _odf(zf), "odt"
+        if "META-INF/container.xml" in names:
+            return _epub(zf), "epub"
+    raise RuntimeError("zip container without word/, xl/, ppt/, content.xml "
+                       "or META-INF/container.xml parts: %s" % path)
 
 
 _READ_CAP = 64 * 1024 * 1024
@@ -152,19 +239,24 @@ def _read_capped(f, cap=_READ_CAP):
 
 
 def read_file(path: str):
-    """-> (text_bytes, kind); kind in pdf/docx/xlsx/pptx/gzip/text."""
+    """-> (text_bytes, kind); kind in pdf/docx/xlsx/pptx/odt/epub/sqlite/xml/gzip/text."""
     with open(path, "rb") as f:
-        head = f.read(8)
+        head = f.read(16)
     kind = _sniff(head)
     if kind == "pdf":
         return _pdf(path), "pdf"
     if kind == "zip-container":
         return _zip_container(path)
+    if kind == "sqlite":
+        return _sqlite_text(path), "sqlite"
     if kind == "gzip":
         with gzip.open(path, "rb") as f:
             return _as_latin1(_read_capped(f)), "text"
     with open(path, "rb") as f:
-        return _as_latin1(_read_capped(f)), "text"
+        raw = _read_capped(f)
+    if kind == "xml":
+        return _xml_text(raw), "xml"
+    return _as_latin1(raw), "text"
 
 
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
