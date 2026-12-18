@@ -66,6 +66,30 @@ _ASST_VOICE = re.compile(
     r"hope (?:this|that) helps|great question|you'?re welcome|feel free|"
     r"would you like|is there anything)\b", re.I)
 
+_TOKEN_RE = re.compile(r"[a-z0-9']+")
+_LIST_MARK_RE = re.compile(r"\s*(?:\d{1,3}[.)]|[-*+])\s")
+_FIRST_PERSON_RE = re.compile(r"\b(?:i|i'm|i've|i'd|my|me|we|our)\b")
+_SECOND_PERSON_RE = re.compile(r"\b(?:you|you're|you've|your|yours)\b")
+_SPEAKER_ASST_RE = re.compile(
+    r"\b(?:remind me|you (?:told|said|recommended|suggested|mentioned)|"
+    r"your (?:previous|earlier|last)? ?(?:answer|response|list|table|"
+    r"message|recommendation)s?|"
+    r"what did you|our (?:previous|last) (?:chat|conversation))\b", re.I)
+_SPEAKER_USER_RE = re.compile(r"\b(?:i|my|me|mine|we|our)\b", re.I)
+
+
+def _lit_positions(hay, needle):
+    """Non-overlapping literal match starts: what finditer returns for
+    re.escape(needle), without compiling a pattern per word."""
+    out = []
+    if not needle:
+        return out
+    i = hay.find(needle)
+    while i >= 0:
+        out.append(i)
+        i = hay.find(needle, i + len(needle))
+    return out
+
 
 def _guess_speaker(text):
     """Who likely wrote an excerpt that lost its heading.
@@ -78,8 +102,8 @@ def _guess_speaker(text):
     guessing a side.
     """
     low = text.lower()
-    first = len(re.findall(r"\b(?:i|i'm|i've|i'd|my|me|we|our)\b", low))
-    second = len(re.findall(r"\b(?:you|you're|you've|your|yours)\b", low))
+    first = len(_FIRST_PERSON_RE.findall(low))
+    second = len(_SECOND_PERSON_RE.findall(low))
     if second > first and _ASST_VOICE.search(text):
         return "assistant"
     if first > second and not _ASST_VOICE.search(text):
@@ -113,10 +137,17 @@ def _section_turn(sec, text):
 
 def _sections_of(ctx):
     """The archive's section table as (file, start, end, section) tuples."""
+    if isinstance(ctx, dict):
+        cached = ctx.get("_sections_t")
+        if cached is not None:
+            return cached
     secs = (ctx or {}).get("sections") or []
-    return [(s.get("file"), int(s.get("start", 0)), int(s.get("end", 0)),
-             str(s.get("section") or "")) for s in secs
-            if isinstance(s, dict)]
+    out = [(s.get("file"), int(s.get("start", 0)), int(s.get("end", 0)),
+            str(s.get("section") or "")) for s in secs
+           if isinstance(s, dict)]
+    if isinstance(ctx, dict):
+        ctx["_sections_t"] = out
+    return out
 
 
 def _expand_span(tx, fname, ctx):
@@ -435,8 +466,7 @@ def _nearest_m(s, rx, terms):
     focus = []
     low = s.lower()
     for w in terms.values():
-        for m in re.finditer(re.escape(w.lower()), low):
-            focus.append(m.start())
+        focus.extend(_lit_positions(low, w.lower()))
     if not focus:
         return matches[0]
     return min(matches, key=lambda m: min(abs(m.start() - p) for p in focus))
@@ -535,7 +565,7 @@ def _list_item_at(s, pos):
     the same name in prose.
     """
     line_start = s.rfind("\n", 0, pos) + 1
-    return bool(re.match(r"\s*(?:\d{1,3}[.)]|[-*+])\s", s[line_start:pos]))
+    return bool(_LIST_MARK_RE.match(s[line_start:pos]))
 
 
 def _qterms(q):
@@ -549,17 +579,14 @@ def _qterms(q):
 
 
 def _stem_seq(text):
-    return [token_stem(w) for w in re.findall(r"[a-z0-9']+", text.lower())]
+    return [token_stem(w) for w in _TOKEN_RE.findall(text.lower())]
 
 
 def _speaker_target(q):
     """Whose turns a question is about, or None when it does not say."""
-    if re.search(r"\b(?:remind me|you (?:told|said|recommended|suggested|mentioned)|"
-                 r"your (?:previous|earlier|last)? ?(?:answer|response|list|table|"
-                 r"message|recommendation)s?|"
-                 r"what did you|our (?:previous|last) (?:chat|conversation))\b", q, re.I):
+    if _SPEAKER_ASST_RE.search(q):
         return "assistant"
-    if re.search(r"\b(?:i|my|me|mine|we|our)\b", q, re.I):
+    if _SPEAKER_USER_RE.search(q):
         return "user"
     return None
 
@@ -725,7 +752,7 @@ def _read_org(s, terms):
     low = s.lower()
     focus = []
     for w in (terms or {}).values():
-        focus += [m.start() for m in re.finditer(re.escape(w.lower()), low)]
+        focus += _lit_positions(low, w.lower())
     best = None
     for e in cands:
         sc = 0.0
@@ -970,8 +997,7 @@ def _named_answer(sent, terms):
     low = sent.lower()
     for st, w in terms.items():
         if st in stems:
-            for m in re.finditer(re.escape(w.lower()), low):
-                focus_pos.append(m.start())
+            focus_pos.extend(_lit_positions(low, w.lower()))
     best = None
     for text, pos, bonus in cands:
         near = min((abs(pos - fp) for fp in focus_pos), default=500)
@@ -987,8 +1013,8 @@ def _after_focus(sent, terms, qtype):
     focus = [w for st, w in terms.items() if st in set(_stem_seq(sent))]
     best = None
     for w in sorted(focus, key=lambda x: (-len(x), x)):
-        for m in re.finditer(re.escape(w.lower()), low):
-            after = sent[m.end():]
+        for p in _lit_positions(low, w.lower()):
+            after = sent[p + len(w.lower()):]
             if len(after.strip()) < 2:
                 continue
             cand = _trim(_CLAUSE_CUT.split(after)[0])

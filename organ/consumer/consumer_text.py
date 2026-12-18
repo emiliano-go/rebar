@@ -523,14 +523,32 @@ def _has(text, marks):
     return any(m in text for m in marks)
 
 
+_PAT_RX = {}
+
+
+def _rx(pattern):
+    """Compiled form of a language-config pattern, cached for the process."""
+    rx = _PAT_RX.get(pattern)
+    if rx is None:
+        rx = _PAT_RX[pattern] = re.compile(pattern)
+    return rx
+
+
 def _match(text, patterns):
     """True when any pattern matches at the start of the question."""
-    return any(re.match(p, text) for p in patterns)
+    return any(_rx(p).match(text) for p in patterns)
 
 
 def _search(text, patterns):
     """True when any pattern appears anywhere in the question."""
-    return any(re.search(p, text) for p in patterns)
+    return any(_rx(p).search(text) for p in patterns)
+
+
+_COUNT_TIMES_RE = re.compile(r"\bhow many times\b|\bnumber of times\b|\bhow often\b"
+                             r"|\btimes did\b|\bmentions? of\b")
+_CHOICE_ORD_RE = re.compile(
+    r"\b(first|earliest|oldest|earlier|last|latest|newest|later|most recent)\b")
+_CHOICE_WH_RE = re.compile(r"^\s*(which|what)\b")
 
 
 def qtype(q):
@@ -554,11 +572,9 @@ def qtype(q):
     # Mention counting ('how many times did X mention Y'): multi-document
     # by design like sum, and outranks money/date above it in phrasing
     # ("how many times did Marta pay" is a count, not an amount).
-    if re.search(r"\bhow many times\b|\bnumber of times\b|\bhow often\b"
-                 r"|\btimes did\b|\bmentions? of\b", ql):
+    if _COUNT_TIMES_RE.search(ql):
         return "count"
-    if re.search(r"\b(first|earliest|oldest|earlier|last|latest|newest|later|most recent)\b", ql) \
-            and re.search(r"^\s*(which|what)\b", ql):
+    if _CHOICE_ORD_RE.search(ql) and _CHOICE_WH_RE.search(ql):
         return "choice"
     # interrogative priority: a "when" question is asking for a time, and must not be
     # rerouted by a content keyword. Measured (battery C): "When is the plumber charge?"
@@ -589,7 +605,7 @@ def qtype(q):
     # still a doc question, so this arm only catches what nothing else claimed.
     if _match(ql, _L.WHATIS):
         return "whatis"
-    if _search(ql, _L.DIAGRAM_LATE) or re.match(_L.DRAW, ql):
+    if _search(ql, _L.DIAGRAM_LATE) or _rx(_L.DRAW).match(ql):
         return "diagram"
     return "unknown"
 
