@@ -85,20 +85,109 @@ def _guess_speaker(text):
     return ""
 
 
-def _turns(spans):
+_SECTION_TURN_RE = re.compile(r">\s*\d+\s+([A-Za-z]+)\s+\((.*)\)\s*$")
+_SECTION_SESSION_RE = re.compile(r"^Session\s+(\S+)")
+
+
+def _section_turn(sec, text):
+    """Turn fields from a section's own heading chain, not from its excerpt."""
+    name = str(sec.get("section") or "")
+    m = _SECTION_TURN_RE.search(name)
+    speaker = m.group(1).lower() if m else ""
+    stamp = m.group(2).strip() if m else ""
+    sm = _SECTION_SESSION_RE.match(name)
+    session = sm.group(1) if sm else ""
+    if not speaker:
+        # the heading is inside the section text when the section starts at
+        # the turn; read it there before giving up on the role
+        head = _TURN_RE.search(text[:600])
+        if head:
+            speaker = head.group(1).lower()
+            stamp = head.group(2).strip()
+    return {"session": session, "speaker": speaker,
+            "date": _date_key(stamp) or _date_key(name[:400]),
+            "date_text": stamp}
+
+
+def _sections_of(ctx):
+    """The archive's section table as (file, start, end, section) tuples."""
+    secs = (ctx or {}).get("sections") or []
+    return [(s.get("file"), int(s.get("start", 0)), int(s.get("end", 0)),
+             str(s.get("section") or "")) for s in secs
+            if isinstance(s, dict)]
+
+
+def _expand_span(tx, fname, ctx):
+    """The full section a retrieved excerpt came from, or None.
+
+    Retrieval returns a byte window: the excerpt usually starts in the
+    middle of a turn, so the role heading and the date are gone and the
+    fragment reads as if nobody said it. The section table holds the exact
+    range and heading of every section, so a fragment is matched back by
+    its own text and the turn is returned whole.
+    """
+    doc = (ctx or {}).get("doc")
+    secs = _sections_of(ctx)
+    if doc is None or not secs:
+        return None
+    body = tx.split("\n", 1)[1] if tx.startswith("### ") else tx
+    probe = " ".join(body.split())[:70]
+    if len(probe) < 12:
+        return None
+    for sec_file, start, end, name in secs:
+        if fname and sec_file and sec_file != fname:
+            continue
+        try:
+            raw = doc[start:end]
+        except Exception:
+            continue
+        text = (raw.decode("latin-1") if isinstance(raw, (bytes, bytearray))
+                else str(raw))
+        flat = " ".join(text.split())
+        if probe in flat:
+            return {"file": sec_file, "start": start, "end": end,
+                    "section": name, "text": text}
+    return None
+
+
+def _turns(spans, ctx=None):
     """Retrieved spans -> turn records.
 
     A span is one archive section. Session ingestion gives every turn its
     own heading, so a span is normally exactly one turn; a coarser archive
     (a whole session per section) is split here instead of being treated
     as one giant turn.
+
+    When the archive's section table is on ctx, a retrieved window is first
+    expanded back to the whole section it came from: a fragment loses the
+    role heading (who spoke) and the date, and both decide which turn a
+    question is about. The same turn retrieved twice is kept once.
     """
     out = []
+    seen = set()
     for rank, (tx, fname) in enumerate(spans):
         if not isinstance(tx, str):
             continue
         header = tx.split("\n", 1)[0] if tx.startswith("### ") else ""
         body = tx.split("\n", 1)[1] if tx.startswith("### ") else tx
+        full = _expand_span(tx, fname, ctx)
+        if full is not None:
+            key = (full["file"], full["start"])
+            if key in seen:
+                continue
+            seen.add(key)
+            meta = _section_turn(full, full["text"])
+            # the text stays the retrieved excerpt: it is the window the
+            # organ ranked, and widening it to the whole turn diluted the
+            # answer on single-fact questions. What the fragment was missing
+            # is metadata - who spoke it and when - and that comes from the
+            # section table.
+            out.append({"rank": rank, "file": full["file"],
+                        "session": meta["session"],
+                        "speaker": meta["speaker"], "date": meta["date"],
+                        "date_text": meta["date_text"],
+                        "text": body.strip()})
+            continue
         # the span header can carry the session date kept at ingest time;
         # it is the fallback for a window that lost the turn heading
         _dm = re.search(r"\[session:\s*([^\]]+)\]", header)
@@ -2170,7 +2259,7 @@ def answer_episodic(q, L, ctx, k=None):
     spans = ranked_spans(q, L, ctx, k=k or 40)
     if not spans:
         return ("abstain", "no document retrieved", None)
-    turns = _turns(spans)
+    turns = _turns(spans, ctx)
     if not turns:
         return ("abstain", "no conversational turn retrieved", None)
     terms = _qterms(q)
@@ -2350,4 +2439,4 @@ def _best_candidate(scored, q, qtype, terms, limit=12):
 def _archive_turns(ctx):
     """Dated turns of the whole archive, or None when the context has none."""
     spans = archive_spans(ctx)
-    return _turns(spans) if spans else None
+    return _turns(spans, ctx) if spans else None
