@@ -200,9 +200,9 @@ except OSError:
     pass
 sc._STORE_CACHE.update({"key": None, "data": None})
 sc.record_turn("earlier-conversation", "my locker code is 4417",
-               "noted", owner="owner-prior-test")
+               "noted", user="owner-prior-test")
 sc.record_turn("earlier-conversation", "my locker code is 9999",
-               "noted", owner="owner-other-test")
+               "noted", user="owner-other-test")
 mine = rc._session_items("current-conversation", "owner-prior-test")
 theirs = rc._session_items("current-conversation", "owner-other-test")
 chk("a prior session is recalled for its owner",

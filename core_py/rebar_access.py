@@ -245,6 +245,12 @@ class CapabilityPolicy(AccessPolicy):
         ok, note = self.inner.allowed(user, req)
         if not ok:
             return False, note
+        # An admin request asks to change the registry itself; the spec it
+        # carries describes the tool being installed, not the caller's
+        # authority, so it cannot be the thing that grants administrative
+        # access. The wrapped policy already decided that.
+        if (req.get("kind") or "tool") == "admin":
+            return True, note
         tool = req.get("tool")
         spec = req.get("spec")
         if spec is None:

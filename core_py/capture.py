@@ -68,7 +68,15 @@ def record(text, reason, verdict, proposal=None, replay=None, user=None):
     return row
 
 
-def read(p=None):
+def read(p=None, user=None):
+    """Captured rows, optionally only one workspace's.
+
+    The file is shared by every workspace that points REBAR_CAPTURE at it,
+    and a row names the user it belongs to. A caller that reads for one user
+    gets that user's rows; a row written before rows carried a user is
+    treated as the default workspace's, because handing it to a named user
+    would attribute someone else's words to them.
+    """
     p = p or path()
     if not p or not os.path.exists(p):
         return []
@@ -79,9 +87,15 @@ def read(p=None):
             if not line:
                 continue
             try:
-                out.append(json.loads(line))
+                row = json.loads(line)
             except ValueError:
                 continue  # a torn last line is not a reason to lose the rest
+            if user is not None and isinstance(row, dict):
+                owner = str(row.get("user") or "")
+                if owner != str(user) and not (
+                        owner == "" and str(user) == "default"):
+                    continue
+            out.append(row)
     return out
 
 
