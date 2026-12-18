@@ -182,7 +182,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/registry_contract_test.py` | changed since it was recorded: 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded: REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
 | `tool_system/registry_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): REGISTRY-DONE 9 pass, 0 fail | registry_test - lever 1.3: measured rename-hazard warnings. |
-| `tool_system/render_specs_test.py` | changed since it was recorded (model/v6.py, organ/decoder.py): RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
+| `tool_system/render_specs_test.py` | changed since it was recorded: RENDER-SPECS-OK | Schema rendering for decoder format v2 (organ.render): byte-exact |
 | `tool_system/render_test.py` | changed since it was recorded: answers-plain gates: OK 1 | Native-markdown renderer battery: every response surface must render as |
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | changed since it was recorded: REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |

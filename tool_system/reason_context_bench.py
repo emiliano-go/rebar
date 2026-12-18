@@ -166,11 +166,34 @@ def layer(name, question, expect=None, source_prefix=None, gate=None,
            0.0, elapsed, gate or "")
 
 
+def layer_items(name, question, items, expect=None, source_prefix=None,
+                gate=None, limit=300):
+    """One ranking over explicit items, for shapes the document corpus lacks."""
+    baseline = rc.answer(question, rc.ContextEnvelope(query=question))
+    started = time.perf_counter()
+    envelope = rc.select(question, items, user="alice", limit=limit)
+    found = rc.answer(question, envelope)
+    elapsed = (time.perf_counter() - started) * 1000.0
+    base_ok = bool(baseline.get("answer"))
+    if expect:
+        treat_ok = (_contains(found, expect)
+                    and expect.lower() in str(found.get("answer") or "").lower())
+    else:
+        treat_ok = found.get("reason") == gate
+    cite_ok = True
+    if source_prefix and found.get("answer"):
+        cite_ok = str(found.get("source_id") or "").startswith(source_prefix)
+    record(name, "layer", base_ok, treat_ok, cite_ok, envelope.chars,
+           0.0, elapsed, gate or "")
+
+
 # -- e2e cases --------------------------------------------------------------
 e2e("prior preference", ["i prefer metric units"], "what do i prefer?",
     "metric", source_prefix="memory:")
 e2e("correction override", ["my wifi is net5", "my wifi is net7"],
     "what is my wifi?", "net7", source_prefix="memory:")
+e2e("paraphrased memory", ["my wifi network is net7"],
+    "how do i get on the internet?", "net7", source_prefix="memory:")
 e2e("no relevant memory", [], "what is my passport number?",
     "passport", gate="honest")
 e2e("foreign session row", [
@@ -193,6 +216,29 @@ layer("no document evidence", "what is my passport number?",
 layer("document flooding", "what did the plumber charge?", "40",
       source_prefix="doc:plumber.md:", limit=180, extra_docs=30,
       gate="budget")
+
+# -- item cases: paraphrase, two-hop, complementary passages -----------------
+layer_items("paraphrase evidence", "how do i get on the internet?", [
+    rc.ContextItem("record:facts:1", "record",
+                   "facts title=wifi, value=net7", key="wifi", value="net7",
+                   owner="alice", ts=100.0)], "net7",
+    source_prefix="record:facts:1")
+layer_items("multihop evidence", "what is my dentist's phone number?", [
+    rc.ContextItem("record:contacts:1", "record",
+                   "contacts title=dentist, who=Dr. Ana Ruiz", key="dentist",
+                   value="Dr. Ana Ruiz", owner="alice", ts=100.0),
+    rc.ContextItem("record:contacts:2", "record",
+                   "contacts title=Ana Ruiz, phone=555-0101",
+                   key="ana ruiz", value="555-0101", owner="alice", ts=90.0),
+], "555-0101", source_prefix="record:contacts:2")
+layer_items("multi-passage evidence", "how long is the mixer warranty?", [
+    rc.ContextItem("doc:manual.md:0", "document",
+                   "The mixer warranty started on 03/09/26.", key="manual.md",
+                   owner="alice", meta={"doc": "manual.md"}),
+    rc.ContextItem("doc:manual.md:1", "document",
+                   "The mixer warranty lasts two years.", key="manual.md",
+                   owner="alice", meta={"doc": "manual.md"}),
+], "two years", source_prefix="doc:manual.md:1")
 
 # -- table ------------------------------------------------------------------
 header = ("%-24s %-6s %-8s %-9s %-8s %-10s %-9s %-9s %s"

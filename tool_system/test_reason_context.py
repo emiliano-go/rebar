@@ -218,6 +218,92 @@ chk("semantic state is collected on a routing question",
     any(i.source_id == "organ:semantic" for i in semantic),
     repr([i.source_id for i in semantic]))
 
+# R16. a paraphrase reaches the same fact through a general concept group
+items = [item("record:facts:1", "record", "facts title=wifi, value=net7",
+              key="wifi", value="net7", owner="alice", ts=100.0)]
+env = rc.select("how do i get on the internet?", items, user="alice",
+                limit=500, now=200.0)
+found = rc.answer("how do i get on the internet?", env)
+chk("a paraphrase still reaches the stored fact",
+    found.get("answer") == "net7", repr(found))
+
+# R17. the paraphrase widening never crosses an owner boundary
+items = [
+    item("record:facts:1", "record", "facts title=wifi, value=net7",
+         key="wifi", value="net7", owner="alice", ts=100.0),
+    item("record:facts:9", "record", "facts title=internet, value=secret",
+         key="internet", value="secret", owner="bob", ts=300.0),
+]
+env = rc.select("how do i get on the internet?", items, user="alice",
+                limit=500, now=400.0)
+chk("a paraphrase match still refuses another owner",
+    "record:facts:9" not in env.sources()
+    and env.dropped.get("private") == 1, repr(env.summary()))
+
+# R18. two-hop evidence: the first value names the second item's key
+items = [
+    item("record:contacts:1", "record",
+         "contacts title=dentist, who=Dr. Ana Ruiz", key="dentist",
+         value="Dr. Ana Ruiz", owner="alice", ts=100.0),
+    item("record:contacts:2", "record",
+         "contacts title=Ana Ruiz, phone=555-0101", key="ana ruiz",
+         value="555-0101", owner="alice", ts=90.0),
+]
+env = rc.select("what is my dentist's phone number?", items, user="alice",
+                limit=500, now=200.0)
+found = rc.answer("what is my dentist's phone number?", env)
+chk("a two-hop question follows the named key",
+    found.get("answer") == "555-0101"
+    and found.get("hops") == 1
+    and found.get("sources") == ["record:contacts:1",
+                                 "record:contacts:2"], repr(found))
+
+# R19. the hop is not taken when the question stops at the first value
+found = rc.answer("who is my dentist?", env)
+chk("a one-hop question stops at the first value",
+    found.get("answer") == "Dr. Ana Ruiz" and not found.get("hops"),
+    repr(found))
+
+# R20. passages of one document support each other instead of conflicting
+docs = [
+    item("doc:manual.md:0", "document",
+         "The mixer warranty started on 03/09/26.", key="manual.md",
+         owner="alice", meta={"doc": "manual.md"}),
+    item("doc:manual.md:1", "document",
+         "The mixer warranty lasts two years.", key="manual.md",
+         owner="alice", meta={"doc": "manual.md"}),
+]
+env = rc.select("how long is the mixer warranty?", docs, user="alice",
+                limit=500)
+found = rc.answer("how long is the mixer warranty?", env)
+chk("complementary passages are evidence, not a conflict",
+    "two years" in str(found.get("answer") or "")
+    and found.get("supporting") == ["doc:manual.md:0"], repr(found))
+
+# R21. an ownerless legacy row is never handed to a named user
+sc.record_turn("legacy-conversation", "my locker code is 0000", "noted")
+mine = rc._session_items("current-conversation", "owner-prior-test")
+chk("an ownerless legacy row is never handed to a named user",
+    not any("0000" in i.text for i in mine),
+    repr([i.text for i in mine]))
+
+# R22. the lane is opt-in: only an explicit truthy value enables it
+was = os.environ.get(rc.ENV)
+try:
+    for value, want in (("", False), ("0", False), ("banana", False),
+                        ("1", True), ("true", True)):
+        if value:
+            os.environ[rc.ENV] = value
+        else:
+            os.environ.pop(rc.ENV, None)
+        chk("lane enabled(%r) is %s" % (value or "unset", want),
+            rc.enabled() is want, repr(rc.enabled()))
+finally:
+    if was is None:
+        os.environ.pop(rc.ENV, None)
+    else:
+        os.environ[rc.ENV] = was
+
 print("reason_context_test: %s (%d checks, %d fail)"
       % ("FAIL" if fails else "OK", checks, fails))
 sys.exit(1 if fails else 0)
