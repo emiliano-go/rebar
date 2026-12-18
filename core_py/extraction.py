@@ -12,7 +12,9 @@ from core_py.extraction_roles import currency_value, role_value
 from core_py.shared_words import cap_run
 from core_py.extraction_values import (named_fill, _NUMBER_RX,
                                        _number_of, _measure_at,
-                                       _target_unit, _unit_factor)
+                                       _target_unit, _unit_factor,
+                                       word_number, percent_adjust,
+                                       date_value_fill, _WORD_NUM_START)
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
 # point, so "12.99" was read as "99" and a subscription or an invoice was
@@ -98,10 +100,57 @@ class ExtractionMixin:
                     return _dt.date(yy, dd, mm).isoformat()
                 except ValueError:
                     return None
+        # a year-first numeric date is unambiguous: 2022/08/16
+        m4 = re.search(r"\b(\d{4})[/-](\d{1,2})[/-](\d{1,2})\b", text)
+        if m4:
+            import datetime as _dt
+            try:
+                return _dt.date(int(m4.group(1)), int(m4.group(2)),
+                                int(m4.group(3))).isoformat()
+            except ValueError:
+                return None
         low = text.lower()
+        # month-name dates, the way people write them: "March 11, 2022",
+        # "April 4th", "11 March 2022". A missing year is the current one.
+        from core_py.shared_words import base_date
+        base = base_date()
+        import datetime as _dt
+        mon = (r"(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may"
+               r"|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?"
+               r"|nov(?:ember)?|dec(?:ember)?)")
+        md = re.search(r"\b%s\.?\s*(\d{1,2})(?:st|nd|rd|th)?(?!\d)"
+                       r"(?:,?\s*(\d{4}))?" % mon, low)
+        ym = re.search(r"\b(\d{4})\s+%s\.?\s*(\d{1,2})(?:st|nd|rd|th)?"
+                       % mon, low)
+        if ym:
+            mm = STATED_MONTHS.get(ym.group(2)[:3])
+            if mm:
+                try:
+                    return _dt.date(int(ym.group(1)), mm,
+                                    int(ym.group(3))).isoformat()
+                except ValueError:
+                    pass
+        if md:
+            mm = STATED_MONTHS.get(md.group(1)[:3])
+            if mm:
+                try:
+                    return _dt.date(int(md.group(3) or base.year), mm,
+                                    int(md.group(2))).isoformat()
+                except ValueError:
+                    pass
+        dm = re.search(r"\b(\d{1,2})(?!\d)(?:st|nd|rd|th)?\s+%s\.?"
+                       r"(?:,?\s*(\d{4}))?" % mon, low)
+        if dm:
+            mm = STATED_MONTHS.get(dm.group(2)[:3])
+            if mm:
+                try:
+                    return _dt.date(int(dm.group(3) or base.year), mm,
+                                    int(dm.group(1))).isoformat()
+                except ValueError:
+                    pass
         # per-call week: the import-time WEEK goes stale after midnight
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
-        from core_py.shared_words import _base_week, base_date
+        from core_py.shared_words import _base_week
         base, week = base_date(), _base_week()[1]
         m_next = re.search(r"\bnext\s+(%s)\b" % "|".join(WEEKDAY_NAMES), low)
         if m_next:
@@ -476,6 +525,10 @@ class ExtractionMixin:
                     if v is None:
                         continue
                     end = off + len(vm.group(0))
+                    # a percent sign is part of the value, and the schema
+                    # decides whether it is stored as 25 or 0.25
+                    v, pct = percent_adjust(v, text[end:], meta)
+                    end += pct
                     # a unit suffix is part of the value: "100µF" is a
                     # capacitance in farads, "5ft 10in" is a height. Only
                     # when the field's description names the unit, so a
@@ -500,10 +553,11 @@ class ExtractionMixin:
                             conv = round(conv, 12)
                         return (conv, a0, used)
                     return (v, a0, end)
-                w = re.match(r"[a-z]+", lstripped, re.I)
-                if w and w.group(0).lower() in NUM_WORDS:
-                    return (NUM_WORDS[w.group(0).lower()], a0,
-                            off + len(w.group(0)))
+                wn = word_number(lstripped)
+                if wn is not None:
+                    v, used = wn
+                    v, pct = percent_adjust(v, lstripped[used:], meta)
+                    return (v, a0, off + used + pct)
                 continue
             if base == "boolean":
                 vm = re.match(r"(true|false|yes|no|on|off)\b",
@@ -591,6 +645,9 @@ class ExtractionMixin:
                 m = (m[0].replace("^", "**"), m[1], m[2])
             out[field] = m[0]
             stripped = stripped[:m[1]] + " " + stripped[m[2]:]
+        # a date-valued slot reads the sentence's date in the format the
+        # schema declares
+        stripped = date_value_fill(self, t, out, stripped)
         # schema-declared string candidates: enum values or quoted values
         # from a parameter description ("real"/"all", "list"/"dictionary")
         lenient_meta = t.get("field_meta") or {}
@@ -730,15 +787,33 @@ class ExtractionMixin:
             todo = [f for f, fty in t["fields"].items()
                     if "@" in fty and fty.split("@", 1)[0] == "number"
                     and f not in out]
-            for m in _NUMBER_RX.finditer(stripped):
-                if not todo:
+            # figures first: a written-out number is weaker evidence and
+            # only fills what no digit did ("two adults" when no other
+            # number is in the sentence, never "two bodies of 1e-9")
+            while todo:
+                dm = _NUMBER_RX.search(stripped)
+                if dm is None:
                     break
-                v = _number_of(m)
+                v = _number_of(dm)
                 if v is None:
+                    stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
                     continue
                 f = todo.pop(0)
                 out[f] = v
-                stripped = stripped[:m.start()] + " " + stripped[m.end():]
+                stripped = stripped[:dm.start()] + " " + stripped[dm.end():]
+            while todo:
+                wm = _WORD_NUM_START.search(stripped)
+                if wm is None:
+                    break
+                wn = word_number(stripped[wm.start():])
+                if wn is None:
+                    stripped = stripped[:wm.start()] + " " + stripped[wm.end():]
+                    continue
+                v, used = wn
+                f = todo.pop(0)
+                out[f] = v
+                stripped = (stripped[:wm.start()] + " "
+                            + stripped[wm.start() + used:])
         for field, ftype in t["fields"].items():
             if "@" in ftype or field in ("item", "title"):
                 continue  # keyword fields resolved separately
