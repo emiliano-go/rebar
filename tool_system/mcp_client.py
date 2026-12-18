@@ -30,6 +30,7 @@ import json
 import math
 import os
 import re
+import sys
 import threading
 
 try:
@@ -702,6 +703,12 @@ def _fingerprint(f):
 
 
 def _field_tokens(s):
+    # JSON Schema allows a field to be more than a string: `"type"` is often
+    # ["string", "null"] and `examples`/`enum` entries can be numbers or
+    # objects.  The index only needs searchable words, so anything else is
+    # rendered as JSON text instead of reaching the regex splitter as a list.
+    if not isinstance(s, str):
+        s = "" if s is None else json.dumps(s, default=str)
     return _stem_tokens(s)
 
 
@@ -1516,6 +1523,7 @@ def _extract_python(ctl, text, f, refused=None):
     props = params.get("properties") or {}
     required = params.get("required") or []
     args = {}
+    used_numbers = set()   # spans of numeric matches already bound
     for name, ps in props.items():
         if not isinstance(ps, dict):
             ps = {}
@@ -1534,8 +1542,15 @@ def _extract_python(ctl, text, f, refused=None):
         if val is None and typ in ("number", "integer"):
             raw = _money(text) if MONEY_HINT.search(hint) else None
             if raw is None:
-                m = RE_NUM.search(text)
-                raw = m.group(1) if m is not None else None
+                # Each numeric parameter takes the next number the person
+                # said, in order: "add numbers 3 and 4" is 3 then 4, never
+                # 3 twice.  Reusing the first match for every parameter
+                # silently changed the meaning of a multi-number request.
+                for m in RE_NUM.finditer(text):
+                    if (m.start(), m.end()) not in used_numbers:
+                        used_numbers.add((m.start(), m.end()))
+                        raw = m.group(1)
+                        break
             if raw is not None:
                 val = float(raw) if ("." in raw or typ == "number") else int(raw)
         if val is None and typ == "boolean":
@@ -1904,8 +1919,12 @@ def _host_for(ctl):
         host = mcp_host.Host(
             servers, pins_path=os.path.join(data_root, "mcp_pins.json"))
         host.connect_all()
-    except Exception:
+    except Exception as e:
         ctl._mcp_host = False
+        # The turn has no other way to say that configured servers are gone:
+        # a refused pin change used to disable every host tool in silence.
+        ctl._mcp_host_error = str(e)
+        sys.stderr.write("mcp: host unavailable: %s\n" % e)
         return None
     ctl._mcp_host = host
     if any(host.last_delta.values()):
