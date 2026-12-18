@@ -181,9 +181,12 @@ ADMIN_ROUTES = {
     "/v1/rebar/proactive/tasks/delete": ("admin", "proactive_tasks_delete"),
     "/v1/rebar/proactive/tasks/approve": ("admin", "proactive_tasks_approve"),
     "/v1/rebar/proactive/tasks/run": ("admin", "proactive_tasks_run"),
+    "/v1/rebar/proactive/tasks/cancel": ("admin", "proactive_tasks_cancel"),
     "/v1/rebar/proactive/feedback": ("admin", "proactive_feedback"),
     "/v1/rebar/proactive/notifications/read": ("admin",
                                                "proactive_notifications_read"),
+    "/v1/rebar/proactive/notifications/ack": ("admin",
+                                              "proactive_notifications_ack"),
 }
 
 # Two limits that exist because ThreadingMixIn spawns a thread per connection:
@@ -286,22 +289,36 @@ from api_mcp_turn import (MCP_TOOLS, _mcp_turn, _record_route_words,  # noqa: E4
                           mcp_can_own_turn, mcp_client)
 
 
-def _proactive_payload(user=None):
+def _proactive_payload(user=None, can_manage=True):
     """Overview-panel data for the proactive system (Phase 6)."""
     c = ctl(user)
-    try:
-        settings = c._settings_load() or {}
-    except Exception:
-        settings = {}
+    settings = proactive_mod._settings(c)
     return {
         "mode": proactive_mod._mode(c),
         "recording": settings.get("rebar_record") is True,
         "cards": proactive_mod.cards(c),
         "pipelines": proactive_pipeline.list_pipelines(c),
         "journalEntries": len(proactive_pipeline.load_journal(c)),
-        "tasks": proactive_mod.list_tasks(c),
+        "tasks": proactive_mod.task_views(c),
         "brief": proactive_mod.brief(c),
         "notifications": proactive_mod.notifications(c),
+        "notificationsAll": proactive_mod.notifications(
+            c, include_read=True, include_quiet=True),
+        "feedback": proactive_mod.feedback_state(c),
+        "quietHours": proactive_mod.quiet_hours(c),
+        "quietNow": proactive_mod.in_quiet_hours(c),
+        "timezone": proactive_pipeline.local_zone_name(),
+        "serverTime": proactive_mod._now_iso(),
+        # Proactive state is kept in the person's own workspace, even when
+        # the request names an organisation; saying so beats an empty badge
+        # that looks like someone else's tasks vanished.
+        "scope": {
+            "kind": "personal",
+            "user": user or "",
+            "settings": "organisation"
+            if getattr(c, "settings_root", None) else "workspace",
+        },
+        "canManage": bool(can_manage),
     }
 
 
@@ -1181,7 +1198,33 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
             if not self._authorized():
                 return self._unauthorized()
-            return self._json(200, _proactive_payload(self._auth_user()))
+            try:
+                can_manage, _note = self._admin_gate(
+                    "admin", "proactive_tasks")
+            except Exception:
+                can_manage = True
+            return self._json(200, _proactive_payload(
+                self._auth_user(), can_manage=can_manage))
+        if path in ("/v1/rebar/proactive/tasks", "/v1/rebar/proactive/tasks/"):
+            if not self._authorized():
+                return self._unauthorized()
+            c = ctl(self._auth_user())
+            return self._json(200, {
+                "tasks": proactive_mod.task_views(c),
+                "timezone": proactive_pipeline.local_zone_name()})
+        if path in ("/v1/rebar/proactive/notifications",
+                    "/v1/rebar/proactive/notifications/"):
+            if not self._authorized():
+                return self._unauthorized()
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            include_read = any(str(v).lower() in ("1", "true", "yes")
+                               for v in qs.get("all") or [])
+            c = ctl(self._auth_user())
+            return self._json(200, {
+                "notifications": proactive_mod.notifications(
+                    c, include_read=include_read),
+                "quietHours": proactive_mod.quiet_hours(c),
+                "quietNow": proactive_mod.in_quiet_hours(c)})
         if path in ("/v1/rebar/settings/autoweb", "/v1/rebar/settings/autoweb/"):
             if not self._authorized():
                 return self._unauthorized()
@@ -2034,12 +2077,16 @@ class Handler(BaseHTTPRequestHandler):
                         "/v1/rebar/proactive/tasks/delete/",
                         "/v1/rebar/proactive/tasks/approve",
                         "/v1/rebar/proactive/tasks/approve/",
-                        "/v1/rebar/proactive/tasks/run",
-                        "/v1/rebar/proactive/tasks/run/",
-                        "/v1/rebar/proactive/feedback",
-                        "/v1/rebar/proactive/feedback/",
-                        "/v1/rebar/proactive/notifications/read",
-                        "/v1/rebar/proactive/notifications/read/"):
+                         "/v1/rebar/proactive/tasks/run",
+                         "/v1/rebar/proactive/tasks/run/",
+                         "/v1/rebar/proactive/tasks/cancel",
+                         "/v1/rebar/proactive/tasks/cancel/",
+                         "/v1/rebar/proactive/feedback",
+                         "/v1/rebar/proactive/feedback/",
+                         "/v1/rebar/proactive/notifications/read",
+                         "/v1/rebar/proactive/notifications/read/",
+                         "/v1/rebar/proactive/notifications/ack",
+                         "/v1/rebar/proactive/notifications/ack/"):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
@@ -2185,6 +2232,12 @@ class Handler(BaseHTTPRequestHandler):
                 settings["rebar_record"] = bool(body.get("record"))
                 if settings["rebar_record"]:
                     c.ensure_record_hook()
+            if "quiet_hours" in body:
+                try:
+                    settings[proactive_mod.QUIET_HOURS_KEY] = \
+                        proactive_mod.validate_quiet_hours(body.get("quiet_hours"))
+                except ValueError as exc:
+                    return self._json(400, {"error": str(exc)})
             c._settings_save(settings)
             return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/settings/autoweb",
@@ -2276,7 +2329,8 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             out = _proactive_payload(self._auth_user())
-            out["task"] = task
+            out["task"] = proactive_mod.task_view(
+                ctl(self._auth_user()), task)
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tasks/delete",
                     "/v1/rebar/proactive/tasks/delete/"):
@@ -2301,7 +2355,8 @@ class Handler(BaseHTTPRequestHandler):
             if task is None:
                 return self._json(404, {"error": "task not found"})
             out = _proactive_payload(self._auth_user())
-            out["task"] = task
+            out["task"] = proactive_mod.task_view(
+                ctl(self._auth_user()), task)
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/tasks/run",
                     "/v1/rebar/proactive/tasks/run/"):
@@ -2316,6 +2371,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(404, {"error": "task not found"})
             out = _proactive_payload(self._auth_user())
             out["run"] = result
+            out["task"] = next(
+                (t for t in out.get("tasks") or []
+                 if t.get("id") == task_id), None)
+            return self._json(200, out)
+        if path in ("/v1/rebar/proactive/tasks/cancel",
+                    "/v1/rebar/proactive/tasks/cancel/"):
+            body = self._read_body()
+            if body is None:
+                return
+            task_id = str(body.get("id") or "").strip()
+            if not task_id:
+                return self._json(400, {"error": "id is required"})
+            if body.get("enabled") is not None:
+                task = proactive_mod.set_task_enabled(
+                    ctl(self._auth_user()), task_id,
+                    bool(body.get("enabled")))
+            else:
+                task = proactive_mod.cancel_task(
+                    ctl(self._auth_user()), task_id)
+            if task is None:
+                return self._json(404, {"error": "task not found"})
+            out = _proactive_payload(self._auth_user())
+            out["task"] = task
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/feedback",
                     "/v1/rebar/proactive/feedback/"):
@@ -2329,7 +2407,7 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as exc:
                 return self._json(400, {"error": str(exc)})
             out = _proactive_payload(self._auth_user())
-            out["feedback"] = entry
+            out["feedbackEntry"] = entry
             return self._json(200, out)
         if path in ("/v1/rebar/proactive/notifications/read",
                     "/v1/rebar/proactive/notifications/read/"):
@@ -2338,6 +2416,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             ids = body.get("ids") if isinstance(body.get("ids"), list) else None
             proactive_mod.mark_notifications_read(ctl(self._auth_user()), ids)
+            return self._json(200, _proactive_payload(self._auth_user()))
+        if path in ("/v1/rebar/proactive/notifications/ack",
+                    "/v1/rebar/proactive/notifications/ack/"):
+            body = self._read_body()
+            if body is None:
+                return
+            ids = body.get("ids") if isinstance(body.get("ids"), list) else None
+            if body.get("id"):
+                ids = [str(body.get("id"))]
+            proactive_mod.acknowledge_notifications(
+                ctl(self._auth_user()), ids,
+                dismiss=bool(body.get("dismiss")))
             return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/memory/import", "/v1/rebar/memory/import/"):
             return self._import_route()
