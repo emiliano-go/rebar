@@ -254,6 +254,28 @@ def _word_set(text):
     return words
 
 
+#: SQL verbs that change the database. A tool whose own description names one
+#: of these is a writer, whatever generic verb it also uses.
+SQL_WRITE_WORDS = {"insert", "update", "delete", "drop", "alter", "create",
+                   "truncate", "replace", "grant", "revoke", "merge",
+                   "upsert", "attach", "detach", "pragma", "vacuum"}
+
+
+def _sql_read_only(words):
+    """True when the words describe a SELECT-only SQL tool.
+
+    ``execute``/``run`` are generic verbs a read-only query tool uses as often
+    as a writer does, so they alone cannot make ``read_query`` a write. The SQL
+    verb in the description is the real declaration: a tool that says select,
+    names no write verb, and carries a read word in its name is reading.
+    """
+    if "select" not in words:
+        return False
+    if words & SQL_WRITE_WORDS:
+        return False
+    return bool(words & READ_ONLY_WORDS)
+
+
 def _reads_only(fn):
     """True when the name says read and nothing about it says change.
 
@@ -263,7 +285,7 @@ def _reads_only(fn):
     """
     words = _word_set(" ".join(
         (str(fn.get("name") or ""), str(fn.get("description") or ""))))
-    if words & MUTATING_WORDS:
+    if words & MUTATING_WORDS and not _sql_read_only(words):
         return False
     if words & SENSITIVE_WORDS:
         return False
@@ -484,7 +506,8 @@ def tool_risk(fn):
     # read.
     if words & DESTRUCTIVE_WORDS:
         return "destructive"
-    if words & MUTATING_WORDS or _writes_by_schema(fn):
+    if (words & MUTATING_WORDS and not _sql_read_only(words)) \
+            or _writes_by_schema(fn):
         return "write"
     if words & SENSITIVE_WORDS:
         return "write"
@@ -915,6 +938,16 @@ def _finish_ranked(scored, text, max_k, weights, semantic=None):
             score += _name_coverage(f, text)
             name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
             ranked.append([score, name_hits, f["name"], f, hits])
+    if URL.search(text or ""):
+        # A URL in the turn is argument-shape evidence: it can only be the
+        # value of a tool that *requires* a url. Without this, "open <url> in
+        # the browser" ranked browser_tabs (its name shares "browser") over
+        # browser_navigate, and the URL was then bound to a snapshot target.
+        for r in ranked:
+            params = r[3].get("parameters") or {}
+            required = {str(x).lower() for x in params.get("required") or []}
+            if "url" in required:
+                r[0] += 0.8
     sig = {}
     if semantic is not None:
         qunit, docs = semantic
@@ -1404,11 +1437,21 @@ def discover(text, tools, max_k=10, required_capabilities=None):
         top = max(r[0] for r in ranked)
         close = [r for r in ranked if r[0] >= top - 0.30]
         coverage = {r[2]: _name_coverage_ratio(r[3], text) for r in close}
-        if any(coverage.values()):
+        _url = URL.search(text or "")
+        if any(coverage.values()) or _url:
             adjusted = []
             for r in ranked:
                 ratio = coverage.get(r[2], 0.0)
                 bonus = 0.40 * ratio + (0.15 if ratio >= 0.999 else 0.0)
+                if _url:
+                    # argument-shape evidence: a URL can only be the value of
+                    # a parameter that requires one, so a tool with a required
+                    # `url` outranks a same-named neighbour that takes a target
+                    _params = r[3].get("parameters") or {}
+                    _req = {str(x).lower()
+                            for x in _params.get("required") or []}
+                    if "url" in _req:
+                        bonus += 0.5
                 adjusted.append((r[0] + bonus, r[1], r[2], r[3], r[4]))
             adjusted.sort(key=lambda r: (-r[0], -r[1], r[2]))
             ranked = adjusted
@@ -1459,6 +1502,37 @@ def _after(text, cues, limit=70):
     return None
 
 
+#: The first word of a SQL statement. Deliberately not `with`: it is an
+#: ordinary English word ("the table with the query ...") and would start the
+#: span before the statement.
+SQL_START = re.compile(r"\b(?:select|pragma|explain|insert|update|delete)\b",
+                       re.I)
+
+
+def _sql_span(text):
+    """The SQL statement in the turn, whole, for a query-shaped argument.
+
+    Clause-bounded phrase capture stops at the first comma, which turns
+    ``SELECT id, title FROM notes`` into ``SELECT id``. A SQL argument is one
+    statement, so it starts at the SQL keyword and runs to the end of what the
+    person wrote, minus trailing punctuation and politeness.
+    """
+    m = SQL_START.search(text or "")
+    if not m:
+        return None
+    span = (text or "")[m.start():].strip().strip("`'\" ")
+    span = re.sub(r"\s+(?:please|thanks|thank you)\.?$", "", span, flags=re.I)
+    span = span.rstrip(" \t\r\n`'\".,;:")
+    return span or None
+
+
+def _is_sql_arg(name, hint):
+    """True when an argument carries a SQL statement rather than a search."""
+    if str(name or "").lower() in ("query", "sql", "statement", "sql_query"):
+        return True
+    return bool(re.search(r"\bsql\b|\bstatement\b", hint or "", re.I))
+
+
 def _phrase(text, hint=""):
     """A contiguous span of the user's own words, for a plain string argument.
 
@@ -1502,6 +1576,13 @@ def _money(text):
     if m is not None:
         return m.group(1).replace(",", ".")
     return None
+
+
+#: Arguments that address something inside a page or a list, never a URL.
+#: A description that merely mentions "page" used to hand the URL to a
+#: snapshot's `target`, which the server then rejected.
+_NEVER_URL_ARGS = {"target", "ref", "element", "selector", "index", "depth",
+                   "filename", "tab"}
 
 
 def _extract_python(ctl, text, f, refused=None):
@@ -1560,10 +1641,16 @@ def _extract_python(ctl, text, f, refused=None):
             cue_span = None
             if low_name in FIELD_CUES:
                 cue_span = _after(text, FIELD_CUES[low_name])
-            if EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
+            sql_span = _sql_span(text) if _is_sql_arg(name, hint) else None
+            if sql_span:
+                # a SQL statement is one argument: the clause-bounded span
+                # would stop at its first comma
+                val = sql_span
+            elif EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
                 val = EMAIL.search(text).group(0)
-            elif URL.search(text) and re.search(
-                    r"url|link|href|site|page", hint, re.I):
+            elif (URL.search(text)
+                  and low_name not in _NEVER_URL_ARGS
+                  and re.search(r"url|link|href|endpoint", hint, re.I)):
                 val = URL.search(text).group(0)
             elif DATE_HINT.search(hint):
                 val = ctl.ex_date(text)
@@ -1594,6 +1681,12 @@ def _extract_python(ctl, text, f, refused=None):
                 val = _phrase(text, hint)
         if val is None or val == "":
             continue
+        if isinstance(val, str) and name.lower() in _NEVER_URL_ARGS:
+            # an element/list argument never takes a piece of a URL: the
+            # number in `http://127.0.0.1:8765/` is not a snapshot target
+            _u = URL.search(text)
+            if _u is not None and val and val in _u.group(0):
+                continue
         if isinstance(val, str) and not derived:
             # the doctrine: an argument the user never said is not an argument.
             # a canonical date or time is exempt because it is the model's own
@@ -2004,10 +2097,12 @@ def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
         if len(executed) == 1:
             return {"content": _result_text(executed[0]),
                     "tool_calls": None,
+                    "executed": [calls[0]],
                     "trace": (res.get("trace") or "")
                              + " Executed via MCP host."}
         return {"content": "\n".join(_result_text(item) for item in executed),
                 "tool_calls": None,
+                "executed": list(calls),
                 "trace": (res.get("trace") or "")
                          + " Executed %d calls via MCP host in parallel."
                          % len(executed)}
