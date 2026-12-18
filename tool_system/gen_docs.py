@@ -1060,6 +1060,46 @@ ENV_MEANING = {
                    "usage text for its level four run; no code in this "
                    "repository reads it, so setting it changes nothing.",
     "REBAR_VENV": "Interpreter `tool_system/sweep.py` uses to run the suites.",
+    "REBAR_ADMIN_USERS": "Comma-separated users allowed to configure MCP "
+                         "servers from the dashboard; unset means "
+                         "REBAR_CHAT_USER, the workspace owner.",
+    "REBAR_PROXY_TOKEN": "Shared secret the dashboard proxy presents to "
+                         "assert a browser user's identity (X-Rebar-User). "
+                         "Unset means only Authorization headers identify a "
+                         "caller.",
+    "REBAR_CONNECTION_HTTP_ALLOW": "Comma-separated hosts or CIDRs the "
+                                   "dashboard may reach when adding an HTTP "
+                                   "MCP server. Loopback and private targets "
+                                   "are refused without it; redirects are "
+                                   "never followed.",
+    "REBAR_MCP_STRICT": "1 makes MCP sessions capabilities: the caller token "
+                        "is required to open one, a per-session token for "
+                        "every later call, workspaces are limited to the "
+                        "served roots and the engine surface is allowlisted. "
+                        "The rebar engine's own client sets it.",
+    "REBAR_MCP_CALLER_TOKEN": "Secret a strict MCP server requires from the "
+                              "process that opened a session.",
+    "REBAR_MCP_ALLOWED_ROOTS": "Extra data roots (os.pathsep-separated) a "
+                               "strict MCP session may open, beyond "
+                               "REBAR_DATA_ROOT/REBAR_TOOL_DATA and the "
+                               "server's own.",
+    "REBAR_MCP_ALLOWED_USERS": "Comma-separated workspace users a strict MCP "
+                               "server will serve; unset serves any plain "
+                               "user name under an allowed root.",
+    "REBAR_MCP_ALLOWED_REGISTRY": "Extra registry files "
+                                  "(os.pathsep-separated) a strict MCP "
+                                  "session may name, beyond the one the "
+                                  "process started with.",
+    "REBAR_MCP_METHOD_ALLOW": "Extra ToolCtl method names a strict MCP server "
+                              "exposes over `rebar_engine_call`, comma-separated.",
+    "REBAR_MCP_ATTR_ALLOW": "Extra ToolCtl attribute names a strict MCP server "
+                            "exposes over `rebar_engine_attr`, comma-separated.",
+    "REBAR_MCP_CLASS_ALLOW": "Extra ToolCtl class attribute names a strict MCP "
+                             "server exposes over `rebar_engine_class`, "
+                             "comma-separated.",
+    "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
+                          "in characters (default 16 MB); a longer line is "
+                          "discarded and answered with an error.",
 }
 
 SETTINGS_ROWS = [
