@@ -22,18 +22,18 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
 | `no_record` | `core_py/handle_core.py:546` | 13 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:416` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
-| `no_stock` | `core_py/handle_gates.py:133` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:143` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:743` | 5 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `core_py/fallback.py:91` | 94 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_tool` | `core_py/fallback.py:91` | 96 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:426` | 5 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec.py:1110` | 17 | The record the action points at is not in the archive. |
-| `nothing_pending` | `core_py/handle_gates.py:508` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:518` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:890` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `read_only` | `tools/db_tool.py:687` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec.py:398` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `teach_refused` | `tools/learn_cmd.py:419` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
+| `teach_refused` | `tools/learn_cmd.py:451` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:206` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:66` | 13 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:65` | 4 | A field was named that this tool does not declare. |
