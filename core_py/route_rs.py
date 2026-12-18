@@ -18,6 +18,32 @@ def _name_forms_cached(name):
         hit = _NAME_FORMS_CACHE[name] = _name_forms(name)
     return hit
 
+
+def _name_form_owners(tools):
+    """Which tools answer to each name form or vocabulary word.
+
+    A multiword tool name collapses to its last word as a spoken form
+    ("rate_book" -> "book"), and that word is often another tool's own
+    keyword ("book_restaurant" hears "book" too). The form is then not
+    evidence for either of them, so the owner map lets the scorer weigh a
+    shared form below an unshared one instead of letting the shortest
+    name win by accident.
+    """
+    owners = {}
+    for name, t in (tools or {}).items():
+        words = set(t.get("keywords") or [])
+        words |= set(t.get("strong_keywords") or [])
+        for ns in (t.get("nouns") or {}).values():
+            words |= {str(x).lower() for x in (ns or [])}
+        for vs in (t.get("verbs") or {}).values():
+            words |= {str(x).lower() for x in (vs or [])}
+        for form in _name_forms_cached(name):
+            owners.setdefault(form, set()).add(name)
+        for w in words:
+            owners.setdefault(w, set()).add(name)
+    return owners
+
+
 _PLAIN_KW = re.compile(r"[a-z0-9 ]+\Z")
 
 
@@ -133,6 +159,15 @@ def _route_lib():
 
 
 class RouteRsMixin:
+    def _name_form_weight(self, name, form):
+        """2.5 for a form only this tool answers to, 1.0 when it is shared."""
+        cache = getattr(self, "_nf_weight_cache", None)
+        key = tuple(sorted(self.tools))
+        if cache is None or cache[0] != key:
+            cache = (key, _name_form_owners(self.tools))
+            self._nf_weight_cache = cache
+        return 2.5 if cache[1].get(form, set()) <= {name} else 1.0
+
     def _rust_kw_matches(self, low):
         """Plain keywords ([a-z0-9 ]+) present in `low`, via the Rust
         token n-gram matcher (rb_route_match), or None when unavailable.
@@ -203,7 +238,7 @@ class RouteRsMixin:
                             for k in (_t.get("keywords") or [])]
                     _occ += [(k, 2.0 * len(k), "s")
                              for k in (_t.get("strong_keywords") or [])]
-                    _occ += [(f, 2.5 * len(f), "f")
+                    _occ += [(f, self._name_form_weight(_name, f) * len(f), "f")
                              for f in _name_forms_cached(_name)]
                     for _kw, _w, _kind in _occ:
                         if _PLAIN_KW.match(_kw):
