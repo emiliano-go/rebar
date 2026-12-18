@@ -473,6 +473,7 @@ class FallbackMixin:
             _shown["confidence"] = round(_conf, 3)
         trace.append(_shown)
         _fixes = []
+        _pre_hybrid = prop
         # A hook-rewritten proposal is judged as written by the copy gate
         # below: hybrid-rescuing it into a grounded span would defeat the
         # re-validation hooks exist under (hooks_test BadRepair gate).
@@ -494,8 +495,31 @@ class FallbackMixin:
                         for _n in ((_tspec.get("nouns") or {}).get(_kind)
                                    or []):
                             _prefer.update(str(_n).lower().split())
+                # Opt-in fusion (organ/fusion.py, mode "score"): the organ
+                # proposes the spans, the model scores each candidate
+                # continuation under the same checkpoint, and the joint score
+                # picks. A candidate carrying template syntax is not scorable
+                # as a literal, so it is left to the heuristic.
+                _scorer = None
+                try:
+                    from organ import fusion as _fusion
+                    if _fusion.on("score"):
+                        def _scorer(_prefix, _suffix, _span):
+                            _tmpl = _prefix + _span
+                            if "{" in _tmpl or "}" in _tmpl:
+                                return -10.0
+                            intent_decoder.decode(text, templates=[_tmpl])
+                            _c = intent_decoder.last_confidence()
+                            if os.environ.get("REBAR_FUSION_TRACE"):
+                                sys.stderr.write(
+                                    "fusion score %r -> %s\n"
+                                    % (_span, _c))
+                            return _c if _c is not None else -10.0
+                except Exception:
+                    _scorer = None
                 _new, _fixes = _hybrid_repair(
-                    text, prop, _tmpls or _bt(), prefer=_prefer)
+                    text, prop, _tmpls or _bt(), prefer=_prefer,
+                    scorer=_scorer)
                 if _fixes:
                     prop = _new
                     self._funnel("hybrid_repaired", len(_fixes))
@@ -503,6 +527,25 @@ class FallbackMixin:
                                   "verdict": "re-picked %d value(s) verbatim "
                                              "from your words" % len(_fixes),
                                   "proposal": prop})
+            except Exception:
+                pass
+        # Opt-in organ-model fusion (organ/fusion.py): the span selector can
+        # re-pick a value that duplicates another slot the model already
+        # filled ("my wifi is wifi"). Each value is grounded and each span is
+        # verbatim, so neither the copy gate nor the selector can see the
+        # disagreement alone; the joint check cancels the repair and leaves
+        # the model's own proposal for the gates.
+        if _fixes:
+            try:
+                from organ import fusion as _fusion
+                if _fusion.on("veto") and _fusion.duplicate_after_repair(
+                        _pre_hybrid, prop, _tmpls or []):
+                    prop = _pre_hybrid
+                    trace.append({"step": "fusion veto",
+                                  "verdict": "a re-picked value duplicated "
+                                             "another slot; repair cancelled",
+                                  "proposal": prop})
+                    _fixes = []
             except Exception:
                 pass
         if hasattr(self, "_restore_user_names"):

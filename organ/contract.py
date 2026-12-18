@@ -289,6 +289,16 @@ def allowed_templates(text, result, templates, specs=None):
     if _is_secret(text):
         return None
     result = result if isinstance(result, dict) else {}
+    # Opt-in organ-model fusion (organ/fusion.py): the organ's dense retrieval
+    # ranks the templates of the tool the turn named, across that tool's
+    # actions, instead of the single action the deterministic hint chose. The
+    # contract and copy gate still verify whatever the model proposes; this
+    # only changes which grammar the proposal is decoded under.
+    from . import fusion as _fusion
+    if _fusion.on("route"):
+        routed = _fusion.route_templates(text, templates, specs, result)
+        if routed:
+            return routed
     tool = result.get("tool")
     known = {info.tool for info in template_infos(templates, specs)}
     if not isinstance(tool, str) or tool not in known:
