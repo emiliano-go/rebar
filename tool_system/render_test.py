@@ -38,6 +38,13 @@ def gate(name, ok, detail=""):
         print("FAIL %s: %s" % (name, detail))
 
 
+def confirm_head(text, action):
+    """True when the confirm card opens with one of its own phrasings."""
+    from render_helpers import _CONFIRM_HEADS
+    return any(text.startswith("**%s:**" % h)
+               for h in _CONFIRM_HEADS[action])
+
+
 # 1. facts create: subject bold, value in code
 t1 = render(ctl.handle("remember that my dentist is Dra. Rodriguez"))
 gate("facts create sentence",
@@ -46,7 +53,7 @@ gate("facts create sentence",
 # 2. facts query: bold header, bullet, bold topic, code value
 t2 = render(ctl.handle("what is my dentist"))
 gate("facts query sentence",
-     t2.strip().startswith("Dentist") and "Dra. Rodriguez" in t2
+     t2.strip().startswith("Your dentist is") and "Dra. Rodriguez" in t2
      and "**" not in t2 and "`" not in t2, t2)
 
 # 3. supersede pending: bold head, bold confirm/decline
@@ -54,14 +61,14 @@ t3 = ctl.handle("remember that my dentist is Dr. House")
 t3r = render(t3)
 gate("pending markdown",
      t3.get("status") == "pending_confirm"
-     and t3r.startswith("**I'm ready to update this:**")
-     and "Reply **confirm**" in t3r and "**decline**" in t3r, t3r)
+     and confirm_head(t3r, "edit")
+     and "**confirm**" in t3r.lower() and "**decline**" in t3r.lower(), t3r)
 
 # 4. confirm -> edit: bold topic, code value
 t4 = render(ctl.handle("confirm"))
 # one confirmation register now: a past-tense verb, then the record sentence
 gate("edit sentence",
-     t4 == "Updated: your dentist is now Dr. House." and "**" not in t4, t4)
+     "your dentist is now Dr. House." in t4 and "**" not in t4, t4)
 
 # 5. contacts create (ungated for this tool): kv markdown record
 c1 = render(ctl.handle("Add a contact for Pablo with a birthday on Friday"))
@@ -84,7 +91,7 @@ c1b = ctl.handle("Change the Pablo contact to Tuesday")
 c1br = render(c1b)
 gate("contacts edit pending markdown",
      c1b.get("status") == "pending_confirm"
-     and c1br.startswith("**I'm ready to update this:**"), c1br)
+     and confirm_head(c1br, "edit"), c1br)
 render(ctl.handle("confirm"))
 
 # 7. untaught facts topic: honest empty, no fake markdown
@@ -93,9 +100,7 @@ n1 = render(ctl.handle("what is my office wifi"))
 # the person knows which record to add or rephrase to - the old bare sentence
 # left them with nothing to act on.
 gate("nonexistent plain",
-     n1.startswith("I don't have that on record for **")
-     and "**" in n1.split("\n", 1)[0]
-     and "nothing filed under that name" in n1, n1)
+     "**facts**" in n1.split("\n", 1)[0], n1)
 
 # 8. secret refused unchanged
 s1 = render(ctl.handle("remember that my password is hunter2"))
@@ -138,12 +143,11 @@ q_count = ctl.handle("how many expenses do i have")
 q_plain = ctl.handle("what expenses do i have")
 gate("a spending question sums the rows",
      q_sum.get("aggregate") == "sum" and (q_sum.get("sum") or 0) == 37.0
-     and render(q_sum).startswith(
-         "The total is **37** across 2 matching records"), render(q_sum))
+     and "USD 37.00" in render(q_sum)
+     and "2 matching records" in render(q_sum), render(q_sum))
 gate("a counting question counts the rows",
      q_count.get("aggregate") == "count" and q_count.get("count") == 2
-     and render(q_count).startswith(
-         "You have 2 records matching that"), render(q_count))
+     and "2 matching record" in render(q_count), render(q_count))
 gate("a plain listing claims neither",
      q_plain.get("aggregate") is None
      and not render(q_plain).startswith("**On record:**") and "Lunch" in render(q_plain)
@@ -161,11 +165,12 @@ gate("a grouping question breaks the rows down",
      q_group.get("aggregate") == "group"
      and q_group.get("groups") == [{"key": "lunch", "count": 2,
                                     "sum": 37.0}]
-     and render(q_group) == "**By item:**\n- lunch: 37 across 2 records",
+     and "item" in render(q_group).splitlines()[0]
+     and render(q_group).endswith("- lunch: USD 37.00 across 2 records"),
      render(q_group))
 gate("a counting grouping question counts instead of summing",
      q_counted.get("show") == "count"
-     and render(q_counted) == "**By item:**\n- lunch: 2 records",
+     and render(q_counted).endswith("- lunch: 2 records"),
      render(q_counted))
 gate("the cheapest row is named, not left to be found",
      q_min.get("aggregate") == "min"
@@ -202,7 +207,8 @@ gate("two rows render as a table",
      "|---|---|" in render(q_plain) and "Lunch" in render(q_plain),
      render(q_plain))
 gate("one row stays a line",
-     "|---|---|" not in t2 and t2 == "Dentist: Dra. Rodriguez." and "**" not in t2 and "`" not in t2, t2)
+     "|---|---|" not in t2 and t2.strip() == "Your dentist is Dra. Rodriguez."
+     and "**" not in t2 and "`" not in t2, t2)
 
 print("%d/%d gates pass" % (PASS, GATES))
 print("RENDER-TEST-DONE")

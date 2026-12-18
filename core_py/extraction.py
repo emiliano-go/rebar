@@ -8,6 +8,12 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      possessive_tail)
 from core_py.extraction_roles import currency_value, role_value
 
+# A bare figure read as an amount keeps its decimals: RE_NUM stops at the
+# point, so "12.99" was read as "99" and a subscription or an invoice was
+# stored at a hundredth of its price. The lookarounds keep a match from
+# starting inside a longer number or after a decimal point.
+_AMOUNT = re.compile(r"(?<![\d.])(\d+(?:[.,]\d{1,2})?)(?![\d])")
+
 _VALUE_STOP = (
     "and|or|with|without|where|when|while|for|given|using|of|in|on|at|to|"
     "from|by|that|which|who|whose|as|during|within|over|under|between|"
@@ -275,14 +281,22 @@ class ExtractionMixin:
             return int(m.group(1))
         return None
 
-    def ex_boolean(self, text):
+    def ex_boolean(self, text, spec=None):
         low = text.lower()
         _words = ("bought", "done", "paid", "complete", "finished")
+        # A record's own name is never a state word, however close it is:
+        # "dune" is one edit from "done", and adding the book marked it read.
+        # The tool's declared nouns are the evidence that the word names a
+        # thing here, so the slip tolerance skips exactly those.
+        _names = set()
+        for _n in ((spec or {}).get("nouns") or {}).get("specific") or []:
+            _names.update(str(_n).lower().split())
         # a slipped state word ("bouhgt", "biught") is still the state:
         # one Damerau edit to a state word counts, negated or not
         toks = re.findall(r"[a-z']+", low)
         hits = [i for i, w in enumerate(toks)
                 if len(w) >= 4 and w not in ("dose", "doses")
+                and w not in _names
                 and any(w == b or self._edit_le(w, b, 1) for b in _words)]
         if not hits:
             return None
@@ -682,7 +696,8 @@ class ExtractionMixin:
                     if len(names) > 1:
                         out["_persons"] = names[1:]
                 continue
-            val = fn(stripped) if ftype != "keyword" else None
+            val = (fn(stripped, t) if ftype == "boolean"
+                   else fn(stripped)) if ftype != "keyword" else None
             if val is not None:
                 out[field] = val
                 if ftype == "date":
@@ -708,8 +723,13 @@ class ExtractionMixin:
             m = RE_MONEY_BARE.search(stripped)
             if m is None:
                 # amounts trail the thing they price ("invoice Acme 400"), and
-                # by now every date and time has already been claimed above
-                hits = list(RE_NUM.finditer(stripped))
+                # by now every date and time has already been claimed above.
+                # The scan keeps a decimal together: a bare \b(\d+)\b read
+                # "amount 2.5" as two hits and the last one won - an invoice
+                # for 2.5 was stored as 5 (and 12.75 as 75). _AMOUNT is this
+                # module's one number pattern, so a figure with its fraction
+                # is one amount here as it is everywhere else.
+                hits = list(_AMOUNT.finditer(stripped))
                 m = hits[-1] if hits else None
             if m is not None:
                 v = float(m.group(1).replace(",", "."))

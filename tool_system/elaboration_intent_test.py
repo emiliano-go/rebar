@@ -169,8 +169,11 @@ fresh = tool_ctl.ToolCtl(user="elab2", data=TMP)
 fresh._web_lookup = stub_web
 r = fresh._elaboration_turn("give me an example")
 gate("nothing answered yet -> honest no-context line",
-     r.get("status") == "smalltalk" and "nothing to elaborate" in
-     (r.get("reply") or "").lower(), json.dumps(r)[:160])
+     r.get("status") == "smalltalk"
+     and any(k in (r.get("reply") or "").lower()
+             for k in ("nothing to elaborate", "no answer",
+                       "nothing has been answered")),
+     json.dumps(r)[:160])
 
 if DOCS:
     say("what is Q7")

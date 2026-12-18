@@ -9,11 +9,29 @@ the inline branches had. Imported back into rebar_api so
 `rebar_api._render_b*` paths are unchanged.
 """
 import os
-import random
 import re
 
 from api_text import _date_text, _kv_md, _since, _tidy_fragment
 from core_py.shared_words import base_date, next_renewal
+from core_py.voice import choose as _voice_choose
+
+
+def _voice(r, lane, options, *extra):
+    """One phrasing for this answer, in the house voice.
+
+    The request travels on the result (handle stamps it), so two ways of
+    asking for the same answer can read differently while asking twice the
+    same way reads the same. A hand-built result without an ask (tests, the
+    MCP structured shape) seeds on the answer's own fields instead - still
+    deterministic. Only the sentence frame varies: every fact is filled in
+    by the caller after the choice.
+    """
+    r = r or {}
+    context = [r.get("ask") or "", r.get("tool") or "",
+               r.get("action") or "", r.get("aggregate") or "",
+               r.get("query") or "", r.get("reason") or ""]
+    context.extend(str(x) for x in extra if x not in (None, ""))
+    return _voice_choose(lane, options, *context)
 
 
 def _money_text(value, currency):
@@ -39,6 +57,12 @@ def _currencies(recs):
     return sorted(known)
 
 
+def _unstated(recs):
+    """Whether some row never said its currency."""
+    return any(not str((rec or {}).get("currency") or "").strip()
+               for rec in recs or [])
+
+
 def _sum_text(recs, money_field, total):
     """A money total that names its currency and never adds USD to EUR.
 
@@ -52,10 +76,11 @@ def _sum_text(recs, money_field, total):
     known = _currencies(recs)
     if not known:
         return "%g" % total
-    if len(known) == 1:
-        # a bare amount beside one stated currency joins that currency's
-        # total: the showcase ledger is USD and its rows without a currency
-        # field are still dollars, not a second unnamed currency
+    if len(known) == 1 and not _unstated(recs):
+        # every row states the same currency: one figure, stated once.
+        # A bare amount beside it is NOT folded in - the docstring above
+        # already promised that, and the shortcut that did fold it turned
+        # "10 dollars, 5 euros, 20 dollars" into a confident EUR 35.00
         return _money_text(total, known[0])
     buckets, unstated = {}, 0.0
     for rec in recs or []:
@@ -78,7 +103,7 @@ def _average_text(recs, money_field, average):
         # no currency was ever stated: keep the two-decimal average the
         # answer has always shown, since there is nothing to name instead
         return "%.2f" % average
-    if len(known) == 1:
+    if len(known) == 1 and not _unstated(recs):
         return _money_text(average, known[0])
     buckets = {}
     for rec in recs or []:
@@ -103,7 +128,12 @@ def _value_text(v):
     already carries its own capitals ("Dr. House", "McDonald", "iPhone")
     keeps them: this is a first-letter fold, not title-casing.
     """
-    words = str(v or "").split()
+    s = str(v or "")
+    if any(ch.isdigit() for ch in s):
+        # a quantity ("2 litres") or an identifier ("net5") is a fact, not
+        # prose: capitalising it would rewrite the thing it names
+        return s
+    words = s.split()
     out = []
     for w in words:
         out.append(w[:1].upper() + w[1:] if w and w == w.lower() else w)
@@ -287,9 +317,15 @@ def _render_b1(r, st):
     return "Declined - nothing was changed."
 
 
+_HELP_HEADS = (
+    "Here is everything I do - every line is a command you can type:",
+    "Here's what I can do - each line is a command you can type:",
+    "Everything I do, as commands you can type:",
+)
+
+
 def _render_b2(r, st):
-    out = ["Here is everything I do - every line is a command you can "
-           "type:"]
+    out = [_voice(r, "help.head", _HELP_HEADS)]
     for c in r.get("card") or []:
         sec = c.get("section", "")
         if "text" in c and "example" not in c:
@@ -812,12 +848,31 @@ def _render_b21(r, st):
     return r.get("question", "") + " " + r.get("note", "")
 
 
+_CONFIRM_HEADS = {
+    "create": ("I'm ready to record this", "Here's what I'll save",
+               "Ready to save this"),
+    "edit": ("I'm ready to update this", "Here's the change I'll make",
+             "Ready to update this"),
+    "delete": ("I'm ready to remove this", "This will delete the record",
+               "Ready to remove this"),
+}
+_CONFIRM_HEADS_GENERIC = (
+    "Needs your confirmation",
+    "Can you confirm this?",
+    "One thing before I go ahead",
+)
+_CONFIRM_REPLIES = (
+    "Reply **confirm** to go ahead, or **decline** to cancel.",
+    "Say **confirm** to do it, or **decline** to leave it.",
+    "**Confirm** to proceed - **decline** to back out.",
+)
+
+
 def _render_b22(r, st):
     note = r.get("note", "")
     action = r.get("action", "")
-    head = {"create": "I'm ready to record this",
-            "edit": "I'm ready to update this",
-            "delete": "I'm ready to remove this"}.get(action, "Needs your confirmation")
+    head = _voice(r, "confirm.head.%s" % (action or "other"),
+                  _CONFIRM_HEADS.get(action) or _CONFIRM_HEADS_GENERIC)
     # A destructive confirmation has to name what it would destroy. The
     # fallback used to be the tool, which produced "I'm ready to remove
     # this: procedures" and asked a person to approve an action against a
@@ -825,6 +880,8 @@ def _render_b22(r, st):
     # lives, and saying where matters most for a delete.
     rec = r.get("record") or {}
     named = str(rec.get("item") or rec.get("title") or "").strip()
+    if named:
+        named = named[:1].upper() + named[1:]
     if note:
         body = note
     elif named and action == "delete":
@@ -835,8 +892,8 @@ def _render_b22(r, st):
         body = r.get("tool", "")
     if body and not body.endswith((".", "!", "?")):
         body += "."
-    out = ("**%s:** %s\n\nReply **confirm** to go ahead, or **decline** to cancel."
-           % (head, body))
+    out = ("**%s:** %s\n\n%s"
+           % (head, body, _voice(r, "confirm.reply", _CONFIRM_REPLIES)))
     if r.get("plan"):
         out += ("\n\n*Plan progress (step %d of %d):*\n%s"
                 % (r.get("plan_step", 0), len(r["plan"]),
@@ -916,69 +973,179 @@ def _refusal_case(r):
     return {}
 
 
+# --- refusal voices -------------------------------------------------------
+# A refusal is a dead end only when it sounds like one. Every variant of a
+# reason makes the same claim - what is missing and what was not done - and
+# the specific exit line under it is chosen the same way. The classification
+# still comes from _refusal_case: nothing here invents a subject.
+_REFUSAL_LEADS = {
+    "nonexistent": (
+        "I have nothing on record for that.",
+        "Nothing on file matches that.",
+        "I don't have anything on record for that one.",
+    ),
+    "no_record": (
+        "I don't have that on record - nothing you have told me covers it, "
+        "so I won't guess or look it up on the web.",
+        "That one isn't on record: nothing you have told me covers it, so I "
+        "won't guess or search the web for it.",
+        "Nothing you have told me covers that, so I won't guess or look it "
+        "up online.",
+    ),
+    "ambiguous": (
+        "That is ambiguous on file - several entries match, so I won't guess.",
+        "More than one entry matches that - I won't pick one for you.",
+        "That could be more than one record, so I didn't guess.",
+    ),
+    "no_tool": (
+        "I can't do that one here.",
+        "That one isn't something I can do here.",
+        "I don't have a way to do that here.",
+    ),
+    "tool_ambiguous": (
+        "That request could route to more than one tool - can you be more "
+        "specific?",
+        "More than one tool could take that - which did you mean?",
+        "I can read that two ways - say a little more?",
+    ),
+    "no_subject": (
+        "I couldn't tell what this is about, so I did nothing.",
+        "I lost the subject of that one - nothing was done.",
+        "I couldn't tell what to act on, so nothing happened.",
+    ),
+    "no_value": (
+        "I couldn't tell what to record, so I did nothing.",
+        "Nothing to record yet - say what the value is.",
+        "I need the value too, so nothing was saved.",
+    ),
+    "secret_refused": (
+        "I don't store secrets - nothing was recorded.",
+        "I don't store secrets, so nothing was saved.",
+        "I don't store secrets - that one stays out of the archive.",
+    ),
+    "nothing_pending": (
+        "There is nothing waiting for confirmation.",
+        "Nothing is pending right now.",
+        "You have nothing to confirm.",
+    ),
+    "no_field": (
+        "I don't hold what that question needs, so I didn't guess.",
+        "That field isn't on file, so I didn't guess.",
+        "I don't have the field that question needs - no guess from me.",
+    ),
+    "comparison": (
+        "That asks for two numbers at once, so I didn't guess.",
+        "That is two figures at once - I didn't want to invent one.",
+        "I can't answer that as a single number, so I didn't guess.",
+    ),
+    "no_stock": (
+        "I don't track what you have on hand, so I didn't answer from "
+        "something else.",
+        "I don't keep stock counts, so I won't answer that from the nearest "
+        "list.",
+        "What you have on hand isn't something I track - I didn't answer "
+        "from something else.",
+    ),
+}
+_OFF_DOMAIN = (
+    "That isn't something I do - I work with your own records (meetings, "
+    "expenses, books, lists, documents), not the world in general.",
+    "I'm not a general search engine - I work with your own records: "
+    "meetings, expenses, books, lists and documents.",
+    "That is outside what I handle - I answer from your own records, not "
+    "from the world at large.",
+)
+_OFF_DOMAIN_NEXT = (
+    "If you want it looked up online, say **web** and I'll search for it.",
+    "Say **web** if you want me to search online for it.",
+    "I can look it up online if you say **web**.",
+)
+_UNSUPPORTED_ACTION = (
+    "I know **%s**, but I can't do that with it.",
+    "**%s** is on file, though that isn't an action it supports.",
+    "I have **%s**, but not for that.",
+)
+_UNSUPPORTED_NEXT = (
+    "Name one of those verbs - for example 'add %s' - and I'll do it.",
+    "Try one of those - 'add %s', say - and I'll take it from there.",
+    "Pick one of those verbs and I'll run it: 'add %s' works.",
+)
+_NO_RECORD = (
+    "I don't have that on record - nothing filed under that name covers it.",
+    "Nothing on file under that name, so I have nothing to answer with.",
+    "That one isn't on record - I found nothing filed under that name.",
+)
+_NO_RECORD_SUBJECT = (
+    "I don't have that on record - nothing in **%s** covers it.",
+    "Nothing on file in **%s**, so I won't guess.",
+    "I couldn't find anything in **%s**.",
+)
+_NO_RECORD_NEXT = (
+    "Tell me the name it's filed under, or add it first: 'add %s'.",
+    "If it goes by another name, say that - or add it first: 'add %s'.",
+    "Name it as it's filed, or add it: 'add %s'.",
+)
+_UNKNOWN_SUBJECT = (
+    "I don't know what '%s' refers to, and nothing on file matches it.",
+    "'%s' doesn't match anything I have - I can't tell what it refers to.",
+    "I couldn't place '%s', and nothing on file matches it.",
+)
+_UNKNOWN = (
+    "I don't know what that refers to, and nothing on file matches it.",
+    "I couldn't tell what that refers to, and nothing on file matches it.",
+)
+_UNKNOWN_NEXT = (
+    "Rephrase it - name the record you mean, or say what you want me to do "
+    "with it.",
+    "Say it another way - which record, and what should I do with it?",
+    "Name the record you mean, or tell me what to do with it.",
+)
+
+
 def _render_b23(r, st):
-    reason = r.get("reason", "")
-    friendly = {
-        "nonexistent": "I have nothing on record for that.",
-        "no_record": ("I don't have that on record - nothing you have "
-                      "told me covers it, so I won't guess or look it "
-                      "up on the web."),
-        "ambiguous": "That is ambiguous on file - several entries match, so I won't guess.",
-        "no_tool": "I can't do that one here.",
-        "tool_ambiguous": "That request could route to more than one tool - can you be more specific?",
-        "no_subject": "I couldn't tell what this is about, so I did nothing.",
-        "no_value": "I couldn't tell what to record, so I did nothing.",
-        "secret_refused": "I don't store secrets - nothing was recorded.",
-        "nothing_pending": "There is nothing waiting for confirmation.",
-        "no_field": "I don't hold what that question needs, so I didn't guess.",
-        "comparison": "That asks for two numbers at once, so I didn't guess.",
-        "no_stock": "I don't track what you have on hand, so I didn't answer "
-                    "from something else.",
-    }
-    base = friendly.get(reason) or "I can't do that one here."
-    nxt = ""
+    reason = str(r.get("reason") or "")
     case = _refusal_case(r)
     kind = case.get("kind")
     subject = str(case.get("subject") or "").strip()
+    nxt = ""
     if kind == "off_domain":
-        base = ("That isn't something I do - I work with your own records "
-                "(meetings, expenses, books, lists, documents), not the "
-                "world in general.")
-        nxt = ("If you want it looked up online, say **web** and I'll "
-               "search for it.")
+        base = _voice(r, "refusal.off_domain", _OFF_DOMAIN)
+        nxt = _voice(r, "refusal.off_domain_next", _OFF_DOMAIN_NEXT)
     elif kind == "unsupported_action":
         verbs = (_supported_verbs(case.get("verbs")
                                   or case.get("actions"))
                  or "add, list or total, edit, remove")
-        base = "I know **%s**, but I can't do that with it." % subject
+        base = _voice(r, "refusal.unsupported", _UNSUPPORTED_ACTION) % subject
         if verbs:
             base += " What I can do with %s: %s." % (subject, verbs)
-        nxt = ("Name one of those verbs - for example 'add %s' - and I'll "
-               "do it." % _a(_singular(subject)))
+        nxt = _voice(r, "refusal.unsupported_next", _UNSUPPORTED_NEXT) \
+            % _a(_singular(subject))
     elif kind == "no_record":
-        base = ("I don't have that on record - nothing filed under that "
-                "name covers it.")
         if subject:
-            base = ("I don't have that on record for **%s** - nothing filed "
-                    "under that name covers it." % subject)
-        nxt = ("Tell me the name it's filed under, or add it first: 'add %s'."
-               % _a(_singular(subject or "record")))
+            base = _voice(r, "refusal.no_record_subject",
+                          _NO_RECORD_SUBJECT) % subject
+        else:
+            base = _voice(r, "refusal.no_record", _NO_RECORD)
+        nxt = _voice(r, "refusal.no_record_next", _NO_RECORD_NEXT) \
+            % _a(_singular(subject or "record"))
     elif kind == "unknown_subject":
         if subject:
             phr = subject if len(subject) <= 70 else subject[:67] + "..."
-            base = ("I don't know what '%s' refers to, and nothing on file "
-                    "matches it." % phr)
+            base = _voice(r, "refusal.unknown_subject",
+                          _UNKNOWN_SUBJECT) % phr
         else:
-            base = ("I don't know what that refers to, and nothing on file "
-                    "matches it.")
-        nxt = ("Rephrase it - name the record you mean, or say what you "
-               "want me to do with it.")
+            base = _voice(r, "refusal.unknown", _UNKNOWN)
+        nxt = _voice(r, "refusal.unknown_next", _UNKNOWN_NEXT)
     elif reason == "ambiguous" and r.get("question"):
         # the engine already built the concrete disambiguation ask
         # ("Which one do you mean: X (date); Y (date)?") - surfacing it
         # beats the generic "several entries match" wording, which
         # lies when only one record is on file
         base = r["question"]
+    else:
+        base = _voice(r, "refusal.%s" % (reason or "unknown"),
+                      _REFUSAL_LEADS.get(reason)
+                      or _REFUSAL_LEADS["no_tool"])
     det = _customer_detail(r.get("detail"))
     out = "%s%s" % (base, "\n\n*(%s)*" % det if det else "")
     note = (r.get("advice") or "").strip()
@@ -993,17 +1160,33 @@ def _render_b23(r, st):
     return out
 
 
+_WEB_HEADS = (
+    "**Web lookup - %s:**",
+    "**From the web - %s:**",
+    "**Online answer - %s:**",
+)
+_WEB_RESORT_HEADS = (
+    "**Web answer, last resort - %s:**",
+    "**Nothing local matched, so I looked online - %s:**",
+    "**Web answer (last resort) - %s:**",
+)
+_WEB_NOTES = (
+    "Fetched live from the web; nothing was recorded.",
+    "That came from a live lookup; nothing was saved.",
+    "Live web result - nothing was recorded.",
+)
+
+
 def _render_b24(r, st):
     body = _tidy_fragment(r.get("value", ""))
     if r.get("summary"):
         body = "%s\n\n**Sources**\n%s" % (r["summary"],
                                           r.get("sources") or "")
     if r.get("resort"):
-        note = "Fetched live from the web; nothing was recorded."
-        head = "**Web answer, last resort - %s:**"
+        head = _voice(r, "web.resort_head", _WEB_RESORT_HEADS)
     else:
-        note = "Fetched live from the web; nothing was recorded."
-        head = "**Web lookup - %s:**"
+        head = _voice(r, "web.head", _WEB_HEADS)
+    note = _voice(r, "web.note", _WEB_NOTES)
     return "%s\n\n%s\n\n*%s*" % (head % r.get("query", "?"), body, note)
 
 def _render_pr(r, st):
@@ -1101,23 +1284,24 @@ def _render_docs(r, st):
     act = r.get("action")
     if act == "ingest":
         sk = r.get("skipped") or []
+        files, source = r.get("files", 0), r.get("source", "")
         if r.get("documents_only"):
             # a repo-wide read must always state its scope - the bare
             # "Read and ready." variant would hide what was indexed
             base = ("Read and ready - %d document files indexed from %s."
-                    % (r.get("files", 0), r.get("source", "")))
+                    % (files, source))
         else:
-            # varied confirmation: same facts, different words - a fixed
-            # reply reads like a machine, variety reads like attention
-            base = random.choice([
-                "Read and ready.",
-                "Read and ready - %d files indexed from %s."
-                % (r.get("files", 0), r.get("source", "")),
-                "Read and ready. %d files from %s are in."
-                % (r.get("files", 0), r.get("source", "")),
-                "Done - %d files read and indexed, ready when you are."
-                % r.get("files", 0),
-            ])
+            # same facts, different words; the choice is seeded by the turn,
+            # not drawn at random, so a repeated read reads the same and two
+            # different reads do not echo each other
+            base = _voice(r, "docs.ingest", (
+                "Read and ready - %d files from %s are indexed."
+                % (files, source),
+                "Read and ready - %d files indexed from %s." % (files, source),
+                "Read and ready. %d files from %s are in." % (files, source),
+                "Done - %d files read and indexed from %s, ready when you "
+                "are." % (files, source),
+            ))
         if sk:
             base += " Skipped %d unreadable: %s" % (
                 len(sk), ", ".join(s["file"] for s in sk[:5]))
@@ -1128,15 +1312,22 @@ def _render_docs(r, st):
             base += ". %s" % r["note"]
         return base
     if act == "save":
-        files = r.get("files") or []
-        return ("Saved with the **%s** - %s. It is searchable "
-                "now." % (r.get("folder", "documents"),
-                          ", ".join("`%s`" % f for f in files[:5])))
+        files = ", ".join("`%s`" % f for f in (r.get("files") or [])[:5])
+        folder = r.get("folder", "documents")
+        return _voice(r, "docs.save", (
+            "Saved with the **%s** - %s. It is searchable now."
+            % (folder, files),
+            "Filed under **%s**: %s. Searchable from here." % (folder, files),
+            "Got it - %s saved in **%s**, searchable now." % (files, folder),
+        ))
     if act == "receive":
-        files = r.get("files") or []
-        return ("Filed %s to the searchable inbox. %s"
-                % (", ".join("`%s`" % f for f in files[:5]),
-                   r.get("note", "")))
+        files = ", ".join("`%s`" % f for f in (r.get("files") or [])[:5])
+        note = r.get("note", "")
+        return _voice(r, "docs.receive", (
+            "Filed %s to the searchable inbox. %s" % (files, note),
+            "Received %s - it is in the searchable inbox. %s" % (files, note),
+            "%s is filed to the inbox and searchable. %s" % (files, note),
+        )).rstrip()
     if act == "query":
         src = r.get("source")
         v = _tidy_fragment(r.get("value", ""))
@@ -1184,10 +1375,15 @@ def _render_docs(r, st):
         return "Document archive cleared. Nothing was remembered from it."
     if act == "diagram":
         src = r.get("source")
-        return ("```mermaid\n%s\n```\n\nA grounded outline of **%s** from *%s* "
-                "- each point is a sentence of the archived text, nothing "
-                "invented." % (r.get("value", ""), r.get("subject", ""),
-                               src or "the archive"))
+        note = _voice(r, "docs.diagram", (
+            "A grounded outline of **%s** from *%s* - each point is a "
+            "sentence of the archived text, nothing invented.",
+            "Here is **%s** as an outline from *%s* - every point a sentence "
+            "of the archived text, nothing invented.",
+            "**%s**, outlined from *%s*: each point is a sentence of the "
+            "archive, nothing added.",
+        )) % (r.get("subject", ""), src or "the archive")
+        return "```mermaid\n%s\n```\n\n%s" % (r.get("value", ""), note)
 
 
 def _render_parts(r):
@@ -1215,6 +1411,106 @@ def _render_parts(r):
     if not said:
         return None
     return "\n".join("- " + s.replace("\n", "\n  ") for s in said)
+
+
+# --- record answer leads --------------------------------------------------
+# One palette per answer shape. Every entry carries the same fact slots and
+# the same figures; only the frame around them changes, so a variant can
+# never add, drop or round a number, and the table underneath is untouched.
+_SUM_LEADS = (
+    "The total is **%s** across %d matching record%s",
+    "That comes to **%s** across %d matching record%s",
+    "**%s** in total across %d matching record%s",
+    "All of that comes to **%s** over %d matching record%s",
+)
+_COUNT_LEADS = (
+    "You have %d record%s matching that",
+    "That is %d matching record%s",
+    "I found %d matching record%s",
+    "%d matching record%s on file",
+)
+_AVERAGE_LEADS = (
+    "**Average: %s** across %d matching record%s (total %s)",
+    "The average is **%s** across %d matching record%s - %s in total",
+    "On average, **%s** over %d matching record%s (%s total)",
+)
+_GROUP_HEADS = (
+    "**By %s:**",
+    "**Split by %s:**",
+    "**Breakdown by %s:**",
+)
+_COMPARE_HEADS = (
+    "**%s vs %s**",
+    "**%s compared with %s**",
+    "**%s against %s**",
+)
+_EXTREME_HEADS = (
+    "**%s: %s** among %d matching record%s",
+    "**%s: %s** out of %d matching record%s",
+    "**%s: %s** - the pick of %d matching record%s",
+)
+_PAST_LEADS = ("Before", "Earlier", "It changed")
+_EMPTY_SUM = (
+    "The total is **0** - no matching records.",
+    "No matching records, so the total is **0**.",
+    "Nothing matches, so that total is **0**.",
+)
+_EMPTY_COUNT = (
+    "You have 0 matching records.",
+    "No matching records.",
+    "Nothing matches that yet.",
+)
+_CREATE_FACT = (
+    "Saved: your %s is %s%s.",
+    "Got it - your %s is %s%s.",
+    "Noted: your %s is %s%s.",
+    "Your %s is now %s%s.",
+)
+_CREATE_FACT_NAMED = (
+    "Saved: %s is %s%s.",
+    "Got it - %s is %s%s.",
+    "Noted: %s is %s%s.",
+)
+_CREATE_KV = (
+    "Saved: %s",
+    "On record: %s",
+    "Done - %s",
+)
+_CREATE_MANY = (
+    "Saved %d item%s. %s%s",
+    "%d item%s saved. %s%s",
+    "All %d item%s are in. %s%s",
+)
+_DUPLICATE_LEADS = (
+    "Already saved: %s Nothing was added twice.",
+    "That was already on record: %s Nothing was added twice.",
+    "I had that one already - %s Nothing was added twice.",
+)
+_EDIT_VALUE = (
+    "Updated: your %s is now %s.",
+    "Updated - your %s is now %s.",
+    "Your %s is now %s.",
+)
+_DELETE_VALUE = (
+    "Removed: your %s was %s.",
+    "Removed - your %s was %s.",
+    "Gone: your %s, which was %s.",
+)
+_EDIT_REC = (
+    "Updated: %s",
+    "Updated - %s",
+    "Done: %s",
+)
+_DELETE_REC = (
+    "Removed: %s",
+    "Removed - %s",
+    "Gone: %s",
+)
+_MARK_REC = (
+    "Marked: %s",
+    "Marked - %s",
+    "Done: %s",
+)
 
 
 def _render_done(r, st):
@@ -1250,16 +1546,17 @@ def _render_done(r, st):
                             % (p.get("title", "?"), p.get("was", ""),
                                (" (%s)" % since) if since else "",
                                p.get("now", "")))
-            return "Before: " + " ".join(said)
+            return _voice(r, "records.past", _PAST_LEADS) + ": " \
+                + " ".join(said)
         if not recs:
             # an aggregate over no rows is still an answer (a count of 0, a
             # total of 0), not a missing memory; only the plain list query
             # falls back to "nothing on record"
             agg = r.get("aggregate")
             if agg == "count":
-                return "You have 0 matching records."
+                return _voice(r, "records.empty_count", _EMPTY_COUNT)
             if agg == "sum":
-                return "The total is **0** across 0 matching records."
+                return _voice(r, "records.empty_sum", _EMPTY_SUM)
             if agg == "average":
                 return "**No matching records, so there is no average.**"
             if agg == "group":
@@ -1291,7 +1588,7 @@ def _render_done(r, st):
                 if topic[1:] == topic[1:].lower():
                     topic = topic[:1].lower() + topic[1:]
                 since = _since(rec)
-                line = "Your %s is: %s%s." % (
+                line = "Your %s is %s%s." % (
                     topic, _value_text(rec["value"]),
                     (" (%s)" % since.strip()) if since else "")
             else:
@@ -1323,7 +1620,8 @@ def _render_done(r, st):
         # a set that mixes currencies reports each separately instead of
         # adding dollars to euros.
         known_cur = _currencies(recs)
-        single_cur = known_cur[0] if len(known_cur) == 1 else None
+        single_cur = (known_cur[0] if len(known_cur) == 1
+                      and not _unstated(recs) else None)
         money_field = r.get("sumField") or "amount"
         if agg == "group" and groups:
             show = r.get("show") or "sum"
@@ -1344,7 +1642,8 @@ def _render_done(r, st):
                                 % (g.get("key"),
                                    _money_text(g.get("sum") or 0, single_cur),
                                    g.get("count"), many))
-            return ("**By %s:**\n" % r.get("groupBy", "value")
+            return ((_voice(r, "records.group", _GROUP_HEADS)
+                     % r.get("groupBy", "value")) + "\n"
                     + "\n".join(body) + tail_note)
         compare = r.get("compare") or {}
         if compare:
@@ -1365,6 +1664,18 @@ def _render_done(r, st):
                     # a named side with no records is said out loud: the
                     # other figure must never be read as covering both
                     return "- %s: no records" % side.get("key")
+                if side.get("sums"):
+                    # a side that mixes currencies keeps each total apart:
+                    # one number here would be dollars added to euros
+                    return ("- %s: %s across %d record%s"
+                            % (side.get("key"),
+                               " + ".join(
+                                   ("%s %.2f" % (cur, val)
+                                    if cur != "unstated"
+                                    else "%.2f (currency unstated)" % val)
+                                   for cur, val in side["sums"].items()),
+                               side.get("count"),
+                               "" if side.get("count") == 1 else "s"))
                 cur = side.get("currency") or single_cur
                 return ("- %s: %s across %d record%s"
                         % (side.get("key"),
@@ -1373,16 +1684,22 @@ def _render_done(r, st):
                            "" if side.get("count") == 1 else "s"))
             side_curs = {str(s.get("currency")).upper()
                          for s in sides if s.get("currency")}
-            if len(side_curs) > 1:
+            if any(s.get("sums") for s in sides) \
+                    or compare.get("diff") is None:
+                # a mixed side has no one total, so there is no difference
+                # to subtract from the other side
+                diff = "not comparable across currencies"
+            elif len(side_curs) > 1:
                 # subtracting a euro total from a dollar total is not a
                 # difference, so no number is printed for it
                 diff = "not comparable across currencies"
             else:
                 diff_cur = next(iter(side_curs)) if side_curs else single_cur
                 diff = _money_text(compare.get("diff") or 0, diff_cur)
-            return ("**%s vs %s**\n\n%s\n%s\n\n**Difference: %s**%s"
-                    % (sides[0].get("key"), sides[1].get("key"),
-                       _line(sides[0]), _line(sides[1]), diff, tail_note))
+            return ((_voice(r, "records.compare", _COMPARE_HEADS)
+                     % (sides[0].get("key"), sides[1].get("key")))
+                    + "\n\n%s\n%s\n\n**Difference: %s**%s"
+                    % (_line(sides[0]), _line(sides[1]), diff, tail_note))
         extreme = r.get("extreme") or {}
         if extreme.get("kind"):
             label = ("Cheapest" if extreme["kind"] == "min"
@@ -1392,23 +1709,22 @@ def _render_done(r, st):
                 topic = str(rec.get("title", "?"))
                 if topic[1:] == topic[1:].lower():
                     topic = topic[:1].lower() + topic[1:]
-                line = "Your %s is: %s." % (topic, _value_text(rec["value"]))
+                line = "Your %s is %s." % (topic, _value_text(rec["value"]))
             else:
                 line = _kv_md(rec)
             return _head_body(
-                "**%s: %s** among %d matching record%s"
+                _voice(r, "records.extreme", _EXTREME_HEADS)
                 % (label, _money_text(extreme.get("value") or 0, single_cur),
                    n, "" if n == 1 else "s"), line, tail_note)
         if agg == "count":
-            head = ("You have %d record%s matching that"
+            head = (_voice(r, "records.count", _COUNT_LEADS)
                     % (n, "" if n == 1 else "s"))
         elif agg == "sum" and r.get("sum") is not None:
-            head = ("The total is **%s** across %d matching record%s"
+            head = (_voice(r, "records.sum", _SUM_LEADS)
                     % (_sum_text(recs, money_field, r["sum"]), n,
                        "" if n == 1 else "s"))
         elif agg == "average" and r.get("average") is not None:
-            head = ("**Average: %s** across %d matching record%s "
-                    "(total %s):"
+            head = (_voice(r, "records.average", _AVERAGE_LEADS)
                     % (_average_text(recs, money_field, r["average"]), n,
                        "" if n == 1 else "s",
                        _sum_text(recs, money_field, r.get("sum") or 0)))
@@ -1434,13 +1750,13 @@ def _render_done(r, st):
         recs = r.get("records") or ([r["record"]] if r.get("record") else [])
         if r.get("duplicate"):
             rec = r.get("record") or {}
-            return ("Already saved: %s Nothing was added twice."
+            return (_voice(r, "records.duplicate", _DUPLICATE_LEADS)
                     % _kv_md(rec))
         if len(recs) > 1 and not any("value" in x for x in recs):
             # several items named in one request: say how many landed, then
             # each record's own sentence - never one name glued from two
             note = (" *%s.*" % r["note"]) if r.get("note") else ""
-            return ("Saved %d item%s. %s%s"
+            return (_voice(r, "records.create_many", _CREATE_MANY)
                     % (len(recs), "" if len(recs) == 1 else "s",
                        " ".join(_kv_md(x) for x in recs), note))
         # a caller may report the landed row in `records` alone (the stock
@@ -1457,23 +1773,25 @@ def _render_done(r, st):
                 # the record is about someone other than its owner, so the
                 # possessive would say "your ana" about a person the owner
                 # taught about rather than about themselves
-                return "Saved: %s is %s%s." % (
-                    rec.get("title", "?"), rec["value"], tail)
-            return "Saved: your %s is %s%s." % (
-                rec.get("title", "?"), rec["value"], tail)
-        return "Saved: %s" % _kv_md(rec)
+                return (_voice(r, "records.create_named", _CREATE_FACT_NAMED)
+                        % (rec.get("title", "?"), rec["value"], tail))
+            return (_voice(r, "records.create_fact", _CREATE_FACT)
+                    % (rec.get("title", "?"), rec["value"], tail))
+        return _voice(r, "records.create", _CREATE_KV) % _kv_md(rec)
     if act in ("edit", "delete", "mark"):
         rec = r.get("record", {})
-        verb = {"edit": "Updated", "delete": "Removed",
-                "mark": "Marked"}[act]
         if act == "delete" and "value" in rec:
             # a removal is not a new value: say what was there and stop
-            return ("Removed: your %s was %s."
+            return (_voice(r, "records.delete_value", _DELETE_VALUE)
                     % (rec.get("title", "?"), rec["value"]))
         if "value" in rec:
-            return "%s: your %s is now %s." % (
-                verb, rec.get("title", "?"), rec["value"])
-        return "%s: %s" % (verb, _kv_md(rec, gone=(act == "delete")))
+            return (_voice(r, "records.edit_value", _EDIT_VALUE)
+                    % (rec.get("title", "?"), rec["value"]))
+        lane = {"edit": "records.edit", "delete": "records.delete",
+                "mark": "records.mark"}[act]
+        palette = {"edit": _EDIT_REC, "delete": _DELETE_REC,
+                   "mark": _MARK_REC}[act]
+        return _voice(r, lane, palette) % _kv_md(rec, gone=(act == "delete"))
     return out
 
 __all__ = ['_render_b0', '_render_b1', '_render_b2', '_render_b3', '_render_b4', '_render_b5', '_render_b6', '_render_b7', '_render_b8', '_render_b9', '_render_b10', '_render_b11', '_render_b12', '_render_b13', '_render_b14', '_render_b15', '_render_b16', '_render_b17', '_render_b18', '_render_b19', '_render_b20', '_render_b21', '_render_b22', '_render_b23', '_render_b24', '_render_pr', '_render_docs', '_render_done', '_render_parts']
