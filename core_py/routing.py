@@ -128,8 +128,13 @@ class RoutingMixin(RouteRsMixin):
         # unicode letters count: a novel item may be accented (cafe' with
         # an e-acute is still a noun candidate)
         prev = ""
-        for m in re.finditer(r"[^\W\d_]{3,}", low):
+        # an apostrophe is part of a name ("O'Brien"), so it must stay inside
+        # one token: splitting it kept "brien" and dropped the "o", and the
+        # learned label was the wrong half of the name
+        for m in re.finditer(r"[^\W\d_]+(?:['\u2019][^\W\d_]+)*", low):
             w = m.group(0)
+            if len(w) < 3 and "'" not in w and "\u2019" not in w:
+                continue
             cur_prev, prev = prev, w
             if w in skip or w in other:
                 continue

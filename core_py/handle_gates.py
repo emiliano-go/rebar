@@ -624,7 +624,13 @@ class HandleGatesMixin:
                             % (thing, old.get("value", ""), qty)}
         made = self.do_create("facts", {"title": thing, "value": qty,
                                         "source": "user:" + self.user})
-        recs = made.get("records") if isinstance(made, dict) else None
+        # do_create returns the record itself (or a folded one); a caller
+        # that only looked for "records" rendered a successful save as
+        # "Saved: Nothing on record."
+        recs = None
+        if isinstance(made, dict):
+            recs = made.get("records") \
+                or ([made] if made.get("id") else None)
         return {"status": "done", "tool": "facts", "action": "create",
                 "records": recs or [], "count": 1,
                 "note": "kept: %s = %s. Ask for it and I will read it back "

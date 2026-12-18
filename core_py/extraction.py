@@ -6,7 +6,7 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      RE_MONEY_BARE, RE_NUM, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail)
-from core_py.extraction_roles import role_value
+from core_py.extraction_roles import currency_value, role_value
 
 _VALUE_STOP = (
     "and|or|with|without|where|when|while|for|given|using|of|in|on|at|to|"
@@ -14,10 +14,15 @@ _VALUE_STOP = (
     "through|about|per|than|if|into|onto|upon|is|are|equals")
 _VALUE_STOP_START = set(_VALUE_STOP.split("|"))
 _UNIT_RE = re.compile(
-    r"\b(inches?|centimeters?|millimeters?|meters?|kilometers?|miles?|"
-    r"feet|foot|ft|cm|mm|km|kg|kilograms?|grams?|pounds?|lbs?|units?|"
-    r"celsius|fahrenheit|kelvin|joules?|liters?|seconds?|minutes?|hours?|"
-    r"days?|years?|degrees?)\b", re.I)
+    r"\b(inches?|centimeters?|centimetres?|millimeters?|millimetres?|"
+    r"meters?|metres?|kilometers?|kilometres?|miles?|"
+    r"feet|foot|ft|cm|mm|km|kg|kilograms?|grams?|grammes?|pounds?|lbs?|"
+    r"units?|dozens?|"
+    r"celsius|fahrenheit|kelvin|joules?|liters?|litres?|milliliters?|"
+    r"millilitres?|ml|cl|dl|g|gr|oz|ounces?|cups?|pints?|quarts?|"
+    r"gallons?|tablespoons?|tbsp|teaspoons?|tsp|"
+    r"seconds?|minutes?|hours?|days?|weeks?|months?|years?|degrees?)\b",
+    re.I)
 _ALIAS_STOP = {
     "this", "that", "which", "with", "from", "into", "over", "under",
     "given", "used", "value", "values", "number", "numbers", "object",
@@ -72,11 +77,15 @@ class ExtractionMixin:
             dd, mm, yy = (int(m2.group(1)), int(m2.group(2)),
                           int(m2.group(3)))
             yy += 2000 if yy < 100 else 0
+            import datetime as _dt
+            # day-first, unless that day does not exist (12/24/2026)
             try:
-                import datetime as _dt
                 return _dt.date(yy, mm, dd).isoformat()
             except ValueError:
-                return None
+                try:
+                    return _dt.date(yy, dd, mm).isoformat()
+                except ValueError:
+                    return None
         low = text.lower()
         # per-call week: the import-time WEEK goes stale after midnight
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
@@ -549,6 +558,15 @@ class ExtractionMixin:
             if field in out or "@" not in ftype:
                 continue
             base, anchor = ftype.split("@", 1)
+            if base == "value" and "currency" in anchor.lower():
+                # the currency a money field is in ("20 euros", "$20"): the
+                # field was declared but nothing filled it, so euros were
+                # stored as a bare number
+                cv = currency_value(stripped)
+                if cv:
+                    out[field] = cv[0]
+                    stripped = stripped[:cv[1]] + " " + stripped[cv[2]:]
+                continue
             if base != "value" or "unit" not in anchor.lower():
                 continue
             if "rating" in anchor.lower():
@@ -669,8 +687,11 @@ class ExtractionMixin:
                 out[field] = val
                 if ftype == "date":
                     stripped = RE_ISO.sub("", stripped)
-                    stripped = re.sub(r"\b\d{1,2}/\d{1,2}/\d{2}|\d{4}\b",
-                                       "", stripped)
+                    # year first: "20/12/20" of "20/12/2026" left "26"
+                    stripped = re.sub(
+                        r"\b\d{1,2}/\d{1,2}/\d{4}\b"
+                        r"|\b\d{1,2}/\d{1,2}/\d{2}\b|\b\d{4}\b",
+                        "", stripped)
                 elif ftype == "time":
                     stripped = RE_TIME.sub("", stripped)
                 elif ftype == "money":

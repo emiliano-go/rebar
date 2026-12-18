@@ -1195,7 +1195,11 @@ def _render_done(r, st):
             # each record's own sentence - never one name glued from two
             return ("Saved %d items. %s"
                     % (len(recs), " ".join(_kv_md(x) for x in recs)))
-        rec = r.get("record", {})
+        # a caller may report the landed row in `records` alone (the stock
+        # note does), and reading only `record` rendered a successful save
+        # as "Saved: Nothing on record."
+        rec = r.get("record") or (recs[0] if recs
+                                  and isinstance(recs[0], dict) else {})
         if "value" in rec:  # facts
             since = _since(rec)
             tail = ("," + since) if since else ""
