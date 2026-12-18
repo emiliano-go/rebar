@@ -8,7 +8,7 @@
 //! This module is the same arithmetic over the same data, compiled: the
 //! Python side keeps freshness resolution, the relevance gate, recency/prior
 //! terms and budget packing, and asks here only for the part that scales with
-//! the candidate count. `REBAR_FASTPATH=0` (or a missing library) keeps the
+//! the candidate count. A missing library keeps the
 //! pure-Python loop, and `tool_system/reason_context_rs_test.py` requires the
 //! two to agree.
 //!

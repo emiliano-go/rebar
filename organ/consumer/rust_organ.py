@@ -9,10 +9,10 @@ rebar-organ CLI/daemon; this module never builds the in-memory monolith.
 
 Wiring: ingest_files attaches a RustOrgan to ctx["rust"] when
 REBAR_ORGAN_RS=1 (or REBAR_ORGAN_RS_ARCHIVE is set) and every input is a
-plain-text file; ranked_spans then serves retrieval from Rust and
-falls back to the Python indexes on any Rust failure. attach also
-pre-populates ctx["_stemvocab"] from the Rust py_stems op, so
-stemvocab() never rescans the in-memory doc in wired mode.
+plain-text file; ranked_spans then serves retrieval from Rust. There is
+no Python index to fall back to: a Rust failure is an abstention. attach
+also populates ctx["_stemvocab"] from the Rust py_stems op, so
+stemvocab() never rescans the in-memory doc.
 Binary: env REBAR_ORGAN_RS_BIN, else <repo>/organ-rs/target/release/rebar-organ.
 Archive: env REBAR_ORGAN_RS_ARCHIVE, else ~/.local/share/rebar/organ.
 Re-ingesting identical content is a no-op in the Rust store (fingerprint

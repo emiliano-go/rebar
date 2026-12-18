@@ -872,18 +872,11 @@ _CAT_LIB_TRIED = False
 def _core_lib():
     """librebar_core loaded directly (this module stays import-light by
     design), or None when unavailable/disabled. Argtypes for every
-    entry point used here are declared at load, before any call.
-    REBAR_RUST_CATALOGUE=0 / REBAR_RUST_BIND=0 force the respective
-    Python paths for ablation; REBAR_FASTPATH=0 disables the library
-    entirely, as everywhere else."""
+    entry point used here are declared at load, before any call."""
     global _CAT_LIB, _CAT_LIB_TRIED
     if _CAT_LIB_TRIED:
         return _CAT_LIB
     _CAT_LIB_TRIED = True
-    if os.environ.get("REBAR_RUST_CATALOGUE", "").strip() == "0":
-        return None
-    if os.environ.get("REBAR_FASTPATH", "1").strip() == "0":
-        return None
     import ctypes
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     cands = [os.path.join(root, "core-rs", "target", "release",
@@ -1347,43 +1340,6 @@ class _Catalogue:
                  int(hits[i]))
                 for i in range(n) if scores[i] > 0]
 
-    def _score_python(self, want, entries, idf, weights, idf_default):
-        """Reference scoring loop; the Rust kernel mirrors it."""
-        fields = ("name", "params", "examples", "desc")
-        scored = []
-        for entry in entries:
-            score = 0.0
-            hits = 0
-            fuzzy_name = False
-            for q in want:
-                w = idf.get(q, idf_default)
-                matched = False
-                for field in fields:
-                    if q in entry[field]:
-                        score += weights.get(field, 1.0) * w
-                        matched = True
-                if matched:
-                    hits += 1
-                    continue
-                if len(q) >= 5:
-                    best = 0.0
-                    best_field = None
-                    for field in fields:
-                        for tok in entry[field]:
-                            if len(tok) >= 5 and tok[0] == q[0]:
-                                d = _dice(q, tok)
-                                if d > best:
-                                    best, best_field = d, field
-                    if best >= _FUZZY_DICE_MIN:
-                        score += (0.5 * best * w
-                                  * weights.get(best_field, 1.0))
-                        hits += 1
-                        if best_field == "name":
-                            fuzzy_name = True
-            if score > 0:
-                scored.append((score, fuzzy_name, entry, hits))
-        return scored
-
     def search(self, text, max_k=10, only_names=None):
         """Adaptive-depth ranked candidates: [(score, name_hits, name, f, hits)]."""
         want = _stem_tokens(text)
@@ -1391,9 +1347,7 @@ class _Catalogue:
             return []
         with self.lock:
             entries = [e for _, e in self.entries.values()]
-            idf = self.idf
             weights = dict(self.weights)
-            idf_default = getattr(self, "_idf_default", 1.0)
             flat = self._flatten_locked()
             _exp = _load_expansions()
             if _exp:
@@ -1407,10 +1361,13 @@ class _Catalogue:
         if only_names is not None:
             entries = [e for e in entries
                        if e["fn"]["name"] in only_names]
-        scored = self._score_rust(want, flat)
+        scored = self._score_rust(want, flat) if flat["entries"] else []
         if scored is None:
-            scored = self._score_python(want, entries, idf, weights,
-                                         idf_default)
+            raise RuntimeError(
+                "catalogue scoring requires the core-rs library "
+                "(rb_catalogue_score): build core-rs "
+                "(cargo build --release --manifest-path core-rs/Cargo.toml) "
+                "or point REBAR_FASTPATH_LIB at librebar_core.so")
         if only_names is not None:
             scored = [s for s in scored
                       if s[2]["fn"]["name"] in only_names]

@@ -6,7 +6,6 @@ headline metrics side by side, so a change can be priced before it is
 believed. Variants are env overlays only — no code edits:
 
   base           shipped defaults (MCP turn layer, Rust fastpaths)
-  fastpath_off   REBAR_FASTPATH=0 (Python route paths)
   torch_decoder  REBAR_DECODER_BACKEND=torch
   pool_off       RB_POOL=0 (serial Rust decoder pool)
 
@@ -26,7 +25,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 VARIANTS = [
     ("base", {}),
-    ("fastpath_off", {"REBAR_FASTPATH": "0"}),
     ("torch_decoder", {"REBAR_DECODER_BACKEND": "torch"}),
     ("pool_off", {"RB_POOL": "0"}),
 ]
