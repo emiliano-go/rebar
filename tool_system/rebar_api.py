@@ -754,7 +754,7 @@ class Handler(BaseHTTPRequestHandler):
         _sc_sid = _sc.session_id_for(self.headers, req.get("messages"))
         _sc_sid = session_id_of(req.get("messages")) or _sc_sid
         _sc_turns = _sc.merge_turns(
-            _sc.recent_rows(_sc_sid),
+            _sc.recent_rows(_sc_sid, user=self._auth_user()),
             _sc.compact_preamble(req.get("messages"), drop_current=True))
         original = extract_user_text(req.get("messages"))
         text = _sc.resolve_referent(original, _sc_turns)
@@ -799,7 +799,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                user=self._auth_user())
         except Exception:
             pass
         return finish_turn(req, stream, model, sse, live_parts,
@@ -989,7 +990,11 @@ class Handler(BaseHTTPRequestHandler):
         # Imported here rather than at the top for the same reason totem_client
         # is: a machine that has the mirror switched off still serves the rest.
         import memory_import
-        got = memory_import.import_document(doc, write=not dry)
+        # the import is a write by this workspace: claim the rows for the
+        # authenticated user so a bundle can never plant a memory another
+        # user would read as their own
+        got = memory_import.import_document(doc, write=not dry,
+                                           owner=self._auth_user())
         return self._json(400 if got.get("reason") else 200, got)
 
     def _read_chunked(self):
@@ -1122,7 +1127,7 @@ class Handler(BaseHTTPRequestHandler):
             # sessions with the same opening line would share.
             _sc_sid = session_id_of(req.get("messages")) or _sc_sid
             _sc_turns = _sc.merge_turns(
-                _sc.recent_rows(_sc_sid),
+                _sc.recent_rows(_sc_sid, user=self._auth_user()),
                 _sc.compact_preamble(req.get("messages"), drop_current=True))
             original = text
             text = _sc.resolve_referent(text, _sc_turns)
@@ -1223,7 +1228,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                user=self._auth_user())
         except Exception:
             pass
         return {"early": None, "out": out, "r": r, "events": events,
