@@ -492,6 +492,26 @@ def test_general_wrapper_stripping():
                                                            "broken")
 
 
+def test_meeting_person_qualifiers():
+    cases = [
+        ("set an appointment for allen on tomorrow", "allen"),
+        ("remember to fix a meeting between me and the players tomorrow",
+         "players"),
+        ("sally's birthday on saturday", "sally's"),
+        ("please remind me about swatishs birthday", "swatishs"),
+        ("add meeting with my parents in law on sunday", ""),
+        ("set a remainder at three p. m. to pick jo", "jo"),
+    ]
+    for text, want in cases:
+        got = AR.parse_meet(text)
+        assert got == want, (text, got, want)
+    line, changed, why = AR.recover(
+        "set a reminder for vacation next month", "cmdcopy-meet",
+        "schedule a meeting with month on next month")
+    assert line == "schedule a meeting on next month" and changed \
+        and why == "person", (line, changed, why)
+
+
 def main():
     tests = [test_target_independence, test_no_rewrite_exact,
              test_known_miss_classes, test_idempotent,
@@ -504,6 +524,7 @@ def main():
              test_lexicon_env_override, test_lexicon_no_sources_degrades,
              test_meeting_date_anchor, test_meeting_parser_fields,
              test_general_wrapper_stripping]
+    tests.append(test_meeting_person_qualifiers)
     for fn in tests:
         _run(fn.__name__, fn)
     print("ALL %d TESTS PASSED" % len(tests))

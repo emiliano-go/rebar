@@ -358,7 +358,14 @@ def parse_fact(text):
 
 
 _PERSON_CUES = ("with", "meeting", "meet", "call", "invite", "see",
-                "appointment", "email", "text", "chat", "coffee", "interview")
+                "appointment", "email", "text", "chat", "coffee", "interview",
+                "about", "pick")
+_EVENT_NOUN = re.compile(
+    r"\b(?:birthday|anniversary|party|wedding|retirement|appointment|"
+    r"meeting|reservation|dinner|lunch|brunch|doctor|dentist|interview|"
+    r"reminder|notification|alarm)\b",
+    re.I)
+_PRONOUN = set("me him her us them you i we he she it my our your their his".split())
 
 
 def _person_cut(text, start):
@@ -370,6 +377,9 @@ def _person_cut(text, start):
         i = text.lower().find(val.lower())
         if i >= start:
             cuts.append(i)
+    m = _EVENT_NOUN.search(text[start:])
+    if m:
+        cuts.append(start + m.start())
     m = re.search(r"\b(?:to|on|in)\s+my\s+\w+(?:\s+\w+)?", text[start:], re.I)
     if m:
         cuts.append(start + m.start())
@@ -381,9 +391,12 @@ def _person_cut(text, start):
                       % "|".join(BR.WEEK), text[start:], re.I)
         if m:
             cuts.append(start + m.start())
-    m = re.search(r"\b(?:on|at|for)\s+\S", text[start:], re.I)
-    if m and m.start() > 0:
-        cuts.append(start + m.start())
+    seg = text[start:]
+    lead = len(seg) - len(seg.lstrip())
+    for m in re.finditer(r"\b(?:on|at|for|by|in|to)\s+\S", seg, re.I):
+        if m.start() > lead:
+            cuts.append(start + m.start())
+            break
     return min(cuts) if cuts else len(text)
 
 
@@ -421,7 +434,7 @@ def parse_meet(text):
         for _s, e, w in toks:
             wl = w.lower().strip(TRIM)
             hit = (wl == cue
-                   or (len(cue) >= 5 and _near(w, cue))
+                   or (len(cue) >= 5 and wl[:1] == cue[:1] and _near(w, cue))
                    or (len(cue) >= 4 and wl[:1] == cue[:1]
                        and _near(w, cue))
                    or (len(cue) >= 3 and len(wl) >= 3
@@ -437,13 +450,55 @@ def parse_meet(text):
                     break
                 seg = seg2
             seg = re.sub(r"^[,;:\s]+|[,;:\s]+$", "", seg)
+            # MASSIVE person spans: an event qualifier is not part of the
+            # name, a leading pronoun is not a name, and a comma-separated
+            # tail is field spill.
+            if re.match(r"^my\b", seg, re.I) \
+                    and not re.search(r"\b[A-Z][\w'.-]*", seg[3:]):
+                seg = ""
+            mm = re.match(r"^(?:between\s+)?(?:me\s+and\s+)?", seg, re.I)
+            if mm and mm.group(0):
+                seg = seg[mm.end():]
+                seg = re.sub(r"^the\s+", "", seg, flags=re.I)
+            seg = re.sub(r"^(?:with|about|to|for|on|at|in|a|an)\s+", "", seg,
+                         flags=re.I)
+            seg = re.sub(r"^[,;:\s]+", "", seg)
+            if re.match(r"^my\b", seg, re.I) \
+                    and not re.search(r"\b[A-Z][\w'.-]*", seg[3:]):
+                seg = ""
+            for _ in range(2):
+                seg = re.sub(r"[\s,]+(?:at|on|for|by|in|to|around|please|"
+                             r"thanks)$", "", seg, flags=re.I)
+                seg = re.sub(r"[\s,]+$", "", seg)
             if seg.lower() in ("a", "an", "on", "at", "for", "in", "to"):
+                seg = ""
+            first = seg.split()[0].lower().strip(TRIM) if seg else ""
+            if first in _PRONOUN and not (
+                    first == "my"
+                    and re.search(r"\b[A-Z][\w'.-]*", seg[3:])):
+                seg = ""
+            if seg.lower() in ("day", "morning", "afternoon", "evening",
+                               "night", "weekend"):
                 seg = ""
             if seg:
                 return seg
             nb = _name_before(text, _s)
             if nb:
                 return nb
+    # No cue: a possessive name right before an event noun ("sally's
+    # birthday", "bob's party") is the person.
+    m = re.search(r"\b([A-Za-z][\w'-]*(?:'s|s))\s+(?:%s)\b"
+                  % _EVENT_NOUN.pattern, text, re.I)
+    if m and not BR.req_day(m.group(1)):
+        return m.group(1)
+    # No cue: a leading name followed by an event noun.
+    m = re.match(r"^\s*([A-Za-z][\w'-]*)\s+(?:%s)\b"
+                 % _EVENT_NOUN.pattern, text, re.I)
+    if m and m.group(1).lower() not in (
+            "add", "set", "make", "put", "remind", "schedule", "create",
+            "mark", "plan", "book", "arrange", "alter", "fix", "notify",
+            "prompt", "pencil", "please", "i", "my", "a", "an", "the"):
+        return m.group(1)
     m = re.search(r"\bfor\s+([A-Z][\w.'\u00c0-\u024f-]*"
                   r"(?:\s+[A-Z][\w.'\u00c0-\u024f-]*)?)\s*[.?!]?\s*$", text)
     if m and (BR.req_day(text) or BR.req_time(text)):
@@ -535,6 +590,9 @@ def parse_list(text):
         toks = _tokens(s)
         words = [t[2] for t in toks]
         for k in range(len(words)):
+            if _seq(words, k, ("needs", "to")) or _seq(words, k, ("is", "to")):
+                s = s[:toks[k][0]].rstrip()
+                break
             if _near(words[k], "from") and k + 1 < len(words) \
                     and _near(words[k + 1], "the"):
                 s = s[:toks[k][0]].rstrip()
@@ -698,6 +756,10 @@ def recover(text, family, out, selector=None):
                     return want is not None
                 if have in known:
                     return True  # date/time/person in the wrong field
+                if want is None:
+                    # An extra field with no request value is only suspect
+                    # when it is a fragment of a known date/time span.
+                    return any(have in k for k in known if k)
                 return want is not None
 
             if bad(lp, p):
