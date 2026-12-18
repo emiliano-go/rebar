@@ -14,9 +14,7 @@ when the spec declares one. Headline fields (item/title) render
 bare: the canonical lead already names them.
 """
 
-from .decoder import TOOL_PREFIX
-
-EOT = 256
+from .vocab import EOT, TOOL_PREFIX
 
 
 def render_spec(spec):
