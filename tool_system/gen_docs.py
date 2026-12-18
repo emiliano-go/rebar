@@ -802,6 +802,9 @@ ENV_MEANING = {
     "REBAR_SHOWCASE_TEST_DATA": "Scratch data root for the showcase records "
                                 "suite, so the demo checks never touch a real "
                                 "archive.",
+    "REBAR_SHOWCASE_DOC": "Path to the showcase prompt script whose documented "
+                          "expected values the script-runner suite checks; "
+                          "unset uses the checkout's copy.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
