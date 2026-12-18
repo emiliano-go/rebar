@@ -184,7 +184,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/plan_and_test.py` | changed since it was recorded: PLAN-AND-DONE fails=0 | Acceptance battery for the 'A and B' multi-intent composition |
 | `tool_system/plan_hard_test.py` | changed since it was recorded: HARD-RESULT 27/27 | Plan model hardening battery: the edges compose/sustain/repair/replan |
 | `tool_system/plan_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): PLAN-TEST-DONE 33 pass, 0 fail | Plan suite: the reasoning layer - a plan block is pseudocode whose |
-| `tool_system/pointer_test.py` | POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
+| `tool_system/pointer_test.py` | changed since it was recorded (organ/spanselect.py): POINTER-OK: 0 gate(s) failed | The reading path's contract: a copied value, its place, and a refusal that says why. |
 | `tool_system/proactive_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | Proactive system tests (roadmap Phase 6): detection ladder, |
 | `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
@@ -238,7 +238,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/skeleton_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
 | `tool_system/slot_fill_test.py` | changed since it was recorded: SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded: SONGE-LOOP-FAILED (1 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
-| `tool_system/spanselect_test.py` | SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
+| `tool_system/spanselect_test.py` | changed since it was recorded (organ/spanselect.py): SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/spec_evidence_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-EVIDENCE-OK | Spec-evidence gate for single-action tools. |
 | `tool_system/spec_route_gate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-ROUTE-GATE-OK | Description-aware routing for single-action tools with call authority. |
 | `tool_system/spec_route_test.py` | changed since it was recorded (organ/semantic_route.py, organ/spec_route.py): SPEC-ROUTE-OK | Gates for organ/spec_route.py, the zero-shot spec-embedding tool router. |
@@ -315,9 +315,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-300 files: 24 clean, 3 not clean, 0 skipped, 179 changed since recorded, 72 never recorded, 22 recorded by the sibling package.
+300 files: 22 clean, 3 not clean, 0 skipped, 181 changed since recorded, 72 never recorded, 22 recorded by the sibling package.
 
-4 of the 24 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 22 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
