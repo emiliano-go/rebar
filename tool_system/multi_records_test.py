@@ -192,7 +192,24 @@ check("and none of them is left",
       not any(row.get("item") in ("cheese", "flour")
               for row in stored("shopping")), stored("shopping"))
 
-# 11. one owner's list is not another owner's
+# 11. what follows a colon is content, not a command: it never picks the tool,
+#     and a payload the tool cannot hold is refused by name instead of written
+#     somewhere else
+before = len(stored("invoices"))
+r = CTL.handle("add these notes to Pablo: - called about invoice - --- - "
+               "prefers email")
+check("a payload's own word does not pick another tool",
+      r.get("tool") != "invoices", r.get("tool"))
+check("nothing is written for a payload the tool cannot hold",
+      len(stored("invoices")) == before, stored("invoices"))
+check("the answer says what the tool does hold",
+      r.get("status") == "abstain" and "birthday" in (r.get("note") or ""), r)
+r = CTL.handle("add an issue: printer jam")
+check("a colon label that is the record still lands",
+      r.get("status") == "done"
+      and (r.get("record") or {}).get("title") == "printer jam", r)
+
+# 12. one owner's list is not another owner's
 OTHER_ROOT = tempfile.mkdtemp(prefix="multi-records-other-")
 OTHER = ToolCtl(user="other", data=OTHER_ROOT)
 OTHER.handle("add cherries to my shopping list")
