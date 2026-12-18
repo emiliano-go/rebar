@@ -262,25 +262,118 @@ def _answer_prose(q, L, ctx, depth=False):
     if len(stems) > 1 and t not in ("diff", "sum", "verify", "count") \
             and not join_on_record(stems, ctx):
         if not join_on_record(present, ctx):
-            return ("abstain", "subject combination not on record: %s"
-                    % ", ".join(_subject_names(q, stems)), None)
+            # The one-span join refuses a relationship spread over documents.
+            # Ask for the multi-span verdict before refusing: every stem
+            # attested and the spans connected through selective bridges is
+            # a join on record, and its evidence is kept for citation.
+            mj = join_on_record_multi(stems, ctx)
+            if not (mj and mj.get("join")):
+                return ("abstain", "subject combination not on record: %s"
+                        % ", ".join(_subject_names(q, stems)), None)
+            ctx["_multi_join"] = mj
+            # Answer from the joined chain: the evidence spans are the ones
+            # the relationship actually lives in, so a bridge entity the
+            # question never names (an owner, a project) cannot be outvoted
+            # by every other section that happens to share a topic word.
+            joined_spans = _multi_join_spans(mj, ctx)
+            if joined_spans:
+                spans = joined_spans
     if t == "diff":
-        return _answer_diff(q, ctx, depth, stems, spans)
-    if t == "date":
-        return _answer_date(q, ctx, depth, stems, spans)
-    if t == "money":
-        return _answer_money(q, ctx, depth, stems, spans)
-    if t == "count":
-        return _answer_count(q, ctx, depth, stems, spans)
-    if t == "sum":
-        return _answer_sum(q, ctx, depth, stems, spans)
-    if t == "expire":
-        return _answer_expire(q, ctx, depth, stems, spans)
-    if t == "name":
-        return _answer_name(q, ctx, depth, stems, spans)
-    if t == "whatis":
-        return _answer_whatis(q, ctx, depth, stems, spans)
-    return ("abstain", "unknown question type", None)
+        out = _answer_diff(q, ctx, depth, stems, spans)
+    elif t == "date":
+        out = _answer_date(q, ctx, depth, stems, spans)
+    elif t == "money":
+        out = _answer_money(q, ctx, depth, stems, spans)
+    elif t == "count":
+        out = _answer_count(q, ctx, depth, stems, spans)
+    elif t == "sum":
+        out = _answer_sum(q, ctx, depth, stems, spans)
+    elif t == "expire":
+        out = _answer_expire(q, ctx, depth, stems, spans)
+    elif t == "name":
+        out = _answer_name(q, ctx, depth, stems, spans)
+    elif t == "whatis":
+        out = _answer_whatis(q, ctx, depth, stems, spans)
+    else:
+        out = ("abstain", "unknown question type", None)
+    return _version_honest(out, ctx, stems)
+
+
+def _anchored_line(text, stems):
+    """The line of `text` carrying the most anchor stems, cleaned and capped."""
+    best, score = "", 0
+    for line in text.splitlines():
+        got = len(anchor_matches(line, stems)) if stems else 0
+        if got > score:
+            best, score = line, got
+    return md_clean(best)[:200]
+
+
+def _version_honest(result, ctx, stems):
+    """A latest-version answer must say so when older versions are on record.
+
+    The context package reports a conflict for every evidence document that
+    has an older stored version. Returning the latest value as if it were the
+    only one is the silent overwrite this prevents: the answer becomes a
+    conflict carrying each version's anchored line, or - when no second
+    excerpt is available - the latest value annotated with its source
+    version. The version is provenance, never a replacement for the value.
+    """
+    status, value, span = result
+    if status != "answer" or not isinstance(ctx, dict):
+        return result
+    pkg = ctx.get("_context_package") or {}
+    conflicts = (pkg.get("verification") or {}).get("conflicts") or []
+    if not conflicts or not isinstance(span, tuple) or len(span) < 2:
+        return result
+    doc = span[1]
+    filemap = ctx.get("rust_filemap") or {}
+    rev = {v: k for k, v in filemap.items()}
+    doc_id = rev.get(doc, doc)
+    if not any(c.startswith("%s#" % doc_id) for c in conflicts):
+        return result
+    groups = {}
+    for ev in pkg.get("evidence") or []:
+        if ev.get("doc_id") != doc_id:
+            continue
+        groups.setdefault(int(ev.get("version", 1)), []).append(ev.get("excerpt") or "")
+    if len(groups) >= 2:
+        latest = max(groups)
+        parts = []
+        for ver in sorted(groups, reverse=True):
+            line = _anchored_line("\n".join(groups[ver]), stems)
+            if not line:
+                line = str(value) if ver == latest else "older version on record"
+            parts.append("v%d: %s" % (ver, line))
+        return ("conflict", "; ".join(parts), span)
+    if groups:
+        latest = max(groups)
+        return ("answer", "%s (source %s v%d)" % (value, doc, latest), span)
+    return result
+
+
+def _multi_join_spans(mj, ctx):
+    """[(section text, doc_id)] for a multi-span join's evidence, in order.
+
+    The evidence is re-read from the archive by exact range: the join span
+    may not be in the fused retrieval list at all, and a multi-hop answer
+    must be able to cite the span that carries the bridge.
+    """
+    rust = ctx.get("rust") if isinstance(ctx, dict) else None
+    filemap = (ctx.get("rust_filemap") or {}) if isinstance(ctx, dict) else {}
+    out = []
+    for sp in (mj or {}).get("spans") or []:
+        doc_id = sp.get("doc_id")
+        try:
+            data = rust.fetch_bytes(doc_id, int(sp.get("version", 1)),
+                                    int(sp.get("start", 0)),
+                                    int(sp.get("end", 0)))
+        except Exception:
+            continue
+        text = data.decode("latin-1") if isinstance(data, (bytes, bytearray)) else str(data)
+        # Same header shape as ranked_spans: the file name, not the slug.
+        out.append((text, filemap.get(doc_id, doc_id)))
+    return out
 
 
 def answer_span(q, L, ctx, depth=False):

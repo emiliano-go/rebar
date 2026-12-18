@@ -527,7 +527,7 @@ class RustOrgan:
         return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
 
     def context_package(self, query=None, k=20, doc_ids=None, budget=32768,
-                        intent="answer", refs=None):
+                        intent="answer", refs=None, include_versions=False):
         """Typed context package from the Rust organ, or None if unavailable.
 
         The package is assembled in Rust (exact section bytes, identity dedup,
@@ -549,7 +549,8 @@ class RustOrgan:
                                  r.get("section", "")) for r in refs),
                    int(budget), intent)
         else:
-            key = ("q", query, int(k), tuple(doc_ids or ()), int(budget), intent)
+            key = ("q", query, int(k), tuple(doc_ids or ()), int(budget), intent,
+                   bool(include_versions))
         cached = self._context_cache.get(key)
         if cached is not None:
             return cached
@@ -557,6 +558,8 @@ class RustOrgan:
         if p is None or "context" not in (self._caps or ()):
             return None
         obj = {"op": "context", "intent": intent, "budget": int(budget)}
+        if include_versions:
+            obj["include_versions"] = True
         if refs is not None:
             obj["refs"] = [{"doc_id": r.get("doc_id"),
                             "version": int(r.get("version", 1)),
@@ -723,6 +726,21 @@ class RustOrgan:
         if resp is None:
             return None
         return int(resp.get("count", 0))
+
+    def join_record_multi(self, stems, headers=None, doc_ids=None):
+        """Cross-document multi-span join with its evidence.
+
+        Returns the Rust `MultiJoin` object (`join`, `spans`, `missing`,
+        `disconnected`, `conflicts`) or None when the daemon is unavailable
+        or predates the op. `headers` maps doc id to the synthetic
+        `### file (kind)` line, so the span text is the consumer's.
+        """
+        obj = {"op": "join_multi", "stems": list(stems)}
+        if headers:
+            obj["headers"] = [[d, h] for d, h in sorted(headers.items())]
+        if doc_ids:
+            obj["doc_ids"] = list(doc_ids)
+        return self._call(obj)
 
     def join_on_record(self, stems):
         """True/False co-occurrence verdict, or None if unavailable."""
