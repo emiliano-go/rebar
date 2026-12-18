@@ -255,6 +255,15 @@ class Rebar6(Rebar5):
             nn.init.zeros_(self.ptr_gate.weight)
             nn.init.zeros_(self.ptr_gate.bias)
             self.ptr_temp = nn.Parameter(torch.tensor(8.0))
+            # Composed pointer priors (comboA): both zero-init, so an
+            # untrained or old checkpoint is bit-identical to the shipped
+            # head. ptr_state_kernel is a 5-tap kernel over (source -
+            # cursor) for an explicit copy-state cursor; ptr_rel_bias is a
+            # log2-distance prior over 8 buckets. ptr_variant selects which
+            # are applied ("rel", "state", or both joined by "+").
+            self.ptr_state_kernel = nn.Parameter(torch.zeros(5))
+            self.ptr_rel_bias = nn.Parameter(torch.zeros(8))
+            self.ptr_variant = ""
         # Zero-init residual recurrence. K=1 (and K>1 before training) is the
         # plain stack bit for bit; each later pass can mix in a gated residual
         # plus a learned injection of the original tile input. The projection
@@ -976,16 +985,78 @@ class Rebar6(Rebar5):
             # eval follower (11/12/26). Row-wise softmax/scatter are exact
             # per row, so blocking changes nothing but peak memory.
             _spos = torch.arange(keys.shape[1], device=ids.device)
+            # Composed-pointer inputs for this call. ptr_key_mask (B, S)
+            # limits which source keys may be attended (prompt bytes only);
+            # _ptr_state carries the inference cursor; ptr_aux_full carries
+            # the teacher-forced source in training; _ptr_capture collects
+            # the last query row for a decoder. All unset in the baseline.
+            _cap = getattr(self, "_ptr_capture", None)
+            _kmask = getattr(self, "ptr_key_mask", None)
+            if _kmask is not None:
+                _kmask = _kmask.bool()
+                if _kmask.dim() == 1:
+                    _kmask = _kmask.view(1, -1).expand(B, -1)
+            _st = getattr(self, "_ptr_state", None)
+            _v = getattr(self, "ptr_variant", "") or ""
+            _src = getattr(self, "ptr_aux_full", None)
+            if _src is not None and (
+                    not torch.is_tensor(_src) or _src.dim() != 2
+                    or _src.shape[0] != B or _src.device != ids.device):
+                _src = None
+            _g0 = int(S["t_off"])
+            _gk0 = _g0 - (keys.shape[1] - T)
 
             def _ptr_block(qb, keys_, _qs, _qe):
                 _scores = self.ptr_temp * torch.matmul(
                     qb, keys_.transpose(1, 2))
                 _tpos = off + torch.arange(_qs, _qe, device=ids.device)
                 _allowed = _spos.view(1, 1, -1) < _tpos.view(1, -1, 1)
+                if "rel" in _v:
+                    # Distant-match prior: bucket the query/source gap by
+                    # log2 and add a per-bucket bias. Zero bias is a no-op.
+                    _dist = (_tpos.view(-1, 1)
+                             - _spos.view(1, -1)).clamp(min=1)
+                    _b = torch.clamp(
+                        _dist.float().log2().long(), 0,
+                        self.ptr_rel_bias.numel() - 1)
+                    _scores = _scores + self.ptr_rel_bias[_b].unsqueeze(0)
+                if "state" in _v:
+                    # Copy-state cursor: the next expected source is the
+                    # previous byte's source + 1 (teacher-forced from
+                    # ptr_aux_full in training, the decoder's own cursor at
+                    # inference). The 5-tap kernel biases the +/-2 window.
+                    _gq = (_g0 + _qs) + torch.arange(
+                        _qe - _qs, device=ids.device)
+                    _cur = _st.get("cursor") if isinstance(_st, dict) else None
+                    _prev = None
+                    if _cur is not None:
+                        _prev = torch.full((B, _qe - _qs), int(_cur),
+                                           dtype=torch.long,
+                                           device=ids.device)
+                    elif _src is not None:
+                        _ps = torch.full((B, _qe - _qs), -1,
+                                         dtype=torch.long, device=ids.device)
+                        _in1 = _gq >= 1
+                        if bool(_in1.any()):
+                            _ps[:, _in1] = _src[:, (_gq - 1)[_in1]]
+                        _prev = torch.where(
+                            _ps >= 0, _ps + 1 - _gk0,
+                            torch.full_like(_ps, -1))
+                    if _prev is not None:
+                        _rel = _spos.view(1, 1, -1) - _prev.unsqueeze(-1)
+                        _ok = ((_prev.unsqueeze(-1) >= 0) & (_rel >= -2)
+                               & (_rel <= 2))
+                        _kb = self.ptr_state_kernel[(_rel + 2).clamp(0, 4)]
+                        _scores = _scores + torch.where(
+                            _ok, _kb, torch.zeros_like(_kb))
+                if _kmask is not None:
+                    _allowed = _allowed & _kmask[:, None, :]
                 _scores = _scores.masked_fill(~_allowed, float("-inf"))
                 _attn = torch.softmax(_scores, dim=-1)
                 _attn = torch.where(_allowed, _attn,
                                     torch.zeros_like(_attn))
+                if _cap is not None and _qe == T:
+                    _cap["attn"] = _attn[:, -1].detach()
                 out = torch.zeros(B, _qe - _qs, logits.shape[2],
                                   device=logits.device, dtype=logits.dtype)
                 out.scatter_add_(
@@ -1055,6 +1126,9 @@ class Rebar6(Rebar5):
                 self._ptr_aux_sum = sum(p[0] for p in _aux_parts)
                 self._ptr_aux_cnt = sum(p[1] for p in _aux_parts)
             g = torch.sigmoid(self.ptr_gate(hn))
+            if _cap is not None:
+                _cap["gate"] = g[:, -1].detach()
+                _cap["copy_dist"] = copy_dist[:, -1].detach()
             # Gate penalty at supervised copy positions: lower g in
             # proportion to how well the pointer matched the true source.
             # _pv is detached, so this trains ptr_gate only, never q/k.

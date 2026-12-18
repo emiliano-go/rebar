@@ -25,19 +25,25 @@ sys.path.insert(0, os.path.join(ROOT, "model"))
 
 import torch  # noqa: E402
 from train_intent import load_model  # noqa: E402
-from intent_build import long_example  # noqa: E402
+from intent_build import long_example, TOOL_PREFIX  # noqa: E402
 
 
 def main():
-    ckpt = sys.argv[1]
-    rows_path = sys.argv[2]
-    n = int(sys.argv[3]) if len(sys.argv) > 3 else 24
-    window = int(sys.argv[4]) if len(sys.argv) > 4 else 8192
+    # Positional arguments stay [ckpt rows n window]; --prompt-mask restricts
+    # the pointer's source keys to the prompt region so a checkpoint trained
+    # that way is probed the way it was trained.
+    positional = [x for x in sys.argv[1:] if not x.startswith("--")]
+    prompt_mask = "--prompt-mask" in sys.argv
+    ckpt = positional[0]
+    rows_path = positional[1]
+    n = int(positional[2]) if len(positional) > 2 else 24
+    window = int(positional[3]) if len(positional) > 3 else 8192
     seq = window + 256
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     arm_kw = torch.load(ckpt, map_location="cpu", weights_only=True).get("arm_kw") or {}
     m, ck, kw, _ = load_model(ckpt, dev,
                               pointer_head=int(arm_kw.get("pointer_head") or 0))
+    m.ptr_variant = str(arm_kw.get("ptr_variant") or "")
     m.window = window
     m.win_kv = window
     m.tile = 512
@@ -54,6 +60,14 @@ def main():
                 continue
             ids, mask, _aux = ex
             ids_t = torch.tensor([ids], device=dev)
+            if prompt_mask:
+                pre = list(TOOL_PREFIX)
+                j = next(i for i in range(len(ids) - len(pre))
+                         if ids[i:i + len(pre)] == pre)
+                m.ptr_key_mask = (torch.arange(len(ids), device=dev)
+                                  < (j + len(pre)))
+            else:
+                m.ptr_key_mask = None
             logits, _ = m(ids_t)
             pred = logits[0, :-1].argmax(-1).cpu().tolist()
             tgt = ids[1:]
