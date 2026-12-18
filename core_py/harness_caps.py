@@ -4,8 +4,9 @@ Two windows are named in this project and they are not the same thing:
 
 * the **attention window** (``REBAR_WINDOW``, :mod:`core_py.rebar_window`) is
   how far back the byte network looks. It is a property of the weights, fixed
-  when the model is built: 128 is the shipped default and arms trained to 2k
-  exist. Raising it is extrapolation the caller measures.
+  when the model is built: the trained 2k arm is the default, and a missing
+  checkpoint or Rust dump is refused rather than replaced by the 128 shipped
+  arm. Raising it past a trained value is extrapolation the caller measures.
 * the **document context window** (``REBAR_DOC_CONTEXT_WINDOW``, here) is how
   much document evidence, session memory and retrieval output one harness turn
   may carry. It is a harness budget, not a model property: retrieval picks a
@@ -26,8 +27,9 @@ Values are validated on write and clamped on read: a typo in an environment
 variable must not make a process allocate gigabytes, while ``set`` refuses an
 out-of-range value outright instead of storing a surprise. ``auto`` (also 0 or
 an empty value) means the hardware-aware default: 32k of document context and
-a 256 MiB serving cache on a machine with 16 GiB of RAM or more, 16k and
-128 MiB below that.
+a 256 MiB serving cache on a machine with 16 GiB of RAM or more, 32k and
+128 MiB below that (the document budget is 32k everywhere; the cache is what
+still follows the machine).
 
 Nothing here allocates. The module decides *what the bound is*; the consumers
 (the organ caches, the session store, the imprint store, the consumer's span
@@ -39,7 +41,6 @@ import json
 import os
 import platform
 import sys
-import tempfile
 
 def _window_module():
     """core_py.rebar_window, imported lazily so `python -m` also works."""
@@ -48,6 +49,15 @@ def _window_module():
     except ImportError:  # pragma: no cover - run from inside core_py/
         import rebar_window
     return rebar_window
+
+
+def _profiles_module():
+    """core_py.window_profiles, imported lazily (same reason as above)."""
+    try:
+        from core_py import window_profiles
+    except ImportError:  # pragma: no cover - run from inside core_py/
+        import window_profiles
+    return window_profiles
 
 
 MIB = 1 << 20
@@ -89,12 +99,19 @@ class Cap:
 # is not here is not a setting, it is a constant, and a constant is a decision
 # nobody can revisit without a patch.
 CAPS = [
+    # -- attention ---------------------------------------------------------
+    Cap("attention_window", AUTO, 64, 32768, "tokens",
+        "REBAR_ATTENTION_WINDOW", "attention",
+        "How far back the byte network looks. Defaults to the trained 2k arm; "
+        "a missing checkpoint or Rust dump is an error, never a silent 128. "
+        "This is the attention window, not the document context window.",
+        auto=True),
     # -- document context --------------------------------------------------
     Cap("doc_context_window", AUTO, 2048, 131072, "tokens/bytes",
         "REBAR_DOC_CONTEXT_WINDOW", "document context",
-        "How much document evidence one turn may carry. Defaults to 16k, or "
-        "32k when the machine has 16 GiB of RAM or more. This is the document "
-        "context window, not the attention window.", auto=True),
+        "How much document evidence one turn may carry. Defaults to 32k (auto "
+        "also resolves to 32k). This is the document context window, not the "
+        "attention window.", auto=True),
     Cap("retrieval_k", 20, 1, 64, "sections", "REBAR_RETRIEVAL_K",
         "document context",
         "Sections retrieval may return before the document budget trims them."),
@@ -195,8 +212,13 @@ def _auto_value(name, memory_bytes=None):
     """The hardware-aware default for one auto cap."""
     mem = total_memory_bytes() if memory_bytes is None else memory_bytes
     big = mem is not None and mem >= 16 * GIB
+    if name == "attention_window":
+        return _window_module().DEFAULT
     if name == "doc_context_window":
-        return 32768 if big else 16384
+        # The document budget is a retrieval envelope, not a dense attention
+        # matrix: it is spent on selected spans, so 32k is the default on
+        # every machine and only the serving cache still follows RAM.
+        return 32768
     if name == "serving_cache_bytes":
         return (256 * MIB) if big else (128 * MIB)
     cap = BY_NAME.get(name)
@@ -245,28 +267,7 @@ def load_settings(data_root=None):
 
 def save_settings(data, data_root=None):
     """Write the settings document atomically, keeping its permissions."""
-    path = settings_path(data_root)
-    parent = os.path.dirname(path) or "."
-    os.makedirs(parent, exist_ok=True)
-    try:
-        mode = os.stat(path).st_mode & 0o777
-    except OSError:
-        mode = 0o644
-    fd, tmp = tempfile.mkstemp(prefix=".settings-", suffix=".tmp", dir=parent)
-    try:
-        with os.fdopen(fd, "w") as fh:
-            json.dump(data, fh, indent=1, sort_keys=True)
-            fh.flush()
-            os.fsync(fh.fileno())
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
-    except BaseException:
-        try:
-            os.unlink(tmp)
-        except OSError:
-            pass
-        raise
-    return path
+    return _window_module().save_settings(data, data_root)
 
 
 def _stored(name, settings):
@@ -325,6 +326,17 @@ def validate(name, raw):
     if value < cap.minimum or value > cap.maximum:
         return False, "%s must be between %d and %d %s, got %d" % (
             name, cap.minimum, cap.maximum, cap.unit, value)
+    if name == "attention_window":
+        profiles = _profiles_module()
+        if (value not in profiles.ATTENTION_TRAINED
+                and not profiles.allow_extrapolated()):
+            return False, (
+                "attention_window %d is not a trained profile (%s); set %s=1 "
+                "to run it as a labelled experiment"
+                % (value,
+                   ", ".join("%s=%d" % (n, w) for w, n in
+                             sorted(profiles.ATTENTION_TRAINED.items())),
+                   profiles.ALLOW_EXTRAPOLATED_ENV))
     return True, value
 
 
@@ -342,11 +354,53 @@ def get(name, data_root=None, memory_bytes=None):
                      memory_bytes=memory_bytes)["value"]
 
 
+def _attention_effective(data_root=None):
+    """The attention row, resolved by the window-profile layer.
+
+    Attention is a property of the weights with a trained set, so its
+    resolution (env, settings, the arm's own record, the 2k default and the
+    explicit 128 override) lives in :mod:`core_py.window_profiles`. This row exposes
+    that answer through the same schema as every other cap without storing a
+    second copy of the setting under ``harness_caps``.
+    """
+    cap = BY_NAME["attention_window"]
+    win = _window_module()
+    try:
+        prof = win.profile(data_root)
+    except Exception as why:  # a status row must still render
+        # Never show 128 here: it is not what the deployment asked for, and a
+        # status row that quietly names a different reach is the fallback the
+        # owner forbade. The default is stated with the error beside it.
+        prof = {"window": win.DEFAULT, "profile": str(win.DEFAULT),
+                "source": "error", "trained": False, "extrapolated": False,
+                "available": False,
+                "error": "%s: %s" % (type(why).__name__, why)}
+    return {
+        "name": "attention_window",
+        "value": int(prof["window"]),
+        "source": prof.get("source") or "default",
+        "default": win.DEFAULT,
+        "auto_default": win.DEFAULT,
+        "min": cap.minimum, "max": cap.maximum, "unit": cap.unit,
+        "env": cap.env, "group": cap.group, "doc": cap.doc,
+        "profile": prof.get("profile"),
+        "trained": bool(prof.get("trained")),
+        "extrapolated": bool(prof.get("extrapolated")),
+        "available": bool(prof.get("available", not prof.get("error"))),
+        "error": prof.get("error") or "",
+        "ckpt": prof.get("ckpt"), "dump": prof.get("dump"),
+        "dump_present": prof.get("dump_present"),
+        "note": prof.get("note") or "",
+    }
+
+
 def effective(name, data_root=None, memory_bytes=None):
     """One cap with its value, where it came from and what it could be."""
     cap = BY_NAME.get(name)
     if cap is None:
         raise KeyError("unknown cap %r" % (name,))
+    if name == "attention_window":
+        return _attention_effective(data_root)
     raw = os.environ.get(cap.env)
     source = "env:" + cap.env
     if raw in (None, ""):
@@ -396,25 +450,44 @@ def document_window(data_root=None, memory_bytes=None):
 def windows(data_root=None, memory_bytes=None):
     """Both windows, named, with the relation stated once."""
     win = _window_module()
-    attention = win.configured(data_root)
-    document = document_window(data_root, memory_bytes)
+    attention = win.profile(data_root)
+    document = effective("doc_context_window", data_root, memory_bytes)
     return {
         "attention": {
-            "window": attention,
-            "trained": win.DEFAULT,
+            "window": int(attention["window"]),
+            "profile": attention["profile"],
+            "source": attention["source"],
+            "default": win.DEFAULT,
+            "baseline": win.BASELINE,
+            "trained": bool(attention["trained"]),
+            "trained_profiles": list(win.TRAINED),
+            "extrapolated": bool(attention["extrapolated"]),
+            "available": bool(attention.get("available",
+                                            not attention.get("error"))),
+            "error": attention.get("error") or "",
+            "ckpt": attention.get("ckpt"),
+            "dump": attention.get("dump"),
+            "dump_present": attention.get("dump_present"),
             "unit": "tokens",
-            "setting": "REBAR_WINDOW / settings.json \"window\"",
+            "setting": "REBAR_WINDOW_PROFILE / REBAR_ATTENTION_WINDOW / "
+                       "settings.json \"attention_window\"",
             "note": "How far back the network looks. A property of the "
-                    "weights: 128 shipped default, 2k arms trained. Raising it "
-                    "is extrapolation and is measured per arm.",
+                    "weights: the 2k arm is the default, and a missing "
+                    "checkpoint or dump is reported as unavailable rather "
+                    "than replaced by 128. Raising it is extrapolation, "
+                    "measured per arm."
+                    + ((" " + attention["note"]) if attention.get("note")
+                       else ""),
         },
         "document": {
-            "window": document,
+            "window": int(document["value"]),
+            "source": document["source"],
+            "default": _auto_value("doc_context_window", memory_bytes),
             "unit": "tokens (one byte each in this byte-level model)",
-            "bytes": document * CHARS_PER_TOKEN,
+            "bytes": int(document["value"]) * CHARS_PER_TOKEN,
             "setting": "REBAR_DOC_CONTEXT_WINDOW / settings.json "
                        "\"harness_caps\".doc_context_window",
-            "selectable": [16384, 32768],
+            "selectable": list(win.DOCUMENT_CHOICES),
             "auto": _auto_value("doc_context_window", memory_bytes),
             "note": "How much document evidence, session memory and "
                     "retrieval output one harness turn may carry. Not the "
@@ -522,10 +595,23 @@ def set_caps(values, data_root=None):
     if problems:
         return False, {"error": "; ".join(problems)}
     settings = load_settings(data_root)
+    # Attention is not stored in the harness_caps block: it is a property of
+    # the selected weights and lives under the window-profile keys, so a
+    # second copy here could disagree with what the decoder resolves.
+    if "attention_window" in parsed:
+        try:
+            _profiles_module().store_attention(
+                settings, parsed["attention_window"])
+        except _profiles_module().WindowProfileError as why:
+            return False, {"error": str(why)}
     block = settings.get(SETTINGS_KEY)
     block = dict(block) if isinstance(block, dict) else {}
-    block.update(parsed)
-    settings[SETTINGS_KEY] = block
+    block.update({name: value for name, value in parsed.items()
+                  if name != "attention_window"})
+    if block:
+        settings[SETTINGS_KEY] = block
+    else:
+        settings.pop(SETTINGS_KEY, None)
     try:
         save_settings(settings, data_root)
     except Exception as exc:
@@ -540,13 +626,24 @@ def reset_caps(names=None, data_root=None):
     settings = load_settings(data_root)
     block = settings.get(SETTINGS_KEY)
     block = dict(block) if isinstance(block, dict) else {}
-    wanted = list(block) if names is None else [str(n) for n in names]
+    wanted = None if names is None else [str(n) for n in names]
+    if wanted is not None:
+        for name in wanted:
+            if name not in BY_NAME:
+                return False, {"error": "unknown cap %r" % (name,)}
     removed = {}
-    for name in wanted:
+    profiles = _profiles_module()
+    if wanted is None or "attention_window" in wanted:
+        for key in (profiles.ATTENTION_SETTING, profiles.LEGACY_SETTING):
+            if key in settings:
+                removed[key] = settings.pop(key)
+        if "attention_window" in block:
+            removed["attention_window"] = block.pop("attention_window")
+    for name in (list(block) if wanted is None else wanted):
+        if name == "attention_window":
+            continue
         if name in block:
             removed[name] = block.pop(name)
-        elif names is not None and name not in BY_NAME:
-            return False, {"error": "unknown cap %r" % (name,)}
     if block:
         settings[SETTINGS_KEY] = block
     else:

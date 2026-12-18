@@ -5,12 +5,18 @@ from `origin/master` at `099ff9a`. Host: AMD Ryzen 7 5800X, 32 GB RAM,
 RTX 3070 8 GB. Torch measurements used
 `/home/eclipse/.venvs/rebar-gpu/bin/python` (torch 2.15.0+cu132).
 
+Defaults updated 18/12/2026: the attention profile is 2k; a missing 2k
+checkpoint or Rust dump is refused, never replaced by 128 (128 stays an
+explicit override). The document context window is 32k (16k stays
+selectable). The measured rows below are the prior run and are not rewritten;
+only the inventory and the defaults changed.
+
 ## The two numbers
 
 | concept | what it is | trained values | where it lives |
 |---|---|---|---|
 | attention window | local attention reach in bytes; sizes the carried keys and the mask | 128 (shipped baseline), 2048 (2k arm) | `arm_kw.window/carry/win_kv` in the checkpoint, geometry in the Rust dump |
-| document context window | how much document a reader may be handed; retrieval/context budget | 16k (64 KiB), 32k (128 KiB) choices | deployment settings, not a model property |
+| document context window | how much document a reader may be handed; retrieval/context budget | 16k (16 KiB), 32k (32 KiB) choices; 32k default | deployment settings, not a model property |
 
 They are separate records end to end: `core_py/window_profiles.py`
 (`attention_profile()` vs `document_profile()`), separate settings keys
@@ -24,7 +30,7 @@ and separate health fields. No report calls 16k/32k an attention window.
 | profile | checkpoint | window / carry / win_kv | tile | params / layers | training | Rust dump |
 |---|---|---|---|---|---|---|
 | 128 | `models/rebar-intent-v3d.pt` (shipped) | 128 / 128 / 128 | 64 | 3.08M / 8 | 4000 steps from `rebar8_v6_clean` | present beside the arm (`<ckpt>.rs.bin/.rs.json`) |
-| 2k | `/data/ornith-byte/reason_arm8w2048.pt` | 2048 / 2048 / 2048 | 256 | 3.08M / 8 | 2400 steps from `reason_arm7w1024` on `reason_long_v6`, seq 2048 (`run_arm8w2048.sh`) | **missing**; generated for this work at `/data/agent-work/window-profiles-work/dumps/reason_arm8w2048.pt.rs.bin` (geometry 2048/256/64) |
+| 2k | `/data/ornith-byte/reason_arm8w2048.pt` | 2048 / 2048 / 2048 | 256 | 3.08M / 8 | 2400 steps from `reason_arm7w1024` on `reason_long_v6`, seq 2048 (`run_arm8w2048.sh`) | installed beside the arm: `/data/ornith-byte/reason_arm8w2048.pt.rs.bin` + `.rs.json` (geometry 2048/256/64, validated fresh by `decoder_rs.fresh`) |
 
 Other artifacts that record a 2k attention window:
 
@@ -48,25 +54,25 @@ nothing in the UI or health payload calls these "trained attention 16k/32k".
 | `xctx/s2r8k*`, `s2p8k`, `s2e` | 60+ | 8192 / 8192 / 8192 | 3.08M | `s2r8k5-w8192-step4000.pt` |
 | `xctx/decv2..decv4` | 21 | 1024 / 1024 / 1024 | 3.08M | `decv4.pt` (has `.rs.bin`) |
 
-### Document context (16k/32k)
+### Document context (32k default, 16k/32k choices)
 
 The document window is a budget, so it needs no separate checkpoint. The
-16k/32k choices are `core_py/window_profiles.DOCUMENT_CHOICES`: 64 KiB and
-128 KiB of archive text, the consumer's existing presets, which assume the
-corpus's usual ~4 bytes per token. `REBAR_DOC_CONTEXT_BUDGET` still sets an
-exact byte budget and is reported as a custom profile. A long-document
-reader can be pointed at any long arm with `REBAR_LONG_CKPT` (default
+16k/32k choices are `core_py/window_profiles.DOCUMENT_CHOICES`: 16 KiB and
+32 KiB of archive text (the model is byte-level, so one token is one byte).
+32 KiB is the default in `core_py/window_profiles.py` and
+`core_py/harness_caps.py`; `REBAR_DOC_CONTEXT_BUDGET` still sets an exact byte
+budget and is reported as a custom profile. A long-document reader can be
+pointed at any long arm with `REBAR_LONG_CKPT` (default
 `xctx/s2r8k5/s2r8k5-w8192-step3500.pt`); the measured cost of a 32 KB page at
-batch 1 is 5.28 GB, recorded in `training/read_path.py`'s `--doc-budget` help,
-which is why the auto choice halves the budget below that much available
-memory.
+batch 1 is 5.28 GB, recorded in `training/read_path.py`'s `--doc-budget` help.
 
 ### What is missing
 
-- No Rust dump or sidecar shipped with the 2k arm; the dump used here was
-  generated from it and lives outside the repo.
-- The shipped 128 arm records no `arm_kw.window`; 128 is the documented
-  default. Its sidecar geometry does record 128/64/64.
+- The 2k Rust dump and sidecar are installed beside the arm in `/data` (not in
+  the repo): `.rs.bin` sha256 `f45086f8...cd40f0`, `.rs.json` sha256
+  `8fe7af9f...fd6a3a`. The checkpoint is sha256 `28eaff3c...f678711`.
+- The shipped 128 arm records no `arm_kw.window`; 128 remains the explicit
+  baseline override. Its sidecar geometry does record 128/64/64.
 - No validated document-window evaluation for 16k vs 32k yet; the numbers in
   hand are the reader's measured memory cost, not a quality curve.
 - Several 2k artifacts (`rebar8_v6_win2048`, `rebar8_v6_win16k_w2048`) record a
@@ -75,14 +81,14 @@ memory.
 ## Using it
 
 ```
-# attention: trained 2k profile (also selects the 2k arm)
-REBAR_WINDOW_PROFILE=2k REBAR_DUMP_2K=<dump> REBAR_DECODER=1 ...
+# attention: 2k is the default when the arm and dump are present; this pins it
+REBAR_WINDOW_PROFILE=2k REBAR_DECODER=1 ...
 
 # attention: auto (smallest trained window that spans the working set and fits memory)
 REBAR_ATTENTION_WINDOW=auto ...
 
-# document context: 32k budget, attention unchanged
-REBAR_DOC_CONTEXT_WINDOW=32k ...
+# document context: 32k is the default; 16k is still an explicit choice
+REBAR_DOC_CONTEXT_WINDOW=16k ...
 
 # explicit experiment, labelled extrapolated everywhere, refused without this
 REBAR_WINDOW=4096 REBAR_ALLOW_EXTRAPOLATED_WINDOW=1 ...
@@ -113,7 +119,7 @@ because this host serves from Rust. The document budget is not in
 this table because it is not a reach.
 
 Parity and profile gates: `tool_system/window_profile_test.py` (34 gates: the
-trained set, refusal, fallback, auto choice, doc/attention separation, the
+trained set, refusal, unavailable-profile reporting, auto choice, doc/attention separation, the
 command surface, and Rust/torch pick parity at 2k on a 378-byte prompt).
 
 ## Commands and exit codes

@@ -17,7 +17,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_API_KEYS` | `-` | `tool_system/rebar_api.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
 | `REBAR_API_MODEL` | `rebar` | `tool_system/rebar_api.py` | Model id the API reports and echoes on a turn. |
 | `REBAR_API_PORT` | `8791` | `tool_system/rebar_api.py` | Port the API binds. |
-| `REBAR_ATTENTION_WINDOW` | `-` | `core_py/window_profiles.py` | Attention window in bytes instead of a profile name; the same trained-set rule as REBAR_WINDOW_PROFILE. |
+| `REBAR_ATTENTION_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes instead of a profile name; the same trained-set rule as REBAR_WINDOW_PROFILE. |
 | `REBAR_AUTO_WEB` | `0` | `core_py/registry_api.py` | Starting value of the web on miss setting for a new workspace. |
 | `REBAR_BACKUP_DIR` | `-` | `tool_system/rebar_cli.py` | Where `rebar backup` writes its timestamped copy. |
 | `REBAR_BASE_DATE` | `-` | `tool_system/longmemeval_run.py` | The day relative dates resolve against (today, tomorrow, weekday names). Unset is the real today; the suite runner pins it so date arithmetic is deterministic under test. |
@@ -30,7 +30,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CAPTURE` | `-` | `tool_system/distill_pipeline.py` | Journal file that records decoder encounters; unset writes no journal, so the moment check has nothing to score. |
 | `REBAR_CHAT_USER` | `default` | `tool_system/rebar_cli.py` | Workspace a turn acts as when the request names none. |
 | `REBAR_CKPT_` | `-` | `core_py/window_profiles.py` | Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the 2k attention arm. |
-| `REBAR_CKPT_2K` | `-` | `tool_system/window_profile_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
+| `REBAR_CKPT_2K` | `-` | `tool_system/harness_caps_test.py` | Checkpoint of the 2k attention arm, when it is not where the profile records it. |
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
 | `REBAR_CODE` | `1` | `core_py/code_commands.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
@@ -66,10 +66,10 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
 | `REBAR_DOC_CONTEXT_BUDGET` | `-` | `core_py/window_profiles.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
-| `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document-context reach preset (16k or 32k; separate from the decoder's attention window). |
+| `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document-context reach preset (16k or 32k, 32k default; separate from the decoder's attention window). |
 | `REBAR_DOC_PROFILE` | `-` | `core_py/window_profiles.py` | Document context profile by name (`16k`, `32k`); shorthand for REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_DUMP_` | `-` | `core_py/window_profiles.py` | Per-profile Rust dump override, e.g. REBAR_DUMP_2K for the 2k attention arm. |
-| `REBAR_DUMP_2K` | `-` | `tool_system/window_profile_test.py` | Rust dump of the 2k attention arm, when it is not beside its checkpoint. |
+| `REBAR_DUMP_2K` | `-` | `tool_system/harness_caps_test.py` | Rust dump of the 2k attention arm, when it is not beside its checkpoint. |
 | `REBAR_EDGE_TEST_DATA` | `-` | `tool_system/records_edge_test.py` | Scratch data root for the record-edge suite, so a run never touches a real archive. |
 | `REBAR_ELABORATION_VOCAB` | `-` | `core_py/elaboration.py` | Path to the elaboration phrase bank, so the suite can prove a phrase added to the artifact is the phrase that changes behaviour. |
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
@@ -256,7 +256,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window in bytes (legacy spelling). Only a trained reach is selectable by default; a wider number is extrapolation and is labelled as such. |
-| `REBAR_WINDOW_PROFILE` | `-` | `core_py/window_profiles.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
+| `REBAR_WINDOW_PROFILE` | `-` | `core_py/harness_caps.py` | Trained attention profile by name (`128`, `2k`). Selecting a profile also selects the arm that was trained at it. |
 | `REBAR_XML_EXPANSION_FLOOR` | `-` | `tools/xml_bounds.py` | Text size below which the expansion ratio is not enforced (default 1 MiB). |
 | `REBAR_XML_MAX_BYTES` | `-` | `tools/xml_bounds.py` | Uploaded XML byte budget (default 200 MiB). |
 | `REBAR_XML_MAX_DEPTH` | `-` | `tools/xml_bounds.py` | Maximum XML element nesting depth (default 128). |

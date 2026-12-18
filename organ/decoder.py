@@ -506,9 +506,9 @@ def _window_profile():
 
     The checkpoint's own arm record supplies the trained window; the profile
     layer decides whether the deployment asked for that arm or another trained
-    one. `fallback` is on because this is also called while deciding whether a
-    dump is fresh: a profile whose arm is absent must resolve to the baseline
-    that is here, with its note, rather than raise inside backend selection.
+    one. An unavailable profile is returned with its error rather than raising
+    here, because this is also called while deciding whether a dump is fresh;
+    `_load_now` is what refuses it.
     """
     trained = None
     try:
@@ -1284,6 +1284,10 @@ def _load_now():
             trained=trained, requested=provided)
     except _window_profiles.WindowProfileError as why:
         raise RuntimeError("window profile: %s" % why)
+    if _profile.get("error"):
+        # No quiet narrower arm: a default whose checkpoint or dump is
+        # missing is a deployment error, and loading refuses it by name.
+        raise RuntimeError("window profile: %s" % _profile["error"])
     window = int(_profile["window"])
     global _LAST_WINDOW_PROFILE
     _LAST_WINDOW_PROFILE = _profile

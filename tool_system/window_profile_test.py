@@ -74,13 +74,14 @@ def pure_gates(g):
                  REBAR_ALLOW_EXTRAPOLATED_WINDOW=None, REBAR_CKPT_2K=None,
                  REBAR_DUMP_2K=None, REBAR_DECODER_DUMP=None):
             base = W.attention_profile()
-            g("with nothing set the attention window is the 128 baseline",
-              base["window"] == 128 and base["trained"]
-              and not base["extrapolated"], base)
+            g("with nothing set the attention window is the 2k default",
+              base["window"] == 2048 and base["profile"] == "2k"
+              and base["trained"] and not base["extrapolated"]
+              and base["dump_present"], base)
             doc = W.document_profile()
             g("the document window is a separate record and says it is not attention",
               doc["kind"] == "document" and doc["attention"] is False
-              and doc["bytes"] == 16 * 1024, doc)
+              and doc["bytes"] == 32 * 1024, doc)
 
             with Env(REBAR_WINDOW_PROFILE="2k"):
                 two = W.attention_profile()
@@ -89,10 +90,7 @@ def pure_gates(g):
                   and two["trained"]
                   and (two["ckpt"] or "").endswith("reason_arm8w2048.pt"), two)
                 g("and the document window did not move with it",
-                  W.document_profile()["bytes"] == 16 * 1024)
-                g("a 2k profile with no dump reports that torch serves it",
-                  two["dump_present"] is False
-                  and "torch path" in two["note"], two)
+                  W.document_profile()["bytes"] == 32 * 1024)
             with Env(REBAR_WINDOW_PROFILE="2k", REBAR_DOC_CONTEXT_WINDOW="32k"):
                 g("32k moves the document budget only",
                   W.document_profile()["bytes"] == 32 * 1024
@@ -141,9 +139,9 @@ def pure_gates(g):
                                                                       "absent.pt")}}})
             with Env(REBAR_SETTINGS_FILE=path, REBAR_CKPT_2K=None):
                 missing = W.attention_profile()
-                g("a missing 2k arm falls back to 128 and says why",
-                  missing["window"] == 128 and missing["source"] == "fallback"
-                  and "unavailable" in missing["note"], missing)
+                g("a missing 2k arm is unavailable, never served as 128",
+                  missing["window"] == 2048 and missing["available"] is False
+                  and "no checkpoint" in missing["error"], missing)
 
             # The auto choice follows the request and the machine, and cannot
             # leave the trained set.
@@ -151,8 +149,8 @@ def pure_gates(g):
                 small = W.attention_profile(requirement=64)
                 big = W.attention_profile(requirement=1500)
                 huge = W.attention_profile(requirement=100000)
-                g("auto keeps 128 for a tiny working set", small["window"] == 128,
-                  small)
+                g("auto keeps the 2k default for a tiny working set",
+                  small["window"] == 2048, small)
                 g("auto takes 2k when the working set needs it",
                   big["window"] == 2048, big)
                 g("auto never invents a reach past the largest trained arm",
@@ -160,8 +158,55 @@ def pure_gates(g):
                 low = W.attention_profile(
                     requirement=1500,
                     hardware={"effective_bytes": 1})
-                g("auto stays at 128 when the machine cannot afford 2k",
-                  low["window"] == 128, low)
+                g("auto keeps 2k even when the machine reports little memory",
+                  low["window"] == 2048, low)
+                g("the document window is not downgraded by hardware either",
+                  W.document_profile(
+                      hardware={"effective_bytes": 1})["bytes"] == 32 * 1024)
+                with Env(REBAR_WINDOW="128"):
+                    small_arm = W.attention_profile()
+                    g("128 stays available as an explicit override",
+                      small_arm["window"] == 128 and small_arm["available"],
+                      small_arm)
+
+            # A default is only promised when it can be served. A 2k arm with
+            # no dump still runs on torch when selected explicitly, but it is
+            # not silently made the default.
+            bare_arm = os.path.join(tmp, "arm-no-dump.pt")
+            with open(bare_arm, "wb"):
+                pass
+            path = settings_file(tmp, {"window_profiles": {
+                "2k": {"ckpt": bare_arm}}})
+            with Env(REBAR_SETTINGS_FILE=path, REBAR_CKPT_2K=None,
+                     REBAR_WINDOW_PROFILE="2k"):
+                bare = W.attention_profile()
+                g("a selected 2k profile with no dump is unavailable, not 128",
+                  bare["window"] == 2048 and bare["available"] is False
+                  and bare["dump_present"] is False
+                  and "no Rust dump" in bare["error"], bare)
+            with Env(REBAR_SETTINGS_FILE=path, REBAR_CKPT_2K=None,
+                     REBAR_WINDOW_PROFILE=None):
+                fallen = W.attention_profile()
+                g("the default with no 2k dump is unavailable, never 128",
+                  fallen["window"] == 2048
+                  and fallen["source"] == "default"
+                  and fallen["available"] is False
+                  and "no Rust dump" in fallen["error"], fallen)
+
+            # Persistence: both choices round-trip through the settings file
+            # under their own keys, and each can be cleared back to auto.
+            persist = os.path.join(tmp, "persist.json")
+            with Env(REBAR_SETTINGS_FILE=persist):
+                W.set_attention("2k")
+                W.set_document("16k")
+                g("set persists the two choices separately",
+                  W.attention_profile()["window"] == 2048
+                  and W.document_profile()["bytes"] == 16 * 1024)
+                W.set_attention("auto")
+                W.set_document("auto")
+                g("auto clears each choice back to its default",
+                  W.attention_profile()["window"] == 2048
+                  and W.document_profile()["bytes"] == 32 * 1024)
 
             report = W.report(trained=2048, loaded=2048)
             g("the health record states whether the loaded window matches",

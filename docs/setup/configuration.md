@@ -44,10 +44,10 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_CODE_STDERR_LOG_MAX` | `262144` | Byte cap for `REBAR_CODE_STDERR_LOG`. |
 | `REBAR_DECODER_BACKEND` | auto | `rust` pins the port; `torch` is the offline reference and is refused in serving. Offline auto selects by dump freshness and checkpoint features. |
 | `REBAR_TORCH_PARITY` | off | `1` allows torch in a serving process, for an offline parity run only. |
-| `REBAR_WINDOW_PROFILE` | the arm's trained window | `128` or `2k`: a trained attention profile, which also selects the arm that carries it. A number no arm was trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and is then labelled extrapolated everywhere, never trained. |
+| `REBAR_WINDOW_PROFILE` | `2k` | `128` or `2k`: a trained attention profile, which also selects the arm that carries it. A missing 2k checkpoint or Rust dump is refused with a clear error, never replaced by 128. A number no arm was trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and is then labelled extrapolated everywhere, never trained. |
 | `REBAR_ATTENTION_WINDOW` / `REBAR_WINDOW` | unset | A specific attention window instead of a profile name; the same trained-set rule applies. |
-| `REBAR_DOC_CONTEXT_WINDOW` / `REBAR_DOC_CONTEXT_BUDGET` | `16k` | The document-context preset (`16k` or `32k`) or an exact byte budget for retrieval evidence. This is **not** an attention reach and no report calls it one. |
-| `REBAR_CKPT_2K` / `REBAR_DUMP_2K` | profile defaults | The 2k arm, or its Rust dump, lives outside the recorded location. |
+| `REBAR_DOC_CONTEXT_WINDOW` / `REBAR_DOC_CONTEXT_BUDGET` | `32k` | The document-context preset (`16k` or `32k`) or an exact byte budget for retrieval evidence. This is **not** an attention reach and no report calls it one. |
+| `REBAR_CKPT_2K` / `REBAR_DUMP_2K` | `/data/ornith-byte/reason_arm8w2048.pt` and its `.rs.bin` | The 2k arm, or its Rust dump, lives outside the recorded location. |
 | `REBAR_DECODER_DUMP` | `<ckpt>.rs.bin` | The Rust dump for the selected arm is kept somewhere else. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
 | `REBAR_DECODER_MIN_CONFIDENCE` | `0.98` | Only with battery evidence; it trades repair recall against wrong repairs. |

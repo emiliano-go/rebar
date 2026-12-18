@@ -218,12 +218,15 @@ class ModelAPI:
     def set_window(self, value):
         """Persist the attention window (applies when the model is next built)."""
         from core_py import rebar_window
-        want = rebar_window.clamp(value)
-        settings = self._ctl._settings_load()
-        settings[rebar_window.SETTING] = want
-        saved = self._ctl._settings_save(settings)
-        return {"window": want, "saved": bool(saved),
-                "applies": "next start" if saved else "unsaved",
+        ok, out = harness_caps.set_caps(
+            {"attention_window": value}, self._root())
+        if not ok:
+            raise ValueError(out.get("error"))
+        row = out["caps"]["attention_window"]
+        return {"window": row["value"], "profile": row["profile"],
+                "trained": row["trained"],
+                "extrapolated": row["extrapolated"],
+                "saved": True, "applies": "next start",
                 "note": rebar_window.describe(self.data)}
 
     def set_document_window(self, value):
