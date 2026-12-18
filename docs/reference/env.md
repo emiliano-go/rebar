@@ -93,8 +93,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_ALLOWED_REGISTRY` | `-` | `rebar_mcp_server/server.py` | Extra registry files (os.pathsep-separated) a strict MCP session may name, beyond the one the process started with. |
 | `REBAR_MCP_ALLOWED_ROOTS` | `-` | `rebar_mcp_server/server.py` | Extra data roots (os.pathsep-separated) a strict MCP session may open, beyond REBAR_DATA_ROOT/REBAR_TOOL_DATA and the server's own. |
 | `REBAR_MCP_ALLOWED_USERS` | `-` | `rebar_mcp_server/server.py` | Comma-separated workspace users a strict MCP server will serve; unset serves any plain user name under an allowed root. |
-| `REBAR_MCP_ALLOW_BROAD` | `-` | `rebar_mcp_server/server.py` | undescribed |
-| `REBAR_MCP_ALLOW_CROSS_USER` | `-` | `rebar_mcp_server/server.py` | undescribed |
+| `REBAR_MCP_ALLOW_BROAD` | `-` | `rebar_mcp_server/server.py` | 1 permits the broad engine method and attribute surface in a strict MCP session; unset keeps only the proxy's narrow allowlist. |
+| `REBAR_MCP_ALLOW_CROSS_USER` | `-` | `rebar_mcp_server/server.py` | 1 permits direct cross-user aggregation methods in a strict MCP session; unset refuses them for one session. |
 | `REBAR_MCP_APPROVED_DEFAULTS` | `-` | `tool_system/mcp_client.py` | 1 permits schema defaults to bind as approved_default arguments. |
 | `REBAR_MCP_ATTR_ALLOW` | `-` | `rebar_mcp_server/server.py` | Extra ToolCtl attribute names a strict MCP server exposes over `rebar_engine_attr`, comma-separated. |
 | `REBAR_MCP_CALLER_TOKEN` | `-` | `rebar_mcp_server/server.py` | Secret a strict MCP server requires from the process that opened a session. |

@@ -1144,6 +1144,12 @@ ENV_MEANING = {
     "REBAR_MCP_CLASS_ALLOW": "Extra ToolCtl class attribute names a strict MCP "
                              "server exposes over `rebar_engine_class`, "
                              "comma-separated.",
+    "REBAR_MCP_ALLOW_BROAD": "1 permits the broad engine method and attribute "
+                             "surface in a strict MCP session; unset keeps "
+                             "only the proxy's narrow allowlist.",
+    "REBAR_MCP_ALLOW_CROSS_USER": "1 permits direct cross-user aggregation "
+                                  "methods in a strict MCP session; unset "
+                                  "refuses them for one session.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",
