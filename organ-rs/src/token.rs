@@ -224,6 +224,23 @@ mod tests {
         let d = extract_dates("paid 2026-01-15 and 15.01.2026 and 20260115 x13.13.2026");
         assert_eq!(d, vec!["20260115".to_string(), "20260115".to_string(), "20260115".to_string()]);
     }
+    #[test]
+    fn stem_same_matches_python_rule() {
+        // same word, trailing-e pair, and the short-stem refusal
+        assert!(stem_same("leave", "leave"));
+        assert!(stem_same("leave", "leav"));
+        assert!(stem_same("leav", "leave"));
+        assert!(!stem_same("car", "care"));
+        assert!(!stem_same("harbo", "plumb"));
+        assert!(!stem_same("leav", "leavee"));
+        // every variant really satisfies the rule, in both directions
+        for s in ["leave", "leav", "car", "harbo", "suppl"] {
+            for t in stem_variants(s) {
+                assert!(stem_same(s, &t), "{s} {t}");
+                assert!(stem_same(&t, s), "{t} {s}");
+            }
+        }
+    }
 }
 
 /// Python-compatible token stem (consumer_text.token_stem/stem5):
@@ -244,7 +261,7 @@ pub fn py_token_stem(w: &str) -> String {
     py_stem5(&low)
 }
 
-fn py_stem5(w: &str) -> String {
+pub(crate) fn py_stem5(w: &str) -> String {
     let mut w = match w {
         "paid" => "pay".to_string(), "spent" => "spend".into(), "bought" => "buy".into(),
         "lent" => "lend".into(), "won" => "win".into(), "met" => "meet".into(),
@@ -269,6 +286,36 @@ fn py_stem5(w: &str) -> String {
         }
     }
     w.chars().take(5).collect()
+}
+
+/// Two stems name the same word when they differ only by a trailing `e`.
+///
+/// The Python consumer's `_stem_same` (organ/consumer/consumer_text.py):
+/// `stem5` truncates to five bytes after one suffix strip, and the strip is
+/// asymmetric on a word whose base ends in `e` - `leaves` loses `es` (`leav`)
+/// while `leave` is already five bytes and keeps its `e`. A join must not fail
+/// on that difference alone, but a short stem stays distinct (`car`/`care`).
+pub fn stem_same(a: &str, b: &str) -> bool {
+    if a == b {
+        return true;
+    }
+    let (short, long) = if a.chars().count() <= b.chars().count() { (a, b) } else { (b, a) };
+    short.chars().count() >= 4 && long.chars().count() == short.chars().count() + 1
+        && long.starts_with(short) && long.ends_with('e')
+}
+
+/// Every stem that can satisfy `stem_same(s, t)`: `s` itself, `s + "e"`, and
+/// `s` without a trailing `e`. The candidate-side counterpart of `stem_same`,
+/// used to find the sections worth verifying.
+pub fn stem_variants(s: &str) -> Vec<String> {
+    let mut v = vec![s.to_string()];
+    if s.chars().count() >= 4 {
+        v.push(format!("{s}e"));
+    }
+    if s.ends_with('e') && s.chars().count() - 1 >= 4 {
+        v.push(s[..s.len() - 1].to_string());
+    }
+    v
 }
 
 /// ASCII-only tokenizer yielding borrowed slices (lowercased Cow when
