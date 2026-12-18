@@ -10,3 +10,5 @@ Docs gates are part of the sweep:
 - The Zensical build must stay warning-free; a broken relative link is a build failure, which is why page moves update links in the same commit.
 
 Rust gates run under `cargo test` per crate (search ranking order, archive round-trips, decoder parity against torch on the fixed battery). A kernel change without a parity or ranking gate does not land.
+
+The `tests/` pytest suites (`test_suites_registered.py`, `test_tool_ownership.py`) need a pytest runner. The rebar `.venv` does not install pytest today: use the system `python3 -m pytest`, or `../accroresolv/.venv/bin/python -m pytest` when that checkout is present. The `tool_system/` suites are plain scripts, run directly as `.venv/bin/python tool_system/<suite>.py`.
