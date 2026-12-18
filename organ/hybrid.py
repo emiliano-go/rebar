@@ -217,6 +217,62 @@ def repair(source, prop, templates, prefer=None, scorer=None):
     segs, vals = got
     low = source.lower()
     toks = _tokens(low)
+    # Opt-in fusion (organ/fusion.py, mode "spans"): the source tokens each
+    # slot has already claimed. A span that would spend a token past the
+    # source's own count is not a candidate while a distinct one exists -
+    # the selector's blind spot the joint budget in organ.contract catches
+    # only after the fact, as an abstention.
+    from . import fusion as _fusion
+    budget = _fusion.on("spans")
+    spent = {}
+
+    def _fits(span):
+        want = {}
+        for tok in _tokens(str(span).lower()):
+            want[tok] = want.get(tok, 0) + 1
+        return all(spent.get(tok, 0) + n <= toks.count(tok)
+                   for tok, n in want.items())
+
+    def _spend(span):
+        for tok in _tokens(str(span).lower()):
+            spent[tok] = spent.get(tok, 0) + 1
+
+    pre_spent = set()
+    if budget:
+        # Spend the values the selector will keep before it repairs anything,
+        # longest first: a multi-token value is a stronger claim on the
+        # source than a one-token fragment of it. Without this order a date
+        # could be left with only its tail because an earlier slot had
+        # already claimed its first tokens as its own value.
+        keep = []
+        owner = {}
+        vi0 = 0
+        for i, (kind, _val) in enumerate(segs):
+            if kind != "slot":
+                continue
+            old0, idx = vals[vi0], vi0
+            vi0 += 1
+            for tok in set(_tokens(str(old0).lower())):
+                owner[tok] = max(owner.get(tok, 0),
+                                 len(_tokens(str(old0).lower())))
+            prefix0 = segs[i - 1][1] if i > 0 else ""
+            suffix0 = segs[i + 1][1] if i + 1 < len(segs) else ""
+            slot0 = (pointer.declare_for(prefix0, suffix0, len(source))
+                     if old0 else None)
+            if old0 and slot0 is not None \
+                    and _gate_passes(old0, slot0, low, toks):
+                keep.append((len(_tokens(old0)), idx))
+        for _n, idx in sorted(keep, reverse=True):
+            # A one-token value that is a fragment of another slot's longer
+            # value ("12" inside a date) is a misread of that value, not a
+            # claim on the source: spending it would leave the real value with
+            # only its tail.
+            for tok in _tokens(str(vals[idx]).lower()):
+                if _n < owner.get(tok, 0):
+                    continue
+                spent[tok] = spent.get(tok, 0) + 1
+            pre_spent.add(idx)
+
     out, repairs = [], []
     vi = 0
     for i, (kind, val) in enumerate(segs):
@@ -232,10 +288,18 @@ def repair(source, prop, templates, prefer=None, scorer=None):
         if old and slot is not None and not _gate_passes(old, slot, low, toks):
             spans = [s for s in spanselect.candidates(source, slot)
                      if not old.split() or len(s.split()) == len(old.split())]
+            if spans and budget:
+                spans = [s for s in spans if _fits(s)]
             if spans:
                 useful = [s for s in spans if _content_ok(s, _literals_in(segs))]
                 if useful:
                     spans = useful
+                elif budget:
+                    # every remaining candidate is template words or a
+                    # stopword: re-picking one would manufacture a plausible
+                    # sentence out of the template itself. Keep the model's
+                    # value and let the gate decide.
+                    spans = []
                 def own(s, _old=old):
                     score = -_lev(s.lower(), _old.lower()) / max(
                         len(s), len(_old), 1)
@@ -261,6 +325,8 @@ def repair(source, prop, templates, prefer=None, scorer=None):
                         if choice.span is not None and choice.span != old:
                             new = choice.span
                             repairs.append((old, new))
+                        if budget and (vi - 1) not in pre_spent:
+                            _spend(new)
                         out.append(new)
                         continue
                 choice = spanselect.choose(
@@ -269,5 +335,7 @@ def repair(source, prop, templates, prefer=None, scorer=None):
                 if choice.span is not None and choice.span != old:
                     new = choice.span
                     repairs.append((old, new))
+        if budget and (vi - 1) not in pre_spent:
+            _spend(new)
         out.append(new)
     return "".join(out), repairs
