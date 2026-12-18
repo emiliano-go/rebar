@@ -99,9 +99,10 @@ def pure_gates(g):
                     os.symlink(two["ckpt"], alias)
                 with Env(REBAR_CKPT_2K=alias):
                     bare = W.attention_profile()
-                    g("a 2k profile with no dump reports that torch serves it",
+                    g("a 2k profile with no dump reports unavailable",
                       bare["dump_present"] is False
-                      and "torch path" in bare["note"], bare)
+                      and bare["available"] is False
+                      and "no Rust dump" in str(bare.get("error")), bare)
             with Env(REBAR_WINDOW_PROFILE="2k", REBAR_DOC_CONTEXT_WINDOW="32k"):
                 g("32k moves the document budget only",
                   W.document_profile()["bytes"] == 32 * 1024
