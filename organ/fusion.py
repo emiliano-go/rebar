@@ -1,71 +1,115 @@
-"""Organ-model fusion: opt-in crossings between retrieval and the decoder.
+"""Organ-model fusion: crossings between retrieval and the decoder.
 
 The organ and the decoder are separate systems on purpose (docs/architecture/
 layers.md): retrieval returns evidence, the decoder only proposes a canonical
 rephrasing, and the gates replay the proposal. This module is the experiment
-that asks whether a deeper crossing is actually useful, and every crossing is
-behind one switch so an unmeasured behaviour never becomes the default.
+that asks whether a deeper crossing is actually useful.
 
-    REBAR_ORGAN_MODEL_FUSION unset, "", 0, off, none, false -> every existing
-    path is byte-identical. Otherwise a comma (or semicolon) list of modes:
+    REBAR_ORGAN_MODEL_FUSION unset or empty -> the shipped default, `spans`.
+    off, none, 0, false -> no modes at all: the explicit opt-out.
+    Otherwise a comma (or semicolon) list: `all` (or 1, on, true, yes) turns
+    every mode on, `default` adds the shipped set back, `-name` removes one,
+    and an unknown word turns nothing on.
 
+      spans  (default) the hybrid slot selector may not spend one source word
+             twice: values the model already wrote are claimed first (longest
+             first, and a one-token value that is a fragment of a longer one
+             claims nothing), then a repaired slot only takes a verbatim span
+             whose words are still unclaimed. It never invents bytes and never
+             replaces a value the copy gate accepts; it only changes which of
+             the person's own spans fills a slot.
       route  the organ's dense retrieval ranks the decoder's template set
-             before constrained decode, across actions of the routed tool
-             instead of only the action the deterministic hint named. The
-             model still decodes under the grammar and the contract/copy
-             gate still verify the proposal.
-      score  at a value slot the organ proposes verbatim spans and the
-             model scores each candidate continuation; the joint score
-             chooses. Falls back to the existing heuristic when the model
-             cannot score (no checkpoint, no template).
+             across actions of the routed tool instead of only the action the
+             deterministic hint named.
+      score  at a value slot the organ proposes verbatim spans and the model
+             scores each candidate continuation; the joint score chooses.
       veto   a repaired slot value that duplicates another filled slot is
-             refused: the model's own two fields disagree, and neither the
-             copy gate (each value is in the source) nor the span selector
-             (each span is verbatim) can see the disagreement alone.
+             refused: the model's own two fields disagree.
+      budget the contract counts the source words all slots claim together; a
+             word claimed twice must occur twice. `veto` only sees repairs,
+             this sees model-written duplicates too.
+      consistency  a repair the model scores lower than the proposal it
+             replaced is cancelled.
 
-`all` (or `1`, `on`, `true`, `yes`) turns every mode on.
+Measured 18/12/2026 on the held-out set (tool_system/fusion_holdout.py, AMD
+Ryzen host, Rust decoder, shipped intent arm). The decoder arm forces every
+item through decode -> hybrid -> joint rules -> contract -> copy gate ->
+replay, because the shipped pipeline sends only 15 of the 96 held-out turns
+to the decoder at all; end to end nothing can move what never reaches it.
 
-What the crossings measured (18/12/2026, AMD Ryzen host, Rust decoder, the
-shipped intent arm, `tool_system/args_battery.py` with `REBAR_DECODER=1`):
+    arm          recall   precision   leaks   brier
+    off           46/85    10/11       1       0.388
+    spans         50/85    11/11       0       0.341
+    budget        45/85    11/11       0       0.388
+    veto          46/85    10/11       1       0.388
+    route         46/85    10/11       1       0.388
+    score         43/85    10/11       1       0.415
+    consistency   31/85    10/11       1       0.531
 
-    arm             recall    precision   median wall
-    off             111/113   10/11       1627 ms
-    veto            111/113   11/11       1614 ms
-    route           111/113    9/11        ~1670 ms
-    score           111/113   10/11       1760 ms
+The same decoder arm over the ARGS battery (124 items, the set the first
+experiment used): off 59/113 with 10/11 precision, spans 65/113 with 11/11,
+budget 58/113 with 11/11. End to end on that battery: off 111/113 and 10/11,
+spans 111/113 and 11/11, veto and budget the same 11/11, route 111/113 and
+9/11, score 111/113 and 10/11.
 
-`veto` removed the one leak it was written for ("remember that my wifi" was
-answered as `my wifi is wifi` - the selector re-picked the subject as the
-value, and both values were grounded). `route` fixed nothing and added a leak
-of the same shape; its premise is also weaker than it looked: the two
-remaining battery misses never reach the decoder at all (the extraction path
-answers them first), so conditioning the decoder cannot repair them. `score`
-changed no choice and paid a model forward per candidate. On BFCL v3
-(simple + irrelevance, 399 + 240 turns) every arm was identical to off:
-route 252/399, action 192/399, args 63/399, irrelevance 212/240. The veto is
-therefore kept opt-in, not default: one fixed leak is not a distribution, and
-two slots may legitimately carry the same value.
+Latency and memory: every mode peaks at 43-44 MB. `spans` runs one decode
+like `off` and only adds bookkeeping over its span candidates, so its medians
+sit inside the decoder arm's own run-to-run noise (43 vs 31 ms on one run, 66
+vs 75 on another); `score` and `consistency` ask the model for whole extra
+decodes and cost 2-3x (score's p95 reached 1.4 s).
+
+`spans` is therefore the default: it wins recall, precision and calibration on
+both sets. `budget` fixes the same leak independently but pays one recall item
+on each set, and adds nothing once `spans` is on (the selector no longer makes
+the duplicate), so it stays opt-in as the contract-level safety net. `route`
+and `score` were already rejected, `consistency` cancels good repairs (the
+model's per-byte confidence is not comparable between a sentence it generated
+and the same sentence forced as a grammar), and `veto` is a narrower version of
+`budget`. Only `spans` is shipped on.
 """
 import os
 
-MODES = ("route", "score", "veto")
+ENV = "REBAR_ORGAN_MODEL_FUSION"
+
+MODES = ("route", "score", "veto", "budget", "spans", "consistency")
+
+# The shipped configuration. `spans` is the only mode that won on held-out
+# data (tool_system/fusion_holdout.py): it never invents bytes, never replaces
+# a value the gate accepts, and only changes which verbatim span the selector
+# may claim, so an unmeasured behaviour is not what makes it default. Every
+# other mode stays opt-in until it wins there too.
+DEFAULT_MODES = ("spans",)
 
 _OFF = frozenset()
 
 
 def modes():
-    """The modes this process enables, parsed once per call (env is live)."""
-    raw = os.environ.get("REBAR_ORGAN_MODEL_FUSION", "")
+    """The modes this process enables, parsed once per call (env is live).
+
+    Unset (or empty) is the shipped default. `off`/`none`/`0`/`false` is the
+    explicit opt-out. An explicit list replaces the default, `default` adds it
+    back, `all` names every mode, and a `-name` entry removes one, so
+    `all,-consistency` is the whole experiment minus a rejected mode.
+    """
+    raw = os.environ.get(ENV)
+    if raw is None or not raw.strip():
+        return frozenset(DEFAULT_MODES)
     low = raw.strip().lower()
-    if low in ("", "0", "off", "none", "false"):
+    if low in ("0", "off", "none", "false"):
         return _OFF
     out = set()
     for part in raw.replace(";", ",").split(","):
         p = part.strip().lower()
+        if not p:
+            continue
         if p in ("1", "on", "all", "true", "yes"):
             out.update(MODES)
+        elif p == "default":
+            out.update(DEFAULT_MODES)
         elif p in MODES:
             out.add(p)
+        elif p.startswith("-") and p[1:] in MODES:
+            out.discard(p[1:])
     return frozenset(out)
 
 
