@@ -15,7 +15,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine.py:833` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
-| `empty` | `tools/batch_create.py:124` | 1 | Not described yet. |
+| `empty` | `tools/batch_create.py:124` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `failed` | `tools/crud.py:925` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `invalid_value` | `core_py/registry_api.py:265` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `no_action` | `core_py/handle_exec.py:234` | 3 | A tool was named but no verb said what to do with it. |
@@ -38,7 +38,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec.py:400` | 1 | The request looked like it wanted a secret printed, so it was refused. |
-| `separator` | `tools/item_list.py:211` | 1 | Not described yet. |
+| `separator` | `tools/item_list.py:211` | 1 | A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note. |
 | `teach_refused` | `tools/learn_cmd.py:460` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:206` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:90` | 13 | The request asks for something the tool set has no tool for. |
@@ -46,5 +46,3 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
 38 reasons.
-
-Reasons in the code with no entry in this page: `empty`, `separator`
