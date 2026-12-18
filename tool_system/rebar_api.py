@@ -151,7 +151,8 @@ from api_views import (COST, MEMORY_FORMAT, _COST_LOCK, _DEC_SEEN, _cost_payload
 
 
 
-from trace_render import (LAST_TRACE, compose_trace,  # noqa: E402,F401
+from trace_render import (LAST_TRACE, TRACE_FOOTER,  # noqa: E402,F401
+                          build_trace_document, compose_trace,
                           format_event_line, format_trace)
 from api_text import (COMPACTION_MARK, DSH_NOTICE_RE, SYS_REM_RE,  # noqa: E402,F401
                       _diagram_envelope, _kv_md, _normalize, _say,
@@ -1286,17 +1287,28 @@ class Handler(BaseHTTPRequestHandler):
         # ```rebar-trace JSON block with the structured events and UI
         # affordances a native harness renders as a flowchart, cites, and
         # gate buttons. Nothing is hidden; the trace IS the thinking.
+        # The document is the same turn at a person's altitude: goal,
+        # steps with status, evidence, assumptions, uncertainty,
+        # verification, answer. Merged beside the flat events so an old
+        # consumer keeps reading exactly what it read before.
+        # a direct caller (tests, embedded use) may not be a handler; the
+        # document is still worth building, just without a user to scope
+        _user = self._auth_user() if hasattr(self, "_auth_user") else None
+        document = build_trace_document(
+            events, r, text, ui, user=_user)
+        # the why-turn reads the last decision back; keeping the document
+        # beside its events means it explains the same turn, not a newer one
+        LAST_TRACE["document"] = document
         payload = {"events": events,
                    "ui": [u for u in ui if isinstance(u, dict)]}
+        payload.update(document)
         fence = ("\n```rebar-trace\n"
                  + json.dumps(payload, ensure_ascii=False) + "\n```")
-        reasoning = format_trace(events) + fence
+        reasoning = format_trace(events, document) + fence
         if sse is not None and live_parts:
             # the live deltas already carried the readable trace lines;
             # close the reasoning channel with the footer + the fence
-            emit_reasoning("\n(the thinking is a fixed pipeline - route, "
-                           "abstain, repair, gates - every step above is "
-                           "replayable and none of it is hidden)")
+            emit_reasoning("\n" + TRACE_FOOTER)
             emit_reasoning(fence)
         elif sse is not None:
             # why / compaction / error turns carry no live events: the
