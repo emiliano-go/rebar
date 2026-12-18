@@ -160,8 +160,8 @@ python3 tool_system/reasoning_bench_test.py   # the gate
 
 | arm | solved | false answers | step validity | calls | latency |
 |---|---|---|---|---|---|
-| baseline | 5/12 (41.7%) | 5 (41.7%) | 61.9% | 21 | 44.8 ms |
-| checked | 11/12 (91.7%) | 0 (0.0%) | 67.9% | 28 | 46.6 ms |
+| baseline | 5/12 (<!--m:reasoning.baseline_pass_pct-->41.7<!--/m-->%) | 5 (41.7%) | 61.9% | <!--m:reasoning.baseline_calls-->21<!--/m--> | <!--m:reasoning.baseline_wall_ms-->44.8<!--/m--> ms |
+| checked | 11/12 (<!--m:reasoning.checked_pass_pct-->91.7<!--/m-->%) | 0 (0.0%) | 67.9% | <!--m:reasoning.checked_calls-->28<!--/m--> | <!--m:reasoning.checked_wall_ms-->46.6<!--/m--> ms |
 
 The checked arm solves six more cases, turns five confident wrong answers
 into zero, and costs seven more tool calls (~33%) with no measurable

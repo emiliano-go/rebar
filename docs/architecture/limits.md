@@ -10,7 +10,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 | Part | Sharpest limit | Detail |
 |---|---|---|
-| The model | 3.08M parameters, byte level, a 128-byte trained window: it repairs phrasing, it does not reason about the world. | [The model](model.md) |
+| The model | <!--m:model.parameters|M-->3.08M<!--/m--> parameters, byte level, a <!--m:window.default_bytes-->128<!--/m-->-byte trained window: it repairs phrasing, it does not reason about the world. | [The model](model.md) |
 | Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |
@@ -21,10 +21,10 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 [The model](model.md) owns the model's own description; this section states only what constrains the organ.
 
-- **It is small.** 3.08M parameters, 128 wide, 8 layers, byte level. It repairs phrasing; it does not reason about the world.
-- **It is capped at 120 bytes.** Longer requests are out of scope and abstain, as [The model](model.md) states. The cap hides that rather than fixing it, which makes it the sharpest open defect in the system.
+- **It is small.** <!--m:model.parameters|M-->3.08M<!--/m--> parameters, <!--m:model.width-->128<!--/m--> wide, <!--m:model.layers-->8<!--/m--> layers, byte level. It repairs phrasing; it does not reason about the world.
+- **It is capped at <!--m:model.max_request_bytes-->120<!--/m--> bytes.** Longer requests are out of scope and abstain, as [The model](model.md) states. The cap hides that rather than fixing it, which makes it the sharpest open defect in the system.
 - **Routing is vocabulary, not understanding.** A tool with no word for your request abstains. It does not infer a tool from context, and it does not search a semantic space.
-- **One battery miss remains.** Recall is 169 of 170 with precision 18 of 18, and the miss is R146 (a typo'd person name, `Mrco` for `Marco`; see `tool_system/paraphrase_battery.py`).
+- **One battery miss remains.** Recall is <!--m:training.battery_recall-->169<!--/m--> of 170 with precision <!--m:training.battery_precision-->18<!--/m--> of 18, and the miss is R146 (a typo'd person name, `Mrco` for `Marco`; see `tool_system/paraphrase_battery.py`).
 
 ## Repairs and learning
 

@@ -8,9 +8,9 @@ What the file is, what it does, and how to load it yourself.
 |---|---|
 | File | `rebar-intent-v3d.pt` |
 | Where | the `v0.1.0` release of [`emiliano-go/rebar`](https://github.com/emiliano-go/rebar/releases). No release was published when this page was checked (16/12/26); a development checkout carries the arm at `models/rebar-intent-v3d.pt`, which is the file these numbers describe. |
-| Size | 12,364,092 bytes |
+| Size | <!--m:model.checkpoint_bytes-->12,364,092<!--/m--> bytes |
 | sha256 | `fe88fad2339a96f78661b7c51db7167a629b8c4c3c03e425e3428feeb12494fb` |
-| Parameters | 3,079,826 (`model.parameters()`; the loader's `describe()` prints 3,079,954 state elements including buffers, which is why the demo header and the release table differ by 128) |
+| Parameters | <!--m:model.parameters-->3,079,826<!--/m--> (`model.parameters()`; the loader's `describe()` prints <!--m:model.state_elements-->3,079,954<!--/m--> state elements including buffers, which is why the demo header and the release table differ by <!--m:model.rope_buffer_values-->128<!--/m-->) |
 | Licence | MIT, same as this repository |
 
 The published arm is the intent decoder: the part that reads a messy request and proposes a canonical command. It is the only part of the system that has to be a neural network. The base language model it was fine-tuned from is not published yet, and you do not need it: the arm is a complete model.
@@ -21,14 +21,14 @@ A byte-level transformer, not a token-level one. Its vocabulary allocates 260 id
 
 | Setting | Value |
 |---|---|
-| Width | 128 |
-| Layers | 8 |
-| Heads | 4, over a 128-byte window |
+| Width | <!--m:model.width-->128<!--/m--> |
+| Layers | <!--m:model.layers-->8<!--/m--> |
+| Heads | <!--m:model.heads-->4<!--/m-->, over a <!--m:window.default_bytes-->128<!--/m-->-byte window |
 | Feed-forward | SwiGLU, 4x, no biases |
 | Position | rotary, on the fly |
 | Memory | 4-level hierarchy with learned gates |
 | Experts | one shared 4-expert pool (top-2 routing, per-layer routers) |
-| Window | 128 bytes, carried keys, per-tile causal mask |
+| Window | <!--m:window.default_bytes-->128<!--/m--> bytes, carried keys, per-tile causal mask |
 
 ## What it does, and what it refuses to do
 
@@ -48,7 +48,7 @@ A proposal that fails any gate leaves the original refusal standing. That is why
 ## Limits, stated plainly
 
 - One tool and one action per request. It is not a planner.
-- Requests longer than 120 bytes are out of scope and abstain.
+- Requests longer than <!--m:model.max_request_bytes-->120<!--/m--> bytes are out of scope and abstain.
 - English command templates. Other languages work at the byte level but are not trained for.
 - No multi-turn state. Each request is decoded alone.
 - It will not invent a value to be helpful, which means it abstains more than a large model would. That is the trade.
@@ -82,9 +82,9 @@ print(intent_decoder.decode("add mlik to my shopping list"))
 
 ## Training speed: the CPU path and the GPU path
 
-The model is 3.1M parameters and byte-level, so training cost is per-byte and either path works; they differ in which levers apply. Measured 10/12/26 on the reference box (16 threads, seq 2048, batch 1 baseline 0.95s/step); these training figures are recorded from that run and were not re-measured on 17/12/2026:
+The model is <!--m:model.parameters|M1-->3.1M<!--/m--> parameters and byte-level, so training cost is per-byte and either path works; they differ in which levers apply. Measured 10/12/26 on the reference box (16 threads, seq 2048, batch 1 baseline <!--m:training.baseline_s_per_step-->0.95<!--/m-->s/step); these training figures are recorded from that run and were not re-measured on 17/12/2026:
 
-**Slow path, CPU, universal.** fp32, no autocast, no compile (both measured catastrophic on CPU: bf16 autocast 187s/step emulated, torch.compile 39s/step). Batch does not help throughput (linear, already thread-saturated). The one big lever is **length bucketing**: fit `--seq` to the corpus maximum instead of a fixed 2048, at seq512 the same step costs 0.18s/example-equivalent (5.6 seq/s vs 0.9). Chunked loss (`--chunk 512`) or full forward are equivalent here; checkpointing off. Expect ~0.5-0.9s/step at bucketed lengths: a 4,000-step fine-tune is roughly an hour.
+**Slow path, CPU, universal.** fp32, no autocast, no compile (both measured catastrophic on CPU: bf16 autocast 187s/step emulated, torch.compile 39s/step). Batch does not help throughput (linear, already thread-saturated). The one big lever is **length bucketing**: fit `--seq` to the corpus maximum instead of a fixed 2048, at seq512 the same step costs <!--m:training.seq512_s_per_example-->0.18<!--/m-->s/example-equivalent (<!--m:training.seq512_examples_per_s-->5.6<!--/m--> seq/s vs <!--m:training.baseline_examples_per_s-->0.9<!--/m-->). Chunked loss (`--chunk 512`) or full forward are equivalent here; checkpointing off. Expect ~0.5-0.9s/step at bucketed lengths: a 4,000-step fine-tune is roughly an hour.
 
 **Fast path, GPU.** Batch 8-32 at the bucketed seq (occupancy), bf16 autocast *with* torch.compile (bf16 alone can be slower than fp32 from conversion overhead; together 1.14-1.24× in production reports), TF32 matmul precision on Ampere+, gradient checkpointing off when activations fit (recompute costs ~30% FLOPs), full forward instead of per-chunk backward. Expected 2-3× over the naive batch-1/fp32/checkpointed baseline on a weak GPU. The trainer does not expose bf16/compile switches yet, adopt them only behind the cost-probe protocol in the decoder-generalization plan (§8): throughput arms × loss-parity gate on the target hardware.
 
@@ -94,15 +94,15 @@ Hardware-independent rules for both paths: bucket `--seq` to the corpus, keep re
 
 | | |
 |---|---|
-| Base | `rebar8_v6_clean.pt`, the 3.1M byte model |
-| Fine-tune | 4,000 steps on pairs of messy input and canonical command |
+| Base | `rebar8_v6_clean.pt`, the <!--m:model.parameters|M1-->3.1M<!--/m--> byte model |
+| Fine-tune | <!--m:training.finetune_steps-->4,000<!--/m--> steps on pairs of messy input and canonical command |
 | Data | Generated from the tool registry and the battery, so a template change regenerates it |
-| Gates on the frozen battery | 169 of 170 recall, 18 of 18 precision (see `tool_system/paraphrase_battery.py`) |
+| Gates on the frozen battery | <!--m:training.battery_recall-->169<!--/m--> of 170 recall, <!--m:training.battery_precision-->18<!--/m--> of 18 precision (see `tool_system/paraphrase_battery.py`) |
 | Determinism | Argmax with no sampling, so the same input gives the same command |
 
 ## Where the numbers come from
 
-Re-measured on 17/12/2026 on an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with no GPU used: 46 MB resident for the rules layer (`footprint_test.py`), 232 MB for `import torch` alone and 251 MB with the checkpoint (`footprint_test.py`), and 45 MB high-water for the Rust decoder (`throughput_test.py`). Earlier latency figures (1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts) are recorded history and were not re-measured here.
+Re-measured on 17/12/2026 on an AMD Ryzen 7 5800X (8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1, CPython 3.14.10) with no GPU used: <!--m:memory.tier0_rss_mb-->46<!--/m--> MB resident for the rules layer (`footprint_test.py`), <!--m:memory.torch_import_mb-->232<!--/m--> MB for `import torch` alone and <!--m:memory.torch_ckpt_mb-->251<!--/m--> MB with the checkpoint (`footprint_test.py`), and <!--m:memory.rust_decoder_high_water_mb-->45<!--/m--> MB high-water for the Rust decoder (`throughput_test.py`). Earlier latency figures (1.2 ms for a routed request over 200 calls, about 200 ms for a repair decode over six texts) are recorded history and were not re-measured here.
 ## Grafts, the persistent index, and the v6 additions
 
 The base shape above is `Rebar5`/`Rebar6` (`model/v6.py` over `model/v5.py`). Around the blocks sit **grafts**, each with a learned identity gate (`GraftGates`, `alpha_open`): the memory bank, the persistent index, the slow (carry) path, the MoE pool, and zero-point normalization (`zp`). A graft that is off contributes identity, and switching one on in training cannot change the shape of a checkpoint that loads without it, because gates are built for every graft the checkpoint actually carries.
