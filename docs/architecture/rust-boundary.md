@@ -148,7 +148,7 @@ consumer.ranked_spans
 
 ### core-rs (routing and span kernels)
 
-`core_py/route_rs.py` declares every signature once at load (`argtypes`/`restype` per function) and tries candidate paths in order (see the load-order reference below). `REBAR_FASTPATH=0` disables the whole layer and returns to the Python reference implementations, which is how parity is tested: same inputs, same hits, both paths.
+`core_py/route_rs.py` declares every signature once at load (`argtypes`/`restype` per function) and tries candidate paths in order (see the load-order reference below). The layer is required: routing, word span candidates, composition and reason-context scoring raise a build-command error when no library loads instead of running a Python substitute.
 
 | Export | Role |
 |---|---|
@@ -159,7 +159,7 @@ consumer.ranked_spans
 | `rb_route_match`, `rb_route_match_idx` | Keyword match sets and matched indices (indexed gram-hash table; only matches materialize). |
 | `rb_free_*` | Ownership release for returned buffers (`rb_free_u8`, `rb_free_f32`, `rb_free_u32`); every allocation crossing the boundary has a named free. |
 
-Span candidate enumeration (`organ/spanselect.py`) uses the same library (`candidates()` prefers the Rust enumerator, falls back to the Python one); catalogue scoring and the schema binder (`rb_bind_arguments`, `rb_catalogue_score`) follow the same declare-once pattern in their respective loaders.
+Span candidate enumeration (`organ/spanselect.py`) uses the same library for `word` slots (`candidates()` requires the Rust enumerator; `any`/`digits` stay Python because they measured faster there); catalogue scoring and the schema binder (`rb_bind_arguments`, `rb_catalogue_score`) follow the same declare-once pattern in their respective loaders.
 
 ### decoder-rs (repair decode)
 
@@ -189,7 +189,6 @@ def fresh(ckpt):
 | `REBAR_ORGAN_RS_ARCHIVE` | Archive root; default `~/.local/share/rebar/organ`. Setting it enables the organ even without `REBAR_ORGAN_RS`. |
 | `REBAR_DECODER_RS_LIB` | Path to `librebar_decoder.so`. |
 | `REBAR_DECODER_BACKEND` | `rust` or `torch` forces the decode backend; unset auto-selects by dump freshness and checkpoint features (see [The decoder](decoder.md)). |
-| `REBAR_FASTPATH` | `0` disables all `core-rs` kernels (routing and span candidates fall back to Python). |
 | `REBAR_FASTPATH_LIB` | Explicit path to `librebar_core.so`. |
 | `REBAR_ROUTE_DEBUG` | Re-raise Rust route-core load failures instead of degrading silently; a development switch. |
 
@@ -203,7 +202,7 @@ The generated [environment reference](../reference/env.md) is the full catalogue
 | Organ binary missing | `from_env()` returns `None`; the consumer abstains on document questions. Record tools are unaffected. |
 | Stale sidecar (manifest or doc-set changed) | Rebuilt by streaming that shard's documents. No manual index maintenance exists. |
 | Search worker thread fails | That worker's shards are lost for that query; the merge proceeds with the rest. Degraded recall, no hang. |
-| `core-rs` library unloadable | Python reference scoring serves, unless `REBAR_ROUTE_DEBUG` is set, which raises. |
+| `core-rs` library unloadable | Routing, composition, word span candidates and reason-context scoring raise a build-command error; `REBAR_ROUTE_DEBUG` re-raises the load failure with its original traceback. |
 | Decoder dump stale or foreign | `fresh()` is false; torch serves. No approximate stepper ever runs. |
 | Decoder dump forced (`REBAR_DECODER_BACKEND=rust`) with no dump | The Rust load fails and the backend falls back per `backend()` rules; forcing is a comparison tool, not a guarantee. |
 
@@ -251,7 +250,7 @@ decoder.decode(text)
 
 Two consequences worth internalizing:
 
-- The `core-rs` library is **not** built by bootstrap. Without it (and without `REBAR_FASTPATH_LIB` pointing at a manual build), routing and span candidates use their Python reference implementations; behaviour is identical, latency is not.
+- The `core-rs` library is **not** built by bootstrap. Routing, word span candidates, composition and reason-context scoring require it: build it with `cargo build --release --manifest-path core-rs/Cargo.toml` (or point `REBAR_FASTPATH_LIB` at a build) before those paths can run.
 - The weight dump is regenerated from the downloaded arm on every bootstrap run (unless skipped with the completed-step logic), which is what keeps the `(size, mtime_ns)` freshness identity honest. Hand-copying a dump across checkpoints never passes `fresh()`.
 
 ## Archive configuration file
@@ -262,8 +261,6 @@ Two consequences worth internalizing:
 `_route_lib()` tries candidates in this exact order and caches the outcome (including failure) for the process:
 
 ```python
-if os.environ.get("REBAR_FASTPATH", "1") == "0":
-    return None
 cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
                       "release", "librebar_core.so"),
          os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
@@ -280,7 +277,7 @@ for cand in cands:
 return None
 ```
 
-Note the order: the conventional build output under the repo's `core-rs/target/release/` is tried **before** `REBAR_FASTPATH_LIB`, so an explicit env override only wins when the conventional path is absent or fails to load. Set `REBAR_FASTPATH=0` to bypass Rust entirely (the parity reference path), which is how the fastpath suites A/B the kernels.
+Note the order: the conventional build output under the repo's `core-rs/target/release/` is tried **before** `REBAR_FASTPATH_LIB`, so an explicit env override only wins when the conventional path is absent or fails to load.
 
 ## Daemon lifecycle
 

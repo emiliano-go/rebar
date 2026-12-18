@@ -163,13 +163,13 @@ _RS_TRIED = False
 
 
 def _rs_score():
-    """The Rust scoring kernel (rb_reason_score), or None.
+    """The Rust scoring kernel (rb_reason_score), or None when not built.
 
-    Same loading contract as core_py.route_rs: the built librebar_core.so,
-    REBAR_FASTPATH=0 disables it, and any failure falls back to the Python
-    loop below. The library is opened here rather than through route_rs so
-    this module stays importable on its own (route_rs pulls the routing
-    vocabulary, which is a different dependency).
+    Same loading contract as core_py.route_rs: the built librebar_core.so.
+    There is no Python scoring loop: a missing kernel is reported by
+    `_rust_base_scores`. The library is opened here rather than through
+    route_rs so this module stays importable on its own (route_rs pulls the
+    routing vocabulary, a different dependency).
     """
     global _RS_SCORE, _RS_TRIED
     if _RS_TRIED:
@@ -177,8 +177,6 @@ def _rs_score():
     _RS_TRIED = True
     try:
         import ctypes
-        if os.environ.get("REBAR_FASTPATH", "1") == "0":
-            return None
         here = os.path.dirname(os.path.abspath(__file__))
         cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
                               "release", "librebar_core.so"),
@@ -206,10 +204,19 @@ def _rs_score():
 
 
 def _rust_base_scores(query, items):
-    """(coverage + phrase + key_hit, relevant) per item from Rust, or None."""
+    """(coverage + phrase + key_hit, relevant) per item from the Rust kernel.
+
+    The kernel is the only scorer. When it is not built the selection cannot
+    run: raise with the build command instead of silently ranking worse.
+    """
     fn = _rs_score()
-    if fn is None or not items:
-        return None
+    if fn is None:
+        raise RuntimeError(
+            "reason context scoring requires the core-rs kernel: build "
+            "core-rs (cargo build --release --manifest-path core-rs/Cargo.toml) "
+            "or point REBAR_FASTPATH_LIB at librebar_core.so")
+    if not items:
+        return []
     try:
         import ctypes
         n = len(items)
@@ -241,16 +248,15 @@ def _rust_base_scores(query, items):
                 key_arr, key_off_arr, len(key_buf),
                 n, out_score, out_relevant)
         if rc != 0:
-            return None
+            raise RuntimeError("rb_reason_score failed (rc=%d)" % rc)
         return [(out_score[i], bool(out_relevant[i])) for i in range(n)]
     except Exception:
-        return None
+        raise
 
 
 def _tail_score(base, item, now):
     """Add recency, kind prior, staleness and always-on terms, in the same
-    order the all-Python expression adds them (float sums are order-sensitive,
-    so the fast path and the fallback must add in one order)."""
+    order the kernel's base terms are added (float sums are order-sensitive)."""
     score = base
     if item.ts:
         age_days = max(0.0, now - item.ts) / 86400.0
@@ -575,52 +581,14 @@ def select(query, items, user=None, limit=None, now=None,
     query_tokens = [t for t in content_tokens(query) if t not in _ASK]
     qset = set(query_tokens)
     scored = []
-    fast = _rust_base_scores(query, kept)
-    if fast is not None:
-        # The Rust kernel did the part that scales with the item count
-        # (tokenize, stem, idf, coverage, phrase, key hit); the tail terms and
-        # the packing stay here because they are per-item constants.
-        for item, (base, relevant) in zip(kept, fast):
-            if not relevant and not item.meta.get("always"):
-                dropped["irrelevant"] += 1
-                continue
-            scored.append((_tail_score(base, item, now), item))
-    else:
-        token_sets = [set(tokens(item.text + " " + (item.key or "")))
-                      for item in kept]
-        df = Counter()
-        for word_set in token_sets:
-            df.update(set(word_set))
-        total = max(1, len(kept))
-        idf = {token: math.log((total + 1.0) / (df.get(token, 0) + 1.0)) + 1.0
-               for token in qset}
-        query_idf = sum(idf.values()) or 1.0
-        query_norm = _norm(query)
-
-        for item, word_set in zip(kept, token_sets):
-            overlap = sum(idf[t] for t in qset if _hit(t, word_set))
-            coverage = overlap / query_idf
-            phrase = 0.4 if query_norm and len(query_norm) > 3 \
-                and query_norm in _norm(item.text) else 0.0
-            key_hit = 0.3 if item.key and any(
-                _hit(t, set(tokens(item.key))) for t in qset) else 0.0
-            # Relevance is a gate: a recent or high-prior item that shares
-            # nothing with the question is exactly the flooding this layer
-            # exists to prevent. Only small always-on organ state may ride.
-            relevant = (not qset) or bool(overlap or phrase or key_hit)
-            if not relevant and not item.meta.get("always"):
-                dropped["irrelevant"] += 1
-                continue
-            recency = 0.0
-            if item.ts:
-                age_days = max(0.0, now - item.ts) / 86400.0
-                recency = 0.15 * math.exp(-age_days / 30.0)
-            prior = {"record": 0.12, "imprint": 0.11, "memory": 0.10,
-                     "document": 0.06, "organ": 0.0}.get(item.kind, 0.0)
-            stale = -0.8 if item.stale else 0.0
-            always = 0.5 if item.meta.get("always") else 0.0
-            scored.append((coverage + phrase + key_hit + recency + prior
-                           + stale + always, item))
+    # The Rust kernel does the part that scales with the item count (tokenize,
+    # stem, idf, coverage, phrase, key hit); the tail terms and the packing
+    # stay here because they are per-item constants.
+    for item, (base, relevant) in zip(kept, _rust_base_scores(query, kept)):
+        if not relevant and not item.meta.get("always"):
+            dropped["irrelevant"] += 1
+            continue
+        scored.append((_tail_score(base, item, now), item))
     scored.sort(key=lambda pair: (-pair[0], _KIND_ORDER[pair[1].kind],
                                   pair[1].source_id))
 

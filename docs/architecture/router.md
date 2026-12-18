@@ -33,7 +33,7 @@ An exact top-score tie is broken by evidence before it is allowed to abstain: BM
 
 `_split_commands` breaks multi-command text into clauses; each clause routes and executes as its own stage, and mixed outcomes report honest partial status. Questions are never split whatever they contain, and an "and" whose halves reach the same tool stays one request. The assembled routing keyword index is cached under a cheap fingerprint (tool names plus keyword counts), and name forms are cached per tool name (last underscore segment, plus/minus a trailing s), so the per-turn cost stays in the evidence calls. Bugs in this area have names in the test suite: ambiguous-route crashes in splitting and duplicate Rust matches were both found by the fastpath suites and fixed by restoring ambiguous-whole splits and deduping core hits.
 
-Environment: the Rust path is on by default (`REBAR_FASTPATH=0` disables it and returns to the Python reference scoring), `REBAR_FASTPATH_LIB` is a second library candidate tried after the conventional build output path (see [The Rust boundary](rust-boundary.md)), and `REBAR_ROUTE_DEBUG` re-raises exceptions thrown inside a loaded route-core call instead of degrading, so a broken library is loud during development.
+Environment: the Rust path is required (`REBAR_FASTPATH_LIB` is a second library candidate tried after the conventional build output path; see [The Rust boundary](rust-boundary.md)), and `REBAR_ROUTE_DEBUG` re-raises exceptions thrown inside a loaded route-core call instead of degrading, so a broken library is loud during development.
 ## Reference: route() entry, as code
 
 ```python

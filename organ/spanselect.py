@@ -50,7 +50,6 @@ were dominated by exactly those two: spans that ran across the template boundary
 
 import os
 import re
-from bisect import bisect_left, bisect_right
 from collections import namedtuple
 
 _DIGITS = re.compile(r"\d+")
@@ -101,13 +100,6 @@ def declare(lo, hi, kind="any", role="thing"):
     return Slot(lo, hi, kind, role)
 
 
-def _alnum(unit):
-    """Whether one unit of the source is a letter or a digit, for bytes or for str."""
-    if isinstance(unit, int):
-        return (48 <= unit <= 57) or (65 <= unit <= 90) or (97 <= unit <= 122)
-    return unit.isalnum()
-
-
 def _digit(unit):
     """Whether one unit is a decimal digit, for bytes or for str."""
     if isinstance(unit, int):
@@ -115,26 +107,11 @@ def _digit(unit):
     return unit in "0123456789"
 
 
-def _aligned(source, at, end):
-    """Whether a span begins and ends on a word boundary, so it is a whole token.
-
-    A fragment is never a value however well it scores: the reading corpus's misses
-    included `tice` for `notice` and `uar` for `Guaire`, both of which are slices of
-    the page and both of which are useless as an argument.
-    """
-    if at > 0 and _alnum(source[at - 1]):
-        return False
-    if end < len(source) and _alnum(source[end]):
-        return False
-    return True
-
-
 def _whole_run(source, at, end):
     """Whether a span is the whole number the source writes there, not a piece of it.
 
-    `_aligned` treats letters and digits alike, which is right for a word and wrong for a
-    number: in `ticket 404` the span `404` is aligned at both ends, and so is `40` when
-    the next byte is a space only if the page breaks the run, which it does not. The
+    In `ticket 404` the span `404` is aligned at both ends, and so is `40` when the
+    next byte is a space only if the page breaks the run, which it does not. The
     test that says `404` is the number is that no digit touches either end.
     """
     if at > 0 and _digit(source[at - 1]):
@@ -150,12 +127,13 @@ def _candidates_py(source, slot):
     Distinct rather than positional: the same word twice is one candidate, and the
     score cannot tell the two apart anyway.
 
-    `word` admits only whole tokens and `digits` only whole numbers. Both are
-    declarations rather than filters applied after the choice, because a grammar knows
-    what its slot holds and the alternative is to hope the score never prefers the
-    inside of a word or the first three digits of a longer number. A number is the run
-    of digits that the page writes, not every prefix of it: `404` is one candidate and
-    `4` and `40` are not, because a receipt that says 404 never says 4.
+    `digits` admits only whole numbers: a declaration rather than a filter applied
+    after the choice, because a grammar knows what its slot holds and the alternative
+    is to hope the score never prefers the first three digits of a longer number. A
+    number is the run of digits that the page writes, not every prefix of it: `404`
+    is one candidate and `4` and `40` are not, because a receipt that says 404 never
+    says 4. `word` is served by the Rust core (rb_candidates): it is the one kind
+    where the FFI marshaling measured faster than the Python enumeration.
     """
     if slot.kind == "digits":
         # _whole_run forces the span to be the entire digit run, so the runs are the
@@ -163,19 +141,6 @@ def _candidates_py(source, slot):
         pat = _DIGITS_B if isinstance(source, bytes) else _DIGITS
         return {m.group() for m in pat.finditer(source)
                 if slot.lo <= len(m.group()) <= slot.hi}
-    if slot.kind == "word":
-        # _aligned admits only spans whose ends sit on word boundaries, so starts and
-        # ends come from the boundary lists, not from every position.
-        n = len(source)
-        starts = [at for at in range(n) if at == 0 or not _alnum(source[at - 1])]
-        ends = [e for e in range(n + 1) if e == n or not _alnum(source[e])]
-        spans = set()
-        for at in starts:
-            lo_i = bisect_left(ends, at + slot.lo)
-            hi_i = bisect_right(ends, at + slot.hi)
-            for end in ends[lo_i:hi_i]:
-                spans.add(source[at:end])
-        return spans
     return {source[at:at + n] for n in range(slot.lo, slot.hi + 1)
             for at in range(len(source) - n + 1)}
 
@@ -189,8 +154,6 @@ def _fastpath_lib():
     if _FASTPATH_TRIED:
         return _FASTPATH
     _FASTPATH_TRIED = True
-    if os.environ.get("REBAR_FASTPATH", "1") == "0":
-        return None
     import ctypes
     here = os.path.dirname(os.path.abspath(__file__))
     cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
@@ -221,16 +184,21 @@ def _fastpath_lib():
 def candidates(source, slot):
     """Every distinct span of `source` inside the declared width and kind.
 
-    Rust fast path (core-rs) when the library is built; the Python
-    enumeration below is the fallback and the parity reference.
+    `word` spans come from the core-rs kernel (required). `any` and `digits`
+    stay Python: their regex/comprehension versions are already C-speed and
+    beat the FFI marshaling (measured 11/12/26: any 0.3x, digits 0.2x, word
+    1.4x; a dedup-returning Rust variant measured the same 0.2x on short
+    sources).
     """
-    lib = _fastpath_lib()
-    if lib is None or slot.kind != "word":
-        # any/digits stay Python: the regex/comprehension versions are
-        # already C-speed there and beat the FFI marshaling (measured
-        # 11/12/26: any 0.3x, digits 0.2x, word 1.4x; a dedup-returning
-        # Rust variant measured the same 0.2x on short sources).
+    if slot.kind != "word":
         return _candidates_py(source, slot)
+    lib = _fastpath_lib()
+    if lib is None:
+        raise RuntimeError(
+            "word span candidates require the core-rs library "
+            "(rb_candidates): build core-rs "
+            "(cargo build --release --manifest-path core-rs/Cargo.toml) "
+            "or point REBAR_FASTPATH_LIB at librebar_core.so")
     try:
         import ctypes
         from array import array
@@ -242,7 +210,7 @@ def candidates(source, slot):
             raw = array("I")
             raw.frombytes(source.encode("utf-32-le"))
             if raw.itemsize != 4:
-                return _candidates_py(source, slot)
+                raise RuntimeError("span candidates need 4-byte wchar codes")
             cps = (ctypes.c_uint32 * len(raw))(*raw)
             n = len(raw)
             ascii_only = 0
@@ -252,7 +220,7 @@ def candidates(source, slot):
         rc = lib.rb_candidates(cps, n, slot.lo, slot.hi, kind, ascii_only,
                                ctypes.byref(ptr), ctypes.byref(out_len))
         if rc != 0:
-            return _candidates_py(source, slot)
+            raise RuntimeError("rb_candidates failed (rc=%d)" % rc)
         try:
             buf = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32 * out_len.value))
             pairs = [buf.contents[i] for i in range(out_len.value)]
@@ -261,7 +229,7 @@ def candidates(source, slot):
         return {source[pairs[i]:pairs[i + 1]]
                 for i in range(0, len(pairs), 2)}
     except Exception:
-        return _candidates_py(source, slot)
+        raise
 
 
 def rank(source, slot, score):

@@ -51,7 +51,7 @@ cd rebar
 ./scripts/bootstrap.sh        # venv, Rust crates, decoder weights dump
 ```
 
-Bootstrap creates `.venv/` (torch and sklearn live there; production runs the venv interpreter), downloads and hash-verifies the published intent arm into `models/`, builds `organ-rs` and `decoder-rs`, dumps decoder weights from that checkpoint, and runs a repair demo. The `core-rs` fastpath library is **not** built by bootstrap; build it yourself with `cargo build --release --manifest-path core-rs/Cargo.toml` when you want the Rust routing path (`REBAR_FASTPATH_LIB`). Tier 0 (rules only) needs nothing beyond Python; the decoder repair path (tier 1) additionally needs torch and a checkpoint (`REBAR_DECODER=1`, `REBAR_INTENT_CKPT=<path>`). Every shape below serves the same `ToolCtl`, so behaviour, journals, and confirm gates are identical whichever door you use.
+Bootstrap creates `.venv/` (torch and sklearn live there; production runs the venv interpreter), downloads and hash-verifies the published intent arm into `models/`, builds `organ-rs` and `decoder-rs`, dumps decoder weights from that checkpoint, and runs a repair demo. The `core-rs` library is **not** built by bootstrap; routing, word span candidates, composition and reason-context scoring need it, so build it with `cargo build --release --manifest-path core-rs/Cargo.toml` (or point `REBAR_FASTPATH_LIB` at a build) before those paths run. The decoder repair path additionally needs torch and a checkpoint (`REBAR_DECODER=1`, `REBAR_INTENT_CKPT=<path>`). Every shape below serves the same `ToolCtl`, so behaviour, journals, and confirm gates are identical whichever door you use.
 
 Shared variables, whatever the shape:
 

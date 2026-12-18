@@ -12,7 +12,7 @@ and for every planted question records:
   - traffic:  daemon calls and fetched bytes during one answer() turn
 
 Modes:
-  search   REBAR_CONTEXT_PACKAGE=0  (the pre-change path: 2000-char excerpts)
+  search   raw search hits (the pre-change path: 2000-char excerpts)
   context  the Rust context package (exact bytes under a document-context budget)
 
 16k/32k document-context windows are reach budgets in bytes of archive text
@@ -86,7 +86,6 @@ QUESTIONS = [
 
 
 def run_mode(paths, mode, budget, repeats):
-    os.environ["REBAR_CONTEXT_PACKAGE"] = "0" if mode == "search" else "1"
     if budget:
         os.environ["REBAR_DOC_CONTEXT_BUDGET"] = str(budget)
     os.environ["REBAR_ORGAN_RS_ARCHIVE"] = os.path.join(
@@ -97,6 +96,17 @@ def run_mode(paths, mode, budget, repeats):
 
     _doc, L, ctx = ingest_files(paths)
     rust = ctx["rust"]
+    if mode == "search":
+        filemap = ctx.get("rust_filemap") or {}
+
+        def retrieve(q):
+            return [("### %s (text)\n" % filemap.get(h["doc_id"], h["doc_id"])
+                     + h["text"], filemap.get(h["doc_id"], h["doc_id"]))
+                    for h in rust.search_hits(q, k=20,
+                                              doc_ids=ctx.get("rust_doc_ids"))]
+    else:
+        def retrieve(q):
+            return ranked_spans(q, L, ctx, k=20)
     calls = {"n": 0}
     fetched = {"n": 0, "bytes": 0}
     orig_call, orig_fetch = rust._call, rust.fetch_bytes
@@ -130,7 +140,7 @@ def run_mode(paths, mode, budget, repeats):
         for _ in range(repeats):
             tracemalloc.start()
             t0 = time.perf_counter()
-            spans = ranked_spans(q, L, ctx, k=20)
+            spans = retrieve(q)
             times.append((time.perf_counter() - t0) * 1000.0)
             peak = max(peak, tracemalloc.get_traced_memory()[1])
             tracemalloc.stop()

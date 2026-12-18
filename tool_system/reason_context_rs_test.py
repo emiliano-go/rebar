@@ -1,18 +1,12 @@
 #!/usr/bin/env python3
 """Equivalence gate for the Rust reason-context scoring kernel.
 
-core_py/reason_context.select has two scoring loops: the original Python one
-and rb_reason_score in core-rs. They must agree on every item - the same
-relevance decision and the same base score - or the fast path silently ranks
-differently from the one the test suite pins.
+core_py/reason_context.select scores with rb_reason_score in core-rs. This
+test recomputes the base score independently with the module's own helpers
+and compares it with what the kernel returned: the kernel is the only
+implementation, so its arithmetic is what the suite pins.
 
-The reference here is the Python loop itself, not a third implementation:
-this test recomputes the base score with the module's own helpers and compares
-it with what the kernel returned. It also runs the whole select() both ways and
-requires the same envelope (same items, same order, same drop counts).
-
-Skipped, with a line saying so, when librebar_core.so is not built or
-REBAR_FASTPATH=0 turns the fast path off.
+Skipped, with a line saying so, when librebar_core.so is not built.
 
 Run: python3 tool_system/reason_context_rs_test.py
 """
@@ -27,7 +21,6 @@ for path in (HERE, ROOT):
         sys.path.insert(0, path)
 
 os.environ.setdefault("REBAR_TOTEM", "0")
-os.environ.pop("REBAR_FASTPATH", None)
 
 from core_py import reason_context as rc  # noqa: E402
 
@@ -97,7 +90,7 @@ def corpus(rng, n):
 def main():
     if rc._rs_score() is None:
         print("SKIP reason_context_rs_test: librebar_core.so with "
-              "rb_reason_score is not built (or REBAR_FASTPATH=0)")
+              "rb_reason_score is not built")
         return 0
     rng = random.Random(20261218)
     queries = ["what is my wifi password", "how much did i spend on coffee",
@@ -124,24 +117,13 @@ def main():
     check("every item agrees on relevance and base score (worst |delta| "
           "%.3g)" % worst, mismatched == 0, "mismatched=%d" % mismatched)
 
-    # End to end: the packed envelope must be identical either way.
-    same = True
+    # End to end: select() runs on the kernel alone.
     for trial in range(6):
         items = corpus(rng, 120)
         query = queries[trial % len(queries)]
-        fast_env = rc.select(query, items)
-        saved = (rc._RS_SCORE, rc._RS_TRIED)
-        rc._RS_SCORE, rc._RS_TRIED = None, True
-        try:
-            slow_env = rc.select(query, items)
-        finally:
-            rc._RS_SCORE, rc._RS_TRIED = saved
-        same = same and (
-            [i.source_id for i in fast_env.items]
-            == [i.source_id for i in slow_env.items]
-            and fast_env.dropped == slow_env.dropped
-            and fast_env.superseded == slow_env.superseded)
-    check("select() packs the same envelope with and without the kernel", same)
+        env = rc.select(query, items)
+        check("select() packs an envelope on the kernel alone (%d item(s))"
+              % trial, bool(env.items) or env.candidates == 0)
 
     print("reason_context_rs_test: %s (%d check(s) failed)"
           % ("OK" if not FAIL else "FAIL", len(FAIL)))
