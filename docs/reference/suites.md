@@ -20,6 +20,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/anchor_scan_rs_test.py` | not recorded | Equivalence gate for the Rust anchor/stem scan (organ-rs `rb_anchor_scan`). |
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
+| `tool_system/answer_render_test.py` | not recorded | The canonical answer surface: value in, page furniture out. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
 | `tool_system/answer_voice_test.py` | not recorded | The house voice: several ways to say one thing, never a changed fact. |
 | `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
@@ -134,7 +135,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/intent_correction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): INTENT-CORRECTION-OK | A correction of intent is a lesson, and it is not a correction of data. |
 | `tool_system/issues_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP issues_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | - |
 | `tool_system/jobs_test.py` | changed since it was recorded: JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
-| `tool_system/join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
+| `tool_system/join_test.py` | changed since it was recorded: JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/kv_prefix_test.py` | not recorded | Shared KV prefix across composed sections (organ/decoder.decode_prompts). |
 | `tool_system/layering_test.py` | changed since it was recorded: LAYERING-OK | Layering gate: imports flow downward only. |
 | `tool_system/learn_cmd_test.py` | changed since it was recorded: 0 gate(s) failed | Code handling: explain-and-format work for arbitrary snippets; no bank. |
@@ -194,7 +195,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/org_test.py` | changed since it was recorded: ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/organ_model_fusion_test.py` | not recorded | Organ-model fusion: the switch, the joint rules, and the default contract. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
-| `tool_system/pair_join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
+| `tool_system/pair_join_test.py` | changed since it was recorded: PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
 | `tool_system/path_policy_test.py` | not recorded | A path-bearing capability needs a root, and the root is resolved safely. |
 | `tool_system/personal_statement_test.py` | changed since it was recorded: STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
@@ -354,7 +355,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-339 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 101 never recorded, 31 recorded by the sibling package.
+340 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 102 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
