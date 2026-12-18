@@ -198,5 +198,65 @@ check("a turn outside it is not",
       E._in_window(turn("user", "2023/03/09 (Thu) 10:00", "x"),
                    (2023, 2, 24), (2023, 2, 24)), False)
 
+
+# ---- stated durations date the start, not the mention --------------------
+
+check("a stated duration is read with an adverb",
+      E._stated_start("I've been bird watching for about three months now",
+                      (2023, 5, 25)), (2023, 2, 25))
+check("a stated unit is remembered",
+      E._stated_unit("I've been taking lessons for four weeks"), "week")
+check("a duration is said in the asked unit",
+      E._dur_text(28, "How many weeks passed?"), "4 weeks")
+
+
+# ---- assistant lists and enumerations -----------------------------------
+
+LIST = [
+    turn("assistant", "2023/05/21 (Sun) 10:00",
+         "Here are some dessert spots:\n"
+         "1. The Sugar Factory - A sweet shop at Icon Park with giant milkshakes.\n"
+         "2. Wondermade - A marshmallow shop in Sanford.\n"
+         "3. Gideon's Bakehouse - A bakery at Disney Springs.\n", file="s000.md"),
+]
+Q_LIST = ("I'm revisiting Orlando - remind me of that dessert shop with the "
+          "giant milkshakes?")
+check("the described item of a list is picked",
+      E._list_item_answer(Q_LIST, LIST, E._qterms(Q_LIST), "assistant"),
+      "Sugar Factory")
+renamed_list = [dict(LIST[0], text=LIST[0]["text"].replace(
+    "Sugar Factory", "Sweet Palace").replace("Wondermade", "Marsh Haven"))]
+check("renaming the items keeps the pick",
+      E._list_item_answer(Q_LIST.replace("Orlando", "Florida"), renamed_list,
+                          E._qterms(Q_LIST), "assistant"),
+      "Sweet Palace")
+check("a time-word ordinal is not a list position",
+      E._ordinal_pick("What did we talk about last time?", LIST,
+                      E._qterms("talk about last time")), None)
+
+check("an asked-for enumeration is kept whole",
+      E._enumeration("The refining processes include: distillation, cracking "
+                     "(FCC), alkylation, and hydrotreating.",
+                     "what kind of processes were used?"),
+      "distillation, cracking (FCC), alkylation, and hydrotreating")
+
+
+# ---- preference composition --------------------------------------------
+
+PREF = [
+    turn("user", "2023/03/01 (Wed) 10:00",
+         "I edit my videos in Adobe Premiere Pro and I love its advanced "
+         "settings."),
+    turn("user", "2023/03/02 (Thu) 10:00",
+         "I usually shoot with a Sony body, my favorite for wildlife.",
+         rank=1),
+]
+summary = E._preference_summary(PREF, E._qterms(
+    "resources to learn more about video editing"))
+check("a preference summary is composed from the person's words",
+      summary is not None
+      and summary.startswith("The user would prefer responses that build on:")
+      and "Adobe Premiere Pro" in summary, True)
+
 print("EPISODIC-TEMPORAL-%s" % ("OK" if not fail else "FAILED"))
 sys.exit(1 if fail else 0)
