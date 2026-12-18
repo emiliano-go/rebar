@@ -299,6 +299,31 @@ def _memory_export_item(item):
     return out
 
 
+def _memory_owner(hit):
+    """Who a mirrored memory belongs to, as the mirror records it.
+
+    Every writer tags its rows with `user:<uid>` and repeats it in metadata;
+    a row written before that agreement has neither and is legacy, not
+    someone else's.
+    """
+    if not isinstance(hit, dict):
+        return None
+    meta = hit.get("metadata")
+    if isinstance(meta, dict) and meta.get("rebar_user"):
+        return str(meta["rebar_user"])
+    for tag in hit.get("tags") or []:
+        tag = str(tag)
+        if tag.startswith("user:") and len(tag) > 5:
+            return tag[5:]
+    return None
+
+
+def _memory_owned(hit, user):
+    """Whether this workspace may read a memory: its own, or legacy."""
+    owner = _memory_owner(hit)
+    return owner is None or owner == str(user)
+
+
 def _memory_is_past(item):
     """Whether a memory is something that was true rather than something that is.
 
@@ -350,6 +375,11 @@ def _memory_payload(limit=60, full=False, history=False, user=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
+    # The store is one project for the whole machine, so a search by the
+    # rebar tag alone returns every workspace's rows. Ownership is the
+    # user tag the writers put on each row: another user's memory is not
+    # this user's memory, and an untagged legacy row is nobody's.
+    hits = [h for h in hits if _memory_owned(h, c.user)]
     items = []
     past = 0
     for hit in hits:
@@ -562,7 +592,7 @@ def _recall_tokens(text):
                                for c in str(text or "").lower()).split() if w]
 
 
-def _recall_hop(client, question, items):
+def _recall_hop(client, question, items, user=None):
     """Follow one link out of the best memory, when the question needs it.
 
     A question can ask about two things at once ("where does my sister work") and
@@ -582,7 +612,9 @@ def _recall_hop(client, question, items):
         return items, []
     seen = set(i.get("id") for i in items)
     try:
-        hits = client.memory_search(query=named, tags=["rebar"], limit=6) or []
+        hits = [h for h in (client.memory_search(query=named,
+                                                tags=["rebar"], limit=6) or [])
+                if _memory_owned(h, user)]
     except Exception:
         return items, []
     trailed = []
@@ -687,7 +719,8 @@ def _recall(question, limit=6, as_of=None, user=None):
     except Exception as e:
         out["error"] = "%s: %s" % (type(e).__name__, e)
         return out
-    client = getattr(_ctl(user), "_totem", lambda: None)()
+    c = _ctl(user)
+    client = getattr(c, "_totem", lambda: None)()
     if client is None:
         out["error"] = "the memory mirror is off, so nothing is written or read"
         return out
@@ -717,6 +750,8 @@ def _recall(question, limit=6, as_of=None, user=None):
                                              limit=max(limit * 3, 12),
                                              include_expired=bool(moment))
                         or []):
+                if not _memory_owned(hit, c.user):
+                    continue
                 key = hit.get("id") or ("%s|%s" % (hit.get("title"), hit.get("statement")))
                 if key in seen:
                     continue
@@ -766,7 +801,8 @@ def _recall(question, limit=6, as_of=None, user=None):
                                % (", ".join(reached), ", ".join(asked) or "?"))
         ranked.append(item)
     ranked.sort(key=lambda i: i["score"], reverse=True)
-    out["items"], out["via"] = _recall_hop(client, words, ranked[:limit])
+    out["items"], out["via"] = _recall_hop(client, words, ranked[:limit],
+                                          user=c.user)
     out["answerable"] = bool(out["items"])
     if not out["items"]:
         if moment is not None and out["dropped"]:
