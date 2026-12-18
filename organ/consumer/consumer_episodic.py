@@ -23,14 +23,17 @@ events) is only as good as the aggregation it can find; a question asking
 for advice has no single gold phrase at all. Those abstain or answer with
 the best grounded phrase rather than inventing one.
 """
+import math
 import re
 
 try:
+    from . import consumer_calendar as CAL
     from .consumer_text import (DATE, _rs_stem_hits_many, content_words,
                                 ranked_spans, token_stem)
     from .consumer_aggregate import (aggregate_answer, archive_spans,
                                      aggregate_intent, demand)
 except ImportError:  # loaded flat (script/test path inserts the package dir)
+    import consumer_calendar as CAL
     from consumer_text import (DATE, _rs_stem_hits_many, content_words,
                                ranked_spans, token_stem)
     from consumer_aggregate import (aggregate_answer, archive_spans,
@@ -53,17 +56,7 @@ def _date_key(text):
     can be ordered by, so a turn without one is honestly undated rather
     than assigned today.
     """
-    m = _DATE_IN_TEXT.search(text or "")
-    if not m:
-        return None
-    if m.group(1):
-        return (int(m.group(1)), int(m.group(2)), int(m.group(3)))
-    a, b, y = int(m.group(4)), int(m.group(5)), int(m.group(6))
-    if y < 100:
-        y += 2000
-    if a > 12:          # dd/mm/yy
-        return (y, b, a)
-    return (y, a, b)
+    return CAL.parse_ref(text)
 
 
 def _turns(spans):
@@ -117,6 +110,27 @@ def _sentences(text):
             s = s.strip()
             if len(s) >= 3:
                 out.append(s)
+    return _merge_abbrev(out)
+
+
+_ABBREV = re.compile(
+    r"\b(?:st|mr|mrs|ms|dr|jr|sr|vs|etc|e\.g|i\.e|approx|fig|no|inc|ltd|co|"
+    r"jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec)\.$", re.I)
+
+
+def _merge_abbrev(sents):
+    """Re-join a sentence that was split after an abbreviation.
+
+    "St. Mary's Church on February 5th" is one sentence; a splitter that
+    treats every period as a boundary reads "St." alone and loses the date
+    that belongs to the event named before it.
+    """
+    out = []
+    for s in sents:
+        if out and _ABBREV.search(out[-1]):
+            out[-1] = out[-1] + " " + s
+        else:
+            out.append(s)
     return out
 
 
@@ -192,7 +206,8 @@ def _stem_seq(text):
 def _speaker_target(q):
     """Whose turns a question is about, or None when it does not say."""
     if re.search(r"\b(?:remind me|you (?:told|said|recommended|suggested|mentioned)|"
-                 r"your (?:previous|earlier|last) (?:answer|response|list|message)|"
+                 r"your (?:previous|earlier|last)? ?(?:answer|response|list|table|"
+                 r"message|recommendation)s?|"
                  r"what did you|our (?:previous|last) (?:chat|conversation))\b", q, re.I):
         return "assistant"
     if re.search(r"\b(?:i|my|me|mine|we|our)\b", q, re.I):
@@ -251,6 +266,16 @@ def _score(sent, terms, idf, turn, q, qtype, seq=None):
                  r"is there anything|hope (?:this|that) helps|"
                  r"let's|i'd suggest|here are|here's)\b", sent, re.I):
         score *= 0.55
+    # a list introducer ends in a colon and promises items; it is not itself
+    # the item that answers the question
+    if sent.rstrip().endswith(":") and re.search(
+            r"\b(?:here are|here's|following|options|list|some)\b", sent, re.I):
+        score *= 0.5
+    # the assistant performing the recommendation is the answer to
+    # "what did you recommend", not the heading that summarises it
+    if re.search(r"\b(?:i (?:would |'d )?(?:recommend|suggest)|"
+                 r"i'd go with|my recommendation)\b", sent, re.I):
+        score *= 1.6
     if sent.rstrip().endswith("?"):
         score *= 0.7
     return score
@@ -465,6 +490,12 @@ def _extract(sent, q, qtype, terms):
             return m.group(0)
         return None
     if qtype == "when":
+        if re.search(r"\bwhat time\b", q, re.I):
+            ts = CAL.clock_times(s)
+            if ts:
+                h, mi = ts[0]
+                hh = h % 12 or 12
+                return "%d:%02d %s" % (hh, mi, "AM" if h < 12 else "PM")
         m = DATE.search(s)
         if m:
             return m.group(0)
@@ -550,7 +581,12 @@ def _ranked_sentences(turns, q, qtype, terms):
         for st in seq:
             if st in terms:
                 df[st] = df.get(st, 0) + 1
-    idf = {st: 1.0 + (n / (1.0 + df.get(st, 0))) ** 0.5 for st in terms}
+    # BM25 idf: a word every turn repeats weighs almost nothing and a word
+    # one turn carries decides the ranking. This is what lets "romantic
+    # dinner" outrank "Italian restaurants in Rome" in a Rome restaurant
+    # question, where the common words are all shared by the wrong turn.
+    idf = {st: math.log(1.0 + (n - df.get(st, 0) + 0.5)
+                        / (df.get(st, 0) + 0.5)) for st in terms}
     target = _speaker_target(q)
     dated = sorted({_date_ord(t) for t in turns if _date_ord(t)})
     for t in turns:
@@ -647,9 +683,21 @@ def _alternatives(q):
     the "the X or the Y" shape, then capitalised names. Returned in the
     question's own words so the answer reads like the question.
     """
-    quoted = re.findall(r"[\"\u201c']([^\"\u201d']{2,60})[\"\u201d']", q)
+    quoted = []
+    for m in re.finditer(r"[\"\u201c']([^\"\u201d']{2,60})[\"\u201d']", q):
+        # the noun after a quoted title belongs to it: "'Data Analysis using
+        # Python' webinar" is the event, not the title alone.
+        tail = re.match(r"\s+([A-Za-z]+)", q[m.end():])
+        word = tail.group(1) if tail else ""
+        if word and (word.lower() in _STOP or word.lower() in _ALT_TAIL_SKIP):
+            word = ""
+        quoted.append(m.group(1) + (" " + word if word else ""))
     if len(quoted) >= 2:
         return [quoted[0], quoted[1]]
+    m = re.search(r"\bbetween\s+(?:the\s+)?(.+?)\s+and\s+(?:the\s+)?"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m and len(m.group(1)) < 50 and len(m.group(2)) < 50:
+        return [_alt_clean(m.group(1)), _alt_clean(m.group(2))]
     m = re.search(r"\b(?:the\s+)?([A-Za-z0-9][\w'’ .-]{1,40}?)\s+or\s+(?:the\s+)?"
                   r"([A-Za-z0-9][\w'’ .-]{1,40}?)\s*[?.!]?$", q, re.I)
     if m:
@@ -658,63 +706,328 @@ def _alternatives(q):
         a = re.sub(r"\b(?:first|last|earlier|later|before|after)\b", "", a).strip(" ,")
         b = re.sub(r"\b(?:first|last|earlier|later|before|after)\b", "", b).strip(" ,")
         if a and b and len(a) < 50 and len(b) < 50:
-            return [a, b]
+            return [_alt_clean(a), _alt_clean(b)]
     caps = [c for c in _entities(q) if len(c) > 2]
     if len(caps) >= 2:
-        return caps[:2]
+        return [_alt_clean(c) for c in caps[:2]]
     return []
 
 
-def _date_of_mention(turns, phrase, want_month=None):
-    stems = {token_stem(w) for w in re.findall(r"[a-z0-9]+", phrase.lower())
-             if w not in _STOP}
-    if not stems:
-        return None
-    best = None
+_ALT_TAIL_SKIP = {"first", "last", "earlier", "later", "before", "after",
+                  "most", "recently", "older", "newer", "happened", "did"}
+
+
+def _alt_clean(s):
+    """A named alternative without the question's scaffolding around it."""
+    s = " ".join((s or "").split()).strip(" ,.;:?!'\"")
+    s = re.sub(r"^(?:the\s+)?narrator'?s?\s+", "", s, flags=re.I)
+    s = re.sub(r"^(?:of|in|on|at|to|for|with|about|from)\s+", "", s, flags=re.I)
+    return s.strip()
+
+
+def _phrase_stems(phrase):
+    return {token_stem(w) for w in re.findall(r"[a-z0-9']+", phrase.lower())
+            if w not in _STOP}
+
+
+def _mentioned(turns, phrase, extra_terms=(), qdate=None, target=None):
+    """Dated mentions of a phrase: [(date, lo, hi, score, sent, turn)].
+
+    A mention is a sentence that names the phrase (its content stems) and a
+    calendar expression in the same sentence, resolved against the turn's
+    own date. The turn date is the fallback when the sentence names no date
+    of its own. Words the question shares with the sentence beyond the
+    phrase itself raise the score, so "the bike" in a bike-repair sentence
+    outranks "the bike" in a passing aside.
+    """
+    pst = _phrase_stems(phrase)
+    if not pst:
+        return []
+    extra = set(extra_terms) - pst
+    out = []
     for t in turns:
-        d = t.get("date")
-        if not d:
-            continue
-        if want_month and d[1] != want_month:
-            continue
-        st = set(_stem_seq(t["text"]))
-        if len(stems & st) * 2 < len(stems) + 1:
-            continue
-        key = (d, -t.get("rank", 0))
-        if best is None or key < best:
-            best = key
-    return best[0] if best else None
+        ref = t.get("date") or qdate
+        sp = t.get("speaker") or ""
+        # the person's own turns state their life; an assistant turn
+        # recommends, repeats and lists. Both can carry the event, but the
+        # person's sentence is the evidence unless the question is about
+        # what the assistant said.
+        if target == "assistant":
+            # "can you remind me what you recommended": the assistant's
+            # turn is the evidence, the person's question is not.
+            voice = 1.2 if sp == "assistant" else 0.85
+        elif target == "user":
+            voice = 1.2 if sp in ("user", "") else 0.85
+        else:
+            voice = 1.2 if sp in ("user", "") else 0.9
+        sents = _sentences(t["text"])
+        for i, sent in enumerate(sents):
+            st = set(_stem_seq(sent))
+            hit = len(pst & st)
+            if not hit or (len(pst) > 1 and hit * 2 < len(pst)):
+                continue
+            score = (2.0 * hit / len(pst) + 0.25 * len(extra & st)) * voice
+            dated = CAL.mentions(sent, ref) if ref else []
+            if not dated and i + 1 < len(sents):
+                # the date often follows in the next sentence ("... St.
+                # Mary's Church. It was on February 5th.")
+                dated = CAL.mentions(sent + " " + sents[i + 1], ref) if ref else []
+            if not dated and i > 0:
+                # ... or precedes it ("Back in February I did X. It was hard.")
+                dated = CAL.mentions(sents[i - 1] + " " + sent, ref) if ref else []
+            if dated:
+                for m in dated:
+                    out.append((m["date"], m["lo"], m["hi"], score + 0.5,
+                                sent, t))
+            elif t.get("date"):
+                d = t["date"]
+                out.append((d, d, d, score, sent, t))
+    return out
 
 
-_MONTH_NUM = {m: i + 1 for i, m in enumerate(
-    "january february march april may june july august september october "
-    "november december".split())}
+def _pick_date(mentions, first=True, mode=None):
+    """The date of the best-scoring mentions.
+
+    ``mode`` is "first"/"last" for an ordering (earliest/latest of the
+    equally good mentions) or "best" for one event (the highest score wins,
+    because a passing later mention must not outrank the event itself).
+    """
+    if not mentions:
+        return None
+    if mode == "best":
+        top = max(m[3] for m in mentions)
+        best = [m for m in mentions if m[3] >= top - 1e-9]
+        return min(m[0] for m in best)
+    top = max(m[3] for m in mentions)
+    good = [m for m in mentions if m[3] >= top * 0.8]
+    good.sort(key=lambda m: m[0], reverse=not first)
+    return good[0][0]
 
 
-def _temporal_choice(q, turns):
-    """Order two named things by the dates of the turns that mention them."""
+def _overlaps(lo, hi, want_lo, want_hi):
+    return lo <= want_hi and want_lo <= hi
+
+
+def _temporal_choice(q, turns, terms=None, qdate=None):
+    """Order two named things by the dates of the events that mention them."""
     alts = _alternatives(q)
     if len(alts) < 2:
         return None
-    want_first = bool(re.search(r"\b(first|earliest|earlier|older|before)\b", q, re.I))
-    qmon = None
-    mm = re.search(r"\bin (january|february|march|april|may|june|july|august|"
-                   r"september|october|november|december)\b", q, re.I)
-    if mm:
-        qmon = _MONTH_NUM.get(mm.group(1).lower())
-    da = _date_of_mention(turns, alts[0], qmon)
-    db = _date_of_mention(turns, alts[1], qmon)
+    want_first = bool(re.search(r"\b(first|earliest|earlier|older|before)\b",
+                                q, re.I))
+    win = _target_window(q, qdate)
+    target = _speaker_target(q)
+    ma = _mentioned(turns, alts[0], terms or (), qdate, target)
+    mb = _mentioned(turns, alts[1], terms or (), qdate, target)
+    if win:
+        # "first in February" is an ordering inside a named month: an event
+        # outside it is not the event the question asks to order.
+        lo, hi = win[0], win[1]
+        fa = [m for m in ma if _overlaps(m[1], m[2], lo, hi)]
+        fb = [m for m in mb if _overlaps(m[1], m[2], lo, hi)]
+        if fa and fb:
+            ma, mb = fa, fb
+    da = _pick_date(ma, first=want_first)
+    db = _pick_date(mb, first=want_first)
     if not da or not db or da == db:
         return None
     a_first = da < db
-    pick = alts[0] if (a_first == want_first) else alts[1]
-    return pick
+    return alts[0] if (a_first == want_first) else alts[1]
+
+
+# ----------------------------------------------------- relative windows
+
+def _target_window(q, qdate):
+    """(lo, hi, label): the days a question's own relative date names.
+
+    "two weeks ago", "last Saturday", "the past three months" resolve
+    against the day the question is asked, not against a session's date.
+    A weekday and an offset in one question ("the Wednesday two months
+    ago") snap the offset day to that weekday, because the person is
+    naming one day, not two.
+    """
+    if not qdate:
+        return None
+    ms = CAL.mentions(q, qdate)
+    if not ms:
+        return None
+    offs = [m for m in ms if m["kind"] in ("ago", "ahead", "dayword",
+                                          "period", "past")]
+    wds = [m for m in ms if m["kind"] == "weekday"]
+    if offs:
+        m = offs[0]
+        lo, hi = m["lo"], m["hi"]
+        if wds and lo == hi:
+            import datetime as _dt
+            delta = (_dt.date(*wds[0]["date"]).weekday()
+                     - _dt.date(*lo).weekday()) % 7
+            if delta > 3:
+                delta -= 7
+            lo = hi = CAL.add_days(lo, delta)
+        return lo, hi, m["text"]
+    if wds:
+        m = wds[0]
+        return m["lo"], m["hi"], m["text"]
+    return None
+
+
+def _in_window(turn, lo, hi, slack=3):
+    d = turn.get("date")
+    if not d:
+        return False
+    return CAL.day_diff(lo, d) >= -slack and CAL.day_diff(hi, d) <= slack
+
+
+# --------------------------------------------------------- durations
+
+_DUR_Q = re.compile(
+    r"\bhow (?:many|much) (?:days?|weeks?|months?|years?|hours?|minutes?)\b"
+    r"|\bhow long\b|\bhow old\b", re.I)
+
+
+def _duration_anchors(q):
+    """(kind, a, b): the event phrases a duration question relates.
+
+    ``kind`` says how the two are related - ``between`` (|a-b|),
+    ``before`` (a-b), ``after`` (b-a), ``since`` (b-a from a's start),
+    ``take`` (a's own first-to-last span) or ``ago`` (question date - a).
+    """
+    m = re.search(r"\bbetween\s+(.+?)\s+and\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("between", m.group(1), m.group(2))
+    m = re.search(r"\bfrom\s+(.+?)\s+to\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("between", m.group(1), m.group(2))
+    m = re.search(r"\bhow many\s+\w+\s+(?:before|prior to)\s+(.+?)\s+did\s+i\s+"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("before", m.group(1), m.group(2))
+    m = re.search(r"\bhow many\s+\w+\s+after\s+(.+?)\s+did\s+i\s+"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("after", m.group(1), m.group(2))
+    m = re.search(r"\bhow many\s+\w+\s+did\s+it\s+take\s+(?:for\s+me\s+)?to\s+"
+                  r"(.+?)\s+after\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("after", m.group(2), m.group(1))
+    m = re.search(r"\bhow many\s+\w+\s+had\s+passed\s+since\s+(?:i\s+)?"
+                  r"(.+?)\s+when\s+i\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("since", m.group(1), m.group(2))
+    m = re.search(r"\bhow (?:many\s+\w+|long)\s+(?:have|had)\s+i\s+been\s+"
+                  r"(.+?)\s+(?:when|before)\s+i\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("since", m.group(1), m.group(2))
+    m = re.search(r"\bhow many\s+\w+\s+before\s+(.+?)\s+did\s+(.+?)\s*[?.!]?$",
+                  q, re.I)
+    if m:
+        return ("before", m.group(1), m.group(2))
+    m = re.search(r"\bhow long\s+(?:did|does|do)\s+i\s+take\s+to\s+"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("take", m.group(1), None)
+    m = re.search(r"\bhow long\s+had\s+i\s+been\s+(.+?)\s+when\s+i\s+"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("since", m.group(1), m.group(2))
+    m = re.search(r"\bhow long\s+(?:did|have)\s+i\s+use\s+(.+?)\s+before\s+"
+                  r"(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("since", m.group(1), m.group(2))
+    m = re.search(r"\bhow many\s+\w+\s+ago\s+did\s+i\s+(.+?)\s*[?.!]?$", q, re.I)
+    if m:
+        return ("ago", m.group(1), None)
+    return None
+
+
+def _duration_answer(q, turns, terms, qdate):
+    got = _duration_anchors(q)
+    if not got:
+        return None
+    kind, a, b = got
+    target = _speaker_target(q)
+    ta = _mentioned(turns, a, terms, qdate, target)
+    da = _pick_date(ta, mode="best")
+    if kind == "ago":
+        if not da or not qdate:
+            return None
+        return _dur_text(CAL.day_diff(da, qdate), q, da, qdate, ago=True)
+    if kind == "take":
+        # a single event's duration: first date to last date of its mentions
+        if not ta:
+            return None
+        first = _pick_date(ta, first=True)
+        last = _pick_date(ta, first=False)
+        if first == last:
+            return None
+        return _dur_text(CAL.day_diff(first, last), q, first, last)
+    if not b:
+        return None
+    tb = _mentioned(turns, b, terms, qdate, target)
+    db = _pick_date(tb, mode="best")
+    if not da or not db:
+        return None
+    if kind == "between":
+        return _dur_text(abs(CAL.day_diff(da, db)), q, min(da, db), max(da, db))
+    if kind == "before":
+        return _dur_text(abs(CAL.day_diff(db, da)), q, min(da, db),
+                         max(da, db))
+    if kind == "after":
+        return _dur_text(abs(CAL.day_diff(da, db)), q, min(da, db),
+                         max(da, db))
+    return _dur_text(CAL.day_diff(da, db), q, da, db)
+
+
+_UNIT_Q = re.compile(r"\bhow (?:many|much)\s+"
+                     r"(days?|weeks?|months?|years?|hours?|minutes?)\b", re.I)
+
+
+def _months_between(a, b):
+    """Whole calendar months from a to b."""
+    if not a or not b:
+        return 0
+    lo, hi = (a, b) if a <= b else (b, a)
+    n = (hi[0] - lo[0]) * 12 + hi[1] - lo[1]
+    if (hi[2], ) < (lo[2], ):
+        n -= 1
+    return max(0, n)
+
+
+def _dur_text(days, q, start=None, end=None, ago=False):
+    """A computed span, said in the unit the question asked for.
+
+    The archive answers in the unit it was asked in ("how many days" gets
+    days even when the span is a whole number of weeks), so a caller can
+    compare the answer with the way a person stated it.
+    """
+    days = int(round(days or 0))
+    m = _UNIT_Q.search(q)
+    unit = m.group(1).lower().rstrip("s") if m else None
+    if unit == "week":
+        weeks = round(days / 7.0, 1)
+        if abs(weeks - round(weeks)) < 0.2:
+            weeks = float(round(weeks))
+        txt = ("%d week%s" % (weeks, "" if weeks == 1 else "s")
+               if float(weeks).is_integer() else "%.1f weeks" % weeks)
+    elif unit == "month":
+        n = _months_between(start, end) if start and end else days // 30
+        txt = "%d month%s" % (n, "" if n == 1 else "s")
+    elif unit == "year":
+        txt = CAL.human_span(start, end) if start and end else "%d years" % (days // 365)
+    elif unit == "hour":
+        txt = "%d hours" % (days * 24)
+    elif unit == "minute":
+        txt = "%d minutes" % (days * 1440)
+    else:
+        txt = "%d day%s" % (days, "" if days == 1 else "s")
+    return txt + " ago" if ago else txt
 
 
 _ORD_WORD = {"first": 1, "second": 2, "third": 3, "fourth": 4, "fifth": 5,
              "sixth": 6, "seventh": 7, "eighth": 8, "ninth": 9, "tenth": 10,
              "last": -1, "final": -1}
-_ITEM_RX = re.compile(r"(?:^|\n)\s*(\d{1,3})[.)]\s+([^\n]{2,200})")
+_ITEM_RX = re.compile(
+    r"(?:^|\n)\s*(?:(\d{1,3})[.)]|([-*+]))\s+([^\n]{2,200})")
 
 
 def _ordinal_pick(q, turns, terms):
@@ -737,9 +1050,7 @@ def _ordinal_pick(q, turns, terms):
         want = int(re.match(r"\d+", w).group(0))
     best = None
     for t in turns:
-        items = {}
-        for im in _ITEM_RX.finditer(t["text"]):
-            items.setdefault(int(im.group(1)), im.group(2).strip())
+        items = _items_of(t["text"])
         if not items:
             continue
         rel = len(set(_stem_seq(t["text"])) & set(terms))
@@ -752,8 +1063,75 @@ def _ordinal_pick(q, turns, terms):
     if pos not in items:
         return None
     txt = items[pos]
-    name = re.split(r"\s*(?::| - |\u2013|\.\s)", txt)[0].strip()
+    # a list item is usually "Name: detail" or "Name - detail"; keep the
+    # whole item when no such label exists, because the detail is part of
+    # the answer then ("Sound effects (e.g., ambient, ...)"). A separator
+    # inside parentheses is part of the detail, not a label boundary.
+    name = _label_cut(txt).strip()
     return _trim(name or txt, 12)
+
+
+def _items_of(text):
+    """The enumerated items of a turn: {position: item text}."""
+    items = {}
+    bullet = 0
+    for im in _ITEM_RX.finditer(text or ""):
+        bullet += 1
+        pos = int(im.group(1)) if im.group(1) else bullet
+        items.setdefault(pos, im.group(3).strip())
+    return items
+
+
+def _list_item_answer(q, turns, terms, target=None):
+    """The list item whose own words best match what the question describes.
+
+    "that dessert shop with the giant milkshakes" is one item of an
+    assistant's numbered list; the question does not name it, it describes
+    it. Score every item by how much of the question it covers and return
+    the winner's label ("The Sugar Factory - A sweet shop ..." -> "The
+    Sugar Factory"). A single shared word is not enough: the description
+    must cover several, or it is just a topical list.
+    """
+    if not re.search(r"\b(?:name|what|which|who|remind)\b", q, re.I):
+        return None
+    want = set(terms)
+    if not want:
+        return None
+    best = None
+    for t in turns:
+        sp = t.get("speaker") or ""
+        if target and sp not in (target, ""):
+            continue
+        items = _items_of(t["text"])
+        if len(items) < 3:
+            continue
+        for txt in items.values():
+            st = set(_stem_seq(txt))
+            hits = st & want
+            if not hits:
+                continue
+            score = len(hits) + len(hits) / len(want)
+            label = _label_cut(_trim(txt, 30)).strip()
+            if label and (best is None or score > best[0]):
+                best = (score, label)
+    if best and best[0] >= 3:
+        return _trim(best[1], 12)
+    return None
+
+
+def _label_cut(txt):
+    depth = 0
+    for i, ch in enumerate(txt):
+        if ch == "(":
+            depth += 1
+        elif ch == ")":
+            depth = max(0, depth - 1)
+        elif depth == 0 and ch in ":\u2013":
+            return txt[:i]
+        elif (depth == 0 and ch == "-" and i and txt[i - 1] == " "
+              and txt[i + 1:i + 2] == " "):
+            return txt[:i]
+    return txt
 
 
 _NUM_RX = re.compile(
@@ -837,6 +1215,124 @@ def _preference_statement(turns, terms):
     return best[1] if best else None
 
 
+_PREF_CUE = re.compile(
+    r"\b(?:i (?:really )?(?:like|love|prefer|enjoy|use|own|have|tend to|"
+    r"usually|always|'m into|am into|'ve been)|my (?:favorite|favourite)|"
+    r"i've got)\b", re.I)
+
+
+def _preference_summary(turns, terms, qdate=None):
+    """A composed preference profile from the person's own statements.
+
+    An advice question has no single gold phrase: the answer is what the
+    person would prefer, and that is stated piecemeal across turns ("I
+    have a Sony body", "I love shooting birds", "I edit in Premiere").
+    Gather those statements, rank them by how much of the question they
+    share, and say them back as one profile - grounded in the record, not
+    invented advice.
+    """
+    facts = []
+    for t in turns:
+        if t.get("speaker") not in ("user", ""):
+            continue
+        for sent in _sentences(t["text"]):
+            if not _PREF_CUE.search(sent):
+                continue
+            st = set(_stem_seq(sent))
+            rel = len(st & set(terms))
+            piece = _trim(sent, 26)
+            if not piece or any(piece == f for _, f in facts):
+                continue
+            facts.append((rel, piece))
+    if not facts:
+        return None
+    facts.sort(key=lambda x: -x[0])
+    chosen = []
+    for _, f in facts:
+        if f not in chosen:
+            chosen.append(f)
+        if len(chosen) >= 4:
+            break
+    return ("The user would prefer responses that build on: "
+            + "; ".join(chosen) + ".")
+
+
+# ------------------------------------------------------- event ordering
+
+_ORDER_Q = re.compile(
+    r"\bwhat is the order\b|\bin what order\b|\border of\b|"
+    r"\bwhich .* happened in the order\b|\bfrom earliest to latest\b", re.I)
+_ORD_NUM = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+            "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+
+
+def _listed_items(q):
+    """The events a question enumerates for an ordering, as written."""
+    quoted = re.findall(r"[\"\u201c']([^\"\u201d']{2,90})[\"\u201d']", q)
+    if len(quoted) >= 2:
+        return quoted
+    m = re.search(r"\border of (?:the )?(.+?)(?:\s+(?:from|starting)\b|[?.!]|$)",
+                  q, re.I)
+    if m:
+        parts = re.split(r"\s*,\s*|\s+and\s+", m.group(1))
+        parts = [p.strip(" .") for p in parts if len(p.split()) >= 2]
+        if len(parts) >= 2:
+            return parts
+    return []
+
+
+def _order_events(q, turns, terms, qdate):
+    """An ordered list of the events the question names, earliest first.
+
+    Two shapes are read. A question that ENUMERATES its events is dated
+    item by item. A question that names a KIND and a number ("the six
+    museums I visited") is read off the archive: every named event of that
+    kind with a date, deduplicated, earliest first, cut to the asked count.
+    """
+    if not _ORDER_Q.search(q):
+        return None
+    target = _speaker_target(q)
+    items = _listed_items(q)
+    if items:
+        dated = []
+        for it in items:
+            d = _pick_date(_mentioned(turns, it, terms, qdate, target),
+                           mode="best")
+            if not d:
+                return None
+            dated.append((d, it))
+        dated.sort()
+        return ", ".join(it for _, it in dated)
+    m = re.search(r"\border of the (?:(\d+)|(\w+)) ([a-z]+)", q, re.I)
+    if not m:
+        return None
+    try:
+        n = int(m.group(1)) if m.group(1) else _ORD_NUM.get(m.group(2).lower(), 0)
+    except (TypeError, ValueError):
+        n = 0
+    kind = (m.group(3) or "").rstrip("s")
+    if not kind:
+        return None
+    seen = {}
+    for t in turns:
+        for sent in _sentences(t["text"]):
+            if kind not in sent.lower():
+                continue
+            ds = CAL.mentions(sent, t.get("date") or qdate)
+            if not ds:
+                continue
+            ents = _entities(sent)
+            label = ents[0] if ents else _trim(sent, 8)
+            if label and label not in seen:
+                seen[label] = ds[0]["date"]
+    if len(seen) < 2:
+        return None
+    ordered = sorted((d, lab) for lab, d in seen.items())
+    if n:
+        ordered = ordered[:n]
+    return ", ".join(lab for _, lab in ordered)
+
+
 _PAST_ORDER = re.compile(
     r"\b(?:first|last|before|after|earlier|later|at the time|back then|used to|"
     r"in the past|that time|which .* or)\b", re.I)
@@ -908,15 +1404,41 @@ def answer_episodic(q, L, ctx, k=None):
             if agg:
                 return ("answer", agg, ("", ""))
     qtype = _qtype(q)
-    ord_pick = _ordinal_pick(q, turns, terms)
+    qdate = CAL.today()
+    # A question that points at a time ("two weeks ago", "last Saturday")
+    # narrows the turns to that window first: the answer is what happened
+    # then, and scoring every turn on the topic alone loses it among the
+    # many that mention the same thing later.
+    win = _target_window(q, qdate)
+    if win:
+        near = [t for t in turns if _in_window(t, win[0], win[1])]
+        if near:
+            turns = near
+    # "which did I do first, A or B" is an ordering, not a list position: an
+    # ordinal followed by alternatives must not be read as "item 1" of some
+    # enumerated list that merely shares a topic word.
+    if len(_alternatives(q)) < 2:
+        ord_pick = _ordinal_pick(q, turns, terms)
+    else:
+        ord_pick = None
     if ord_pick:
         return ("answer", ord_pick, ("", ""))
     if qtype == "choice" or re.search(
             r"\b(?:which|what)\b.*\b(?:first|last|earlier|later|before|after|older|newer)\b.*\bor\b",
             q, re.I):
-        pick = _temporal_choice(q, turns)
+        pick = _temporal_choice(q, turns, terms, qdate)
         if pick:
             return ("answer", pick, ("", ""))
+    if _DUR_Q.search(q):
+        dur = _duration_answer(q, turns, terms, qdate)
+        if dur:
+            return ("answer", dur, ("", ""))
+    order = _order_events(q, turns, terms, qdate)
+    if order:
+        return ("answer", order, ("", ""))
+    li = _list_item_answer(q, turns, terms, _speaker_target(q))
+    if li:
+        return ("answer", li, ("", ""))
     # Aggregation is a cross-session act: a total or a distinct-object count
     # only makes sense when the evidence really spans several documents. In
     # one session the number is stated where it is asked about, and summing
@@ -929,9 +1451,9 @@ def answer_episodic(q, L, ctx, k=None):
         if total:
             return ("answer", total, ("", ""))
     if qtype == "preference":
-        pref = _preference_statement(turns, terms)
+        pref = _preference_summary(turns, terms, qdate)
         if pref:
-            return ("answer", _trim(pref, 24), (pref, ""))
+            return ("answer", pref, ("", ""))
     scored, target = _ranked_sentences(turns, q, qtype, terms)
     if target:
         # the preferred speaker's evidence is the archive's point of view;
