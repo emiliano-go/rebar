@@ -16,8 +16,44 @@ _REBAR_PR = None
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
 
+# "explain this python code: <snippet>" -> the snippet itself, so the
+# external code_explain tool receives code rather than the whole phrase.
+_CODE_PAYLOAD_RE = re.compile(
+    r"^(?:this\s+|the\s+)?(?:[a-z+#]+\s+)?(?:code|snippet)\s*:\s*(.+)$",
+    re.I | re.S)
+
+
+def _code_payload(target):
+    m = _CODE_PAYLOAD_RE.match((target or "").strip())
+    return (m.group(1).strip() if m else (target or "").strip())
+
 
 class HandleGatesMixin:
+    def _local_rebar_code(self):
+        """The compatibility copy of the code handlers, or _ABSENT.
+
+        Code mode itself is REBAR_CODE=0 -> off. Execution prefers the
+        external rebar-code server; this module is only the explicit
+        fallback (see core_py/rebar_code_client.py)."""
+        global _REBAR_CODE
+        if os.environ.get("REBAR_CODE", "1") == "0":
+            return _ABSENT
+        if _REBAR_CODE is not None:
+            return _REBAR_CODE
+        try:
+            import rebar_code as _rc_mod
+            _REBAR_CODE = _rc_mod
+            return _rc_mod
+        except ImportError:
+            return _ABSENT
+
+    def _code_mode(self, kind, text, files=None, path=None, code=None,
+                   security=False, local=None):
+        """External rebar-code over MCP, else the explicit local fallback."""
+        from core_py import rebar_code_client as rcc
+        return rcc.code_mode(kind, text, files=files, path=path, code=code,
+                             security=security, local=local)
+
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
             return {"status": "smalltalk", "reply": session_title(text)}
@@ -472,18 +508,8 @@ class HandleGatesMixin:
         if dbc is not None:
             return dbc
     def _handle_models_b(self, text, low, _raw):
-        global _REBAR_CODE, _REBAR_PR
-        if os.environ.get("REBAR_CODE", "1") == "0":
-            rebar_code = _ABSENT   # code mode toggled off: outline/review quiet
-        elif _REBAR_CODE is not None:
-            rebar_code = _REBAR_CODE
-        else:
-            try:
-                import rebar_code as _rc_mod
-                _REBAR_CODE = _rc_mod
-                rebar_code = _rc_mod
-            except ImportError:
-                rebar_code = _ABSENT
+        global _REBAR_PR
+        rebar_code = self._local_rebar_code()
         if _REBAR_PR is not None:
             rebar_pr = _REBAR_PR
         else:
@@ -512,9 +538,16 @@ class HandleGatesMixin:
         if rebar_code.OUTLINE_RE.search(text):
             _ot = rebar_code.OUTLINE_RE.search(text).group(1)
             _ofileish = ("." in _ot or "/" in _ot)
-            ov = rebar_code.outline(
-                self.docs["files"] if self.docs is not None else None,
-                text)
+            _files = self.docs["files"] if self.docs is not None else None
+            _kind = ("explain" if (not _ofileish
+                                  and text.lstrip().lower()
+                                  .startswith("explain"))
+                     else "outline")
+            ov = self._code_mode(
+                _kind, text, files=_files,
+                path=(_ot if _ofileish else None),
+                code=(_code_payload(_ot) if _kind == "explain" else None),
+                local=lambda: rebar_code.outline(_files, text))
             if ov is not None and (ov.get("status") == "done"
                                    or _ofileish):
                 return ov
@@ -560,8 +593,15 @@ class HandleGatesMixin:
             _tgt = rebar_code.REVIEW_RE.search(text).group(1)
             _fileish = ("." in _tgt or "/" in _tgt
                         or _tgt.strip().lower() in rebar_code.REVIEW_WHOLE)
-            rv = rebar_code.review(
-                self.docs["files"] if self.docs is not None else None, text)
+            _files = self.docs["files"] if self.docs is not None else None
+            rv = self._code_mode(
+                "review", text, files=_files,
+                path=(_tgt if ("." in _tgt or "/" in _tgt) else None),
+                code=(_code_payload(_tgt) if not _fileish else None),
+                security=bool(re.search(
+                    r"\b(?:secur\w*|vulnerab\w*|unsafe|\bcve\b)",
+                    text, re.I)),
+                local=lambda: rebar_code.review(_files, text))
             if rv is not None and (rv.get("status") == "done" or _fileish):
                 return rv
         # A taught personal fact outranks everything below for possessive

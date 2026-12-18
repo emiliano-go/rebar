@@ -23,6 +23,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CLAUSE_GUARD` | `0` | `tools/learn_cmd.py` | 1 replaces the substring ' and ' compound check with the conservative filler-aware clause detector before single-clause repair; default 0 keeps the old substring check. |
 | `REBAR_CLAUSE_SPLIT` | `0` | `tools/learn_cmd.py` | 1 chooses the first real request conjunction in _split_commands (skipping polite filler ' and ') and falls back to _reason_single when none; default 0 keeps substring splitting. |
 | `REBAR_CODE` | `1` | `core_py/handle_gates.py` | 0 disables code mode (scaffold/generate/review/outline handlers); default on. |
+| `REBAR_CODE_CMD` | `-` | `core_py/rebar_code_client.py` | Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER. |
+| `REBAR_CODE_HOME` | `-` | `core_py/rebar_code_client.py` | Where the rebar-code checkout lives, for code mode's external MCP server; defaults to the sibling rebar-code checkout, and `$REBAR_CODE_HOME/codegen/serve` is the launcher. |
+| `REBAR_CODE_LOCAL` | `1` | `core_py/rebar_code_client.py` | 0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note). |
+| `REBAR_CODE_SERVER` | `-` | `core_py/rebar_code_client.py` | The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`. |
+| `REBAR_CODE_TIMEOUT` | `30.0` | `core_py/rebar_code_client.py` | Seconds one rebar-code MCP reply may take before the call is abandoned with an honest error; default 30. |
 | `REBAR_CONSTRAIN` | `1` | `organ/decoder.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
 | `REBAR_CONSTRAIN_SAMPLE` | `0` | `organ/decoder.py` | 1 applies the configured grammar inside sample_decode (vote path); default 0 keeps unconstrained sampling. |
 | `REBAR_CONSTRAIN_TAIL` | `0` | `organ/decoder.py` | 1 enables tail-only constrained decoding for trace arms: free derivation until the ' >> ' marker, then a byte-DFA constrained canonical tail (up to REBAR_MAX_CLAUSES clauses joined by ' and ', or 'none'). Default 0 preserves free decode. |
@@ -174,4 +179,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-165 variables.
+170 variables.

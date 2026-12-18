@@ -400,7 +400,17 @@ def _render_b10(r, st):
     return "**Conflict on file:** %s" % r.get("value", "")
 
 
+def _code_source_note(r):
+    """One honest line when code mode answered from the local copy."""
+    if r.get("answer_source") == "local":
+        return ("\n\n_Answered by rebar's local compatibility copy: no "
+                "external rebar-code server is configured or available._")
+    return ""
+
+
 def _render_b11(r, st):
+    if r.get("markdown"):
+        return r["markdown"] + _code_source_note(r)
     lines = ["%s (%d lines)" % (r.get("file"), r.get("lines", 0))]
     if r.get("docstring"):
         lines.append('"%s"' % r["docstring"])
@@ -413,7 +423,7 @@ def _render_b11(r, st):
     for f in (r.get("functions") or [])[:20]:
         lines.append("def %s(%d args) - %d lines from line %d"
                      % (f["name"], f["args"], f["span"], f["line"]))
-    return "\n".join(lines)
+    return "\n".join(lines) + _code_source_note(r)
 
 
 def _render_b12(r, st):
@@ -628,6 +638,8 @@ def _render_b17(r, st):
 
 
 def _render_b18(r, st):
+    if r.get("markdown"):
+        return r["markdown"] + _code_source_note(r)
     fs = r.get("findings") or []
     engines = ", ".join(sorted((r.get("counts") or {}).keys())) or \
         "the engines"
@@ -638,7 +650,7 @@ def _render_b18(r, st):
                    "%d files" % r.get("lines", 0)
                    if r.get("ext") == "tree"
                    else "%s lines" % r.get("lines", 0),
-                   engines))
+                   engines)) + _code_source_note(r)
     n = r.get("total_findings", len(fs))
     lines = ["%s %s (%s): %d finding%s%s."
              % ("Security review of" if r.get("mode") == "security"
@@ -667,10 +679,12 @@ def _render_b18(r, st):
     if r.get("total_findings", len(fs)) > len(fs):
         lines.append("(showing %d of %d)" % (len(fs),
                                               r["total_findings"]))
-    return "\n".join(lines)
+    return "\n".join(lines) + _code_source_note(r)
 
 
 def _render_b19(r, st):
+    if r.get("markdown"):
+        return r["markdown"] + _code_source_note(r)
     ren = ", ".join("%s->%s" % kv for kv in r.get("renames", {}).items())
     prov = ("%d lines from %s; %d identifier tokens renamed (%s) across "
             "%d lines%s; the rest is a byte-identical copy. Every byte is "
@@ -718,10 +732,12 @@ def _render_b19(r, st):
         prov += " MEASURED HAZARD - %s" % warn
     fence = r.get("lang") if r.get("text_mode") else "python"
     return "%s\n\n```%s\n%s\n```\n\n%s" % (
-        head, fence, r.get("code", ""), prov)
+        head, fence, r.get("code", ""), prov) + _code_source_note(r)
 
 
 def _render_b20(r, st):
+    if r.get("markdown"):
+        return r["markdown"] + _code_source_note(r)
     fs = r.get("files") or []
     rows = []
     for x in fs:
@@ -789,7 +805,7 @@ def _render_b20(r, st):
                     ceg["passes"],
                     " - gate now clean" if ceg.get("terminated_clean")
                     else " - gate still flagged"))
-    return head
+    return head + _code_source_note(r)
 
 
 def _render_b21(r, st):

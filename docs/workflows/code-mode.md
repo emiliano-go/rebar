@@ -1,6 +1,18 @@
 # Code mode: scaffold, generate, review
 
-Code turns are deterministic handlers built on copy and substitute (`tool_system/rebar_code.py`, `tool_system/skeleton.py`, wired through the fallback and gates in `core_py/`). The doctrine is the same as everywhere else in the engine: findings are engine-emitted with line numbers, never model prose; every layer degrades to an honest `na` when its tool or tests are missing; and nothing is repaired silently.
+Code turns are deterministic handlers wired through the fallback and gates in `core_py/`. The executor is the external **rebar-code** MCP server when one is configured; `tool_system/rebar_code.py` and `tool_system/skeleton.py` in this checkout are a compatibility copy, used only as an explicit fallback. The doctrine is the same as everywhere else in the engine: findings are engine-emitted with line numbers, never model prose; every layer degrades to an honest `na` when its tool or tests are missing; and nothing is repaired silently.
+
+## Where code mode executes
+
+Code mode speaks MCP (JSON-RPC 2.0 over stdio) to the rebar-code server, one persistent session per process. The external tools are `code_status`, `code_review`, `code_outline`, `code_explain`, `code_scaffold` and `code_generate`; review, outline, explain, scaffold and generate turns map onto the matching tool and their Markdown/structured result is rendered by the existing code-mode answer path.
+
+The server is located in this order:
+
+1. `REBAR_CODE_CMD` - a full command line.
+2. `REBAR_CODE_SERVER` - the server executable or script.
+3. `$REBAR_CODE_HOME/codegen/serve`, with `REBAR_CODE_HOME` defaulting to the sibling `rebar-code` checkout.
+
+`REBAR_CODE_TIMEOUT` bounds one reply (default 30 s). A server that is configured but times out, refuses or crashes is reported as an error; the local copy is never substituted for it silently. When no server is configured or available, rebar answers from the local compatibility copy and says so in the answer; `REBAR_CODE_LOCAL=0` turns that downgrade into an honest refusal instead.
 
 ## Commands
 
@@ -27,6 +39,6 @@ Scaffolding and generation pass a gate ladder before anything is presented as do
 
 ## Degradation contract
 
-Every layer degrades to `na` when its inputs are absent: no linter installed, no tests in the tree, no template pool match, no parser for the file kind. The answer names the missing layer instead of approximating it, which is the same abstain-with-reason contract as the record tools, applied to code.
+Every layer degrades to `na` when its inputs are absent: no external server, no linter installed, no tests in the tree, no template pool match, no parser for the file kind. The answer names the missing layer instead of approximating it, which is the same abstain-with-reason contract as the record tools, applied to code.
 
 Code mode can be switched off for a deployment with `REBAR_CODE=0`: scaffold, generate, review, and outline turns then fall through to normal routing instead of the code handlers (PR review stays available, it is a separate handler). The toggle is read from the service environment at turn time, so restarting the service with the variable unset re-enables it.

@@ -605,6 +605,11 @@ ENV_MEANING = {
                      "no journal, so the moment check has nothing to score.",
     "REBAR_CHAT_USER": "Workspace a turn acts as when the request names none.",
     "REBAR_CODE": "0 disables code mode (scaffold/generate/review/outline handlers); default on.",
+    "REBAR_CODE_HOME": "Where the rebar-code checkout lives, for code mode's external MCP server; defaults to the sibling rebar-code checkout, and `$REBAR_CODE_HOME/codegen/serve` is the launcher.",
+    "REBAR_CODE_CMD": "Full command line that starts the rebar-code MCP server, overriding REBAR_CODE_HOME and REBAR_CODE_SERVER.",
+    "REBAR_CODE_SERVER": "The rebar-code MCP server executable or script, when it is not `$REBAR_CODE_HOME/codegen/serve`.",
+    "REBAR_CODE_TIMEOUT": "Seconds one rebar-code MCP reply may take before the call is abandoned with an honest error; default 30.",
+    "REBAR_CODE_LOCAL": "0 refuses rebar's local compatibility copy of the code handlers when no external rebar-code server is configured or available; default 1 (fall back with an explicit note).",
     "REBAR_CONSTRAIN": "0 decodes free-form; anything else (default 1) decodes "
                                "under the grammar templates: every byte masked to "
                                "template-legal continuations (plain-target checkpoints only). "
