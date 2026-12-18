@@ -517,7 +517,7 @@
     },
     "retrieval.11mb.rust_search_us": {
       "value": 307,
-      "unit": "\u00b5s",
+      "unit": "µs",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "organ-rs search benchmark",
@@ -526,7 +526,7 @@
     },
     "retrieval.11mb.python_search_us": {
       "value": 38952,
-      "unit": "\u00b5s",
+      "unit": "µs",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -563,7 +563,7 @@
     },
     "retrieval.114mb.python_search_us": {
       "value": 410552,
-      "unit": "\u00b5s",
+      "unit": "µs",
       "precision": 0,
       "source": "docs/architecture/organ-retrieval.md",
       "test": "Python reference search benchmark",
@@ -887,7 +887,7 @@
       "status": "measured"
     },
     "bench.pass_tier0": {
-      "value": 22,
+      "value": 27,
       "unit": "cases",
       "precision": 0,
       "source": "docs/architecture/tiers.md",
@@ -896,7 +896,7 @@
       "status": "measured"
     },
     "bench.pass_tier1": {
-      "value": 22,
+      "value": 27,
       "unit": "cases",
       "precision": 0,
       "source": "docs/architecture/tiers.md",
@@ -1501,6 +1501,318 @@
       "precision": 1,
       "source": "docs/start-here/why-rebar.md",
       "test": "tool_system/throughput_test.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "exactness.validation_exact": {
+      "value": null,
+      "unit": "fraction exact",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py",
+      "date": "2026-12-18",
+      "status": "pending",
+      "basis": "0.467 does not reproduce from any current checkpoint or ledger row with the documented commands; withdrawn, no replacement value claimed under this id"
+    },
+    "exactness.shipped_arm_exact_pct": {
+      "value": 73.3,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "300-row val slice, shipped arm intent_v3d; slice 1 was used for selection, so optimistic"
+    },
+    "exactness.shipped_arm_command_pct": {
+      "value": 69.7,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "command split on the same 300-row slice"
+    },
+    "exactness.shipped_arm_copy_byte_pct": {
+      "value": 99.0,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "copy byte on the same 300-row slice"
+    },
+    "exactness.ft1_step400_slice1_exact_pct": {
+      "value": 81.7,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "candidate ft1-step400, not a default"
+    },
+    "exactness.ft1_slice1_exact_pct": {
+      "value": 85.0,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "candidate ft1 (step 600), not a default; optimistic slice"
+    },
+    "exactness.ft1_slice1_command_pct": {
+      "value": 83.0,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "candidate ft1 (step 600), not a default"
+    },
+    "exactness.ft1_slice1_copy_byte_pct": {
+      "value": 99.5,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "candidate ft1 (step 600), not a default"
+    },
+    "exactness.base_slice2_exact_pct": {
+      "value": 81.3,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "disjoint 300-row slice, never used for selection"
+    },
+    "exactness.ft1_step400_slice2_exact_pct": {
+      "value": 87.0,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "disjoint slice; candidate, not a default"
+    },
+    "exactness.ft1_slice2_exact_pct": {
+      "value": 88.7,
+      "unit": "%",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "disjoint slice confirmation; candidate, not a default"
+    },
+    "exactness.ft1_gain_slice2_pts": {
+      "value": 7.4,
+      "unit": "points",
+      "precision": 1,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/eval_intent.py --val intent_v3d/val.jsonl --limit 300 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "88.7 minus 81.3 on the disjoint slice"
+    },
+    "training.ft1_steps": {
+      "value": 600,
+      "unit": "steps",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/train_intent.py --steps 600 --lr 5e-5 --batch 8 --seq 1024 --seed 7 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_lr": {
+      "value": 5e-05,
+      "unit": "learning rate",
+      "precision": 6,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/train_intent.py --steps 600 --lr 5e-5 --batch 8 --seq 1024 --seed 7 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_batch": {
+      "value": 8,
+      "unit": "sequences",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/train_intent.py --steps 600 --lr 5e-5 --batch 8 --seq 1024 --seed 7 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_seq": {
+      "value": 1024,
+      "unit": "bytes",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/train_intent.py --steps 600 --lr 5e-5 --batch 8 --seq 1024 --seed 7 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_seed": {
+      "value": 7,
+      "unit": "seed",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "training/train_intent.py --steps 600 --lr 5e-5 --batch 8 --seq 1024 --seed 7 --device cuda",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_exact_step0": {
+      "value": 0.7,
+      "unit": "fraction exact",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_ce_step0": {
+      "value": 0.836,
+      "unit": "cross entropy",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_exact_step200": {
+      "value": 0.733,
+      "unit": "fraction exact",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_ce_step200": {
+      "value": 0.787,
+      "unit": "cross entropy",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_exact_step400": {
+      "value": 0.767,
+      "unit": "fraction exact",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_ce_step400": {
+      "value": 0.78,
+      "unit": "cross entropy",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_exact_step600": {
+      "value": 0.833,
+      "unit": "fraction exact",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "training.ft1_val_ce_step600": {
+      "value": 0.804,
+      "unit": "cross entropy",
+      "precision": 3,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "trainer 30-row validation",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "showcase.passed": {
+      "value": 76,
+      "unit": "tests",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/showcase_script_test.py",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "current tree; the recorded 77 is stale because the showcase prompt file changed today"
+    },
+    "showcase.failed": {
+      "value": 0,
+      "unit": "tests",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/showcase_script_test.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "showcase.skipped": {
+      "value": 1,
+      "unit": "tests",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/showcase_script_test.py",
+      "date": "2026-12-18",
+      "status": "measured",
+      "basis": "live-web answer; proxy returned no usable results"
+    },
+    "showcase.total_recorded": {
+      "value": 77,
+      "unit": "tests",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/showcase_script_test.py",
+      "date": "2026-12-18",
+      "status": "recorded",
+      "basis": "stale total from before the prompt file change"
+    },
+    "document-context.reason_context_cases": {
+      "value": 14,
+      "unit": "cases",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/reason_context_bench.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "document-context.reason_context_pass": {
+      "value": 14,
+      "unit": "cases",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/reason_context_bench.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "document-context.reason_context_baseline_pass": {
+      "value": 2,
+      "unit": "cases",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/reason_context_bench.py",
+      "date": "2026-12-18",
+      "status": "measured"
+    },
+    "document-context.reason_context_citations": {
+      "value": 14,
+      "unit": "cases",
+      "precision": 0,
+      "source": "accuracy pump RESULTS.md (/data/agent-work/wt-accuracy-pump-work/RESULTS.md)",
+      "test": "tool_system/reason_context_bench.py",
       "date": "2026-12-18",
       "status": "measured"
     }

@@ -43,8 +43,8 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=/home/eclipse/Documents/GitHub/rebar/models/re
 
 | tier | checkpoint | cases | pass | declared gaps | wall | warm p50 | warm p95 |
 |---|---|---|---|---|---|---|---|
-| 0 | absent | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier0-->22<!--/m--> | 0 | <!--m:bench.wall_ms_tier0-->224.1<!--/m--> ms | <!--m:bench.warm_p50_ms_tier0-->4.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier0-->5.1<!--/m--> ms |
-| 1 | present | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier1-->22<!--/m--> | 0 | <!--m:bench.wall_ms_tier1-->274.4<!--/m--> ms | <!--m:bench.warm_p50_ms_tier1-->5.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier1-->6.3<!--/m--> ms |
+| 0 | absent | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier0-->27<!--/m--> | 0 | <!--m:bench.wall_ms_tier0-->224.1<!--/m--> ms | <!--m:bench.warm_p50_ms_tier0-->4.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier0-->5.1<!--/m--> ms |
+| 1 | present | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier1-->27<!--/m--> | 0 | <!--m:bench.wall_ms_tier1-->274.4<!--/m--> ms | <!--m:bench.warm_p50_ms_tier1-->5.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier1-->6.3<!--/m--> ms |
 
 The warm columns are the personal memory family asked five more times in the same process. The first pass pays for loading torch and the checkpoint, and without a second pass that would read as if every question cost it. Tier 0 measures `[4.5, 5.1, 4.9, 4.5, 4.3]` ms and tier 1 `[6.0, 6.3, 5.0, 4.9, 5.5]` ms, so a warm answer costs about five milliseconds either way and the spread is under two milliseconds.
 
@@ -193,7 +193,7 @@ The `beyond_engine` family puts questions outside the engine's vocabulary in fro
 | 0 | <!--m:bench.beyond_engine_cases-->10<!--/m--> | 10 | <!--m:bench.beyond_engine_ms_tier0-->26.2<!--/m--> ms | 2.6 | 0 |
 | 1 | <!--m:bench.beyond_engine_cases-->10<!--/m--> | 10 | <!--m:bench.beyond_engine_ms_tier1-->75.1<!--/m--> ms | 7.5 | 1 |
 
-Identical scores, 2.9 times the time on that family. Across the whole suite tier 1 asked the model once, here, and it did not change an answer, a status or a reason: `proposed_by` was never set and `adopted` is zero for every family. Over the suite that is 274.4 ms against 224.1 ms, 1.22 times, for the same 22 of 27.
+Identical scores, 2.9 times the time on that family. Across the whole suite tier 1 asked the model once, here, and it did not change an answer, a status or a reason: `proposed_by` was never set and `adopted` is zero for every family. Over the suite that is 274.4 ms against 224.1 ms, 1.22 times, for the same <!--m:bench.pass_tier0-->27<!--/m--> of 27.
 
 On this checkpoint, therefore, tier 1 has no measurable benefit on twenty-seven questions and ten oblique phrasings, and costs 50.3 ms more wall in this run. It stays off by default.
 
