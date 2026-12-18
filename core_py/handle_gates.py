@@ -225,8 +225,14 @@ class HandleGatesMixin:
         for name, spec in self.tools.items():
             spec = spec or {}
             fields = spec.get("fields") or {}
-            if name != "shopping" and "qty" not in fields \
-                    and "quantity" not in fields:
+            # Which stores can answer an on-hand question, and what to call
+            # them, is the tool's declaration (`on_hand`), not a name this
+            # engine compares against: a new list tool answers by adding the
+            # contract to its registry entry.
+            contract = spec.get("on_hand") or {}
+            qty_fields = [f for f in (contract.get("quantity_fields") or ())
+                          if f in fields]
+            if not contract or not qty_fields:
                 continue
             recs = self._read(name)
             found = []
@@ -240,9 +246,8 @@ class HandleGatesMixin:
             total = None
             unit = ""
             for rec in found:
-                qty = rec.get("qty")
-                if qty is None:
-                    qty = rec.get("quantity")
+                qty = next((rec.get(f) for f in qty_fields
+                            if rec.get(f) is not None), None)
                 if qty is None or isinstance(qty, bool):
                     continue
                 try:
@@ -254,8 +259,7 @@ class HandleGatesMixin:
                     unit = str(rec.get("unit") or "").strip()
             item_name = str(found[0].get("item") or found[0].get("title")
                             or found[0].get("name") or noun).strip()
-            label = ("shopping list" if name == "shopping"
-                     else name.replace("_", " "))
+            label = contract.get("label") or name.replace("_", " ")
             if total is not None:
                 amount = int(total) if total.is_integer() else total
                 # The quantity comes from a list row, not from a measurement:
@@ -263,16 +267,18 @@ class HandleGatesMixin:
                 # answer about the shopping list rather than a claim about the
                 # cupboard. The list is a place things sit ON; a store (an
                 # inventory) is one they sit IN.
-                where = ("on your %s" % label if name == "shopping"
-                         else "in your %s" % label)
+                where = "%s your %s" % (contract.get("preposition") or "in",
+                                       label)
                 if unit:
                     reply = "You have %s %s of %s %s." % (
                         amount, unit, item_name, where)
                 else:
                     reply = "You have %s %s %s." % (amount, item_name, where)
             else:
-                reply = ("There's %s on your %s, but no quantity is "
-                         "specified." % (item_name, label))
+                reply = ("There's %s %s your %s, but no quantity is "
+                         "specified." % (item_name,
+                                         contract.get("preposition") or "in",
+                                         label))
             return {"status": "done", "tool": name, "action": "query",
                     "records": found, "count": len(found),
                     "on_hand_reply": reply}
@@ -774,7 +780,8 @@ class HandleGatesMixin:
         # whether or not an archive is loaded, because the store is the
         # evidence and the archive is not.
         fp = (None if ((self._route_correction or {}).get("tool")
-                       not in (None, "facts")) else self._facts_first(text))
+                       not in (None, self._topic_store()))
+              else self._facts_first(text))
         if fp is not None:
             return fp
         if self.docs is not None or os.path.exists(self._docs_manifest_path()):
@@ -929,9 +936,11 @@ class HandleGatesMixin:
         computed, and it lands in the same store, the same inspection surface
         and the same memory mirror as any other taught thing.
         """
-        if "facts" not in self.tools:
+        store = self._topic_store()
+        if store is None:
             return None
-        old = next((r for r in self._read("facts")
+        fields = (self.tools.get(store) or {}).get("fields") or {}
+        old = next((r for r in self._read(store)
                     if str(r.get("title", "")).lower() == thing), None)
         if old is not None:
             was = str(old.get("value", "")).strip()
@@ -939,18 +948,20 @@ class HandleGatesMixin:
                 # saying it twice is agreeing with the record, not changing it,
                 # so it is answered rather than turned into a confirmation
                 day = str(old.get("valid_from") or "")[:10]
-                return {"status": "done", "tool": "facts", "action": "query",
+                return {"status": "done", "tool": store, "action": "query",
                         "records": [old], "count": 1,
                         "note": "already on record%s: %s = %s"
                                 % ((" from " + day) if day else "", thing, was)}
-            self.pending = {"action": "edit", "tool": "facts", "record": old,
+            self.pending = {"action": "edit", "tool": store, "record": old,
                             "changes": {"value": qty}}
-            return {"status": "pending_confirm", "tool": "facts",
+            return {"status": "pending_confirm", "tool": store,
                     "action": "edit",
                     "note": "already on record: %s = %s; confirm to update to %s"
                             % (thing, old.get("value", ""), qty)}
-        made = self.do_create("facts", {"title": thing, "value": qty,
-                                        "source": "user:" + self.user})
+        changes = {"title": thing, "value": qty}
+        if "source" in fields:
+            changes["source"] = "user:" + self.user
+        made = self.do_create(store, changes)
         # do_create returns the record itself (or a folded one); a caller
         # that only looked for "records" rendered a successful save as
         # "Saved: Nothing on record."
@@ -958,7 +969,21 @@ class HandleGatesMixin:
         if isinstance(made, dict):
             recs = made.get("records") \
                 or ([made] if made.get("id") else None)
-        return {"status": "done", "tool": "facts", "action": "create",
+        return {"status": "done", "tool": store, "action": "create",
                 "records": recs or [], "count": 1,
                 "note": "kept: %s = %s. Ask for it and I will read it back "
                         "with the day you said it." % (thing, qty)}
+
+    def _topic_store(self):
+        """The registered tool that keeps one value per topic, or None.
+
+        The store is a contract (`unique_topic` plus a `value` field), so the
+        engine never names one: a registry that renames or replaces it moves
+        every caller with it.
+        """
+        for name, spec in (self.tools or {}).items():
+            spec = spec or {}
+            if spec.get("unique_topic") and "value" in (spec.get("fields")
+                                                        or {}):
+                return name
+        return None

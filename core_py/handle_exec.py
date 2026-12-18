@@ -446,16 +446,20 @@ class HandleExecMixin:
                                 % (tool, " and ".join(
                                     REQ_FIELDS[tool]))}
         return None
-    def _contact_surname(self, tool, text, noun, fields):
-        """The surname after a contact's first name, when the sentence has one.
+    def _person_surname(self, tool, text, noun, fields):
+        """The surname after a person's first name, when the sentence has one.
 
         "Ana Silva" and "Ana Costa" are two people, but the keyword field kept
         only "ana", so the second create looked exactly like the first and a
         duplicate gate would have refused a real contact. A word that is
         grammar ("Ana with a birthday"), a date, or a value already bound to
         another field (the city in "Ana in Montevideo") is not a surname.
+
+        Whether a tool names people this way is its own declaration
+        (`surname_after_noun`), so the engine keeps one rule and no tool name.
         """
-        if tool != "contacts" or not noun:
+        if not noun or not (self.tools.get(tool) or {}).get(
+                "surname_after_noun"):
             return ""
         m = _noun_rx(noun).search((text or "").lower())
         if not m:
@@ -559,11 +563,21 @@ class HandleExecMixin:
                 if cand and not (set(cand.split()) & LEARN_STOP):
                     fields[name_f] = cand
         if name_f and not fields.get(name_f) \
-                and len(nouns.get("specific") or []) == 1:
-            surname = self._contact_surname(tool, text,
-                                            nouns["specific"][0], fields)
+                and (len(nouns.get("specific") or []) == 1
+                     or t.get("surname_after_noun")):
+            # The noun the sentence actually used, not the first one the
+            # registry happens to list: with several people's names declared,
+            # "Ana Silva" must read "ana", never "pablo".
+            low_text = (text or "").lower()
+            matched_noun = next(
+                (n for n in nouns["specific"] if _noun_rx(n).search(low_text)),
+                None)
+            if matched_noun is None and len(nouns["specific"]) == 1:
+                matched_noun = nouns["specific"][0]
+            surname = (self._person_surname(tool, text, matched_noun, fields)
+                       if matched_noun else "")
             if surname:
-                fields[name_f] = "%s %s" % (nouns["specific"][0], surname)
+                fields[name_f] = "%s %s" % (matched_noun, surname)
         if name_f and not fields.get(name_f) and nouns.get("specific"):
             # A label confirmed in an earlier turn names this record even
             # when a wider noun also matched ("olive oil" is the thing,
@@ -1089,7 +1103,7 @@ class HandleExecMixin:
                             ident_text, target_text, since):
         mode, cands, near = self._query_state
         if mode == "none":
-            if tool != "facts":
+            if not t.get("unique_topic"):
                 fr = self._facts_rescue(fields)
                 if fr is not None:
                     return fr
@@ -1105,7 +1119,7 @@ class HandleExecMixin:
             # refuses instead of becoming a search of the archive, and only when
             # an archive is already loaded, so a refusal never loads one.
             subject = possessive_tail(text)
-            if (action == "query" and tool == "facts" and subject
+            if (action == "query" and t.get("unique_topic") and subject
                     and self.docs is not None):
                 da = self._docs_answer(text)
                 if da is not None and da.get("status") == "done":

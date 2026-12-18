@@ -60,7 +60,9 @@ def gate(name, ok, note=""):
         fails += 1
 
 
-with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as _fh:
+from rebartools.mcp_client import mcp_home
+
+with open(os.path.join(mcp_home(), "tools_registry.json")) as _fh:
     SPECS = json.load(_fh)["tools"]
 REGISTRY_TEMPLATES = templates_from_specs(SPECS)
 ALL_TEMPLATES = decoder.battery_templates() + REGISTRY_TEMPLATES

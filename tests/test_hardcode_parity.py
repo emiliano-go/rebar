@@ -110,12 +110,14 @@ def test_checkpoint_paths_are_named_once_in_organ():
         + "\n".join(offenders))
 
 
-def test_vocab_declarations_match_the_tool_registry():
-    """vocab_declarations mirrors each tool's keywords/strong/nouns.
+def test_tool_routing_vocabulary_comes_from_the_registry():
+    """rebar keeps no copy of a tool's routing vocabulary.
 
-    The mirror feeds the generated routing artifact; the registry is what the
-    tool layer actually serves. A keyword edited on one side only would route
-    on vocabulary the tool does not declare.
+    The generated artifact is the engine's fast copy, and it must be exactly
+    what a fresh build reads from the served registry: keywords, strong
+    keywords, nouns and required fields. The declarations module may hold the
+    global verb banks only - a `TOOLS` list there would be the duplicate this
+    move removed, so its absence is part of the gate.
     """
     import importlib.util
 
@@ -135,18 +137,24 @@ def test_vocab_declarations_match_the_tool_registry():
                                                   decl_file)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
-    declared = {t["name"]: t for t in mod.TOOLS}
+    assert not hasattr(mod, "TOOLS"), (
+        "per-tool vocabulary is back in rebar's vocab_declarations; it "
+        "belongs to the tool's registry entry in rebar-mcp")
 
-    assert sorted(declared) == sorted(registry), (
-        "declared tools differ from the served registry: "
-        "only-declared=%s only-registry=%s"
-        % (sorted(set(declared) - set(registry)),
-           sorted(set(registry) - set(declared))))
-    for name, spec_entry in declared.items():
-        served = registry[name]
-        assert spec_entry["keywords"] == served.get("keywords", []), name
-        assert spec_entry["strong"] == served.get("strong_keywords", []), name
-        assert spec_entry["nouns"] == served.get("nouns", {}), name
+    with open(os.path.join(ROOT, "tool_system", "fixtures", "vocab.json"),
+              encoding="utf-8") as fh:
+        artifact = json.load(fh)
+    assert sorted(artifact["tools"]) == sorted(registry), (
+        "generated artifact tools differ from the served registry: "
+        "run python3 tool_system/build_vocab.py")
+    for name, served in registry.items():
+        got = artifact["tools"][name]
+        assert got["keywords"] == served.get("keywords", []), name
+        assert got["strong"] == served.get("strong_keywords", []), name
+        assert got["nouns"] == served.get("nouns", {}), name
+    assert artifact["req_fields"] == {
+        t["name"]: t["required"] for t in tools if t.get("required")}, (
+            "required fields drifted from the registry")
 
 
 def _literal_words(rel, name):

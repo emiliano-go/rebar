@@ -48,7 +48,8 @@ def _sha256(path):
 
 
 def _templates():
-    with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as fh:
+    from rebartools.mcp_client import mcp_home
+    with open(os.path.join(mcp_home(), "tools_registry.json")) as fh:
         specs = json.load(fh)["tools"]
     return decoder.battery_templates() + templates_from_specs(specs), specs
 

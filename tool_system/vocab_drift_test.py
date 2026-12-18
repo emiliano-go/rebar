@@ -66,9 +66,9 @@ def gate(name, ok, note=""):
 
 def gate_determinism():
     first = build_vocab.render(build_vocab.build_payload(
-        build_vocab.load_declarations()))
+        build_vocab.load_declarations(), build_vocab.load_tools()))
     second = build_vocab.render(build_vocab.build_payload(
-        build_vocab.load_declarations()))
+        build_vocab.load_declarations(), build_vocab.load_tools()))
     gate("determinism: two fresh builds byte-identical", first == second,
          "%d bytes" % len(first))
     return first
@@ -87,8 +87,8 @@ def gate_drift(first):
 def gate_duplicates():
     try:
         mod = build_vocab.load_declarations()
-        mod.TOOLS = mod.TOOLS + [mod.TOOLS[0]]
-        build_vocab.build_payload(mod)
+        tools = build_vocab.load_tools()
+        build_vocab.build_payload(mod, tools + [tools[0]])
     except ValueError as err:
         gate("duplicate gate: duplicated tool declaration rejected", True, err)
     else:

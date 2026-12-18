@@ -38,7 +38,9 @@ def check(name, cond, extra=""):
 from organ import contract, decoder  # noqa: E402
 from organ.hybrid import templates_from_specs  # noqa: E402
 
-with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as _fh:
+from rebartools.mcp_client import mcp_home
+
+with open(os.path.join(mcp_home(), "tools_registry.json")) as _fh:
     SPECS = json.load(_fh)["tools"]
 TEMPLATES = decoder.battery_templates()
 ALL_TEMPLATES = TEMPLATES + templates_from_specs(SPECS)
