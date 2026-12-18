@@ -41,13 +41,35 @@ def _same(item, hit):
             == str(hit.get("statement") or "").strip().lower())
 
 
-def import_document(doc, store=None, write=False, client=None):
+def _claim(item, owner):
+    """One item tagged as the importing workspace's, not as anyone else's.
+
+    The store is one project for the whole machine, so a bundle's own
+    `user:` tags decide who reads the imported rows afterwards. An import
+    into a workspace is a write by that workspace, and it may not write a
+    row another workspace would then read as its own: every ownership tag
+    is replaced with the importer's, and the rest of the item is untouched.
+    """
+    if not owner or not isinstance(item, dict):
+        return item
+    item = dict(item)
+    item["tags"] = [t for t in (item.get("tags") or [])
+                    if not str(t).startswith("user:")] + ["user:" + str(owner)]
+    meta = item.get("metadata")
+    meta = dict(meta) if isinstance(meta, dict) else {}
+    meta["rebar_user"] = str(owner)
+    item["metadata"] = meta
+    return item
+
+
+def import_document(doc, store=None, write=False, client=None, owner=None):
     """Write one rebar.memory/v1 document into a store.
 
     Returns a report rather than raising, because a partial import is the case
     that matters: the caller needs to know which items landed and why the others
     did not. ``write`` False reads the destination and reports what it would do
-    without changing it.
+    without changing it. ``owner``, when given, is the workspace the import is
+    made by: every item is claimed for it before it is written.
     """
     report = {"format": None, "store": store, "dry_run": not write,
               "created": 0, "skipped": 0, "failed": 0, "evidenceDropped": 0,
@@ -80,6 +102,7 @@ def import_document(doc, store=None, write=False, client=None):
             row["reason"] = "an item is not an object"
             report["failed"] += 1
             continue
+        item = _claim(item, owner)
         row["title"] = item.get("title")
         missing = [k for k in ("type", "title", "statement") if not item.get(k)]
         if missing:

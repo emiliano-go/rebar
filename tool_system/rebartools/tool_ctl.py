@@ -94,12 +94,33 @@ class ToolCtl:
                  policy=None, hooks=(), on_turn_start=None,
                  on_turn_end=None, hooks_raise=True):
         wireable_policy = _wireable(policy)
-        policy_env = (not wireable_policy and policy is not None
-                      and bool(os.environ.get("REBAR_POLICY")
-                               or os.environ.get("REBAR_POLICY_FILE")))
+        policy_cfg = _jsonable(policy) if wireable_policy else None
+        policy_env = False
+        if not wireable_policy and policy is not None:
+            if os.environ.get("REBAR_POLICY") \
+                    or os.environ.get("REBAR_POLICY_FILE"):
+                # the server child inherits the same environment, so it
+                # loads the same configured policy itself
+                policy_env = True
+            else:
+                # a policy object cannot cross the wire by reference; one
+                # that can describe itself is sent as that description and
+                # rebuilt on the other side
+                to_cfg = getattr(policy, "to_config", None)
+                try:
+                    described = to_cfg() if callable(to_cfg) else None
+                except Exception:
+                    described = None
+                if described is not None and _wireable(described):
+                    policy_cfg = _jsonable(described)
+                else:
+                    sys.stderr.write(
+                        "rebar: access policy %s cannot cross the MCP wire "
+                        "and no REBAR_POLICY is set: it will not be "
+                        "enforced\n" % type(policy).__name__)
         object.__setattr__(self, "_cfg", {
             "user": user, "data": data, "registry": _jsonable(registry),
-            "policy": _jsonable(policy) if wireable_policy else None,
+            "policy": policy_cfg,
             "policy_env": policy_env,
         })
         object.__setattr__(self, "_sid", None)
