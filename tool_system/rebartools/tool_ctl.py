@@ -12,6 +12,13 @@ What stays here is the rules layer: core_py owns the shared vocabulary and
 the turn rules, and it is re-exported below exactly as before. There is no
 `tools` import in this repository; a turn can only run by talking to the
 server.
+
+The wire carries JSON, so a policy crosses as its own spec
+(AccessPolicy.to_spec, or an explicit {"rules"}/{"file"}/{"module",
+"factory"} document) and hook callables cross through REBAR_HOOKS; the
+server rebuilds both. A policy or hook that cannot cross is refused here
+rather than silently dropped, because an unguarded turn that looks guarded
+is worse than a failed one. `on_event`/`on_token` remain local observers.
 """
 # ruff: noqa: F401  # legacy re-exports of shared symbols
 import json
@@ -81,6 +88,30 @@ def _wireable(value):
     return isinstance(value, (str, int, float, bool)) or value is None
 
 
+def _policy_wire(policy):
+    """(spec, from_env) for a policy that must reach the server process.
+
+    A policy object cannot cross the wire, but one that describes itself
+    (AccessPolicy.to_spec) crosses as data and is rebuilt server-side. A
+    policy with no spec form is only honest when the server can load the
+    same policy from the environment; otherwise refusing is the only
+    alternative to silently running open.
+    """
+    if policy is None:
+        return None, False
+    to_spec = getattr(policy, "to_spec", None)
+    spec = to_spec() if callable(to_spec) else policy
+    if isinstance(spec, dict) and _wireable(spec):
+        return _jsonable(spec), False
+    if os.environ.get("REBAR_POLICY") or os.environ.get("REBAR_POLICY_FILE"):
+        return None, True
+    raise ValueError(
+        "a %s policy cannot cross the MCP wire: give it a to_spec() JSON "
+        "form, pass a JSON policy spec, or set REBAR_POLICY/"
+        "REBAR_POLICY_FILE so the tool server loads it itself"
+        % type(policy).__name__)
+
+
 class ToolCtl:
     """The engine's MCP handle: same constructor and calls, remote execution.
 
@@ -93,42 +124,26 @@ class ToolCtl:
     def __init__(self, user="default", data=None, registry=None,
                  policy=None, hooks=(), on_turn_start=None,
                  on_turn_end=None, hooks_raise=True):
-        wireable_policy = _wireable(policy)
-        policy_cfg = _jsonable(policy) if wireable_policy else None
-        policy_env = False
-        if not wireable_policy and policy is not None:
-            if os.environ.get("REBAR_POLICY") \
-                    or os.environ.get("REBAR_POLICY_FILE"):
-                # the server child inherits the same environment, so it
-                # loads the same configured policy itself
-                policy_env = True
-            else:
-                # a policy object cannot cross the wire by reference; one
-                # that can describe itself is sent as that description and
-                # rebuilt on the other side
-                to_cfg = getattr(policy, "to_config", None)
-                try:
-                    described = to_cfg() if callable(to_cfg) else None
-                except Exception:
-                    described = None
-                if described is not None and _wireable(described):
-                    policy_cfg = _jsonable(described)
-                else:
-                    sys.stderr.write(
-                        "rebar: access policy %s cannot cross the MCP wire "
-                        "and no REBAR_POLICY is set: it will not be "
-                        "enforced\n" % type(policy).__name__)
+        policy_spec, policy_env = _policy_wire(policy)
+        hooks_env = bool(os.environ.get("REBAR_HOOKS"))
+        if (hooks or on_turn_start or on_turn_end) and not hooks_env:
+            raise ValueError(
+                "hook callables cannot cross the MCP wire: set REBAR_HOOKS "
+                "so the tool server loads them, or run the engine in-process "
+                "(rebar_mcp_server.testing)")
         object.__setattr__(self, "_cfg", {
             "user": user, "data": data, "registry": _jsonable(registry),
-            "policy": policy_cfg,
+            "policy": policy_spec,
             "policy_env": policy_env,
+            "hooks_raise": bool(hooks_raise),
         })
         object.__setattr__(self, "_sid", None)
         object.__setattr__(self, "_stoken", None)
         object.__setattr__(self, "_values", {})
         object.__setattr__(self, "_local", {})
         # callbacks and hook functions cannot cross the wire; a caller that
-        # injects them gets the local attribute but the server runs its own
+        # injects them either configured REBAR_HOOKS (checked above) or got
+        # the refusal, so nothing here is silently dropped
         object.__setattr__(self, "_local", {"hooks": hooks,
                                            "on_turn_start": on_turn_start,
                                            "on_turn_end": on_turn_end,

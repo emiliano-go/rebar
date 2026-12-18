@@ -46,7 +46,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/codebase_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEBASE-TEST-DONE | Codebase A/B: does the docs layer answer questions over real codebases, |
 | `tool_system/codecorpus_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODECORPUS-TEST-DONE | Phase 1: the docs layer pointed at raw CODE (no documents at all). |
 | `tool_system/codegate_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): CODEGATE-TEST-DONE | codegate_test: the deterministic verification ladder (rustc analogy). |
-| `tool_system/command_definition_test.py` | not recorded | A builtin command question answers with the manual's own definition. |
 | `tool_system/compare_test.py` | not recorded | A comparison answers both sides, their gap, and names a missing side. |
 | `tool_system/compose_parallel_test.py` | not recorded | Parallel merge drafting in organ/compose.py, and the research scan. |
 | `tool_system/compose_test.py` | changed since it was recorded (organ/compose.py): 0 fail(s) | Hierarchical compose (organ/compose.py over the Rust core in |
@@ -96,7 +95,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/gen_docs_test.py` | 42 doc(s) checked, 1 fail(s) (exit 1) | The docs are a claim about the code, so they are tested like one. |
-| `tool_system/goal_layer_test.py` | changed since it was recorded (tools/__init__.py): goal_layer_test: 18 passed, 0 failed | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
 | `tool_system/grammar_dfa_test.py` | grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/grounding_parity_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 14 checks, 0 failed | Parity test: copy gate, hybrid gate and contract share one grounding rule. |
@@ -118,8 +116,8 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/jobs_test.py` | changed since it was recorded: JOBS-TEST-DONE fails=0 | Jobs model battery - standing orders. |
 | `tool_system/join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): JOIN-TEST-DONE 12/12 gates pass | The knowledge-join gates. |
 | `tool_system/kv_prefix_test.py` | not recorded | Shared KV prefix across composed sections (organ/decoder.decode_prompts). |
-| `tool_system/layering_test.py` | LAYERING-FAILED (exit 1) | Layering gate: imports flow downward only. |
-| `tool_system/learn_cmd_test.py` | changed since it was recorded: 0 gate(s) failed | Code handling: explain-and-format work for arbitrary snippets; no bank. |
+| `tool_system/layering_test.py` | changed since it was recorded: LAYERING-FAILED | Layering gate: imports flow downward only. |
+| `tool_system/learn_cmd_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 gate(s) failed | Code-snippet answers arrive as fenced, language-tagged blocks. |
 | `tool_system/learn_test.py` | changed since it was recorded: LEARN-TEST-DONE fails=0 | Learn-model battery: ask-on-unknown (relationships), taught aliases, |
 | `tool_system/learning_curve_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LEARNING-CURVE-OK | Does the assistant get better from being corrected, and by how much? |
 | `tool_system/list_question_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): LIST-QUESTION-FAILED | Asking for the list you keep is not asking about a subject nobody has. |
@@ -153,7 +151,6 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
-| `tool_system/organ_python_perf_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): all gates passed | Gates for the Python side of the Rust-organ boundary. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
@@ -266,15 +263,19 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebartools/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
+| `rebartools/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
 | `rebartools/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
 | `rebartools/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebartools/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
+| `rebartools/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
+| `rebartools/tests/test_hooks_env.py` | recorded by the sibling package's own runner | REBAR_HOOKS is honoured by the server process, not only by the client. |
 | `rebartools/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
-| `rebartools/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
-| `rebartools/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
+| `rebartools/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
+| `rebartools/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
+| `rebartools/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-259 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 52 never recorded, 9 recorded by the sibling package.
+253 files: 45 clean, 3 not clean, 0 skipped, 147 changed since recorded, 45 never recorded, 13 recorded by the sibling package.
 
 4 of the 43 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
