@@ -48,8 +48,9 @@ inspect what was left out and why.
 | source | id shape | collector |
 |---|---|---|
 | typed record / taught fact | `record:<tool>:<id>` | [`_record_items`](../../core_py/reason_context.py#L658) |
+| distilled memory imprint | `imprint:<id>` | [`_imprint_items`](../../core_py/reason_context.py#L753) |
 | current or earlier session turn | `memory:<session>:<index>` | [`_session_items`](../../core_py/reason_context.py#L695) |
-| document passage | `doc:<file>:<chunk>` | [`_document_items`](../../core_py/reason_context.py#L753) |
+| document passage | `doc:<file>:<chunk>` | [`_document_items`](../../core_py/reason_context.py#L810) |
 | organ / semantic state | `organ:<name>` | [`_organ_items`](../../core_py/reason_context.py#L790) |
 
 Documents are read from the loaded archive (`ctl.docs["files"]`), chunked on
@@ -92,6 +93,12 @@ Document passages are treated as evidence rather than competing assertions:
 chunks of the same file, or passages with different keys, corroborate each
 other (the best passage answers, the rest are listed in `supporting`), while
 two documents asserting the same key with different values still conflict.
+When an imprint is in the group the same rule is stronger: the imprint is the
+consolidated view of what was said and written, so raw document passages are
+listed as `supporting` rather than allowed to outvote it. A duplicate value
+from a second source is corroboration and both are kept; only a different
+value marks the older item stale. A standalone heading is an anchor for the
+text under it, so it may ride in the envelope but never decides an answer.
 
 ### Multi-hop evidence
 
@@ -125,6 +132,8 @@ in a shared store.
 | `REBAR_REASON_CONTEXT_PROMPT` | 400 | characters handed to the decoder prompt |
 | `REBAR_REASON_CONTEXT_TRACE` | off | attach the envelope summary to results |
 | `REBAR_SESSION_STORE` | checkout `.rebar` | where the durable session log lives |
+| `REBAR_IMPRINT` | off | enable distilled-memory writes and retrieval |
+| `REBAR_IMPRINT_STORE` | owner workspace | imprint store file or per-owner directory |
 
 ## Integration points
 
