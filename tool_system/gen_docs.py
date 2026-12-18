@@ -698,6 +698,10 @@ ENV_MEANING = {
                             "0.99).",
     "REBAR_REASON_SPLIT_MINCONF": "Confidence floor for compound-tail "
                                   "reason intercepts (default 0.5).",
+    "REBAR_REASON_POLICY": "Policy for the reasoning loop: 'checked' (the "
+                           "default) verifies each step before it counts, "
+                           "'baseline' takes the step as proposed; it exists "
+                           "so one process can A/B both on the same task.",
     "REBAR_SINGLE_TAIL": "0 disables the single-clause prefix repair; default "
                          "1 enables it.",
     "REBAR_RESOLVE": "1 enables context resolution (aliases/possessive "
