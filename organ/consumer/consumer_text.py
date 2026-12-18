@@ -349,8 +349,8 @@ def qtype(q):
 # below the harness and may not import it (see the layering gate). So the
 # budget arrives as data: the caller puts it on ctx, the deployment may set
 # the environment, and the default below is the smallest honest fallback.
-# 16k bytes = 16k tokens in this byte-level model, the small-machine default.
-DOCUMENT_CONTEXT_DEFAULT = 16384
+# 32k bytes = 32k tokens in this byte-level model, the document default.
+DOCUMENT_CONTEXT_DEFAULT = 32768
 
 
 def _env_number(name, default):
@@ -372,7 +372,7 @@ def _document_budget(ctx=None):
     """Bytes of document evidence this turn may carry.
 
     ctx wins (the harness resolved the setting for this workspace), then
-    REBAR_DOC_CONTEXT_WINDOW, then the 16k fallback.
+    REBAR_DOC_CONTEXT_WINDOW, then the 32k fallback.
     """
     if isinstance(ctx, dict):
         for key in ("document_context_budget", "doc_context_window"):

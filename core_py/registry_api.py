@@ -178,6 +178,9 @@ class RegistryApiMixin:
                 "profile": attention["profile"],
                 "trained": attention["trained"],
                 "extrapolated": attention["extrapolated"],
+                "available": attention.get("available", True),
+                "error": attention.get("error") or "",
+                "source": attention.get("source"),
                 "checkpoint": attention.get("ckpt"),
                 "dump": attention.get("dump"),
                 "dumpPresent": attention.get("dump_present"),
@@ -211,9 +214,12 @@ class RegistryApiMixin:
                 if window is None:
                     raise window_profiles.WindowProfileError(
                         "not an attention window: %r" % (want,))
-                if window not in window_profiles.ATTENTION_TRAINED:
+                if (window not in window_profiles.ATTENTION_TRAINED
+                        and not window_profiles.allow_extrapolated()):
                     raise window_profiles.WindowProfileError(
-                        "attention window %d is not a trained profile" % window)
+                        "attention window %d is not a trained profile "
+                        "(set %s=1 to run it as a labelled experiment)"
+                        % (window, window_profiles.ALLOW_EXTRAPOLATED_ENV))
             except window_profiles.WindowProfileError as why:
                 return {"status": "error", "tool": "settings",
                         "action": "edit", "error": str(why),
@@ -270,6 +276,7 @@ class RegistryApiMixin:
         return {"status": "done", "tool": "settings", "action": "edit",
                 "docWindow": size,
                 "profile": document["profile"],
+                "default": window_profiles.DOCUMENT_DEFAULT,
                 "attention": False, "value": str(size),
                 "source": document["source"],
                 "note": ("document context %d (%s profile); this is a "

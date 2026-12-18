@@ -6,7 +6,7 @@ abstracted model API for integrating Rebar elsewhere. A setting that is only
 stored is not a cap: this suite holds both halves.
 
 1. the schema is well formed and every cap resolves inside its range;
-2. auto defaults follow the machine (16k/32k document window, 128/256 MiB
+2. auto defaults follow the machine (32k document window, 128/256 MiB
    serving cache) and an explicit choice wins;
 3. values round-trip through settings.json, bad values are refused without
    writing a partial batch, and env vars are clamped rather than trusted;
@@ -36,6 +36,9 @@ os.environ["REBAR_SESSION_STORE"] = os.path.join(SCRATCH, "session.json")
 os.environ["REBAR_IMPRINT_STORE"] = os.path.join(SCRATCH, "imprint")
 os.environ["REBAR_TOTEM"] = "0"
 for _name in ("REBAR_DOC_CONTEXT_WINDOW", "REBAR_RETRIEVAL_K",
+              "REBAR_ATTENTION_WINDOW", "REBAR_WINDOW", "REBAR_WINDOW_PROFILE",
+              "REBAR_ALLOW_EXTRAPOLATED_WINDOW", "REBAR_CKPT_2K",
+              "REBAR_DUMP_2K",
               "REBAR_REASON_CONTEXT_BUDGET", "REBAR_SESSION_MAX_TURNS",
               "REBAR_SESSION_MAX_SESSIONS", "REBAR_IMPRINT_MAX_ENTRIES",
               "REBAR_IMPRINT_MAX_PER_DOCUMENT", "REBAR_IMPRINT_MAX_SCAN_CHARS",
@@ -86,13 +89,60 @@ gate("schema: documented version", spec["version"] == harness_caps.SCHEMA_VERSIO
 gate("schema: the two windows are separate caps",
      "doc_context_window" in harness_caps.BY_NAME
      and "window" not in harness_caps.BY_NAME)
+gate("schema: attention_window is a cap beside doc_context_window",
+     "attention_window" in harness_caps.BY_NAME
+     and harness_caps.BY_NAME["attention_window"].group == "attention")
+fresh_settings()
+gate("default: attention is the trained 2k profile",
+     harness_caps.get("attention_window") == 2048,
+     harness_caps.effective("attention_window"))
+gate("default: document context is 32k",
+     harness_caps.get("doc_context_window") == 32768)
+os.environ["REBAR_CKPT_2K"] = os.path.join(SCRATCH, "absent-2k.pt")
+_row = harness_caps.effective("attention_window")
+gate("no fallback: a missing 2k arm is reported as 2k unavailable",
+     _row["value"] == 2048 and _row["available"] is False
+     and "no checkpoint" in _row["error"], _row)
+os.environ.pop("REBAR_CKPT_2K", None)
+wins = harness_caps.windows()
+gate("windows: attention carries source and default",
+     wins["attention"]["window"] == 2048
+     and wins["attention"]["source"] == "default"
+     and wins["attention"]["default"] == 2048
+     and wins["document"]["window"] == 32768, wins["attention"])
+ok, out = harness_caps.set_caps({"attention_window": 128,
+                                "doc_context_window": 16384})
+gate("round-trip: one batch sets both windows",
+     ok and harness_caps.get("attention_window") == 128
+     and harness_caps.get("doc_context_window") == 16384, out)
+with open(os.environ["REBAR_SETTINGS_FILE"]) as _fh:
+    _stored = json.load(_fh)
+gate("round-trip: attention persists under the profile keys",
+     _stored.get("attention_window") == 128
+     and _stored.get("window") == 128
+     and "attention_window" not in (_stored.get("harness_caps") or {}),
+     _stored)
+ok, out = harness_caps.set_caps({"attention_window": 4096})
+gate("validation: an untrained attention window is refused",
+     not ok and "trained" in out.get("error", ""), out)
+os.environ["REBAR_ALLOW_EXTRAPOLATED_WINDOW"] = "1"
+ok, out = harness_caps.set_caps({"attention_window": 4096})
+gate("validation: an explicit experiment is accepted and labelled",
+     ok and out["caps"]["attention_window"]["value"] == 4096
+     and out["caps"]["attention_window"]["extrapolated"] is True, out)
+os.environ.pop("REBAR_ALLOW_EXTRAPOLATED_WINDOW", None)
+ok, out = harness_caps.reset_caps(["attention_window"])
+gate("round-trip: reset returns attention to 2k",
+     ok and harness_caps.get("attention_window") == 2048
+     and harness_caps.get("doc_context_window") == 16384, out)
+harness_caps.reset_caps(["doc_context_window"])
 
 # ---------------------------------------------------------------------------
 # 2. hardware-aware defaults
 # ---------------------------------------------------------------------------
 small = harness_caps.effective("doc_context_window", memory_bytes=4 * GIB)
 big = harness_caps.effective("doc_context_window", memory_bytes=32 * GIB)
-gate("auto: 16k document window on a small machine", small["value"] == 16384,
+gate("auto: 32k document window on a small machine", small["value"] == 32768,
      small)
 gate("auto: 32k document window on a 32 GiB machine", big["value"] == 32768,
      big)

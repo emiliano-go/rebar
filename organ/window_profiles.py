@@ -6,12 +6,13 @@ deployment ends up claiming a reach it never had:
 * the **attention window** - the local attention reach in bytes the checkpoint
   was *trained* for. It sizes the carried keys and the mask, so it is a
   property of the weights, not a dial: 128 is the shipped baseline and 2048 is
-  the trained 2k arm. Asking for anything else is extrapolation.
+  the trained 2k arm, which is the default. Asking for anything else is
+  extrapolation.
 * the **document context window** - how many bytes of a document the serving
   stack may present to its long-document reader (retrieval/context budget).
-  16k and 32k are choices here. This number says nothing about attention: a
-  document twice the attention window is read by carrying, retrieving or
-  summarizing, not by attending to all of it.
+  16k and 32k are choices here, and 32k is the default. This number says
+  nothing about attention: a document twice the attention window is read by
+  carrying, retrieving or summarizing, not by attending to all of it.
 
 Resolution order for each, first hit wins:
 
@@ -22,15 +23,17 @@ Resolution order for each, first hit wins:
     settings.json "window" (legacy)                attention only
     auto / trained default
 
-The auto choice is driven by what the request needs and what the machine has:
-the smallest trained attention window that spans the working set and fits
-memory, and the smallest document window that covers the document. Neither
-auto choice can invent a window: only the trained set is selectable, and an
-extrapolated request is refused unless the operator says, in so many words,
-that the number is an experiment.
+The default attention profile is the trained 2k arm. If its checkpoint or Rust
+dump is missing the profile says so and serving refuses; it never quietly
+serves the 128 baseline instead. The default document window is 32k, with no
+machine-based downgrade to 16k. Neither auto choice can invent a window: only
+the trained set is selectable, and an extrapolated request is refused unless
+the operator says, in so many words, that the number is an experiment.
 """
 import json
 import os
+import sys
+import tempfile
 
 # --------------------------------------------------------------------------
 # The trained sets. A window not in these tables is not a profile: it is an
@@ -40,7 +43,12 @@ import os
 # Attention reaches a checkpoint was trained at, with the profile name the
 # settings and the API use. 128 is the shipped arm; 2048 is reason_arm8w2048.
 ATTENTION_TRAINED = {128: "128", 2048: "2k"}
-ATTENTION_DEFAULT = 128
+# The shipped arm, and the only window that needs no profile checkpoint: the
+# organ resolves it itself. It stays available as an explicit override.
+ATTENTION_BASELINE = 128
+# The default profile: the trained 2k arm. Kept as a constant so settings,
+# health and the decoder name the same intent.
+ATTENTION_DEFAULT = 2048
 
 # Document-context choices. These are budgets, not reaches: nothing here is a
 # claim about how far attention looks. The model is byte-level (one token is
@@ -48,7 +56,7 @@ ATTENTION_DEFAULT = 128
 # independent of the small attention window. A caller that wants an exact byte
 # budget uses REBAR_DOC_CONTEXT_BUDGET, and the profile reports it as "custom".
 DOCUMENT_CHOICES = {16 * 1024: "16k", 32 * 1024: "32k"}
-DOCUMENT_DEFAULT = 16 * 1024
+DOCUMENT_DEFAULT = 32 * 1024
 
 ATTENTION_SETTING = "attention_window"
 DOCUMENT_SETTING = "doc_window"
@@ -61,17 +69,6 @@ ATTENTION_ENV = "REBAR_ATTENTION_WINDOW"
 LEGACY_ENV = "REBAR_WINDOW"
 DOC_PROFILE_ENV = "REBAR_DOC_PROFILE"
 ALLOW_EXTRAPOLATED_ENV = "REBAR_ALLOW_EXTRAPOLATED_WINDOW"
-
-# Memory a window costs, for the auto choice. Attention: per position, k and v
-# for every layer, f32. The document figure is the measured one from
-# training/read_path.py: 5.28 GB for a 32 KB page at batch 1, so 16k is half.
-ATTENTION_BYTES_PER_POSITION = 2 * 128 * 8 * 4
-# A policy floor for the auto choice, not a measured attention cost: the
-# document budget is spent on retrieved archive text, so it scales with the
-# spans held rather than with a dense attention matrix. The one measured
-# anchor (training/read_path.py: 5.28 GB for a 32 KB page at batch 1) is kept
-# in the docs for the reader that consumes it, not extrapolated here.
-DOCUMENT_MIN_MEMORY = {16 * 1024: 2 * 1024 ** 3, 32 * 1024: 8 * 1024 ** 3}
 
 # Checkpoints that carry each trained attention window, in preference order.
 # The environment (REBAR_CKPT_<NAME>) and settings.json window_profiles win;
@@ -127,6 +124,32 @@ def settings(data_root=None):
     except Exception:
         return {}
     return data if isinstance(data, dict) else {}
+
+
+def save_settings(data, data_root=None):
+    """Write the settings document atomically, keeping its permissions."""
+    path = settings_path(data_root)
+    parent = os.path.dirname(path) or "."
+    os.makedirs(parent, exist_ok=True)
+    try:
+        mode = os.stat(path).st_mode & 0o777
+    except OSError:
+        mode = 0o644
+    fd, tmp = tempfile.mkstemp(prefix=".settings-", suffix=".tmp", dir=parent)
+    try:
+        with os.fdopen(fd, "w") as handle:
+            json.dump(data, handle, indent=1, sort_keys=True)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return path
 
 
 def hardware_facts():
@@ -192,8 +215,8 @@ def parse_document(value):
     if text in ("", "auto", "default"):
         return None
     if text.endswith("k"):
-        # A preset name means the preset's byte value (16k -> 64 KiB, because
-        # the consumer's presets assume ~4 bytes per token); any other kN is an
+        # A preset name means the preset's byte value (16k -> 16 KiB: the
+        # model is byte-level, one token is one byte); any other kN is an
         # exact byte budget.
         for size, preset in DOCUMENT_CHOICES.items():
             if preset == text:
@@ -256,6 +279,11 @@ def _allow_extrapolated(explicit=None):
         "1", "true", "yes", "on")
 
 
+def allow_extrapolated(explicit=None):
+    """Whether an untrained window may run as a labelled experiment."""
+    return _allow_extrapolated(explicit)
+
+
 def _profile_entry(data_root, table, name, window):
     """One profile's settings entry, by name then by number."""
     st = settings(data_root)
@@ -276,7 +304,7 @@ def checkpoint(data_root, window):
     not quietly replace an operator's explicit choice with another file.
     """
     window = int(window)
-    if window == ATTENTION_DEFAULT:
+    if window == ATTENTION_BASELINE:
         return None
     name = profile_name(window) or str(window)
     env = os.environ.get("REBAR_CKPT_%s" % name.upper(), "").strip()
@@ -317,45 +345,49 @@ def dump_path(data_root, window, ckpt=None):
     return (str(ckpt) + ".rs.bin") if ckpt else None
 
 
-def _attention_cost(window, hardware):
-    """The memory one attention window needs, versus what the machine has.
+def default_attention(data_root=None):
+    """The attention window served when nobody asked: always the 2k arm.
 
-    Returns (needed_bytes, fits). Unknown memory is treated as fitting: the
-    caller still gets the trained window, and the decoder measures the real
-    cost when it loads rather than being refused by a guess.
+    There is no fallback to 128. A missing checkpoint or dump is reported by
+    :func:`attention_profile` as an error and refused by serving, because a
+    default that quietly changes the reach is a different model under the
+    same name.
     """
-    need = int(window) * ATTENTION_BYTES_PER_POSITION
-    have = (hardware or {}).get("effective_bytes")
-    return need, (have is None or need * 2 <= int(have))
+    return ATTENTION_DEFAULT
+
+
+def unavailable_reason(data_root, window):
+    """Why a trained window cannot be served, or '' when it can.
+
+    128 is always servable: it is the shipped arm the organ resolves without a
+    profile. Every other window needs both its checkpoint and its Rust dump.
+    """
+    window = int(window)
+    if window == ATTENTION_BASELINE:
+        return ""
+    ckpt = checkpoint(data_root, window)
+    if not ckpt or not os.path.exists(ckpt):
+        return ("%s attention profile unavailable: no checkpoint at %s"
+                % (profile_name(window) or window, ckpt))
+    dump = dump_path(data_root, window, ckpt)
+    if not dump or not os.path.exists(dump):
+        return ("%s attention profile unavailable: no Rust dump at %s"
+                % (profile_name(window) or window, dump))
+    return ""
 
 
 def _auto_attention(requirement, data_root, hardware, trained=None):
-    """The smallest trained window that spans the need and fits the machine.
+    """The trained window to serve for a request.
 
-    A request longer than the largest trained window does not widen attention:
-    it is served at the largest trained reach and the rest is the document
-    window's job. That is the whole separation in one branch.
+    The arm in hand fixes the reach. With no arm, the default 2k profile is
+    the answer: a longer request is served at 2k and the rest is the document
+    window's job, and a shorter one still gets 2k because 2k is the default.
+    Hardware does not narrow it; a machine that cannot carry the default must
+    say so when the model loads, not silently serve a smaller model.
     """
-    want = max(0, int(requirement or 0))
-    candidates = sorted(ATTENTION_TRAINED)
     if trained in ATTENTION_TRAINED:
-        # The arm in hand already fixes the reach; auto must not narrow it.
-        candidates = [int(trained)]
-    else:
-        available = []
-        for window in candidates:
-            if window == ATTENTION_DEFAULT or checkpoint(data_root, window):
-                available.append(window)
-        candidates = available or [ATTENTION_DEFAULT]
-    fitting = [w for w in candidates if _attention_cost(w, hardware)[1]]
-    if not fitting:
-        # Nothing fits: the smallest trained window is all the machine can
-        # carry, and the rest of the request is the document window's problem.
-        return min(candidates)
-    for window in fitting:
-        if window >= want:
-            return window
-    return max(fitting)
+        return int(trained)
+    return ATTENTION_DEFAULT
 
 
 def attention_profile(data_root=None, trained=None, requirement=None,
@@ -370,7 +402,6 @@ def attention_profile(data_root=None, trained=None, requirement=None,
     an in-process override (the decoder's window provider) through the same
     rules as the environment and the settings file.
     """
-    hardware = hardware or hardware_facts()
     if requested is not None:
         requested_value, source = requested, "override"
     else:
@@ -386,7 +417,7 @@ def attention_profile(data_root=None, trained=None, requirement=None,
             window = _auto_attention(requirement, data_root, hardware)
             source = "auto"
         else:
-            window = ATTENTION_DEFAULT
+            window = default_attention(data_root)
             source = "default"
     else:
         window = int(parsed)
@@ -415,25 +446,18 @@ def attention_profile(data_root=None, trained=None, requirement=None,
     ckpt = checkpoint(data_root, window)
     dump = dump_path(data_root, window, ckpt)
     dump_present = bool(dump) and os.path.exists(dump)
-    if (window != ATTENTION_DEFAULT and fallback and not extrapolated
-            and (ckpt is None or not os.path.exists(ckpt))):
-        # A named profile whose arm is absent is not served as a narrower
-        # window silently: say which profile fell back and why, then serve the
-        # baseline that is actually here.
-        note = ("%s profile unavailable: no checkpoint at %s; serving 128"
-                % (profile_name(window), ckpt))
-        window, source = ATTENTION_DEFAULT, "fallback"
-        ckpt = None
-        dump = None
-        dump_present = False
-    if window != ATTENTION_DEFAULT and dump and not dump_present and not note:
-        note = "no Rust dump at %s; the torch path serves this profile" % dump
+    # No fallback: a profile that cannot be served is reported as unavailable
+    # and the serving path refuses it. `fallback` stays in the signature for
+    # callers written against the old contract; it no longer changes the arm.
+    error = unavailable_reason(data_root, window)
     return {
         "kind": "attention",
         "window": int(window),
         "profile": profile_name(int(window)) or str(int(window)),
         "trained": not extrapolated,
         "extrapolated": extrapolated,
+        "available": not error,
+        "error": error,
         "source": source,
         "requested": requested,
         "ckpt": ckpt,
@@ -451,18 +475,14 @@ def document_profile(data_root=None, requirement=None, hardware=None):
     document longer than the largest choice is reported as truncated rather
     than silently cut.
     """
-    hardware = hardware or hardware_facts()
     requested, source = _requested_document(data_root)
     parsed = parse_document(requested)
     if parsed is None:
-        want = max(0, int(requirement or 0))
-        have = hardware.get("effective_bytes")
-        choices = sorted(DOCUMENT_CHOICES)
-        fitting = [c for c in choices
-                   if have is None
-                   or DOCUMENT_MIN_MEMORY.get(c, 0) <= int(have)]
-        pool = fitting or [min(choices)]
-        size = next((c for c in pool if c >= want), max(pool))
+        # 32k is the only default. A longer requirement is reported as
+        # truncated, never downgraded to a smaller pool, and hardware does not
+        # shrink the budget: the owner's 32k stands and a machine that cannot
+        # honor it must say so rather than serve 16k under the same name.
+        size = DOCUMENT_DEFAULT
         source = "auto" if requirement is not None else "default"
     else:
         # An exact budget is a legitimate document setting (the consumer has
@@ -496,9 +516,12 @@ def configured(data_root=None, default=ATTENTION_DEFAULT):
     the arm's trained window when the caller knows it, and an unusable value
     never becomes a silently different window.
     """
+    requested, _ = _requested_attention(data_root)
     try:
-        return attention_profile(data_root, trained=default,
-                                 fallback=True)["window"]
+        if requested is None:
+            return attention_profile(data_root)["window"]
+        return attention_profile(data_root, trained=None,
+                                 allow_extrapolated=True)["window"]
     except WindowProfileError:
         return int(default)
 
@@ -511,9 +534,13 @@ def describe(data_root=None, trained=None):
     """
     attention = attention_profile(data_root, trained=trained)
     document = document_profile(data_root)
-    if attention["extrapolated"]:
-        att = ("attention %d EXTRAPOLATED (no trained arm; baseline %s)"
-               % (attention["window"], profile_name(ATTENTION_DEFAULT)))
+    if attention.get("error"):
+        att = ("attention %d (%s profile) UNAVAILABLE: %s"
+               % (attention["window"], attention["profile"],
+                  attention["error"]))
+    elif attention["extrapolated"]:
+        att = ("attention %d EXTRAPOLATED (no trained arm at that reach)"
+               % attention["window"])
     else:
         att = ("attention %d (%s profile, trained)"
                % (attention["window"], attention["profile"]))
@@ -544,3 +571,136 @@ def report(data_root=None, trained=None, loaded=None, backend=None):
                                % (attention["window"], attention["profile"],
                                   loaded))
     return out
+
+
+# ---------------------------------------------------------------------------
+# writing and the command line
+# ---------------------------------------------------------------------------
+
+def store_attention(stored, value, allow_extrapolated_value=None):
+    """Apply an attention choice to a settings dict, without writing it.
+
+    Shared by the settings surface, the caps API and the CLI so one rule -
+    trained profiles only unless the operator opts in - governs every writer.
+    Returns the parsed window (None for auto).
+    """
+    parsed = parse_attention(value)
+    if parsed is None:
+        stored.pop(ATTENTION_SETTING, None)
+        stored.pop(LEGACY_SETTING, None)
+    else:
+        if (parsed not in ATTENTION_TRAINED
+                and not allow_extrapolated(allow_extrapolated_value)):
+            raise WindowProfileError(
+                "attention window %d is not a trained profile (trained: %s). "
+                "Set %s=1 to run it as a labelled experiment, or pick a "
+                "trained profile."
+                % (parsed,
+                   ", ".join("%s=%d" % (n, w) for w, n in
+                             sorted(ATTENTION_TRAINED.items())),
+                   ALLOW_EXTRAPOLATED_ENV))
+        stored[ATTENTION_SETTING] = int(parsed)
+        stored[LEGACY_SETTING] = int(parsed)
+    return parsed
+
+
+def set_attention(value, data_root=None, allow_extrapolated_value=None):
+    """Persist the attention choice (a trained profile, a number, or auto).
+
+    An untrained number is refused unless the caller opts in (or
+    REBAR_ALLOW_EXTRAPOLATED_WINDOW is set); when it is allowed it is still
+    labelled extrapolated by the returned record. Returns the profile record.
+    """
+    stored = settings(data_root)
+    parsed = store_attention(stored, value, allow_extrapolated_value)
+    save_settings(stored, data_root)
+    if parsed is None:
+        return attention_profile(data_root)
+    return attention_profile(data_root, requested=parsed,
+                             allow_extrapolated=allow_extrapolated_value)
+
+
+def set_document(value, data_root=None):
+    """Persist the document-context choice (a preset, a byte budget, or auto).
+
+    Both spellings the deployment reads are written together: the top-level
+    ``doc_context_window`` the consumer has always accepted and the
+    ``harness_caps`` entry the settings surface reads. ``auto`` removes both.
+    """
+    parsed = parse_document(value)
+    stored = settings(data_root)
+    block = stored.get("harness_caps")
+    block = dict(block) if isinstance(block, dict) else {}
+    if parsed is None:
+        for key in ("doc_context_window", "doc_context_budget", DOCUMENT_SETTING):
+            stored.pop(key, None)
+        block.pop("doc_context_window", None)
+    else:
+        size = int(parsed)
+        if size < 2048 or size > 131072:
+            raise WindowProfileError(
+                "document context must be between 2048 and 131072 bytes, "
+                "not %d" % size)
+        stored["doc_context_window"] = document_name(size) or str(size)
+        block["doc_context_window"] = size
+    if block:
+        stored["harness_caps"] = block
+    else:
+        stored.pop("harness_caps", None)
+    save_settings(stored, data_root)
+    return document_profile(data_root)
+
+
+def main(argv=None):
+    """``python -m core_py.window_profiles``: get/set both windows.
+
+    The two windows are separate subcommands on purpose; there is no single
+    ``window`` value that means both.
+    """
+    import argparse
+    parser = argparse.ArgumentParser(
+        prog="python -m core_py.window_profiles",
+        description="Read or change the attention and document windows.")
+    parser.add_argument("--data-root", default=None,
+                        help="workspace whose settings.json to use")
+    sub = parser.add_subparsers(dest="cmd")
+    show = sub.add_parser("show", help="both profiles with their sources")
+    show.add_argument("--json", action="store_true")
+    getp = sub.add_parser("get", help="one window's effective profile")
+    getp.add_argument("which", choices=("attention", "document"))
+    getp.add_argument("--json", action="store_true")
+    setp = sub.add_parser("set", help="persist one window choice")
+    setp.add_argument("which", choices=("attention", "document"))
+    setp.add_argument("value", help="2k/128/auto, 16k/32k/auto or an exact size")
+    setp.add_argument("--allow-extrapolated", action="store_true",
+                      help="let an untrained attention window run, labelled")
+    args = parser.parse_args(argv)
+    root = args.data_root
+    if args.cmd in (None, "show"):
+        both = {"attention": attention_profile(root),
+                "document": document_profile(root)}
+        print(json.dumps(both, indent=1, sort_keys=True)
+              if getattr(args, "json", False) else describe(root))
+        return 0
+    if args.cmd == "get":
+        record = (attention_profile(root) if args.which == "attention"
+                  else document_profile(root))
+        print(json.dumps(record, indent=1, sort_keys=True) if args.json
+              else record["window" if args.which == "attention" else "bytes"])
+        return 0
+    if args.cmd == "set":
+        try:
+            record = (set_attention(args.value, root, args.allow_extrapolated)
+                      if args.which == "attention"
+                      else set_document(args.value, root))
+        except WindowProfileError as why:
+            print(str(why), file=sys.stderr)
+            return 2
+        print(json.dumps(record, indent=1, sort_keys=True))
+        return 0
+    parser.print_help()
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
