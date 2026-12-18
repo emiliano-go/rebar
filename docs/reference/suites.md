@@ -169,13 +169,15 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/multihop_test.py` | changed since it was recorded: multihop_test: all gates ok | Context-dependent sales queries resolved through the facts graph. |
 | `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
 | `tool_system/multiuser_api_isolation_test.py` | not recorded | Multi-user isolation of the HTTP/API surface, its caches and the policy. |
+| `tool_system/multiuser_org_api_test.py` | not recorded | Multi-user and organisation security of the HTTP/API surface. |
 | `tool_system/multiuser_test.py` | changed since it was recorded: MULTIUSER-DONE (16/16 safe) | Multi-user isolation battery. |
 | `tool_system/narrate_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): NARRATE-OK | Narration renderer gates: grouping, snippets, flags, JSON, live smoke. |
 | `tool_system/narration_rust_test.py` | not recorded | Rust-derived narration gates: same record, same values, no torch hooks. |
 | `tool_system/net_guard_test.py` | not recorded | The outbound URL guard: user-supplied addresses cannot reach the host. |
 | `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
-| `tool_system/org_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
+| `tool_system/org_management_test.py` | not recorded | Organisation API suite: two people, two organisations, one real server. |
+| `tool_system/org_test.py` | changed since it was recorded: ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
 | `tool_system/organ_model_fusion_test.py` | not recorded | Organ-model fusion: the switch, the joint rules, and the default contract. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
@@ -317,14 +319,16 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_mcp_strict.py` | recorded by the sibling package's own runner | The MCP server as a shared stdio endpoint: sessions are capabilities. |
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
+| `rebar-mcp/tests/test_multiuser_org_security.py` | recorded by the sibling package's own runner | Multi-user and organisation security: the MCP boundary and the org layer. |
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
+| `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-309 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 81 never recorded, 22 recorded by the sibling package.
+313 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 83 never recorded, 24 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
