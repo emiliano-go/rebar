@@ -43,6 +43,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 - [Context package](context-package.md): the typed working set, its budget and conflict rules, and how the Python consumer relates to it.
 - [Memory and records](memory.md): journals, facts, corrections as edges, the four memory systems, and the capture-to-training loop.
 - [Tools and policy](tools-and-policy.md): the validated registry contract, registration rollback, confirm gates, and the argument policy for foreign catalogues.
+- [Reasoning under tools](reasoning.md): the checked plan policy (done criteria, bounded retry on a different call, honest stops), the reasoning suite that A/B-tests it, and the research it comes from.
 - [Consumer and resolution](consumer.md): the question dispatcher, its handlers, the stem-presence and join gates, aggregate guards, and cross-source resolution.
 - [The Rust boundary](rust-boundary.md): crates, FFI and daemon transports with the exact operation list, freshness rules, and failure behaviour.
 - [Training](training.md): capture verdicts, the distill promotion gate, trainer flags grouped by mechanism, and checkpoint discipline.
