@@ -110,3 +110,27 @@ def currency_code(token):
         return _SYMBOLS[t]
     up = t.upper()
     return up if up in USD_VALUE else None
+
+
+def conversion_candidate(text):
+    """Whether a sentence is plausibly a currency conversion at all.
+
+    The conversion grammar is loose on purpose (a number, a word, "in" and
+    a target), so left alone it reads any sentence carrying a figure and a
+    preposition as a conversion: "1500 miles in a year" was refused as a
+    missing rate for *miles*, and a stock question with one "$" was answered
+    by the currency path before routing ever saw it. A sentence is a
+    conversion when it says so ("convert", "exchange", "change"), names two
+    currency-like words, or asks "how much" about one. Everything else is
+    somebody else's turn.
+    """
+    low = str(text or "")
+    if _EXPLICIT_RE.search(low):
+        return True
+    codes = [c for c in (currency_code(m.group(0))
+                         for m in _TOKEN_RE.finditer(low)) if c]
+    if len(codes) >= 2:
+        return True
+    if codes and re.search(r"\bhow\s+much\b", low, re.I):
+        return True
+    return False

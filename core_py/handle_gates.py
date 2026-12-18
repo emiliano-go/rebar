@@ -638,7 +638,13 @@ class HandleGatesMixin:
         # 2.9 currency conversion: arithmetic over the bundled rate table,
         #     answered here so "convert 100 USD to EUR" never leaves for the
         #     docs archive, a database or the web.
-        cc = self._currency_command(text, low)
+        # only a sentence that is plausibly a conversion reaches the
+        # conversion grammar: a bare figure with a preposition is not one
+        # ("1500 miles in a year"), and the grammar's honest refusal for an
+        # unknown currency would otherwise answer a question about miles.
+        from core_py.currency_words import conversion_candidate
+        cc = (self._currency_command(text, low)
+              if conversion_candidate(text) else None)
         if cc is not None:
             return cc
         dc = self._docs_command(text, low)
