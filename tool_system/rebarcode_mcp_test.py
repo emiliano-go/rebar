@@ -201,6 +201,38 @@ try:
     gate("A2d local_only makes no code_generate call",
          not [c for c in calls() if c["tool"] == "code_generate"], calls())
 
+    # A2e: target resolution. A relative target means "in the loaded
+    # archive", so it resolves under the root the caller names; an absolute
+    # one is preserved; one that climbs out of the root is refused, uncalled.
+    reviews = lambda: [c for c in calls() if c["tool"] == "code_review"]
+    before = len(reviews())
+    rcc.answer("review", text="review x.py", path="x.py", root="/tree")
+    gate("A2e a relative target resolves under the archive root",
+         reviews()[-1]["arguments"].get("file") == "/tree/x.py", reviews()[-1])
+    rcc.answer("review", text="review /abs/x.py", path="/abs/x.py",
+               root="/tree")
+    gate("A2e an absolute target is preserved",
+         reviews()[-1]["arguments"].get("file") == "/abs/x.py", reviews()[-1])
+    out = rcc.answer("review", text="review ../etc/passwd",
+                     path="../etc/passwd", root="/tree")
+    gate("A2e a target outside the archive is refused",
+         out.get("status") == "abstain"
+         and "outside the loaded archive" in (out.get("detail") or "")
+         and len(reviews()) == before + 2, out)
+
+    # A2f: the server's mode is a string enum; rebar's security flag is a bool
+    args = rcc.build_arguments({"properties": {"mode": {"type": "string"}}},
+                               {"security": True})
+    gate("A2f security maps to the server's mode enum",
+         args == {"mode": "security"}, args)
+
+    # A2g: an external "I could not do this" is an abstain, not a done
+    na = rcc.shape_answer("review", {"status": "na", "reason": "no_target",
+                                     "detail": "no file or directory"})
+    gate("A2g an external na becomes an abstain",
+         na.get("status") == "abstain"
+         and "no file or directory" in (na.get("detail") or ""), na)
+
     # A3: structuredContent becomes the existing answer shape
     set_env(**{K_CMD: "%s %s" % (sys.executable, FAKE),
                "FAKE_CODE_LOG": LOG, "FAKE_CODE_STRUCTURED": "2"})

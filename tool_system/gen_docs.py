@@ -964,6 +964,16 @@ ENV_MEANING = {
                                  "join a parallel batch; unset keeps writes "
                                  "sequential.",
     "REBAR_MCP_USER": "Workspace the harness tool client acts as.",
+    "REBAR_MCP_STRICT": "1 turns on the strict MCP session rules: a session is a capability (unguessable id plus caller token), opened only by the process holding REBAR_MCP_CALLER_TOKEN, in a workspace this server was configured to serve. Unset stays permissive for a lone local caller that spawned the server itself.",
+    "REBAR_MCP_CALLER_TOKEN": "Secret a strict server requires from the caller that opened the session; empty means the caller is not checked.",
+    "REBAR_MCP_ALLOWED_USERS": "Comma separated workspaces a strict server may open; empty serves any valid workspace name.",
+    "REBAR_MCP_ALLOWED_ROOTS": "Extra data roots (path-separated) a strict session may open, on top of REBAR_DATA_ROOT, REBAR_TOOL_DATA, the configured data root and the temp dir.",
+    "REBAR_MCP_ALLOWED_REGISTRY": "Extra registry files (path-separated) a session may name as its own registry_file; the process's startup registry is always allowed.",
+    "REBAR_MCP_METHOD_ALLOW": "Extra controller method names a strict server lets a tool call reach, comma separated, on top of its builtin list.",
+    "REBAR_MCP_ATTR_ALLOW": "Extra controller attribute names a strict server lets a tool read, comma separated, on top of its builtin list.",
+    "REBAR_MCP_CLASS_ALLOW": "Extra class attribute names a strict server lets a tool read or call, comma separated, on top of its builtin list.",
+    "REBAR_MCP_MAX_LINE": "Byte cap on one MCP request line read into memory; default 16 MiB, overridable for a deployment that ships bigger payloads.",
+    "REBAR_FIXTURES": "Directory holding the dbwarden-org and trustsight fixture checkouts `skeleton_test.py` reads; unset uses the directory above this checkout, which a linked worktree does not have.",
     "REBAR_MODEL_DIR": "Directory holding the model checkpoints.",
     "REBAR_ORG": "Organisation name for the shared vocabulary layer; unset means "
                  "there is no organisation half.",

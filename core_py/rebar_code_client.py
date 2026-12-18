@@ -562,6 +562,11 @@ def build_arguments(schema, desired):
     for key, value in desired.items():
         if value is None:
             continue
+        if key == "security" and "mode" in props:
+            # the server's mode is a string enum, not the boolean rebar holds:
+            # forwarding True would fail the enum and quietly review as lint
+            out["mode"] = "security" if value else "lint"
+            continue
         if key in props:
             out[key] = value
             continue
@@ -598,6 +603,17 @@ _STRUCTURED_KEYS = (
 
 def shape_answer(kind, res, path=None):
     """External tool result -> the dict the code-mode renderer reads."""
+    if isinstance(res, dict):
+        status = res.get("status")
+        if isinstance(status, str) and status.lower() not in ("done", "ok"):
+            # The server answered "I could not do this" (no such target, not
+            # a review command, ...). Calling that done would hand the turn a
+            # success it cannot stand behind, so it is the honest abstain,
+            # carrying the server's own words for why.
+            why = (res.get("detail") or res.get("reason")
+                   or _answer_text(res) or status)
+            return {"status": "abstain", "reason": "no_tool", "tool": kind,
+                    "detail": str(why)}
     out = {"status": "done", "answer_source": "rebar-code"}
     out["tool"] = {"review": "review", "outline": "outline",
                    "explain": "explain",
@@ -630,13 +646,44 @@ def shape_answer(kind, res, path=None):
     return out
 
 
+def resolve_target(path, root):
+    """What the server is actually asked to read.
+
+    An absolute target is preserved exactly as the turn wrote it: it already
+    names one place, and rewriting it would be a silent second guess. A
+    relative target means "in the loaded archive", so it resolves under
+    `root` (the archive's source) instead of under the server's own
+    repository - the mismatch that made every relative review miss.
+
+    Returns (resolved, escaped). `escaped` is True when a relative target
+    climbs out of the root with "..", which the caller refuses rather than
+    forwarding: the archive is the boundary, and a path the turn composed
+    must not point the server outside it.
+    """
+    if not path or not root or os.path.isabs(str(path)):
+        return path, False
+    base = os.path.abspath(str(root))
+    resolved = os.path.abspath(os.path.join(base, str(path)))
+    if os.path.commonpath([base, resolved]) != base:
+        return None, True
+    return resolved, False
+
+
 def answer(kind, text="", files=None, path=None, code=None, language=None,
-           security=False, template_root=None):
+           security=False, template_root=None, root=None):
     """Call the external tool for this kind and shape its answer.
 
-    Raises RebarCodeError when the server is not configured, times out,
-    refuses or crashes - the caller decides what that means for the turn.
+    `root` is the tree a relative target is relative to (the loaded
+    archive's source). Raises RebarCodeError when the server is not
+    configured, times out, refuses or crashes - the caller decides what
+    that means for the turn.
     """
+    written = path
+    path, escaped = resolve_target(path, root)
+    if escaped:
+        return {"status": "abstain", "reason": "no_tool", "tool": kind,
+                "detail": "target %r is outside the loaded archive %s"
+                          % (written, os.path.abspath(str(root)))}
     name = TOOL_FOR_KIND[kind]
     c = client()
     desired = {"text": text or None, "files": files or None,
@@ -649,13 +696,14 @@ def answer(kind, text="", files=None, path=None, code=None, language=None,
 
 def code_mode(kind, text, files=None, path=None, code=None, language=None,
               security=False, local=None, template_root=None,
-              local_only=False):
+              local_only=False, root=None):
     """One code-mode request: external rebar-code when configured, else the
     explicit local compatibility copy (unless REBAR_CODE_LOCAL=0).
 
     `template_root` is the tree the external scaffold's template names
     resolve under (the loaded archive's source, not the server's own
-    repository). `local_only` is for a turn shape the external server does
+    repository). `root` is the tree a relative review/outline/explain target
+    is relative to. `local_only` is for a turn shape the external server does
     not implement: it keeps the local copy's answer instead of sending a
     request the server would answer as a different operation.
 
@@ -666,7 +714,7 @@ def code_mode(kind, text, files=None, path=None, code=None, language=None,
         try:
             return answer(kind, text=text, files=files, path=path, code=code,
                           language=language, security=security,
-                          template_root=template_root)
+                          template_root=template_root, root=root)
         except RebarCodeError as e:
             return {"status": "abstain", "reason": "no_tool", "tool": kind,
                     "detail": "rebar-code server: %s" % e}
