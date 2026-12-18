@@ -42,7 +42,6 @@ try:
     from .consumer_arch import *  # noqa: F401,F403,F405
     from .consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from .consumer_text import *  # noqa: F401,F403,F405
-    from .consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from .consumer_span import minimal_span
     from .consumer_memory import memory_span
     from .consumer_episodic import answer_episodic
@@ -56,7 +55,6 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_arch import *  # noqa: F401,F403,F405
     from consumer_arch import _mmd_label, diagram_answer  # noqa: F401
     from consumer_text import *  # noqa: F401,F403,F405
-    from consumer_text import BENCH, SPANS, doc  # noqa: F401  (tuple-assigned there)
     from consumer_span import minimal_span
     from consumer_memory import memory_span
     from consumer_episodic import answer_episodic
@@ -398,6 +396,10 @@ def answer_memory(q, doc):
 
 if __name__ == "__main__":
     import tempfile
+    try:
+        from .bench_data import BENCH, doc
+    except ImportError:
+        from bench_data import BENCH, doc
     try:
         from .ingest import ingest_files as _ingest_files
     except ImportError:
