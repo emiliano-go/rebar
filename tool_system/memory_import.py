@@ -116,6 +116,16 @@ def import_document(doc, store=None, write=False, client=None, owner=None):
             existing = client.memory_search(
                 query=str(item["title"]), limit=5, project=store,
                 include_expired=True, include_stale=True) or []
+            if owner:
+                # The store is shared: another workspace's row with the same
+                # title must not read as "already here" - that would tell the
+                # importer it exists and silently refuse the import. Only a
+                # row this owner already has can make the import a no-op.
+                import memory_ownership
+                existing = [hit for hit in existing
+                            if isinstance(hit, dict)
+                            and memory_ownership.owner_of(hit)
+                            == str(owner)]
             if any(_same(item, hit) for hit in existing
                    if isinstance(hit, dict)):
                 row["action"] = "skipped"
