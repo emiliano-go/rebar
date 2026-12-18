@@ -29,6 +29,10 @@ import os
 from core_py import window_profiles as _profiles
 
 DEFAULT = _profiles.ATTENTION_DEFAULT
+BASELINE = _profiles.ATTENTION_BASELINE
+TRAINED = tuple(sorted(_profiles.ATTENTION_TRAINED))
+DOCUMENT_CHOICES = tuple(sorted(_profiles.DOCUMENT_CHOICES))
+DOCUMENT_DEFAULT = _profiles.DOCUMENT_DEFAULT
 MIN = 64
 MAX = 32768        # 4x the largest reach anyone has measured a use for
 SETTING = _profiles.LEGACY_SETTING
@@ -38,6 +42,7 @@ SETTING = _profiles.LEGACY_SETTING
 # implementation.
 _default_data_root = _profiles._default_data_root
 settings_path = _profiles.settings_path
+save_settings = _profiles.save_settings
 
 
 def clamp(value):

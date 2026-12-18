@@ -1125,15 +1125,17 @@ ENV_MEANING = {
                                "because a full machine writes its own errors.",
     "REBAR_WINDOW": "Attention window of the byte network, in tokens: how far "
                     "back the model looks. A construction-time property of the "
-                    "weights (128 shipped default, 2k arms trained); raising it "
-                    "past the trained value is extrapolation. Not the document "
-                    "context window, which is REBAR_DOC_CONTEXT_WINDOW.",
+                    "weights (the trained 2k arm is the default; a missing "
+                    "checkpoint or dump is refused, never replaced by the 128 "
+                    "shipped arm); raising it past the trained value is "
+                    "extrapolation. Not the document context window, which is "
+                    "REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_DOC_CONTEXT_WINDOW": "Document context window in tokens (one byte "
                                "each in this byte-level model): how much "
                                "document evidence, session memory and retrieval "
                                "output one harness turn may carry. Unset or "
-                               "`auto` follows the machine (16k, or 32k at 16 GiB "
-                               "RAM). Independent of the attention window.",
+                               "`auto` resolves to 32k (16k stays selectable). "
+                               "Independent of the attention window.",
     "REBAR_RETRIEVAL_K": "Sections retrieval may return before the document "
                          "context window trims them; default 20.",
     "REBAR_SESSION_MAX_TURNS": "Turns kept per conversation in the "
@@ -1246,7 +1248,7 @@ ENV_MEANING = {
     "REBAR_XML_MAX_EXPANSION_RATIO": "Maximum text-to-byte expansion ratio (default 8.0).",
     "REBAR_XML_EXPANSION_FLOOR": "Text size below which the expansion ratio is not enforced (default 1 MiB).",
     "REBAR_XML_TIME_BUDGET": "Seconds allowed for one XML document read (default 120).",
-    "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k; separate from the decoder's attention window).",
+    "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k, 32k default; separate from the decoder's attention window).",
     "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
     "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",
     "REBAR_ENTERPRISE_BENCH_ROOT": "Directory enterprise_bench.py uses for its isolated seeded benchmark workspace (default /tmp/ent_bench).",
