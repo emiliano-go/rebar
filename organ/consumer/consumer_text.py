@@ -423,7 +423,7 @@ def doc_context_budget(ctx=None):
                     and value > 0:
                 return int(value)
     try:
-        from core_py import window_profiles
+        from organ import window_profiles
         return int(window_profiles.document_profile()["bytes"])
     except Exception:
         return _document_budget(ctx)

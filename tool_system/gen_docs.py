@@ -1170,6 +1170,7 @@ ENV_MEANING = {
                                       "extrapolated, never trained.",
     "REBAR_CKPT_": "Per-profile checkpoint override, e.g. REBAR_CKPT_2K for the "
                    "2k attention arm.",
+    "REBAR_CKPT": "Checkpoint override for the legacy loop arm; the shipped intent arm and its 2k sibling are resolved from model/arms.py.",
     "REBAR_CKPT_2K": "Checkpoint of the 2k attention arm, when it is not where "
                      "the profile records it.",
     "REBAR_DUMP_": "Per-profile Rust dump override, e.g. REBAR_DUMP_2K for the "

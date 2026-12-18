@@ -40,7 +40,7 @@ PARENT = os.path.dirname(HERE)
 # from it.
 if PARENT not in _sys.path:
     _sys.path.insert(0, PARENT)
-from core_py import window_profiles as _window_profiles  # noqa: E402
+from organ import window_profiles as _window_profiles  # noqa: E402
 from constants import EOT  # noqa: E402  (model/constants.py, path set above)
 TOOL_PREFIX = b"\ntool> "
 def _max_text():
