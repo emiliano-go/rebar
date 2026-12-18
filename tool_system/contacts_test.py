@@ -4,8 +4,8 @@
 engine was not touched for it. This scenario runs it through the same
 ToolCtl and checks every contract behaviour the tool inherits:
 creates with noun-titled records, gated edits, the declined gate,
-action_not_allowed enforcement (contacts declares no delete),
-nonexistent abstention, and hard-field queries.
+gated delete of a declared action, nonexistent abstention, and
+hard-field queries.
 """
 
 import json
@@ -95,10 +95,12 @@ r = ctl.handle("What contacts do I have?")
 check(r, {"status": "done", "action": "query", "records": n_records(3)},
       "query all (3 records)")
 
-# 6. declared action set is enforced: contacts has no delete
+# 6. delete is a declared action and stays behind the confirm gate
 r = ctl.handle("Delete the Ana contact")
-check(r, {"status": "abstain", "reason": "action_not_allowed",
-          "action": "delete"}, "delete refused (not in actions)")
+check(r, {"status": "pending_confirm", "action": "delete"},
+      "delete asks confirmation")
+r = ctl.handle("never mind")
+check(r, {"status": "declined"}, "  -> delete declined")
 
 # 7. nonexistent record
 r = ctl.handle("Change the Pedro contact to Sunday")
