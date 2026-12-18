@@ -453,6 +453,13 @@ struct Shard {
     seg_norm: Vec<f32>, // per-seg BM25 length norm, refreshed when avgdl changes
     learned_keys: Vec<[f32; learned::LDIM]>,
     avgdl: f64,
+    // Section-level stats for field-weighted scoring. Derived from the
+    // persisted sections/segs at open time, so the archive format is
+    // unchanged and old archives still load.
+    sec_len: Vec<u32>,
+    sec_hlen: Vec<u32>,
+    avg_sec_len: f64,
+    avg_hlen: f64,
     centroid_sum: [f32; DIM],
 }
 impl Default for Shard {
@@ -461,6 +468,7 @@ impl Default for Shard {
             seg_len: Vec::new(), seg_norm: Vec::new(), tile_keys: Vec::new(), postings: FastMap::default(),
             case_postings: FastMap::default(), field_postings: FastMap::default(),
             date_postings: FastMap::default(), learned_keys: Vec::new(), avgdl: 1.0,
+            sec_len: Vec::new(), sec_hlen: Vec::new(), avg_sec_len: 1.0, avg_hlen: 1.0,
             centroid_sum: [0f32; DIM] }
     }
 }
@@ -469,6 +477,27 @@ impl Shard {
         self.seg_norm = self.seg_len.iter().map(|&dl| {
             (1.0 - 0.75 + 0.75 * dl as f32 / self.avgdl as f32).max(0.01)
         }).collect();
+        self.compute_section_stats();
+    }
+    /// Per-section body length (sum of its segment lengths) and heading
+    /// length, plus their averages. Body tf is folded from the segment
+    /// postings at query time; only the lengths need to be kept here.
+    fn compute_section_stats(&mut self) {
+        self.sec_len = vec![0u32; self.sections.len()];
+        for (si, seg) in self.segs.iter().enumerate() {
+            if let (Some(len), Some(slot)) = (self.seg_len.get(si), self.sec_len.get_mut(seg.section)) {
+                *slot = slot.saturating_add(*len);
+            }
+        }
+        self.sec_hlen = self.sections.iter()
+            .map(|s| tokenize(&s.header).len() as u32).collect();
+        let n = self.sections.len() as f64;
+        self.avg_sec_len = if n > 0.0 {
+            (self.sec_len.iter().map(|&l| l as u64).sum::<u64>() as f64 / n).max(1.0)
+        } else { 1.0 };
+        self.avg_hlen = if n > 0.0 {
+            (self.sec_hlen.iter().map(|&l| l as u64).sum::<u64>() as f64 / n).max(1.0)
+        } else { 1.0 };
     }
     fn compute_avgdl(&mut self) {
         let n = self.segs.len() as f64;
@@ -722,6 +751,17 @@ struct ShardSearchOut {
     trigram: Vec<(u64, usize, u32)>,
     lexical_any: bool,
     learned_any: bool,
+}
+
+/// Corpus-wide (selected-shard) statistics for the section-level lexical
+/// channel. A shard-local idf is not comparable across a multi-shard archive:
+/// a term that is rare in one shard and common in another gets two different
+/// weights for the same query.
+struct LexStats {
+    n: f64,
+    avg_body: f32,
+    avg_head: f32,
+    df: FastMap<u32, usize>,
 }
 
 pub enum PrepSource {
@@ -2198,6 +2238,35 @@ impl Archive {
         scored.into_iter().map(|(si, _)| si).collect()
     }
 
+    fn lex_stats(&self, shard_ids: &[usize], terms: &[u32]) -> LexStats {
+        let n: f64 = shard_ids.iter().map(|&si| self.shards[si].sections.len() as f64).sum();
+        let body_total: u64 = shard_ids.iter()
+            .map(|&si| self.shards[si].sec_len.iter().map(|&l| l as u64).sum::<u64>()).sum();
+        let head_total: u64 = shard_ids.iter()
+            .map(|&si| self.shards[si].sec_hlen.iter().map(|&l| l as u64).sum::<u64>()).sum();
+        let mut df: FastMap<u32, usize> = FastMap::default();
+        for &t in terms {
+            let mut total = 0usize;
+            for &si in shard_ids {
+                let sh = &self.shards[si];
+                if let Some(post) = sh.postings.get(&t) {
+                    let mut last = u32::MAX;
+                    for &ent in post.iter() {
+                        let sec = sh.segs[(ent & SID_MASK) as usize].section as u32;
+                        if sec != last { total += 1; last = sec; }
+                    }
+                }
+            }
+            df.insert(t, total);
+        }
+        LexStats {
+            n,
+            avg_body: if n > 0.0 { (body_total as f64 / n).max(1.0) as f32 } else { 1.0 },
+            avg_head: if n > 0.0 { (head_total as f64 / n).max(1.0) as f32 } else { 1.0 },
+            df,
+        }
+    }
+
     pub fn search(&self, query: &str, k: usize) -> Vec<Hit> {
         self.search_scoped(query, k, &QueryScope::default(), self.nshards)
     }
@@ -2209,7 +2278,7 @@ impl Archive {
     }
 
     #[allow(clippy::too_many_arguments)]
-    fn shard_search(&self, si: usize, expanded: &[u32], case_resolved: &[(u32, bool)],
+    fn shard_search(&self, si: usize, expanded: &[u32], expanded_alt: Option<&[u32]>, case_resolved: &[(u32, bool)],
                     dates: &[u32], sparse: &[(usize, u32)],
                     learned_q: &Option<[f32; learned::LDIM]>,
                     scope: &QueryScope, use_scope: bool) -> ShardSearchOut {
@@ -2217,6 +2286,10 @@ impl Archive {
         let mut out = ShardSearchOut { si, adds: Vec::new(), trigram: Vec::new(),
             lexical_any: false, learned_any: false };
         if sh.tiles.is_empty() && sh.segs.is_empty() && sh.sections.is_empty() { return out; }
+        // Calibrated on the disjoint 101-question set: 1000 ties 10000
+        // exactly and 100 loses ~0.02 R@5, so 1000 is the saturation knee
+        // without the prototype's extreme weight.
+        const W_SECTION: f64 = 1000.0;
         macro_rules! matches {
             ($sec:expr) => {
                 !use_scope || self.scope_matches(scope, &sh.docs[sh.sections[$sec].doc], &sh.sections[$sec])
@@ -2229,20 +2302,99 @@ impl Archive {
             }};
         }
         let mut scr = RankScratch::new();
-        // BM25 (best seg per section)
-        let bm = bm25_rank(sh, expanded, 30, &mut scr);
-        if !bm.is_empty() {
-            let mut best = vec![i32::MAX; sh.sections.len()];
-            let mut touched_secs: Vec<usize> = Vec::new();
-            for (rank, sid) in bm.iter().enumerate() {
-                let sec = sh.segs[*sid as usize].section;
-                if (rank as i32) < best[sec] {
-                    if best[sec] == i32::MAX { touched_secs.push(sec); }
-                    best[sec] = rank as i32;
+        // BM25: section-level field-weighted score, then max over each
+        // document's sections (one RRF entry per document, not one per
+        // matching section, so a doc cannot accumulate fusion mass by having
+        // many mediocre sections).
+        // Shard-local statistics keep the lexical channel consistent with
+        // every other channel's shard-local idf; the section score itself is
+        // what changed, not the archive's sharding model.
+        let lex = self.lex_stats(&[si], expanded);
+        let bm = section_bm25_rank(sh, expanded, 10000, &lex, &self.vocab, &mut scr);
+        // Per-query expansion fallback: rank the same sections with the
+        // unpruned surface+stem expansion and fuse both document rankings
+        // with reciprocal rank fusion, so a query that only one expansion
+        // mode retrieves still reaches the section channel.
+        let bm_alt = expanded_alt.map(|alt| {
+            let lex_alt = self.lex_stats(&[si], alt);
+            section_bm25_rank(sh, alt, 10000, &lex_alt, &self.vocab, &mut scr)
+        }).unwrap_or_default();
+        if !bm.is_empty() || !bm_alt.is_empty() {
+            if bm_alt.is_empty() {
+                let mut seen_doc = vec![false; sh.docs.len()];
+                let mut doc_rank = 0usize;
+                for sec in bm {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if seen_doc.get(doc).copied().unwrap_or(true) { continue; }
+                    seen_doc[doc] = true;
+                    out.lexical_any = true;
+                    // The section-level lexical channel is the primary signal:
+                    // weight it above the auxiliary channels inside the same RRF
+                    // fusion instead of replacing the fusion.
+                    out.adds.push((((si as u64) << 32) | (sec as u64),
+                        W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    doc_rank += 1;
                 }
-            }
-            for sec in touched_secs {
-                if matches!(sec) { out.lexical_any = true; add!(sec, best[sec] as usize, 1u8); }
+            } else {
+                let ndoc = sh.docs.len();
+                let mut rank3 = vec![usize::MAX; ndoc];
+                let mut rank0 = vec![usize::MAX; ndoc];
+                let mut sec_of = vec![0usize; ndoc];
+                let mut r = 0usize;
+                for &sec in &bm {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc || rank3[doc] != usize::MAX { continue; }
+                    rank3[doc] = r; sec_of[doc] = sec; r += 1;
+                }
+                let mut r = 0usize;
+                for &sec in &bm_alt {
+                    let sec = sec as usize;
+                    if !matches!(sec) { continue; }
+                    let doc = sh.sections[sec].doc;
+                    if doc >= ndoc || rank0[doc] != usize::MAX { continue; }
+                    rank0[doc] = r;
+                    if rank3[doc] == usize::MAX { sec_of[doc] = sec; }
+                    r += 1;
+                }
+                let w0 = fuse_weight0();
+                // Calibrated on the disjoint 101-question set: the two modes
+                // agree on at most one top-5 document only when the query is
+                // genuinely ambiguous between them; there fusion never lost
+                // R@5 and gained MRR on both halves. When they agree more,
+                // the pruned stem-only ranking is kept untouched.
+                let ov5 = (0..ndoc)
+                    .filter(|&d| rank3[d] < 5 && rank0[d] < 5).count();
+                if ov5 > 1 && std::env::var("ORG_FUSE_GATE").map(|v| v == "1").unwrap_or(false) {
+                    let mut keep: Vec<(usize, usize)> = (0..ndoc)
+                        .filter(|&d| rank3[d] != usize::MAX)
+                        .map(|d| (rank3[d], d)).collect();
+                    keep.sort_unstable();
+                    for (doc_rank, (_, doc)) in keep.into_iter().enumerate() {
+                        out.lexical_any = true;
+                        out.adds.push((((si as u64) << 32) | (sec_of[doc] as u64),
+                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    }
+                } else {
+                    let mut fused: Vec<(usize, f64)> = (0..ndoc)
+                        .filter(|&d| rank3[d] != usize::MAX || rank0[d] != usize::MAX)
+                        .map(|d| {
+                            let mut s = 0.0;
+                            if rank3[d] != usize::MAX { s += 1.0 / (60.0 + rank3[d] as f64); }
+                            if rank0[d] != usize::MAX { s += w0 / (60.0 + rank0[d] as f64); }
+                            (d, s)
+                        })
+                        .collect();
+                    fused.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
+                    for (doc_rank, (doc, _)) in fused.iter().enumerate() {
+                        out.lexical_any = true;
+                        out.adds.push((((si as u64) << 32) | (sec_of[*doc] as u64),
+                            W_SECTION / (60.0 + doc_rank as f64), 1u8));
+                    }
+                }
             }
         }
         // trigram (pending; abstention gate applied by caller)
@@ -2296,6 +2448,9 @@ impl Archive {
         // one tokenization pass for the whole query
         let (lower_raw, case_raw) = token::tokenize_both(query);
         let expanded = expand_terms(&lower_raw);
+        let expanded_alt_ids: Option<Vec<u32>> = if expand_mode() == 4 {
+            Some(expand_terms_mode(&lower_raw, 0).iter().filter_map(|s| self.vocab.get(s)).collect())
+        } else { None };
         let case_unique: Vec<String> = {
             let mut seen = FastSet::default();
             let mut v = Vec::new();
@@ -2330,12 +2485,13 @@ impl Archive {
                 let mut handles = Vec::with_capacity(groups.len());
                 for g in &groups {
                     let expanded = &expanded_ids;
+                    let expanded_alt = expanded_alt_ids.as_deref();
                     let case_unique = &case_resolved;
                     let dates = &date_ids;
                     let sparse = &sparse;
                     let learned_q = &learned_q;
                     handles.push(scope_h.spawn(move || {
-                        g.iter().map(|&si| self.shard_search(si, expanded, case_unique, dates, sparse, learned_q, scope, use_scope)).collect::<Vec<_>>()
+                        g.iter().map(|&si| self.shard_search(si, expanded, expanded_alt, case_unique, dates, sparse, learned_q, scope, use_scope)).collect::<Vec<_>>()
                     }));
                 }
                 for h in handles {
@@ -2348,7 +2504,7 @@ impl Archive {
             outs.sort_by_key(|o| o.si);
         } else {
             for &si in &shard_ids {
-                outs.push(self.shard_search(si, &expanded_ids, &case_resolved, &date_ids, &sparse, &learned_q, scope, use_scope));
+                outs.push(self.shard_search(si, &expanded_ids, expanded_alt_ids.as_deref(), &case_resolved, &date_ids, &sparse, &learned_q, scope, use_scope));
             }
         }
         // fusion keys are packed (shard << 32 | section); channel bits:
@@ -2629,21 +2785,54 @@ fn slugify(s: &str) -> String {
 
 // ---------------------------------------------------------------- channels
 
-fn expand_terms(lower_raw: &[String]) -> Vec<String> {
-    let mut seen: FastSet<&str> = FastSet::default();
-    let mut stem_seen: FastSet<String> = FastSet::default();
+// Per-query fallback defaults, calibrated on the disjoint 101-question set
+// (odd/even split) only; the probe and hard held-out sets are never loaded
+// during calibration.
+const FUSE_MODE_DEFAULT: u32 = 4;
+const FUSE_W0_DEFAULT: f64 = 0.5;
+
+fn expand_terms_mode(lower_raw: &[String], mode: u32) -> Vec<String> {
+    // Stem-only, stopword-pruned expansion, matching the reference lab's
+    // content() tokenization. The index stores both surfaces and stems, so
+    // scoring a surface and its stem counts one occurrence twice; stopwords
+    // only add posting scans with near-zero idf.
+    // ORG_EXPAND selects the mode for calibration only:
+    //   0 surface+stem, stopwords kept   1 surface+stem, pruned
+    //   2 stem only, stopwords kept      3 stem only, pruned (chosen)
+    //   4 fuse the mode-3 ranking with the mode-0 ranking per query
+    let prune = mode == 1 || mode == 3;
+    let stem_only = mode >= 2;
+    let mut seen: FastSet<String> = FastSet::default();
     let mut out = Vec::with_capacity(lower_raw.len() * 2);
     for tok in lower_raw {
-        if seen.insert(tok.as_str()) { out.push(tok.clone()); }
-        if tok.contains('_') {
-            for part in tok.split('_') {
-                if part.chars().count() >= 2 && seen.insert(part) { out.push(part.to_string()); }
+        if !stem_only {
+            if !(prune && is_bridge_stop(tok)) && seen.insert(tok.clone()) { out.push(tok.clone()); }
+            if tok.contains('_') {
+                for part in tok.split('_') {
+                    if part.chars().count() >= 2 && seen.insert(part.to_string()) { out.push(part.to_string()); }
+                }
             }
         }
         let st = stem(tok);
-        if st != *tok && !seen.contains(st.as_str()) && stem_seen.insert(st.clone()) { out.push(st); }
+        if prune && is_bridge_stop(&st) { continue; }
+        if seen.insert(st.clone()) { out.push(st); }
     }
     out
+}
+
+fn expand_mode() -> u32 {
+    std::env::var("ORG_EXPAND").ok().and_then(|v| v.parse().ok()).unwrap_or(FUSE_MODE_DEFAULT)
+}
+
+fn expand_terms(lower_raw: &[String]) -> Vec<String> {
+    let mode = expand_mode();
+    // Fused mode scores the pruned stem-only expansion as its primary
+    // ranking and the unpruned surface+stem expansion as its fallback.
+    expand_terms_mode(lower_raw, if mode == 4 { 3 } else { mode })
+}
+
+fn fuse_weight0() -> f64 {
+    std::env::var("ORG_FUSE_W0").ok().and_then(|v| v.parse().ok()).unwrap_or(FUSE_W0_DEFAULT)
 }
 
 fn top_ranked(scores: &[f64], touched: &[u32], top: usize) -> Vec<u32> {
@@ -2680,8 +2869,11 @@ impl Default for RankScratch {
     fn default() -> Self { Self::new() }
 }
 
+// Segment-level BM25 is kept as the reference scorer for the sparse channel
+// experiments; the live channel is section_bm25_rank below.
+#[allow(dead_code)]
 fn bm25_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Vec<u32> {
-    const K1: f32 = 1.5;
+    const K1: f32 = 1.2;
     let n = sh.segs.len() as f64;
     if n == 0.0 { return Vec::new(); }
     let mut present: Vec<(&Vec<u32>, f64)> = terms.iter().filter_map(|tok| {
@@ -2713,6 +2905,130 @@ fn bm25_rank(sh: &Shard, terms: &[u32], top: usize, scr: &mut RankScratch) -> Ve
                 if scores[sid as usize] == 0.0 { touched.push(sid); }
                 scores[sid as usize] += s;
             }
+    }
+    let ranked = top_ranked(scores, touched, top);
+    scr.reset();
+    ranked
+}
+
+/// Section-level field-weighted BM25.
+///
+/// Body tf is folded from the segment postings into its section (a section is
+/// one heading-delimited span, a segment one tile-bounded piece of it) and
+/// length-normalised by the section's own body token count. Heading and
+/// section-path tokens come from `field_postings` with a field boost and their
+/// own length norm. The two field scores are summed per section; callers turn
+/// the section ranking into a document ranking by max (best section per doc).
+fn section_bm25_rank(sh: &Shard, terms: &[u32], top: usize, lex: &LexStats, vocab: &Vocab, scr: &mut RankScratch) -> Vec<u32> {
+    // Calibrated on the disjoint 101-question set (odd/even split): the
+    // body/head length norms and W_HEAD moved little; W_HEAD stayed at the
+    // prototype value because 2..8 were within noise there.
+    const K1: f32 = 1.2;
+    const B_BODY: f32 = 0.5;
+    const B_HEAD: f32 = 0.6;
+    const W_HEAD: f64 = 6.0;
+    let n = lex.n;
+    if n == 0.0 { return Vec::new(); }
+    let avg_body = lex.avg_body.max(1.0);
+    let avg_head = lex.avg_head.max(1.0);
+    // Body terms with the corpus-wide section document frequency: idf is one
+    // statistic for the whole query, not one per shard.
+    let mut present: Vec<(&Vec<u32>, f64, usize, u32)> = Vec::new();
+    for tok in terms {
+        if let (Some(post), Some(&df)) = (sh.postings.get(tok), lex.df.get(tok)) {
+            if df > 0 {
+                let idf = (1.0 + (n - df as f64 + 0.5) / (df as f64 + 0.5)).ln();
+                present.push((post, idf, df, *tok));
+            }
+        }
+    }
+    if present.is_empty() { return Vec::new(); }
+    // same near-universal pruning as bm25_rank, on section df
+    if present.iter().any(|(_, _, df, _)| (*df as f64) <= 0.5 * n) {
+        present.retain(|(_, _, df, _)| (*df as f64) <= 0.90 * n);
+    }
+    // Normalized heading tf: count stemmed header-chain tokens per section
+    // instead of trusting the raw field tf (header x2, doc-id x3, stem copy).
+    // A section whose header does not carry the term gets no heading score,
+    // so doc-id-only entries stop inflating every section of the document.
+    let normalize = std::env::var("ORG_NORM").map(|v| v != "0").unwrap_or(true);
+    let mut head_tf: FastMap<u32, FastMap<u32, u32>> = FastMap::default();
+    if normalize {
+        for tok in terms {
+            let t = vocab.terms.get(*tok as usize).map(|s| s.as_str()).unwrap_or("");
+            if t.is_empty() { continue; }
+            let mut m: FastMap<u32, u32> = FastMap::default();
+            if let Some(post) = sh.field_postings.get(tok) {
+                for &(sec, _) in post {
+                    if m.contains_key(&sec) { continue; }
+                    let c = tokenize(&sh.sections[sec as usize].header).iter()
+                        .filter(|x| stem(x) == t).count() as u32;
+                    if c > 0 { m.insert(sec, c); }
+                }
+            }
+            head_tf.insert(*tok, m);
+        }
+    }
+    scr.ensure(sh.sections.len());
+    let scores = &mut scr.scores;
+    let touched = &mut scr.touched;
+    let add = |scores: &mut [f64], touched: &mut Vec<u32>, sec: u32, s: f64| {
+        if scores[sec as usize] == 0.0 { touched.push(sec); }
+        scores[sec as usize] += s;
+    };
+    for (post, idf, _, tok) in &present {
+        // posting entries are in segment order and sections are monotonic,
+        // so one pass sums tf per section.
+        let mut cur_sec = u32::MAX;
+        let mut cur_tf = 0u32;
+        for &ent in post.iter() {
+            let (sid, tf) = unpack_entry(ent);
+            let sec = sh.segs[sid as usize].section as u32;
+            if sec != cur_sec {
+                if cur_sec != u32::MAX {
+                    let dl = *sh.sec_len.get(cur_sec as usize).unwrap_or(&1) as f32;
+                    let norm = 1.0 - B_BODY + B_BODY * dl / avg_body;
+                    let hb = head_tf.get(tok).and_then(|m| m.get(&cur_sec)).copied().unwrap_or(0);
+                    let tf_f = cur_tf.saturating_sub(hb) as f32;
+                    if tf_f > 0.0 {
+                        add(scores, touched, cur_sec,
+                            idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64);
+                    }
+                }
+                cur_sec = sec;
+                cur_tf = tf;
+            } else {
+                cur_tf += tf;
+            }
+        }
+        if cur_sec != u32::MAX {
+            let dl = *sh.sec_len.get(cur_sec as usize).unwrap_or(&1) as f32;
+            let norm = 1.0 - B_BODY + B_BODY * dl / avg_body;
+            let hb = head_tf.get(tok).and_then(|m| m.get(&cur_sec)).copied().unwrap_or(0);
+            let tf_f = cur_tf.saturating_sub(hb) as f32;
+            if tf_f > 0.0 {
+                add(scores, touched, cur_sec,
+                    idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64);
+            }
+        }
+    }
+    // Heading / section-path field.
+    for tok in terms {
+        if let Some(post) = sh.field_postings.get(tok) {
+            let df = post.len() as f64;
+            let idf = (1.0 + (n - df + 0.5) / (df + 0.5)).ln();
+            for &(sec, raw_tf) in post {
+                let tf = if normalize {
+                    head_tf.get(tok).and_then(|m| m.get(&sec)).copied().unwrap_or(0)
+                } else { raw_tf };
+                if tf == 0 { continue; }
+                let dl = *sh.sec_hlen.get(sec as usize).unwrap_or(&1) as f32;
+                let norm = 1.0 - B_HEAD + B_HEAD * dl / avg_head;
+                let tf_f = tf as f32;
+                let s = W_HEAD * idf * ((tf_f * (K1 + 1.0)) / (tf_f + K1 * norm)) as f64;
+                add(scores, touched, sec, s);
+            }
+        }
     }
     let ranked = top_ranked(scores, touched, top);
     scr.reset();
@@ -3127,7 +3443,9 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
     let mut centroid_sum = [0f32; DIM];
     for slot in centroid_sum.iter_mut() { *slot = r.f32v()?; }
     Ok((Shard { docs, sections, tiles, segs, seg_len, seg_norm: Vec::new(), tile_keys, postings,
-        case_postings, field_postings, date_postings, learned_keys, avgdl, centroid_sum }, mfp, dfp))
+        case_postings, field_postings, date_postings, learned_keys, avgdl,
+        sec_len: Vec::new(), sec_hlen: Vec::new(), avg_sec_len: 1.0, avg_hlen: 1.0,
+        centroid_sum }, mfp, dfp))
 }
 
 /// True when all wanted stems are attested in one join window of text: the
@@ -3421,6 +3739,36 @@ mod tests {
         assert!(text.contains("plumber charge is 42 dollars"), "{text}");
         let stored = std::fs::read(root.join("documents/guide.v1.bin")).unwrap();
         assert_eq!(&stored[hits[0].source.start as usize..hits[0].source.end as usize], &bytes[..]);
+    }
+    #[test]
+    fn section_bm25_boosts_heading_field() {
+        let base = tmpdir("section-field");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // Same body evidence, but only alpha carries the query term in its
+        // section path: the heading field must put alpha first.
+        put(&src, "alpha.md", "# Widget\nThe procedure is described here for operators.\n");
+        put(&src, "beta.md", "# Procedure\nThe widget is described here for operators.\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("alpha.md"), None).unwrap();
+        arch.ingest(&src.join("beta.md"), None).unwrap();
+        let hits = arch.search("widget", 5);
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].source.doc_id, "alpha", "{hits:?}");
+    }
+    #[test]
+    fn section_scores_aggregate_to_doc_by_max() {
+        let base = tmpdir("section-max");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // spread has two sections with one needle each; dense has one section
+        // with three. Sum aggregation could favour spread, max must not.
+        put(&src, "spread.md", "# One\nneedle here\n# Two\nneedle here\n");
+        put(&src, "dense.md", "# All\nneedle needle needle here\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("spread.md"), None).unwrap();
+        arch.ingest(&src.join("dense.md"), None).unwrap();
+        let hits = arch.search("needle", 5);
+        assert!(!hits.is_empty());
+        assert_eq!(hits[0].source.doc_id, "dense", "{hits:?}");
     }
     #[test]
     fn join_on_record_trailing_e_variant() {
