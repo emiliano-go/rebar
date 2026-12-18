@@ -31,10 +31,21 @@ use std::path::{Path, PathBuf};
 
 pub const TILE: usize = 1024;
 pub const DIM: usize = 256;
-/// Join window in bytes: the Python consumer's `JOIN_WINDOW`
-/// (organ/consumer/consumer_text.py). A relationship must be attested inside
-/// one window, not merely somewhere in one long section.
+/// Join window in bytes for a long section. A relationship must be attested
+/// inside one window, not merely somewhere in one long document.
 const JOIN_WINDOW: usize = 4096;
+/// Windows overlap by this much, so a relationship whose two words straddle a
+/// window boundary is still seen together by the next window. Without it a
+/// join depended on where the 4 KiB cut fell: the same line joined at one
+/// document length and not at another (measured on a long single-section log).
+const JOIN_OVERLAP: usize = 512;
+/// A section at or below this size is one coherent unit, so the join is
+/// checked against the whole section: a table's header and its row are the
+/// same record even when they are more than `JOIN_WINDOW` bytes apart, and a
+/// definition's title and body are one definition. Longer sections keep the
+/// strict window, because a 400 KB log mentioning two words far apart is not
+/// evidence of a relationship.
+const JOIN_SECTION_MAX: usize = 64 * 1024;
 const MANIFEST: &str = "manifest.tsv";
 const DOCS_DIR: &str = "documents";
 const INDEX_DIR: &str = "index";
@@ -2773,23 +2784,27 @@ fn load_shard(root: &Path, si: usize) -> std::result::Result<(Shard, u64, u64), 
         case_postings, field_postings, date_postings, learned_keys, avgdl, centroid_sum }, mfp, dfp))
 }
 
-/// True when all wanted stems are attested in one `JOIN_WINDOW` chunk of text.
+/// True when all wanted stems are attested in one join window of text: the
+/// whole section when it is small, a `JOIN_WINDOW` chunk when it is long.
 fn windowed_join(text: &str, want: &[&str]) -> bool {
     let b = text.as_bytes();
     if b.is_empty() { return want.is_empty(); }
+    let window = if b.len() <= JOIN_SECTION_MAX { b.len() } else { JOIN_WINDOW };
+    let step = window.saturating_sub(JOIN_OVERLAP).max(1);
     let mut start = 0usize;
     loop {
-        let end = (start + JOIN_WINDOW).min(b.len());
+        let end = (start + window).min(b.len());
         if window_joins(&b[start..end], want) { return true; }
         if end == b.len() { return false; }
-        start = end;
+        start += step;
     }
 }
 
-/// The Python span rule for one window: ASCII letter runs of two or more,
-/// lowercased and stemmed with `py_stem5`, matched to a wanted stem under
-/// `stem_same`. A run split by the window edge is two runs, exactly as
-/// `re.finditer(r"[A-Za-z]{2,}")` sees it.
+/// The Python span rule for one window: letter-led alphanumeric tokens of two
+/// or more characters, lowercased and stemmed with `py_token_stem`, matched to
+/// a wanted stem under `stem_same`. A run split by the window edge is two
+/// runs, exactly as the consumer's `[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}`
+/// scan sees it.
 fn window_joins(win: &[u8], want: &[&str]) -> bool {
     if want.is_empty() { return true; }
     let mut found = vec![false; want.len()];
@@ -2798,10 +2813,10 @@ fn window_joins(win: &[u8], want: &[&str]) -> bool {
     while i < win.len() {
         if win[i].is_ascii_alphabetic() {
             let s = i;
-            while i < win.len() && win[i].is_ascii_alphabetic() { i += 1; }
+            while i < win.len() && win[i].is_ascii_alphanumeric() { i += 1; }
             if i - s >= 2 {
                 let w = std::str::from_utf8(&win[s..i]).unwrap_or("");
-                let t = token::py_stem5(&w.to_ascii_lowercase());
+                let t = token::py_token_stem(&w.to_ascii_lowercase());
                 for (j, stem) in want.iter().enumerate() {
                     if !found[j] && token::stem_same(stem, &t) {
                         found[j] = true;
@@ -2957,13 +2972,46 @@ mod tests {
         let base = tmpdir("join-window");
         let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
         let mut body = String::from("# Long\nharbour ");
-        for _ in 0..700 { body.push_str("dummy "); } // 4200 bytes: past one 4096 window
+        // Past JOIN_SECTION_MAX: a long section is still scanned in strict
+        // windows, so two words far apart in a 400 KB log do not join.
+        for _ in 0..12000 { body.push_str("dummy "); }
         body.push_str("leave\n");
         put(&src, "long.md", &body);
         let mut arch = Archive::create(&base.join("archive")).unwrap();
         arch.ingest(&src.join("long.md"), None).unwrap();
         // both words are in the section, but not in the same join window
         assert!(!arch.join_on_record(&["harbo".into(), "leave".into()]));
+    }
+    #[test]
+    fn join_on_record_window_boundary_does_not_split_a_line() {
+        let base = tmpdir("join-boundary");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // 'harbour' ends just past a 4096-byte cut and 'leave' starts after it:
+        // two overlapping windows must still see them together.
+        let mut body = String::from("# Long\n");
+        body.push_str(&"x".repeat(4090 - body.len()));
+        body.push_str(" harbour leave ");
+        body.push_str(&"y ".repeat(40000));
+        put(&src, "log.md", &body);
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("log.md"), None).unwrap();
+        assert!(arch.join_on_record(&["harbo".into(), "leave".into()]));
+    }
+    #[test]
+    fn join_on_record_small_section_is_one_unit() {
+        let base = tmpdir("join-unit");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        // A table header and its row are one record even 5 KB apart: the
+        // section is small enough to be a unit, so the join holds.
+        let mut body = String::from("# Ledger\nrow,item,amount\n");
+        for i in 0..200 { body.push_str(&format!("{i},ordinary item,{i}\n")); }
+        body.push_str("1150,zircon widget,7341\n");
+        put(&src, "ledger.csv", &body);
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("ledger.csv"), None).unwrap();
+        assert!(body.len() > JOIN_WINDOW);
+        assert!(arch.join_on_record(&["amoun".into(), "widge".into(),
+                                      "zirco".into()]));
     }
     /// The Python count rule, transcribed: per span (header line + section
     /// bytes), the set of `[A-Za-z]{2,}` runs stemmed by `py_stem5`, and the

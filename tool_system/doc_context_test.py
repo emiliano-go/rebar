@@ -5,8 +5,8 @@ Two halves, both deterministic (no model, no torch):
 
   A. ingest decoders: text/markdown/CSV pass through; XML, DOCX/XLSX/PPTX,
      ODT, EPUB, gzip and SQLite become readable archive text; caps still refuse.
-  B. the Rust context package: exact section bytes beyond the 2000-char search
-     excerpt, doc-id scope, 16k/32k document-context budgets, version-conflict
+  B. the Rust context package: exact section bytes windowed around the match
+     (beyond the 2000-char search excerpt), doc-id scope, 16k/32k document-context budgets, version-conflict
      reporting, and the search path as a working fallback.
 
 The decoder's ATTENTION window is not what this measures: 16k/32k here are
@@ -187,10 +187,12 @@ context_text = "\n".join(tx for tx, _h in spans)
 gate("search excerpt is capped before the token (the gap the package closes)",
      "ORBITAL-77" not in search_text and "ORBITAL-77" in context_text,
      (len(search_text), len(context_text)))
-gate("package text is a superset of the search excerpt for the same hit",
-     _hits and context_text.split("\n", 1)[1].startswith(
-         search_text[:500]),
-     (search_text[:60], context_text[:60]))
+_full = rust.fetch_bytes(_hits[0]["doc_id"], _hits[0]["version"],
+                        _hits[0]["start"], _hits[0]["end"]).decode("latin-1")
+gate("package excerpt is exact section bytes, windowed around the match",
+     _hits and "ORBITAL-77" in context_text
+     and context_text.split("\n", 1)[1] in _full,
+     (len(search_text), len(context_text), _full.find("ORBITAL-77")))
 
 # document-context budgets: 16k and 32k classes are reach, not attention
 os.environ["REBAR_DOC_CONTEXT_WINDOW"] = "16k"
@@ -207,6 +209,45 @@ gate("byte budget bounds evidence and counts drops",
      pkg4 is not None
      and sum(len(e["excerpt"]) for e in pkg4["evidence"]) <= 4096 + 1024,
      pkg4 and [len(e["excerpt"]) for e in pkg4["evidence"]])
+
+# long single-section document: the excerpt is a window around the match,
+# not a prefix, so a needle at the end is reachable at both shipping budgets
+long_doc = ("# Log\n" + "ordinary maintenance line about the site\n" * 6000
+            + "\nThe vault code is VAULT-9137.\n")
+long_path = write("long-window.md", long_doc)
+_dl, _Ll, ctxl = ingest_files([long_path])
+for preset in ("16k", "32k"):
+    os.environ["REBAR_DOC_CONTEXT_WINDOW"] = preset
+    os.environ.pop("REBAR_DOC_CONTEXT_BUDGET", None)
+    w_spans = ranked_spans("vault code VAULT-9137", _Ll, ctxl, k=20)
+    w_text = "\n".join(tx for tx, _ in w_spans)
+    w_ev = ((ctxl.get("_context_package") or {}).get("evidence") or [{}])[0]
+    gate("long section window reaches the tail at %s" % preset,
+         "VAULT-9137" in w_text and w_ev.get("excerpt_start", 0) > 0
+         and w_ev.get("truncated"), (len(w_text), w_ev.get("excerpt_start")))
+os.environ.pop("REBAR_DOC_CONTEXT_WINDOW", None)
+try:
+    ctxl["rust"].close()
+except Exception:
+    pass
+
+# a larger budget never admits fewer sources than a smaller one
+_many = [write("fair-%02d.md" % i,
+               "# Fair %02d\n" % i + "shared allocation paragraph.\n" * 400)
+         for i in range(20)]
+_df, _Lf, ctxf = ingest_files(_many)
+_kept = {}
+for budget in (16 * 1024, 32 * 1024):
+    os.environ["REBAR_DOC_CONTEXT_BUDGET"] = str(budget)
+    ranked_spans("shared allocation", _Lf, ctxf, k=20)
+    _kept[budget] = len(((ctxf.get("_context_package") or {}).get("evidence") or []))
+os.environ.pop("REBAR_DOC_CONTEXT_BUDGET", None)
+gate("32k admits at least as many sources as 16k",
+     _kept[32 * 1024] >= _kept[16 * 1024] >= 2, _kept)
+try:
+    ctxf["rust"].close()
+except Exception:
+    pass
 
 # scope: a second archive view over one file cannot cite the others
 _doc2, _L2, ctx2 = ingest_files([ledger_path])
