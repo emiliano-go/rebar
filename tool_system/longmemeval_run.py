@@ -1,26 +1,36 @@
-"""LongMemEval (oracle slice) on the REBAR facts layer - benchmark run lme-01.
+#!/usr/bin/env python3
+"""LongMemEval (oracle slice) harness library and serial runner.
 
-Per instance: a fresh isolated ToolCtl. Every USER turn is split into
-sentences and mined with high-precision deterministic patterns; each mined
-fact is TAUGHT through the full pipeline ("remember that my X is Y"), so the
-model's own grammar, dedupe and unique_topic supersede (knowledge updates)
-do the work. The question is then asked raw - the model routes it ("what is
-my X" -> facts-first), and we grade with normalized EM/F1. Abstention items
-(question ids ending _abs) are correct only when the model refuses.
+One case owns one directory: ``<work>/qa_<n>/{data,organ,docs}``.  Sessions
+are written as dated markdown documents and ingested one at a time, and the
+organ archive lives beside the documents instead of inside the tree that is
+ingested (the old layout re-ingested the archive into itself on the second
+ingest: 22 files, 19 KB of organ internals as documents).
 
-Honest v1 limits, stated up front:
-- teacher patterns are deliberately high-precision ("my X is Y", "i work at",
-  "i live in", allergies, "named Y"); preferences/taste chatter is skipped.
-- ASSISTANT turns are not taught (single-session-assistant will score low).
-- temporal ordering ("first issue after the service") is not a facts-model
-  job; those types are expected to abstain - reported, not hidden.
-- grading is normalized EM/F1, not their LLM judge (stated approximation).
+The tool server reads ``REBAR_BASE_DATE`` and ``REBAR_ORGAN_RS_ARCHIVE`` when
+it starts, not per call, so every session date and the question date gets a
+fresh server process; an env change under a running server is invisible to
+it.  The session date is also the date the facts teacher runs under, so a
+fact said in an April session is dated April, and the question is asked as of
+``question_date`` - "how many days ago" must not be answered against the
+wall clock of the machine running the benchmark.
+
+Grading is normalized EM/F1 (an approximation of the official GPT-4 judge,
+stated as such) plus an abstention check that follows the dataset protocol:
+a question id containing ``_abs`` is unanswerable, and it is correct only
+when the system refuses or says it does not know.
 """
+import argparse
 import json
 import os
 import re
 import shutil
+import signal
 import sys
+import tempfile
+import threading
+import time
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -30,11 +40,108 @@ os.environ["REBAR_DECODER"] = "0"
 from rebartools.tool_ctl import ToolCtl  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 
-DATA = "/data/longmemeval/data/longmemeval_oracle.json"
-WORK = "/tmp/lme_rebar"
+DATA = os.environ.get(
+    "REBAR_LME_DATA", "/data/longmemeval/data/longmemeval_oracle.json")
+WORK = (os.environ.get("REBAR_LME_WORK")
+        or os.path.join(tempfile.gettempdir(), "lme_rebar"))
 REG = json.load(open(tool_ctl.BUNDLED))
 
-# ---- deterministic fact teacher (user turns only) -----------------------
+QUESTION_TYPES = (
+    "single-session-user", "single-session-assistant", "multi-session",
+    "knowledge-update", "temporal-reasoning", "single-session-preference",
+)
+ABSTAIN_MARK = "_abs"
+
+# ---- dataset -----------------------------------------------------------
+
+_DATE_RE = re.compile(r"(\d{4})/(\d{2})/(\d{2})")
+
+
+def load_cases(path=None):
+    with open(path or DATA, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def parse_date(raw):
+    """'2023/04/10 (Mon) 23:07' -> '2023-04-10' (None when there is no date)."""
+    m = _DATE_RE.search(str(raw or ""))
+    return "%s-%s-%s" % m.groups() if m else None
+
+
+def validate_cases(cases):
+    """Protocol problems in the oracle slice: (errors, warnings).
+
+    Errors are assumptions a score depends on (unique ids, one date per
+    session, parseable dates, known question type, an answer field).
+    Warnings are the abstention signal disagreeing with the gold
+    explanation - reported, not fatal, because ``_abs`` is the official rule.
+    """
+    errors, warnings = [], []
+    if not isinstance(cases, list) or not cases:
+        return ["dataset is not a non-empty list"], []
+    seen = set()
+    for i, q in enumerate(cases):
+        where = "case %d" % i
+        if not isinstance(q, dict):
+            errors.append("%s: not an object" % where)
+            continue
+        qid = q.get("question_id")
+        if not qid:
+            errors.append("%s: missing question_id" % where)
+        elif qid in seen:
+            errors.append("%s: duplicate question_id %r" % (where, qid))
+        else:
+            seen.add(qid)
+        where = "case %s" % qid
+        qtype = q.get("question_type")
+        if qtype not in QUESTION_TYPES:
+            errors.append("%s: unknown question_type %r" % (where, qtype))
+        if not isinstance(q.get("question"), str) or not q["question"]:
+            errors.append("%s: missing question" % where)
+        if q.get("answer") is None:
+            errors.append("%s: missing answer" % where)
+        if not parse_date(q.get("question_date")):
+            errors.append("%s: unparseable question_date %r"
+                          % (where, q.get("question_date")))
+        sessions = q.get("haystack_sessions")
+        dates = q.get("haystack_dates")
+        if not isinstance(sessions, list) or not sessions:
+            errors.append("%s: missing haystack_sessions" % where)
+            continue
+        if not isinstance(dates, list) or len(dates) != len(sessions):
+            errors.append("%s: haystack_dates does not match %d sessions"
+                          % (where, len(sessions)))
+        else:
+            for si, raw in enumerate(dates):
+                if not parse_date(raw):
+                    errors.append("%s: unparseable session date %r"
+                                  % (where, raw))
+        for si, sess in enumerate(sessions):
+            if not isinstance(sess, list):
+                errors.append("%s: session %d is not a list" % (where, si))
+                continue
+            for turn in sess:
+                if not isinstance(turn, dict) \
+                        or turn.get("role") not in ("user", "assistant") \
+                        or not isinstance(turn.get("content"), str):
+                    errors.append("%s: malformed turn in session %d"
+                                  % (where, si))
+                    break
+        hay_ids = set(q.get("haystack_session_ids") or [])
+        ans_ids = set(q.get("answer_session_ids") or [])
+        if hay_ids and not ans_ids <= hay_ids:
+            errors.append("%s: answer_session_ids not in the haystack"
+                          % where)
+        if ABSTAIN_MARK in str(qid):
+            gold = str(q.get("answer", "")).lower()
+            if not re.search(r"not enough|did not mention|didn't mention|"
+                             r"no information|don't know|do not know", gold):
+                warnings.append("%s: abstention id but the gold is %r"
+                                % (where, str(q.get("answer"))[:120]))
+    return errors, warnings
+
+
+# ---- deterministic fact teacher (user turns only) ----------------------
 
 PATS = [
     # my favorite ice cream flavor is mint chip -> topic favorite ice cream flavor
@@ -52,7 +159,6 @@ PATS = [
     # i have a cat named Whiskers -> cat is Whiskers
     (re.compile(r"\bi (?:have|got|adopted) an? ([a-z ]{2,30}?) named ([A-Za-z][^.,;!?\"']{1,30})", re.I),
      lambda m: (m.group(1).strip(), m.group(2).strip())),
-    # my name is X is covered by pattern 1
     # preferences: I like/love/prefer/enjoy X -> preference X
     (re.compile(r"\bi (?:like|love|prefer|enjoy) ([^.,;!?\"']{2,50})", re.I),
      lambda m: ("preference", m.group(1).strip())),
@@ -82,11 +188,17 @@ PATS_ASST = [
 
 
 def sentences(text):
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if len(s.strip()) > 8]
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text)
+            if len(s.strip()) > 8]
 
 
 def teach_from_text(ctl, text, taught, role="user"):
-    """Mine a turn; teach mined facts through the full pipeline."""
+    """Mine a turn; teach mined facts through the full pipeline.
+
+    A teach that comes back ``pending_confirm`` is confirmed before it
+    counts: the old harness counted it as taught and never sent the
+    confirmation, so those facts were never stored.
+    """
     pats = PATS_ASST if role == "assistant" else PATS
     n = 0
     for sent in sentences(text):
@@ -104,18 +216,24 @@ def teach_from_text(ctl, text, taught, role="user"):
                     continue
                 if not topic or not value or "'" in topic:
                     continue
-                cmd = "remember that my %s is %s" % (topic, value)
                 key = (topic, value.lower())
                 if key in taught:
                     continue
-                r = ctl.handle(cmd)
-                if r.get("status") in ("done", "pending_confirm"):
+                r = ctl.handle("remember that my %s is %s" % (topic, value))
+                status = r.get("status") if isinstance(r, dict) else None
+                if status == "pending_confirm":
+                    r = ctl.handle("yes")
+                    status = r.get("status") if isinstance(r, dict) else None
+                if status == "done":
                     taught.add(key)
                     n += 1
     return n
 
 
+# ---- grading -----------------------------------------------------------
+
 def norm(s):
+    """SQuAD-style normalization: case, articles, punctuation, whitespace."""
     s = str(s).lower()
     s = re.sub(r"\b(a|an|the)\b", " ", s)
     s = re.sub(r"[^a-z0-9 ]", " ", s)
@@ -123,17 +241,15 @@ def norm(s):
 
 
 def em_f1(pred, golds):
+    """Exact match / token F1, best over the reference answers."""
     p = norm(pred)
     best_em, best_f1 = 0, 0.0
     pt = p.split()
     for g in golds:
         gt = norm(g).split()
         if p and p == norm(g):
-            best_em = max(best_em, 1)
-        common = {}
-        for w in pt:
-            common[w] = min(pt.count(w), gt.count(w))
-        overlap = sum(common.values())
+            best_em = 1
+        overlap = sum(min(pt.count(w), gt.count(w)) for w in set(pt))
         if pt and gt:
             pr, rc = overlap / len(pt), overlap / len(gt)
             f1 = 2 * pr * rc / (pr + rc) if pr + rc else 0.0
@@ -143,79 +259,438 @@ def em_f1(pred, golds):
     return best_em, best_f1
 
 
-def fresh(i):
-    case = os.path.join(WORK, "case_%d" % i)
-    shutil.rmtree(case, ignore_errors=True)
-    os.makedirs(case, exist_ok=True)
-    return ToolCtl(user="default", data=case, registry=REG)
+def gold_refs(gold):
+    """The gold answer plus the alternatives the gold text itself declares.
+
+    Only explicit statements are expanded: "X. Y is also acceptable",
+    "answers ranging from A to B are also acceptable", and a parenthesized
+    "(or X)".  A rubric that merely contains the word "or" stays one
+    reference, so nothing is invented and the headline EM/F1 against the
+    raw gold is still reported beside this.
+    """
+    base = str(gold).strip()
+    refs = [base]
+    low = base.lower()
+    if "also acceptable" in low:
+        parts = re.split(r"(?<=\.)\s+", base)
+        if len(parts) > 1:
+            refs.append(parts[0].strip())
+            for part in parts[1:]:
+                p = re.sub(r"\s*\([^)]*\)", "", part)
+                p = re.sub(r"(?:is|are) also acceptable.*$", "", p,
+                           flags=re.I).strip(" .")
+                if p:
+                    refs.append(p)
+        m = re.search(r"ranging from (\d+) ([a-z]+) to (\d+) \2", low)
+        if m:
+            a, unit, b = int(m.group(1)), m.group(2), int(m.group(3))
+            if 0 <= b - a <= 10:
+                refs.extend("%d %s" % (n, unit) for n in range(a, b + 1))
+    for m in re.finditer(r"\(or ([^)]+)\)", base):
+        refs.append(m.group(1).strip())
+    out = []
+    for ref in refs:
+        if ref and norm(ref) not in {norm(x) for x in out}:
+            out.append(ref)
+    return out
 
 
-def main():
-    d = json.load(open(DATA))
-    n_limit = int(sys.argv[1]) if len(sys.argv) > 1 else len(d)
-    rows = []
-    per_type = {}
-    for i, q in enumerate(d[:n_limit]):
-        ctl = fresh(i)
-        taught = set()
-        n_facts = 0
-        _dates = q.get("haystack_dates") or []
-        for _si, sess in enumerate(q["haystack_sessions"]):
-            _m = re.match(r"(\d{4})/(\d{2})/(\d{2})",
-                          _dates[_si] if _si < len(_dates) else "")
-            if _m:
-                os.environ["REBAR_BASE_DATE"] = "%s-%s-%s" % _m.groups()
-            for turn in sess:
-                n_facts += teach_from_text(ctl, turn["content"], taught,
-                                           turn["role"])
+def contains_gold(pred, gold):
+    """Diagnostic only: the normalized gold appears inside the response."""
+    g = norm(gold)
+    return bool(g) and g in norm(pred)
+
+
+_REFUSAL_RE = re.compile(
+    r"^(?:i (?:don't|do not|cannot|can't|didn't|have no|'m not|am not)|"
+    r"no information|not enough|insufficient|unknown|unanswerable|"
+    r"the information provided is not enough)", re.I)
+# norm() drops apostrophes and articles, so the normalized forms are listed
+# separately instead of pretending the raw patterns survive it.
+_REFUSAL_NORM = (
+    "not enough information", "don t have enough information",
+    "do not have enough information", "cannot answer", "can t answer",
+    "don t know", "do not know", "no information about",
+    "information provided is not enough",
+)
+
+
+def is_abstention(question_id):
+    """Official rule: the question id carries ``_abs``."""
+    return ABSTAIN_MARK in str(question_id)
+
+
+def is_refusal(pred):
+    """An explicit "I cannot answer" instead of a guess."""
+    raw = str(pred).strip().lower()
+    if not raw:
+        return False
+    if _REFUSAL_RE.search(raw):
+        return True
+    p = norm(raw)
+    return any(phrase in p for phrase in _REFUSAL_NORM)
+
+
+def extract_pred(result):
+    """The answer text of a handle() result: record value, then answer."""
+    if not isinstance(result, dict):
+        return ""
+    for rec in result.get("records") or []:
+        value = rec.get("value", "") if isinstance(rec, dict) else rec
+        if isinstance(value, (dict, list)):
+            value = json.dumps(value, ensure_ascii=False)
+        if str(value).strip():
+            return str(value)
+    for key in ("answer", "value"):
+        value = result.get(key)
+        if value:
+            return str(value)
+    return ""
+
+
+# ---- one isolated case -------------------------------------------------
+
+_CTL = None
+_CTL_DATE = None
+
+
+def _close_client():
+    global _CTL, _CTL_DATE
+    _CTL = None
+    _CTL_DATE = None
+    try:
+        from rebartools import mcp_client
+        mcp_client.client().close()
+    except Exception:
+        pass
+
+
+def _ctl_for(date, data_dir):
+    """A ToolCtl whose server was started with ``date`` as its base date."""
+    global _CTL, _CTL_DATE
+    if _CTL is not None and _CTL_DATE == date:
+        return _CTL
+    _close_client()
+    if date:
+        os.environ["REBAR_BASE_DATE"] = date
+    else:
         os.environ.pop("REBAR_BASE_DATE", None)
-        abst = q["question_id"].endswith("_abs")
-        r = ctl.handle(q["question"])
-        st = r.get("status")
-        pred = ""
-        if st == "done" and r.get("tool") == "facts":
-            recs = r.get("records") or []
-            pred = " ".join(str(rec.get("value", "")) for rec in recs[:1]).strip()
-            if not pred and r.get("answer"):
-                pred = str(r["answer"])
-        row = {"qid": q["question_id"], "type": q["question_type"],
-              "abst": abst, "status": st, "pred": pred,
-              "gold": q["answer"], "taught": n_facts}
-        if abst:
-            row["ok"] = 1 if st == "abstain" else 0
-            row["em"] = row["f1"] = 0.0
-        else:
-            em, f1 = em_f1(pred, [q["answer"]]) if pred else (0, 0.0)
-            row["em"], row["f1"] = em, f1
-            row["ok"] = 0
-        rows.append(row)
-        t = per_type.setdefault(row["type"], {"n": 0, "em": 0, "f1": 0.0,
-                                              "ans": 0, "abs_ok": 0, "abs_n": 0,
-                                              "facts": 0})
-        t["n"] += 1
-        t["em"] += row["em"]
-        t["f1"] += row["f1"]
-        t["facts"] += n_facts
-        if abst:
-            t["abs_n"] += 1
-            t["abs_ok"] += row["ok"]
-        elif pred:
-            t["ans"] += 1
-    print("LONGMEMEVAL-ORACLE n=%d" % len(rows))
-    tot_em = sum(r["em"] for r in rows if not r["abst"])
-    tot_f1 = sum(r["f1"] for r in rows if not r["abst"])
-    n_ans = sum(1 for r in rows if not r["abst"])
-    abs_n = [r for r in rows if r["abst"]]
-    print("answerable EM %.3f F1 %.3f (n=%d)" % (tot_em / max(n_ans, 1), tot_f1 / max(n_ans, 1), n_ans))
-    print("abstention %d/%d" % (sum(r["ok"] for r in abs_n), len(abs_n)))
-    for t, v in sorted(per_type.items()):
-        print("  %-24s n=%-3d EM %.3f F1 %.3f ans=%-3d abs_ok %d/%d facts=%d"
-              % (t, v["n"], v["em"] / max(v["n"] - v["abs_n"], 1),
-                 v["f1"] / max(v["n"] - v["abs_n"], 1), v["ans"],
-                 v["abs_ok"], v["abs_n"], v["facts"]))
-    json.dump(rows, open(os.path.join(WORK, "results.json"), "w"), indent=1)
+    os.makedirs(data_dir, exist_ok=True)
+    _CTL = ToolCtl(user="default", data=data_dir, registry=REG)
+    _CTL_DATE = date
+    return _CTL
+
+
+class _Deadline:
+    """Wall-clock limit for one case, so one hang cannot stop a full run."""
+
+    def __init__(self, seconds):
+        self.seconds = seconds
+        self._old = None
+        self._armed = False
+
+    def __enter__(self):
+        if (self.seconds and hasattr(signal, "setitimer")
+                and threading.current_thread() is threading.main_thread()):
+            self._old = signal.signal(signal.SIGALRM, self._fire)
+            signal.setitimer(signal.ITIMER_REAL, self.seconds)
+            self._armed = True
+        return self
+
+    def _fire(self, signum, frame):
+        raise TimeoutError("case exceeded its deadline")
+
+    def __exit__(self, *exc):
+        if self._armed:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            if self._old is not None:
+                signal.signal(signal.SIGALRM, self._old)
+        return False
+
+
+def session_date(q, index):
+    dates = q.get("haystack_dates") or []
+    return parse_date(dates[index]) if index < len(dates) else None
+
+
+def question_date(q):
+    return parse_date(q.get("question_date"))
+
+
+def session_docs(q):
+    """One dated markdown document per session, in haystack order."""
+    dates = q.get("haystack_dates") or []
+    docs = []
+    for si, sess in enumerate(q.get("haystack_sessions") or []):
+        dt = dates[si] if si < len(dates) else "unknown date"
+        lines = ["# %s" % dt, ""]
+        for turn in sess:
+            lines.append("%s: %s" % (str(turn.get("role", "user")).capitalize(),
+                                    turn.get("content", "")))
+            lines.append("")
+        docs.append("\n".join(lines))
+    return docs
+
+
+def run_case(index, q, work, timeout=None):
+    """Run one LongMemEval case in this process and return its row.
+
+    Never raises for a bad case: errors and timeouts become a row with
+    ``status``/``error`` so a 500-case run reports them instead of dying.
+    """
+    folder = os.path.join(work, "qa_%04d" % index)
+    shutil.rmtree(folder, ignore_errors=True)
+    data_dir = os.path.join(folder, "data")
+    docs_dir = os.path.join(folder, "docs")
+    archive = os.path.join(folder, "organ")
+    os.makedirs(docs_dir, exist_ok=True)
+    row = {
+        "index": index, "qid": q.get("question_id"),
+        "type": q.get("question_type"),
+        "abst": is_abstention(q.get("question_id")),
+        "gold": q.get("answer"), "status": None, "reason": None,
+        "tool": None, "pred": "", "em": 0, "f1": 0.0,
+        "em_alt": 0, "f1_alt": 0.0, "ok": 0, "correct": 0,
+        "contains_gold": 0, "ingest_ok": False, "ingests": [],
+        "taught": 0, "n_sessions": len(q.get("haystack_sessions") or []),
+        "session_dates": [], "question_date": question_date(q),
+        "answer_session_ids": q.get("answer_session_ids") or [],
+        "latency_s": 0.0, "error": None, "result": None,
+    }
+    started = time.time()
+    saved_env = {name: os.environ.get(name)
+                 for name in ("REBAR_BASE_DATE", "REBAR_ORGAN_RS_ARCHIVE",
+                              "REBAR_DATA_ROOT")}
+    try:
+        with _Deadline(timeout):
+            os.environ["REBAR_ORGAN_RS_ARCHIVE"] = archive
+            os.environ["REBAR_DATA_ROOT"] = data_dir
+            docs = session_docs(q)
+            for si, text in enumerate(docs):
+                with open(os.path.join(docs_dir, "s%03d.md" % si), "w",
+                          encoding="utf-8") as fh:
+                    fh.write(text)
+            taught = set()
+            for si, sess in enumerate(q["haystack_sessions"]):
+                date = session_date(q, si)
+                row["session_dates"].append(date)
+                ctl = _ctl_for(date, data_dir)
+                ing = ctl._docs_ingest(
+                    os.path.join(docs_dir, "s%03d.md" % si))
+                row["ingests"].append(
+                    ing if isinstance(ing, dict) else {"status": str(ing)})
+                for turn in sess:
+                    row["taught"] += teach_from_text(
+                        ctl, turn.get("content", ""), taught,
+                        turn.get("role", "user"))
+            row["ingest_ok"] = bool(
+                row["ingests"]
+                and all(i.get("status") == "done" and (i.get("files") or 0) >= 1
+                        for i in row["ingests"])
+                and os.path.isdir(archive))
+            ctl = _ctl_for(row["question_date"], data_dir)
+            result = ctl.handle(q["question"])
+            row["result"] = result
+            row["status"] = result.get("status") if isinstance(result, dict) else None
+            row["reason"] = result.get("reason") if isinstance(result, dict) else None
+            row["tool"] = result.get("tool") if isinstance(result, dict) else None
+            row["pred"] = extract_pred(result)
+            if row["abst"]:
+                row["ok"] = int(row["status"] == "abstain"
+                               or is_refusal(row["pred"]))
+                row["correct"] = row["ok"]
+            else:
+                if row["pred"]:
+                    row["em"], row["f1"] = em_f1(row["pred"], [q["answer"]])
+                    row["em_alt"], row["f1_alt"] = em_f1(
+                        row["pred"], gold_refs(q["answer"]))
+                    row["contains_gold"] = int(
+                        contains_gold(row["pred"], q["answer"]))
+                row["correct"] = int(row["em"] == 1)
+    except TimeoutError:
+        row["status"] = "timeout"
+        row["error"] = "timeout after %ss" % timeout
+    except Exception as exc:  # a bad case is a row, not a dead run
+        row["status"] = "error"
+        row["error"] = "%s: %s" % (type(exc).__name__, exc)
+        row["trace"] = traceback.format_exc()[-3000:]
+    finally:
+        _close_client()
+        for name, value in saved_env.items():
+            if value is None:
+                os.environ.pop(name, None)
+            else:
+                os.environ[name] = value
+        row["latency_s"] = round(time.time() - started, 3)
+    return row
+
+
+# ---- summary -----------------------------------------------------------
+
+def _avg(values):
+    return sum(values) / len(values) if values else 0.0
+
+
+def summarise(rows):
+    """Aggregate rows: answerable EM/F1, abstention, and a per-type split.
+
+    EM/F1 are averaged over answerable cases only, as the official protocol
+    grades abstention separately; ``overall_acc`` counts an abstention case
+    as correct only when it refused, which is the single number comparable
+    to the official accuracy.
+    """
+    def block(rs):
+        ans = [r for r in rs if not r["abst"]]
+        abst = [r for r in rs if r["abst"]]
+        return {
+            "n": len(rs),
+            "n_answerable": len(ans),
+            "em": _avg([r["em"] for r in ans]),
+            "f1": _avg([r["f1"] for r in ans]),
+            "em_alt": _avg([r["em_alt"] for r in ans]),
+            "f1_alt": _avg([r["f1_alt"] for r in ans]),
+            "answered": sum(1 for r in ans if r["pred"]),
+            "contains_gold": _avg([r["contains_gold"] for r in ans]),
+            "abstain_ok": [sum(r["ok"] for r in abst), len(abst)],
+            "avg_taught": _avg([r["taught"] for r in rs]),
+            "errors": sum(1 for r in rs if r["error"]),
+            "ingest_ok": [sum(1 for r in rs if r["ingest_ok"]), len(rs)],
+        }
+
+    total = block(rows)
+    per_type = {}
+    for r in rows:
+        per_type.setdefault(r["type"], []).append(r)
+    total["per_type"] = {t: block(rs) for t, rs in sorted(per_type.items())}
+    total["overall_em"] = _avg([r["em"] for r in rows])
+    total["overall_f1"] = _avg([r["f1"] for r in rows])
+    total["overall_acc"] = _avg([r["correct"] for r in rows])
+    return total
+
+
+def print_summary(summary, stream=sys.stdout):
+    def out(fmt, *args):
+        print(fmt % args, file=stream)
+
+    out("LONGMEMEVAL-ORACLE n=%d answerable=%d",
+        summary["n"], summary["n_answerable"])
+    out("  answerable EM %.4f F1 %.4f  (declared-alt gold EM %.4f F1 %.4f)",
+        summary["em"], summary["f1"], summary["em_alt"], summary["f1_alt"])
+    out("  abstention %d/%d   overall acc %.4f  overall EM %.4f F1 %.4f",
+        summary["abstain_ok"][0], summary["abstain_ok"][1],
+        summary["overall_acc"], summary["overall_em"],
+        summary["overall_f1"])
+    out("  answered %d/%d  contains-gold %d/%d  ingest ok %d/%d  errors %d",
+        summary["answered"], summary["n_answerable"],
+        round(summary["contains_gold"] * summary["n_answerable"]),
+        summary["n_answerable"], summary["ingest_ok"][0],
+        summary["ingest_ok"][1], summary["errors"])
+    for t, v in summary["per_type"].items():
+        out("  %-26s n=%-3d EM %.4f F1 %.4f abs %d/%d answered %-3d "
+            "err %d", t, v["n"], v["em"], v["f1"], v["abstain_ok"][0],
+            v["abstain_ok"][1], v["answered"], v["errors"])
+
+
+def diagnose(rows, examples=5):
+    """Where a run lost its cases: status/reason mix per type, plus examples.
+
+    The point is to make the next step obvious for whoever owns the layer
+    under the failure (a retrieval miss, a routing abstain, a wrong fact).
+    """
+    from collections import Counter
+    by_type = {}
+    for r in rows:
+        d = by_type.setdefault(r["type"], {
+            "n": 0, "correct": 0, "statuses": Counter(),
+            "abstain_reasons": Counter(), "tools": Counter()})
+        d["n"] += 1
+        d["correct"] += int(bool(r["correct"]))
+        d["statuses"][str(r["status"])] += 1
+        if r["abst"] and r["status"] == "abstain":
+            d["abstain_reasons"]["%s/%s" % (r["tool"], r["reason"])] += 1
+        if r["tool"]:
+            d["tools"][r["tool"]] += 1
+    out = {}
+    for t, d in sorted(by_type.items()):
+        out[t] = {
+            "n": d["n"], "correct": d["correct"],
+            "statuses": dict(d["statuses"].most_common()),
+            "abstain_reasons": dict(d["abstain_reasons"].most_common(5)),
+            "tools": dict(d["tools"].most_common(5)),
+        }
+    bad = [r for r in rows if not r["correct"]]
+    bad.sort(key=lambda r: (r["type"], -float(r["f1"] or 0), str(r["qid"])))
+    out["n_failed"] = len(bad)
+    out["examples"] = [{
+        "qid": r["qid"], "type": r["type"], "abst": r["abst"],
+        "status": r["status"], "reason": r["reason"], "tool": r["tool"],
+        "gold": r["gold"], "pred": r["pred"], "em": r["em"], "f1": r["f1"],
+        "error": r["error"],
+    } for r in bad[:examples]]
+    return out
+
+
+def print_diagnostics(diag, stream=sys.stdout):
+    def out(fmt, *args):
+        print(fmt % args, file=stream)
+
+    out("FAILURES %d failed", diag["n_failed"])
+    for t, d in diag.items():
+        if t in ("n_failed", "examples"):
+            continue
+        out("  %-26s correct %3d/%-3d  status %s", t, d["correct"], d["n"],
+            ", ".join("%s=%d" % kv for kv in d["statuses"].items()))
+        if d["abstain_reasons"]:
+            out("    abstain reasons: %s", ", ".join(
+                "%s=%d" % kv for kv in d["abstain_reasons"].items()))
+        if d["tools"]:
+            out("    tools: %s", ", ".join(
+                "%s=%d" % kv for kv in d["tools"].items()))
+    for e in diag["examples"]:
+        out("  [%s] %s status=%s reason=%s tool=%s",
+            e["type"], e["qid"], e["status"], e["reason"], e["tool"])
+        out("    gold: %s", str(e["gold"])[:160])
+        out("    pred: %s", str(e["pred"])[:160].replace("\n", " "))
+
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("limit", nargs="?", type=int, default=0,
+                    help="first N cases (0 = all)")
+    ap.add_argument("--work", default=None,
+                    help="scratch root (default: a fresh temp dir)")
+    ap.add_argument("--timeout", type=float, default=600,
+                    help="per-case wall clock limit in seconds")
+    args = ap.parse_args(argv)
+    cases = load_cases()
+    errors, warnings = validate_cases(cases)
+    for w in warnings:
+        print("DATA-WARN %s" % w, file=sys.stderr)
+    if errors:
+        for e in errors:
+            print("DATA-ERROR %s" % e, file=sys.stderr)
+        return 2
+    if args.limit:
+        cases = cases[:args.limit]
+    work = args.work or tempfile.mkdtemp(
+        prefix="lme_serial_", dir=os.environ.get("TMPDIR"))
+    os.makedirs(work, exist_ok=True)
+    rows = []
+    for i, q in enumerate(cases):
+        rows.append(run_case(i, q, work, timeout=args.timeout))
+    summary = summarise(rows)
+    print_summary(summary)
+    diag = diagnose(rows)
+    print_diagnostics(diag)
+    out = os.path.join(work, "results.json")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump({"summary": summary, "diagnostics": diag, "rows": rows},
+                  fh, indent=1)
+    print("wrote %s" % out)
     print("LME-DONE")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
