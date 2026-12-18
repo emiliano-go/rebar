@@ -356,7 +356,8 @@ DATE_WORDS = set(WEEK) | set(DAY_PARTS) | {
     "weekend", "time", "now", "then"}
 
 
-SHAPING_WORDS = SHAPE_WORDS | DATE_WORDS | FUNCTION_WORDS
+SHAPING_WORDS = (SHAPE_WORDS | DATE_WORDS | FUNCTION_WORDS
+                 | {"compared", "versus", "vs"})
 
 
 def _slip(a, b):
