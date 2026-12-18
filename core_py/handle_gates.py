@@ -102,13 +102,23 @@ class HandleGatesMixin:
 
     def _code_mode(self, kind, text, files=None, path=None, code=None,
                    security=False, local=None, template_root=None,
-                   local_only=False):
+                   local_only=False, root=None):
         """External rebar-code over MCP, else the explicit local fallback."""
         from core_py import rebar_code_client as rcc
         return rcc.code_mode(kind, text, files=files, path=path, code=code,
                              security=security, local=local,
                              template_root=template_root,
-                             local_only=local_only)
+                             local_only=local_only, root=root)
+
+    def _archive_root(self):
+        """The loaded archive's source directory, when it is one directory.
+
+        Relative code targets are relative to it. In a worktree (or anywhere
+        outside the external server's own repository) the server would
+        otherwise resolve them against the wrong tree and review nothing.
+        """
+        src = (self.docs or {}).get("source")
+        return src if isinstance(src, str) and os.path.isdir(src) else None
 
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
@@ -628,9 +638,10 @@ class HandleGatesMixin:
                if code_commands.code_mode_enabled() else None)
         if _oc is not None:
             _files = self.docs["files"] if self.docs is not None else None
+            _root = self._archive_root()
             ov = self._code_mode(
                 _oc["kind"], text, files=_files, path=_oc["path"],
-                code=_oc["payload"],
+                code=_oc["payload"], root=_root,
                 local=lambda: self._local_code("outline", _files, text))
             if ov is not None and (ov.get("status") == "done"
                                    or _oc["fileish"]):
@@ -677,9 +688,15 @@ class HandleGatesMixin:
             if self.docs is None:
                 self._docs_reload()
             _files = self.docs["files"] if self.docs is not None else None
+            _root = self._archive_root()
+            _path = _rvc["path"]
+            if _path is None and _rvc["fileish"] and _root:
+                # "review the app" names the loaded archive, so the tree the
+                # server should walk is its source, not the server's repo
+                _path = _root
             rv = self._code_mode(
-                "review", text, files=_files, path=_rvc["path"],
-                code=_rvc["payload"], security=_rvc["security"],
+                "review", text, files=_files, path=_path,
+                code=_rvc["payload"], security=_rvc["security"], root=_root,
                 local=lambda: self._local_code("review", _files, text))
             if rv is not None and (rv.get("status") == "done"
                                    or _rvc["fileish"]):
