@@ -79,9 +79,55 @@ class HandleExecMixin:
         except Exception:
             return None
 
+    # A bare "<field> <value>" after a record turn ("owner Ana", "due
+    # friday") is a follow-up edit of the record just written, not a new
+    # request: it names no tool and no verb, so ordinary routing can only
+    # refuse it. Only declared, editable fields of that record's own tool
+    # match, and the value must parse as the field's type.
+    _FOLLOW_FIELD_RE = re.compile(
+        r"^\s*(?P<field>[A-Za-z_]+)\s+(?:to\s+|is\s+)?(?P<value>.+?)"
+        r"\s*[.!?]?\s*$")
+
+    def _field_followup(self, text):
+        rec = getattr(self, "_last_record", None)
+        if not rec or not rec.get("id"):
+            return None
+        t = self.tools.get(rec.get("tool")) or {}
+        fields = t.get("fields") or {}
+        m = self._FOLLOW_FIELD_RE.match(text or "")
+        if not m:
+            return None
+        field = m.group("field").lower()
+        if field not in fields or field in ("id", "title", "item", "source"):
+            return None
+        value = m.group("value").strip()
+        ftype = fields[field]
+        fn = getattr(self, "ex_" + ftype, None)
+        parsed = fn(value) if fn else None
+        if parsed is None and ftype == "person":
+            parsed = self._snap_person(value)
+        if parsed is None:
+            return None
+        old = next((r for r in self._read(rec["tool"])
+                    if r.get("id") == rec.get("id")), None)
+        if old is None:
+            return None
+        changes = {field: parsed}
+        self.pending = {"action": "edit", "tool": rec["tool"],
+                        "record": old, "changes": changes}
+        return {"status": "pending_confirm", "tool": rec["tool"],
+                "action": "edit", "record": old, "changes": changes,
+                "echo": "Edit '%s' -> %s? say confirm"
+                        % (old.get("item", old.get("title", old["id"])),
+                           changes)}
+
     def _handle_route(self, text, low, _raw):
         self._semantic_action = None
+        self._assign_target = False
         self._route_correction = self._corrected_tool(_raw)
+        follow = self._field_followup(text)
+        if follow is not None:
+            return follow
 
         # 3.5 unsupported phrasings (parts that do not exist own these)
         if _has_word(low, UNSUPPORTED):
@@ -242,14 +288,21 @@ class HandleExecMixin:
                         break
             action = None
             best = None
-            for name, verbs in (("create", CREATE_VERBS),
-                                ("delete", DELETE_VERBS),
-                                ("edit", EDIT_VERBS),
-                                ("query", QUERY_VERBS)):
-                p = _verb_positions(scan, verbs)
-                if p is not None and (best is None or p < best):
-                    best = p
-                    action = name
+            # Exact verb names first; the inflection/slip pass only decides
+            # when no group has an exact verb. 'reschedule' is an edit verb,
+            # and letting the create pass match it to 'schedule' two slips
+            # away turned rescheduling a meeting into a second meeting.
+            for exact in (True, False):
+                for name, verbs in (("create", CREATE_VERBS),
+                                    ("delete", DELETE_VERBS),
+                                    ("edit", EDIT_VERBS),
+                                    ("query", QUERY_VERBS)):
+                    p = _verb_positions(scan, verbs, exact=exact)
+                    if p is not None and (best is None or p < best):
+                        best = p
+                        action = name
+                if action is not None:
+                    break
             # "we need <item>" is a create only when no explicit verb
             # matched and it is not a "we need to <verb>" wrapper.
             if action is None and "create" in t["actions"] \
@@ -276,6 +329,17 @@ class HandleExecMixin:
                     and re.search(r"\bto\s+(?:my|the|your)\s+"
                                   r"(?:shopping|reading)\s+list\b", scan):
                 action = "create"
+        # "assign the login issue to Pablo": assign is not a CRUD verb, but
+        # a tool that declares an assignee reads it as an edit of that
+        # field. Only when no other verb classified the turn - "open an
+        # issue and assign it to Pablo" is still a create.
+        if action is None and "edit" in t["actions"] \
+                and "assignee" in (t.get("fields") or {}) \
+                and re.search(r"\bassign(?:ed|ing)?\b", low):
+            action = "edit"
+            # the target after "to" is the assignee itself, not a value with
+            # a field cue in front of it ("assign the login issue to Pablo")
+            self._assign_target = True
         # 4.5 contract v2: per-tool verb overrides. A tool declaring
         # "verbs": {"create": [...]} classifies on its OWN vocabulary -
         # BFCL-style call verbs (calculate, find, get, ...) work without
@@ -409,10 +473,67 @@ class HandleExecMixin:
             return ""
         return low
 
+    # The words a sentence uses to introduce a field after a label, per
+    # declared field. Used to know where a colon label stops.
+    _LABEL_CUES = {
+        "who": ("with",), "assignee": ("assign to", "assigned to"),
+        "owner": ("owner",), "due": ("due",), "date": ("on", "for"),
+        "time": ("at",), "location": ("in",), "amount": ("amount", "for"),
+        "renewal": ("renewing", "renews"), "applied": ("applied",),
+        "recipient": ("to",), "contact": ("with",), "value": ("worth",),
+        "city": ("to", "in"), "carrier": ("via",),
+    }
+
+    def _colon_label(self, text, t, name_f):
+        """The name a label-shaped create states after its colon.
+
+        "add a goal: ship v2 due friday" names the goal "ship v2": the
+        declared phrasing of several tools is literally "<verb> a <noun>:
+        {title}", yet only registered nouns were read as names, so a goal
+        with no registered noun was stored as "goal" and every later
+        request about it was ambiguous. The tail is cut at the first cue
+        for a field this tool actually declares, so "assign to Ana" stays an
+        assignee instead of becoming part of the title.
+        """
+        m = re.match(r"^\s*(?P<head>[^:]+?)\s*:\s*(?P<tail>\S.*)$", text)
+        if not m:
+            return None
+        head = m.group("head").strip().lower()
+        last = head.split()[-1] if head.split() else ""
+        nouns = t.get("nouns") or {}
+        names = {str(n).lower() for n in
+                 (nouns.get("specific") or []) + (nouns.get("generic") or [])}
+        tool_name = str(t.get("name") or "").lower()
+        names.update({tool_name, tool_name.rstrip("s")})
+        if last not in names:
+            return None
+        tail = m.group("tail").strip()
+        cues = []
+        for field in t["fields"]:
+            if field != name_f:
+                cues.extend(self._LABEL_CUES.get(field, ()))
+        if cues:
+            cut = re.search(r"\s+(?:%s)\b" % "|".join(
+                re.escape(c) for c in sorted(cues, key=len, reverse=True)),
+                tail, re.IGNORECASE)
+            if cut:
+                tail = tail[:cut.start()]
+        tail = tail.strip(" \t,;.!?-")
+        # a tail that is only a figure or a state word is not a name
+        if not tail or re.fullmatch(r"[\d\s.,]+", tail):
+            return None
+        return tail
+
     def _create_names(self, text, tool, t, fields, ident_text):
         name_f = "item" if "item" in t["fields"] else \
             ("title" if "title" in t["fields"] else None)
         nouns = fields.get("_nouns") or {}
+        # a label after a colon is the name the sentence states, before any
+        # noun scan: the declared phrasing of the tool says so
+        if name_f and not fields.get(name_f) and not t.get("unique_topic"):
+            label = self._colon_label(text, t, name_f)
+            if label:
+                fields[name_f] = label
         # what can name this record besides the novel gate: a
         # meaningful generic ("schedule a meeting"), or a who
         # ("meeting with Nina"). The novel scan runs only when
@@ -533,6 +654,22 @@ class HandleExecMixin:
                             break
                     if fields.get(name_f):
                         break
+        if name_f and not fields.get(name_f) and not nouns.get("specific"):
+            # "add an invoice for Beta 300": the customer after "for" names
+            # the record even when it is not one of the registry's known
+            # nouns. Falling through to the generic noun wrote "invoice" as
+            # the title, and no later query could name the row by the name
+            # the sentence gave it.
+            m = re.search(
+                r"\bfor\s+([A-Z][\w&.'-]*(?:\s+[A-Z][\w&.'-]*)?)"
+                r"(?=\s+\d|\s+\$|\s+(?:due|by|amount)\b|,|\.|$)",
+                text)
+            _cur = {"usd", "eur", "gbp", "ars", "uyu", "brl", "jpy",
+                    "cad", "aud", "chf", "mxn", "inr"}
+            if m and m.group(1).lower() not in DATE_WORDS \
+                    and m.group(1).lower() not in _cur \
+                    and m.group(1).lower() not in LEARN_STOP:
+                fields[name_f] = m.group(1).strip()
         if name_f and not fields.get(name_f) \
                 and not nouns.get("specific") \
                 and not gen_ok and not who_ok:
@@ -1062,7 +1199,7 @@ class HandleExecMixin:
                             currencies = {str(r.get("currency") or
                                               "").strip().upper()
                                           for r in rows if r.get("currency")}
-                            sides.append({
+                            side = {
                                 "key": key,
                                 "sum": round(sum(float(r.get(money_f, 0))
                                                   for r in rows), 2),
@@ -1071,7 +1208,28 @@ class HandleExecMixin:
                                 # a mixed side stays a bare number
                                 "currency": (next(iter(currencies))
                                              if len(currencies) == 1
-                                             else None)})
+                                             else None)}
+                            if len(currencies) > 1 or (
+                                    currencies and any(
+                                        not str(r.get("currency") or "")
+                                        .strip() for r in rows)):
+                                # a side that mixes currencies - stated ones,
+                                # or a stated one beside rows that never said
+                                # - has no single total: adding dollars to
+                                # euros produced a figure no ledger holds, and
+                                # a difference against it was arithmetic on
+                                # that figure. Keep the per-currency sums.
+                                buckets = {}
+                                for r in rows:
+                                    cur = (str(r.get("currency") or "")
+                                           .strip().upper() or "unstated")
+                                    buckets[cur] = round(
+                                        buckets.get(cur, 0.0)
+                                        + float(r.get(money_f, 0)), 2)
+                                side["sum"] = None
+                                side["sums"] = dict(sorted(
+                                    buckets.items()))
+                            sides.append(side)
                     if len(sides) == 2 and any(s["count"] for s in sides):
                         out["aggregate"] = "compare"
                         asked = []
@@ -1081,11 +1239,14 @@ class HandleExecMixin:
                             right = qualifier_word("on " + text[mq.end():])
                             if left and right:
                                 asked = [left.lower(), right.lower()]
+                        both = [s for s in sides
+                                if s.get("sum") is not None]
                         out["compare"] = {
                             "a": sides[0], "b": sides[1],
                             "asked": asked,
-                            "diff": round(abs(sides[0]["sum"]
-                                              - sides[1]["sum"]), 2)}
+                            "diff": (round(abs(both[0]["sum"]
+                                               - both[1]["sum"]), 2)
+                                     if len(both) == 2 else None)}
                         missing = next((s["key"] for s in sides
                                         if not s["count"]), None)
                         if missing:
@@ -1167,6 +1328,13 @@ class HandleExecMixin:
                     "echo": "Delete '%s'? say confirm" % rec.get("item",
                             rec.get("title", rec["id"]))}
         if action == "edit":
+            if not changes:
+                # an edit that parsed no change would arm a confirm whose
+                # answer is "done" while nothing was written: refuse now and
+                # say so instead of asking the person to confirm a no-op
+                return {"status": "abstain", "reason": "no_value", "tool": tool,
+                        "action": "edit",
+                        "note": "nothing in that sentence says what to change"}
             self.pending = {"action": "edit", "tool": tool, "record": rec,
                             "changes": changes}
             return {"status": "pending_confirm", "tool": tool, "action": "edit",

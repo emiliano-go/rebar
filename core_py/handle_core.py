@@ -237,6 +237,11 @@ class HandleCoreMixin:
         refused.
 
         """
+        # phrasing rotation is per person: this process may answer for many
+        # users, and one user's recent sentences must not shape another's
+        from core_py import voice as _voice
+        _voice.set_user(getattr(self, "user", ""))
+        _ask = (text or "").strip() or None
         _prev_call_hooks = getattr(self, "_call_hooks", None)
         _prev_wrapper_stripped = getattr(self, "_wrapper_stripped", None)
         _prev_wrapper_original = getattr(self, "_wrapper_original", None)
@@ -301,8 +306,14 @@ class HandleCoreMixin:
             clauses = ([text] if getattr(self, "pending", None)
                        else self._split_commands(text))
             if len(clauses) > 1:
-                return self._handle_parts(clauses, files=files,
-                                          on_event=on_event)
+                _parts_r = self._handle_parts(clauses, files=files,
+                                              on_event=on_event)
+                if isinstance(_parts_r, dict):
+                    # the request this answer belongs to: renderers use it to
+                    # keep the voice from repeating itself, and a refusal
+                    # names what it could not place
+                    _parts_r.setdefault("ask", _ask)
+                return _parts_r
             # a one-clause split result may be a rewritten clause (the
             # reasoned canonical): handle what the splitter decided,
             # which for every ordinary turn is the text itself
@@ -315,6 +326,8 @@ class HandleCoreMixin:
                 self._handle_turn(clauses[0] if clauses else text,
                                   files=files, on_event=on_event,
                                   on_token=on_token)))
+            if isinstance(r, dict):
+                r.setdefault("ask", _ask)
             # what this answer actually quoted is kept for the follow-up
             # ("more in depth", "an example"): the memory lane records the
             # material the docs/web answer stashed, never a paraphrase of
