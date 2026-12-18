@@ -296,6 +296,7 @@ def _proactive_payload(user=None, can_manage=True):
     return {
         "mode": proactive_mod._mode(c),
         "recording": settings.get("rebar_record") is True,
+        "dailyBudget": proactive_mod._daily_budget(settings),
         "cards": proactive_mod.cards(c),
         "pipelines": proactive_pipeline.list_pipelines(c),
         "journalEntries": len(proactive_pipeline.load_journal(c)),
@@ -2238,6 +2239,13 @@ class Handler(BaseHTTPRequestHandler):
                         proactive_mod.validate_quiet_hours(body.get("quiet_hours"))
                 except ValueError as exc:
                     return self._json(400, {"error": str(exc)})
+            if "daily_budget" in body:
+                try:
+                    budget = proactive_mod.validate_daily_budget(
+                        body.get("daily_budget"))
+                except ValueError as exc:
+                    return self._json(400, {"error": str(exc)})
+                settings["rebar_proactive_daily_budget"] = budget
             c._settings_save(settings)
             return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/settings/autoweb",

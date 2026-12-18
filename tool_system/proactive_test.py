@@ -315,12 +315,14 @@ check("ask task records reasoning path and answer",
       and bool(ran.get("last_answer")), ran)
 
 ctl4.handle("add meeting with Ana on 2026-12-15 at 10:00")
-ctl4.handle("add meeting with Ana on 2026-12-15 at 10:00")
+# A second, distinct record with the same title and date: the record layer
+# refuses an exact duplicate, and grouping is about equal brief items.
+ctl4.handle("add meeting with Ana on 2026-12-15 at 11:00")
 grouped = pa.brief(ctl4, now=now)
 group_items = [i for i in grouped["sections"]["needs_attention"]
                if i.get("title") == "meeting with Ana"]
 check("brief groups identical dated records",
-      len(group_items) == 1 and "records" in group_items[0]["detail"],
+      len(group_items) == 1 and "2 records" in group_items[0]["detail"],
       group_items)
 
 # --- multi-trigger, run-now API trigger, auto-pause, feedback mute ---
@@ -379,6 +381,431 @@ check("three dismissals mute a category for seven days",
       and all(i.get("reason") != "overdue"
               for i in muted_brief["sections"]["needs_attention"]),
       muted_brief)
+
+# --- edge cases: approval, trigger consumption, persistence, limits ---
+ctl7 = ToolCtl(user="protest7", data=tempfile.mkdtemp())
+ctl7._settings_save({"rebar_proactive_mode": "act"})
+read_task = pa.save_task(ctl7, {
+    "name": "read only",
+    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"},
+})
+edited = pa.save_task(ctl7, {
+    "id": read_task["id"],
+    "recipe": {"kind": "query", "tool": "shopping", "action": "create",
+               "args": {"item": "tea"}},
+})
+check("editing a task into a write drops the old approval",
+      edited["requires_approval"] is True and edited["approved"] is False,
+      edited)
+
+watch = pa.save_task(ctl7, {
+    "name": "watch shopping",
+    "trigger": {"type": "record", "tool": "shopping"},
+    "recipe": {"kind": "brief"},
+    "requires_approval": True,
+})
+pa.tick(ctl7, now=now)
+before_fp = next(t for t in pa.list_tasks(ctl7)
+                 if t["id"] == watch["id"]).get("fingerprints")
+ctl7.handle("add eggs to my shopping list")
+blocked = pa.tick(ctl7, now=now + datetime.timedelta(seconds=1))
+waiting = next(t for t in pa.list_tasks(ctl7) if t["id"] == watch["id"])
+check("an unapproved event is not consumed",
+      any(a.get("id") == watch["id"]
+          and a.get("status") == "awaiting_approval"
+          for a in blocked["actions"])
+      and waiting.get("fingerprints") == before_fp
+      and waiting.get("last_run") is None,
+      (blocked["actions"], waiting))
+pa.approve_task(ctl7, watch["id"])
+after_approval = pa.tick(ctl7, now=now + datetime.timedelta(seconds=2))
+check("the kept event runs after approval",
+      any(a.get("id") == watch["id"] and a.get("status") == "done"
+          for a in after_approval["actions"]), after_approval["actions"])
+
+# A record-trigger run at 08:59 must not swallow the 09:00 time trigger.
+ctl8 = ToolCtl(user="protest8", data=tempfile.mkdtemp())
+ctl8._settings_save({"rebar_proactive_mode": "act"})
+ctl8.handle("add milk to my shopping list")
+combo = pa.save_task(ctl8, {
+    "name": "combo",
+    "triggers": [
+        {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+        {"type": "record", "tool": "shopping"}],
+    "recipe": {"kind": "brief"},
+})
+base_time = datetime.datetime(2026, 12, 14, 8, 0,
+                              tzinfo=datetime.timezone.utc)
+pa.tick(ctl8, now=base_time)
+ctl8.handle("add bread to my shopping list")
+pa.tick(ctl8, now=base_time + datetime.timedelta(minutes=59))
+nine = pa.tick(ctl8, now=base_time + datetime.timedelta(minutes=61))
+check("an event run does not delay the time trigger",
+      any(a.get("id") == combo["id"] for a in nine["actions"]),
+      nine["actions"])
+
+dup = pa.save_task(ctl8, {
+    "name": "duplicate triggers",
+    "triggers": [
+        {"type": "time", "schedule": {"every": "day", "at": "10:00"}},
+        {"type": "time", "schedule": {"every": "day", "at": "10:00"}}],
+    "recipe": {"kind": "brief"},
+})
+check("identical triggers collapse to one", len(dup["triggers"]) == 1, dup)
+prec = pa.save_task(ctl8, {
+    "name": "precedence",
+    "trigger": {"type": "time",
+                "schedule": {"every": "day", "at": "10:00"}},
+    "recipe": {"kind": "brief"}})
+prec2 = pa.save_task(ctl8, {
+    "id": prec["id"],
+    "trigger": {"type": "time",
+                "schedule": {"every": "day", "at": "11:00"}}})
+check("a singular trigger update replaces the stored list",
+      len(prec2["triggers"]) == 1
+      and prec2["triggers"][0]["schedule"].get("at") == "11:00", prec2)
+prec3 = pa.save_task(ctl8, {
+    "id": prec["id"],
+    "steps": [{"tool": "shopping", "action": "query"}]})
+check("a steps update replaces the stored recipe",
+      prec3["recipe"].get("kind") == "steps", prec3)
+try:
+    pa.save_task(ctl8, {
+        "name": "too many triggers",
+        "triggers": [{"type": "api"} for _ in range(pa.TRIGGERS_MAX + 1)],
+        "recipe": {"kind": "brief"}})
+    too_many = None
+except ValueError as exc:
+    too_many = exc
+check("more triggers than the cap are refused", too_many is not None,
+      too_many)
+try:
+    pa.save_task(ctl8, {
+        "name": "empty schedule",
+        "trigger": {"type": "time", "schedule": {}},
+        "recipe": {"kind": "brief"}})
+    empty_schedule = None
+except ValueError as exc:
+    empty_schedule = exc
+check("an empty time schedule is refused, not silently never due",
+      empty_schedule is not None, empty_schedule)
+check("schedule validation catches an out-of-range weekday",
+      bool(pl.validate_schedule({"every": "week", "weekday": 9})))
+check("non-object conditions match nothing",
+      pa._match_conditions({"a": 1}, "a") is False)
+_old_tz = os.environ.get("REBAR_TZ")
+os.environ["REBAR_TZ"] = "America/Montevideo"
+try:
+    local_date = pa._parse_local_dt("2026-12-15")
+finally:
+    if _old_tz is None:
+        os.environ.pop("REBAR_TZ", None)
+    else:
+        os.environ["REBAR_TZ"] = _old_tz
+check("a bare record date is local midnight, not UTC",
+      local_date == datetime.datetime(2026, 12, 15, 3, 0,
+                                      tzinfo=datetime.timezone.utc),
+      local_date)
+
+# The task cap bounds one workspace's store.
+ctl_cap = ToolCtl(user="protest_cap", data=tempfile.mkdtemp())
+_old_max = pa.TASKS_MAX
+pa.TASKS_MAX = 1
+try:
+    pa.save_task(ctl_cap, {"name": "one", "trigger": {"type": "api"},
+                           "recipe": {"kind": "brief"}})
+    try:
+        pa.save_task(ctl_cap, {"name": "two", "trigger": {"type": "api"},
+                               "recipe": {"kind": "brief"}})
+        cap_error = None
+    except ValueError as exc:
+        cap_error = exc
+finally:
+    pa.TASKS_MAX = _old_max
+check("the per-workspace task cap is enforced", cap_error is not None,
+      cap_error)
+
+# Concurrent feedback writes all survive (store lock, not last-write-wins).
+import threading  # noqa: E402
+ctl18 = ToolCtl(user="protest18", data=tempfile.mkdtemp())
+
+
+def _feedback_worker(worker_id):
+    for step in range(10):
+        pa.record_feedback(ctl18, "item-%d-%d" % (worker_id, step), "useful")
+
+
+workers = [threading.Thread(target=_feedback_worker, args=(n,))
+           for n in range(2)]
+for thread in workers:
+    thread.start()
+for thread in workers:
+    thread.join()
+check("concurrent store writes lose nothing",
+      len(pa._load_store(ctl18).get("feedback") or {}) == 20,
+      len(pa._load_store(ctl18).get("feedback") or {}))
+
+# A corrupt store is kept aside instead of being read as "no tasks" forever.
+ctl9 = ToolCtl(user="protest9", data=tempfile.mkdtemp())
+pa.save_task(ctl9, {"name": "keep me", "trigger": {"type": "api"},
+                    "recipe": {"kind": "brief"}})
+store_path = pa._store_path(ctl9)
+with open(store_path) as fh:
+    old_store = fh.read()
+with open(store_path, "w") as fh:
+    fh.write("{not json")
+check("a corrupt store reads as empty", pa.list_tasks(ctl9) == [])
+import glob  # noqa: E402
+saved = glob.glob(store_path + ".corrupt-*")
+check("a corrupt store is kept aside",
+      len(saved) == 1 and open(saved[0]).read() == "{not json", saved)
+check("no temporary store files are left behind",
+      not [n for n in os.listdir(ctl9.data) if n.startswith(".tasks-")],
+      os.listdir(ctl9.data))
+
+# A task deleted while it runs must not be written back by the tick.
+ctl10 = ToolCtl(user="protest10", data=tempfile.mkdtemp())
+ctl10._settings_save({"rebar_proactive_mode": "act"})
+doomed = pa.save_task(ctl10, {
+    "name": "delete me",
+    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"},
+})
+_orig_recipe = pa._run_task_recipe
+
+
+def _delete_during_run(c, task, when):
+    pa.delete_task(c, task["id"])
+    return {"status": "done"}
+
+
+pa._run_task_recipe = _delete_during_run
+try:
+    pa.tick(ctl10, now=now)
+finally:
+    pa._run_task_recipe = _orig_recipe
+check("a task deleted during its run is not resurrected",
+      pa.list_tasks(ctl10) == [], pa.list_tasks(ctl10))
+
+# One broken recipe must not stop the other tasks or lose their results.
+ctl11 = ToolCtl(user="protest11", data=tempfile.mkdtemp())
+ctl11._settings_save({"rebar_proactive_mode": "act"})
+broken = pa.save_task(ctl11, {
+    "name": "broken",
+    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"},
+})
+healthy = pa.save_task(ctl11, {
+    "name": "healthy",
+    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"},
+})
+
+
+def _one_boom(c, task, when):
+    if task["id"] == broken["id"]:
+        raise RuntimeError("boom")
+    return {"status": "done"}
+
+
+pa._run_task_recipe = _one_boom
+try:
+    mixed = pa.tick(ctl11, now=now)
+finally:
+    pa._run_task_recipe = _orig_recipe
+states = {t["id"]: t for t in pa.list_tasks(ctl11)}
+check("one broken task does not abort the tick",
+      any(a.get("id") == broken["id"] and a.get("status") == "failed"
+          for a in mixed["actions"])
+      and states[healthy["id"]].get("last_status") == "done",
+      (mixed["actions"], states))
+
+# An edit during a run wins over the result that was already in flight.
+ctl12 = ToolCtl(user="protest12", data=tempfile.mkdtemp())
+ctl12._settings_save({"rebar_proactive_mode": "act"})
+edited_task = pa.save_task(ctl12, {
+    "name": "edit me",
+    "trigger": {"type": "time", "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"},
+})
+
+
+def _edit_during_run(c, task, when):
+    pa.save_task(c, {"id": task["id"], "name": "renamed while running"})
+    return {"status": "done"}
+
+
+pa._run_task_recipe = _edit_during_run
+try:
+    pa.tick(ctl12, now=now)
+finally:
+    pa._run_task_recipe = _orig_recipe
+fresh = next(t for t in pa.list_tasks(ctl12) if t["id"] == edited_task["id"])
+check("an edit during a run is not overwritten by its result",
+      fresh.get("name") == "renamed while running"
+      and (fresh.get("history") or [{}])[-1].get("stale") is True,
+      fresh)
+
+# Run now refuses to double-run a task the tick is already running.
+ctl13 = ToolCtl(user="protest13", data=tempfile.mkdtemp())
+busy_task = pa.save_task(ctl13, {
+    "name": "busy", "trigger": {"type": "api"},
+    "recipe": {"kind": "brief"}})
+
+
+def _claim_busy(store):
+    task = pa._find_task(store, busy_task["id"])
+    task["_running"] = {"token": "other",
+                        "since": now.isoformat(timespec="seconds")}
+
+
+pa._mutate_store(ctl13, _claim_busy)
+busy = pa.run_task_now(ctl13, busy_task["id"], now=now)
+check("run-now is refused while the task is running",
+      busy is not None and busy.get("status") == "busy", busy)
+
+# One unread notification per unresolved source, not one per tick.
+ctl14 = ToolCtl(user="protest14", data=tempfile.mkdtemp())
+first_note = pa.add_notification(ctl14, "task", "needs approval",
+                                status="awaiting_approval",
+                                source="task:t1")
+second_note = pa.add_notification(ctl14, "task", "needs approval",
+                                 status="awaiting_approval",
+                                 source="task:t1")
+check("repeated notifications for one source are deduped",
+      first_note is not None and second_note is None
+      and len(pa.notifications(ctl14)) == 1,
+      pa.notifications(ctl14))
+
+# Quiet hours hold notifications (except approval requests), not runs.
+ctl15 = ToolCtl(user="protest15", data=tempfile.mkdtemp())
+real_now = datetime.datetime.now(datetime.timezone.utc)
+window_start = (real_now - datetime.timedelta(minutes=5)).strftime("%H:%M")
+window_end = (real_now + datetime.timedelta(minutes=5)).strftime("%H:%M")
+ctl15._settings_save({"rebar_proactive_mode": "act",
+                      pa.QUIET_HOURS_KEY: {
+                          "enabled": True, "start": window_start,
+                          "end": window_end, "timezone": "UTC"}})
+check("quiet hours are active around now",
+      pa.in_quiet_hours(ctl15, real_now))
+check("quiet-hours validation normalises the window",
+      pa.validate_quiet_hours({"enabled": True, "start": "22:00",
+                               "end": "07:00", "timezone": "UTC"})
+      == {"enabled": True, "start": "22:00", "end": "07:00",
+          "timezone": "UTC"})
+held = pa.add_notification(ctl15, "task", "held during quiet hours",
+                           source="quiet:1")
+visible_now = [n["id"] for n in pa.notifications(ctl15, now=real_now)]
+visible_after = [n["id"] for n in pa.notifications(
+    ctl15, now=real_now + datetime.timedelta(minutes=10))]
+check("a quiet-hours notification is held and then delivered",
+      held is not None and held["id"] not in visible_now
+      and held["id"] in visible_after, (held, visible_now, visible_after))
+urgent = pa.add_notification(ctl15, "task", "approval needed",
+                             status="awaiting_approval", source="quiet:2")
+check("an approval request bypasses quiet hours",
+      urgent is not None and urgent.get("quiet_until") is None
+      and urgent["id"] in [n["id"]
+                           for n in pa.notifications(ctl15, now=real_now)],
+      urgent)
+quiet_task = pa.save_task(ctl15, {
+    "name": "quiet", "trigger": {"type": "time",
+                                 "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"}})
+quiet_tick = pa.tick(ctl15, now=now)
+check("quiet hours do not stop a due run",
+      any(a.get("id") == quiet_task["id"] and a.get("status") == "done"
+          for a in quiet_tick["actions"]), quiet_tick["actions"])
+
+# The daily budget bounds automatic runs but not explicit run-now.
+ctl16 = ToolCtl(user="protest16", data=tempfile.mkdtemp())
+ctl16._settings_save({"rebar_proactive_mode": "act",
+                      "rebar_proactive_daily_budget": 1})
+budget_a = pa.save_task(ctl16, {
+    "name": "budget a", "trigger": {"type": "time",
+                                   "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"}})
+budget_b = pa.save_task(ctl16, {
+    "name": "budget b", "trigger": {"type": "time",
+                                   "schedule": {"every": "day", "at": "09:00"}},
+    "recipe": {"kind": "brief"}})
+budget_tick = pa.tick(ctl16, now=now)
+statuses = {a.get("id"): a.get("status") for a in budget_tick["actions"]}
+check("the daily budget stops the second automatic run",
+      statuses.get(budget_a["id"]) == "done"
+      and statuses.get(budget_b["id"]) == "budget",
+      budget_tick["actions"])
+explicit = pa.run_task_now(ctl16, budget_b["id"], now=now)
+check("run-now is still explicit outside the budget",
+      explicit is not None and explicit.get("status") == "done", explicit)
+
+# The proactive stores are per workspace, never shared between users.
+shared_root = tempfile.mkdtemp()
+alice = ToolCtl(user="alice", data=shared_root)
+bob = ToolCtl(user="bob", data=shared_root)
+pa.save_task(alice, {"name": "alice only", "trigger": {"type": "api"},
+                     "recipe": {"kind": "brief"}})
+check("proactive tasks are isolated per user",
+      len(pa.list_tasks(alice)) == 1 and pa.list_tasks(bob) == [],
+      (pa.list_tasks(alice), pa.list_tasks(bob)))
+
+# DST overlap: an hourly task at 01:30 fires the first 01:30 only.
+ctl17 = ToolCtl(user="protest17", data=tempfile.mkdtemp())
+ctl17._settings_save({"rebar_proactive_mode": "act"})
+dst_task = pa.save_task(ctl17, {
+    "name": "dst", "trigger": {"type": "time", "schedule": {
+        "every": "day", "at": "01:30", "timezone": "America/New_York"}},
+    "recipe": {"kind": "brief"}})
+
+
+def _set_last(store):
+    pa._find_task(store, dst_task["id"])["last_run"] = \
+        "2026-11-01T05:30:00+00:00"
+
+
+pa._mutate_store(ctl17, _set_last)
+overlap_tick = pa.tick(ctl17, now=datetime.datetime(
+    2026, 11, 1, 6, 30, tzinfo=datetime.timezone.utc))
+next_day_tick = pa.tick(ctl17, now=datetime.datetime(
+    2026, 11, 2, 6, 30, tzinfo=datetime.timezone.utc))
+check("a DST overlap does not make the task run twice",
+      not any(a.get("id") == dst_task["id"]
+              for a in overlap_tick["actions"])
+      and any(a.get("id") == dst_task["id"] and a.get("status") == "done"
+              for a in next_day_tick["actions"]),
+      (overlap_tick["actions"], next_day_tick["actions"]))
+
+# A cancelled task keeps its row and history but stops being ticked.
+ctl19 = ToolCtl(user="protest19", data=tempfile.mkdtemp())
+ctl19._settings_save({"rebar_proactive_mode": "act"})
+cancelled = pa.save_task(ctl19, {
+    "name": "cancel me", "trigger": {"type": "time",
+                                     "schedule": {"every": "day",
+                                                  "at": "09:00"}},
+    "recipe": {"kind": "brief"}})
+cancelled_view = pa.cancel_task(ctl19, cancelled["id"])
+cancel_tick = pa.tick(ctl19, now=now)
+check("a cancelled task is paused, not deleted",
+      cancelled_view is not None and cancelled_view.get("state") == "paused"
+      and len(pa.list_tasks(ctl19)) == 1
+      and not any(a.get("id") == cancelled["id"]
+                  for a in cancel_tick["actions"]),
+      (cancelled_view, cancel_tick["actions"]))
+
+# A schedule whose pipeline file disappeared is retired, not retried forever.
+ctl20 = ToolCtl(user="protest20", data=tempfile.mkdtemp())
+ctl20._settings_save({"rebar_proactive_mode": "act"})
+pa._save_state(ctl20, {"gone": {"state": "scheduled", "pipeline": "nope",
+                                "last_run": None}})
+stale_tick = pa.tick(ctl20, now=now)
+stale_state = pa._load_state(ctl20).get("gone") or {}
+check("a schedule with no pipeline becomes stale",
+      stale_state.get("state") == "stale"
+      and any(a.get("action") == "stale" for a in stale_tick["actions"])
+      and any("pipeline" in (n.get("title") or "").lower()
+              for n in pa.notifications(ctl20)),
+      (stale_state, stale_tick["actions"], pa.notifications(ctl20)))
 
 print("\n%d fail(s)" % fails)
 sys.exit(1 if fails else 0)

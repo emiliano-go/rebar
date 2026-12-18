@@ -23,6 +23,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 
 import pipeline as pl
 import run_ledger
@@ -32,6 +33,16 @@ TASKS_NAME = "proactive_tasks.json"
 QUIET_HOURS_KEY = "proactive_quiet_hours"
 QUIET_DEFAULTS = {"enabled": False, "start": "22:00", "end": "07:00",
                   "timezone": ""}
+STORE_LOCK_NAME = ".proactive.lock"
+# Caps keep one workspace's proactive file bounded: every task carries its
+# history, and every tick rewrites the whole store.
+TRIGGERS_MAX = 6
+RETRY_BASE_SECONDS = 60
+RETRY_MAX_SECONDS = 3600
+FEEDBACK_MAX = 500
+RUN_STALE_SECONDS = 3600
+# One workspace's task file stays bounded; the per-task history is capped too.
+TASKS_MAX = 50
 
 _SENSITIVE_PATTERNS = (
     re.compile(r"\b(?:\d[ -]*?){13,19}\b"),          # payment-card shaped
@@ -107,6 +118,64 @@ def _tick_lock(ctl):
             except Exception:
                 pass
         fh.close()
+
+
+_STORE_RLOCK = threading.RLock()
+_STORE_DEPTH = threading.local()
+
+
+@contextlib.contextmanager
+def _store_lock(ctl):
+    """Serialise read-modify-write of the proactive JSON files.
+
+    The tick lock covers one whole tick, but dashboard actions (save, approve,
+    delete, feedback, run-now) arrive on other threads and processes while a
+    tick is running. Without this lock they load a store, edit it, and save it
+    back over the tick's newer copy - a deleted task reappears and an approval
+    is lost. The lock is reentrant per thread so helpers may nest.
+    """
+    with _STORE_RLOCK:
+        depth = getattr(_STORE_DEPTH, "depth", 0)
+        if depth:
+            _STORE_DEPTH.depth = depth + 1
+            try:
+                yield
+            finally:
+                _STORE_DEPTH.depth -= 1
+            return
+        path = os.path.join(getattr(ctl, "data", ".") or ".", STORE_LOCK_NAME)
+        parent = os.path.dirname(path)
+        if parent:
+            os.makedirs(parent, exist_ok=True)
+        fh = open(path, "a+")
+        locked = False
+        try:
+            if fcntl is not None:
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+                    locked = True
+                except Exception as e:
+                    sys.stderr.write(
+                        "rebar: proactive store lock unavailable (%s)\n" % e)
+            _STORE_DEPTH.depth = 1
+            yield
+        finally:
+            _STORE_DEPTH.depth = 0
+            if locked:
+                try:
+                    fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+                except Exception:
+                    pass
+            fh.close()
+
+
+def _mutate_store(ctl, change):
+    """Apply `change` to a fresh store under the lock and save it."""
+    with _store_lock(ctl):
+        store = _load_store(ctl)
+        out = change(store)
+        _save_store(ctl, store)
+        return out
 
 
 def _pattern_id(steps):
@@ -207,33 +276,39 @@ def _candidate(steps, idxs, ok, entries):
 def cards(ctl, entries=None):
     """Suggestion cards, promoting established patterns to suggested."""
     entries = pl.load_journal(ctl) if entries is None else entries
-    state = _load_state(ctl)
-    out = []
-    changed = False
-    for cand in detect(entries):
-        stored = state.get(cand["id"], {})
-        level = stored.get("state") or cand["confidence"]
-        if level == "established" and not stored.get("state"):
-            level = "suggested"
-            state[cand["id"]] = {"state": "suggested"}
-            changed = True
-        card = dict(cand)
-        card["state"] = level
-        card["pipeline"] = stored.get("pipeline")
-        card["approved"] = stored.get("state") == "approved" or level == "approved"
-        card["scheduled"] = stored.get("state") == "scheduled"
-        card["last_run"] = stored.get("last_run")
-        card["schedule"] = stored.get("schedule")
-        out.append(card)
-    if changed:
-        _save_state(ctl, state)
+    detected = detect(entries)
+    # Promote under the lock: a dashboard GET used to save its stale state
+    # over an approval that arrived while detection was running.
+    with _store_lock(ctl):
+        state = _load_state(ctl)
+        out = []
+        changed = False
+        for cand in detected:
+            stored = state.get(cand["id"], {})
+            level = stored.get("state") or cand["confidence"]
+            if level == "established" and not stored.get("state"):
+                level = "suggested"
+                state[cand["id"]] = {"state": "suggested"}
+                changed = True
+            card = dict(cand)
+            card["state"] = level
+            card["pipeline"] = stored.get("pipeline")
+            card["approved"] = stored.get("state") == "approved" \
+                or level == "approved"
+            card["scheduled"] = stored.get("state") == "scheduled"
+            card["last_run"] = stored.get("last_run")
+            card["schedule"] = stored.get("schedule")
+            out.append(card)
+        if changed:
+            _save_state(ctl, state)
     return out
 
 
 def approve(ctl, pattern_id, entries=None):
-    state = _load_state(ctl)
-    state[pattern_id] = dict(state.get(pattern_id) or {}, state="approved")
-    _save_state(ctl, state)
+    with _store_lock(ctl):
+        state = _load_state(ctl)
+        state[pattern_id] = dict(state.get(pattern_id) or {}, state="approved")
+        _save_state(ctl, state)
     for card in cards(ctl, entries):
         if card["id"] == pattern_id:
             card["state"] = "approved"
@@ -261,11 +336,13 @@ def schedule_pipeline(ctl, pattern_id, schedule, entries=None):
     pipe = {"name": "proactive_%s" % pattern_id, "version": 1,
             "steps": steps, "schedule": schedule}
     pl.save_pipeline(ctl, pipe, pipe["name"])
-    state = _load_state(ctl)
-    state[pattern_id] = {"state": "scheduled", "pipeline": pipe["name"],
-                        "schedule": schedule,
-                        "last_run": (state.get(pattern_id) or {}).get("last_run")}
-    _save_state(ctl, state)
+    with _store_lock(ctl):
+        state = _load_state(ctl)
+        state[pattern_id] = {
+            "state": "scheduled", "pipeline": pipe["name"],
+            "schedule": schedule,
+            "last_run": (state.get(pattern_id) or {}).get("last_run")}
+        _save_state(ctl, state)
     return pipe
 
 
@@ -288,24 +365,73 @@ def tick(ctl, specs=None, now=None):
         return _tick_locked(ctl, specs, now, mode)
 
 
+def _update_state(ctl, pattern_id, change):
+    """Apply `change` to one entry of a freshly loaded state, under the lock.
+
+    A tick runs pipelines for a long time. Saving its whole in-memory state at
+    the end wrote over an approval or a reschedule that arrived meanwhile; this
+    re-reads and touches only the entry the tick owns.
+    """
+    with _store_lock(ctl):
+        state = _load_state(ctl)
+        entry = state.get(pattern_id)
+        if not isinstance(entry, dict):
+            return None
+        change(entry)
+        state[pattern_id] = entry
+        _save_state(ctl, state)
+        return entry
+
+
+def _retry_at(now, failures):
+    delay = min(RETRY_BASE_SECONDS * (2 ** max(failures - 1, 0)),
+                RETRY_MAX_SECONDS)
+    return now + datetime.timedelta(seconds=delay)
+
+
 def _tick_locked(ctl, specs, now, mode):
-    state = _load_state(ctl)
+    snapshot = _load_state(ctl)
     actions = []
-    changed = False
-    for pid, st in sorted(state.items()):
+    for pid, st in sorted(snapshot.items()):
         if not isinstance(st, dict):
             continue
         if st.get("state") != "scheduled" or not st.get("pipeline"):
             continue
+        retry_at = _parse_dt(st.get("retry_at"))
+        if retry_at is not None and retry_at > now:
+            # A failing pipeline backs off instead of being retried every
+            # tick forever: one tick per minute made a broken schedule a
+            # permanent busy loop.
+            continue
         try:
             pipe = pl.load_pipeline(ctl, st["pipeline"])
         except Exception:
+            # A schedule whose pipeline file is gone can never run again.
+            # Keeping it retried forever and hid the breakage.
+            def drop(entry):
+                entry["state"] = "stale"
+                entry["paused_reason"] = "pipeline not found"
+            if _update_state(ctl, pid, drop) is not None:
+                add_notification(
+                    ctl, "pipeline",
+                    "Scheduled pipeline missing: %s" % st["pipeline"],
+                    "The proactive schedule was paused.",
+                    status="stale", source="pipeline:%s" % pid)
+            actions.append({"id": pid, "pipeline": st["pipeline"],
+                            "action": "stale",
+                            "status": "pipeline not found"})
             continue
+        pending = st.get("pending")
+        if pending and pending.get("version") not in (None, pipe.get("version")):
+            # The pipeline changed while the run was paused: its stored step
+            # results belong to the old version and must not be replayed.
+            _update_state(ctl, pid, lambda entry: entry.pop("pending", None))
+            pending = None
         try:
             due = pl.is_due(pipe, st.get("last_run"), now)
         except Exception:
             due = False
-        if not due and st.get("pending"):
+        if not due and pending:
             # a paused run whose harness result has arrived is not due by the
             # schedule, but it still has to be resumed
             due = True
@@ -320,8 +446,7 @@ def _tick_locked(ctl, specs, now, mode):
                             "action": "prepared", "valid": verdict["valid"],
                             "violations": verdict["violations"]})
             continue
-        resumed = st.get("pending")
-        prior = dict(resumed.get("results") or {}) if resumed else None
+        prior = dict(pending.get("results") or {}) if pending else None
         # The slot a run makes true is this pipeline at this due instant. Two
         # ticks that both see it due, or a tick after a crash before the state
         # save, hit the same key: the ledger runs it once and resumes it.
@@ -333,42 +458,60 @@ def _tick_locked(ctl, specs, now, mode):
                                      gate=gate, key=key)
         except Exception as e:
             result = {"status": "failed", "reason": str(e)}
+        status = result.get("status")
         entry = {"id": pid, "pipeline": st["pipeline"], "action": "act",
-                 "status": result.get("status")}
+                 "status": status}
         actions.append(entry)
-        if result.get("status") == "awaiting_harness":
-            # A run that stopped for the harness has not happened yet. Keeping
-            # its pending call only in the transient tick reply lost it on the
-            # next tick and let a loop pipeline advance last_run as if it had
-            # run, so the pause a person is expected to resolve never came back.
-            st["pending"] = {"call": result.get("call"),
-                             "pending": result.get("pending"),
-                             "due": st.get("last_run"),
-                             "results": result.get("results") or {}}
+
+        def apply(entry_state):
+            # Identity changed while the run was in flight (approved,
+            # rescheduled, deleted): leave the new choice alone and only stamp
+            # this run's outcome.
+            if entry_state.get("state") != "scheduled" \
+                    or entry_state.get("pipeline") != st["pipeline"]:
+                return
+            entry_state["last_status"] = status
+            if status == "awaiting_harness":
+                # A run that stopped for the harness has not happened yet.
+                # Keeping its pending call only in the transient tick reply
+                # lost it on the next tick and let a loop pipeline advance
+                # last_run as if it had run.
+                entry_state["pending"] = {
+                    "call": result.get("call"),
+                    "pending": result.get("pending"),
+                    "due": st.get("last_run"),
+                    "version": pipe.get("version"),
+                    "results": result.get("results") or {}}
+                entry_state.pop("retry_at", None)
+                return
+            entry_state.pop("pending", None)
+            if status != "failed":
+                entry_state["last_run"] = now.isoformat(timespec="seconds")
+                entry_state["failures"] = 0
+                entry_state.pop("retry_at", None)
+                entry_state.pop("last_failure", None)
+            else:
+                fails = int(entry_state.get("failures") or 0) + 1
+                entry_state["failures"] = fails
+                entry_state["retry_at"] = _retry_at(
+                    now, fails).isoformat(timespec="seconds")
+                entry_state["last_failure"] = str(
+                    result.get("reason") or status)[:300]
+
+        _update_state(ctl, pid, apply)
+        if status == "awaiting_harness":
             entry["pending_call"] = result.get("call")
-            state[pid] = st
-            changed = True
-            continue
-        if result.get("status") == "awaiting_harness" and prior is not None \
-                and resumed.get("pending") == result.get("pending"):
-            # the same harness step is still unanswered: keep waiting rather
-            # than re-pausing forever or losing the stored progress
-            entry["still_waiting"] = True
-            continue
-        if result.get("status") != "failed":
-            # A failed run leaves the slot due, so the next tick retries it
-            # instead of marking it done and never running it again.
-            st.pop("pending", None)
-            st["last_run"] = now.isoformat(timespec="seconds")
-            state[pid] = st
-            changed = True
+            add_notification(
+                ctl, "pipeline",
+                "Pipeline needs a harness step: %s" % st["pipeline"],
+                "Step %s is waiting for the harness." % (
+                    result.get("pending") or "?"),
+                status="awaiting_harness", source="pipeline:%s" % pid)
         pl.record_entry(ctl, {"tool": "pipeline", "action": "run",
                               "args": {"pipeline": st["pipeline"]},
-                              "status": result.get("status"),
+                              "status": status,
                               "result": str(result.get("reason")
-                                            or result.get("status"))[:500]})
-    if changed:
-        _save_state(ctl, state)
+                                            or status)[:500]})
     actions.extend(_tick_tasks(ctl, now, mode))
     return {"mode": mode, "actions": actions}
 
@@ -383,7 +526,7 @@ def _store_path(ctl):
 
 def _default_store():
     return {"tasks": [], "feedback": {}, "notifications": [], "polls": {},
-            "prefs": {}}
+            "prefs": {}, "usage": {}}
 
 
 def _load_store(ctl):
@@ -391,8 +534,20 @@ def _load_store(ctl):
     if not os.path.exists(path):
         return _default_store()
     try:
-        store = json.load(open(path))
-    except Exception:
+        with open(path) as fh:
+            store = json.load(fh)
+    except Exception as exc:
+        # Keep the unreadable file instead of overwriting it with an empty
+        # store on the next save: the tasks in it may still be recoverable.
+        stamp = datetime.datetime.now(datetime.timezone.utc).strftime(
+            "%Y%m%dT%H%M%SZ")
+        try:
+            os.replace(path, "%s.corrupt-%s" % (path, stamp))
+        except OSError:
+            pass
+        sys.stderr.write("rebar: proactive store unreadable (%s); starting "
+                         "empty and keeping the old file\n"
+                         % type(exc).__name__)
         return _default_store()
     if not isinstance(store, dict):
         return _default_store()
@@ -408,8 +563,22 @@ def _save_store(ctl, store):
     parent = os.path.dirname(path)
     if parent:
         os.makedirs(parent, exist_ok=True)
-    with open(path, "w") as fh:
-        json.dump(store, fh, indent=1, sort_keys=True, default=str)
+    # Whole file, fsynced, then renamed: a tick killed mid-write must not
+    # leave a half JSON store that _load_store reads as "no tasks at all".
+    fd, tmp = tempfile.mkstemp(prefix=".tasks-", suffix=".tmp",
+                              dir=parent or ".")
+    try:
+        with os.fdopen(fd, "w") as fh:
+            json.dump(store, fh, indent=1, sort_keys=True, default=str)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
 
 
 def _now_iso():
@@ -598,14 +767,20 @@ def _validate_trigger(trigger, payload=None):
         tool = str(trigger.get("tool") or "").strip()
         if not tool:
             raise ValueError("record trigger needs a tool")
+        conditions = trigger.get("conditions") or {}
+        if not isinstance(conditions, dict):
+            raise ValueError("record trigger conditions must be an object")
         return {"type": "record", "tool": tool,
-                "conditions": trigger.get("conditions") or {}}, None
+                "conditions": conditions}, None
     if kind == "mcp":
         connection = str(trigger.get("connection") or "").strip()
         if not connection:
             raise ValueError("mcp trigger needs a connection id")
+        conditions = trigger.get("conditions") or {}
+        if not isinstance(conditions, dict):
+            raise ValueError("mcp trigger conditions must be an object")
         return {"type": "mcp", "connection": connection,
-                "conditions": trigger.get("conditions") or {}}, None
+                "conditions": conditions}, None
     if kind in ("api", "manual", "run_now"):
         return {"type": "api"}, None
     raise ValueError("trigger type must be time, record, mcp or api")
@@ -617,10 +792,19 @@ def _validate_triggers(payload):
         items = raw
     else:
         items = [payload.get("trigger") or {"type": "time"}]
+    if len(items) > TRIGGERS_MAX:
+        raise ValueError("a task takes at most %d triggers" % TRIGGERS_MAX)
     triggers = []
     schedule = None
-    for item in items[:6]:
+    seen = set()
+    for item in items:
         trig, sched = _validate_trigger(item, payload)
+        # Two identical triggers are one trigger: keeping both only made the
+        # same event run twice in the same tick bookkeeping.
+        signature = json.dumps(trig, sort_keys=True, default=str)
+        if signature in seen:
+            continue
+        seen.add(signature)
         triggers.append(trig)
         if schedule is None and sched is not None:
             schedule = sched
@@ -629,94 +813,160 @@ def _validate_triggers(payload):
     return triggers, schedule
 
 
+def _task_triggers(task):
+    """The task's trigger list, tolerating the pre-list singular shape."""
+    triggers = task.get("triggers")
+    if not isinstance(triggers, list) or not triggers:
+        triggers = [task.get("trigger") or {"type": "time"}]
+    return [t if isinstance(t, dict) else {} for t in triggers]
+
+
+def _trigger_last(task, index):
+    """Last run for one trigger index.
+
+    A shared last_run let a record-trigger run at 08:59 swallow the 09:00 time
+    trigger. Older stores have only last_run, which belongs to the first time
+    trigger, so that entry keeps its old meaning.
+    """
+    stored = task.get("trigger_last_run")
+    if isinstance(stored, dict) and str(index) in stored:
+        return stored[str(index)]
+    first_time = next((i for i, t in enumerate(_task_triggers(task))
+                       if t.get("type") == "time"), None)
+    return task.get("last_run") if first_time == index else None
+
+
 def save_task(ctl, payload):
     """Create or update one general proactive task."""
     payload = payload or {}
-    store = _load_store(ctl)
-    task_id = str(payload.get("id") or "").strip()
-    existing = next((t for t in store["tasks"]
-                     if isinstance(t, dict) and t.get("id") == task_id), None)
-    merged = dict(existing or {})
-    merged.update({k: v for k, v in payload.items() if v is not None})
-    name = str(merged.get("name") or merged.get("title") or "").strip()
-    if not name:
-        raise ValueError("task name is required")
-    triggers, schedule = _validate_triggers(merged)
-    trigger = triggers[0]
-    recipe = _normalize_recipe(merged.get("recipe") or merged.get("steps") or "brief")
-    if recipe.get("kind") == "ask" and not recipe.get("text"):
-        raise ValueError("ask/reason recipe needs a text prompt")
-    requires = bool(merged.get("requires_approval")) \
-        if "requires_approval" in merged else _recipe_needs_approval(ctl, recipe)
-    if task_id == "":
-        nums = [int(t.get("id", "t0")[1:]) for t in store["tasks"]
-                if isinstance(t, dict) and str(t.get("id", "")).startswith("t")
-                and str(t.get("id", "t0")[1:]).isdigit()]
-        task_id = "t%d" % (max(nums or [0]) + 1)
-    task = {
-        "id": task_id,
-        "name": name,
-        "trigger": trigger,
-        "triggers": triggers,
-        "recipe": recipe,
-        "conditions": trigger.get("conditions") or {},
-        "enabled": bool(merged.get("enabled", True)),
-        "requires_approval": requires,
-        "approved": bool(merged.get("approved", not requires)),
-        "last_run": merged.get("last_run"),
-        "last_status": merged.get("last_status"),
-        "last_result": merged.get("last_result"),
-        "last_answer": merged.get("last_answer"),
-        "last_reasoning": merged.get("last_reasoning"),
-        "last_fingerprint": merged.get("last_fingerprint"),
-        "fingerprints": merged.get("fingerprints") or {},
-        "consecutive_failures": int(merged.get("consecutive_failures") or 0),
-        "history": list(merged.get("history") or [])[-5:],
-        "paused_reason": merged.get("paused_reason") or "",
-        "created_at": merged.get("created_at") or _now_iso(),
-        "updated_at": _now_iso(),
-    }
-    if any(t.get("type") in ("record", "mcp") for t in triggers) \
-            and not task.get("fingerprints"):
-        try:
-            task["fingerprints"] = _initial_fingerprints(ctl, triggers)
-            for idx, trig in enumerate(triggers):
-                if trig.get("type") in ("record", "mcp"):
-                    task["last_fingerprint"] = task["fingerprints"].get(str(idx))
-                    break
-        except Exception:
-            pass
-    if schedule is not None:
-        task["schedule"] = schedule
-    if existing is not None:
-        store["tasks"] = [task if t.get("id") == task_id else t
-                          for t in store["tasks"]]
-    else:
-        store["tasks"].append(task)
-    _save_store(ctl, store)
-    return task
+
+    def change(store):
+        task_id = str(payload.get("id") or "").strip()
+        existing = next((t for t in store["tasks"]
+                         if isinstance(t, dict)
+                         and t.get("id") == task_id), None)
+        merged = dict(existing or {})
+        merged.update({k: v for k, v in payload.items() if v is not None})
+        name = str(merged.get("name") or merged.get("title") or "").strip()
+        if not name:
+            raise ValueError("task name is required")
+        # A singular update must win over the stored plural list (and the
+        # reverse): keeping both made "trigger" silently ignored on update.
+        trigger_source = merged
+        if "trigger" in payload and "triggers" not in payload:
+            trigger_source = dict(merged)
+            trigger_source.pop("triggers", None)
+        triggers, schedule = _validate_triggers(trigger_source)
+        trigger = triggers[0]
+        recipe_source = merged
+        if "steps" in payload and "recipe" not in payload:
+            recipe_source = dict(merged)
+            recipe_source.pop("recipe", None)
+        recipe = _normalize_recipe(
+            recipe_source.get("recipe") or recipe_source.get("steps")
+            or "brief")
+        if recipe.get("kind") == "ask" and not recipe.get("text"):
+            raise ValueError("ask/reason recipe needs a text prompt")
+        recipe_changed = existing is None \
+            or (existing.get("recipe") or {}) != recipe
+        triggers_changed = existing is None \
+            or _task_triggers(existing) != triggers
+        if "requires_approval" in payload:
+            requires = bool(payload.get("requires_approval"))
+        elif recipe_changed:
+            # An edit that turns a read-only recipe into a write must not
+            # inherit the old approval: that was a write running ungated.
+            requires = _recipe_needs_approval(ctl, recipe)
+        else:
+            requires = bool(merged.get("requires_approval"))
+        if "approved" in payload:
+            approved = bool(payload.get("approved"))
+        elif recipe_changed:
+            approved = not requires
+        else:
+            approved = bool(merged.get("approved", not requires))
+        if task_id == "":
+            nums = [int(str(t.get("id"))[1:]) for t in store["tasks"]
+                    if isinstance(t, dict)
+                    and str(t.get("id", "")).startswith("t")
+                    and str(t.get("id", "t0"))[1:].isdigit()]
+            task_id = "t%d" % (max(nums or [0]) + 1)
+        if existing is None and len(store["tasks"]) >= TASKS_MAX:
+            raise ValueError("at most %d proactive tasks per workspace"
+                             % TASKS_MAX)
+        task = {
+            "id": task_id,
+            "name": name,
+            "trigger": trigger,
+            "triggers": triggers,
+            "recipe": recipe,
+            "conditions": trigger.get("conditions") or {},
+            "enabled": bool(merged.get("enabled", True)),
+            "requires_approval": requires,
+            "approved": approved,
+            "last_run": merged.get("last_run"),
+            "last_status": merged.get("last_status"),
+            "last_result": merged.get("last_result"),
+            "last_answer": merged.get("last_answer"),
+            "last_reasoning": merged.get("last_reasoning"),
+            "last_fingerprint": merged.get("last_fingerprint"),
+            "fingerprints": {} if triggers_changed
+            else (merged.get("fingerprints") or {}),
+            "trigger_last_run": {} if triggers_changed
+            else (merged.get("trigger_last_run") or {}),
+            "consecutive_failures": int(
+                merged.get("consecutive_failures") or 0),
+            "history": list(merged.get("history") or [])[-5:],
+            "paused_reason": (merged.get("paused_reason") or "")
+            if approved or not requires else "requires approval",
+            "version": int(merged.get("version") or 0) + 1,
+            "created_at": merged.get("created_at") or _now_iso(),
+            "updated_at": _now_iso(),
+        }
+        if isinstance(merged.get("_running"), dict):
+            task["_running"] = merged["_running"]
+        event_indexes = [i for i, t in enumerate(triggers)
+                         if t.get("type") in ("record", "mcp")]
+        if event_indexes and (existing is None or triggers_changed
+                              or not task["fingerprints"]):
+            try:
+                task["fingerprints"] = _initial_fingerprints(ctl, triggers)
+                task["last_fingerprint"] = task["fingerprints"].get(
+                    str(event_indexes[0]))
+            except Exception:
+                pass
+        if schedule is not None:
+            task["schedule"] = schedule
+        if existing is not None:
+            store["tasks"] = [task if t.get("id") == task_id else t
+                              for t in store["tasks"]]
+        else:
+            store["tasks"].append(task)
+        return task
+
+    return _mutate_store(ctl, change)
 
 
 def delete_task(ctl, task_id):
-    store = _load_store(ctl)
-    store["tasks"] = [t for t in store["tasks"]
-                      if isinstance(t, dict) and t.get("id") != task_id]
-    _save_store(ctl, store)
-    return store["tasks"]
+    def change(store):
+        store["tasks"] = [t for t in store["tasks"]
+                          if isinstance(t, dict) and t.get("id") != task_id]
+        return store["tasks"]
+    return _mutate_store(ctl, change)
 
 
 def approve_task(ctl, task_id, approved=True):
-    store = _load_store(ctl)
-    found = None
-    for task in store["tasks"]:
-        if isinstance(task, dict) and task.get("id") == task_id:
-            task["approved"] = bool(approved)
-            task["paused_reason"] = "" if approved else "approval revoked"
-            found = task
-            break
-    store["tasks"] = list(store["tasks"])
-    _save_store(ctl, store)
-    return found
+    def change(store):
+        found = None
+        for task in store["tasks"]:
+            if isinstance(task, dict) and task.get("id") == task_id:
+                task["approved"] = bool(approved)
+                task["paused_reason"] = "" if approved else "approval revoked"
+                task["updated_at"] = _now_iso()
+                found = task
+                break
+        return found
+    return _mutate_store(ctl, change)
 
 
 def list_tasks(ctl):
@@ -742,14 +992,25 @@ def task_view(ctl, task, now=None):
     out["timezone"] = (schedule or {}).get("timezone") or pl.local_zone_name()
     out["next_run"] = None
     out["due"] = False
-    if isinstance(schedule, dict) and schedule:
+    nexts = []
+    for idx, trig in enumerate(triggers):
+        if not isinstance(trig, dict) or trig.get("type") != "time":
+            continue
+        sched = trig.get("schedule") or schedule
+        if not isinstance(sched, dict) or not sched:
+            continue
         try:
-            out["due"] = pl.is_due({"schedule": schedule},
-                                   task.get("last_run"), now)
-            nxt = pl.next_run(schedule, now)
-            out["next_run"] = nxt.isoformat(timespec="seconds") if nxt else None
+            # Per trigger, not the shared last_run: an event run must not move
+            # the time trigger's due instant.
+            if pl.is_due({"schedule": sched}, _trigger_last(task, idx), now):
+                out["due"] = True
+            nxt = pl.next_run(sched, now)
+            if nxt is not None:
+                nexts.append(nxt)
         except Exception:
             pass
+    if nexts:
+        out["next_run"] = min(nexts).isoformat(timespec="seconds")
     out["needs_approval"] = bool(task.get("requires_approval")) \
         and not task.get("approved")
     if not task.get("enabled", True):
@@ -770,22 +1031,23 @@ def task_views(ctl, now=None):
 
 def set_task_enabled(ctl, task_id, enabled, reason=None):
     """Pause or resume one task without deleting it (cancel keeps the row)."""
-    store = _load_store(ctl)
-    found = None
-    for task in store["tasks"]:
-        if isinstance(task, dict) and task.get("id") == str(task_id):
-            task["enabled"] = bool(enabled)
-            task["updated_at"] = _now_iso()
-            if enabled:
-                if task.get("paused_reason") in ("cancelled", "paused by you",
-                                                 "approval revoked"):
-                    task["paused_reason"] = ""
-            else:
-                task["paused_reason"] = reason or task.get("paused_reason") \
-                    or "paused by you"
-            found = task
-            break
-    _save_store(ctl, store)
+    def change(store):
+        found = None
+        for task in store["tasks"]:
+            if isinstance(task, dict) and task.get("id") == str(task_id):
+                task["enabled"] = bool(enabled)
+                task["updated_at"] = _now_iso()
+                if enabled:
+                    if task.get("paused_reason") in (
+                            "cancelled", "paused by you", "approval revoked"):
+                        task["paused_reason"] = ""
+                else:
+                    task["paused_reason"] = reason \
+                        or task.get("paused_reason") or "paused by you"
+                found = task
+                break
+        return found
+    found = _mutate_store(ctl, change)
     return task_view(ctl, found) if found is not None else None
 
 
@@ -811,10 +1073,30 @@ def _parse_dt(value):
     return dt
 
 
+def _parse_local_dt(value):
+    """Parse a record date; a bare date means local midnight, not UTC.
+
+    A person entering 2026-12-15 means that day where they are. Reading it as
+    UTC midnight made an item dated today look overdue for hours in every
+    zone west of UTC.
+    """
+    dt = _parse_dt(value)
+    if dt is None:
+        return None
+    text = str(value)
+    if "T" not in text and " " not in text:
+        zone = pl.schedule_zone({"timezone": pl.local_zone_name()})
+        if zone is not None:
+            return dt.replace(tzinfo=zone)
+    return dt
+
+
 def _match_conditions(obj, conditions):
-    if not isinstance(conditions, dict) or not conditions:
+    if conditions is None or conditions == {}:
         return True
-    if not isinstance(obj, dict):
+    # A non-object condition used to match everything, which turned a
+    # malformed trigger into an unbounded one.
+    if not isinstance(conditions, dict) or not isinstance(obj, dict):
         return False
     return all(obj.get(k) == v for k, v in conditions.items())
 
@@ -860,22 +1142,21 @@ def _initial_fingerprints(ctl, triggers):
 
 
 def _task_trigger_due(ctl, task, now):
-    triggers = task.get("triggers") or [task.get("trigger") or {}]
+    triggers = _task_triggers(task)
     fps = dict(task.get("fingerprints") or {})
     if not fps and task.get("last_fingerprint") is not None:
         fps["0"] = task.get("last_fingerprint")
-    due = False
+    due_indexes = []
     event = {}
     for idx, trigger in enumerate(triggers):
-        if not isinstance(trigger, dict):
-            continue
         kind = trigger.get("type")
         key = str(idx)
         if kind == "time":
             schedule = trigger.get("schedule") or task.get("schedule")
             try:
-                if pl.is_due({"schedule": schedule}, task.get("last_run"), now):
-                    due = True
+                if pl.is_due({"schedule": schedule},
+                             _trigger_last(task, idx), now):
+                    due_indexes.append(idx)
             except Exception:
                 pass
         elif kind == "record":
@@ -884,6 +1165,7 @@ def _task_trigger_due(ctl, task, now):
                 rows = ctl._read(tool)
             except Exception:
                 continue
+            rows = list(rows or [])
             if trigger.get("conditions"):
                 rows = [r for r in rows
                         if _match_conditions(r, trigger.get("conditions"))]
@@ -893,7 +1175,7 @@ def _task_trigger_due(ctl, task, now):
             if last is None:
                 continue
             if fp != last:
-                due = True
+                due_indexes.append(idx)
                 event = {"records": rows, "trigger_index": idx,
                          "trigger_type": "record"}
         elif kind == "mcp":
@@ -916,7 +1198,7 @@ def _task_trigger_due(ctl, task, now):
             if last is None:
                 continue
             if fp != last:
-                due = True
+                due_indexes.append(idx)
                 event = {"items": items, "trigger_index": idx,
                          "trigger_type": "mcp"}
         # api/manual triggers only fire through run_task_now
@@ -925,7 +1207,7 @@ def _task_trigger_due(ctl, task, now):
         update["fingerprints"] = fps
         if "0" in fps:
             update["last_fingerprint"] = fps["0"]
-    return due, event, update
+    return bool(due_indexes), event, update, due_indexes
 
 
 def _task_pipeline(ctl, task):
@@ -1024,17 +1306,40 @@ def _run_task_recipe(ctl, task, now):
         return {"status": "failed", "reason": str(exc)}
 
 
+def _safe_run_task_recipe(ctl, task, now):
+    """Run one recipe; a broken task must not end the whole tick."""
+    try:
+        result = _run_task_recipe(ctl, task, now)
+    except Exception as exc:
+        return {"status": "failed",
+                "reason": "%s: %s" % (type(exc).__name__, exc)}
+    if not isinstance(result, dict):
+        return {"status": "failed", "reason": "recipe returned no result"}
+    return result
+
+
 def _append_notification(ctl, store, kind, title, detail="", status="waiting",
-                         source="", item_id=None, bypass_quiet=False):
+                         source="", item_id=None, bypass_quiet=False,
+                         now=None):
     notes = store.setdefault("notifications", [])
+    if source:
+        # The same unresolved condition is noticed every tick. One unread
+        # notification per source is the signal; a hundred copies are noise.
+        for note in reversed(notes):
+            if isinstance(note, dict) and note.get("source") == source \
+                    and note.get("status") == status and not note.get("read"):
+                return None
     nums = [int(str(n.get("id", "n0"))[1:]) for n in notes
             if isinstance(n, dict) and str(n.get("id", "n0"))[1:].isdigit()]
     quiet_until = None
     # An approval request is the one thing quiet hours must not swallow:
     # nothing moves until the person answers it.
     if not bypass_quiet and status != "awaiting_approval":
-        end = quiet_window_end(ctl)
+        end = quiet_window_end(ctl, now)
         quiet_until = end.isoformat(timespec="seconds") if end else None
+    at = now or datetime.datetime.now(datetime.timezone.utc)
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=datetime.timezone.utc)
     note = {
         "id": "n%d" % (max(nums or [0]) + 1),
         "kind": kind,
@@ -1043,7 +1348,7 @@ def _append_notification(ctl, store, kind, title, detail="", status="waiting",
         "status": status,
         "source": source,
         "item_id": item_id,
-        "at": _now_iso(),
+        "at": at.isoformat(timespec="seconds"),
         "read": False,
         "acknowledged": False,
         "quiet_until": quiet_until,
@@ -1055,11 +1360,10 @@ def _append_notification(ctl, store, kind, title, detail="", status="waiting",
 
 def add_notification(ctl, kind, title, detail="", status="waiting",
                      source="", item_id=None):
-    store = _load_store(ctl)
-    note = _append_notification(ctl, store, kind, title, detail, status,
-                                source, item_id)
-    _save_store(ctl, store)
-    return note
+    def change(store):
+        return _append_notification(ctl, store, kind, title, detail, status,
+                                    source, item_id)
+    return _mutate_store(ctl, change)
 
 
 def notifications(ctl, include_read=False, include_quiet=False, now=None):
@@ -1077,12 +1381,13 @@ def notifications(ctl, include_read=False, include_quiet=False, now=None):
 
 
 def mark_notifications_read(ctl, ids=None):
-    store = _load_store(ctl)
-    wanted = set(ids or [])
-    for note in store.get("notifications", []):
-        if isinstance(note, dict) and (not wanted or note.get("id") in wanted):
-            note["read"] = True
-    _save_store(ctl, store)
+    def change(store):
+        wanted = set(ids or [])
+        for note in store.get("notifications", []):
+            if isinstance(note, dict) and (not wanted
+                                           or note.get("id") in wanted):
+                note["read"] = True
+    _mutate_store(ctl, change)
     return notifications(ctl)
 
 
@@ -1093,22 +1398,22 @@ def acknowledge_notifications(ctl, ids=None, dismiss=False):
     brief's waiting queue only keeps unacknowledged items, so acking is what
     makes a notification stop asking for attention.
     """
-    store = _load_store(ctl)
-    wanted = set(ids or [])
-    kept = []
-    at = _now_iso()
-    for note in store.get("notifications", []):
-        if not isinstance(note, dict):
-            continue
-        if not wanted or note.get("id") in wanted:
-            note["read"] = True
-            note["acknowledged"] = True
-            note["acknowledged_at"] = at
-            if dismiss:
+    def change(store):
+        wanted = set(ids or [])
+        kept = []
+        at = _now_iso()
+        for note in store.get("notifications", []):
+            if not isinstance(note, dict):
                 continue
-        kept.append(note)
-    store["notifications"] = kept
-    _save_store(ctl, store)
+            if not wanted or note.get("id") in wanted:
+                note["read"] = True
+                note["acknowledged"] = True
+                note["acknowledged_at"] = at
+                if dismiss:
+                    continue
+            kept.append(note)
+        store["notifications"] = kept
+    _mutate_store(ctl, change)
     return notifications(ctl)
 
 
@@ -1119,83 +1424,224 @@ def record_job_runs(ctl, runs):
         if not isinstance(run, dict):
             continue
         status = str(run.get("status") or "done")
-        added.append(add_notification(
+        note = add_notification(
             ctl, "job",
             "Job %s %s" % (run.get("job", "?"), run.get("kind", "")),
             "status: %s" % status,
             status=status,
-            source="job:%s" % run.get("job", "")))
+            source="job:%s" % run.get("job", ""))
+        if note:
+            added.append(note)
     return added
 
 
+def _daily_budget(settings):
+    try:
+        return max(0, int(settings.get("rebar_proactive_daily_budget") or 0))
+    except (TypeError, ValueError):
+        return 0
+
+
+def validate_daily_budget(value):
+    """Normalise a daily run budget, or raise ValueError."""
+    if value in (None, ""):
+        return 0
+    try:
+        budget = int(value)
+    except (TypeError, ValueError):
+        raise ValueError("daily_budget must be an integer")
+    if budget < 0:
+        raise ValueError("daily_budget must not be negative")
+    return budget
+
+
+def _usage_day(now):
+    return now.astimezone().date().isoformat()
+
+
+def _usage_today(store, now):
+    usage = store.get("usage") if isinstance(store.get("usage"), dict) else {}
+    day = _usage_day(now)
+    if usage.get("day") != day:
+        return {"day": day, "runs": 0}
+    try:
+        runs = int(usage.get("runs") or 0)
+    except (TypeError, ValueError):
+        runs = 0
+    return {"day": day, "runs": max(0, runs)}
+
+
+def _count_run(store, now):
+    usage = _usage_today(store, now)
+    usage["runs"] += 1
+    store["usage"] = usage
+
+
+def _find_task(store, task_id):
+    return next((t for t in store.get("tasks", [])
+                 if isinstance(t, dict) and t.get("id") == task_id), None)
+
+
+def _running_fresh(task, now):
+    running = task.get("_running")
+    if not isinstance(running, dict):
+        return False
+    since = _parse_dt(running.get("since"))
+    if since is None:
+        return False
+    return (now - since).total_seconds() < RUN_STALE_SECONDS
+
+
+def _seed_trigger_last(task):
+    """Migrate a legacy shared last_run onto its first time trigger."""
+    triggers = _task_triggers(task)
+    stored = dict(task.get("trigger_last_run") or {})
+    first_time = next((i for i, t in enumerate(triggers)
+                       if t.get("type") == "time"), None)
+    if first_time is not None and str(first_time) not in stored \
+            and task.get("last_run"):
+        stored[str(first_time)] = task["last_run"]
+    if stored:
+        task["trigger_last_run"] = stored
+
+
+def _mark_trigger_ran(task, due_indexes, now):
+    triggers = _task_triggers(task)
+    stored = dict(task.get("trigger_last_run") or {})
+    stamp = now.isoformat(timespec="seconds")
+    for idx in due_indexes:
+        if 0 <= idx < len(triggers) and triggers[idx].get("type") == "time":
+            stored[str(idx)] = stamp
+    if stored:
+        task["trigger_last_run"] = stored
+
+
+def _append_history(task, result, mode, trigger, now, stale=False):
+    entry = {"at": now.isoformat(timespec="seconds"), "mode": mode,
+             "status": str(result.get("status") or "failed"),
+             "trigger": trigger}
+    if stale:
+        entry["stale"] = True
+    if result.get("reason"):
+        entry["reason"] = _safe_text(result["reason"])[:400]
+    history = list(task.get("history") or [])
+    history.append(entry)
+    task["history"] = history[-5:]
+
+
 def _tick_tasks(ctl, now, mode):
-    store = _load_store(ctl)
+    settings = _settings(ctl)
+    budget = _daily_budget(settings)
     actions = []
-    changed = False
-    for task in store["tasks"]:
-        if not isinstance(task, dict) or not task.get("enabled", True):
-            continue
-        due, event, update = _task_trigger_due(ctl, task, now)
-        if update:
-            task.update(update)
-            changed = True
-        if not due:
-            continue
-        if task.get("requires_approval") and not task.get("approved"):
-            task["last_run"] = now.isoformat(timespec="seconds")
-            task["last_status"] = "awaiting_approval"
-            task["paused_reason"] = "requires approval"
-            _append_notification(
-                ctl, store, "task", "Task needs approval: %s" % task.get("name"),
-                "Switch to act and approve this task to let it run.",
-                status="awaiting_approval",
-                source="task:%s" % task.get("id"),
-                item_id="task:%s" % task.get("id"), bypass_quiet=True)
-            actions.append({"id": task.get("id"), "name": task.get("name"),
-                            "action": "awaiting_approval",
-                            "status": "awaiting_approval"})
-            changed = True
-            continue
-        if mode == "prepare":
-            if _recipe_is_read_only(ctl, task.get("recipe") or {}):
-                result = _run_task_recipe(ctl, task, now)
-                status = str(result.get("status") or "prepared")
-                task["last_status"] = status
-                task["paused_reason"] = ""
-                actions.append({"id": task.get("id"), "name": task.get("name"),
-                                "action": "prepared", "status": status,
-                                "valid": status == "done"})
-            else:
+    task_ids = [t.get("id") for t in _load_store(ctl).get("tasks", [])
+                if isinstance(t, dict) and t.get("id")
+                and t.get("enabled", True)]
+    for task_id in task_ids:
+        claimed = None
+        with _store_lock(ctl):
+            store = _load_store(ctl)
+            task = _find_task(store, task_id)
+            if task is None or not task.get("enabled", True):
+                continue
+            if _running_fresh(task, now):
+                continue
+            _seed_trigger_last(task)
+            before_fps = dict(task.get("fingerprints") or {})
+            due, event, update, due_indexes = _task_trigger_due(ctl, task, now)
+            if not due:
+                if update:
+                    task.update(update)
+                    _save_store(ctl, store)
+                continue
+            if task.get("requires_approval") and not task.get("approved"):
+                # Never consume the trigger here: the event that woke the task
+                # must still be there after the person approves it.
+                task["last_status"] = "awaiting_approval"
+                task["paused_reason"] = "requires approval"
+                task["updated_at"] = _now_iso()
+                _append_notification(
+                    ctl, store, "task",
+                    "Task needs approval: %s" % task.get("name"),
+                    "Switch to act and approve this task to let it run.",
+                    status="awaiting_approval",
+                    source="task:%s" % task_id, item_id="task:%s" % task_id,
+                    bypass_quiet=True, now=now)
+                _save_store(ctl, store)
+                actions.append({"id": task_id, "name": task.get("name"),
+                                "action": "awaiting_approval",
+                                "status": "awaiting_approval"})
+                continue
+            if mode == "prepare" and not _recipe_is_read_only(
+                    ctl, task.get("recipe") or {}):
                 pipe = _task_pipeline(ctl, task)
                 verdict = pl.validate_pipeline(pipe) if pipe else {
                     "valid": False, "violations": ["pipeline not found"]}
                 task["last_status"] = "prepared"
                 task["paused_reason"] = "requires act"
-                actions.append({"id": task.get("id"), "name": task.get("name"),
+                _save_store(ctl, store)
+                actions.append({"id": task_id, "name": task.get("name"),
                                 "action": "prepared", "status": "prepared",
                                 "valid": bool(verdict.get("valid")),
                                 "violations": verdict.get("violations") or []})
-            task["last_run"] = now.isoformat(timespec="seconds")
-            changed = True
+                continue
+            usage = _usage_today(store, now)
+            if budget and usage["runs"] >= budget:
+                actions.append({"id": task_id, "name": task.get("name"),
+                                "action": "deferred", "status": "budget"})
+                continue
+            token = os.urandom(8).hex()
+            task["_running"] = {
+                "token": token,
+                "since": now.isoformat(timespec="seconds")}
+            if update:
+                task.update(update)
+            _save_store(ctl, store)
+            claimed = (token, dict(task), before_fps, due_indexes)
+        if claimed is None:
             continue
-        result = _run_task_recipe(ctl, task, now)
-        status = _apply_task_result(task, result, mode, trigger="auto", now=now)
-        actions.append({"id": task.get("id"), "name": task.get("name"),
+        token, snapshot, before_fps, due_indexes = claimed
+        result = _safe_run_task_recipe(ctl, snapshot, now)
+        status = str(result.get("status") or "failed")
+        with _store_lock(ctl):
+            store = _load_store(ctl)
+            task = _find_task(store, task_id)
+            if task is not None:
+                running = task.get("_running") or {}
+                if running.get("token") == token:
+                    task.pop("_running", None)
+                    if int(task.get("version") or 0) != int(
+                            snapshot.get("version") or 0):
+                        # The task was edited while it ran. Its new definition
+                        # owns the status fields; the run only leaves history.
+                        _append_history(task, result, mode, "auto", now,
+                                        stale=True)
+                        task["last_status"] = "stale"
+                    else:
+                        _apply_task_result(task, result, mode,
+                                           trigger="auto", now=now)
+                        if status == "done":
+                            _mark_trigger_ran(task, due_indexes, now)
+                        else:
+                            # The event that failed is not consumed: it is
+                            # retried (and eventually auto-paused) instead of
+                            # vanishing on the first failure.
+                            task["fingerprints"] = before_fps
+                            task["last_fingerprint"] = before_fps.get("0")
+                        _count_run(store, now)
+                    _save_store(ctl, store)
+        actions.append({"id": task_id, "name": snapshot.get("name"),
                         "action": "act", "status": status})
         pl.record_entry(ctl, {
             "tool": "proactive_task", "action": "run",
-            "args": {"task": task.get("id")},
+            "args": {"task": task_id},
             "status": status,
             "result": _safe_text(json.dumps(result, default=str))[:500]})
         if status != "done":
-            _append_notification(
-                ctl, store, "task", "Task failed: %s" % task.get("name"),
-                str(task.get("paused_reason") or result.get("reason") or status),
-                status=status, source="task:%s" % task.get("id"),
-                item_id="task:%s" % task.get("id"))
-        changed = True
-    if changed:
-        _save_store(ctl, store)
+            add_notification(
+                ctl, "task", "Task failed: %s" % snapshot.get("name"),
+                str(result.get("reason") or status),
+                status=status, source="task:%s" % task_id,
+                item_id="task:%s" % task_id)
     return actions
 
 
@@ -1241,43 +1687,76 @@ def run_task_now(ctl, task_id, now=None):
     run now to verify it without re-enabling its schedule.
     """
     now = now or datetime.datetime.now(datetime.timezone.utc)
-    store = _load_store(ctl)
-    task = next((t for t in store.get("tasks", [])
-                 if isinstance(t, dict) and t.get("id") == str(task_id)), None)
-    if task is None:
-        return None
-    if task.get("requires_approval") and not task.get("approved"):
-        task["last_status"] = "awaiting_approval"
-        task["paused_reason"] = "requires approval"
-        _append_notification(
-            ctl, store, "task", "Task needs approval: %s" % task.get("name"),
-            "Approve this task before running it.",
-            status="awaiting_approval",
-            source="task:%s" % task.get("id"),
-            item_id="task:%s" % task.get("id"), bypass_quiet=True)
+    task_id = str(task_id)
+    token = os.urandom(8).hex()
+    with _store_lock(ctl):
+        store = _load_store(ctl)
+        task = _find_task(store, task_id)
+        if task is None:
+            return None
+        if _running_fresh(task, now):
+            # The tick (or another click) is already running this task. A
+            # second concurrent run would apply its write twice.
+            return {"id": task_id, "action": "run_now", "status": "busy"}
+        if task.get("requires_approval") and not task.get("approved"):
+            task["last_status"] = "awaiting_approval"
+            task["paused_reason"] = "requires approval"
+            _append_notification(
+                ctl, store, "task",
+                "Task needs approval: %s" % task.get("name"),
+                "Approve this task before running it.",
+                status="awaiting_approval",
+                source="task:%s" % task_id, item_id="task:%s" % task_id,
+                bypass_quiet=True, now=now)
+            _save_store(ctl, store)
+            return {"id": task_id, "action": "run_now",
+                    "status": "awaiting_approval"}
+        _seed_trigger_last(task)
+        task["_running"] = {
+            "token": token,
+            "since": now.isoformat(timespec="seconds")}
         _save_store(ctl, store)
-        return {"id": task.get("id"), "action": "run_now",
-                "status": "awaiting_approval"}
-    result = _run_task_recipe(ctl, task, now)
-    status = _apply_task_result(task, result, _mode(ctl),
-                                trigger="run_now", now=now)
+        snapshot = dict(task)
+    result = _safe_run_task_recipe(ctl, snapshot, now)
+    status = str(result.get("status") or "failed")
+    out = {"id": task_id, "action": "run_now", "status": status}
+    with _store_lock(ctl):
+        store = _load_store(ctl)
+        task = _find_task(store, task_id)
+        if task is None:
+            out["deleted"] = True
+        elif (task.get("_running") or {}).get("token") == token:
+            task.pop("_running", None)
+            if int(task.get("version") or 0) != int(
+                    snapshot.get("version") or 0):
+                # An edit landed while the run was in flight: its fields win,
+                # and the run is kept only as history.
+                _append_history(task, result, _mode(ctl), "run_now", now,
+                                stale=True)
+                out["stale"] = True
+            else:
+                status = _apply_task_result(task, result, _mode(ctl),
+                                            trigger="run_now", now=now)
+                out["status"] = status
+                _count_run(store, now)
+                if task.get("last_answer"):
+                    out["answer"] = task["last_answer"]
+                if task.get("last_reasoning"):
+                    out["reasoning"] = task["last_reasoning"]
+                if status != "done":
+                    _append_notification(
+                        ctl, store, "task",
+                        "Task failed: %s" % task.get("name"),
+                        str(task.get("paused_reason") or result.get("reason")
+                            or status),
+                        status=status, source="task:%s" % task_id,
+                        item_id="task:%s" % task_id, now=now)
+            _save_store(ctl, store)
     pl.record_entry(ctl, {
         "tool": "proactive_task", "action": "run_now",
-        "args": {"task": task.get("id")},
+        "args": {"task": task_id},
         "status": status,
         "result": _safe_text(json.dumps(result, default=str))[:500]})
-    if status != "done":
-        _append_notification(
-            ctl, store, "task", "Task failed: %s" % task.get("name"),
-            str(task.get("paused_reason") or result.get("reason") or status),
-            status=status, source="task:%s" % task.get("id"),
-            item_id="task:%s" % task.get("id"))
-    _save_store(ctl, store)
-    out = {"id": task.get("id"), "action": "run_now", "status": status}
-    if task.get("last_answer"):
-        out["answer"] = task["last_answer"]
-    if task.get("last_reasoning"):
-        out["reasoning"] = task["last_reasoning"]
     return out
 
 
@@ -1350,7 +1829,7 @@ def brief(ctl, now=None):
             if not isinstance(rec, dict):
                 continue
             for field in date_fields:
-                dt = _parse_dt(rec.get(field))
+                dt = _parse_local_dt(rec.get(field))
                 if dt is None:
                     continue
                 days = (dt - now).total_seconds() / 86400.0
@@ -1383,7 +1862,7 @@ def brief(ctl, now=None):
         feed = dc.feed(ctl.data, refresh=False)
         for entry in feed.get("connections") or []:
             for item in entry.get("items") or []:
-                dt = _parse_dt(item.get("date"))
+                dt = _parse_local_dt(item.get("date"))
                 if dt is None:
                     continue
                 days = (dt - now).total_seconds() / 86400.0
@@ -1400,7 +1879,7 @@ def brief(ctl, now=None):
         pass
 
     # Waiting-on-you: unread notifications plus tasks paused for approval.
-    for note in notifications(ctl):
+    for note in notifications(ctl, now=now):
         add("waiting", {
             "id": "notification:%s" % note.get("id"),
             "title": note.get("title") or "Notification",
@@ -1468,26 +1947,38 @@ def record_feedback(ctl, item_id, signal, category=None, until=None):
     item_id = str(item_id or "").strip()
     if not item_id:
         raise ValueError("item_id is required")
-    store = _load_store(ctl)
-    now = datetime.datetime.now(datetime.timezone.utc)
-    if signal == "snooze" and not until:
-        until = (now + datetime.timedelta(days=1)).isoformat(timespec="seconds")
-    entry = {"signal": signal, "category": category or "",
-             "at": now.isoformat(timespec="seconds")}
-    if until:
-        entry["until"] = until
-    store.setdefault("feedback", {})[item_id] = entry
-    prefs = store.setdefault("prefs", {})
-    if category:
-        if signal in ("not_useful", "dismiss"):
-            counts = prefs.setdefault("category_dismissals", {})
-            counts[category] = counts.get(category, 0) + 1
-            if counts[category] >= 3:
-                until = (now + datetime.timedelta(days=7)).isoformat(
-                    timespec="seconds")
-                prefs.setdefault("category_muted_until", {})[category] = until
-        elif signal == "useful":
-            (prefs.get("category_dismissals") or {}).pop(category, None)
-            (prefs.get("category_muted_until") or {}).pop(category, None)
-    _save_store(ctl, store)
-    return entry
+
+    def change(store):
+        now = datetime.datetime.now(datetime.timezone.utc)
+        snooze_until = until
+        if signal == "snooze" and not snooze_until:
+            snooze_until = (now + datetime.timedelta(days=1)).isoformat(
+                timespec="seconds")
+        entry = {"signal": signal, "category": category or "",
+                 "at": now.isoformat(timespec="seconds")}
+        if snooze_until:
+            entry["until"] = snooze_until
+        feedback = store.setdefault("feedback", {})
+        feedback[item_id] = entry
+        if len(feedback) > FEEDBACK_MAX:
+            # Feedback is per item id and was never pruned; a long-lived
+            # workspace grew the file without bound.
+            keep = sorted(feedback.items(),
+                          key=lambda kv: str((kv[1] or {}).get("at") or ""))
+            store["feedback"] = dict(keep[-FEEDBACK_MAX:])
+        prefs = store.setdefault("prefs", {})
+        if category:
+            if signal in ("not_useful", "dismiss"):
+                counts = prefs.setdefault("category_dismissals", {})
+                counts[category] = counts.get(category, 0) + 1
+                if counts[category] >= 3:
+                    muted = (now + datetime.timedelta(days=7)).isoformat(
+                        timespec="seconds")
+                    prefs.setdefault("category_muted_until",
+                                     {})[category] = muted
+            elif signal == "useful":
+                (prefs.get("category_dismissals") or {}).pop(category, None)
+                (prefs.get("category_muted_until") or {}).pop(category, None)
+        return entry
+
+    return _mutate_store(ctl, change)

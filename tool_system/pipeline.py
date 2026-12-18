@@ -1027,12 +1027,33 @@ def validate_schedule(schedule):
     if not isinstance(schedule, dict):
         return ["schedule must be an object"]
     problems = []
+    if not schedule:
+        # An empty object was accepted and then never due: a task that looks
+        # scheduled and silently never runs.
+        return ["schedule needs cron or every"]
     if schedule.get("cron") is not None:
         if _cron_fields(schedule["cron"]) is None:
             problems.append("cron %r is malformed" % (schedule["cron"],))
     every = schedule.get("every")
     if every is not None and every not in ("day", "week", "interval_hours"):
         problems.append("unknown schedule %r" % (every,))
+    if every is None and schedule.get("cron") is None:
+        problems.append("schedule needs cron or every")
+    if every == "week" and schedule.get("weekday") is not None:
+        weekday = schedule.get("weekday")
+        names = ("monday", "tuesday", "wednesday", "thursday", "friday",
+                 "saturday", "sunday")
+        if isinstance(weekday, str):
+            ok = weekday.lower() in names
+        elif isinstance(weekday, bool):
+            ok = False
+        else:
+            try:
+                ok = 0 <= int(weekday) <= 6
+            except (TypeError, ValueError):
+                ok = False
+        if not ok:
+            problems.append("weekday must be 0-6 or a day name")
     if every == "interval_hours":
         try:
             if float(schedule.get("hours") or 24) <= 0:
