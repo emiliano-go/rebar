@@ -463,15 +463,20 @@ def _warm_decoder():
         # it did before there was a warm-up; health says so rather than a turn
         # failing quietly later.
         if ms is None:
-            _api.set_decoder_state("unavailable")
+            _api.set_decoder_state(
+                "unavailable", backend=intent_decoder.backend(),
+                detail=intent_decoder.rust_reason())
+            sys.stderr.write("rebar decoder warm: unavailable (%s)\n"
+                             % intent_decoder.rust_reason())
             return
         be = intent_decoder.backend()
-        _api.set_decoder_state("warm", ms)
+        _api.set_decoder_state("warm", ms, backend=be,
+                               detail=intent_decoder.rust_reason())
         _api.rebar_ops.log(event="warm", decoder_ms=ms, backend=be)
         sys.stderr.write("rebar decoder warm in %.0f ms (backend=%s)\n"
                          % (ms, be))
     except Exception as e:
-        _api.set_decoder_state("unavailable")
+        _api.set_decoder_state("unavailable", detail=str(e))
         sys.stderr.write("rebar decoder warm failed: %s\n" % e)
 
 

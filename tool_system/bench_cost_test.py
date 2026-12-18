@@ -103,6 +103,31 @@ gate("the median is not above the 95th",
      (warm.get("p50") or 0) <= (warm.get("p95") or 0),
      (warm.get("p50"), warm.get("p95")))
 
+# A run that loaded the decoder must say so, and must name Rust: the tool
+# pipeline imports organ.decoder (not the intent_decoder alias), so a
+# snapshot that reads one name reported "not imported" for a process whose
+# decoder counters had moved. Reporting must not import torch either.
+probe_code = (
+    "import sys\n"
+    "sys.path.insert(0, %r)\n"
+    "import organ.decoder\n"
+    "import bench\n"
+    "t = bench.tier_now()\n"
+    "print('imported', t['decoderImported'])\n"
+    "print('backend', t['backend'])\n"
+    "print('torch', t['torchImported'])\n" % HERE
+)
+probe_env = dict(env)
+probe_env["REBAR_DECODER"] = "1"
+probe = subprocess.run([sys.executable, "-c", probe_code], env=probe_env,
+                       capture_output=True, text=True, timeout=120)
+got = dict(line.split(" ", 1) for line in probe.stdout.splitlines())
+gate("a bench that loaded the decoder reports it",
+     got.get("imported") == "True", got)
+gate("the reported backend is Rust", got.get("backend") == "rust", got)
+gate("reporting the tier does not import torch",
+     got.get("torch") == "False", got)
+
 print("BENCH-COST-%s" % ("OK" if fails == 0 else "FAILED"))
 print("FAILS:", fails)
 sys.exit(1 if fails else 0)

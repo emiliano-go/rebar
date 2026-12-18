@@ -18,7 +18,7 @@ The processor figures on this page come from two bare-metal Linux hosts. Unless 
 | A | AMD Ryzen 7 5800X | 8 / 16 | up to 4.85 GHz | 32 GB installed (31 GiB usable) | NVIDIA RTX 3070 (GPU probe only) | Linux 7.3.5-arch1-1, x86_64 | 3.14.10 |
 | B | Intel Core i5-4210U | 2 / 4 | 1.70 GHz | 7.8 GB RAM, 4.0 GB swap | integrated only, not used | Ubuntu 24.04.5, kernel 6.8 | 3.12.3 |
 
-Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A on 17/12/2026, `throughput_test.py` measured the served Rust decoder at 2,666.7 tokens/s (short window) and 2,033.9 tokens/s (full window), with a 45 MB resident high-water; the torch path measured 189.6 and 174.2 tokens/s at 277 MB. The RTX 3070 was not measured: `cuda not measured: RuntimeError: no CUDA device answers here`.
+Both tiers run on the processor, and [why.md](../start-here/why-rebar.md) gives the measurement behind that: on host A on 18/12/2026, `throughput_test.py` measured the served Rust decoder at <!--m:decode.rust.short_tok_s-->2,201.8<!--/m--> tokens/s (short window) and <!--m:decode.rust.full_tok_s-->1,850.4<!--/m--> tokens/s (full window), with a <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB resident high-water; the torch path measured <!--m:decode.torch.short_tok_s-->189.6<!--/m--> and <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tokens/s at <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB (the torch figures are the ones recorded on 17/12/2026; torch is the offline reference and was not re-run). The RTX 3070 was not measured: `cuda not measured: RuntimeError: no CUDA device answers here`.
 
 Tier 0 is the default. Tier 1 is enabled with `REBAR_DECODER=1` and `REBAR_INTENT_CKPT=<path>`. `GET /healthz` and `GET /v1/rebar/cost` report the tier the process is in, read from the process rather than from the unit file: a checkpoint that is named and a checkpoint that is loaded are different states, and only the second can answer anything.
 
@@ -43,8 +43,8 @@ REBAR_DECODER=1 REBAR_INTENT_CKPT=/home/eclipse/Documents/GitHub/rebar/models/re
 
 | tier | checkpoint | cases | pass | declared gaps | wall | warm p50 | warm p95 |
 |---|---|---|---|---|---|---|---|
-| 0 | absent | 27 | 22 | 0 | 224.1 ms | 4.5 ms | 5.1 ms |
-| 1 | present | 27 | 22 | 0 | 274.4 ms | 5.5 ms | 6.3 ms |
+| 0 | absent | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier0-->22<!--/m--> | 0 | <!--m:bench.wall_ms_tier0-->224.1<!--/m--> ms | <!--m:bench.warm_p50_ms_tier0-->4.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier0-->5.1<!--/m--> ms |
+| 1 | present | <!--m:bench.cases-->27<!--/m--> | <!--m:bench.pass_tier1-->22<!--/m--> | 0 | <!--m:bench.wall_ms_tier1-->274.4<!--/m--> ms | <!--m:bench.warm_p50_ms_tier1-->5.5<!--/m--> ms | <!--m:bench.warm_p95_ms_tier1-->6.3<!--/m--> ms |
 
 The warm columns are the personal memory family asked five more times in the same process. The first pass pays for loading torch and the checkpoint, and without a second pass that would read as if every question cost it. Tier 0 measures `[4.5, 5.1, 4.9, 4.5, 4.3]` ms and tier 1 `[6.0, 6.3, 5.0, 4.9, 5.5]` ms, so a warm answer costs about five milliseconds either way and the spread is under two milliseconds.
 
@@ -52,22 +52,22 @@ Cost per family, which is what a total hides:
 
 | family | tier 0 ms/case | tier 1 ms/case | asks of the model | answers it shaped |
 |---|---|---|---|---|
-| `unseen_tool` | 27.8 | 26.2 | 0 | 0 |
-| `figures` | 3.3 | 3.0 | 0 | 0 |
-| `personal_memory` | 2.0 | 4.6 | 0 | 0 |
-| `honesty` | 3.2 | 3.8 | 0 | 0 |
-| `beyond_engine` | 2.6 | 7.5 | 1 | 0 |
+| `unseen_tool` | <!--m:bench.family.unseen_tool.tier0_ms-->27.8<!--/m--> | <!--m:bench.family.unseen_tool.tier1_ms-->26.2<!--/m--> | 0 | 0 |
+| `figures` | <!--m:bench.family.figures.tier0_ms-->3.3<!--/m--> | <!--m:bench.family.figures.tier1_ms-->3.0<!--/m--> | 0 | 0 |
+| `personal_memory` | <!--m:bench.family.personal_memory.tier0_ms-->2.0<!--/m--> | <!--m:bench.family.personal_memory.tier1_ms-->4.6<!--/m--> | 0 | 0 |
+| `honesty` | <!--m:bench.family.honesty.tier0_ms-->3.2<!--/m--> | <!--m:bench.family.honesty.tier1_ms-->3.8<!--/m--> | 0 | 0 |
+| `beyond_engine` | <!--m:bench.family.beyond_engine.tier0_ms-->2.6<!--/m--> | <!--m:bench.family.beyond_engine.tier1_ms-->7.5<!--/m--> | 1 | 0 |
 
-The 4.6 is not what a warm question costs: tier 1's `personal_memory` family paid the cold load in this run, 18.5 ms across four questions against 8.2 ms at tier 0, while the same family warm costs 5.5 ms p50. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose; the one ask in `beyond_engine` was refused by a gate (`model_adopted` 0, `model_discarded` 1). Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds 16 gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
+The 4.6 is not what a warm question costs: tier 1's `personal_memory` family paid the cold load in this run, <!--m:bench.personal_memory_cold_ms_tier1-->18.5<!--/m--> ms across four questions against <!--m:bench.personal_memory_cold_ms_tier0-->8.2<!--/m--> ms at tier 0, while the same family warm costs 5.5 ms p50. Every family reports the decoder's own counters before and after it, so a family at zero never asked, and the `asks` column is a number the decoder produced rather than one this page chose; the one ask in `beyond_engine` was refused by a gate (`model_adopted` 0, `model_discarded` 1). Tokens are not reported, because neither the engine nor a byte-level model speaks them, and `bench.py` says so instead of printing a zero. `tool_system/bench_cost_test.py` holds <!--m:bench.cost_gates-->16<!--/m--> gates over the report, including that a family claiming no model asks agrees with those counters and that every case is accounted for by the path that shaped it.
 
 ## Memory
 
 | what answers | resident | measured by |
 |---|---|---|
-| tier 0, the engine alone | 46 MB | `footprint_test.py`, its own process (17/12/2026) |
-| tier 1, torch | 251 MB | `footprint_test.py`, a child process (17/12/2026) |
-| tier 1, the Rust decoder | 45 MB | `throughput_test.py`, a child process (17/12/2026) |
-| the served organ, Rust decoder | 56.9 MB high-water, 22.7 MB current | the running service's `/proc/<pid>/status` (17/12/2026; service not restarted) |
+| tier 0, the engine alone | <!--m:memory.tier0_rss_mb-->46<!--/m--> MB | `footprint_test.py`, its own process (17/12/2026) |
+| tier 1, torch | <!--m:memory.torch_ckpt_mb-->251<!--/m--> MB | `footprint_test.py`, a child process (17/12/2026) |
+| tier 1, the Rust decoder | <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB | `throughput_test.py`, a child process (18/12/2026) |
+| the served organ, Rust decoder | <!--m:memory.serving_organ_high_water_mb-->56.9<!--/m--> MB high-water, <!--m:memory.serving_organ_current_mb-->22.7<!--/m--> MB current | the running service's `/proc/<pid>/status` (17/12/2026; service not restarted) |
 
 The weights are 11.8 MB of every one of these; the factor of about five to six between the two tier-1 rows is the runtime that executes them. Each figure is the process's own resident set, reported by the bench's `tier` block as `rss_mb` and by the service's `GET /healthz` as `rss_mb`, and the torch figures drift a few percent between runs because glibc's arenas do.
 
@@ -102,10 +102,10 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | | torch | Rust |
 |---|---|---|
-| per token, window full (200 keys) | 5.74 ms, 174.2 tk/s | 0.49 ms, 2,034 tk/s |
-| per token, window still short | 5.28 ms, 189.6 tk/s | 0.38 ms, 2,667 tk/s |
-| a 257-byte prompt, cold | 90.8 ms | 29.3 ms |
-| resident set, process high-water | 277 MB | 45 MB |
+| per token, window full (200 keys) | <!--m:decoder.torch.ms_per_byte_full-->5.74<!--/m--> ms, <!--m:decode.torch.full_tok_s-->174.2<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_full-->0.54<!--/m--> ms, <!--m:decode.rust.full_tok_s|0-->1,850<!--/m--> tk/s |
+| per token, window still short | <!--m:decoder.torch.ms_per_byte_short-->5.28<!--/m--> ms, <!--m:decode.torch.short_tok_s-->189.6<!--/m--> tk/s | <!--m:decoder.rust.ms_per_byte_short-->0.45<!--/m--> ms, <!--m:decode.rust.short_tok_s|0-->2,202<!--/m--> tk/s |
+| a 257-byte prompt, cold | <!--m:cold_start.prefill_257_torch_ms-->90.8<!--/m--> ms | <!--m:cold_start.prefill_257_rust_ms-->29.3<!--/m--> ms |
+| resident set, process high-water | <!--m:memory.torch_decoder_high_water_mb-->277<!--/m--> MB | <!--m:memory.rust_decoder_high_water_mb-->36<!--/m--> MB |
 | imported runtimes | torch, numpy | the C library |
 
 Both backends are measured on the same machine by `tool_system/throughput_test.py`, which reports prefill and decode separately and measures each backend in its own process. The port's wide path is selected at run time by asking the processor, so the same binary runs where the instructions are absent, four wide, in f64.
@@ -118,15 +118,15 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | window | decode per byte | tok/s | resident |
 |---|---|---|---|
-| 128 | 0.530 ms | 1,887 | 17.8 MB |
-| 1,024 | 0.994 ms | 1,006 | 24.3 MB |
-| 2,048 | 1.643 ms | 609 | 32.6 MB |
-| 4,096 | 2.647 ms | 378 | 48.4 MB |
-| 16,384 | 9.803 ms | 102 | 144.5 MB |
+| 128 | <!--m:window.cost.w128.decode_ms-->0.530<!--/m--> ms | <!--m:window.cost.w128.tok_s-->1,887<!--/m--> | <!--m:window.cost.w128.rss_mb-->17.8<!--/m--> MB |
+| 1,024 | <!--m:window.cost.w1024.decode_ms-->0.994<!--/m--> ms | <!--m:window.cost.w1024.tok_s-->1,006<!--/m--> | <!--m:window.cost.w1024.rss_mb-->24.3<!--/m--> MB |
+| 2,048 | <!--m:window.cost.w2048.decode_ms-->1.643<!--/m--> ms | <!--m:window.cost.w2048.tok_s-->609<!--/m--> | <!--m:window.cost.w2048.rss_mb-->32.6<!--/m--> MB |
+| 4,096 | <!--m:window.cost.w4096.decode_ms-->2.647<!--/m--> ms | <!--m:window.cost.w4096.tok_s-->378<!--/m--> | <!--m:window.cost.w4096.rss_mb-->48.4<!--/m--> MB |
+| 16,384 | <!--m:window.cost.w16384.decode_ms-->9.803<!--/m--> ms | <!--m:window.cost.w16384.tok_s-->102<!--/m--> | <!--m:window.cost.w16384.rss_mb-->144.5<!--/m--> MB |
 
 `RB_WINDOW=16384 ./target/release/bench <dump.rs.bin> 16384 8` reproduces the last row here, and `rb_window()` lets a caller assert the window it got rather than assume agreement with what it set.
 
-Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about 0.57 us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a 145 MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
+Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about <!--m:window.cost.per_key_us-->0.57<!--/m--> us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a <!--m:window.cost.w16384.rss_mb|0-->144<!--/m--> MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
 
 ## What a GPU port has to beat
 
@@ -136,12 +136,12 @@ Recorded on host A's RTX 3070 (documented 15/12/26) and not re-measured on 17/12
 
 | what | measured on an RTX 3070 |
 |---|---|
-| one empty launch | 1.71 us, or 0.67 us inside a captured graph |
-| 12.37 MB read back | 43.07 us, 287 GB/s of the card's 448 |
-| nine dependent kernels over 12.37 MB | 85.0 us per byte, 78.3 when graphed |
-| launch share of that budget | 18 percent plain, 8 percent graphed |
+| one empty launch | <!--m:decoder.gpu.launch_us-->1.71<!--/m--> us, or <!--m:decoder.gpu.launch_graphed_us-->0.67<!--/m--> us inside a captured graph |
+| 12.37 MB read back | <!--m:decoder.gpu.readback_us-->43.07<!--/m--> us, <!--m:decoder.gpu.readback_gbs-->287<!--/m--> GB/s of the card's <!--m:decoder.gpu.card_gbs-->448<!--/m--> |
+| nine dependent kernels over 12.37 MB | <!--m:decoder.gpu.kernel_us_per_byte-->85.0<!--/m--> us per byte, <!--m:decoder.gpu.kernel_graphed_us_per_byte-->78.3<!--/m--> when graphed |
+| launch share of that budget | <!--m:decoder.gpu.launch_share_pct-->18<!--/m--> percent plain, <!--m:decoder.gpu.launch_share_graphed_pct-->8<!--/m--> percent graphed |
 
-In that recorded run the port is bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is 12,772 tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
+In that recorded run the port is bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is <!--m:decoder.gpu.graphed_tok_s-->12,772<!--/m--> tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
 
 The recorded estimate is that the weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five times the room this needs and never becomes the constraint. Bandwidth is the axis that separates cards, not capacity.
 
@@ -167,18 +167,18 @@ The tables above are host A. The host B tables below were recorded on that lapto
 
 | tier | resident | p50 money / list / count / refusal / small talk |
 |---|---|---|
-| 0, the engine alone | 20 MB, 40 MB under the system interpreter | 1.4 / 2.4 / 3.1 / 0.3 / 0.1 ms |
-| 1, the Rust decoder | 52 MB, of which the weights are 11.8 MB | 3.0 ms per generated byte on a full window, 337 tok/s |
-| 1, `torch 2.15.0+cpu` | 269 MB, of which `libtorch_cpu` is 48.1 MB and the weights 11.8 MB | first decodes 259, 372, 113 ms |
+| 0, the engine alone | <!--m:memory.host_b.tier0_mb-->20<!--/m--> MB, 40 MB under the system interpreter | 1.4 / 2.4 / 3.1 / 0.3 / 0.1 ms |
+| 1, the Rust decoder | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB, of which the weights are <!--m:model.weights_mb-->11.8<!--/m--> MB | 3.0 ms per generated byte on a full window, <!--m:decode.host_b.rust_full_tok_s-->337<!--/m--> tok/s |
+| 1, `torch 2.15.0+cpu` | <!--m:memory.host_b.torch_mb-->269<!--/m--> MB, of which `libtorch_cpu` is <!--m:memory.libtorch_cpu_mb-->48.1<!--/m--> MB and the weights <!--m:model.weights_mb-->11.8<!--/m--> MB | first decodes <!--m:cold_start.host_b.torch_decode_ms_1-->259<!--/m-->, <!--m:cold_start.host_b.torch_decode_ms_2-->372<!--/m-->, <!--m:cold_start.host_b.torch_decode_ms_3-->113<!--/m--> ms |
 
 Throughput, by `tool_system/throughput_test.py` on the same copy of the tree. `prefill` is the prompt in one pass and `decode` is one pass per generated byte, measured on a window that is still short and on one that is full:
 
 | backend | window | prefill tk/s | decode tk/s | resident |
 |---|---|---|---|---|
-| the Rust decoder | 33 bytes | 716 | 561 | 52 MB |
-| the Rust decoder | 257 bytes | 737 | 337 | 52 MB |
-| `torch 2.15.0+cpu` | 33 bytes | 1,364 | 81 | 267 MB |
-| `torch 2.15.0+cpu` | 257 bytes | 1,797 | 65 | 267 MB |
+| the Rust decoder | 33 bytes | <!--m:prefill.host_b.rust_33_tok_s-->716<!--/m--> | <!--m:decode.host_b.rust_short_tok_s-->561<!--/m--> | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB |
+| the Rust decoder | 257 bytes | <!--m:prefill.host_b.rust_257_tok_s-->737<!--/m--> | <!--m:decode.host_b.rust_full_tok_s-->337<!--/m--> | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB |
+| `torch 2.15.0+cpu` | 33 bytes | <!--m:prefill.host_b.torch_33_tok_s-->1,364<!--/m--> | <!--m:decode.host_b.torch_short_tok_s-->81<!--/m--> | <!--m:memory.host_b.torch_throughput_mb-->267<!--/m--> MB |
+| `torch 2.15.0+cpu` | 257 bytes | <!--m:prefill.host_b.torch_257_tok_s-->1,797<!--/m--> | <!--m:decode.host_b.torch_full_tok_s-->65<!--/m--> | <!--m:memory.host_b.torch_throughput_mb-->267<!--/m--> MB |
 
 The port decodes five to seven times faster here and holds a fifth of the resident set. Torch still prefills faster, by a factor of 1.9 to 2.4, because a prompt is one batched matmul while the port walks it a token at a time. Decode is the part a person waits on, since a proposal is a few dozen generated bytes after a prompt of similar length: at these figures a forty-byte proposal costs 56 ms of prefill and 71 ms of decode on the port, and 29 ms and 494 ms under torch.
 
@@ -190,8 +190,8 @@ The `beyond_engine` family puts questions outside the engine's vocabulary in fro
 
 | tier | cases | pass | wall | ms/case | asks of the model |
 |---|---|---|---|---|---|
-| 0 | 10 | 10 | 26.2 ms | 2.6 | 0 |
-| 1 | 10 | 10 | 75.1 ms | 7.5 | 1 |
+| 0 | <!--m:bench.beyond_engine_cases-->10<!--/m--> | 10 | <!--m:bench.beyond_engine_ms_tier0-->26.2<!--/m--> ms | 2.6 | 0 |
+| 1 | <!--m:bench.beyond_engine_cases-->10<!--/m--> | 10 | <!--m:bench.beyond_engine_ms_tier1-->75.1<!--/m--> ms | 7.5 | 1 |
 
 Identical scores, 2.9 times the time on that family. Across the whole suite tier 1 asked the model once, here, and it did not change an answer, a status or a reason: `proposed_by` was never set and `adopted` is zero for every family. Over the suite that is 274.4 ms against 224.1 ms, 1.22 times, for the same 22 of 27.
 

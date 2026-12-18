@@ -87,10 +87,30 @@ def enabled():
 
 
 def budget():
+    """The envelope budget: an explicit env value, else the harness setting.
+
+    The harness cap module owns the default and keeps it at most half the
+    document context window, so a turn can never spend its whole document
+    allowance on the reasoning envelope alone.
+    """
+    raw = os.environ.get(BUDGET_ENV)
     try:
-        return max(120, int(os.environ.get(BUDGET_ENV) or DEFAULT_BUDGET))
-    except (TypeError, ValueError):
-        return DEFAULT_BUDGET
+        from core_py import harness_caps
+        ceiling = max(120, harness_caps.document_window() // 2)
+    except Exception:
+        harness_caps = None
+        ceiling = None
+    if raw not in (None, ""):
+        try:
+            value = max(120, int(raw))
+        except (TypeError, ValueError):
+            return DEFAULT_BUDGET
+        # an explicit budget is still a budget: it cannot spend more than
+        # half the document window the harness is configured to carry
+        return min(value, ceiling) if ceiling else value
+    if harness_caps is not None:
+        return harness_caps.reason_budget()
+    return DEFAULT_BUDGET
 
 
 def _stem(word):
@@ -141,6 +161,127 @@ for _group in _CONCEPTS:
     _words = frozenset(_stem(word) for word in _group.split())
     for _word in _words:
         _CONCEPT_INDEX.setdefault(_word, []).append(_words)
+
+#: The lexicon as the Rust kernel reads it: concept groups separated by NUL,
+#: then the stop words and the ask words, sections separated by 0x01. The
+#: words are data this module owns; the kernel parses this rather than keeping
+#: a second copy that could drift.
+_LEXICON = None
+
+
+def _lexicon():
+    global _LEXICON
+    if _LEXICON is None:
+        _LEXICON = ("\0".join(_CONCEPTS)
+                    + "\x01" + " ".join(_STOP)
+                    + "\x01" + " ".join(_ASK)).encode("utf-8")
+    return _LEXICON
+
+
+_RS_SCORE = None
+_RS_TRIED = False
+
+
+def _rs_score():
+    """The Rust scoring kernel (rb_reason_score), or None.
+
+    Same loading contract as core_py.route_rs: the built librebar_core.so,
+    REBAR_FASTPATH=0 disables it, and any failure falls back to the Python
+    loop below. The library is opened here rather than through route_rs so
+    this module stays importable on its own (route_rs pulls the routing
+    vocabulary, which is a different dependency).
+    """
+    global _RS_SCORE, _RS_TRIED
+    if _RS_TRIED:
+        return _RS_SCORE
+    _RS_TRIED = True
+    try:
+        import ctypes
+        if os.environ.get("REBAR_FASTPATH", "1") == "0":
+            return None
+        here = os.path.dirname(os.path.abspath(__file__))
+        cands = [os.path.join(os.path.dirname(here), "core-rs", "target",
+                              "release", "librebar_core.so"),
+                 os.environ.get("REBAR_FASTPATH_LIB", "").strip()]
+        lib = None
+        for cand in cands:
+            if cand and os.path.exists(cand):
+                lib = ctypes.CDLL(cand)
+                break
+        fn = getattr(lib, "rb_reason_score", None) if lib is not None else None
+        if fn is None:
+            return None
+        _U8 = ctypes.POINTER(ctypes.c_uint8)
+        _U32 = ctypes.POINTER(ctypes.c_uint32)
+        _F64 = ctypes.POINTER(ctypes.c_double)
+        fn.restype = ctypes.c_int
+        fn.argtypes = [_U8, ctypes.c_size_t, _U8, ctypes.c_size_t,
+                       _U8, _U32, ctypes.c_size_t,
+                       _U8, _U32, ctypes.c_size_t,
+                       ctypes.c_size_t, _F64, _U8]
+        _RS_SCORE = fn
+    except Exception:
+        _RS_SCORE = None
+    return _RS_SCORE
+
+
+def _rust_base_scores(query, items):
+    """(coverage + phrase + key_hit, relevant) per item from Rust, or None."""
+    fn = _rs_score()
+    if fn is None or not items:
+        return None
+    try:
+        import ctypes
+        n = len(items)
+        texts = [str(item.text or "").encode("utf-8") for item in items]
+        keys = [str(item.key or "").encode("utf-8") for item in items]
+        text_buf = b"".join(texts)
+        key_buf = b"".join(keys)
+        text_off, key_off = [0], [0]
+        for part in texts:
+            text_off.append(text_off[-1] + len(part))
+        for part in keys:
+            key_off.append(key_off[-1] + len(part))
+        _U8 = ctypes.c_uint8
+        _U32 = ctypes.c_uint32
+        text_arr = (_U8 * max(1, len(text_buf))).from_buffer_copy(
+            text_buf or b"\0")
+        key_arr = (_U8 * max(1, len(key_buf))).from_buffer_copy(
+            key_buf or b"\0")
+        text_off_arr = (_U32 * (n + 1))(*text_off)
+        key_off_arr = (_U32 * (n + 1))(*key_off)
+        lex = _lexicon()
+        lex_arr = (_U8 * len(lex)).from_buffer_copy(lex)
+        out_score = (ctypes.c_double * n)()
+        out_relevant = (ctypes.c_uint8 * n)()
+        q = str(query or "").encode("utf-8")
+        q_arr = (_U8 * max(1, len(q))).from_buffer_copy(q or b"\0")
+        rc = fn(q_arr, len(q), lex_arr, len(lex),
+                text_arr, text_off_arr, len(text_buf),
+                key_arr, key_off_arr, len(key_buf),
+                n, out_score, out_relevant)
+        if rc != 0:
+            return None
+        return [(out_score[i], bool(out_relevant[i])) for i in range(n)]
+    except Exception:
+        return None
+
+
+def _tail_score(base, item, now):
+    """Add recency, kind prior, staleness and always-on terms, in the same
+    order the all-Python expression adds them (float sums are order-sensitive,
+    so the fast path and the fallback must add in one order)."""
+    score = base
+    if item.ts:
+        age_days = max(0.0, now - item.ts) / 86400.0
+        score += 0.15 * math.exp(-age_days / 30.0)
+    score += {"record": 0.12, "imprint": 0.11, "memory": 0.10,
+              "document": 0.06, "organ": 0.0}.get(item.kind, 0.0)
+    if item.stale:
+        score += -0.8
+    if item.meta.get("always"):
+        score += 0.5
+    return score
 
 
 def tokens(text):
@@ -453,42 +594,53 @@ def select(query, items, user=None, limit=None, now=None,
 
     query_tokens = [t for t in content_tokens(query) if t not in _ASK]
     qset = set(query_tokens)
-    token_sets = [set(tokens(item.text + " " + (item.key or "")))
-                  for item in kept]
-    df = Counter()
-    for word_set in token_sets:
-        df.update(set(word_set))
-    total = max(1, len(kept))
-    idf = {token: math.log((total + 1.0) / (df.get(token, 0) + 1.0)) + 1.0
-           for token in qset}
-    query_idf = sum(idf.values()) or 1.0
-    query_norm = _norm(query)
-
     scored = []
-    for item, word_set in zip(kept, token_sets):
-        overlap = sum(idf[t] for t in qset if _hit(t, word_set))
-        coverage = overlap / query_idf
-        phrase = 0.4 if query_norm and len(query_norm) > 3 \
-            and query_norm in _norm(item.text) else 0.0
-        key_hit = 0.3 if item.key and any(
-            _hit(t, set(tokens(item.key))) for t in qset) else 0.0
-        # Relevance is a gate: a recent or high-prior item that shares
-        # nothing with the question is exactly the flooding this layer
-        # exists to prevent. Only small always-on organ state may ride.
-        relevant = (not qset) or bool(overlap or phrase or key_hit)
-        if not relevant and not item.meta.get("always"):
-            dropped["irrelevant"] += 1
-            continue
-        recency = 0.0
-        if item.ts:
-            age_days = max(0.0, now - item.ts) / 86400.0
-            recency = 0.15 * math.exp(-age_days / 30.0)
-        prior = {"record": 0.12, "imprint": 0.11, "memory": 0.10,
-                 "document": 0.06, "organ": 0.0}.get(item.kind, 0.0)
-        stale = -0.8 if item.stale else 0.0
-        always = 0.5 if item.meta.get("always") else 0.0
-        scored.append((coverage + phrase + key_hit + recency + prior
-                       + stale + always, item))
+    fast = _rust_base_scores(query, kept)
+    if fast is not None:
+        # The Rust kernel did the part that scales with the item count
+        # (tokenize, stem, idf, coverage, phrase, key hit); the tail terms and
+        # the packing stay here because they are per-item constants.
+        for item, (base, relevant) in zip(kept, fast):
+            if not relevant and not item.meta.get("always"):
+                dropped["irrelevant"] += 1
+                continue
+            scored.append((_tail_score(base, item, now), item))
+    else:
+        token_sets = [set(tokens(item.text + " " + (item.key or "")))
+                      for item in kept]
+        df = Counter()
+        for word_set in token_sets:
+            df.update(set(word_set))
+        total = max(1, len(kept))
+        idf = {token: math.log((total + 1.0) / (df.get(token, 0) + 1.0)) + 1.0
+               for token in qset}
+        query_idf = sum(idf.values()) or 1.0
+        query_norm = _norm(query)
+
+        for item, word_set in zip(kept, token_sets):
+            overlap = sum(idf[t] for t in qset if _hit(t, word_set))
+            coverage = overlap / query_idf
+            phrase = 0.4 if query_norm and len(query_norm) > 3 \
+                and query_norm in _norm(item.text) else 0.0
+            key_hit = 0.3 if item.key and any(
+                _hit(t, set(tokens(item.key))) for t in qset) else 0.0
+            # Relevance is a gate: a recent or high-prior item that shares
+            # nothing with the question is exactly the flooding this layer
+            # exists to prevent. Only small always-on organ state may ride.
+            relevant = (not qset) or bool(overlap or phrase or key_hit)
+            if not relevant and not item.meta.get("always"):
+                dropped["irrelevant"] += 1
+                continue
+            recency = 0.0
+            if item.ts:
+                age_days = max(0.0, now - item.ts) / 86400.0
+                recency = 0.15 * math.exp(-age_days / 30.0)
+            prior = {"record": 0.12, "imprint": 0.11, "memory": 0.10,
+                     "document": 0.06, "organ": 0.0}.get(item.kind, 0.0)
+            stale = -0.8 if item.stale else 0.0
+            always = 0.5 if item.meta.get("always") else 0.0
+            scored.append((coverage + phrase + key_hit + recency + prior
+                           + stale + always, item))
     scored.sort(key=lambda pair: (-pair[0], _KIND_ORDER[pair[1].kind],
                                   pair[1].source_id))
 
@@ -649,6 +801,9 @@ def facts_line(envelope, max_chars=None):
         return ""
     cap = int(os.environ.get(PROMPT_ENV) or DEFAULT_PROMPT_CHARS) \
         if max_chars is None else int(max_chars)
+    # the facts line is part of the same envelope, so it cannot be wider than
+    # the envelope's own budget even when a caller passes a larger max_chars
+    cap = min(cap, budget())
     parts = []
     for index, item in enumerate(envelope.items, 1):
         parts.append("[S%d] %s" % (index, item.text))

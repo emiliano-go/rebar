@@ -6,7 +6,7 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
-                     state_word_index)
+                     state_word_index, WEEKDAY_NAMES)
 from core_py.extraction_roles import currency_value, role_value
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
@@ -98,13 +98,10 @@ class ExtractionMixin:
         # in a long-lived server (and ignores a later REBAR_BASE_DATE)
         from core_py.shared_words import _base_week, base_date
         base, week = base_date(), _base_week()[1]
-        m_next = re.search(r"\bnext\s+(monday|tuesday|wednesday|thursday|"
-                           r"friday|saturday|sunday)\b", low)
+        m_next = re.search(r"\bnext\s+(%s)\b" % "|".join(WEEKDAY_NAMES), low)
         if m_next:
-            names = ("monday", "tuesday", "wednesday", "thursday",
-                     "friday", "saturday", "sunday")
             import datetime as _dt
-            delta = (names.index(m_next.group(1)) - base.weekday()) % 7
+            delta = (WEEKDAY_NAMES.index(m_next.group(1)) - base.weekday()) % 7
             if delta == 0:
                 delta = 7
             return (base + _dt.timedelta(days=delta)).isoformat()
@@ -113,11 +110,9 @@ class ExtractionMixin:
                 return d
         # a slipped weekday ("frday", "fridday") is still that day when
         # exactly one weekday name is one edit away
-        _days = ("monday", "tuesday", "wednesday", "thursday", "friday",
-                 "saturday", "sunday")
         for tok in re.findall(r"[a-z]+", low):
             if len(tok) >= 4:
-                near = [w for w in _days if w in week
+                near = [w for w in WEEKDAY_NAMES if w in week
                         and self._edit_le(tok, w, 1)]
                 if len(near) == 1:
                     return week[near[0]]

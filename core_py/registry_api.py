@@ -75,6 +75,14 @@ WINDOW_RE = re.compile(
     r"[\s:=-]*(\d+|status)?[.!]?\s*$", re.I)
 
 
+# The document context window is a harness budget, not the attention window:
+# "doc window 32k" says how much evidence a turn may carry, "window 2048"
+# says how far the network looks. One regex each, so the two never alias.
+DOC_WINDOW_RE = re.compile(
+    r"^(?:doc(?:ument)?[\s-]+(?:context[\s-]+)?(?:window|budget|size)"
+    r"|context[\s-]+budget)[\s:=-]*(auto|\d+[kmg]?|status)?[.!]?\s*$", re.I)
+
+
 class RegistryApiMixin:
     def _settings_path(self):
         # workspace-scoped: a test instance (isolated data root) never
@@ -180,6 +188,42 @@ class RegistryApiMixin:
         res = self._window_result()
         res["applies"] = "next start" if saved else "unsaved"
         return res
+
+    def _doc_window_result(self):
+        from core_py import harness_caps
+        row = harness_caps.effective("doc_context_window", self.data)
+        return {"status": "done", "tool": "settings", "action": "edit",
+                "doc_window": row["value"], "value": str(row["value"]),
+                "source": row["source"],
+                "note": "document context window (not the attention window)"}
+
+    def _doc_window_cmd(self, text):
+        """'doc window 32k' / 'doc window status' -> a settings result, else None.
+
+        The document window bounds one turn's evidence; it is read at call
+        time by retrieval and the reasoning envelope, so a saved change
+        applies to the next turn instead of the next start.
+        """
+        m = DOC_WINDOW_RE.match((text or "").strip())
+        if not m:
+            return None
+        from core_py import harness_caps
+        want = (m.group(1) or "").lower()
+        if want in ("", "status"):
+            return self._doc_window_result()
+        ok, value = harness_caps.validate("doc_context_window", want)
+        if not ok:
+            return {"status": "abstain", "tool": "settings",
+                    "action": "edit", "reason": "invalid_value", "note": value}
+        settings = self._settings_load()
+        block = settings.get(harness_caps.SETTINGS_KEY)
+        block = dict(block) if isinstance(block, dict) else {}
+        block["doc_context_window"] = value
+        settings[harness_caps.SETTINGS_KEY] = block
+        saved = self._settings_save(settings)
+        result = self._doc_window_result()
+        result["applies"] = "next turn" if saved else "unsaved"
+        return result
 
     def _authorize(self, tool, action, kind="tool", **ctx):
         """Raise AccessDenied when the policy refuses this capability.

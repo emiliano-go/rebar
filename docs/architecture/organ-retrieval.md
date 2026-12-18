@@ -47,13 +47,13 @@ Channels fuse by reciprocal rank fusion, `1 / (60 + rank)` per channel, summed p
 
 Scope matching is per section against its document metadata: doc-id list, collections, owners, any-of tags must match; `after:` requires the section's maximum date to be at or after the bound, `before:` requires its minimum date to be at or before the bound (a section with no dates fails a date bound). Out-of-scope sections contribute nothing, whatever their score.
 
-Recorded shape on a natural corpus (AMD Ryzen 7 5800X; recorded figures, documented 15/12/26, not re-measured on 17/12/2026): about 67 MB of sidecars for a 114 MB archive, ingest peak RSS about 105 MB, search medians in the low hundreds of microseconds at 11 MB and about a millisecond at 114 MB. Bare-metal host specifications and per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB recorded 0.68 s wall.
+Recorded shape on a natural corpus (AMD Ryzen 7 5800X; recorded figures, documented 15/12/26, not re-measured on 17/12/2026): about <!--m:retrieval.114mb.sidecar_mb-->67<!--/m--> MB of sidecars for a 114 MB archive, ingest peak RSS about <!--m:retrieval.114mb.ingest_rss_mb-->105<!--/m--> MB, search medians in the low hundreds of microseconds at 11 MB and about <!--m:retrieval.114mb.rust_search_ms-->1.1<!--/m--> ms at 114 MB. Bare-metal host specifications and per-machine tables are in [Inference tiers](tiers.md); ingest at 114 MB recorded <!--m:retrieval.114mb.rust_ingest_s-->0.68<!--/m--> s wall.
 
 ## Consumer-facing guarantees
 
 - **Doc-id scope.** The consumer passes the ids it may cite; retrieval outside the scope returns nothing (see [Consumer and resolution](consumer.md)).
 - **Exact span fetch.** `sections` lists section refs; `fetch` returns the stored bytes of a byte range, so Layer 4 assembles evidence from originals, not summaries.
-- **Joins stay in the organ.** `join_on_record` matches sections across documents sharing stemmed anchor terms, in one call, and the match carries the consumer's trailing-e tolerance (`leave`/`leav`) and its 4096-byte window: a relationship must be attested inside one window, not merely somewhere in one long section. The Python span scan stays as the fallback for what the archive cannot see (the `### file (kind)` header line the consumer prepends), and it is the parity reference for the Rust rule. Measured on 200 documents / 1400 sections, the fallback path went from 6.2 ms to 0.39 ms per query and the mixed join set from 1.62 ms to 0.08 ms per query (see `perf/README.md`).
+- **Joins stay in the organ.** `join_on_record` matches sections across documents sharing stemmed anchor terms, in one call, and the match carries the consumer's trailing-e tolerance (`leave`/`leav`) and its 4096-byte window: a relationship must be attested inside one window, not merely somewhere in one long section. The Python span scan stays as the fallback for what the archive cannot see (the `### file (kind)` header line the consumer prepends), and it is the parity reference for the Rust rule. Measured on 200 documents / 1400 sections, the fallback path went from <!--m:retrieval.join_fallback_before_ms-->6.2<!--/m--> ms to <!--m:retrieval.join_fallback_after_ms-->0.39<!--/m--> ms per query and the mixed join set from <!--m:retrieval.join_mixed_before_ms-->1.62<!--/m--> ms to <!--m:retrieval.join_mixed_after_ms-->0.08<!--/m--> ms per query (see `perf/README.md`).
 - **Daemon transport.** The Python consumer talks to a long-lived `serve` process (JSON-lines operations listed in [The Rust boundary](rust-boundary.md)); if the daemon dies, the adapter falls back to spawning the CLI per call.
 ## Reference: from document bytes to segments
 
@@ -129,8 +129,8 @@ These are recorded figures from host A (AMD Ryzen 7 5800X), documented 15/12/26 
 
 | Corpus | Machine | Rust ingest | Rust search (median) | Python search | Index RSS class |
 |---|---|---|---|---|---|
-| 11 MB | AMD Ryzen 7 5800X | 0.16 s | 307 µs | 38,952 µs | about 20 MB at ingest |
-| 114 MB | AMD Ryzen 7 5800X | 0.68 s wall (after the Dec 14 batch; the earlier table recorded 1.35 s) | about 1.1 ms | 410,552 µs | about 105 MB at ingest, 67 MB of sidecars |
+| 11 MB | AMD Ryzen 7 5800X | <!--m:retrieval.11mb.rust_ingest_s-->0.16<!--/m--> s | <!--m:retrieval.11mb.rust_search_us-->307<!--/m--> µs | <!--m:retrieval.11mb.python_search_us-->38,952<!--/m--> µs | about <!--m:retrieval.11mb.ingest_rss_mb-->20<!--/m--> MB at ingest |
+| 114 MB | AMD Ryzen 7 5800X | <!--m:retrieval.114mb.rust_ingest_s-->0.68<!--/m--> s wall (after the Dec 14 batch; the earlier table recorded 1.35 s) | about <!--m:retrieval.114mb.rust_search_ms-->1.1<!--/m--> ms | <!--m:retrieval.114mb.python_search_us-->410,552<!--/m--> µs | about <!--m:retrieval.114mb.ingest_rss_mb-->105<!--/m--> MB at ingest, <!--m:retrieval.114mb.sidecar_mb-->67<!--/m--> MB of sidecars |
 
 The two ingest figures differ because the later run includes the parallel fingerprint pre-pass and single-pass trigram quantization; the 0.68 s figure is the changelog's Dec 14 entry, and the earlier 1.35 s is the prior table's. Per-machine tables (including the low-power laptop used for cross-checks) are in [Inference tiers](tiers.md), under its bare-metal host specifications.
 

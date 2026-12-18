@@ -301,13 +301,16 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             let intent = o.rest[0].clone();
             let query = Query::parse(&o.rest[1..].join(" "));
             let arch = Archive::open(root)?;
-            let hits = arch.search_query(&query, o.k.unwrap_or(10));
-            let pkg = if hits.is_empty() {
-                rebar_organ::context::ContextPackage::abstain(&intent, &query.text)
-            } else {
-                rebar_organ::context::ContextPackage::build(
-                    &arch, &intent, &query.text, &hits, o.budget.unwrap_or(8192), Vec::new())?
-            };
+            let mut scope = query.scope.clone();
+            scope.doc_ids.extend(o.doc.iter().cloned());
+            scope.collections = o.collection.clone();
+            scope.tags_any = o.tags.clone();
+            scope.owners = o.owner.clone();
+            scope.after = o.after.clone();
+            scope.before = o.before.clone();
+            let pkg = rebar_organ::context::ContextPackage::from_query(
+                &arch, &intent, &query.text, o.k.unwrap_or(10),
+                o.budget.unwrap_or(8192), &scope)?;
             println!("{}", pkg.to_json());
             Ok(())
         }
@@ -394,6 +397,9 @@ impl Json {
     }
     fn as_usize(&self) -> Option<usize> {
         match self { Json::Num(n) if *n >= 0.0 => Some(*n as usize), _ => None }
+    }
+    fn as_num(&self) -> Option<f64> {
+        match self { Json::Num(n) => Some(*n), _ => None }
     }
 }
 
@@ -522,34 +528,119 @@ fn parse_json(s: &str) -> Result<Json, String> {
     Ok(v)
 }
 
+/// Apply a request's `scope` object to a parsed query, overwriting whatever
+/// inline `collection:`/`doc:` tokens set - the structured form is the
+/// consumer's hard scope and wins over query text.
+fn apply_scope(scope: &Json, q: &mut Query) {
+    let strs = |key: &str| -> Vec<String> {
+        scope.get(key).and_then(|v| v.as_arr())
+            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+            .unwrap_or_default()
+    };
+    q.scope.doc_ids = strs("doc_ids");
+    q.scope.collections = strs("collections");
+    q.scope.tags_any = strs("tags_any");
+    q.scope.owners = strs("owners");
+    q.scope.after = scope.get("after").and_then(|v| v.as_str()).map(|s| s.to_string());
+    q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
+}
+
+fn req_strings(req: &Json, key: &str) -> Vec<String> {
+    req.get(key).and_then(|v| v.as_arr())
+        .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
+        .unwrap_or_default()
+}
+
+/// `headers`: [[doc_id, "### file (kind)\n"], ...] -> map.
+fn req_headers(req: &Json) -> std::collections::HashMap<String, String> {
+    let mut headers = std::collections::HashMap::new();
+    if let Some(arr) = req.get("headers").and_then(|v| v.as_arr()) {
+        for pair in arr {
+            if let Some(p) = pair.as_arr() {
+                if let (Some(d), Some(h)) = (p.first().and_then(|x| x.as_str()),
+                                            p.get(1).and_then(|x| x.as_str())) {
+                    headers.insert(d.to_string(), h.to_string());
+                }
+            }
+        }
+    }
+    headers
+}
+
+fn req_doc_scope(req: &Json) -> Option<std::collections::HashSet<String>> {
+    let ids: std::collections::HashSet<String> = req_strings(req, "doc_ids").into_iter().collect();
+    if ids.is_empty() { None } else { Some(ids) }
+}
+
 fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
     let err = |m: &dyn std::fmt::Display| format!("{{\"error\":{}}}", json_str(&m.to_string()));
     let op = req.get("op").and_then(|v| v.as_str()).unwrap_or("");
     let result: Result<String, Box<dyn std::error::Error>> = (|| {
         match op {
-            "ping" => Ok("{\"ok\":true}".to_string()),
+            // `ops` advertises optional operations so an older Python adapter
+            // can fall back without sending one the binary does not know
+            // (an unknown op would be an error reply, which the adapter
+            // treats as daemon death). `context` is the only gated one today.
+            "ping" => Ok("{\"ok\":true,\"ops\":[\"context\"]}".to_string()),
             "search" => {
                 let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
                 let mut q = Query::parse(query);
                 if let Some(scope) = req.get("scope") {
-                    let strs = |key: &str| -> Vec<String> {
-                        scope.get(key).and_then(|v| v.as_arr())
-                            .map(|a| a.iter().filter_map(|x| x.as_str().map(|s| s.to_string())).collect())
-                            .unwrap_or_default()
-                    };
-                    q.scope.doc_ids = strs("doc_ids");
-                    q.scope.collections = strs("collections");
-                    q.scope.tags_any = strs("tags_any");
-                    q.scope.owners = strs("owners");
-                    q.scope.after = scope.get("after").and_then(|v| v.as_str()).map(|s| s.to_string());
-                    q.scope.before = scope.get("before").and_then(|v| v.as_str()).map(|s| s.to_string());
+                    apply_scope(scope, &mut q);
                 }
                 let hits = match req.get("max_shards").and_then(|v| v.as_usize()) {
                     Some(n) => arch.search_scoped(&q.text, k, &q.scope, n),
                     None => arch.search_query(&q, k),
                 };
                 hits_json(arch, &hits)
+            }
+            "context" => {
+                // Assemble the typed package in Rust: exact source bytes,
+                // identity dedup, byte budget, version-conflict detection and
+                // re-verification. Either explicit `refs` (a caller that
+                // already has spans) or a `query` (search first) supplies the
+                // working set; the reply is the same JSON the `context` CLI
+                // prints.
+                let intent = req.get("intent").and_then(|v| v.as_str()).unwrap_or("answer");
+                let budget = req.get("budget").and_then(|v| v.as_usize()).unwrap_or(8192);
+                let mut hits: Vec<rebar_organ::Hit> = Vec::new();
+                if let Some(refs) = req.get("refs").and_then(|v| v.as_arr()) {
+                    for r in refs {
+                        let num = |key: &str, default: u64| r.get(key)
+                            .and_then(|v| v.as_usize()).map(|n| n as u64).unwrap_or(default);
+                        hits.push(rebar_organ::Hit {
+                            source: SourceRef {
+                                doc_id: r.get("doc_id").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                                version: num("version", 1) as u32,
+                                start: num("start", 0),
+                                end: num("end", 0),
+                                section: r.get("section").and_then(|v| v.as_str()).unwrap_or("").to_string(),
+                            },
+                            score: r.get("score").and_then(|v| v.as_num()).unwrap_or(0.0),
+                            channels: Vec::new(),
+                        });
+                    }
+                }
+                let mut scope_label = req.get("scope_label").and_then(|v| v.as_str())
+                    .unwrap_or("refs").to_string();
+                if hits.is_empty() {
+                    let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
+                    let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
+                    let mut q = Query::parse(query);
+                    if let Some(scope) = req.get("scope") {
+                        apply_scope(scope, &mut q);
+                    }
+                    scope_label = query.to_string();
+                    hits = arch.search_query(&q, k);
+                }
+                let pkg = if hits.is_empty() {
+                    rebar_organ::context::ContextPackage::abstain(intent, &scope_label)
+                } else {
+                    rebar_organ::context::ContextPackage::build(
+                        arch, intent, &scope_label, &hits, budget, Vec::new())?
+                };
+                Ok(pkg.to_json())
             }
             "ingest" => {
                 let paths: Vec<String> = req.get("paths").and_then(|v| v.as_arr())
@@ -632,6 +723,25 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     .unwrap_or_default();
                 Ok(format!("{{\"ok\":true,\"join\":{}}}", arch.join_on_record(&stems)))
             }
+            // Count spans covering every stem under the consumer's count rule.
+            // `headers` is the consumer's synthetic `### file (kind)` line per
+            // doc id, so the Rust count sees exactly the bytes Python scans.
+            "count_spans" => {
+                let stems = req_strings(req, "stems");
+                let headers = req_headers(req);
+                let scope = req_doc_scope(req);
+                let n = arch.count_spans(&stems, &headers, scope.as_ref());
+                Ok(format!("{{\"ok\":true,\"count\":{n}}}"))
+            }
+            // The consumer's exact span join: header line included, doc-id
+            // scope applied. A verdict here needs no Python span scan.
+            "join_on_record_spans" => {
+                let stems = req_strings(req, "stems");
+                let headers = req_headers(req);
+                let scope = req_doc_scope(req);
+                Ok(format!("{{\"ok\":true,\"join\":{}}}",
+                    arch.join_on_record_spans(&stems, &headers, scope.as_ref())))
+            }
             "fetch" => {
                 let doc_id = req.get("doc_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
                 let version = req.get("version").and_then(|v| v.as_usize()).unwrap_or(1) as u32;
@@ -639,6 +749,25 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 let end = req.get("end").and_then(|v| v.as_usize()).unwrap_or(0) as u64;
                 let bytes = arch.fetch(&SourceRef { doc_id, version, start, end, section: String::new() })?;
                 Ok(format!("{{\"bytes_b64\":{}}}", json_str(&b64_encode(&bytes))))
+            }
+            // Batched fetch: the consumer's virtual document reads thousands of
+            // section ranges per query; one request per range costs a daemon
+            // round trip each. Refs keep input order; blobs are base64.
+            "fetch_many" => {
+                let refs: Vec<SourceRef> = req.get("refs").and_then(|v| v.as_arr())
+                    .map(|a| a.iter().filter_map(|r| {
+                        Some(SourceRef {
+                            doc_id: r.get("doc_id")?.as_str()?.to_string(),
+                            version: r.get("version")?.as_usize()? as u32,
+                            start: r.get("start")?.as_usize()? as u64,
+                            end: r.get("end")?.as_usize()? as u64,
+                            section: String::new(),
+                        })
+                    }).collect())
+                    .unwrap_or_default();
+                let blobs = arch.fetch_many(&refs)?;
+                let arr: Vec<String> = blobs.iter().map(|b| json_str(&b64_encode(b))).collect();
+                Ok(format!("{{\"ok\":true,\"blobs\":[{}]}}", arr.join(",")))
             }
             "stats" => {
                 let (docs, sections, tiles, key_bytes) = arch.stats();

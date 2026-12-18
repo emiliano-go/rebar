@@ -9,8 +9,8 @@ degrades to the doorman's original refusal and nothing else.
 Weights-only doctrine: the model runs WITHOUT the persistent index
 (use_index=False both at train and inference time), so the skill survives a
 fresh session. Enabled by env REBAR_DECODER=1; checkpoint path REBAR_INTENT_CKPT,
-then the promoted pointer, then the shipped models/rebar-intent-v3d.pt, then
-the legacy /data/ornith-byte/rebar8_intent.pt fallback.
+then the promoted pointer, then the shipped arm under models/, then the
+legacy absolute fallback named in organ/paths.py.
 
 Two inferences in the same process cost what one costs. The decoder never sees
 the user's records, so a proposal is a function of the text and the weights
@@ -226,7 +226,8 @@ def long_ckpt():
             return ck
     except Exception:
         pass
-    return "/data/ornith-byte/xctx/s2r8k5/s2r8k5-w8192-step3500.pt"
+    from .paths import LEGACY_LONG_CKPT
+    return LEGACY_LONG_CKPT
 
 
 def _ckpt():
@@ -242,10 +243,11 @@ def _ckpt():
     pointed = _pointer_ckpt()
     if pointed:
         return pointed
-    shipped = os.path.join(PARENT, "models", "rebar-intent-v3d.pt")
+    from .paths import SHIPPED_INTENT_CKPT as shipped
     if os.path.exists(shipped):
         return shipped
-    return "/data/ornith-byte/rebar8_intent.pt"
+    from .paths import LEGACY_INTENT_CKPT
+    return LEGACY_INTENT_CKPT
 
 
 def _think_cfg():
@@ -412,10 +414,37 @@ def _meta_from_torch(ckpt):
     return _meta_from_checkpoint(ck)
 
 
+def _serving():
+    """True in the process that answers requests (the API sets REBAR_DECODER).
+
+    Serving has one decoder path: Rust. Torch is the offline reference, kept
+    for parity runs and for the suites that compare the two implementations -
+    it is not a fallback the service may take silently.
+    """
+    return os.environ.get("REBAR_DECODER") == "1"
+
+
+def _torch_parity():
+    """True when an offline run explicitly asks for the torch reference."""
+    return os.environ.get("REBAR_TORCH_PARITY", "").strip() == "1"
+
+
+def _torch_allowed():
+    """Whether torch may serve here: always offline, only by ask in serving."""
+    return not _serving() or _torch_parity()
+
+
 def _rust_only():
-    """True when the operator pinned Rust-only decoding (never import torch)."""
+    """True when this process must not import torch at all.
+
+    The operator can pin it, and serving is pinned by policy: a served turn
+    that imports torch pays the import and the checkpoint load for arithmetic
+    it will not use, which is exactly the cold-start cost the Rust path
+    exists to remove.
+    """
     return (os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower() == "rust"
-            or os.environ.get("REBAR_DECODER_RUST_ONLY", "").strip() == "1")
+            or os.environ.get("REBAR_DECODER_RUST_ONLY", "").strip() == "1"
+            or (_serving() and not _torch_parity()))
 
 
 def _ckpt_meta(ckpt=None):
@@ -670,16 +699,29 @@ def _apply_rust_config(st):
 def backend():
     """Which arithmetic serves the model: 'rust' or 'torch'.
 
-    The Rust path is chosen when a dump exists that was made from exactly this
-    checkpoint, because that is the only case where the two are known to answer
-    the same thing, AND the library reports every optional feature the arm
-    needs (rb_features). A feature the library lacks is never approximated:
-    the torch path serves it. REBAR_DECODER_BACKEND=torch pins the old path,
-    and either name can force the choice for a comparison.
+    Serving is Rust, full stop: decode, prefill and the cold start all run
+    through decoder-rs. A pin to torch in the serving process is refused with
+    a warning rather than obeyed, and REBAR_TORCH_PARITY=1 is the explicit
+    opt-in for an offline comparison only.
+
+    Offline, the old selection is kept so the parity suites can still ask for
+    the reference: Rust is chosen when a dump exists that was made from
+    exactly this checkpoint AND the library reports every optional feature the
+    arm needs (rb_features); otherwise torch serves the reference.
     """
     want = os.environ.get("REBAR_DECODER_BACKEND", "").strip().lower()
-    if want in ("rust", "torch"):
-        return want
+    if want == "torch":
+        if _torch_allowed():
+            return "torch"
+        _warn_once(
+            "torch_refused",
+            "rebar decoder: REBAR_DECODER_BACKEND=torch is not a serving path; "
+            "serving Rust (REBAR_TORCH_PARITY=1 is for offline parity only)\n")
+        return "rust"
+    if want == "rust":
+        return "rust"
+    if _serving() and not _torch_parity():
+        return "rust"
     if _ckpt_is_trace():
         return "torch"   # trace hand-off (free prefix, constrained tail)
     if _sample_temp() > 0:
@@ -709,6 +751,16 @@ def backend():
 
 
 _RS_ID = None
+
+_WARNED = set()
+
+
+def _warn_once(key, message):
+    """Write `message` to stderr once per process for `key`."""
+    if key in _WARNED:
+        return
+    _WARNED.add(key)
+    sys.stderr.write(message)
 
 
 def _ckpt_is_v7(ckpt):
@@ -754,6 +806,48 @@ def _rust():
         _RS = False
     _RS_ID = key
     return _RS or None
+
+
+def _rust_refusal():
+    """Why the Rust path cannot serve right now, or None when it can.
+
+    Loading is allowed here: the callers are the decode path and the warm-up
+    thread, never /healthz (which reports the state the warm-up recorded).
+    Naming the reason matters more than the boolean: "torch silently served"
+    was how a stale dump or a missing feature bit stayed invisible.
+    """
+    if _ckpt_is_trace():
+        return "the arm has a trace hand-off the served Rust loop does not implement"
+    if _sample_temp() > 0:
+        return "sampling (REBAR_DECODE_TEMP>0) is not wired into the served Rust loop"
+    need = _rust_required_bits()
+    if need:
+        caps = _rust_caps()
+        if not caps or (need & ~caps):
+            return ("the Rust library lacks feature bits 0x%x (it reports 0x%x)"
+                    % (need, caps))
+    try:
+        from . import decoder_rs
+    except Exception as e:
+        return "decoder_rs cannot be imported: %s" % e
+    try:
+        if need & _RS_INDEX:
+            ok = decoder_rs.fresh(_ckpt(), allow_index=True)
+        else:
+            ok = decoder_rs.fresh(_ckpt())
+    except Exception as e:
+        return "the dump check failed: %s" % e
+    if not ok:
+        return ("no fresh Rust dump for %s (dump_decoder_weights.py writes it)"
+                % _ckpt())
+    if _rust() is None:
+        return "decoder-rs refused the load"
+    return None
+
+
+def rust_reason():
+    """The Rust path's state as one string: 'ready' or the refusal reason."""
+    return _rust_refusal() or "ready"
 
 
 def _pick_np(lg, fsm):
@@ -2136,6 +2230,10 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
         st = _rust()
         if st is not None:
             if len(prompt) > _rust_prompt_limit(st):
+                _warn_once(
+                    "prompt_limit",
+                    "rebar decoder: prompt of %d bytes exceeds the Rust "
+                    "path's limit; refusing\n" % len(prompt))
                 return ""
             try:
                 # The think recipe and copy-gate switch are process state and
@@ -2144,9 +2242,17 @@ def _decode(text, max_new, constrain, prompt_ids=None, templates=None,
                 _apply_rust_config(st)
                 return _decode_rust(st, prompt, fsm, max_new, emit=emit)
             except Exception as e:
+                if not _torch_allowed():
+                    # Serving does not fall back: a Rust failure is a failure
+                    # to report, not a reason to import torch behind it.
+                    raise
                 sys.stderr.write(
                     "rebar decoder: the rust path failed, falling back (%s)\n"
                     % e)
+        elif not _torch_allowed():
+            raise RuntimeError(
+                "the Rust decoder cannot serve this turn: %s"
+                % (_rust_refusal() or "decoder-rs is not loaded"))
     m, torch, pidx, base_state = _load()
     if base_state is not None:
         pidx.table.copy_(base_state[0])
@@ -2240,6 +2346,8 @@ def runnable():
         return False
     if backend() == "rust":
         return _rust() is not None
+    if not _torch_allowed():
+        return False
     try:
         import torch  # noqa: F401  (the same lazy import _load_now makes)
     except Exception:
@@ -2263,7 +2371,10 @@ def warm():
     try:
         if backend() == "rust":
             if _rust() is None:
+                reason = _rust_refusal() or "decoder-rs is not loaded"
                 if _rust_only():
+                    sys.stderr.write(
+                        "rebar decoder warm: no Rust path (%s)\n" % reason)
                     return None
                 _load()
         else:
@@ -2282,4 +2393,6 @@ def stats():
     return {"loaded": _M is not None or bool(_RS), "size": len(_CACHE),
             "max": _CACHE_MAX, "hits": _STATS["hits"],
             "misses": _STATS["misses"], "ckpt": _ckpt(),
-            "backend": backend()}
+            "backend": backend(), "serving": _serving(),
+            "torch_allowed": _torch_allowed(),
+            "rust_loaded": bool(_RS)}

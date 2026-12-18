@@ -332,13 +332,30 @@ def join_on_record(stems, ctx):
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is not None:
         try:
-            verdict = rust.join_on_record(stems)
-            if verdict:
+            if rust.join_on_record(stems):
                 return True
-            # a False verdict is exact-stem only: the trailing-e pair above
-            # is still checked against the Python span stems below.
         except Exception:
             pass
+        headers = ctx.get("rust_headers") if isinstance(ctx, dict) else None
+        if headers is not None and hasattr(rust, "join_on_record_spans"):
+            # The body-only verdict above is trusted when it fires (as it
+            # always was); a False is exact-stem only, so ask the span join,
+            # which applies this function's own rule (header line included,
+            # windows aligned to the span start) over the same scope. Its
+            # verdict is final: no Python re-scan, no cold stem build.
+            cache = ctx.setdefault("_join_spans_cache", {}) if isinstance(ctx, dict) else None
+            key = tuple(sorted(stems))
+            if cache is not None and key in cache:
+                return cache[key]
+            try:
+                verdict = rust.join_on_record_spans(stems, headers,
+                                                    ctx.get("rust_doc_ids"))
+            except Exception:
+                verdict = None
+            if verdict is not None:
+                if cache is not None:
+                    cache[key] = verdict
+                return verdict
     variants = [_stem_variants(s) for s in stems]
     return any(_stems_join_variants(variants, ss) for ss in spanstems(ctx))
 
@@ -422,6 +439,84 @@ def qtype(q):
         return "diagram"
     return "unknown"
 
+# The document context window is a harness budget, but the organ is a layer
+# below the harness and may not import it (see the layering gate). So the
+# budget arrives as data: the caller puts it on ctx, the deployment may set
+# the environment, and the default below is the smallest honest fallback.
+# 16k bytes = 16k tokens in this byte-level model, the small-machine default.
+DOCUMENT_CONTEXT_DEFAULT = 16384
+
+
+def _env_number(name, default):
+    raw = os.environ.get(name)
+    if raw in (None, ""):
+        return default
+    text = str(raw).strip().lower().replace("_", "")
+    mult = 1
+    if text and text[-1] in ("k", "m", "g"):
+        mult = {"k": 1024, "m": 1024 ** 2, "g": 1024 ** 3}[text[-1]]
+        text = text[:-1]
+    try:
+        return int(float(text) * mult)
+    except (TypeError, ValueError):
+        return default
+
+
+def _document_budget(ctx=None):
+    """Bytes of document evidence this turn may carry.
+
+    ctx wins (the harness resolved the setting for this workspace), then
+    REBAR_DOC_CONTEXT_WINDOW, then the 16k fallback.
+    """
+    if isinstance(ctx, dict):
+        for key in ("document_context_budget", "doc_context_window"):
+            value = ctx.get(key)
+            if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                    and value > 0:
+                return int(value)
+    return max(1, _env_number("REBAR_DOC_CONTEXT_WINDOW",
+                              DOCUMENT_CONTEXT_DEFAULT))
+
+
+def _retrieval_limit(ctx=None):
+    if isinstance(ctx, dict):
+        value = ctx.get("retrieval_k")
+        if isinstance(value, (int, float)) and not isinstance(value, bool) \
+                and value > 0:
+            return int(value)
+    return max(1, _env_number("REBAR_RETRIEVAL_K", 20))
+
+
+def _admit(spans, budget):
+    """Admit spans until the budget is spent; the first always fits.
+
+    The floor rule is the context package's (organ-rs/src/context.rs): an
+    empty result with nothing dropped is indistinguishable from an empty
+    archive, while one oversized span plus a drop count says what happened.
+    Returns (kept, used, dropped).
+    """
+    kept, used, dropped = [], 0, 0
+    for span in spans:
+        cost = len(span[0])
+        if kept and used + cost > budget:
+            dropped += 1
+            continue
+        kept.append(span)
+        used += cost
+    return kept, used, dropped
+
+
+def doc_context_budget(ctx=None):
+    """Document-context byte budget; explicit env override, then harness/ctx."""
+    raw = os.environ.get("REBAR_DOC_CONTEXT_BUDGET")
+    if raw:
+        try:
+            return max(1, int(raw))
+        except (TypeError, ValueError):
+            pass
+    return _document_budget(ctx)
+
+
 def ranked_spans(query, L, ctx, k=10):
     """Retrieve sections from the Rust organ (the only retrieval path).
 
@@ -432,18 +527,44 @@ def ranked_spans(query, L, ctx, k=10):
     body_of/_file_header handling is unchanged. Search is scoped to
     this ctx's documents (ctx["rust_doc_ids"]). No Rust organ (or any
     Rust failure) means abstention: there is no Python fallback index.
+
+    The document context window bounds what comes back: hits are admitted
+    until their characters are spent, the first is always admitted, and the
+    rest are counted. The report is written to ``ctx["document_context"]``
+    so a caller can say "I read 12 of 20 sections" instead of implying it
+    read everything the organ found.
     """
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is None:
         return []
     try:
+        k = min(int(k), _retrieval_limit(ctx))
+        budget = _document_budget(ctx)
         filemap = ctx.get("rust_filemap") or {}
         doc_ids = ctx.get("rust_doc_ids")
+        pkg = None
+        if (os.environ.get("REBAR_CONTEXT_PACKAGE", "1") != "0"
+                and hasattr(rust, "context_package")):
+            budget = doc_context_budget(ctx)
+            pkg = rust.context_package(query, k=k, doc_ids=doc_ids,
+                                       budget=budget, intent="ranked_spans")
+        if pkg is not None:
+            ctx["_context_package"] = pkg
+            return [("### %s (text)\n" % filemap.get(e.get("doc_id"), e.get("doc_id"))
+                     + e.get("excerpt", ""),
+                     filemap.get(e.get("doc_id"), e.get("doc_id")))
+                    for e in (pkg.get("evidence") or [])]
         out = []
         for h in rust.search_hits(query, k=k, doc_ids=doc_ids):
             fname = filemap.get(h["doc_id"], h["doc_id"])
             out.append(("### %s (text)\n" % fname + h["text"], fname))
-        return out
+        kept, used, dropped = _admit(out, budget)
+        if isinstance(ctx, dict):
+            ctx["document_context"] = {
+                "budget": budget, "used": used, "kept": len(kept),
+                "found": len(out), "dropped": dropped,
+                "unit": "tokens/bytes (one byte per token)"}
+        return kept
     except Exception:
         return []
 

@@ -98,6 +98,36 @@ BASE_IMPORTANCE = {"fact": 0.60, "preference": 0.65,
 _CHECKOUT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
+_CAP_DEFAULTS = {
+    "imprint_max_entries": MAX_ENTRIES,
+    "imprint_max_seen": MAX_SEEN,
+    "imprint_max_per_document": MAX_PER_DOCUMENT,
+    "imprint_max_scan_chars": MAX_SCAN_CHARS,
+    "imprint_retention_days": 180,
+}
+
+
+def _cap_value(name, fallback):
+    """A harness cap, read at call time, with the constant as the floor.
+
+    core_py must stay importable without the harness, so a missing settings
+    module is the documented default rather than an error: the caps module is
+    the policy, this file is the mechanism.
+
+    A caller that assigned the module constant (a suite proving the cap, an
+    embedder pinning a smaller store) has made a more specific decision than
+    the settings file, so the changed constant wins. Only the untouched
+    default defers to the harness.
+    """
+    if _CAP_DEFAULTS.get(name, fallback) != fallback:
+        return fallback
+    try:
+        from core_py import harness_caps
+        return harness_caps.get(name)
+    except Exception:
+        return fallback
+
+
 # ---------------------------------------------------------------------------
 # store: one JSON file per owner (or per workspace), atomically replaced
 # ---------------------------------------------------------------------------
@@ -195,10 +225,33 @@ def _save(path, data):
             _CACHE["data"] = None
 
 
+def usage(owner="default", workspace=None):
+    """This owner's imprint store against its caps, for a panel or health.
+
+    Read-only and bounded: counts, not entries. Tombstones are counted apart
+    from active claims because "what I remember" and "what I stopped
+    believing but still keep for a retention window" are different numbers.
+    """
+    path = store_path(owner, workspace)
+    data = _load(path)
+    entries = [e for e in data.get("entries") or [] if isinstance(e, dict)]
+    owner_rows = [e for e in entries if str(e.get("owner")) == str(owner)]
+    active = sum(1 for e in owner_rows if e.get("status") == "active")
+    tombstones = sum(1 for e in owner_rows
+                     if e.get("status") in ("forgotten", "superseded"))
+    return {"store": path, "entries": len(entries), "owner_entries": len(owner_rows),
+            "active": active, "tombstones": tombstones,
+            "seen": len(data.get("seen") or {}),
+            "max_entries": _cap_value("imprint_max_entries", MAX_ENTRIES),
+            "max_seen": _cap_value("imprint_max_seen", MAX_SEEN),
+            "max_per_document": _cap_value("imprint_max_per_document",
+                                           MAX_PER_DOCUMENT),
+            "retention_days": _cap_value("imprint_retention_days", 180)}
+
+
 @contextlib.contextmanager
 def _file_lock(path):
     """Cross-process exclusion for one store's read-modify-write.
-
     The API process and the tool server can imprint the same owner at once, so
     an in-process lock is not enough: two writers that both loaded the same
     entries would drop one of them.
@@ -512,7 +565,7 @@ _RULES = (_corrections, _possessive, _possessive_verb, _preference, _procedure,
 
 
 def _sentences(text):
-    body = str(text or "")[:MAX_SCAN_CHARS]
+    body = str(text or "")[:_cap_value("imprint_max_scan_chars", MAX_SCAN_CHARS)]
     out = []
     for raw in _SENTENCE_SPLIT.split(body):
         line = raw.strip(" \t\r*-•")
@@ -737,10 +790,11 @@ def _cap(data, owner, now):
     mine = [e for e in entries
             if str(e.get("owner")) == str(owner)
             and e.get("status") == "active"]
-    if len(mine) <= MAX_ENTRIES:
+    keep = _cap_value("imprint_max_entries", MAX_ENTRIES)
+    if len(mine) <= keep:
         return 0
     mine.sort(key=lambda e: (_score(e, now), e.get("id") or ""))
-    excess = len(mine) - MAX_ENTRIES
+    excess = len(mine) - keep
     for entry in mine[:excess]:
         entry["status"] = "forgotten"
         entry["valid_to"] = now
@@ -753,8 +807,8 @@ def _maintain(data, owner, now):
     if now - float(data.get("maintained_at") or 0.0) < MAINTAIN_SECONDS:
         return {"forgotten": 0, "pruned": 0}
     data["maintained_at"] = now
-    retention = float(os.environ.get("REBAR_IMPRINT_RETENTION_DAYS")
-                      or 180) * 86400.0
+    retention = float(os.environ.get(RETENTION_ENV)
+                      or _cap_value("imprint_retention_days", 180)) * 86400.0
     forgotten = pruned = 0
     kept = []
     for entry in data.get("entries") or []:
@@ -850,7 +904,7 @@ def _paragraphs(text):
         if heading and "\n" not in block:
             section = heading.group(1).strip()[:80]
             continue
-        yield section, block[:MAX_SCAN_CHARS]
+        yield section, block[:_cap_value("imprint_max_scan_chars", MAX_SCAN_CHARS)]
 
 
 def _imprint_units(docs, owner, workspace):
@@ -872,7 +926,7 @@ def _imprint_units(docs, owner, workspace):
             if marker in seen:
                 stats["skipped_documents"] += 1
                 continue
-            budget = MAX_PER_DOCUMENT
+            budget = _cap_value("imprint_max_per_document", MAX_PER_DOCUMENT)
             for doc_path, section, anchor, text in units:
                 if budget <= 0:
                     break
@@ -889,9 +943,10 @@ def _imprint_units(docs, owner, workspace):
                     budget -= 1
             seen[marker] = now
             stats["documents"] += 1
-        if len(seen) > MAX_SEEN:
+        seen_cap = _cap_value("imprint_max_seen", MAX_SEEN)
+        if len(seen) > seen_cap:
             for marker in sorted(seen, key=lambda k: (seen[k], k))[
-                    :len(seen) - MAX_SEEN]:
+                    :len(seen) - seen_cap]:
                 del seen[marker]
         stats["forgotten"] += _cap(data, owner, now)
         maintenance = _maintain(data, owner, now)

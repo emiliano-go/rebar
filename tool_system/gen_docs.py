@@ -75,6 +75,7 @@ REASON_MEANING = {
     "conflicting_sources": "Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen.",
     "no_relevant_memory": "The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows.",
     "no_action": "A tool was named but no verb said what to do with it.",
+    "invalid_value": "A settings value was outside the declared range, so nothing was saved and the range is named in the refusal.",
     "no_subject": "A verb said what to do, but the thing to do it to was not stated.",
     "no_value": "The field the verb needs was not given a value.",
     "unsupported": "The request asks for something the tool set has no tool for.",
@@ -812,8 +813,19 @@ ENV_MEANING = {
                     "before the copy gate. Default on. Hook-rewritten "
                     "proposals are never hybrid-repaired.",
     "REBAR_DECODER_BACKEND": "`rust` or `torch`: which arithmetic serves the "
-                             "model. Unset selects `rust` when a dump matches "
-                             "the checkpoint, `torch` otherwise.",
+                             "model. Serving is always `rust`; a `torch` pin in "
+                             "a serving process is refused unless "
+                             "REBAR_TORCH_PARITY=1. Offline, unset selects "
+                             "`rust` when a dump matches the checkpoint, "
+                             "`torch` otherwise.",
+    "REBAR_TORCH_PARITY": "1 lets the torch decoder serve in a process that "
+                          "sets REBAR_DECODER=1, for an offline parity run "
+                          "only. Unset keeps serving Rust-only.",
+    "REBAR_CORE_RS_LIB": "Path to the core-rs shared library (default: "
+                         "`<repo>/core-rs/target/release/librebar_core.so`). "
+                         "The semantic head trainer uses its `rb_train_head` "
+                         "kernel when the library loads, and falls back to "
+                         "the torch path when it does not.",
     "REBAR_DECODER_DEVICE": "Device `decode_many` batches on: `cpu` (the default) "
                             "or `cuda`. Only the batched path moves the model, and "
                             "it takes a private copy, because the model `_load()` "
@@ -1103,7 +1115,37 @@ ENV_MEANING = {
                                "on before running a suite; below it a suite is "
                                "reported as skipped rather than as failing, "
                                "because a full machine writes its own errors.",
-    "REBAR_WINDOW": "Context window in bytes.",
+    "REBAR_WINDOW": "Attention window of the byte network, in tokens: how far "
+                    "back the model looks. A construction-time property of the "
+                    "weights (128 shipped default, 2k arms trained); raising it "
+                    "past the trained value is extrapolation. Not the document "
+                    "context window, which is REBAR_DOC_CONTEXT_WINDOW.",
+    "REBAR_DOC_CONTEXT_WINDOW": "Document context window in tokens (one byte "
+                               "each in this byte-level model): how much "
+                               "document evidence, session memory and retrieval "
+                               "output one harness turn may carry. Unset or "
+                               "`auto` follows the machine (16k, or 32k at 16 GiB "
+                               "RAM). Independent of the attention window.",
+    "REBAR_RETRIEVAL_K": "Sections retrieval may return before the document "
+                         "context window trims them; default 20.",
+    "REBAR_SESSION_MAX_TURNS": "Turns kept per conversation in the "
+                               "session-context store; default 20.",
+    "REBAR_SESSION_MAX_SESSIONS": "Conversations kept in the session store "
+                                  "before the oldest is evicted; default 512.",
+    "REBAR_IMPRINT_MAX_ENTRIES": "Active imprints kept per owner before "
+                                 "capacity forgets the lowest-scored; default "
+                                 "2000.",
+    "REBAR_IMPRINT_MAX_PER_DOCUMENT": "Imprints one ingested document may "
+                                      "contribute; default 40.",
+    "REBAR_IMPRINT_MAX_SCAN_CHARS": "Characters of one document the imprint "
+                                    "scan reads; default 20000.",
+    "REBAR_IMPRINT_MAX_SEEN": "Dedupe keys the imprint store remembers so a "
+                              "claim is not written twice; default 2000.",
+    "REBAR_SERVING_CACHE_BYTES": "Shared byte ceiling for the retrieval "
+                                "caches: their individual budgets are scaled "
+                                "down proportionally when their sum exceeds "
+                                "it. Unset or `auto` follows the machine "
+                                "(128 MiB, or 256 MiB at 16 GiB RAM).",
     "REBAR_ENGRAM_ENABLE": "1 lets the document-retrieval engram sidecar "
                            "influence a ranking; unset leaves document scoring "
                            "to BM25 and the other channels.",
@@ -1168,12 +1210,20 @@ ENV_MEANING = {
     "REBAR_XML_MAX_EXPANSION_RATIO": "Maximum text-to-byte expansion ratio (default 8.0).",
     "REBAR_XML_EXPANSION_FLOOR": "Text size below which the expansion ratio is not enforced (default 1 MiB).",
     "REBAR_XML_TIME_BUDGET": "Seconds allowed for one XML document read (default 120).",
+    "REBAR_CONTEXT_PACKAGE": "0 makes ranked_spans use plain search hits instead of the Rust context package; unset uses the package when the organ advertises the op.",
+    "REBAR_DOC_CONTEXT_WINDOW": "Document-context reach preset (16k or 32k; separate from the decoder's attention window).",
+    "REBAR_DOC_CONTEXT_BUDGET": "Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW.",
+    "REBAR_ORGAN_CONTEXT_CACHE_ENTRIES": "Number of context packages the organ adapter caches before eviction.",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",
 }
 
 SETTINGS_ROWS = [
+    ("harness_caps", "object", "{}",
+     "Bounded resources: the document context window, memory stores, "
+     "retrieval caches and the shared serving ceiling. Each key is a cap name "
+     "from core_py.harness_caps; see architecture/harness-caps.md."),
     ("auto_web", "boolean", "off",
      "Web on miss. When routing and the decoder both find nothing, the question "
      "is looked up and the page cited instead of refusing. Nothing is recorded."),
@@ -1201,6 +1251,12 @@ API_ROWS = [
     ("POST", "/v1/rebar/verify", "yes",
      "Takes a receipt and repeats its arithmetic. Reads no store and reaches no "
      "model; requires the key when one is set."),
+    ("GET", "/v1/rebar/harness/caps", "yes",
+     "Every cap with its value and source, the two windows, store usage and the cache split."),
+    ("POST", "/v1/rebar/harness/caps", "yes",
+     "Validate and save a batch of caps (all-or-nothing); 400 names the bad row."),
+    ("POST", "/v1/rebar/harness/caps/reset", "yes",
+     "Forget stored caps so the default or hardware-aware auto value applies."),
     ("GET", "/v1/rebar/cost", "yes",
      "What turns have cost since the process started, split by the path that "
      "answered them, with the share answered without a model. Requires the key when one is set."),
