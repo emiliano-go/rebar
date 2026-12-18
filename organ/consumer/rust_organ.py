@@ -36,6 +36,12 @@ except ImportError:                      # flat import path
 _TEXT_EXTS = {".md", ".markdown", ".txt", ".text", ".rst", ".py", ".rs",
               ".json", ".log", ".org"}
 
+# Stem vocabulary cache: archive path -> (epoch, generation, stem set). The
+# daemon sends only the stems added since `generation`; a new RustOrgan for the
+# same archive in this process reuses it instead of re-fetching the full list.
+_STEM_CACHE = {}
+_STEM_CACHE_LOCK = threading.Lock()
+
 
 def _env_int(name, default):
     try:
@@ -618,10 +624,32 @@ class RustOrgan:
         return r.stdout.strip().splitlines()
 
     def py_stems(self):
-        """Set of Python-compatible stems over the whole archive."""
-        resp = self._call({"op": "py_stems"})
-        if resp is not None:
-            return set(resp.get("stems", []))
+        """Set of Python-compatible stems over the whole archive.
+
+        The daemon answers a delta since the last call: the vocabulary only
+        grows, so an ingest transfers the new stems instead of the whole list
+        (156 KB per ingest on a 948-doc archive). The cache is per archive
+        path, keyed by the archive epoch the daemon reports, and replaced
+        whenever the daemon says the generation went backwards (archive
+        rebuilt) or the epoch changed.
+        """
+        with _STEM_CACHE_LOCK:
+            cached = _STEM_CACHE.get(self.archive)
+            obj = {"op": "py_stems"}
+            if cached is not None:
+                obj["since"] = cached[1]
+            resp = self._call(obj)
+            if resp is not None and "stems" in resp:
+                epoch = resp.get("epoch", "")
+                gen = int(resp.get("gen", 0))
+                got = set(resp.get("stems", []))
+                if (cached is None or resp.get("reset")
+                        or cached[0] != epoch or cached[1] > gen):
+                    stems = got
+                else:
+                    stems = cached[2] | got
+                _STEM_CACHE[self.archive] = (epoch, gen, stems)
+                return set(stems)
         r = subprocess.run([self.binary, "py-stems", self.archive],
                            check=True, capture_output=True, text=True)
         return set(json.loads(r.stdout))

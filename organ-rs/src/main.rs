@@ -799,9 +799,14 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     arch.shard_count()))
             }
             "py_stems" => {
-                let stems = arch.stem_vocab_py();
+                // Callers cache the set: with `since` they get only the stems
+                // added since that generation, plus the archive epoch that
+                // makes a generation comparable across archive re-creation.
+                let since = req.get("since").and_then(|v| v.as_usize()).unwrap_or(0);
+                let (gen, stems, reset) = arch.stem_vocab_py_since(since);
                 let arr: Vec<String> = stems.iter().map(|s| json_str(s)).collect();
-                Ok(format!("{{\"ok\":true,\"stems\":[{}]}}", arr.join(",")))
+                Ok(format!("{{\"ok\":true,\"epoch\":{},\"gen\":{},\"reset\":{},\"stems\":[{}]}}",
+                    json_str(&arch.epoch()), gen, reset, arr.join(",")))
             }
             "find_definition" => {
                 let name = req.get("name").and_then(|v| v.as_str()).unwrap_or("");
