@@ -45,6 +45,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CONSTRAIN_TAIL` | `0` | `organ/decoder.py` | 1 enables tail-only constrained decoding for trace arms: free derivation until the ' >> ' marker, then a byte-DFA constrained canonical tail (up to REBAR_MAX_CLAUSES clauses joined by ' and ', or 'none'). Default 0 preserves free decode. |
 | `REBAR_CONTEXT_PACKAGE` | `1` | `organ/consumer/consumer_text.py` | 0 makes ranked_spans use plain search hits instead of the Rust context package; unset uses the package when the organ advertises the op. |
 | `REBAR_COPYGATE` | `1` | `organ/decoder.py` | 0 disables the Rebar7 copy-gate mixed decode (default on for v7 checkpoints). |
+| `REBAR_CORE_RS_LIB` | `-` | `organ/head_train.py` | Path to the core-rs shared library (default: `<repo>/core-rs/target/release/librebar_core.so`). The semantic head trainer uses its `rb_train_head` kernel when the library loads, and falls back to the torch path when it does not. |
 | `REBAR_CTL_CACHE` | `-` | `tool_system/api_views.py` | How many workspace controllers stay cached; an evicted idle controller is rebuilt on next use. |
 | `REBAR_DATA_DIR` | `-` | `tool_system/showcase_code_test.py` | Named in the showcase code suite's docstring for the hermetic scratch root its test uses. Not read by product code. |
 | `REBAR_DATA_ROOT` | `-` | `organ/consumer/rust_organ.py` | Root of the workspace tree; archives, verdict files and the journal all hang under it. |
@@ -246,4 +247,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-237 variables.
+238 variables.
