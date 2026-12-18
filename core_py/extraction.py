@@ -6,7 +6,7 @@ from core_py.shared import (DAY_PARTS, NUM_WORDS, RE_ISO, RE_MONEY, RE_TIME, _on
                      RE_MONEY_BARE, RE_PERSON, RE_PERSON_ANY, RE_PLACE,
                      STATED_MONTHS, STATED_SINCE_RE, _NOT_A_PERSON, _noun_rx,
                      possessive_tail, figure_value, _FIGURE_RX, registry_vocabulary,
-                     state_word_index, WEEKDAY_NAMES)
+                     state_word_index, WEEKDAY_NAMES, topic_text)
 from core_py.extraction_roles import currency_value, role_value
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
@@ -879,17 +879,26 @@ class ExtractionMixin:
         nouns = ident.get("_nouns", {})
         # the subject the possessive phrase names, for the facts store (see the
         # noun matching below)
-        subject = (possessive_tail(getattr(self, "_turn_text", "") or "")
+        subject = (possessive_tail(topic_text(
+                       getattr(self, "_turn_text", "") or ""))
                    if tool == "facts" else None)
         dp = ident.get("_day_part")
         extra_persons = ident.get("_persons") or []
-        has_ident = any(ident.get(f) for f in t["fields"] if f not in ("item", "title")) \
+        # `source` is provenance the write path fills in for every record, not
+        # something the question said. Counting it as an identifier made every
+        # query look identified (has_ident true, all rows matching the one
+        # condition) so "do you remember my bike lock" listed the whole store
+        # instead of narrowing to the bike lock. It carries no user words, so
+        # it never narrows a query; the record's own fields do.
+        _ident_fields = [f for f in t["fields"]
+                         if f not in ("item", "title", "source")]
+        has_ident = any(ident.get(f) for f in _ident_fields) \
             or nouns["specific"] or dp or extra_persons
         time_f = next((f for f, ty in t["fields"].items()
                        if ty == "time"), None)
         # conditions are the extracted values a query asks to AND together
-        conds = [(f, str(ident[f]).lower()) for f in t["fields"]
-                 if f not in ("item", "title") and ident.get(f)]
+        conds = [(f, str(ident[f]).lower()) for f in _ident_fields
+                 if ident.get(f)]
         def _typed_eq(f, want, got):
             # money/number/date/time match by value, not substring: "5"
             # must not match 15/25/105, and a date must be that date.
