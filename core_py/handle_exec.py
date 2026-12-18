@@ -1102,6 +1102,37 @@ class HandleExecMixin:
                  for r in reads}
         return len(specs) > 1
 
+    def _pieces_repeat(self, reads, pieces, t):
+        """Whether one field is stated twice, by its own anchor, with
+        different values.
+
+        For a call-shaped tool that is the only evidence of more than one
+        call: "convert 5 and 10 dollars" repeats the amount, while
+        "a=1, b=2, c=3" fills three different fields and is one call. A
+        value only counts when the piece carries that field's anchor word
+        (or the tool's noun): the positional fill hands every bare number to
+        the first missing field, so "of 12 and 18" would otherwise look like
+        two different values of num1 instead of 12 and 18.
+        """
+        for f in t["fields"]:
+            seen = []
+            for r, piece in zip(reads, pieces):
+                v = r.get(f)
+                if v in (None, "", [], {}):
+                    continue
+                ty = t["fields"].get(f) or ""
+                anchor = ty.split("@", 1)[1].replace("_", " ") if "@" in ty \
+                    else ""
+                if anchor and not re.search(r"\b%s\b" % re.escape(anchor),
+                                            piece or "", re.I):
+                    continue
+                key = json.dumps(v, sort_keys=True, default=str)
+                if key not in seen:
+                    seen.append(key)
+            if len(seen) > 1:
+                return True
+        return False
+
     def _range_shaped(self, text, t):
         dates = [f for f, ty in t["fields"].items() if ty == "date"]
         return len(dates) > 1 and bool(
@@ -1256,9 +1287,18 @@ class HandleExecMixin:
                 and not self._range_shaped(text, t):
             reads = [self._piece_fields(p, tool, t, fields, text)
                      for p in pieces]
-            if all(self._piece_is_entry(tool, t, f) for f in reads) \
-                    and self._pieces_differ(reads, t):
-                return self._run_many(pieces, reads, tool, t, since)
+            if all(self._piece_is_entry(tool, t, f) for f in reads):
+                if t.get("verbs") and not self._pieces_repeat(reads, pieces, t):
+                    # A call is one argument set, not one record per comma:
+                    # "a=1, b=2, c=3" states three arguments of one call, and
+                    # splitting it wrote three half-calls. Pieces that fill
+                    # different fields are merged by falling through to the
+                    # single-record path; only a field stated twice with
+                    # different values ("convert 5 and 10 dollars") is more
+                    # than one call.
+                    return None
+                if self._pieces_differ(reads, t):
+                    return self._run_many(pieces, reads, tool, t, since)
         return self._repeated_slots(text, tool, t, fields, since)
     def _handle_query_tail(self, text, low, tool, t, action, fields, ident_text, target_text, since):
         fields["_day_part"] = self.day_part(ident_text)
