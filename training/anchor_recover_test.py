@@ -315,17 +315,131 @@ def test_spelling_canon():
     for a in VALID_ANCHORS:
         assert AR.canon_anchor(a) == a, (a, AR.canon_anchor(a))
         assert AR.canon_anchor(AR.canon_anchor(a)) == a, a
-    # No lexicon available: the repair disables itself, output unchanged.
-    saved = AR._LEX
-    AR._LEX = set()
-    try:
-        assert AR.canon_anchor("nounsett") == "nounsett"
-    finally:
-        AR._LEX = saved
+    # No lexicon available is covered by test_lexicon_no_sources_degrades.
     # Flags and mixed tokens are out of scope for the repair.
     for a in ("--enable-single-help-strings", "15/12/26", "x86_64", "a.b",
               "12noon"):
         assert AR.canon_anchor(a) == a, (a, AR.canon_anchor(a))
+
+
+def _restore_lexicon_env(saved):
+    if saved is None:
+        os.environ.pop(AR.LEXICON_ENV, None)
+    else:
+        os.environ[AR.LEXICON_ENV] = saved
+
+
+def test_lexicon_package_without_host_dict():
+    saved_lexicon = AR.LEXICON
+    saved_env = os.environ.pop(AR.LEXICON_ENV, None)
+    AR.LEXICON = "/nonexistent/cracklib-small"
+    AR._LEX_CACHE.clear()
+    try:
+        lex = AR.lexicon()
+        assert len(lex) > 200000, len(lex)
+        assert {"noun", "set", "normalize"} <= lex
+        for typo, want in (("nounsett", "nounset"),
+                           ("normalizee", "normalize"),
+                           ("set-group-idd", "set-group-id")):
+            got = AR.canon_anchor(typo)
+            assert got == want, (typo, got, want)
+        assert AR.canon_anchor("address") == "address"
+    finally:
+        AR.LEXICON = saved_lexicon
+        _restore_lexicon_env(saved_env)
+        AR._LEX_CACHE.clear()
+
+
+def test_lexicon_package_preferred_over_host():
+    saved_lexicon = AR.LEXICON
+    saved_env = os.environ.pop(AR.LEXICON_ENV, None)
+    saved_load = AR._load_source
+    calls = []
+
+    def fake_load(kind, ref):
+        calls.append((kind, ref))
+        return {"package-word"} if kind == "package" else {"host-word"}
+
+    AR.LEXICON = "/fake/host-dictionary"
+    AR._load_source = fake_load
+    AR._LEX_CACHE.clear()
+    try:
+        assert AR.lexicon() == frozenset({"package-word"})
+        assert calls == [("package", AR._PACKAGE_LEXICON)], calls
+    finally:
+        AR.LEXICON = saved_lexicon
+        AR._load_source = saved_load
+        _restore_lexicon_env(saved_env)
+        AR._LEX_CACHE.clear()
+
+
+def test_lexicon_host_fallback_when_package_missing():
+    saved_lexicon = AR.LEXICON
+    saved_env = os.environ.pop(AR.LEXICON_ENV, None)
+    saved_load = AR._load_source
+    calls = []
+
+    def fake_load(kind, ref):
+        calls.append((kind, ref))
+        if kind == "package":
+            raise ImportError("simulated missing english-words")
+        return {"host-word"}
+
+    AR.LEXICON = "/fake/host-dictionary"
+    AR._load_source = fake_load
+    AR._LEX_CACHE.clear()
+    try:
+        assert AR.lexicon() == frozenset({"host-word"})
+        assert calls == [("package", AR._PACKAGE_LEXICON),
+                         ("file", "/fake/host-dictionary")], calls
+    finally:
+        AR.LEXICON = saved_lexicon
+        AR._load_source = saved_load
+        _restore_lexicon_env(saved_env)
+        AR._LEX_CACHE.clear()
+
+
+def test_lexicon_env_override():
+    saved_env = os.environ.get(AR.LEXICON_ENV)
+    saved_load = AR._load_source
+    calls = []
+
+    def fake_load(kind, ref):
+        calls.append((kind, ref))
+        return {"nounset"}
+
+    os.environ[AR.LEXICON_ENV] = "/fake/override-lexicon"
+    AR._load_source = fake_load
+    AR._LEX_CACHE.clear()
+    try:
+        assert AR.lexicon() == frozenset({"nounset"})
+        assert calls == [("file", "/fake/override-lexicon")], calls
+        assert AR.canon_anchor("nounsett") == "nounset"
+    finally:
+        AR._load_source = saved_load
+        _restore_lexicon_env(saved_env)
+        AR._LEX_CACHE.clear()
+
+
+def test_lexicon_no_sources_degrades():
+    saved_lexicon = AR.LEXICON
+    saved_env = os.environ.pop(AR.LEXICON_ENV, None)
+    saved_load = AR._load_source
+
+    def unavailable(kind, ref):
+        raise ImportError("simulated unavailable %s source" % kind)
+
+    AR.LEXICON = "/nonexistent/cracklib-small"
+    AR._load_source = unavailable
+    AR._LEX_CACHE.clear()
+    try:
+        assert AR.lexicon() == frozenset()
+        assert AR.canon_anchor("nounsett") == "nounsett"
+    finally:
+        AR.LEXICON = saved_lexicon
+        AR._load_source = saved_load
+        _restore_lexicon_env(saved_env)
+        AR._LEX_CACHE.clear()
 
 
 def test_meeting_date_anchor():
@@ -345,6 +459,10 @@ def main():
              test_family_template_structure, test_general_typo_tolerance,
              test_general_typo_parsing, test_guard_abstain,
              test_ambiguous_no_crash, test_spelling_canon,
+             test_lexicon_package_without_host_dict,
+             test_lexicon_package_preferred_over_host,
+             test_lexicon_host_fallback_when_package_missing,
+             test_lexicon_env_override, test_lexicon_no_sources_degrades,
              test_meeting_date_anchor]
     for fn in tests:
         _run(fn.__name__, fn)

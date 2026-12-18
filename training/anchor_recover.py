@@ -22,6 +22,7 @@ wrong device noun).  A line whose anchor is already a request candidate and
 whose template is well formed is left untouched.
 """
 import difflib
+import os
 import re
 
 import bound_rules as BR
@@ -30,9 +31,13 @@ TRIM = "\"'. ,;:!?()[]{}<>"
 DEVICES = ("heating", "car", "vet", "boiler", "router")
 LIST = {"cmdcopy-read": "reading", "cmdcopy-shop": "shopping"}
 # General English word list used to guard spelling canonicalisation.  It is
-# deployment data (a system dictionary), not validation data: nothing from
-# val/fresh/fresh2 is copied in.  Missing file simply disables the repair.
+# deployment data, not validation data: nothing from val/fresh/fresh2 is
+# copied in.  The primary source is the ``english-words`` project dependency
+# (Webster's 2nd, lowercased), declared in pyproject.toml.  The host dictionary
+# is only a last-resort fallback; an absent source disables the repair.
 LEXICON = "/usr/share/dict/cracklib-small"
+LEXICON_ENV = "REBAR_LEXICON"
+_PACKAGE_LEXICON = "web2"
 
 _TOKEN = re.compile(r"\S+")
 _TAIL = re.compile(
@@ -48,22 +53,54 @@ _TRAIL = re.compile(r"\s+(?:down|uh|um|you know|please)$", re.I)
 
 
 # ------------------------------------------------------- spelling canonical
-_LEX = None
+_LEX_CACHE = {}
 # Doubled letters that are normal word endings (pass, full, off, buzz): never
 # collapsed, so valid anchors such as "Thiss" or "hashall" are left alone.
 _DOUBLE_KEEP = set("slfz")
 
 
+def _read_word_file(path):
+    """Lowercase non-empty lines from one word-list file."""
+    with open(path, encoding="utf-8", errors="ignore") as fh:
+        return {w.strip().lower() for w in fh if w.strip()}
+
+
+def _load_source(kind, ref):
+    """Load one lexicon source; raises when that source is unavailable."""
+    if kind == "package":
+        from english_words import get_english_words_set
+        return {w.strip().lower()
+                for w in get_english_words_set([ref], lower=True) if w.strip()}
+    return _read_word_file(ref)
+
+
+def _lexicon_sources():
+    """Ordered sources: explicit override, then package, then host dictionary."""
+    override = os.environ.get(LEXICON_ENV)
+    if override:
+        return (("file", override),)
+    return (("package", _PACKAGE_LEXICON), ("file", LEXICON))
+
+
 def lexicon():
-    """Lowercase word set from the system dictionary (cached)."""
-    global _LEX
-    if _LEX is None:
-        try:
-            with open(LEXICON, encoding="utf-8", errors="ignore") as fh:
-                _LEX = {w.strip().lower() for w in fh if w.strip()}
-        except OSError:
-            _LEX = set()
-    return _LEX
+    """Lowercase word set, cached per source configuration.
+
+    ``english-words`` is tried first; the host dictionary is only a fallback
+    when the package cannot be imported or read.  If every source is missing
+    the result is empty, which disables the repair without crashing.
+    """
+    sources = _lexicon_sources()
+    if sources not in _LEX_CACHE:
+        words = set()
+        for kind, ref in sources:
+            try:
+                words = _load_source(kind, ref)
+                break
+            except (ImportError, OSError, ValueError, KeyError,
+                    AttributeError):
+                continue
+        _LEX_CACHE[sources] = frozenset(words)
+    return _LEX_CACHE[sources]
 
 
 def _compound(word):
