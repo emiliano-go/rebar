@@ -67,24 +67,30 @@ DEFAULT_ARTIFACT = os.path.join(_REPO, "organ", "semantic_head.npz")
 DEFAULT_CKPT = os.path.join(_REPO, "models", "rebar-intent-v3d.pt")
 FEATURE_CACHE = os.path.join(_PILOT, "features_v3.npz")
 DEFAULT_OUT_DIR = os.path.join(_PILOT, "exp", "autotrain")
-DEFAULT_TOOLS = os.path.join(_REPO, "tool_system", "rebartools", "tools_registry.json")
 
 
 def _default_tools_path():
-    """The registry JSON, which now lives with the tools in rebar-mcp.
+    """The tool registry's location after the tool layer moved to rebar-mcp.
 
-    organ is the serving layer and may not import the tool package
-    (layering_test enforces that), so this only reads the data file:
-    REBAR_MCP_HOME, then the sibling checkout, then the legacy local path.
+    organ/ may not import the tool layer (layering_test), so this reads the
+    same path the engine reads from the environment instead of constructing
+    a ToolCtl just to learn it: REBAR_REGISTRY_FILE, then the MCP checkout
+    (REBAR_MCP_HOME or the sibling), then the legacy local path.
     """
+    env = os.environ.get("REBAR_REGISTRY_FILE")
+    if env:
+        return env
     for cand in (os.environ.get("REBAR_MCP_HOME"),
                  os.path.join(os.path.dirname(_REPO), "rebar-mcp")):
         if cand:
             p = os.path.join(cand, "tools_registry.json")
             if os.path.exists(p):
                 return p
-    return DEFAULT_TOOLS
+    return os.path.join(_REPO, "tool_system", "rebartools",
+                        "tools_registry.json")
 
+
+DEFAULT_TOOLS = _default_tools_path()
 # Gate/retrain defaults. Chosen to mirror the hardened pilot pipeline
 # (research/jepa/pilot/train_head.py) and the red-team acceptance criteria.
 DEFAULT_GATE_CONFIG = {
@@ -310,113 +316,9 @@ def load_tools(path=None):
         raise ValueError("unexpected tool registry shape in %s" % p)
     # No fallback through the tool package: organ may not import it.
     raise FileNotFoundError(
-        "tool registry not found: looked at %s; set REBAR_MCP_HOME or "
-        "install rebar-tools" % p)
-
-
-# ---------------------------------------------------------- MCP catalogue
-#: Action words a tool name can carry. A name token outside this set is part of
-#: the noun ("read_text_file" -> read), so the class stays readable and bounded.
-_MCP_ACTION_WORDS = {
-    "read", "list", "search", "find", "get", "show", "stat", "info", "status",
-    "describe", "lookup", "query", "fetch", "view", "output", "log", "open",
-    "create", "add", "update", "edit", "write", "delete", "remove", "move",
-    "rename", "run", "execute", "call", "commit", "push", "pull", "diff",
-    "navigate", "click", "type", "snapshot", "screenshot", "close", "select",
-}
-
-#: JSON Schema scalar types mapped onto the registry's field vocabulary.
-_MCP_FIELD_TYPES = {"number": "number", "integer": "number",
-                    "boolean": "boolean"}
-
-
-def mcp_tool_specs(specs):
-    """Registry-shaped specs for an MCP catalogue's functions.
-
-    MCP tools arrive OpenAI-shaped (``{"type": "function", "function": ...}``)
-    and carry none of the registry fields the semantic trainer reads. The
-    routing-relevant ones are derived from the spec itself: name tokens as
-    keywords, the action word in the name as the action, the description as
-    one phrasing template and the input schema's properties as fields. A name
-    the registry's own grammar cannot express (``[a-z0-9_]{2,32}``) is left
-    out rather than renamed: a class the server never offers would train the
-    head to predict a name no turn can use.
-    """
-    out = {}
-    seq = list(specs.values()) if isinstance(specs, dict) else list(specs or [])
-    for spec in seq:
-        f = spec
-        if isinstance(spec, dict) and spec.get("type") == "function":
-            f = spec.get("function")
-        if not isinstance(f, dict):
-            continue
-        raw = str(f.get("name") or "").strip().lower()
-        if not re.fullmatch(r"[a-z0-9_]{2,32}", raw):
-            continue
-        words = [w for w in re.split(r"[^a-z0-9]+", raw) if w]
-        actions = [str(a) for a in (f.get("actions") or []) if str(a)]
-        if not actions:
-            actions = [w for w in words if w in _MCP_ACTION_WORDS]
-        actions = list(dict.fromkeys(actions)) or ["call"]
-        params = f.get("parameters")
-        props = params.get("properties") if isinstance(params, dict) else None
-        fields = {str(k): str(v) for k, v in (f.get("fields") or {}).items()} \
-            if isinstance(f.get("fields"), dict) else {}
-        for pname, ps in (props or {}).items():
-            typ = ps.get("type") if isinstance(ps, dict) else None
-            if isinstance(typ, list):
-                typ = next((x for x in typ if x != "null"), "string")
-            fields[str(pname)] = _MCP_FIELD_TYPES.get(str(typ or ""), "keyword")
-        desc = str(f.get("description") or raw)
-        phrasing = [[desc, {}]]
-        if isinstance(f.get("phrasing"), list) and f.get("phrasing"):
-            phrasing = f["phrasing"]
-        out[raw] = {
-            "name": raw,
-            "description": desc,
-            "keywords": list(f.get("keywords") or words),
-            "actions": actions,
-            "phrasing": phrasing,
-            "fields": fields,
-            "source": "mcp",
-        }
-    return out
-
-
-def merge_tool_maps(tools, mcp_tools=None):
-    """One routing map from registry tools and an optional MCP catalogue.
-
-    The registry wins a name collision: it is the organ's own vocabulary and
-    the MCP entry would otherwise shadow a tool the decoder was trained on.
-    """
-    base = _as_tool_map(tools)
-    extra = mcp_tool_specs(mcp_tools) if mcp_tools else {}
-    merged = dict(extra)
-    merged.update(base)
-    return merged
-
-
-def torch_available():
-    """True when the training runtime (torch) can be imported here.
-
-    A capability check, not an import: the default process must never pay
-    torch's startup cost just to answer a status question.
-    """
-    try:
-        import importlib.util
-
-        return importlib.util.find_spec("torch") is not None
-    except Exception:
-        return False
-
-
-def _missing_torch(exc):
-    """True when this exception is only the absent torch dependency."""
-    if isinstance(exc, ModuleNotFoundError):
-        return (exc.name or "") == "torch" or "torch" in str(exc)
-    if isinstance(exc, ImportError):
-        return "torch" in str(exc)
-    return False
+        "no tool registry at %s: set REBAR_REGISTRY_FILE to the "
+        "rebar-mcp tools_registry.json (or REBAR_MCP_HOME to its "
+        "checkout)" % p)
 
 
 # -------------------------------------------------------------------- digest

@@ -79,5 +79,27 @@ bad = [(f, sorted(modules_of(os.path.join(ROOT, f))
 bad = [(f, m) for f, m in bad if m]
 gate("training imports no deployment surface", not bad, bad[:3])
 
+# The tool layer is a separate repository now: enforce its side of the same
+# boundary when its checkout is available. tools/ may import core_py/, organ/
+# and model/, never the deployment surface. mcp_home() is the client's own
+# resolution, so this gate cannot disagree with the server actually used.
+try:
+    from rebartools.mcp_client import mcp_home
+    _mcp = mcp_home()
+except Exception:
+    _mcp = None
+if _mcp and os.path.isdir(os.path.join(_mcp, "tools")):
+    tool_files = [os.path.join("tools", fn) for fn in
+                  sorted(os.listdir(os.path.join(_mcp, "tools")))
+                  if fn.endswith(".py") and not fn.endswith("_test.py")]
+    bad = [(f, sorted(modules_of(os.path.join(_mcp, f))
+                      & {"tool_system", "rebar_api", "api_views",
+                         "api_runtime"}))
+           for f in tool_files]
+    bad = [(f, m) for f, m in bad if m]
+    gate("tool layer imports no deployment surface", not bad, bad[:3])
+else:
+    print("SKIP tool layer layering (rebar-mcp checkout not found)")
+
 print("LAYERING-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)

@@ -29,6 +29,11 @@ os.environ["REBAR_REGISTRY_FILE"] = REG_TMP
 
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebartools.rebar_access as rebar_access  # noqa: E402
+from rebartools import mcp_client as _mcp_client  # noqa: E402
+# The in-process seam: a policy object that cannot cross the MCP wire is
+# still a legitimate local test (and the production path refuses it loudly).
+sys.path.insert(0, _mcp_client.mcp_home())
+from rebar_mcp_server import testing as _testing  # noqa: E402
 from core_py import sqlite_store  # noqa: E402
 
 SEED = {
@@ -41,13 +46,24 @@ SEED = {
 }
 
 
-def ctl(user, policy):
+def _seed(user):
     # data= is the USERS root: the model appends users/<uid> itself
     d = os.path.join(ROOT, "users", user)
     os.makedirs(d, exist_ok=True)
     for fn, recs in SEED.items():
         sqlite_store.save_records(d, fn[:-len(".json")], recs)
+    return d
+
+
+def ctl(user, policy):
+    _seed(user)
     return tool_ctl.ToolCtl(user=user, data=ROOT, policy=policy)
+
+
+def local_ctl(user, policy):
+    """The engine in-process, for policies that deliberately cannot cross."""
+    _seed(user)
+    return _testing.engine_ctl(user=user, data=ROOT, policy=policy)
 
 
 GATES, FAILS = [], []
@@ -173,7 +189,7 @@ class Boom:
         return records
 
 
-c = ctl("alice", Boom())
+c = local_ctl("alice", Boom())
 r = c.handle("add eggs to my shopping list")
 gate("broken policy denies", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
@@ -187,7 +203,7 @@ class Garbage:
         return records
 
 
-c = ctl("alice", Garbage())
+c = local_ctl("alice", Garbage())
 r = c.handle("add eggs to my shopping list")
 gate("malformed result denies", r.get("status") == "abstain"
      and r.get("reason") == "access_denied", json.dumps(r)[:200])
@@ -201,7 +217,7 @@ class BadFilter:
         raise RuntimeError("filter bug")
 
 
-c = ctl("alice", BadFilter())
+c = local_ctl("alice", BadFilter())
 r = c.handle("what is on my shopping list")
 gate("broken filter hides all", r.get("status") == "done"
      and r.get("records", []) == [], json.dumps(r)[:200])
@@ -222,7 +238,7 @@ class Flip:
 
 
 fl = Flip()
-c = ctl("alice", fl)
+c = local_ctl("alice", fl)
 r = c.handle("mark milk as bought")
 gate("flip: pending forms", r.get("status") == "pending_confirm",
      json.dumps(r)[:200])

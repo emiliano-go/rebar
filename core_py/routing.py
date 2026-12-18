@@ -631,6 +631,17 @@ class RoutingMixin(RouteRsMixin):
             if _spec_pick:
                 self._route_spec_override = True
                 return _spec_pick
+            # A specific noun that exactly one tool owns is that tool's name.
+            # "add rice" names the shopping list by the thing it stocks, but
+            # rice is a noun and not a keyword, so the keyword pass scored
+            # nothing for every tool and a plain, registered item was refused
+            # as if the store had never heard of it. Only when nothing else
+            # matched, and only when the ownership is unambiguous: a noun two
+            # tools share still asks rather than guesses.
+            named = [name for name, t in self.tools.items()
+                     if self._named_by_noun(t, low)]
+            if len(named) == 1:
+                return named[0]
             return None
         top = max(hits.values())
         best = [n for n, v in hits.items() if v == top]

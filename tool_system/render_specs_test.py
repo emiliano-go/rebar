@@ -9,7 +9,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from organ.render import build_prompt, render_spec, render_specs  # noqa: E402
 from organ.decoder import TOOL_PREFIX  # noqa: E402
-from rebartools import paths as rb_paths  # noqa: E402
+from rebartools.mcp_client import mcp_home  # noqa: E402
 
 fails = 0
 
@@ -21,14 +21,14 @@ def gate(name, cond, note=""):
         fails += 1
 
 
-REG = json.load(open(rb_paths.BUNDLED))
+REG = json.load(open(os.path.join(
+    mcp_home(), "tools_registry.json")))
 by_name = {t["name"]: t for t in REG["tools"]}
 
 inv = render_spec(by_name["invoices"])
 gate("invoices renders compact with anchors",
      inv == "@invoices(create,edit,delete,query;title:keyword,"
-            "amount:money@amount,due:date@due,done:boolean,"
-            "currency:value@currency)", inv)
+            "amount:money@amount,due:date@due,done:boolean,currency:value@currency)", inv)
 
 meet = render_spec(by_name["meetings"])
 gate("meetings renders phrasing anchors",
