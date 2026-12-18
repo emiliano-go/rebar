@@ -301,6 +301,111 @@ def load_tools(path=None):
     return {str(k): v for k, v in ctl.tools.items()}
 
 
+# ---------------------------------------------------------- MCP catalogue
+#: Action words a tool name can carry. A name token outside this set is part of
+#: the noun ("read_text_file" -> read), so the class stays readable and bounded.
+_MCP_ACTION_WORDS = {
+    "read", "list", "search", "find", "get", "show", "stat", "info", "status",
+    "describe", "lookup", "query", "fetch", "view", "output", "log", "open",
+    "create", "add", "update", "edit", "write", "delete", "remove", "move",
+    "rename", "run", "execute", "call", "commit", "push", "pull", "diff",
+    "navigate", "click", "type", "snapshot", "screenshot", "close", "select",
+}
+
+#: JSON Schema scalar types mapped onto the registry's field vocabulary.
+_MCP_FIELD_TYPES = {"number": "number", "integer": "number",
+                    "boolean": "boolean"}
+
+
+def mcp_tool_specs(specs):
+    """Registry-shaped specs for an MCP catalogue's functions.
+
+    MCP tools arrive OpenAI-shaped (``{"type": "function", "function": ...}``)
+    and carry none of the registry fields the semantic trainer reads. The
+    routing-relevant ones are derived from the spec itself: name tokens as
+    keywords, the action word in the name as the action, the description as
+    one phrasing template and the input schema's properties as fields. A name
+    the registry's own grammar cannot express (``[a-z0-9_]{2,32}``) is left
+    out rather than renamed: a class the server never offers would train the
+    head to predict a name no turn can use.
+    """
+    out = {}
+    seq = list(specs.values()) if isinstance(specs, dict) else list(specs or [])
+    for spec in seq:
+        f = spec
+        if isinstance(spec, dict) and spec.get("type") == "function":
+            f = spec.get("function")
+        if not isinstance(f, dict):
+            continue
+        raw = str(f.get("name") or "").strip().lower()
+        if not re.fullmatch(r"[a-z0-9_]{2,32}", raw):
+            continue
+        words = [w for w in re.split(r"[^a-z0-9]+", raw) if w]
+        actions = [str(a) for a in (f.get("actions") or []) if str(a)]
+        if not actions:
+            actions = [w for w in words if w in _MCP_ACTION_WORDS]
+        actions = list(dict.fromkeys(actions)) or ["call"]
+        params = f.get("parameters")
+        props = params.get("properties") if isinstance(params, dict) else None
+        fields = {str(k): str(v) for k, v in (f.get("fields") or {}).items()} \
+            if isinstance(f.get("fields"), dict) else {}
+        for pname, ps in (props or {}).items():
+            typ = ps.get("type") if isinstance(ps, dict) else None
+            if isinstance(typ, list):
+                typ = next((x for x in typ if x != "null"), "string")
+            fields[str(pname)] = _MCP_FIELD_TYPES.get(str(typ or ""), "keyword")
+        desc = str(f.get("description") or raw)
+        phrasing = [[desc, {}]]
+        if isinstance(f.get("phrasing"), list) and f.get("phrasing"):
+            phrasing = f["phrasing"]
+        out[raw] = {
+            "name": raw,
+            "description": desc,
+            "keywords": list(f.get("keywords") or words),
+            "actions": actions,
+            "phrasing": phrasing,
+            "fields": fields,
+            "source": "mcp",
+        }
+    return out
+
+
+def merge_tool_maps(tools, mcp_tools=None):
+    """One routing map from registry tools and an optional MCP catalogue.
+
+    The registry wins a name collision: it is the organ's own vocabulary and
+    the MCP entry would otherwise shadow a tool the decoder was trained on.
+    """
+    base = _as_tool_map(tools)
+    extra = mcp_tool_specs(mcp_tools) if mcp_tools else {}
+    merged = dict(extra)
+    merged.update(base)
+    return merged
+
+
+def torch_available():
+    """True when the training runtime (torch) can be imported here.
+
+    A capability check, not an import: the default process must never pay
+    torch's startup cost just to answer a status question.
+    """
+    try:
+        import importlib.util
+
+        return importlib.util.find_spec("torch") is not None
+    except Exception:
+        return False
+
+
+def _missing_torch(exc):
+    """True when this exception is only the absent torch dependency."""
+    if isinstance(exc, ModuleNotFoundError):
+        return (exc.name or "") == "torch" or "torch" in str(exc)
+    if isinstance(exc, ImportError):
+        return "torch" in str(exc)
+    return False
+
+
 # -------------------------------------------------------------------- digest
 def _tool_fingerprint(spec):
     """Canonical, digest-stable view of the fields that drive routing."""
@@ -400,10 +505,13 @@ def _coverage(meta, classes, tool_map):
     }
 
 
-def update_status(tools, artifact_path=DEFAULT_ARTIFACT):
+def update_status(tools, artifact_path=DEFAULT_ARTIFACT, mcp_tools=None):
     """Compare the live registry against the artifact; never raises."""
+    mcp_map = mcp_tool_specs(mcp_tools) if mcp_tools else {}
     try:
         tool_map = _as_tool_map(tools)
+        tool_map.update({k: v for k, v in mcp_map.items()
+                         if k not in tool_map})
         digest = registry_digest(tool_map)
     except Exception as exc:
         return {
@@ -445,6 +553,9 @@ def update_status(tools, artifact_path=DEFAULT_ARTIFACT):
         "digest_ok": bool(digest_ok),
         "artifact": artifact_path,
         "classes": classes,
+        "mcp_tools": sorted(mcp_map),
+        "mcp_missing_tools": [t for t in sorted(mcp_map)
+                              if t in cov["missing_tools"]],
     }
 
 
@@ -1071,7 +1182,7 @@ def _val_gate_reasons(base_metrics, cand_metrics, cfg):
 
 
 def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=None,
-            cache_path=None):
+            cache_path=None, mcp_tools=None):
     """Retrain the head for missing tools/actions, gate it, swap atomically.
 
     Returns a dict with status: "up_to_date", "swapped", "rejected" or
@@ -1118,7 +1229,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
 
         import numpy as np
 
+        mcp_map = mcp_tool_specs(mcp_tools) if mcp_tools else {}
         tool_map = _as_tool_map(tools)
+        tool_map.update({k: v for k, v in mcp_map.items()
+                         if k not in tool_map})
+        report["mcp_tools"] = sorted(mcp_map)
         classes_old, meta_old = _load_artifact_meta(artifact_path)
         cov = _coverage(meta_old, classes_old, tool_map)
         digest = registry_digest(tool_map)
@@ -1153,7 +1268,8 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
             and not rebuild
             and meta_old.get("registry_digest") == digest
         ):
-            return finish("up_to_date", swapped=False, reasons=[])
+            return finish("up_to_date", swapped=False, training_ran=False,
+                          reasons=[])
 
         cap = cfg.get("max_new_classes")
         if cap is not None and int(cap) > 0 \
@@ -1163,6 +1279,16 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
                 swapped=False,
                 reasons=["too many missing classes: %d > %d"
                          % (len(missing_classes), int(cap))],
+            )
+        if missing_classes and not torch_available():
+            # Honest outcome: the head cannot be trained here, and saying
+            # "error" with a torch traceback made an absent dependency look
+            # like a broken artifact. The artifact is left byte-identical.
+            return finish(
+                "skipped", swapped=False, skipped=True, training_ran=False,
+                torch_available=False,
+                reasons=["torch is not installed; %d new class(es) were not "
+                         "trained" % len(missing_classes)],
             )
 
         feat, th = _import_pilot()
@@ -1679,7 +1805,7 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
         report["runtime_reloaded"] = _notify_runtime_reload()
         # core fields plus legacy keys used by existing tests when present
         kw = dict(
-            swapped=True, reasons=[],
+            swapped=True, reasons=[], training_ran=True,
             artifact_bytes=os.path.getsize(artifact_path),
             classes=len(classes),
             new_classes=sorted(set(missing_classes)),
@@ -1692,6 +1818,11 @@ def retrain(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None, gate_config=Non
     except Exception as exc:
         import traceback
 
+        if _missing_torch(exc):
+            return finish("skipped", swapped=False, skipped=True,
+                          training_ran=False, torch_available=False,
+                          reasons=["torch is not installed; the semantic "
+                                   "head was not trained"])
         return finish("error", swapped=False, reasons=["%s: %s" % (type(exc).__name__, exc)],
                       traceback=traceback.format_exc())
 
@@ -1749,7 +1880,7 @@ def _hook_paths(out_dir=None):
     return artifact, out
 
 
-def request_update(tools, out_dir=None, **kw):
+def request_update(tools, out_dir=None, mcp_tools=None, **kw):
     """Opt-in hook: after a registry change, schedule a background retrain.
 
     Disabled unless ``REBAR_SEMANTIC_AUTOROUTE=1`` (returns ``None`` then).
@@ -1760,12 +1891,13 @@ def request_update(tools, out_dir=None, **kw):
         return None
     try:
         artifact, out = _hook_paths(out_dir)
-        return schedule_update(tools, artifact_path=artifact, out_dir=out, **kw)
+        return schedule_update(tools, artifact_path=artifact, out_dir=out,
+                               mcp_tools=mcp_tools, **kw)
     except Exception as exc:
         return {"scheduled": False, "reason": "hook error: %s" % exc}
 
 
-def maybe_update_on_init(tools, out_dir=None):
+def maybe_update_on_init(tools, out_dir=None, mcp_tools=None):
     """Opt-in startup catch-up: schedule only when the artifact is stale.
 
     A process that starts after a tool was registered or removed while it was
@@ -1776,16 +1908,20 @@ def maybe_update_on_init(tools, out_dir=None):
         return None
     try:
         artifact, out = _hook_paths(out_dir)
-        st = update_status(tools, artifact)
+        st = update_status(tools, artifact, mcp_tools=mcp_tools)
         status = st.get("status")
         if status in ("needs_retrain", "error"):
-            res = schedule_update(tools, artifact_path=artifact, out_dir=out)
+            res = schedule_update(tools, artifact_path=artifact, out_dir=out,
+                                  mcp_tools=mcp_tools)
             return {
                 "status": status,
                 "scheduled": bool(res.get("scheduled")),
                 "reason": res.get("reason"),
                 "schedule": res,
                 "missing_tools": st.get("missing_tools", []),
+                "mcp_missing_tools": st.get("mcp_missing_tools", []),
+                "torch_available": res.get("torch_available",
+                                           torch_available()),
             }
         return {"status": status, "scheduled": False}
     except Exception as exc:
@@ -1871,7 +2007,8 @@ def _acquire_lock(lock_path, stale_after=3600):
 
 
 def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
-                    gate_config=None, lock_path=None, stale_after=3600):
+                    gate_config=None, lock_path=None, stale_after=3600,
+                    mcp_tools=None):
     """Start a background retrain; return immediately (never blocks serving).
 
     The lockfile makes concurrent callers no-op: the second caller gets
@@ -1907,7 +2044,7 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
             "status_path": status_path,
         }
     try:
-        tools_copy = copy.deepcopy(_as_tool_map(tools))
+        tools_copy = copy.deepcopy(merge_tool_maps(tools, mcp_tools))
         cfg_copy = copy.deepcopy(gate_config) if gate_config else None
     except Exception as exc:
         try:
@@ -1929,6 +2066,8 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
             "started_unix": int(time.time()),
             "scheduled": True,
             "pid": os.getpid(),
+            "mcp_tools": sorted(mcp_tool_specs(mcp_tools)) if mcp_tools else [],
+            "torch_available": torch_available(),
         })
     except OSError as exc:
         try:
@@ -1966,6 +2105,7 @@ def schedule_update(tools, artifact_path=DEFAULT_ARTIFACT, out_dir=None,
         "scheduled": True,
         "lock_path": lock_path,
         "status_path": status_path,
+        "torch_available": torch_available(),
         "thread": thread,
     }
 

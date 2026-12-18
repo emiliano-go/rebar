@@ -111,9 +111,11 @@ for _head, _alts in SYNONYM_GROUPS:
         CANON.setdefault(_w, _head)
 del _head, _alts, _w
 
-# property-name or description hints that pick an extractor
-DATE_HINT = re.compile(r"date|day|when|due|deadline|start|end|birthday|"
-                       r"schedul", re.I)
+# property-name or description hints that pick an extractor. Word-bounded:
+# "Starting directory for the search" is a path hint, not a date, and an
+# unanchored `start` used to send it to the date extractor.
+DATE_HINT = re.compile(r"\bdate\b|\bday\b|\bwhen\b|\bdue\b|\bdeadline\b|"
+                       r"\bstart\b|\bend\b|\bbirthday\b|schedul", re.I)
 TIME_HINT = re.compile(r"\btime\b|hour|clock|at\s+\d", re.I)
 MONEY_HINT = re.compile(r"amount|price|cost|total|budget|value|salary|fee|"
                         r"spend", re.I)
@@ -125,6 +127,10 @@ URL = re.compile(r"https?://[^\s'\"<>]+")
 PATHISH = re.compile(r"(?:^|[\s\"'(])([~./][\w./-]{2,})")
 # owner/repo is a shape, not a phrase
 REPOISH = re.compile(r"\b([\w.-]+/[\w.-]+)\b")
+# a glob the person actually typed: `*.py`, `**/*.log`, `src/*`
+GLOB = re.compile(r"(?<![\w/])((?:\*\*/)?[^\s,;'\"]*[*?][^\s,;'\"]*)")
+# arguments whose value is a pattern rather than a path or a phrase
+GLOB_HINT = re.compile(r"pattern|glob|wildcard", re.I)
 # where a stated title stops being the title
 TRAIL = re.compile(r"\s+(?:on|in|at|from|to|for|with|about|by|please|thanks|"
                    r"and)\b.*$", re.I)
@@ -254,6 +260,26 @@ def _word_set(text):
     return words
 
 
+#: Words that are as often ordinary nouns or access language in a tool's
+#: description as they are declarations of change. They still screen the NAME,
+#: where they describe the operation ("git_commit", "set_value"), and required
+#: arguments; but prose such as "commit log", "grants access", "touches the
+#: graph" or "set the total" must not hide a genuine reader from the default
+#: read profile. Nothing destructive is dropped: "delete", "remove", "drop"
+#: and the rest stay screened in every field.
+PROSE_WEAK_WORDS = {"grant", "commit", "touch", "set", "clear"}
+
+
+def _desc_words(fn):
+    """Description words with prose-only verbs treated as prose."""
+    return _word_set(fn.get("description")) - PROSE_WEAK_WORDS
+
+
+def _words(fn):
+    """Name plus screened-description words for one function."""
+    return _word_set(fn.get("name")) | _desc_words(fn)
+
+
 #: SQL verbs that change the database. A tool whose own description names one
 #: of these is a writer, whatever generic verb it also uses.
 SQL_WRITE_WORDS = {"insert", "update", "delete", "drop", "alter", "create",
@@ -283,8 +309,7 @@ def _reads_only(fn):
     deletes. The mutating words are checked first, and the required
     arguments are screened too, so a reader-shaped name cannot hide a write.
     """
-    words = _word_set(" ".join(
-        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    words = _words(fn)
     if words & MUTATING_WORDS and not _sql_read_only(words):
         return False
     if words & SENSITIVE_WORDS:
@@ -362,8 +387,7 @@ def _harmless(fn):
     "ask"); a description states intent; and a required write-shaped argument is
     the one signal a name and a prose line cannot fake.
     """
-    words = _word_set(" ".join(
-        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    words = _words(fn)
     if words & (MUTATING_WORDS | DESTRUCTIVE_WORDS | SENSITIVE_WORDS):
         return False
     return not _writes_by_schema(fn)
@@ -496,8 +520,7 @@ def tool_risk(fn):
     as writes so a safe profile never accidentally exposes them.
     """
     ann = fn.get("annotations")
-    words = _word_set(" ".join(
-        (str(fn.get("name") or ""), str(fn.get("description") or ""))))
+    words = _words(fn)
     if isinstance(ann, dict) and ann.get("destructiveHint") is True:
         return "destructive"
     # The server's own hints are untrusted input. A `readOnlyHint` is a
@@ -915,6 +938,58 @@ def _name_coverage_ratio(fn, text):
     return ratio
 
 
+#: Arguments whose value shape the turn itself supplies. A required `path`
+#: with a path in the sentence is evidence as concrete as a name word.
+_PATH_ARG_HINT = re.compile(r"path|file|dir|folder|filename", re.I)
+_URL_ARG_HINT = re.compile(r"url|link|href|endpoint", re.I)
+
+
+def _shape_evidence(f, text):
+    """(matched, required) for required arguments the turn's values fit.
+
+    Cheap evidence only - the same shapes the binder recognises. It lets a
+    tool whose name shares nothing with the sentence ("show the contents of
+    /etc/hostname" vs read_text_file) stay a ranked candidate instead of
+    being dropped before binding ever sees it.
+    """
+    params = f.get("parameters")
+    if not isinstance(params, dict):
+        return 0, 0
+    props = params.get("properties")
+    props = props if isinstance(props, dict) else {}
+    required = params.get("required")
+    required = [str(r) for r in required] if isinstance(required, list) else []
+    if not required:
+        return 0, 0
+    text = text or ""
+    hit = 0
+    for name in required:
+        ps = props.get(name)
+        ps = ps if isinstance(ps, dict) else {}
+        hint = "%s %s" % (name, ps.get("description") or "")
+        typ = ps.get("type")
+        if isinstance(typ, list):
+            typ = " ".join(str(x) for x in typ)
+        typ = str(typ or "")
+        if "array" in typ:
+            continue
+        if URL.search(text) and name.lower() not in _NEVER_URL_ARGS \
+                and _URL_ARG_HINT.search(hint):
+            hit += 1
+        elif GLOB.search(text) and GLOB_HINT.search(hint):
+            hit += 1
+        elif PATHISH.search(text) and _PATH_ARG_HINT.search(hint):
+            hit += 1
+        elif EMAIL.search(text) and re.search(r"mail|address", hint, re.I):
+            hit += 1
+        elif SQL_START.search(text) and _is_sql_arg(name, hint):
+            hit += 1
+        elif RE_NUM.search(text) and (typ in ("number", "integer")
+                                     or NUM_HINT.search(hint)):
+            hit += 1
+    return hit, len(required)
+
+
 def _finish_ranked(scored, text, max_k, weights, semantic=None):
     """Phrase bonus, semantic bonus, name evidence, evidence floor,
     adaptive depth.
@@ -927,16 +1002,27 @@ def _finish_ranked(scored, text, max_k, weights, semantic=None):
     """
     low = (text or "").lower()
     ranked = []
+    # A shape-only catalogue (no shared word at all) still has to rank: with
+    # every lexical score zero there would be no scale for the bonus.
+    base_top = max((s[0] for s in scored), default=0.0) or 1.0
     for score, fuzzy_name, entry, hits in scored:
         if entry["phrase"] and entry["phrase"] in low:
             score += len(entry["name"]) * weights.get("name", 1.0)
+        shape, need = _shape_evidence(entry["fn"], text)
+        if shape:
+            # Scale-relative: a complete shape match weighs as much as the
+            # lexical winner's own score, so it survives the adaptive depth
+            # cut and the binder can consider it.
+            score += base_top * (shape / need)
+            hits += shape
         if score > 0:
             f = entry["fn"]
             # Context carried by the tool's own name: the noun that separates
             # `search_repositories` from `search_issues` is usually in the
             # sentence, even when all those tools share the same verb.
             score += _name_coverage(f, text)
-            name_hits = _name_hits(f, low) + (1 if fuzzy_name else 0)
+            name_hits = (_name_hits(f, low) + (1 if fuzzy_name else 0)
+                         + shape)
             ranked.append([score, name_hits, f["name"], f, hits])
     if URL.search(text or ""):
         # A URL in the turn is argument-shape evidence: it can only be the
@@ -1275,6 +1361,16 @@ class _Catalogue:
         if only_names is not None:
             scored = [s for s in scored
                       if s[2]["fn"]["name"] in only_names]
+            entries = [e for e in entries if e["fn"]["name"] in only_names]
+        # A tool whose name shares no token with the sentence can still be
+        # exactly what its argument shapes fit; give it a zero-score entry so
+        # _finish_ranked can weigh that evidence instead of dropping it.
+        seen = {s[2]["fn"]["name"] for s in scored}
+        for entry in entries:
+            if entry["fn"]["name"] in seen:
+                continue
+            if _shape_evidence(entry["fn"], text)[0]:
+                scored.append((0.0, False, entry, 0))
         return _finish_ranked(scored, text, max_k, weights,
                               semantic=semantic,
                               )
@@ -1542,6 +1638,13 @@ def _phrase(text, hint=""):
     m = QUOTED.search(text)
     if m:
         return m.group(1).strip()
+    if GLOB_HINT.search(hint or ""):
+        # A pattern argument takes the wildcard the person typed. Falling
+        # through to the path branch below bound `/tmp` as search_files'
+        # glob because its description mentions "files".
+        m = GLOB.search(text)
+        if m:
+            return m.group(1).rstrip(".,;:")
     if re.search(r"path|file|dir|folder", hint, re.I):
         m = PATHISH.search(text)
         if m:
@@ -1605,6 +1708,7 @@ def _extract_python(ctl, text, f, refused=None):
     required = params.get("required") or []
     args = {}
     used_numbers = set()   # spans of numeric matches already bound
+    used_values = set()    # path/glob values already bound to another argument
     for name, ps in props.items():
         if not isinstance(ps, dict):
             ps = {}
@@ -1687,6 +1791,17 @@ def _extract_python(ctl, text, f, refused=None):
             _u = URL.search(text)
             if _u is not None and val and val in _u.group(0):
                 continue
+        if isinstance(val, str) and ("/" in val or "*" in val or "?" in val):
+            # One path or pattern is one argument: letting the same span fill
+            # both `path` and `pattern` silently narrowed the call.
+            key = val.strip().lower()
+            if key in used_values:
+                if refused is not None:
+                    refused.append({"argument": name, "value": val,
+                                    "why": "already bound to another argument"})
+                continue
+        else:
+            key = None
         if isinstance(val, str) and not derived:
             # the doctrine: an argument the user never said is not an argument.
             # a canonical date or time is exempt because it is the model's own
@@ -1696,6 +1811,8 @@ def _extract_python(ctl, text, f, refused=None):
                     refused.append({"argument": name, "value": val,
                                     "why": "not a span of what the user said"})
                 continue
+        if key is not None:
+            used_values.add(key)
         args[name] = val
     missing = [r for r in required if r not in args]
     return args, missing
@@ -1983,7 +2100,42 @@ def _bind_call(ctl, text, f, messages):
         args, missing = _extract_python(ctl, text, f, refused=refused)
     args, missing, sources = _repair_entities(
         text, f, args, missing, sources, messages)
+    args, missing = _drop_duplicate_paths(args, missing, f)
     return args, missing, sources, refused
+
+
+def _drop_duplicate_paths(args, missing, f):
+    """One path, one argument: keep the most explicit binding of it.
+
+    A schema with `repo_path` and `object` used to bind both from a single
+    ``/etc/hostname`` (one as the path, one as the repo pair), so the call
+    looked complete though the person had named one thing. The value that
+    starts with an explicit path marker wins; the other argument becomes
+    missing, which is what lets the caller refuse or re-rank honestly.
+    """
+    params = f.get("parameters") or {}
+    required = set(params.get("required") or [])
+    best = {}
+    for name, val in args.items():
+        if not isinstance(val, str) or "/" not in val:
+            continue
+        key = val.strip().lower().lstrip("./")
+        explicit = val.lstrip()[:1] in ("/", "~", ".")
+        cur = best.get(key)
+        if cur is None or (explicit and not cur[1]):
+            best[key] = (name, explicit)
+    drop = set()
+    for key, (name, _explicit) in best.items():
+        for other, val in args.items():
+            if other == name or not isinstance(val, str) or "/" not in val:
+                continue
+            if val.strip().lower().lstrip("./") == key:
+                drop.add(other)
+    if not drop:
+        return args, missing
+    kept = {k: v for k, v in args.items() if k not in drop}
+    gone = [k for k in drop if k in required]
+    return kept, list(missing) + [k for k in gone if k not in missing]
 
 
 def _host_for(ctl):
@@ -2022,7 +2174,51 @@ def _host_for(ctl):
     ctl._mcp_host = host
     if any(host.last_delta.values()):
         ctl._mcp_host_delta = host.last_delta
+    # The semantic auto-train hook is opt-in and lives in the organ layer;
+    # a host catalogue that appeared after the last registry change is new
+    # routing vocabulary, so hand it to that path when the flag is on. The
+    # call is guarded and never changes the MCP turn's outcome.
+    if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") == "1":
+        ctl._mcp_semantic = request_semantic_update(ctl)
     return host
+
+
+def semantic_tools(ctl):
+    """The host catalogue as plain specs, for the semantic auto-train."""
+    try:
+        host = _host_for(ctl)
+    except Exception:                            # pragma: no cover - defensive
+        return []
+    return host.catalogue() if host is not None else []
+
+
+def request_semantic_update(ctl):
+    """Opt-in: merge this host's MCP catalogue into the semantic tool map.
+
+    Returns None when the flag is off; otherwise the scheduler's status dict
+    (which is ``scheduled``, ``already_running`` or an honest refusal). Never
+    raises into the MCP path and never claims training ran when torch is
+    absent: the status carries ``torch_available``.
+    """
+    if os.environ.get("REBAR_SEMANTIC_AUTOROUTE") != "1":
+        return None
+    try:
+        from organ import semantic_autotrain as _at
+    except Exception as exc:                     # pragma: no cover - optional
+        return {"scheduled": False,
+                "reason": "semantic_autotrain unavailable: %s" % exc}
+    try:
+        tools = dict(getattr(ctl, "tools", {}) or {})
+        mcp_tools = semantic_tools(ctl)
+        if not mcp_tools:
+            return {"scheduled": False, "reason": "no MCP tools",
+                    "torch_available": _at.torch_available()}
+        res = _at.request_update(tools, mcp_tools=mcp_tools)
+        if isinstance(res, dict):
+            res.setdefault("mcp_tools", len(_at.mcp_tool_specs(mcp_tools)))
+        return res
+    except Exception as exc:                     # pragma: no cover - defensive
+        return {"scheduled": False, "reason": "mcp semantic hook error: %s" % exc}
 
 
 def _host_execute(ctl, call, permit=None):
@@ -2107,6 +2303,35 @@ def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
                          + " Executed %d calls via MCP host in parallel."
                          % len(executed)}
     return res
+
+
+def _bind_alternative(ctl, text, f, ranked, messages, max_tries=3):
+    """The next ranked tool that binds every required argument, or None.
+
+    A generic name word ("show", "search") can put a tool first whose own
+    required arguments the turn never supplies; refusing there answered
+    nothing even though a lower-ranked tool could serve the request exactly.
+    Only a candidate in the same risk tier is substituted, and never when the
+    person named the first tool distinctively: a refusal is still the answer
+    to an explicit name.
+    """
+    named = [w for w in explicit_tool_context(text, f["name"])
+             if w not in READ_ONLY_WORDS]
+    if named:
+        return None
+    risk = tool_risk(f)
+    tried = 0
+    for row in ranked[1:]:
+        cand = row[3]
+        if cand["name"] == f["name"] or tool_risk(cand) != risk:
+            continue
+        tried += 1
+        args, missing, sources, refused = _bind_call(ctl, text, cand, messages)
+        if not missing:
+            return cand, args, sources, refused
+        if tried >= max_tries:
+            break
+    return None
 
 
 def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
@@ -2248,10 +2473,20 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
                          "different tool." % f["name"]}
     args, missing, sources, refused = _bind_call(ctl, text, f, messages)
     if missing:
-        return {"content": "", "tool_calls": None,
-                "trace": "%s was the best match but %s could not be found in "
-                         "your words; refused rather than guessed."
-                         % (f["name"], ", ".join(missing))}
+        alt = _bind_alternative(ctl, text, f, ranked, messages)
+        if alt is None:
+            return {"content": "", "tool_calls": None,
+                    "trace": "%s was the best match but %s could not be found in "
+                             "your words; refused rather than guessed."
+                             % (f["name"], ", ".join(missing))}
+        first, first_missing = f["name"], list(missing)
+        f, args, sources, refused = alt
+        rebind_note = ("%s matched the words first but could not supply %s; "
+                       "%s binds every argument."
+                       % (first, ", ".join(first_missing), f["name"]))
+        missing = []
+    else:
+        rebind_note = ""
     call = _make_call(f, args, text)
     # the trace is the only account the person is given, so it may not claim more than
     # the gate enforced. A dropped value used to be covered by "every argument came from
@@ -2267,6 +2502,8 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         trace = ("Offered %d harness tools; %s won the shortlist and every "
                  "argument came from your words."
                  % (len(offered), f["name"]))
+    if rebind_note:
+        trace = "Offered %d harness tools; %s" % (len(offered), rebind_note)
     if refused:
         trace = ("Offered %d harness tools; %s won the shortlist, but %s could not "
                  "be passed on, so the call goes out narrower than what you said."
