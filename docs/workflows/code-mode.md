@@ -1,6 +1,6 @@
 # Code mode: scaffold, generate, review
 
-Code turns are deterministic handlers wired through the fallback and gates in `core_py/`. The executor is the external **rebar-code** MCP server when one is configured; `tool_system/rebar_code.py` and `tool_system/skeleton.py` in this checkout are a compatibility copy, used only as an explicit fallback. The doctrine is the same as everywhere else in the engine: findings are engine-emitted with line numbers, never model prose; every layer degrades to an honest `na` when its tool or tests are missing; and nothing is repaired silently.
+Code turns are deterministic handlers wired through the fallback and gates in `core_py/`. Command recognition lives in `core_py/code_commands.py`, so outline, review, scaffold and generate turns are still recognised when the local compatibility copy is absent. The executor is the external **rebar-code** MCP server when one is configured; `tool_system/rebar_code.py` and `tool_system/skeleton.py` in this checkout are a labelled compatibility copy, used only as an explicit fallback for execution and verification. The doctrine is the same as everywhere else in the engine: findings are engine-emitted with line numbers, never model prose; every layer degrades to an honest `na` when its tool or tests are missing; and nothing is repaired silently.
 
 ## Where code mode executes
 
@@ -10,9 +10,11 @@ The server is located in this order:
 
 1. `REBAR_CODE_CMD` - a full command line.
 2. `REBAR_CODE_SERVER` - the server executable or script.
-3. `$REBAR_CODE_HOME/codegen/serve`, with `REBAR_CODE_HOME` defaulting to the sibling `rebar-code` checkout.
+3. `$REBAR_CODE_HOME/codegen/serve`, with `REBAR_CODE_HOME` defaulting to the sibling `rebar-code` checkout of the shared repository's **main worktree** first (a linked worktree under `/var/tmp` still finds the checkout next to the main one), then of this checkout's own parent.
 
 `REBAR_CODE_TIMEOUT` bounds one reply (default 30 s). A server that is configured but times out, refuses or crashes is reported as an error; the local copy is never substituted for it silently. When no server is configured or available, rebar answers from the local compatibility copy and says so in the answer; `REBAR_CODE_LOCAL=0` turns that downgrade into an honest refusal instead.
+
+The server's stderr is kept with bounded memory: the last `REBAR_CODE_STDERR_LINES` lines (default 200) in a ring, each line capped at 4096 characters, plus an optional spill file (`REBAR_CODE_STDERR_LOG`, capped at `REBAR_CODE_STDERR_LOG_MAX` bytes). An error quotes the last `REBAR_CODE_STDERR_TAIL` lines (default 20) and says how many earlier lines were dropped, so a traceback keeps its context without growing without bound.
 
 ## Commands
 

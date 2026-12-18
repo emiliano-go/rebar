@@ -34,6 +34,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
 | `tool_system/bfcl_run_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
+| `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/business_workflows_test.py` | not recorded | Business workflows, end to end: the record tools as an assistant uses them. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
@@ -266,15 +267,19 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_all_tools.py` | recorded by the sibling package's own runner | Every record tool, rendered from structured args and run through the engine. |
 | `rebartools/tests/test_calculator.py` | recorded by the sibling package's own runner | Calculator: arithmetic is computed, never retrieved and never executed. |
+| `rebartools/tests/test_command_definition.py` | recorded by the sibling package's own runner | A builtin command question answers with the manual's own definition. |
 | `rebartools/tests/test_currency.py` | recorded by the sibling package's own runner | Currency conversion and table ordering: the two owner-reported errors. |
 | `rebartools/tests/test_docs_showcase.py` | recorded by the sibling package's own runner | Showcase: Python concept questions are answered from the document archive. |
 | `rebartools/tests/test_export.py` | recorded by the sibling package's own runner | Data export from natural language: content, format and source choice. |
+| `rebartools/tests/test_goal_layer.py` | recorded by the sibling package's own runner | Goal reconciliation suite: explicit state -> plan -> confirm -> verify. |
+| `rebartools/tests/test_hooks_env.py` | recorded by the sibling package's own runner | REBAR_HOOKS is honoured by the server process, not only by the client. |
 | `rebartools/tests/test_mcp_roundtrip.py` | recorded by the sibling package's own runner | MCP round trip: a client, the wire, and the engine behind it. |
-| `rebartools/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
-| `rebartools/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
+| `rebartools/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
+| `rebartools/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
+| `rebartools/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-259 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 52 never recorded, 9 recorded by the sibling package.
+264 files: 43 clean, 4 not clean, 0 skipped, 151 changed since recorded, 53 never recorded, 13 recorded by the sibling package.
 
 4 of the 43 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
