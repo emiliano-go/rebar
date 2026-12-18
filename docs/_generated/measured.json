@@ -1,5 +1,5 @@
 {
- "interpreter": "/home/eclipse/Documents/GitHub/rebar/.venv/bin/python",
+ "interpreter": ".venv/bin/python",
  "recorded": "18/12/26",
  "suites": {
   "access_test": {
@@ -682,6 +682,22 @@
    "result": "CODEGATE-TEST-DONE",
    "sha256": "59ae215aa2e7b201d5df0b07c3bc587abcd5f7b682f507277f8d0809d31e8615",
    "status": "pass"
+  },
+  "compose_parallel_test": {
+   "file": "tool_system/compose_parallel_test.py",
+   "imports": {
+    "core_py/__init__.py": "646fdc518f3943d0dc1bbee40f0d320f678af948e10fa65398a92f672bdc4653",
+    "core_py/shared.py": "467e257ef04143d7268d5dac4cca92f7eff45b117d192eb0e2df6e7a3bfc3565",
+    "core_py/shared_words.py": "0412db3e6da85b8f64047582b7a9cb305668a2dd945777f3f102a0ea0189dfbb",
+    "organ/__init__.py": "f4901c45215cda2485b450b1b299b221fb17fa7ef000f5918881e6bf0bcaf394",
+    "tool_system/compose_parallel_test.py": "55103e08c287b5f07f66c4ccb553bfe170658666fab165496ff19efff37279a9",
+    "tool_system/rebartools/tool_ctl.py": "55dcc2ca905057d5b0c6f4892d3e9ac85337fe163d09262b0c8e94d7b2b33278"
+   },
+   "rc": 1,
+   "recorded": "18/12/26",
+   "result": "AttributeError: _local_material",
+   "sha256": "55103e08c287b5f07f66c4ccb553bfe170658666fab165496ff19efff37279a9",
+   "status": "fail"
   },
   "compose_test": {
    "file": "tool_system/compose_test.py",
@@ -5036,7 +5052,7 @@
     "tool_system/semantic_route_test.py": "52a88de8af359b119fb2f3d43bc99dea6c306d9ec2f9811011d35699629151c8"
    },
    "rc": 0,
-   "recorded": "16/12/26",
+   "recorded": "18/12/26",
    "result": "SEMANTIC-ROUTE-OK",
    "sha256": "52a88de8af359b119fb2f3d43bc99dea6c306d9ec2f9811011d35699629151c8",
    "status": "pass"
