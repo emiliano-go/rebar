@@ -70,6 +70,12 @@
     "whose"
   ],
   "req_fields": {
+    "approvals": [
+      "title"
+    ],
+    "documents": [
+      "title"
+    ],
     "expenses": [
       "amount"
     ],
@@ -86,17 +92,57 @@
     "orders": [
       "amount"
     ],
+    "outbox": [
+      "recipient"
+    ],
     "payments": [
       "amount"
     ],
     "quotes": [
       "amount"
     ],
+    "reminders": [
+      "due"
+    ],
     "subscriptions": [
       "amount"
+    ],
+    "tasks": [
+      "title"
     ]
   },
   "tools": {
+    "approvals": {
+      "keywords": [
+        "approval",
+        "approvals",
+        "approve",
+        "sign-off",
+        "signoff",
+        "authorization",
+        "authorisation"
+      ],
+      "name": "approvals",
+      "nouns": {
+        "generic": [
+          "approval"
+        ],
+        "specific": [
+          "approval",
+          "sign-off",
+          "request",
+          "authorization"
+        ]
+      },
+      "req_fields": [
+        "title"
+      ],
+      "strong": [
+        "approval",
+        "approvals",
+        "approve"
+      ]
+    },
     "assets": {
       "keywords": [
         "asset",
@@ -263,6 +309,39 @@
         "lead",
         "leads",
         "pipeline"
+      ]
+    },
+    "documents": {
+      "keywords": [
+        "document",
+        "documents",
+        "paperwork",
+        "scan",
+        "scans",
+        "receipt",
+        "receipts",
+        "attachment",
+        "attachments"
+      ],
+      "name": "documents",
+      "nouns": {
+        "generic": [
+          "document"
+        ],
+        "specific": [
+          "receipt",
+          "scan",
+          "paperwork",
+          "attachment",
+          "certificate"
+        ]
+      },
+      "req_fields": [
+        "title"
+      ],
+      "strong": [
+        "document",
+        "documents"
       ]
     },
     "employees": {
@@ -774,6 +853,32 @@
         "orders"
       ]
     },
+    "outbox": {
+      "keywords": [
+        "outbox",
+        "compose",
+        "reply",
+        "mail"
+      ],
+      "name": "outbox",
+      "nouns": {
+        "generic": [
+          "mail"
+        ],
+        "specific": [
+          "reply",
+          "follow-up",
+          "announcement"
+        ]
+      },
+      "req_fields": [
+        "recipient"
+      ],
+      "strong": [
+        "outbox",
+        "compose"
+      ]
+    },
     "payments": {
       "keywords": [
         "payment",
@@ -876,6 +981,36 @@
         "quote",
         "quotes",
         "estimate"
+      ]
+    },
+    "reminders": {
+      "keywords": [
+        "reminder",
+        "reminders",
+        "remind",
+        "nudge",
+        "alarm",
+        "ping"
+      ],
+      "name": "reminders",
+      "nouns": {
+        "generic": [
+          "reminder"
+        ],
+        "specific": [
+          "reminder",
+          "nudge",
+          "alarm",
+          "follow-up"
+        ]
+      },
+      "req_fields": [
+        "due"
+      ],
+      "strong": [
+        "reminder",
+        "reminders",
+        "remind"
       ]
     },
     "shipments": {
@@ -986,6 +1121,45 @@
         "subscription",
         "subscriptions",
         "renewal"
+      ]
+    },
+    "tasks": {
+      "keywords": [
+        "task",
+        "tasks",
+        "todo",
+        "todos",
+        "chore",
+        "chores",
+        "backlog",
+        "subtask",
+        "subtasks",
+        "deadline"
+      ],
+      "name": "tasks",
+      "nouns": {
+        "generic": [
+          "task",
+          "todo"
+        ],
+        "specific": [
+          "task",
+          "ticket",
+          "chore",
+          "follow-up",
+          "subtask",
+          "bug",
+          "review"
+        ]
+      },
+      "req_fields": [
+        "title"
+      ],
+      "strong": [
+        "task",
+        "tasks",
+        "todo",
+        "chore"
       ]
     },
     "travel": {
