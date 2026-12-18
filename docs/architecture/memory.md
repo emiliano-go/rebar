@@ -28,6 +28,57 @@ Memory writes to one store but stays distinguishable per system, and each system
 | Procedural | Learned nouns, label verdicts, routines: habits that need repeated evidence (a routine needs three consistent filings; a contradiction suspends the habit) | `procedural_memory_test` |
 | Episodic | The capture journal: decoder encounters with verdicts, stampable since last run | `capture_test`, trace suites |
 
+## Memory imprint: the distillation between a turn and a memory
+
+The four systems each keep what they are handed: a fact when it is taught, an
+episode when a record changes, a section when a document is ingested. None of
+them reads an ordinary conversation and keeps the durable claim inside it, so
+"I prefer dark mode" or "actually the wifi is net9" lived only in the
+twenty-turn session window. The imprint is that missing step:
+[`core_py/memory_imprint.py`](../../core_py/memory_imprint.py) extracts durable
+claims from turns and documents and consolidates them into an owner-scoped
+store.
+
+- **What it keeps.** Four classes, each with a key and a value: a fact
+  (`my wifi is net9`), a preference (`preference:mode`), an episode (a dated
+  event) and a procedure (a step list). A claim, not the turn: the
+  conversation is already stored by `session_context`, and an imprint is what
+  survives it.
+- **Provenance.** Every entry carries the session turn or the document
+  section (file, section, byte anchor, digest) that asserted it; a merge keeps
+  both sources.
+- **Consolidation.** The same key and value merge (hits, provenance); a newer
+  value supersedes the old one, which keeps its value and validity window; two
+  undated values stay active and flagged as a conflict, and retrieval refuses
+  to choose between them.
+- **Salience.** Importance is a kind prior plus evidence; every read applies a
+  half-life (30 days for an episode, 180 for a fact). An entry that decays
+  below the floor is tombstoned with the reason, then pruned after the
+  retention window. An explicitly taught or corrected entry is pinned.
+- **Privacy.** A sentence naming a password, key, token, card or social
+  security number is dropped before extraction, and the value is never
+  stored, hashed or echoed. Reads filter by owner; `forget` never crosses it.
+- **Bounded.** At most 8 new claims per turn, 40 per document and 2000 live
+  entries per owner; a document is imprinted once per content digest, so a
+  re-read is one lookup.
+
+Automatic writing is opt-in: `REBAR_IMPRINT=1`. The rebar API imprints a
+recorded turn, `reason_context.collect` imprints documents it reads and adds
+imprints to the envelope as `imprint:<id>` items, and the rebar-mcp docs ingest
+imprints the sections it just stored. Retrieval also needs the reasoning lane
+(`REBAR_REASON_CONTEXT=1`). The store is `REBAR_IMPRINT_STORE` (a file shared by
+owners, filtered on read, or a directory of per-owner files), else the owner's
+workspace under the data root.
+
+The manual path is the command line, and that is the whole surface on purpose:
+
+    python core_py/memory_imprint.py inspect --user U --query wifi
+    python core_py/memory_imprint.py forget  --user U wifi
+    python core_py/memory_imprint.py stats   --user U
+
+`tool_system/memory_imprint_test.py` pins the contract and
+`tool_system/memory_imprint_bench.py` measures it against keeping raw turns.
+
 ## Capture: the recording half of the loop
 
 `core_py/capture.py` journals every decoder encounter that reaches the fallback: the user's words, the doorman's abstain reason, the verdict, and optionally the proposal and replay result. One JSONL row per event, append-only, written through a helper that never breaks a turn over a journal write (a torn last line is skipped on read, not fatal).
