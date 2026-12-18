@@ -103,6 +103,8 @@ REASON_MEANING = {
     "no_rows": "The database answered the question's shape but no rows match its period or filter, so there is nothing to total.",
     "no_rate": "A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate.",
     "bad_expression": "The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed.",
+    "empty": "A list entry had no text after its marker, so it was skipped instead of stored as an empty note.",
+    "separator": "A list entry was only a visual separator such as ---, so it was skipped instead of stored as a note.",
 }
 
 # Which directories hold test files, and which runner records them. The third
