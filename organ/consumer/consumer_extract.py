@@ -45,6 +45,7 @@ try:
     from .consumer_span import minimal_span
     from .consumer_memory import memory_span
     from .consumer_episodic import answer_episodic
+    from .consumer_plan_exec import plan_answer
 except ImportError:  # loaded flat (script/test path inserts)
     from consumer_answer import (TYPO_Q, _answer_date, _answer_diff,
                                  _answer_diagram, _answer_doc, _answer_expire,
@@ -58,6 +59,7 @@ except ImportError:  # loaded flat (script/test path inserts)
     from consumer_span import minimal_span
     from consumer_memory import memory_span
     from consumer_episodic import answer_episodic
+    from consumer_plan_exec import plan_answer
 
 
 def _choice_candidates(q):
@@ -194,15 +196,49 @@ def answer(q, L, ctx, depth=False):
     # the prose handlers were written for sections about a subject, and even
     # the shapes they own (a choice, a date) are answered from a turn here.
     # They still run as the fallback when the episodic path finds nothing.
-    if (ctx or {}).get("dialogue_turns", 0) >= 4:
+    dialogue = (ctx or {}).get("dialogue_turns", 0) >= 4
+    if dialogue:
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
     r = _answer_prose(q, L, ctx, depth)
-    if r[0] == "abstain":
+    if r[0] != "abstain":
+        return r
+    # PEV is a fill-in for an abstention, never a preemption of a rule answer:
+    # the specialist (or the episodic reader on a conversation) has already
+    # had its say above, and a plan that does not fully verify returns None.
+    planned = _answer_planned(q, L, ctx)
+    if planned is not None:
+        return planned
+    if not dialogue:
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
+    return r
+
+
+def _answer_planned(q, L, ctx):
+    """The PEV layer's verified answer, cached per context; None means fall back.
+
+    The plan path is allowed to be wrong about being able to answer - it is
+    not allowed to break the answer path - so a plan/execute/verify failure
+    is a None here, and the caller keeps its existing order.  Only a plan the
+    verifier accepted (grounded, unit- and date-consistent, complete) is
+    returned; an unverified plan never replaces a rule answer.
+    """
+    if not isinstance(ctx, dict):
+        return None
+    cached = ctx.get("_planexec")
+    if isinstance(cached, tuple) and cached[0] == q:
+        return cached[1]
+    ctx["_planexec"] = (q, None)
+    try:
+        r = plan_answer(q, L, ctx)[0]
+    except Exception:
+        r = None
+    if r is not None and r[0] != "answer":
+        r = None
+    ctx["_planexec"] = (q, r)
     return r
 
 
