@@ -144,6 +144,20 @@ def _answer_choice(q, ctx, depth, stems, spans):
     return ("answer", pick[1], spans[:1])
 
 
+def _subject_names(q, stems):
+    """The question's own words for these stems, in the question's order.
+
+    The abstain notes are read by the person who asked, and a stem is an
+    internal 5-character prefix: "what is a quokka" was refused with
+    "subject not in archive: quokk". Matching still runs on stems (that is
+    the design); only the message goes back to the words that were typed.
+    """
+    names = {}
+    for w in subject_words(q):
+        names.setdefault(token_stem(w), w)
+    return [names.get(s, s) for s in sorted(stems)]
+
+
 def answer(q, L, ctx, depth=False):
     q = " ".join(q.split())
     q = _fold(q)
@@ -188,12 +202,12 @@ def answer(q, L, ctx, depth=False):
     missing = stems - present
     if missing and not (len(present) * 2 >= len(stems) and present):
         return ("abstain", "subject not in archive: %s"
-                % ", ".join(sorted(missing)), None)
+                % ", ".join(_subject_names(q, missing)), None)
     if len(stems) > 1 and t not in ("diff", "sum", "verify", "count") \
             and not join_on_record(stems, ctx):
         if not join_on_record(present, ctx):
             return ("abstain", "subject combination not on record: %s"
-                    % ", ".join(sorted(stems)), None)
+                    % ", ".join(_subject_names(q, stems)), None)
     if t == "diff":
         return _answer_diff(q, ctx, depth, stems, spans)
     if t == "date":
