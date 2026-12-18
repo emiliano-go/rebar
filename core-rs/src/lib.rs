@@ -1202,6 +1202,7 @@ pub unsafe extern "C" fn rb_compose_assemble(
 }
 
 mod bind;
+mod reason;
 
 #[no_mangle]
 pub unsafe extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
