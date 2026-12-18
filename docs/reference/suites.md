@@ -25,6 +25,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/answer_voice_test.py` | not recorded | The house voice: several ways to say one thing, never a changed fact. |
 | `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
 | `tool_system/api_fuzz_test.py` | not recorded | API chaos suite: hostile request shapes the way a person (or a buggy client) sends them. |
+| `tool_system/api_multitool_test.py` | not recorded | Multi-tool pipelines over the HTTP API, end to end. |
 | `tool_system/api_openai_compat_test.py` | not recorded | OpenAI-compatibility suite for the rebar HTTP API. |
 | `tool_system/api_policy_test.py` | not recorded | Management routes obey the access policy, and user URLs cannot SSRF. |
 | `tool_system/arg_extraction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ARG-EXTRACTION-OK | Schema-aware argument extraction for call tools. |
@@ -343,12 +344,14 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_mcp_security.py` | recorded by the sibling package's own runner | Security regressions for the REBAR MCP surface. |
 | `rebar-mcp/tests/test_mcp_strict.py` | recorded by the sibling package's own runner | The MCP server as a shared stdio endpoint: sessions are capabilities. |
 | `rebar-mcp/tests/test_multisource_seams.py` | recorded by the sibling package's own runner | In-process seams of the multisource scan, kept out of the MCP-wire suite. |
+| `rebar-mcp/tests/test_multitool_matrix.py` | recorded by the sibling package's own runner | Multi-tool matrix: sequences of 2-6 dependent operations, all record tools. |
 | `rebar-mcp/tests/test_multiuser_isolation.py` | recorded by the sibling package's own runner | Strict multi-user isolation: alice, bob and carol share one data root. |
 | `rebar-mcp/tests/test_multiuser_org_security.py` | recorded by the sibling package's own runner | Multi-user and organisation security: the MCP boundary and the org layer. |
 | `rebar-mcp/tests/test_notes_batch.py` | recorded by the sibling package's own runner | The structured-list create path, through the record adapter and engine. |
 | `rebar-mcp/tests/test_organ_python_perf.py` | recorded by the sibling package's own runner | Gates for the Python side of the Rust-organ boundary. |
 | `rebar-mcp/tests/test_orgs.py` | recorded by the sibling package's own runner | Organisation model: accounts, roles, invites, settings, audit, quota. |
 | `rebar-mcp/tests/test_orgs_edge.py` | recorded by the sibling package's own runner | Organisation edge cases: expiry, transfer, corruption, aliasing, races. |
+| `rebar-mcp/tests/test_pipeline_fuzz.py` | recorded by the sibling package's own runner | Pipeline fuzz: natural-language plans as programs over the record tools. |
 | `rebar-mcp/tests/test_policy_wire.py` | recorded by the sibling package's own runner | A policy crosses the MCP boundary as data and is enforced server-side. |
 | `rebar-mcp/tests/test_record_ops.py` | recorded by the sibling package's own runner | Structured record operations over the real MCP wire. |
 | `rebar-mcp/tests/test_registry_contract.py` | recorded by the sibling package's own runner | The registry contract: every tool declares itself completely. |
@@ -357,7 +360,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-342 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 104 never recorded, 31 recorded by the sibling package.
+345 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 105 never recorded, 33 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
