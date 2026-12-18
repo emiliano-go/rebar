@@ -96,6 +96,25 @@ class RoutingMixin(RouteRsMixin):
             self._dkw = {k for k, n in seen.items() if n == 1}
         return self._dkw
 
+    def _verb_owners(self):
+        """token -> the tools that declare it as an action verb (cached).
+
+        A tool's verb family is its contract: "play" belongs to the music
+        player, "rate" to the rating tool. The map is derived from the live
+        registry, so a token two tools share (``put``) has two owners and
+        settles nothing."""
+        key = (len(self.tools), tuple(sorted(self.tools)))
+        cache = getattr(self, "_verb_owners_cache", None)
+        if cache is None or cache[0] != key:
+            owners = {}
+            for name, t in self.tools.items():
+                for verbs in (t.get("verbs") or {}).values():
+                    for v in verbs or []:
+                        owners.setdefault(str(v).lower(), set()).add(name)
+            cache = (key, owners)
+            self._verb_owners_cache = cache
+        return cache[1]
+
     def _novel_noun(self, text, tool, t):
         """A create whose subject matched no registry noun: return the
         novel noun word if it is genuinely new, else None.
@@ -560,6 +579,25 @@ class RoutingMixin(RouteRsMixin):
             if len(named) == 1:
                 return named[0]
             return None
+        # The verb a request opens with says what to do; a keyword says what
+        # about. When that verb belongs to exactly one registered tool, that
+        # tool is the one being asked even if another tool shares a keyword
+        # ("play my playlist" is play_music, not add_to_playlist).
+        owners = self._verb_owners()
+        lead = None
+        for w in toks:
+            if w in owners:
+                lead = w
+            elif w.endswith("ing") and w[:-3] in owners:
+                lead = w[:-3]
+            elif w.endswith("s") and w[:-1] in owners:
+                lead = w[:-1]
+            if lead:
+                break
+        if lead and len(owners[lead]) == 1:
+            owner = next(iter(owners[lead]))
+            if owner in hits:
+                return owner
         top = max(hits.values())
         best = [n for n, v in hits.items() if v == top]
         if len(best) > 1:

@@ -18,6 +18,7 @@ from core_py.extraction_values import (named_fill, _NUMBER_RX,
                                        word_number, percent_adjust,
                                        date_value_fill, _WORD_NUM_START,
                                        list_chunks)
+from core_py.extraction_bind import bind_missing
 
 # A bare figure read as an amount keeps its decimals: RE_NUM stops at the
 # point, so "12.99" was read as "99" and a subscription or an invoice was
@@ -638,6 +639,13 @@ class ExtractionMixin:
         # underscored arg name matches its spaced spelling
         # ('initial_velocity' <-> 'initial velocity')
         for a0, a1 in self._anchor_matches(anchor, text):
+            if base == "value" and text[a0:a1][:1].isupper():
+                # "Tahquamenon Falls State Park": a capitalized anchor
+                # followed by another capitalized word is part of a name,
+                # not a field label ("state: Park" read Park as the state).
+                nxt = re.match(r"\s+([A-Za-z])", text[a1:])
+                if nxt and nxt.group(1).isupper():
+                    continue
             rest = text[a1:]
             sep = (r"\s*(?:(?:(?:of|is|to|at|equals?|by|with|for)\s+"
                    r"|(?:=|:)\s*)"
@@ -646,7 +654,7 @@ class ExtractionMixin:
                    r"force|temperature|time|amount|factor|number|level|"
                    r"pressure|volume)\s+)?(?:of\s+)?)?"
                    if base == "number"
-                   else r"\s*(?:(?:of|is|to|equals?|=|:)\s*)?")
+                   else r"\s*(?:(?:(?:of|is|to|equals?)\s+)|(?:=|:)\s*)?")
             msep = re.match(sep, rest, re.I)
             off = a1 + (msep.end() if msep else 0)
             while off < len(text) and text[off].isspace():
@@ -655,16 +663,23 @@ class ExtractionMixin:
             if not lstripped:
                 continue
             if base == "number":
-                _cur = re.match(r"[$\u20ac\u00a3\u00a5]\s*", lstripped)
+                _cur = re.match(r"[$€£¥]\s*", lstripped)
                 if _cur:
                     off += _cur.end()
                     lstripped = text[off:]
-                vm = _NUMBER_RX.match(lstripped)
+                # a sign attached to the figure is part of the value:
+                # "b=-3" is negative three, not three. A spaced minus is
+                # arithmetic, so only a tight sign counts.
+                sg = re.match(r"([-+])(?=\s*\d)", lstripped)
+                body = lstripped[sg.end():] if sg else lstripped
+                vm = _NUMBER_RX.match(body)
                 if vm:
                     v = _number_of(vm)
                     if v is None:
                         continue
-                    end = off + len(vm.group(0))
+                    if sg and sg.group(1) == "-":
+                        v = -v
+                    end = off + (sg.end() if sg else 0) + len(vm.group(0))
                     # a percent sign is part of the value, and the schema
                     # decides whether it is stored as 25 or 0.25
                     v, pct = percent_adjust(v, text[end:], meta)
@@ -755,11 +770,13 @@ class ExtractionMixin:
             # phrase before it, stopping at a preposition/stop word.
             for a0, a1 in self._anchor_matches(anchor, text):
                 prefix = text[:a0].rstrip()
-                words = list(re.finditer(
-                    r"[A-Za-z0-9][A-Za-z0-9.'&/-]*", prefix))
+                # Unicode word tokens: "Español" is one word, and an
+                # ASCII-only class split it into "Espa"+"ol" so the value
+                # was mangled and its start index missed.
+                words = [(m.group(0), m.start()) for m in re.finditer(
+                    r"[^\W_][\w.'&/-]*", prefix)]
                 picked = []
-                for wm in reversed(words[-4:]):
-                    w = wm.group(0)
+                for w, wpos in reversed(words[-4:]):
                     if w.lower() in _VALUE_STOP_START \
                             or w.lower() in ("a", "an", "the", "my", "your",
                                              "our", "their", "its", "this",
@@ -770,15 +787,22 @@ class ExtractionMixin:
                     # not the value ("restaurants nearby my location")
                     if not w[:1].isupper():
                         break
-                    picked.insert(0, w)
+                    picked.insert(0, (w, wpos))
                     if len(picked) >= 3:
                         break
+                # a leading possessive/determiner modifies the name, it is
+                # not part of it: "my Flow Español playlist" is a playlist
+                # called Flow Español, owned by my.
+                while picked and picked[0][0].lower() in (
+                        "my", "our", "your", "his", "her", "their", "its",
+                        "this", "that", "these", "those", "some", "any",
+                        "the", "a", "an"):
+                    picked.pop(0)
                 if picked:
-                    v = " ".join(picked)
+                    v = " ".join(w for w, _p in picked)
                     if re.search(r"[A-Za-z]", v) and not re.fullmatch(
                             r"[\d.,-]+", v):
-                        start = prefix.rfind(v)
-                        return (v, start, a1)
+                        return (v, picked[0][1], a1)
         return None
 
     def extract(self, text, tool):
@@ -1342,7 +1366,14 @@ class ExtractionMixin:
                     and words[-1].lower().rstrip("s") in {
                     w.rstrip("s") for w in toks}:
                 out[k] = " ".join(words[:-1]).strip(" ,")
+        # typed span binding: a field the anchor/role grammar left empty takes
+        # the sentence span that matches what its own name asks for (party
+        # size, rating, place, title, service, ...). Runs before the broad
+        # named-entity copy so a typed reader owns its field first.
         out["_nouns"] = self.ex_keyword(text, tool)
+        # the full binding pass: title spans fill what the named-entity copy
+        # left empty.
+        bind_missing(self, t, out, text)
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->
         # confirm -> "mark bananas as bought" resolves; the next add is

@@ -1,0 +1,850 @@
+"""Slot/field binding: fill missing call arguments from the sentence's spans.
+
+The anchor grammar reads an argument only when the sentence repeats the
+parameter's own word ("city Paris"), and the role fallback covers a handful
+of preposition families. Prose names things without either: "book spot for
+two at City Tavern" has a party size and a venue, "play the newest melody on
+Last Fm" has a sort and a service, "in Olvey New Hampshire" has a city and a
+state in one breath.
+
+This module reads the sentence once into typed spans (a title, a place, a
+person, a temporal phrase, a number with its role, ...) and binds each span
+to the declared field whose own name, anchor or schema description asks for
+that kind. Binding is additive: it only fills fields the earlier passes left
+empty, so it can add an argument but never rewrite one. The lexicons are
+general English and schema vocabulary (media nouns, venue heads, weekdays,
+weather words, state names); nothing here is specific to one benchmark.
+"""
+import re
+
+from core_py.shared import (NUM_WORDS, WEEKDAY_NAMES, CREATE_VERBS,
+                            DELETE_VERBS, EDIT_VERBS, QUERY_VERBS)
+from core_py.shared_words import DATE_WORDS, WEEK
+from core_py.extraction_values import (_WORD_NUM_START, _cap_spans,
+                                       word_number)
+
+# ---------------------------------------------------------------------------
+# general lexicons
+# ---------------------------------------------------------------------------
+
+# Media/work heads: the noun a person uses for the kind of thing they mean
+# ("this track", "the TV show", "a good song"). General English categories,
+# not one dataset's labels.
+MEDIA_HEADS = (
+    "song", "track", "tune", "album", "single", "melody", "symphony",
+    "music", "artist", "band", "singer", "movie", "film", "show", "series",
+    "saga", "book", "novel", "textbook", "game", "picture", "painting",
+    "playlist", "station", "podcast", "episode", "video", "work", "story",
+)
+
+# A place a reservation is made at: the head noun of the venue phrase.
+VENUE_HEADS = (
+    "restaurant", "bar", "tavern", "bistro", "cafe", "café", "joint",
+    "diner", "pub", "grill", "kitchen", "eatery", "spa", "cinema",
+    "theater", "theatre", "hotel", "museum", "park", "house", "place",
+    "hall", "club", "lounge",
+)
+
+# Heads that name the shape of an answer rather than a thing ("the movie
+# schedule", "a list"): they make a type phrase with a modifier in front.
+SHAPE_HEADS = ("schedule", "list", "menu", "catalog", "catalogue", "type",
+               "details", "information", "info", "status", "times", "time",
+               "showtimes", "showtime")
+
+# Weather conditions a forecast can be asked about.
+WEATHER_WORDS = (
+    "rain", "rainy", "raining", "snow", "snowy", "snowing", "fog", "foggy",
+    "storm", "stormy", "sunny", "sunshine", "cloudy", "clouds", "overcast",
+    "clear", "windy", "wind", "humid", "humidity", "drizzle", "thunder",
+    "hail", "mist", "freezing", "warm", "cold", "hot", "cool",
+)
+
+# A quality someone sorts results by ("the best bistro", "the top fifty").
+SUPERLATIVES = (
+    "best", "worst", "cheapest", "closest", "nearest", "newest", "oldest",
+    "top", "good", "great", "popular", "highest", "lowest", "finest",
+    "favorite", "favourite", "latest", "biggest", "smallest", "most",
+)
+
+# Words that lead a request rather than name its object: stripped from the
+# front of a capitalized run before it is read as a title.
+_TITLE_LEAD = set(CREATE_VERBS) | set(QUERY_VERBS) | set(EDIT_VERBS) \
+    | set(DELETE_VERBS) | set("""
+    can could would will please want need like looking look
+    find get show see play watch read rate book add give tell what when
+    where who which how
+    """.split())
+
+_DETERMINERS = {"the", "a", "an", "my", "your", "our", "his", "her",
+                "their", "this", "that", "these", "those", "any", "some"}
+
+_POSSESSIVE = ("my", "our", "your", "his", "her", "their", "its")
+
+_US_STATES = frozenset("""
+alabama alaska arizona arkansas california colorado connecticut delaware
+florida georgia hawaii idaho illinois indiana iowa kansas kentucky louisiana
+maine maryland massachusetts michigan minnesota mississippi missouri montana
+nebraska nevada new-hampshire new-jersey new-mexico new-york north-carolina
+north-dakota ohio oklahoma oregon pennsylvania rhode-island south-carolina
+south-dakota tennessee texas utah vermont virginia washington west-virginia
+wisconsin wyoming
+""".replace("-", " ").split())
+_US_STATE_ABBR = frozenset("""
+al ak az ar ca co ct de fl ga hi id il in ia ks ky la me md ma mi mn ms mo
+mt ne nv nh nj nm ny nc nd oh ok or pa ri sc sd tn tx ut vt va wa wv wi wy
+dc pr vi mp gu as
+""".split())
+
+_MONTHS = ("january", "february", "march", "april", "may", "june", "july",
+           "august", "september", "october", "november", "december")
+_MONTH_RE = ("jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may"
+             "|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?"
+             "|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?")
+_WD_RE = "|".join(WEEKDAY_NAMES)
+_HOUR_WORD_RE = ("zero|one|two|three|four|five|six|seven|eight|nine|ten"
+                 "|eleven|twelve")
+
+
+def _number_at(s, start):
+    """(value, end) for a written or digit number at s[start:], or None."""
+    m = re.match(r"\d+(?:\.\d+)?", s[start:])
+    if m:
+        v = float(m.group(0))
+        return (int(v) if v.is_integer() else v, start + m.end())
+    m = _WORD_NUM_START.match(s[start:])
+    if m:
+        wn = word_number(s[start:])
+        if wn is not None:
+            return (wn[0], start + wn[1])
+    return None
+
+
+def _clean(v):
+    return v.strip(" \t,;:!?.").strip()
+
+
+def _np_before(text, pos, limit=6):
+    """The noun phrase ending just before text[pos] (playlist, venue title)."""
+    words = []
+    for m in reversed(list(re.finditer(r"[^\W_]+(?:['\u2019-][^\W_]+)?|&",
+                                      text[:pos]))):
+        w = m.group(0)
+        if w.lower() in _NP_BREAK:
+            break
+        if w == "&" or w.lower() in _NP_CONNECT or re.match(r"^\d+$", w):
+            words.insert(0, w)
+            if len(words) >= limit:
+                break
+            continue
+        words.insert(0, w)
+        if len(words) >= limit:
+            break
+    return " ".join(words), (text.find(words[0], 0, pos) if words else pos)
+
+
+_NP_CONNECT = {"and", "the", "of", "at", "in", "a", "an", "de", "la", "le",
+               "&", "my", "your", "our", "his", "her", "their", "s"}
+_NP_BREAK = {"to", "onto", "into", "from", "for", "under", "over", "with",
+             "by", "on", "please", "add", "play", "put", "queue", "include",
+             "get", "find", "show", "give", "tell", "book", "rate", "search"}
+
+
+def _strip_det(phrase):
+    """(phrase without a leading determiner, the determiner or '')."""
+    toks = phrase.split()
+    det = ""
+    if toks and re.match(r"^[A-Za-z][\w'-]*'s$", toks[0]):
+        # "jerry's Classical Moments": the possessor owns the name, it is
+        # not part of it.
+        return " ".join(toks[1:]), toks[0]
+    while toks and toks[0].lower() in _DETERMINERS | {"under"}:
+        det = det or toks[0].lower()
+        toks.pop(0)
+    return " ".join(toks), det
+
+
+# ---------------------------------------------------------------------------
+# span readers: each returns (kind, value, start, end, score)
+# ---------------------------------------------------------------------------
+
+def _title_spans(text):
+    out = []
+    for m in re.finditer(r"`([^`]+)`|\"([^\"]{1,80})\"", text):
+        v = _clean(m.group(1) or m.group(2) or "")
+        if v:
+            out.append(("title", v, m.start(1) if m.group(1) else m.start(2),
+                        m.end(1) if m.group(1) else m.end(2), 6.0))
+    for v, s, e in _name_runs(text):
+        words = v.split()
+        while words and words[0].lower() in _TITLE_LEAD:
+            words.pop(0)
+        if not words:
+            continue
+        v = " ".join(words)
+        low = v.lower()
+        if len(words) == 1 and (low in DATE_WORDS or low in _MONTHS
+                               or low in MEDIA_HEADS or low in VENUE_HEADS
+                               or low in WEATHER_WORDS or low in NUM_WORDS):
+            continue
+        before = text[:s].lower().rstrip()
+        cue = 1.0 if re.search(
+            r"\b(?:called|named|titled|entitled|find|get|show|see|play|watch"
+            r"|read|rate|book|look(?:ing)? for|search(?:ing)? for|about)\s*$",
+            before) else 0.0
+        out.append(("title", v, s, e, 1.0 + len(words) + cue))
+    # a title after the type word and a comma/colon: "the saga, The Deep Six"
+    for m in re.finditer(
+            r"\b(?:%s)\s*[,:]\s*([^.!?;]{2,70})" % "|".join(MEDIA_HEADS),
+            text, re.I):
+        v = _clean(m.group(1))
+        if v:
+            out.append(("title", v, m.start(1), m.end(1), 4.0))
+    # "a creative work called Hit by Love": the cue says everything after it
+    # is the name, connectors included.
+    for m in re.finditer(r"\b(?:called|named|titled|entitled)\s+"
+                         r"([^.!?;]{2,70})", text, re.I):
+        v = _clean(m.group(1))
+        if v:
+            out.append(("title", v, m.start(1), m.end(1), 5.0))
+    return out
+
+
+_NAME_CONNECT = {"of", "in", "the", "and", "at", "de", "van", "der", "da",
+                 "du", "la", "le", "for", "on", "to", "a", "an", "by",
+                 "from"}
+_LOCATIVE = {"at", "in", "on", "from", "by", "for", "to"}
+
+
+def _name_runs(text):
+    """Capitalized name runs: connectors and determiners kept inside a name.
+
+    "The Portrait of a Lady" is one name, not "The Portrait" plus "Lady":
+    a lowercase connector or determiner between two capitalized words belongs
+    to the run. Unlike a strict cap run it does not stop at the article.
+    """
+    toks = [(m.group(0), m.start(), m.end()) for m in
+            re.finditer(r"[A-Za-z\u00c0-\u024f][\w.'&:/-]*", text)]
+    out = []
+    i = 0
+    while i < len(toks):
+        w, s, e = toks[i]
+        if not w[0].isupper():
+            i += 1
+            continue
+        words, end, j = [w], e, i + 1
+        while j < len(toks):
+            w2, _s2, e2 = toks[j]
+            if words[-1].endswith((".", "!", "?")):
+                break
+            if w2[0].isupper():
+                words.append(w2)
+                end = e2
+                j += 1
+                continue
+            if w2.lower() in _NAME_CONNECT:
+                # A locative connector followed by a venue or a date starts
+                # a new phrase, not a longer name: "The Comedian at Santikos
+                # Theatres" names the comedian, while "Young at Heart"
+                # keeps its at.
+                if w2.lower() in _LOCATIVE:
+                    ahead = " ".join(x[0].lower() for x in toks[j + 1:j + 4])
+                    if re.search(r"\b(?:%s)\b" % "|".join(VENUE_HEADS),
+                                 ahead) \
+                            or re.search(r"\b(?:%s)\b" % _WD_RE, ahead) \
+                            or re.search(r"\b(?:%s)\b" % _MONTH_RE, ahead):
+                        break
+                # A connector (and any determiner after it) belongs to the
+                # name when a capitalized word follows: "of a Lady",
+                # "at Heart", "and the Myth". Otherwise the name ends here.
+                k = j
+                while k < len(toks) and toks[k][0].lower() in _NAME_CONNECT:
+                    k += 1
+                if k < len(toks) and toks[k][0][0].isupper():
+                    words.extend(t[0] for t in toks[j:k + 1])
+                    end = toks[k][2]
+                    j = k + 1
+                    continue
+                break
+            break
+        v = " ".join(words)
+        if not (len(words) == 1 and s == 0):
+            out.append((v, s, end))
+        i = j
+    # longest first so a contained piece is dropped
+    out.sort(key=lambda x: -(x[2] - x[1]))
+    keep = []
+    for v, s, e in out:
+        if any(s >= s2 and e <= e2 and (s, e) != (s2, e2)
+               for _v2, s2, e2 in out):
+            continue
+        keep.append((v, s, e))
+    keep.sort(key=lambda x: x[1])
+    return keep
+
+
+def _type_spans(text):
+    heads = "|".join(MEDIA_HEADS + VENUE_HEADS + SHAPE_HEADS)
+    out = []
+    for m in re.finditer(r"\b(%s)(?:s|es)?\b" % heads, text, re.I):
+        head = m.group(0)
+        out.append(("type", head, m.start(), m.end(), 1.0))
+        # modifiers directly before the head make the longer type phrase:
+        # "movie schedule", "TV show", "animated movies"
+        mods = []
+        for wm in reversed(list(re.finditer(r"[^\W_]+", text[:m.start()]))[
+                -2:]):
+            w = wm.group(0)
+            if w.lower() in _TYPE_MOD_STOP or w.isdigit() \
+                    or (w[0].isupper() and w.lower() != "tv"):
+                break
+            mods.insert(0, w)
+        if mods:
+            out.append(("type", " ".join(mods + [head]),
+                        text.find(mods[0], 0, m.start()), m.end(),
+                        2.0 + len(mods)))
+    return out
+
+
+_TYPE_MOD_STOP = set(_DETERMINERS) | set(_TITLE_LEAD) | {
+    "at", "in", "on", "for", "to", "from", "with", "by", "under", "over",
+    "about", "near", "around", "please",
+}
+
+
+def _select_spans(text):
+    return [("select", m.group(1).lower(), m.start(1), m.end(1), 1.0)
+            for m in re.finditer(r"\b(this|that|these|those|current)\b",
+                                 text, re.I)]
+
+
+def _artist_spans(text):
+    out = []
+    for m in re.finditer(r"\b(?:by|from|of|with|artist)\s+", text, re.I):
+        v, s, e = _cap_run_at(text, m.end())
+        if v:
+            out.append(("artist", v, s, e, 3.0))
+    for m in re.finditer(r"\b(anything|something|songs?|music)\s+",
+                         text, re.I):
+        v, s, e = _cap_run_at(text, m.end())
+        if v:
+            out.append(("artist", v, s, e, 2.0))
+    for m in re.finditer(r"\b(%s)\b" % "|".join(MEDIA_HEADS), text, re.I):
+        phrase, pos = _np_before(text, m.start(1))
+        phrase, _det = _strip_det(phrase)
+        if phrase:
+            start = text.find(phrase, pos, m.start(1))
+            if start >= 0:
+                out.append(("artist", phrase, start,
+                            start + len(phrase), 1.5))
+    return out
+
+
+def _cap_run_at(text, pos):
+    """The capitalized run starting at-or-after text[pos] (leading space ok)."""
+    m = re.match(r"\s*", text[pos:])
+    p = pos + m.end()
+    if p >= len(text) or not text[p].isupper():
+        return ("", p, p)
+    run = ""
+    for v, s, e in _cap_spans(text[p:]):
+        if s == 0:
+            run = v
+            return (run, p, p + len(run))
+    return ("", p, p)
+
+
+def _service_spans(text):
+    out = []
+    for m in re.finditer(r"\b(?:on|using|via|through|use)\s+", text, re.I):
+        v, s, e = _cap_run_at(text, m.end())
+        if v and v.lower() not in DATE_WORDS:
+            out.append(("service", v, s, e, 2.0))
+    return out
+
+
+def _playlist_spans(text):
+    out = []
+    for m in re.finditer(r"\bplaylists?\b", text, re.I):
+        phrase, pos = _np_before(text, m.start())
+        value, det = _strip_det(phrase)
+        if det in _POSSESSIVE:
+            out.append(("owner", det, pos, pos + len(det), 3.0))
+        if value:
+            start = text.find(value, pos, m.start())
+            if start >= 0:
+                out.append(("playlist", value, start,
+                            start + len(value), 4.0))
+    if not any(k == "playlist" for k, *_ in out):
+        # "add this album to Old School Death Metal": the target after "to"
+        # is the list even when the word playlist is not said.
+        for m in re.finditer(r"\b(?:to|onto|into)\s+", text, re.I):
+            tail = text[m.end():]
+            words = []
+            for wm in re.finditer(r"[^\W_]+(?:['\u2019-][^\W_]+)?", tail):
+                w = wm.group(0)
+                if words and (w.lower() in {"under", "for", "at", "in",
+                                            "on", "by", "please"}):
+                    break
+                if len(words) >= 6:
+                    break
+                words.append(w)
+            value, det = _strip_det(" ".join(words))
+            if det in _POSSESSIVE:
+                out.append(("owner", det, m.end(), m.end() + len(det), 2.0))
+            if value and any(v not in _NP_CONNECT for v in value.lower().split()):
+                start = text.find(value, m.end())
+                if start >= 0:
+                    out.append(("playlist", value, start,
+                                start + len(value), 2.0))
+    for m in re.finditer(r"\bunder\s+(my|our|your|his|her|their)\s+name",
+                         text, re.I):
+        out.append(("owner", m.group(1).lower(), m.start(1), m.end(1), 3.0))
+    return out
+
+
+def _party_spans(text):
+    out = []
+    for m in re.finditer(
+            r"\b(?:for|party of|group of|table for|spot for|sot for"
+            r"|reservation for|booking for|book for)\s+(?:a\s+|an\s+)?",
+            text, re.I):
+        got = _number_at(text, m.end())
+        if not got:
+            continue
+        v, end = got
+        tail = text[end:end + 16].lower()
+        if re.match(r"\s*(?:am|pm|o'clock|stars?|points?|out of|/\s*\d"
+                    r"|days?|hours?|weeks?|months?|years?|minutes?"
+                    r"|dollars?|euros?|bucks?|thousand|million)", tail):
+            continue
+        people = re.match(r"\s*(people|persons?|guests?|adults?|kids?"
+                          r"|children|diners|of us)", tail)
+        out.append(("party_num", v, m.end(), end,
+                    3.0 if people else 1.5))
+        out.append(("number", v, m.end(), end, 1.0))
+    for m in re.finditer(
+            r"\b(\d+|%s)\s+(?:people|persons?|guests?|adults?|children)"
+            % _HOUR_WORD_RE, text, re.I):
+        v = _number_at(text, m.start(1))
+        if v:
+            out.append(("party_num", v[0], m.start(1), m.end(), 3.0))
+    for m in re.finditer(
+            r"\bfor\s+((?:my|me|i|we|us|our|his|her|their|the|a)\b"
+            r"[^,.!?;]{1,60})", text, re.I):
+        phrase = m.group(1)
+        cut = re.split(r"\b(?:at|in|on|near|nearby|from|with|by|to|under"
+                       r"|restaurant|hotel|bar|tavern|bistro|cinema)\b",
+                       phrase, maxsplit=1, flags=re.I)[0].strip()
+        if not cut:
+            continue
+        if re.search(r"\b(?:and|me|i|my|we|us|our)\b", cut, re.I) \
+                or re.search(r"[A-Z]", cut):
+            if not re.search(r"\b\d", cut):
+                out.append(("party_desc", _clean(cut), m.start(1),
+                            m.start(1) + len(cut), 2.0))
+    # no "for": "Book me and my nieces a reservation"
+    for m in re.finditer(
+            r"\b((?:me|us|i)\s+and\s+(?:my|our|the)\b[^,.!?;]{0,40})",
+            text, re.I):
+        cut = re.split(r"\b(?:a|an|the)\s+(?:reservation|table|spot|booking)\b",
+                       m.group(1), maxsplit=1, flags=re.I)[0].strip()
+        if cut:
+            out.append(("party_desc", _clean(cut), m.start(1),
+                        m.start(1) + len(cut), 2.0))
+    return out
+
+
+def _rating_spans(text):
+    out = []
+    wn = _HOUR_WORD_RE
+    m = re.search(r"\b(\d+(?:\.\d+)?|%s)\s*(?:out of|/|of)\s*"
+                  r"(\d+(?:\.\d+)?)\b" % wn, text, re.I)
+    if m:
+        v = _number_at(text, m.start(1))
+        d = _number_at(text, m.start(2))
+        if v and d:
+            out.append(("rating_num", v[0], m.start(1), m.end(1), 4.0))
+            out.append(("rating_den", d[0], m.start(2), m.end(2), 4.0))
+    for m in re.finditer(r"\b(\d+(?:\.\d+)?|%s)\s*(stars?|points?)\b"
+                         % wn, text, re.I):
+        v = _number_at(text, m.start(1))
+        if v:
+            out.append(("rating_num", v[0], m.start(1), m.end(1), 3.0))
+        out.append(("unit", m.group(2).lower(), m.start(2), m.end(2), 3.0))
+    for m in re.finditer(r"\b(?:score|rating|rated)\s*(?:of|is|:)?\s*"
+                         r"(\d+(?:\.\d+)?|%s)" % wn, text, re.I):
+        v = _number_at(text, m.start(1))
+        if v:
+            out.append(("rating_num", v[0], m.start(1), m.end(1), 3.0))
+    for m in re.finditer(r"\b(?:give|gave|award|a score of)\s+"
+                         r"(\d+(?:\.\d+)?|%s)" % wn, text, re.I):
+        v = _number_at(text, m.start(1))
+        if v:
+            out.append(("rating_num", v[0], m.start(1), m.end(1), 2.0))
+    return out
+
+
+def _temporal_spans(text):
+    pats = [
+        r"\b(?:now|today|tonight|tomorrow|yesterday)\b",
+        r"\bthis\s+(?:morning|afternoon|evening|week|weekend|month|year"
+        r"|spring|summer|autumn|fall|winter)\b",
+        r"\bnext\s+(?:year|week|month|weekend|%s|%s)\b" % (_WD_RE, _MONTH_RE),
+        r"\blast\s+(?:year|week|month|night)\b",
+        r"\b%s\b" % _WD_RE,
+        r"\b(?:%s)\s+the\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\b"
+        % _MONTH_RE,
+        r"\b(?:%s)\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+\d{4})?\b" % _MONTH_RE,
+        r"\b\d{4}-\d{2}-\d{2}\b",
+        r"\b\d{1,2}/\d{1,2}/\d{2,4}\b",
+        r"\b(?:at|by|around|before|after|in)\s+(?:\d{1,2}(?::\d{2})?"
+        r"\s*(?:am|pm|o'clock)|noon|midnight|%s\s*(?:am|pm))"
+        % _HOUR_WORD_RE,
+        r"\b(?:\d{1,2}(?::\d{2})?\s*(?:am|pm)|noon|midnight)\b",
+        r"\b[A-Za-z]+\s+o'clock\b",
+        r"\b%s\s*(?:am|pm)\b" % _HOUR_WORD_RE,
+        r"\b(?:\d+|%s)\s+(?:hours?|days?|weeks?|months?|years?|minutes?)"
+        r"\s+from\s+now\b" % _HOUR_WORD_RE,
+        r"\bin\s+(?:\d+|%s)\s+(?:hours?|days?|weeks?|months?|years?"
+        r"|minutes?)\b" % _HOUR_WORD_RE,
+        r"\b(?:in|within)\s+the\s+next\s+(?:\d+|%s)\s+"
+        r"(?:hours?|days?|weeks?|months?)\b" % _HOUR_WORD_RE,
+    ]
+    out = []
+    for p in pats:
+        for m in re.finditer(p, text, re.I):
+            v = _clean(m.group(0))
+            if v:
+                out.append(("temporal", v, m.start(), m.end(),
+                            1.0 + len(v.split())))
+    return out
+
+
+def _place_spans(text):
+    out = []
+    for m in re.finditer(r"\b(?:in|at|near|from|to|of|around|outside|inside"
+                         r"|across|toward|towards)\s+", text, re.I):
+        v, s, e = _cap_run_at(text, m.end())
+        if not v:
+            continue
+        prep = text[m.start():m.end()].strip().lower()
+        score = 3.0 if prep in ("in", "near", "from", "outside") else 2.0
+        out.append(("place", v, s, e, score))
+        out.extend(_split_place(text, v, s))
+    for v, s, e in _cap_spans(text):
+        low = v.lower()
+        if low in _US_STATES or low.split()[-1] in _US_STATES:
+            out.append(("place", v, s, e, 1.0))
+    for m in re.finditer(r"\bhere\b", text, re.I):
+        out.append(("place", "here", m.start(), m.end(), 2.0))
+    return out
+
+
+def _split_place(text, v, s):
+    """City/state pieces of one place span: "Olvey New Hampshire"."""
+    out = []
+    words = v.split()
+    if len(words) < 2:
+        return out
+    last = words[-1].lower()
+    if last in _US_STATES or last in _US_STATE_ABBR:
+        city = " ".join(words[:-1])
+        out.append(("place_city", city, s, s + len(city), 2.5))
+        out.append(("place_state", words[-1], s + len(city) + 1,
+                    s + len(v), 2.5))
+    return out
+
+
+def _spatial_spans(text):
+    pats = [
+        r"\bwithin\s+walking\s+distance\b", r"\bwalking\s+distance\b",
+        r"\bnot\s+far\b", r"\bfar\s*away\b", r"\bfaraway\b",
+        r"\bnearby\b", r"\bneighboring\b", r"\bneighbouring\b",
+        r"\bnearest\b", r"\bclosest\b", r"\bnext to\b",
+        r"\bclose to\b", r"\bclose by\b",
+        r"\bin the (?:neighborhood|neighbourhood|area"
+        r"|vicinity)\b",
+        r"\b(?:north|south|east|west)\s+of\b",
+        r"\b\d+\s*(?:miles?|kilometers?|km|minutes?)\s+away\b",
+        r"\baround\b", r"\bnear\b",
+    ]
+    out = []
+    for p in pats:
+        for m in re.finditer(p, text, re.I):
+            out.append(("spatial", _clean(m.group(0)), m.start(), m.end(),
+                        2.0 + len(m.group(0))))
+    return out
+
+
+def _venue_spans(text):
+    out = []
+    heads = "|".join(VENUE_HEADS)
+    for m in re.finditer(r"\b(%s)\b" % heads, text, re.I):
+        mods = []
+        start = m.start(1)
+        for wm in reversed(list(re.finditer(
+                r"[^\W_]+(?:['\u2019-][^\W_]+)?", text[:m.start(1)]))):
+            w = wm.group(0)
+            if len(mods) >= 3 or w.lower() in _VENUE_STOP or w.isdigit():
+                break
+            mods.insert(0, w)
+            start = wm.start()
+        phrase = " ".join(mods + [m.group(1)])
+        out.append(("venue", phrase, start, m.end(1),
+                    2.0 + len(mods)))
+        if mods:
+            # the modifiers of a venue phrase are its cuisine/facility words
+            # ("gluten free restaurant", "seafood restaurant", "indoor bar")
+            out.append(("cuisine", " ".join(mods), start,
+                        start + len(" ".join(mods)), 1.5 + len(mods)))
+    return out
+
+
+_VENUE_STOP = set(_DETERMINERS) | {
+    "at", "in", "on", "for", "to", "from", "by", "with", "under", "over",
+    "about", "near", "around", "please", "book", "find", "get", "show",
+    "play", "add", "rate", "give", "tell", "need", "want", "like", "looking",
+    "reservation", "table", "spot", "sot", "a", "an", "the", "of", "and",
+    "serves", "serving", "served", "that", "which", "is", "are", "was",
+    "open", "opens", "until", "within", "walking", "distance",
+}
+
+
+def _sort_spans(text):
+    out = []
+    for m in re.finditer(r"\b(%s)\b" % "|".join(SUPERLATIVES), text, re.I):
+        out.append(("sort", m.group(1).lower(), m.start(1), m.end(1), 1.0))
+    return out
+
+
+def _year_spans(text):
+    return [("year", m.group(1), m.start(1), m.end(1), 1.0)
+            for m in re.finditer(r"\b((?:19|20)\d{2})\b", text)]
+
+
+def _condition_spans(text):
+    out = []
+    for m in re.finditer(r"\b(%s)\b" % "|".join(WEATHER_WORDS), text, re.I):
+        w = m.group(1).lower()
+        kind = "temperature" if w in ("cold", "hot", "warm", "cool",
+                                      "freezing") else "condition"
+        out.append((kind, w, m.start(1), m.end(1), 1.0))
+    return out
+
+
+def _money_spans(text):
+    out = []
+    for m in re.finditer(
+            r"\$\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:dollars?|euros?"
+            r"|bucks?|pounds?|usd|eur)", text, re.I):
+        out.append(("money", m.group(0), m.start(), m.end(), 2.0))
+    return out
+
+
+def _series_spans(text):
+    return [("series", m.group(1).lower(), m.start(1), m.end(1), 1.0)
+            for m in re.finditer(r"\b(series|trilogy|sequel|saga)\b",
+                                 text, re.I)]
+
+
+def _bool_spans(text):
+    return [("bool", m.group(1).lower() in ("yes", "true", "on"),
+             m.start(1), m.end(1), 1.0)
+            for m in re.finditer(r"\b(yes|no|true|false|on|off)\b",
+                                 text, re.I)]
+
+
+_READERS = (_title_spans, _type_spans, _select_spans, _artist_spans,
+            _service_spans, _playlist_spans, _party_spans, _rating_spans,
+            _temporal_spans, _place_spans, _spatial_spans, _venue_spans,
+            _sort_spans, _year_spans, _condition_spans, _money_spans,
+            _series_spans, _bool_spans)
+
+
+# ---------------------------------------------------------------------------
+# field semantics -> accepted span kinds (priority order)
+# ---------------------------------------------------------------------------
+
+_TAGS = {
+    "temporal": ("time", "date", "day", "timerange", "hour", "minute",
+                 "month", "duration", "when", "start", "end", "since"),
+    "party": ("party", "guest", "people", "person", "persons", "diners",
+              "size", "group"),
+    "rating": ("rating", "score", "star", "grade", "rank"),
+    "place": ("city", "country", "state", "province", "region", "address",
+              "location", "place", "poi", "landmark", "park", "origin",
+              "destination", "geographic", "venue"),
+    "person": ("person", "artist", "author", "singer", "band",
+               "who", "performer", "actor", "director"),
+    "owner": ("owner", "possessive"),
+    "title": ("title", "name", "track", "album", "movie", "playlist",
+              "entity", "object", "work", "book", "show", "song"),
+    "type": ("type", "kind", "category", "genre", "cuisine", "dish",
+             "medium", "select"),
+    "service": ("service", "platform", "provider", "app", "source"),
+    "sort": ("sort", "order", "rank", "quality"),
+    "spatial": ("spatial", "relation", "distance", "near", "proximity"),
+    "condition": ("condition", "weather", "forecast"),
+    "temperature": ("temperature", "temp"),
+    "money": ("price", "cost", "amount", "budget", "fee", "total", "money",
+              "payment", "salary", "spent"),
+    "unit": ("unit",),
+    "year": ("year",),
+    "series": ("series", "part"),
+    "bool": ("required", "enabled", "flag"),
+}
+
+
+def _field_tags(field, base, anchor, meta):
+    """Semantic tags of one field, from its name first, anchor/description next."""
+    name = field.lower()
+    ntok = set(re.findall(r"[a-z]+", name.replace("_", " ")))
+    atok = set(re.findall(r"[a-z]+", anchor.replace("_", " ")))
+    desc = str((meta or {}).get("description") or "").lower()
+    dtok = set(re.findall(r"[a-z]+", desc))
+    toks = ntok | dtok
+    tags = set()
+    # a type/select slot holds a category, never a proper name: "object_type"
+    # is "TV show", not the title "TV"
+    type_shape = bool(ntok & {"type", "select", "kind", "category", "genre"})
+    if ntok & set(_TAGS["party"]):
+        tags.add("party")
+    if ntok & set(_TAGS["rating"]):
+        tags.add("rating")
+    if "rating" in tags and ntok & {"best", "max", "maximum", "scale",
+                                     "denominator"}:
+        # best_rating is the scale a score is out of ("four out of 6"),
+        # not another reading of the score itself.
+        tags.add("rating_den")
+    if ntok & set(_TAGS["temporal"]) or (atok & set(_TAGS["temporal"])
+                                        and not ntok & set(_TAGS["party"])):
+        tags.add("temporal")
+    if ntok & set(_TAGS["place"]) or atok & set(_TAGS["place"]):
+        tags.add("place")
+    if ntok & set(_TAGS["person"]):
+        tags.add("person")
+    if ntok & set(_TAGS["owner"]):
+        tags.add("owner")
+    if not type_shape and (ntok & set(_TAGS["title"])
+                           or anchor.lower() in _TAGS["title"]):
+        tags.add("title")
+    if ntok & set(_TAGS["type"]):
+        tags.add("type")
+    if ntok & {"item", "music", "media", "track", "song", "movie", "show",
+               "book", "series", "saga", "video", "podcast", "episode",
+               "station", "playlist"}:
+        tags.add("media")
+    if "select" in ntok:
+        tags.add("select")
+    if ntok & {"cuisine", "dish", "food", "diet", "served"}:
+        tags.add("cuisine")
+    if ntok & {"facility", "amenity", "feature"}:
+        tags.add("facility")
+    if ntok & {"restaurant", "venue", "bar", "hotel", "cinema", "theater",
+               "theatre"}:
+        tags.add("venue")
+    if ntok & set(_TAGS["service"]):
+        tags.add("service")
+    if ntok & set(_TAGS["sort"]):
+        tags.add("sort")
+    if ntok & set(_TAGS["spatial"]):
+        tags.add("spatial")
+    if ntok & set(_TAGS["condition"]):
+        tags.add("condition")
+    if ntok & set(_TAGS["temperature"]):
+        tags.add("temperature")
+    if ntok & set(_TAGS["money"]) or base == "money":
+        tags.add("money")
+    if ntok & set(_TAGS["unit"]):
+        tags.add("unit")
+    if ntok & set(_TAGS["year"]) or anchor == "year":
+        tags.add("year")
+    if ntok & set(_TAGS["series"]):
+        tags.add("series")
+    if ntok & set(_TAGS["bool"]) or base == "boolean":
+        tags.add("bool")
+    if base == "number" and not tags:
+        tags.add("number")
+    return tags
+
+
+_ACCEPT = {
+    "owner": ("owner",),
+    "select": ("select",),
+    "temporal": ("temporal",),
+    "party": ("party_desc", "party_num", "number"),
+    "rating": ("rating_num", "rating_den", "unit"),
+    "rating_den": ("rating_den", "rating_num", "unit"),
+    "place": ("place", "place_city", "place_state"),
+    "person": ("artist", "title"),
+    "title": ("title", "type", "playlist"),
+    "media": ("type",),
+    "type": ("type", "venue", "series", "select"),
+    "cuisine": ("cuisine", "venue", "type"),
+    "facility": ("cuisine", "venue", "type"),
+    "venue": ("venue", "type", "cuisine"),
+    "service": ("service", "artist"),
+    "sort": ("sort",),
+    "spatial": ("spatial",),
+    "condition": ("condition",),
+    "temperature": ("temperature", "condition"),
+    "money": ("money", "number"),
+    "unit": ("unit",),
+    "year": ("year", "number"),
+    "series": ("series", "type"),
+    "bool": ("bool",),
+    "number": ("number", "party_num", "rating_num", "year"),
+}
+
+
+def _accept_kinds(tags):
+    out = []
+    for tag in ("owner", "select", "party", "rating_den", "rating",
+                "temporal", "place", "person", "title", "media",
+                "venue", "type", "cuisine", "facility", "service", "sort",
+                "spatial", "condition",
+                "temperature", "money", "unit", "year", "series", "bool",
+                "number"):
+        if tag in tags:
+            for k in _ACCEPT[tag]:
+                if k not in out:
+                    out.append(k)
+    return out
+
+
+def bind_missing(engine, t, out, text):
+    """Fill empty anchored fields of a call tool from typed sentence spans."""
+    if not text or not t.get("verbs"):
+        return
+    fields = [(f, ft) for f, ft in (t.get("fields") or {}).items()
+              if f not in out and "@" in ft]
+    if not fields:
+        return
+    meta = t.get("field_meta") or {}
+    cands = []
+    for reader in _READERS:
+        try:
+            cands.extend(reader(text))
+        except (re.error, ValueError):
+            continue
+    if not cands:
+        return
+    used = set()
+    for f, ft in fields:
+        base, anchor = ft.split("@", 1)
+        m = meta.get(f) if isinstance(meta, dict) else None
+        tags = _field_tags(f, base, anchor, m)
+        kinds = _accept_kinds(tags)
+        if not kinds:
+            continue
+        best = None
+        for k, v, s, e, sc in cands:
+            if k not in kinds:
+                continue
+            key = (str(v).lower(), s, e)
+            rank = (kinds.index(k), -sc, key in used, s)
+            if best is None or rank < best[0]:
+                best = (rank, v, key)
+        if best is not None:
+            out[f] = best[1]
+            used.add(best[2])

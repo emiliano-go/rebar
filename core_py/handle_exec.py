@@ -779,6 +779,19 @@ class HandleExecMixin:
                             fields[name_f] = named
                     if named and not fields.get(name_f):
                         fields[name_f] = named
+                    if not fields.get(name_f) and t.get("verbs"):
+                        # A call that names any of its arguments is still
+                        # addressable: "add this album to my Flow playlist"
+                        # names the list even though the album is deictic.
+                        # The longest named argument becomes the handle.
+                        named_args = [
+                            str(v).strip() for k, v in fields.items()
+                            if not k.startswith("_") and isinstance(v, str)
+                            and str(v).strip()
+                            and str(v).strip().lower()
+                            not in self.DETERMINERS]
+                        if named_args:
+                            fields[name_f] = max(named_args, key=len)
                     if not fields.get(name_f):
                         # nothing can name this record - refuse rather than
                         # write one no query could ever address. A near-miss
@@ -1096,8 +1109,13 @@ class HandleExecMixin:
         nouns = f.get("_nouns") or {}
         if nouns.get("specific") or nouns.get("generic"):
             return True
-        return any(f.get(k) not in (None, "", [], {})
-                   for k in t["fields"] if k not in ("title", "item"))
+        # A name field or a person makes a piece its own record. A bare
+        # number, place or date argument does not: "base of 10 and height of
+        # 5" and "40 and 50" are one call's argument list, and splitting them
+        # wrote several records where the caller asked for one.
+        typed = {k for k, ty in t["fields"].items() if ty == "person"}
+        typed |= {"title", "item"}
+        return any(f.get(k) not in (None, "", [], {}) for k in typed)
 
     def _pieces_differ(self, reads, t):
         """Whether the pieces are more than one thing said in one breath.
