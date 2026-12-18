@@ -28,6 +28,11 @@ import threading
 from bisect import bisect_right
 from collections import OrderedDict
 
+try:
+    from .span_hit import SpanHit
+except ImportError:                      # flat import path
+    from span_hit import SpanHit
+
 _TEXT_EXTS = {".md", ".markdown", ".txt", ".text", ".rst", ".py", ".rs",
               ".json", ".log", ".org"}
 
@@ -520,11 +525,18 @@ class RustOrgan:
             self._search_cache.put(key, tuple(dict(h) for h in hits))
         return hits
 
+    def ranked_hits(self, query, k=10, doc_ids=None):
+        """Full organ hits: doc_id/version/start/end/section/score/text."""
+        return self.search_hits(query, k=k, doc_ids=doc_ids)
+
     def ranked_spans(self, query, k=10, doc_ids=None):
         """[(text, doc_id)] — same shape as consumer_text.ranked_spans,
         except the second element is the archive doc_id (the Rust slug),
-        not a filesystem path."""
-        return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
+        not a filesystem path. Each pair is a SpanHit carrying the full
+        organ hit on .hit, so citation/evidence code keeps the exact span
+        coordinates without a second search."""
+        return [SpanHit(h["text"], h["doc_id"], h)
+                for h in self.ranked_hits(query, k=k, doc_ids=doc_ids)]
 
     def context_package(self, query=None, k=20, doc_ids=None, budget=32768,
                         intent="answer", refs=None, include_versions=False):

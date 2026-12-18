@@ -84,6 +84,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/distill_pipeline_test.py` | not recorded | The distillation pipeline's glue: export filter, score shape, and the gate. |
 | `tool_system/distill_test.py` | changed since it was recorded: distill: all pass | Phase D: the journal as training data, and the gate that guards a promotion. |
 | `tool_system/doc_context_test.py` | not recorded | Document-context pipeline: formats, exact reach, budget, provenance, fallback. |
+| `tool_system/docplumb_test.py` | not recorded | Source-span plumbing: retrieved hits keep their exact provenance. |
 | `tool_system/docs_layer_test.py` | not recorded | Pinning suite: explain-own-code defect (16/12/2026). |
 | `tool_system/docs_save_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
@@ -353,7 +354,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-338 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 100 never recorded, 31 recorded by the sibling package.
+339 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 101 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

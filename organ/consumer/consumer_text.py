@@ -11,6 +11,10 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import rebar_lang as lang
+try:
+    from .span_hit import SpanHit
+except ImportError:                      # flat import path (sys.path: HERE)
+    from span_hit import SpanHit
 
 TILE = 1024
 # The benchmark corpus used to be imported here, so every process that loaded
@@ -766,7 +770,13 @@ def ranked_spans(query, L, ctx, k=10):
             date = dates.get(did)
             if date:
                 header += " [session: %s]" % date
-            out.append((header + "\n" + e.get("excerpt", ""), fname))
+            out.append(SpanHit(header + "\n" + e.get("excerpt", ""), fname,
+                               {"doc_id": did,
+                                "version": e.get("version"),
+                                "start": e.get("start"),
+                                "end": e.get("end"),
+                                "section": e.get("section") or "",
+                                "text": e.get("excerpt", "")}))
         return out
     except Exception:
         return []
