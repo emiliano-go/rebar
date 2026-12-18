@@ -660,8 +660,12 @@ def answer(query, envelope):
     ranked = []
     for item in envelope.items:
         key_tokens = set(tokens(item.key or ""))
-        key_overlap = sum(1 for token in query_tokens
-                          if _hit(token, key_tokens))
+        # A literal (or shared-prefix) key hit is evidence; a concept hit
+        # ("prefer" ~ "favourite") is a paraphrase guess. Weigh the first
+        # higher so a paraphrase cannot outrank the item that names the ask.
+        key_overlap = sum(
+            (2 if _literal_hit(token, key_tokens) else 1)
+            for token in query_tokens if _hit(token, key_tokens))
         text_tokens = set(tokens(item.text))
         text_overlap = sum(1 for token in query_tokens
                            if _hit(token, text_tokens))
@@ -838,6 +842,10 @@ def _session_items(session_id, user, limit=20):
     used to mean "all of them". That is another user's conversation, so a
     turn without a session id has no session memory; earlier sessions are
     read only when their rows carry this owner.
+
+    The rolling claim summary of evicted turns rides along: it is the only
+    copy of a fact once the twenty-turn window has dropped its row, and it is
+    owner-filtered by the store before it becomes an item.
     """
     if not session_id:
         return []
@@ -865,7 +873,82 @@ def _session_items(session_id, user, limit=20):
         _session_row(out, sid, index, row, user, prior=True)
     for index, row in rows or []:
         _session_row(out, session_id, index, row, user, prior=False)
+    out.extend(_summary_items(session_id, user))
     return out
+
+
+def _summary_items(session_id, user):
+    """Claim summaries as ordinary items, cited back to the turn they came from.
+
+    A summary is a memory, not a record: it keeps the kind `imprint` so its
+    own per-kind slot exists beside the raw rows, and its `cites` stay in
+    `meta` so a rendered answer can name the turn and quote that produced it.
+    """
+    out = []
+    try:
+        import session_context as sc
+        current = sc.summary_entries(session_id, user=user)
+        prior = sc.summaries_by_session(owner=user)
+    except Exception:
+        return out
+    for entry in current:
+        _summary_item(out, session_id, entry, user)
+    for sid, entries in prior.items():
+        if sid == session_id:
+            continue
+        for entry in entries[-10:]:
+            _summary_item(out, sid, entry, user, prior=True)
+    return out
+
+
+def _summary_item(out, session_id, entry, user, prior=False):
+    owner = entry.get("owner")
+    if owner is not None and str(owner) != str(user):
+        return
+    claim = str(entry.get("claim") or "").strip()
+    if not claim:
+        return
+    key, value = _summary_key(claim)
+    cites = [c for c in (entry.get("cites") or []) if isinstance(c, dict)]
+    meta = {"summary": True, "cites": cites}
+    if prior:
+        meta["prior_session"] = True
+    out.append(ContextItem(
+        source_id="summary:%s:%s" % (session_id,
+                                    entry.get("id") or entry.get("turn")),
+        kind="imprint", text=claim, key=key, value=value, owner=user,
+        ts=_ts(entry.get("ts")), meta=meta))
+
+
+# The words that make a sentence a claim are not its topic: a key built from
+# them would make "what did we decide?" match every decision ever summarised.
+_SUMMARY_CUE = frozenset("""
+decide decided decision agree agreed choose chose prefer like love hate
+remember note keep mind forget plan next step todo deadline due going will
+actually move moved change changed update updated switch switched reschedule
+rescheduled now my our is are was were the a an to for about use using
+""".split())
+# A bare attribute frame is not a topic: "passport number" must not answer a
+# question about a phone number just because both end in "number".
+_GENERIC_KEY = frozenset("number name date id day time type".split())
+
+
+def _summary_key(claim):
+    """(key, value) for a claim: the stated fact, else its topic words only.
+
+    A claim with no typed key still needs one to be readable by `answer`:
+    the key is its content words without the cue that made it a claim, so a
+    question about the topic matches and a question about the cue alone does
+    not. The value stays None - the answer is the claim sentence itself.
+    """
+    inferred = _infer_key_value(claim)
+    if inferred is not None:
+        key = " ".join(token for token in str(inferred[0] or "").split()
+                       if token.lower() not in _GENERIC_KEY)
+        return (key or inferred[0], inferred[1])
+    words = [token for token in content_tokens(claim)
+             if token not in _SUMMARY_CUE][:4]
+    return (" ".join(words) if words else None, None)
 
 
 def _session_row(out, session_id, index, row, user, prior=False):

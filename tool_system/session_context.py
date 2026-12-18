@@ -33,6 +33,17 @@ STORE = os.environ.get("REBAR_SESSION_STORE") or os.path.join(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
     ".rebar", "session_context.json")
 MAX_TURNS = 20
+# A rolling claim summary keeps what the twenty-turn window evicts: the
+# cue-bearing sentences of old turns, verbatim, with the turn they came from.
+# It is a bounded append-only log beside the rows, never a replacement for
+# them, and it is off-switchable for a deployment or a benchmark that wants
+# today's window-only behaviour.
+SUMMARY_KEY = "_summaries"
+SUMMARY_ENV = "REBAR_CLAIM_SUMMARY"
+MAX_CLAIM_CHARS = 160      # one claim line, a substring of the source turn
+MAX_SUMMARY_ENTRIES = 80   # per session
+MAX_SUMMARY_CHARS = 2400   # per session, sum of claim lengths
+MAX_SUMMARY_CITES = 2      # one claim repeated later keeps both sources
 # Turns a conversation keeps and sessions the store keeps are harness caps:
 # read at call time so a settings change applies without a restart, with the
 # constants above as the fallback when core_py is not importable.
@@ -66,9 +77,16 @@ def stats(user=None):
     """Live usage of the store against its caps, for a panel or health check."""
     data = _load(user)
     sessions = {k: v for k, v in data.items() if isinstance(v, list)}
+    summaries = _summary_bucket(data)
     return {"store": store_path(user),
             "sessions": len(sessions),
             "turns": sum(len(v) for v in sessions.values()),
+            "summaries": sum(len((s or {}).get("entries") or [])
+                             for s in summaries.values()
+                             if isinstance(s, dict)),
+            "summary_chars": sum(int((s or {}).get("chars") or 0)
+                                 for s in summaries.values()
+                                 if isinstance(s, dict)),
             "max_turns": max_turns(), "max_sessions": max_sessions(),
             "evicted_sessions": _EVICTED}
 
@@ -407,7 +425,12 @@ def _prune_sessions(data):
     """
     global _EVICTED
     cap = max_sessions()
-    extra = len(data) - cap
+    # Only session keys (lists of rows) compete for the session cap: the
+    # rolling summaries live under one dict key and are pruned with their
+    # session, never counted as one.
+    session_keys = [key for key, value in data.items()
+                    if isinstance(value, list)]
+    extra = len(session_keys) - cap
     if extra <= 0:
         return 0
 
@@ -416,9 +439,15 @@ def _prune_sessions(data):
                   if isinstance(r, dict)]
         return max(stamps) if stamps else 0.0
 
-    victims = sorted(data, key=lambda key: newest(data.get(key)))[:extra]
+    victims = sorted(session_keys,
+                     key=lambda key: newest(data.get(key)))[:extra]
     for key in victims:
         data.pop(key, None)
+    summaries = _summary_bucket(data)
+    for key in victims:
+        summaries.pop(key, None)
+    if not summaries:
+        data.pop(SUMMARY_KEY, None)
     _EVICTED += len(victims)
     return len(victims)
 
@@ -456,6 +485,178 @@ def _save(data, user=None):
             pass
 
 
+def summary_enabled():
+    """Whether eviction distills claims; a deployment or suite can turn it off."""
+    return (os.environ.get(SUMMARY_ENV) or "1").strip().lower() \
+        not in ("0", "off", "false", "no")
+
+
+def _summary_bucket(data, create=False):
+    """The reserved summaries mapping of one store, never a session key."""
+    bucket = data.get(SUMMARY_KEY) if isinstance(data, dict) else None
+    if not isinstance(bucket, dict):
+        if not create:
+            return {}
+        bucket = {}
+        data[SUMMARY_KEY] = bucket
+    return bucket
+
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+# What makes a sentence a claim worth keeping after its turn is evicted: an
+# explicit lesson (the imprint cues), a decision, a preference, a plan, or a
+# stated fact/correction. Filler ("add item9 to my list") matches none, and a
+# missed claim is a gap while an invented one is a lie, so each rule is a cue,
+# not a parse.
+_CLAIM_RULES = (
+    ("decision", re.compile(
+        r"\b(?:we|i)\s+(?:have\s+)?(?:decided|chose|agreed)\b"
+        r"|\bdecision\s*:|\blet'?s\s+(?:use|go with|switch to)\b"
+        r"|\bwe(?:'ll| will)\s+(?:use|go with)\b", re.I)),
+    ("preference", re.compile(
+        r"\bi\s+(?:prefer|like|love|hate|dislike|always use|never use|"
+        r"usually use|don'?t like|do not like)\b|\bmy preference\b", re.I)),
+    ("plan", re.compile(
+        r"\b(?:plan is|next step|todo|to-do|deadline|due (?:on|by))\b"
+        r"|\b(?:i|we)(?:'m| am|'re| are| will)\s+going to\b"
+        r"|\b(?:i|we) will\b", re.I)),
+    ("fact", re.compile(
+        r"\b(?:remember|note that|keep in mind|don'?t forget|"
+        r"do not forget)\b"
+        r"|\b(?:my|our)\s+[A-Za-z][\w '\-]{0,40}?\s+(?:is|are|was|were)\s+\w"
+        r"|\bi\s+(?:live|work)\s+(?:in|at)\b|\bi'?m\s+(?:based\s+)?(?:in|from)\b"
+        r"|\bis now\b|\b(?:moved|changed|updated|switched|rescheduled)\s+to\b"
+        r"|\bactually\b", re.I)),
+)
+
+
+def _claim_kind(sentence):
+    for kind, rule in _CLAIM_RULES:
+        if rule.search(sentence):
+            return kind
+    return None
+
+
+def _has_secret(text):
+    """Reuse the imprint's secret filter so a summary is never a leak."""
+    try:
+        from core_py import memory_imprint
+        return bool(memory_imprint.secret_in(text))
+    except Exception:
+        return bool(re.search(r"\b(?:password|passwd|secret|api[ _-]?key|"
+                              r"token|ssn|social security)\b", text, re.I))
+
+
+def _clip_substring(text, limit):
+    """Clip to `limit` at a word boundary: the result is still a substring."""
+    text = (text or "").strip()
+    if len(text) <= limit:
+        return text
+    cut = text[:limit]
+    space = cut.rfind(" ")
+    if space >= 40:
+        cut = cut[:space]
+    return cut.rstrip(" ,;:-")
+
+
+def claim_lines(text, limit=MAX_CLAIM_CHARS):
+    """[(kind, claim)] for the durable claims in one turn text.
+
+    Every claim is a verbatim substring of `text` (whitespace at the edges
+    stripped, clipped at a word boundary), so a summary can always be traced
+    back to the words that were actually said. Deterministic: cue rules only,
+    no model, clock or randomness.
+    """
+    out, seen = [], set()
+    for raw in _SENTENCE_SPLIT.split(str(text or "")):
+        sentence = raw.strip(" \t\r*-•")
+        if not sentence:
+            continue
+        kind = _claim_kind(sentence)
+        if kind is None:
+            continue
+        claim = _clip_substring(sentence, limit)
+        if len(claim) < 3:
+            continue
+        norm = " ".join(claim.lower().split())
+        if norm in seen or _has_secret(claim):
+            continue
+        seen.add(norm)
+        out.append((kind, claim))
+    return out
+
+
+def _claim_norm(entry):
+    return " ".join(str((entry or {}).get("claim") or "").lower().split())
+
+
+def _summary_cost(entries):
+    """The context cost of a summary log: claim text plus its citations."""
+    total = 0
+    for entry in entries:
+        total += len(entry.get("claim") or "")
+        total += 24 * len(entry.get("cites") or [])
+    return total
+
+
+def _absorb_claims(data, key, evicted, user):
+    """Fold evicted rows into the rolling summary of one session.
+
+    Called from `record_turn` under the store lock, so the read-modify-write
+    is the same one that moved the rows. A claim that was said again adds its
+    turn as a second citation (bounded) instead of a duplicate line. The log
+    is capped by count and by characters, oldest first, and the cap is checked
+    after every append so one long turn cannot overshoot it.
+    """
+    bucket = _summary_bucket(data, create=True)
+    state = bucket.get(key)
+    entries = []
+    if isinstance(state, dict):
+        entries = [e for e in (state.get("entries") or [])
+                   if isinstance(e, dict) and e.get("claim")]
+    index = {}
+    for entry in entries:
+        index.setdefault(_claim_norm(entry), entry)
+    owner = str(user)[:64] if user else None
+    for row in evicted:
+        if not isinstance(row, dict):
+            continue
+        turn = row.get("seq")
+        for field in ("user", "assistant"):
+            text = row.get(field) or ""
+            for position, (kind, claim) in enumerate(claim_lines(text)):
+                norm = " ".join(claim.lower().split())
+                entry = index.get(norm)
+                cite = {"turn": turn, "ts": row.get("ts"), "field": field,
+                        "quote": claim}
+                if entry is not None:
+                    cites = entry.setdefault("cites", [])
+                    if not any(c.get("turn") == turn
+                               and c.get("quote") == claim for c in cites) \
+                            and len(cites) < MAX_SUMMARY_CITES:
+                        cites.append(cite)
+                    continue
+                entry = {"id": "%s-%d-%d" % (turn if turn is not None else "?",
+                                           0 if field == "user" else 1,
+                                           position),
+                         "claim": claim, "kind": kind, "turn": turn,
+                         "ts": row.get("ts"), "owner": owner,
+                         "cites": [cite]}
+                entries.append(entry)
+                index[norm] = entry
+    while len(entries) > MAX_SUMMARY_ENTRIES \
+            or _summary_cost(entries) > MAX_SUMMARY_CHARS:
+        entries.pop(0)
+    if entries:
+        bucket[key] = {"entries": entries,
+                       "chars": sum(len(e.get("claim") or "")
+                                    for e in entries)}
+    else:
+        bucket.pop(key, None)
+        if not bucket:
+            data.pop(SUMMARY_KEY, None)
+
+
 def subject_from_result(result, user_text=""):
     """The entity a turn was about, from the engine's result or the text.
 
@@ -484,7 +685,7 @@ def subject_from_result(result, user_text=""):
 
 
 def record_turn(session_id, user_text, assistant_text, tool=None,
-                subject=None, user=None):
+                subject=None, user=None, ts=None):
     """Append one turn durably; keep the last MAX_TURNS per session.
 
     Each row is (turn text, tool, subject/entity, timestamp, owner). `user`
@@ -493,16 +694,22 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
     that was written into a shared store by someone else. Memory here only
     resolves what the person referred to; it never answers a question about
     the archive's contents.
+
+    `ts` is injectable so a suite can make a store reproducible; a real turn
+    stamps the clock. Rows carry a `seq` (the turn index citations use) and a
+    row evicted by the window leaves its cue-bearing claims in the rolling
+    summary of the session.
     """
     if not session_id:
         return
     key = _key(session_id, user)
-    stamp = time.time()
+    stamp = time.time() if ts is None else float(ts)
     with _STORE_MUTATE, _file_lock(store_path(user)):
         data = _load(user)
         rows = data.get(key) or []
         row = {"user": _clean(user_text),
-               "assistant": _clean(assistant_text), "ts": stamp}
+               "assistant": _clean(assistant_text), "ts": stamp,
+               "seq": _next_seq(rows)}
         if tool:
             row["tool"] = str(tool)[:40]
         if subject:
@@ -510,9 +717,25 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
         if user:
             row["owner"] = str(user)[:64]
         rows.append(row)
-        data[key] = rows[-max_turns():]
+        cap = max(1, int(max_turns()))
+        if len(rows) > cap:
+            evicted, rows = rows[:-cap], rows[-cap:]
+            if summary_enabled():
+                _absorb_claims(data, key, evicted, user)
+        data[key] = rows
         _save(data, user)
     _imprint_turn(session_id, user_text, user, stamp)
+
+
+def _next_seq(rows):
+    """The turn index of the next row: monotonic while the session lives.
+
+    Old stores have rows without `seq`; the row count is then the floor, so a
+    citation is still an index into the conversation that produced it.
+    """
+    seqs = [r.get("seq") for r in rows or []
+            if isinstance(r, dict) and isinstance(r.get("seq"), int)]
+    return (max(seqs) if seqs else len(rows or [])) + 1
 
 
 def _imprint_turn(session_id, user_text, user, ts):
@@ -536,6 +759,65 @@ def recent_rows(session_id, limit=None, user=None):
     """The last `limit` stored rows (dicts) for one session."""
     limit = max_turns() if limit is None else limit
     return list((_load(user).get(_key(session_id, user)) or [])[-limit:])
+
+
+def summary_entries(session_id, limit=None, user=None):
+    """The rolling claim summary of one session, oldest first.
+
+    A summary only exists beside live rows: a cleared or pruned session does
+    not resurrect its claims. Entries are owner-filtered on read even though
+    the store file is already per user, so a shared legacy file cannot leak
+    another workspace's claims.
+    """
+    data = _load(user)
+    key = _key(session_id, user)
+    if key not in data:
+        return []
+    state = _summary_bucket(data).get(key)
+    entries = [e for e in ((state or {}).get("entries") or [])
+               if isinstance(e, dict) and e.get("claim")]
+    if user is not None:
+        entries = [e for e in entries
+                   if e.get("owner") in (None, str(user))]
+    return entries[-limit:] if limit else entries
+
+
+def summaries_by_session(owner=None):
+    """Every session's rolling summary from `owner`'s store, keyed by id."""
+    data = _load(owner)
+    out = {}
+    for key, state in _summary_bucket(data).items():
+        owner_of_key = _user_of(key)
+        if owner is not None and owner_of_key not in (None, str(owner)):
+            continue
+        entries = [e for e in ((state or {}).get("entries") or [])
+                   if isinstance(e, dict) and e.get("claim")
+                   and (owner is None
+                        or e.get("owner") in (None, str(owner)))]
+        if not entries:
+            continue
+        sid = key.split(_KEY_SEP, 1)[1] if owner_of_key is not None else key
+        out[str(sid)] = entries
+    return out
+
+
+def clear_session(session_id, user=None):
+    """Forget one conversation: its rows and the claims distilled from them."""
+    if not session_id:
+        return False
+    key = _key(session_id, user)
+    with _STORE_MUTATE, _file_lock(store_path(user)):
+        data = _load(user)
+        had = key in data
+        data.pop(key, None)
+        bucket = _summary_bucket(data)
+        if key in bucket:
+            bucket.pop(key, None)
+            had = True
+        if not bucket:
+            data.pop(SUMMARY_KEY, None)
+        _save(data, user)
+    return had
 
 
 def user_rows(user, limit=None):
