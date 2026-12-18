@@ -10,6 +10,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 |---|---|---|---|
 | `REBAR_ADMIN_USERS` | `-` | `tool_system/rebar_api.py` | Comma-separated users allowed to configure MCP servers from the dashboard; unset means REBAR_CHAT_USER, the workspace owner. |
 | `REBAR_ALLOWED_PRIVATE_HOSTS` | `-` | `tool_system/net_guard.py` | Comma-separated hosts exempt from the private-address refusal, for a local MCP or Canvas server a deployment means to reach. |
+| `REBAR_ALLOW_ANONYMOUS` | `-` | `tool_system/rebar_api.py` | 1 accepts callers when no API key is configured. Unset refuses them: loopback is not an identity, so single-user local use opts in explicitly. |
 | `REBAR_ALLOW_PRIVATE_CONNECTIONS` | `-` | `tool_system/net_guard.py` | 1 lets a user-supplied dashboard or Canvas URL reach a private or loopback address. Unset refuses them, which is what stops a saved URL from becoming a request into the host's own network. |
 | `REBAR_API_KEY` | `-` | `tool_system/rebar_cli.py` | Bearer token every guarded endpoint requires; empty means the check is off, which only the loopback bind makes tolerable. |
 | `REBAR_API_KEYS` | `-` | `tool_system/rebar_api.py` | A JSON object mapping bearer token to user, for a deployment that serves more than one person. Unset keeps the single-user behaviour the loopback bind assumes. |
@@ -224,4 +225,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-215 variables.
+216 variables.

@@ -103,8 +103,14 @@ def _parse_api_keys(raw):
     return out
 
 
-API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = accept all
+API_KEY = os.environ.get("REBAR_API_KEY", "")  # Bearer token; empty = none configured
 API_KEYS = _parse_api_keys(os.environ.get("REBAR_API_KEYS", ""))  # multi-tenant token -> user map
+# A deployment with no key at all used to accept every caller. Loopback is
+# not an identity: a tunnel, another local process, or a browser page all
+# arrive from 127.0.0.1. Single-user local use is still one switch away, but
+# it is now said out loud instead of being the silent default.
+ALLOW_ANONYMOUS = os.environ.get("REBAR_ALLOW_ANONYMOUS", "").strip().lower() \
+    in ("1", "true", "yes", "on")
 
 
 def _parse_users(raw):
@@ -656,6 +662,8 @@ class Handler(BaseHTTPRequestHandler):
                 self._req_user = asserted.strip()
                 return True
         if not tokens:
+            if not ALLOW_ANONYMOUS:
+                return False
             self._req_user = CHAT_USER
             return True
         h = self.headers.get("Authorization", "")
@@ -673,6 +681,16 @@ class Handler(BaseHTTPRequestHandler):
             self._req_user = matched_user
             return True
         return False
+
+    def _unauthorized(self):
+        """The 401 body, naming the missing configuration when there is one."""
+        if not (API_KEY or API_KEYS) and not ALLOW_ANONYMOUS:
+            message = ("no API key is configured: set REBAR_API_KEY or "
+                       "REBAR_API_KEYS, or REBAR_ALLOW_ANONYMOUS=1 for a "
+                       "single-user local server")
+        else:
+            message = "bad key"
+        return self._json(401, {"error": {"message": message}})
 
     def _auth_user(self):
         return getattr(self, "_req_user", None) or CHAT_USER
@@ -780,7 +798,7 @@ class Handler(BaseHTTPRequestHandler):
             # The read routes are cheap per call but not free (a memory export
             # walks the store): one principal gets one bucket, like a turn.
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             if self._rate_limited():
                 return
         if path == "/ui":
@@ -791,7 +809,7 @@ class Handler(BaseHTTPRequestHandler):
                              "text/html; charset=utf-8")
         if path == "/ui/download":
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             # Keyless on loopback like the records reads, and basename-only:
             # the exports directory of this install is the whole surface, so
             # no path a caller names can reach anything the engine did not
@@ -836,7 +854,7 @@ class Handler(BaseHTTPRequestHandler):
                 "decoder": _dec["state"], "decoder_ms": _dec["ms"]})
         if path == "/metrics":
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             METRICS.set("rebar_inflight", _INFLIGHT[0])
             METRICS.set("rebar_idempotency_entries", IDEM.count())
             METRICS.set("rebar_rate_keys", RATE.keys())
@@ -855,28 +873,28 @@ class Handler(BaseHTTPRequestHandler):
                              "text/plain; version=0.0.4; charset=utf-8")
         if path in ("/v1/models", "/models"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, {
                 "object": "list",
                 "data": [{"id": MODEL_ID, "object": "model", "created": int(time.time()), "owned_by": "rebar"}],
             })
         if path in ("/v1/rebar/records", "/v1/rebar/records/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, _records_payload(user=self._auth_user()))
         if path in ("/v1/rebar/memory", "/v1/rebar/memory/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, _memory_payload(user=self._auth_user()))
         if path in ("/v1/rebar/memory/export", "/v1/rebar/memory/export/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, _memory_export(user=self._auth_user()), {
                 "Content-Disposition":
                     'attachment; filename="rebar-memory.json"'})
         if path in ("/v1/rebar/memory/recall", "/v1/rebar/memory/recall/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             query = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             asked = query.get("q") or [""]
             # as of a moment: "what did I believe on 1 March" is a different
@@ -887,50 +905,50 @@ class Handler(BaseHTTPRequestHandler):
                                            user=self._auth_user()))
         if path in ("/v1/rebar/learning", "/v1/rebar/learning/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             # keyless on loopback for the same reason the records and memory
             # reads are: it says what this install has learned, not who asked
             return self._json(200, _learning_payload(user=self._auth_user()))
         if path in ("/v1/rebar/aliases", "/v1/rebar/aliases/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, self._aliases_payload())
         if path in ("/v1/rebar/capabilities", "/v1/rebar/capabilities/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, {"tools": ctl(self._auth_user()).capabilities()})
         if path in ("/v1/rebar/canvas", "/v1/rebar/canvas/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, canvas_integration.state(ctl(self._auth_user()).data))
         if path in ("/v1/rebar/canvas/feed", "/v1/rebar/canvas/feed/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             refresh = any(str(v).lower() in ("1", "true", "yes")
                           for v in qs.get("refresh") or [])
             return self._json(200, canvas_integration.feed(ctl(self._auth_user()).data, refresh=refresh))
         if path in ("/v1/rebar/connections", "/v1/rebar/connections/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, dashboard_connections.state(ctl(self._auth_user()).data))
         if path in ("/v1/rebar/mcp/profile", "/v1/rebar/mcp/profile/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, mcp_client.profiles(ctl(self._auth_user())))
         if path in ("/v1/rebar/proactive", "/v1/rebar/proactive/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             return self._json(200, _proactive_payload(self._auth_user()))
         if path in ("/v1/rebar/settings/autoweb", "/v1/rebar/settings/autoweb/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             c = ctl(self._auth_user())
             return self._json(200, {"auto_web": bool(getattr(c, "_auto_web", False))})
         if path in ("/v1/rebar/connections/feed",
                     "/v1/rebar/connections/feed/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             refresh = any(str(v).lower() in ("1", "true", "yes")
                           for v in qs.get("refresh") or [])
@@ -938,7 +956,7 @@ class Handler(BaseHTTPRequestHandler):
                 ctl(self._auth_user()).data, refresh=refresh))
         if path in ("/v1/rebar/cost", "/v1/rebar/cost/"):
             if not self._authorized():
-                return self._json(401, {"error": {"message": "bad key"}})
+                return self._unauthorized()
             # a rate, not a ledger: keyless on loopback like the records and
             # memory reads, because it says what this process has spent and
             # nothing about who asked
@@ -1083,7 +1101,7 @@ class Handler(BaseHTTPRequestHandler):
         # bounded slots for the whole socket timeout, with no key at all.
         if not self._authorized():
             self.close_connection = True
-            return self._json(401, {"error": {"message": "bad key"}})
+            return self._unauthorized()
         if not _TURN_SLOTS.acquire(blocking=False):
             METRICS.inc("rebar_rejected_total", {"why": "busy"})
             self.close_connection = True      # the body was never read
@@ -1739,7 +1757,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(404, {"error": {"message": "not found"}})
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
-            return self._json(401, {"error": {"message": "bad key"}})
+            return self._unauthorized()
         if self._rate_limited():
             return
         need = ADMIN_ROUTES.get(path.rstrip("/"))

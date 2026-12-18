@@ -155,5 +155,27 @@ try:
 finally:
     open_srv.stop()
 
+# No key is not an identity: the same loopback caller is refused unless the
+# single-user local mode was asked for explicitly.
+closed = Server("closed", REBAR_API_KEY="")
+try:
+    gate("keyless server starts", closed.ready())
+    code, body, _ = http(closed.port, "GET", "/v1/rebar/records")
+    gate("keyless caller is refused by default", code == 401,
+         (code, body[:160]))
+    gate("the refusal names the missing configuration",
+         b"no API key is configured" in body, body[:200])
+finally:
+    closed.stop()
+
+anon = Server("anon", REBAR_API_KEY="", REBAR_ALLOW_ANONYMOUS="1")
+try:
+    gate("anonymous server starts", anon.ready())
+    code, body, _ = http(anon.port, "GET", "/v1/rebar/records")
+    gate("anonymous loopback use is an explicit opt-in", code == 200,
+         (code, body[:160]))
+finally:
+    anon.stop()
+
 print("API-POLICY %s" % ("OK" if not fails else "FAILED %d" % fails))
 sys.exit(1 if fails else 0)
