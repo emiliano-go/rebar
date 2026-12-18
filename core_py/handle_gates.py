@@ -133,6 +133,42 @@ class HandleGatesMixin:
         src = (self.docs or {}).get("source")
         return src if isinstance(src, str) and os.path.isdir(src) else None
 
+    def _path_request_denied(self, text, root=None, tool="code",
+                             action="read", extra=()):
+        """The policy's refusal for any real path this sentence names, or None.
+
+        The code lanes (review, dev, PR) take a path out of free text and open
+        it, so they have to put the same path in front of the policy the
+        docs and database lanes do. Only tokens that exist on disk are
+        checked: a date like 12/15/2026 is not a path, and checking it against
+        a workspace root would turn a calendar into a traversal.
+        """
+        seen = []
+        for tok in re.findall(r"[^\s'\"`]+", text or ""):
+            cand = tok.strip("()[]{}<>,;:!?").lstrip("([{").rstrip(".,;:!?)]}")
+            if not cand or not ("/" in cand or "\\" in cand
+                                or cand.startswith(("~", "."))):
+                continue
+            p = os.path.expanduser(cand)
+            if root and not os.path.isabs(p):
+                p = os.path.join(root, p)
+            try:
+                if not os.path.exists(p):
+                    continue
+            except (OSError, ValueError):
+                continue
+            if p not in seen:
+                seen.append(p)
+        for p in list(extra or []) + seen:
+            if not p:
+                continue
+            ok, note = self.policy.allowed(self.user, {
+                "kind": "tool", "tool": tool, "action": action,
+                "mutation": False, "path": p})
+            if not ok:
+                return note
+        return None
+
     def _handle_machine(self, text, low):
         if DSH_TITLE_RE.search(low):
             return {"status": "smalltalk", "reply": session_title(text)}
@@ -635,6 +671,12 @@ class HandleGatesMixin:
                 or rebar_pr.DIFF_RE.search(text)
                 or rebar_pr.TRIAGE_RE.search(text)
                 or rebar_pr.TODO_RE.search(text)):
+            _deny = self._path_request_denied(
+                text, root=self._archive_root(),
+                extra=[(self.docs or {}).get("source")])
+            if _deny is not None:
+                return {"status": "abstain", "reason": "access_denied",
+                        "tool": "code", "action": "review", "note": _deny}
             if self.docs is None:
                 self._docs_reload()
             pr = rebar_pr.handle(text,
@@ -679,6 +721,12 @@ class HandleGatesMixin:
                 or rebar_dev.DEBUG_RE.search(text)
                 or rebar_dev.DOCINV_RE.search(text)
                 or rebar_hunt.HUNT_RE.search(text)):
+            _deny = self._path_request_denied(
+                text, root=self._archive_root(),
+                extra=[(self.docs or {}).get("source")])
+            if _deny is not None:
+                return {"status": "abstain", "reason": "access_denied",
+                        "tool": "code", "action": "dev", "note": _deny}
             if self.docs is None:
                 self._docs_reload()
             dev = rebar_dev.handle(

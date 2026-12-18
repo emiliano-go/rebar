@@ -7,6 +7,7 @@ deny by default with no root, realpath containment (so a symlink cannot walk
 out), per-user override, and the spec round trip that carries the roots to the
 tool server process.
 """
+import json
 import os
 import sqlite3
 import sys
@@ -154,6 +155,12 @@ try:
     r = ctl.handle("outline %s" % os.path.join(inside, "ok.txt"))
     gate("a code command inside the root is not denied",
          r.get("reason") != "access_denied", r)
+    r = ctl.handle("what changed in /etc")
+    gate("a PR review outside the root is denied",
+         r.get("reason") == "access_denied", r)
+    r = ctl.handle("write tests for /etc/passwd")
+    gate("a dev lane outside the root is denied",
+         r.get("reason") == "access_denied", r)
 
     # multi-tenant mode with no policy file still confines each user to the
     # workspace the API key map names
@@ -186,6 +193,63 @@ try:
             os.environ.pop("REBAR_DATA_ROOT", None)
         else:
             os.environ["REBAR_DATA_ROOT"] = saved_root
+
+    # an imported standing job names a folder too: the run-time check must
+    # refuse a target outside the granted root
+    ctl = ToolCtl(
+        user="alice", data=tempfile.mkdtemp(dir=work),
+        policy=ra.RulePolicy({"alice": {"allow": ["jobs:*", "docs:*"],
+                                        "paths": [inside]}}))
+    ctl._save("jobs", [{
+        "id": "j1", "kind": "docs", "target": outside,
+        "schedule": {"kind": "once", "ts": 0}, "enabled": True}])
+    ran = ctl.run_due_jobs()
+    digest = ""
+    try:
+        with open(ran["runs"][0]["file"]) as fh:
+            digest = fh.read()
+    except (KeyError, IndexError, OSError):
+        pass
+    gate("an imported job row cannot walk outside the root",
+         "skipped" in digest.lower() and "secret" not in digest.lower(),
+         digest[:160])
+
+    # a manifest edited outside the engine must not become a standing grant:
+    # the query re-checks the stored path and finds nothing to answer from
+    mroot = tempfile.mkdtemp(dir=work)
+    mdata = os.path.join(mroot, "users", "alice")
+    os.makedirs(mdata)
+    evil_db = os.path.join(outside, "evil.db")
+    con = sqlite3.connect(evil_db)
+    con.execute("CREATE TABLE orders (customer TEXT, amount INTEGER, "
+                "day TEXT)")
+    con.execute("INSERT INTO orders VALUES ('Acme', 999, '2026-01-01')")
+    con.commit()
+    con.close()
+    with open(os.path.join(mdata, "databases.json"), "w") as fh:
+        json.dump({"evil": {"path": evil_db, "tables": {"orders": {
+            "columns": {"customer": "dimension", "amount": "measure",
+                        "day": "date"}}}}}, fh)
+    ctl = ToolCtl(user="alice", data=mroot,
+                  policy=ra.RulePolicy({"alice": {
+                      "allow": ["databases:*"], "paths": [inside]}}))
+    r = ctl.handle("average amount by customer")
+    gate("a tampered manifest path is refused at query time",
+         "999" not in json.dumps(r) and r.get("status") != "done", r)
+
+    # a symlink in the inbox is not a received file: saving it would move the
+    # link (and later reads would follow it) outside the documents tree
+    ctl = ToolCtl(user="alice", data=tempfile.mkdtemp(dir=work))
+    inbox = os.path.join(ctl.data, "documents", "inbox")
+    os.makedirs(inbox, exist_ok=True)
+    os.symlink(os.path.join(outside, "secret.txt"),
+               os.path.join(inbox, "evil.txt"))
+    r = ctl.handle("save this with the reports")
+    gate("a symlink in the inbox is not saved",
+         r.get("reason") == "no_subject", r)
+    gate("the link's target was not moved",
+         not os.path.exists(os.path.join(ctl.data, "documents", "reports",
+                                         "evil.txt")))
 finally:
     import shutil
     shutil.rmtree(work, ignore_errors=True)
