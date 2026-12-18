@@ -11,6 +11,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
+from core_py.rebar_access import AccessDenied
 from core_py.voice import choose as _voice_choose
 
 _REBAR_CODE = None
@@ -374,6 +375,40 @@ class HandleGatesMixin:
                         {"status": "done", "tool": p["tool"],
                          "action": "delete", "record": p["record"],
                          "removed": ok}, p)
+                if p["action"] == "delete_many":
+                    # One decision, every named record: the person already
+                    # said which ones, so the gate is the single confirmation
+                    # and the answer says exactly what was removed and what
+                    # was not. A policy refusal is never swallowed into a
+                    # partial count.
+                    gone, kept, why = [], [], []
+                    for rec in p.get("records") or []:
+                        try:
+                            if self.do_delete(p["tool"], rec):
+                                gone.append(rec)
+                            else:
+                                kept.append(rec)
+                                why.append("not on record")
+                        except AccessDenied:
+                            raise
+                        except Exception as e:
+                            kept.append(rec)
+                            why.append(str(e) or type(e).__name__)
+                    out = {"tool": p["tool"], "action": "delete",
+                           # not "records": that key is a claim the answer's
+                           # rows are still in the store, and a delete's are
+                           # not. The single delete keeps its `record` and so
+                           # must this one.
+                           "removed_records": gone,
+                           "record": gone[0] if gone else None,
+                           "removed": len(gone),
+                           "status": "done" if not kept else "partial"}
+                    if kept:
+                        out["failed"] = kept
+                        out["note"] = ("%d deleted, %d failed (%s)"
+                                       % (len(gone), len(kept),
+                                          "; ".join(why[:3])))
+                    return out
                 if p["action"] == "create":
                     rec = self.do_create(p["tool"], dict(p["changes"]))
                     if p.get("label_ask"):

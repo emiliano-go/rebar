@@ -18,6 +18,7 @@ from core_py.shared import (CAP_STOP, CREATE_VERBS, DELETE_VERBS,
                      row_noun, slip_readings, subject_word, topic_text)
 from core_py.handle_core import _TURN_TLS
 from core_py.spec_evidence import call_grounded
+from core_py.extraction_values import list_chunks
 
 class HandleExecMixin:
     def _prov_mark(self, key, value):
@@ -658,6 +659,13 @@ class HandleExecMixin:
                         # repeat of the longer words folds into it instead
                         # of becoming a second line
                         fields[name_f] = bare
+                elif label and not fields.get(name_f):
+                    # A plain single-word label is still the name: "2 kg of
+                    # rice" names rice, and leaving it unset let the
+                    # complement reader take the measure word "kg" as the
+                    # item. do_create's noun fallback wrote the same word
+                    # before, so this only stops a worse label from winning.
+                    fields[name_f] = label
             elif len(nouns["specific"]) == 2:
                 # Two registered specific nouns appearing consecutively in
                 # text form a single compound label (e.g. "bus ride").
@@ -858,6 +866,10 @@ class HandleExecMixin:
                                    if since else "")}
         return None
     def _handle_create(self, text, low, tool, t, fields, ident_text, since):
+        r = self._create_multi(text, tool, t, fields, since)
+        if r is not None:
+            return r
+        self._join_persons(t, fields)
         r = self._create_precheck(text, tool, t, fields)
         if r is not None:
             return r
@@ -865,6 +877,9 @@ class HandleExecMixin:
         if r is not None:
             return r
         r = self._create_values(text, tool, t, fields, since)
+        if r is not None:
+            return r
+        r = self._unclaimed_payload(text, tool, t, fields)
         if r is not None:
             return r
         cur_f = next((f for f, ft in t["fields"].items()
@@ -949,6 +964,302 @@ class HandleExecMixin:
             # answer must not call them the owner's "your ana"
             out["named_subject"] = fields["_named_subject"]
         return out
+
+    def _unclaimed_payload(self, text, tool, t, fields):
+        """Refuse a colon payload the routed tool has no field for.
+
+        "add these notes to Pablo: called about the invoice" routes on Pablo,
+        but contacts declares no field that can hold the notes. Writing a
+        contact and dropping them is a silent half-answer, and the old
+        behaviour was worse: the payload's own word chose another tool and
+        wrote an unrelated invoice. When none of the payload's content words
+        reach any extracted value, say what the tool does hold instead.
+        """
+        m = re.match(r"^\s*[^:]+:\s*(.+)$", text or "", re.S)
+        if not m:
+            return None
+        payload = m.group(1)
+        words = {w for w in re.findall(r"[a-z]{3,}", payload.lower())
+                 if w not in LEARN_STOP}
+        if not words:
+            return None
+        name_f = ("item" if "item" in t["fields"]
+                  else ("title" if "title" in t["fields"] else None))
+        held = " ".join(str(v) for k, v in fields.items()
+                        if k != name_f and not k.startswith("_")
+                        and isinstance(v, str))
+        if words & set(re.findall(r"[a-z]{3,}", held.lower())):
+            return None
+        if not re.search(r"[,;:\n]|\s-\s|--|\u2022", payload) \
+                and name_f and fields.get(name_f):
+            # A short, unpunctuated payload can honestly be the record's own
+            # name ("an issue: printer jam"), which is the name field's job.
+            # List punctuation means a body of entries instead, and a title
+            # that swallowed it is not a field that holds it.
+            return None
+        declared = ", ".join(f for f in t["fields"])
+        return {"status": "abstain", "reason": "unsupported_field",
+                "tool": tool,
+                "note": ("%s has no field for that - it holds: %s"
+                         % (tool, declared))}
+
+    # -- one create that names several things ------------------------------
+    #
+    # "add 2 kg of rice and 3 bottles of milk" is two lines, not one line
+    # called "milk rice" with the first quantity. The old multi-noun path
+    # copied one extracted field set onto every noun it recognised, so a
+    # list with its own amounts, units, dates or people collapsed onto the
+    # first entry's values. Here each piece is extracted on its own and
+    # written on its own; what the pieces share is inherited only when the
+    # sentence stated it exactly once.
+    _MULTI_CAP = 32
+    _MULTI_CREATE_CAP = 8
+
+    def _piece_fields(self, piece, tool, t, whole, text):
+        """One list piece's fields, with the turn's context inherited.
+
+        A piece is written on its own ("3 bottles of milk") but still
+        shares the turn's context ("with Ana", "tomorrow"). A field is
+        inherited only when the whole sentence stated exactly one value for
+        it, so a second quantity or a second date never leaks into the
+        wrong record.
+        """
+        got = self.extract(piece, tool)
+        ctx = {}
+        dates = self.ex_dates_all(text)
+        times = self.ex_times_all(text)
+        persons = self.ex_person_all(text)
+        if len(dates) == 1:
+            ctx["date"] = dates[0]
+        if len(times) == 1:
+            ctx["time"] = times[0]
+        if len(persons) == 1:
+            ctx["who"] = persons[0]
+        for f in ("location", "city", "contact", "assignee", "owner"):
+            v = whole.get(f)
+            if v and str(v).lower() in (text or "").lower():
+                ctx.setdefault(f, v)
+        for f in t["fields"]:
+            if got.get(f) is None and f in ctx:
+                got[f] = ctx[f]
+        person_f = next((f for f, ty in t["fields"].items()
+                         if ty == "person"), None)
+        if person_f and not got.get(person_f):
+            # A piece that is only "Pablo Wednesday 3pm" has no "with" anchor
+            # of its own, but the name is the turn's: the person is shared
+            # context like the date. Only a name the sentence really stated
+            # is copied, and only into a piece that repeats it.
+            for name in persons:
+                if re.search(r"\b%s\b" % re.escape(name), piece, re.I):
+                    got[person_f] = name
+                    break
+        nouns = got.get("_nouns") or {}
+        whole_nouns = whole.get("_nouns") or {}
+        if not nouns.get("specific") and not nouns.get("generic") \
+                and whole_nouns.get("generic"):
+            # A piece that names no kind ("Wednesday at 3pm") is still a
+            # meeting when the sentence said so once: the kind is context,
+            # like the person, not a second entry.
+            got["_nouns"] = {"specific": [],
+                             "generic": list(whole_nouns["generic"])}
+        return got
+
+    def _piece_is_entry(self, tool, t, f):
+        """Whether a piece says something a record could hold on its own.
+
+        A piece that names no noun and fills no field ("jelly" beside
+        "peanut butter") is the tail of the previous entry, not a second one.
+        """
+        nouns = f.get("_nouns") or {}
+        if nouns.get("specific") or nouns.get("generic"):
+            return True
+        return any(f.get(k) not in (None, "", [], {})
+                   for k in t["fields"] if k not in ("title", "item"))
+
+    def _pieces_differ(self, reads, t):
+        """Whether the pieces are more than one thing said in one breath.
+
+        Two people for one meeting ("with Nina and Leo") differ only in the
+        person field, and that is one joint record. Two contacts, two items or
+        two dated meetings differ in the field that identifies them, and those
+        are separate records.
+        """
+        person = {f for f, ty in t["fields"].items() if ty == "person"}
+        for f in t["fields"]:
+            if f in person:
+                continue
+            seen = []
+            for r in reads:
+                v = r.get(f)
+                if v in (None, "", [], {}):
+                    continue
+                key = json.dumps(v, sort_keys=True, default=str)
+                if key not in seen:
+                    seen.append(key)
+            if len(seen) > 1:
+                return True
+        specs = {tuple(sorted((r.get("_nouns") or {}).get("specific") or []))
+                 for r in reads}
+        return len(specs) > 1
+
+    def _range_shaped(self, text, t):
+        dates = [f for f, ty in t["fields"].items() if ty == "date"]
+        return len(dates) > 1 and bool(
+            re.search(r"\b(?:from|between)\b", text, re.I))
+
+    def _run_many(self, pieces, reads, tool, t, since):
+        parts, made, dups = [], [], []
+        seen = set()
+        self._multi_depth = getattr(self, "_multi_depth", 0) + 1
+        try:
+            for piece, f in zip(pieces, reads):
+                part = self._handle_create(piece, piece.lower(), tool, t,
+                                           dict(f), piece, since) or {}
+                parts.append(part)
+                dups.extend(part.get("duplicates") or
+                            ([part["record"]] if part.get("duplicate") else []))
+                for rec in (part.get("records")
+                            or ([part["record"]] if part.get("record") else [])):
+                    # A set-like tool folds a repeated entry instead of
+                    # writing it, and the fold is a duplicate however it was
+                    # reached: counting it as added made the turn claim one
+                    # more write than the archive holds.
+                    if rec.get("id") in seen:
+                        dups.append(rec)
+                        continue
+                    seen.add(rec.get("id"))
+                    made.append(rec)
+        finally:
+            self._multi_depth -= 1
+        return self._aggregate_many(tool, parts, made, dups)
+
+    def _aggregate_many(self, tool, parts, made, dups):
+        """One answer for several writes, honest about what did not land.
+
+        Repeating the failed clause's status while listing the records that
+        did land invites a retry that writes them twice, so a mixed outcome
+        is "partial" and every clause keeps its own result in `parts`.
+        """
+        failed = [p for p in parts if (p or {}).get("status") != "done"]
+        out = {"tool": tool, "action": "create"}
+        if made:
+            out["records"] = made
+            out["record"] = made[0]
+        if dups:
+            out["duplicates"] = dups
+        notes = []
+        if made:
+            notes.append("%d added" % len(made))
+        if dups:
+            notes.append("%d already there" % len(dups))
+        if failed:
+            notes.append("%d failed" % len(failed))
+        out["note"] = ", ".join(notes) if notes else "nothing to add"
+        if not failed:
+            out["status"] = "done"
+            return out
+        out["parts"] = parts
+        pend = [p for p in failed
+                if (p or {}).get("status") == "pending_confirm"]
+        if pend:
+            out["status"] = "pending_confirm"
+            out["note"] = pend[0].get("note") or out["note"]
+        elif made:
+            out["status"] = "partial"
+        else:
+            out["status"] = failed[0].get("status") or "abstain"
+            for k in ("reason", "note"):
+                if failed[0].get(k):
+                    out[k] = failed[0][k]
+        return out
+
+    def _repeated_slots(self, text, tool, t, fields, since):
+        """One create that repeats a date or a time is one per repetition.
+
+        "a meeting Monday and Wednesday at 10" is two meetings; "with Ana on
+        Monday at 10 and with Pablo on Wednesday at 3" is two, each pairing
+        its own person, date and time. Values are zipped in the order stated
+        and the shorter side is broadcast, so one shared time still lands on
+        every date. A tool with two date fields is a range, not a list.
+        """
+        date_f = next((f for f, ty in t["fields"].items() if ty == "date"),
+                      None)
+        time_f = next((f for f, ty in t["fields"].items() if ty == "time"),
+                      None)
+        if not date_f and not time_f:
+            return None
+        if len([1 for ty in t["fields"].values() if ty == "date"]) > 1:
+            return None
+        if re.search(r"\b(?:from|between|until)\b", text, re.I):
+            return None
+        dates = self.ex_dates_all(text) if date_f else []
+        times = self.ex_times_all(text) if time_f else []
+        n = max(len(dates), len(times))
+        if not 2 <= n <= self._MULTI_CREATE_CAP:
+            return None
+        persons = self.ex_person_all(text)
+        person_f = next((f for f, ty in t["fields"].items()
+                         if ty == "person"), None)
+        rows = []
+        for i in range(n):
+            f = dict(fields)
+            if date_f and dates:
+                f[date_f] = dates[min(i, len(dates) - 1)]
+            if time_f and times:
+                f[time_f] = times[min(i, len(times) - 1)]
+            if person_f and len(persons) == n:
+                f[person_f] = persons[i]
+                f.pop("_persons", None)
+            if any(not f.get(k) for k in REQ_FIELDS.get(tool, ())):
+                return None
+            rows.append(f)
+        if len({json.dumps(r, sort_keys=True, default=str)
+                for r in rows}) < 2:
+            return None
+        return self._run_many([text] * n, rows, tool, t, since)
+
+    def _join_persons(self, t, fields):
+        """Every person a record names is part of it, not just the first.
+
+        "a meeting with Nina and Leo" is one meeting with both; keeping only
+        the first silently dropped Leo from the record and from every later
+        answer about it.
+        """
+        extra = fields.get("_persons") or []
+        if not extra:
+            return
+        person_f = next((f for f, ty in t["fields"].items()
+                         if ty == "person"), None)
+        if not person_f:
+            return
+        first = fields.get(person_f)
+        names = ([str(first)] if first else []) + [str(p) for p in extra]
+        fields[person_f] = " and ".join(names)
+        fields.pop("_persons", None)
+
+    def _create_multi(self, text, tool, t, fields, since):
+        """Handle a create that names a list, or return None for the old path."""
+        if getattr(self, "_multi_depth", 0) or t.get("confirm_create") \
+                or t.get("unique_topic"):
+            # A topic store holds one value per topic: its "and" is prose in
+            # the value ("my motto is live and let live"), not a second entry.
+            return None
+        # A colon introduces the list itself ("add to my shopping list: milk,
+        # eggs"): the head is the request and the tail is its entries, so the
+        # head is not required to be an entry of its own.
+        body = text
+        m = re.match(r"^\s*[^:]+:\s*(.+)$", text, re.S)
+        if m and len(list_chunks(m.group(1))) >= 2:
+            body = m.group(1)
+        pieces = list_chunks(body)
+        if 2 <= len(pieces) <= self._MULTI_CAP \
+                and not self._range_shaped(text, t):
+            reads = [self._piece_fields(p, tool, t, fields, text)
+                     for p in pieces]
+            if all(self._piece_is_entry(tool, t, f) for f in reads) \
+                    and self._pieces_differ(reads, t):
+                return self._run_many(pieces, reads, tool, t, since)
+        return self._repeated_slots(text, tool, t, fields, since)
     def _handle_query_tail(self, text, low, tool, t, action, fields, ident_text, target_text, since):
         fields["_day_part"] = self.day_part(ident_text)
         early, dim = None, None
@@ -1337,6 +1648,23 @@ class HandleExecMixin:
             shown = cands if mode == "ambiguous" else cands[:3]
             names = [self._candidate_label(r) for r in shown]
             if action == "delete" and len(shown) > 1:
+                # A request that names several different things asks for all
+                # of them, not for a choice between them: "remove milk, eggs
+                # and bread" used to answer "which one?" and then delete one,
+                # leaving two silently behind. Every candidate must be named
+                # by its own noun for this to be a bulk request; two rows of
+                # the same thing still need the pick.
+                said = ((fields.get("_nouns") or {}).get("specific") or [])
+                labels = [str(self._candidate_label(r)).lower() for r in shown]
+                named = [n for n in said
+                         if any(str(n).lower() in lab for lab in labels)]
+                if len(named) >= 2 and len(named) == len(shown):
+                    self.pending = {"action": "delete_many", "tool": tool,
+                                    "records": shown, "names": names}
+                    return {"status": "pending_confirm", "tool": tool,
+                            "action": "delete", "records": shown,
+                            "echo": "Delete %d records (%s)? say confirm"
+                                    % (len(shown), "; ".join(names))}
                 # Keep the list the person is choosing from: "the second one"
                 # is the natural answer to "Which one do you mean", and with
                 # nothing kept it resolved to nothing on the next turn. The
