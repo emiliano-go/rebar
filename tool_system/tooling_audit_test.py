@@ -33,6 +33,9 @@ WORK = tempfile.mkdtemp(prefix="rebar_tooling_audit_")
 os.environ["REBAR_REGISTRY_FILE"] = os.path.join(WORK, "registry.json")
 os.environ["REBAR_DATA_ROOT"] = WORK
 os.environ["REBAR_TOTEM"] = "0"
+# Direct register_tool gates use the shared registry; strict MCP keeps that
+# process-wide method off unless the deployment opts in.
+os.environ.setdefault("REBAR_MCP_ALLOW_BROAD", "1")
 
 checks = 0
 fails = 0
