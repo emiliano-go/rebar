@@ -291,6 +291,20 @@ check("totals grouped by customer",
       ctl.handle("Total sales by customer"),
       "| USD | Acme Corp | %s | 2 |" % "{:,.2f}".format(acme_usd))
 
+acme_widget = sum(q * p for _o, c, pr, q, p, cur, _w in ROWS
+                  if c == "Acme Corp" and pr == "Widget A" and cur == "USD")
+check("totals grouped by two dimensions",
+      ctl.handle("Total sales by customer and product"),
+      "| USD | Acme Corp | Widget A | %s | 2 |"
+      % "{:,.2f}".format(acme_widget))
+
+acme_values = [q * p for _o, c, _pr, q, p, cur, _w in ROWS
+               if c == "Acme Corp" and cur == "USD"]
+check("average sales by customer splits each currency",
+      ctl.handle("Average sales by customer"),
+      "| USD | Acme Corp | %s | 2 |"
+      % "{:,.2f}".format(sum(acme_values) / len(acme_values)))
+
 nov_usd = sum(q * p for _o, _c, _pr, q, p, cur, w in ROWS
               if cur == "USD" and w.startswith("2026-11"))
 r_month = ctl.handle("Total sales by month")
