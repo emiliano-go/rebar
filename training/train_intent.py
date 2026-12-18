@@ -143,6 +143,27 @@ def load_index_state(pidx, state):
     return restored
 
 
+def recorded_copy_ngram(ck, ckpt=""):
+    """The copy-table width a checkpoint's own record says it trained with.
+
+    The weights say THAT a copy table was trained (copy_beta exists) but not
+    how wide its n-gram is, so the width has to come from arm_kw. A checkpoint
+    that carries the weights without the record is refused rather than scored
+    with the feature dropped: a dropped copy table is a different model, and
+    every number after it would be about that one. 0 when there is no table.
+    """
+    recorded = (ck.get("arm_kw") or {}).get("copy_ngram")
+    carries = any(str(key).startswith("copy_beta") for key in ck["model"])
+    if recorded is not None:
+        return int(recorded)
+    if carries:
+        raise SystemExit(
+            "%s carries a copy table but its arm_kw records no copy_ngram;"
+            " the n-gram width cannot be recovered from the weights alone"
+            % (ckpt or "checkpoint"))
+    return 0
+
+
 def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
                copy_ngram=0, pointer_head=0, loop=False, weights_only=True):
     ck = torch.load(ckpt, map_location=dev, weights_only=bool(weights_only))
@@ -152,6 +173,8 @@ def load_model(ckpt, dev, use_index=False, summary=0, rate=2, rates=None,
         # must precede load_state_dict so the weights land in real modules.
         pointer_head = 1 if any(str(key).startswith("ptr_")
                                 for key in ck["model"]) else 0
+    if copy_ngram is None:
+        copy_ngram = recorded_copy_ngram(ck, ckpt)
     loop = bool(loop or any(str(key).startswith("loop_")
                             for key in ck["model"]))
     kw = dict(levels=4, gdn2=True, use_index=use_index, exact_every=4,
@@ -631,6 +654,29 @@ def ptr_aux_term(model):
     return w * s / c.clamp(min=1)
 
 
+def anchor_kl(logits, anchor_logits, mask, weight):
+    """KL(arm || anchor) over the scored positions, per sample then averaged.
+
+    A pointer head learns where to copy from the copy loss alone, and the copy
+    loss is happy with a mixture that repeats whenever an n-gram repeats. The
+    anchor is the arm this run started from, held frozen: the term says "stay
+    the distribution you were" at the same positions the cross-entropy scores,
+    so the gate can learn to copy where the trunk is uncertain and leave it
+    alone where it is not. Forward KL (arm as p, anchor as q) is the direction
+    that punishes the arm for putting mass where the anchor has none.
+
+    Per sample, like masked_loss, so a replayed short pair with a thousand
+    scored positions does not outvote a long example with thirty.
+    """
+    arm = F.log_softmax(logits[:, :-1].float(), dim=-1)
+    with torch.no_grad():
+        ref = F.log_softmax(anchor_logits[:, :-1].float(), dim=-1)
+    kl = (arm.exp() * (arm - ref)).sum(dim=-1)
+    w = mask.float()
+    per_sample = (kl * w).sum(dim=1) / w.sum(dim=1).clamp(min=1)
+    return float(weight) * per_sample.mean()
+
+
 def prompt_key_mask(ids):
     """(B, T) bool: pointer source keys that are prompt, not generated, bytes.
 
@@ -1039,6 +1085,24 @@ def _parse_args():
                          "fine-tune rate the head's gradient is three orders "
                          "below the trunk's and 2,400 steps leave it at init "
                          "(s2p8k, measured on its checkpoints)")
+    ap.add_argument("--kl-anchor", default="",
+                    help="checkpoint to hold the distribution against: a "
+                         "frozen copy of the arm this run started from, added "
+                         "as --kl-weight * KL(arm || anchor) on the scored "
+                         "positions. The reported loss stays cross-entropy, "
+                         "the way it does for the reconstruction term")
+    ap.add_argument("--kl-weight", type=float, default=0.0,
+                    help="weight of the anchor KL term; 0 (default) adds "
+                         "nothing and is bit-identical to a run without it")
+    ap.add_argument("--copy-beta-init", type=float, default=None,
+                    dest="copy_beta_init",
+                    help="initial strength of the hardwired copy bonus (the "
+                         "learned copy_beta starts at 30 when unset). The "
+                         "bonus is a hard logit add, so 30 forces the copied "
+                         "byte wherever an n-gram match exists: fine for an "
+                         "OOV-copy arm and hostile to ordinary repeats. "
+                         "Recorded in the weights, applied before the "
+                         "optimizer is built")
     ap.add_argument("--copy-ngram", type=int, default=0, dest="copy_ngram",
                     help="hardwired induction bias over this many trailing bytes "
                          "(1..8): the byte that followed the last previous "
@@ -1185,6 +1249,16 @@ def _parse_args():
     if a.think_lo >= 0 and a.think_hi >= 0 and a.think_lo > a.think_hi:
         ap.error("--think-lo %d is above --think-hi %d: the damped window is "
                  "empty" % (a.think_lo, a.think_hi))
+    if a.kl_weight < 0.0:
+        ap.error("--kl-weight must be >= 0, got %r" % a.kl_weight)
+    if a.kl_weight and not a.kl_anchor:
+        ap.error("--kl-weight %.3f needs --kl-anchor: the term is a distance "
+                 "to a checkpoint, and there is no default arm to hold"
+                 % a.kl_weight)
+    if a.kl_weight and a.chunk:
+        ap.error("--kl-weight is read from one full forward and --chunk splits "
+                 "the forward into graph boundaries; run at --chunk 0 or drop "
+                 "the anchor")
     carry = a.carry or a.window
     return a, ap, carry
 
@@ -1308,6 +1382,17 @@ def _prepare(a, ap, carry):
                  rates=a.summary_rates, copy=a.copy_ngram or None,
                  pointer=1 if a.pointer_head else None)
     aligned_chunk(a.chunk, getattr(model, "tile", 0))
+    # The copy bonus is a hard logit add, so its strength is the difference
+    # between a helpful induction prior and a model that repeats whenever an
+    # n-gram does. Set it before the optimizer exists so the value the run
+    # records is the value it trained from.
+    if getattr(a, "copy_beta_init", None) is not None:
+        if not hasattr(model, "copy_beta"):
+            ap.error("--copy-beta-init asks for a copy table and this arm has "
+                     "none: pass --copy-ngram as well")
+        with torch.no_grad():
+            model.copy_beta.fill_(float(a.copy_beta_init))
+        print("copy beta starts at %.3f" % float(model.copy_beta))
     # The aux target is only read by the pointer head, so a weight with no
     # head would build a seq-length target per row and train nothing with it.
     # Refuse before the data is loaded instead of accepting a flag that does
@@ -1390,6 +1475,29 @@ def _prepare(a, ap, carry):
         opt = torch.optim.AdamW(
             [p for p in model.parameters() if p.requires_grad], lr=a.lr)
         opt_sched = None
+    # The anchor is a frozen copy of the arm this run started from, hung on the
+    # model so the step can reach it without threading another parameter through
+    # the loop's already long signature. It is never in the optimizer:
+    # requires_grad is off for every tensor.
+    #
+    # Kept in a plain dict rather than as an attribute, because assigning an
+    # nn.Module to a Module attribute registers it as a submodule: the anchor
+    # would then appear in every saved state dict (12 MB of it) and in the
+    # weight hash that names the arm.
+    model._kl = None
+    _kl_weight = float(getattr(a, "kl_weight", 0.0) or 0.0)
+    if _kl_weight > 0.0:
+        anchor, _ack, _akw, _apid = load_model(a.kl_anchor, dev,
+                                              weights_only=True)
+        _arec = _ack.get("arm_kw") or {}
+        _aw = int(_arec.get("window") or a.window)
+        set_geometry(anchor, _aw, int(_arec.get("carry") or 0) or _aw)
+        anchor.eval()
+        for _p in anchor.parameters():
+            _p.requires_grad_(False)
+        model._kl = {"anchor": anchor, "weight": _kl_weight}
+        print("anchor: %s at window %d, KL weight %.3f"
+              % (_os.path.basename(a.kl_anchor), _aw, _kl_weight))
     if resume_state is not None:
         saved_opt = resume_state.get("optimizer")
         if isinstance(saved_opt, dict):
@@ -1828,6 +1936,15 @@ def _train_loop(a, model, opt, source, pidx,
                 _loss = _loss + term
             if aux is not None:
                 _loss = _loss + aux
+            # The anchor forward is a second model on the same batch, under
+            # no_grad: it costs one more forward and contributes no graph.
+            _kl = getattr(model, "_kl", None)
+            if _kl is not None:
+                with torch.no_grad():
+                    anchor_logits, _ = _kl["anchor"](batch,
+                                                     ids_cpu=batch.cpu())
+                _loss = _loss + anchor_kl(logits, anchor_logits, mask,
+                                         _kl["weight"])
             _loss.backward()
         opt.step()
         if opt_sched is not None:
