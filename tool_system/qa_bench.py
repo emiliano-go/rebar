@@ -88,6 +88,8 @@ def _case(job):
         row = {'qid': q['question_id'], 'type': q['question_type'],
                'abst': abst, 'status': st, 'pred': pred,
                'gold': q['answer'], 'ingest_ok': bool(ingest_ok),
+               'tool': r.get('tool'), 'source': r.get('source'),
+               'reason': r.get('reason'), 'detail': r.get('detail'),
                'ingest_status': (ingest or {}).get("status")
                if isinstance(ingest, dict) else str(ingest)}
         if abst:
