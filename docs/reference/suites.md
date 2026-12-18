@@ -83,7 +83,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/docs_save_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-SAVE-FAIL: 1 | Received-file flow: harness uploads -> searchable inbox -> kind saves. |
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
-| `tool_system/documentary_memory_test.py` | changed since it was recorded (tool_system/totem_client.py): PASS | Documentary memory: an ingested document keeps its sections and anchors. |
+| `tool_system/documentary_memory_test.py` | changed since it was recorded: PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
