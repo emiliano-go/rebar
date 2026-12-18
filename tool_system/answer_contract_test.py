@@ -23,6 +23,7 @@ sys.path.insert(0, ROOT)
 
 import rebartools.rebar_access as rebar_access  # noqa: E402
 import rebartools.tool_ctl as tool_ctl  # noqa: E402
+from rebartools.mcp_client import mcp_home  # noqa: E402
 
 DATA = tempfile.mkdtemp(prefix="answer_contract_")
 os.environ["REBAR_TOTEM"] = "0"
@@ -38,7 +39,10 @@ def gate(name, ok, note=""):
         fails += 1
 
 
-with open(os.path.join(HERE, "rebartools", "tools_registry.json")) as fh:
+# The tool layer and its registry live in rebar-mcp now; the MCP client is
+# the one place that knows where that checkout is (environment override,
+# installed package, then the sibling checkout).
+with open(os.path.join(mcp_home(), "tools_registry.json")) as fh:
     shipped = json.load(fh)["tools"]
 by_name = {t["name"]: t for t in shipped}
 
