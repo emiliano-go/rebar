@@ -9,8 +9,11 @@ person should have got:
      `pyflakes_findings`) - never a bare "Presented <path>".
   2. `explain this python code: ...` explains the snippet line by line, and
      an already-fenced snippet is not fenced a second time.
-  3. `what is a mutable default argument in python` explains the concept
-     instead of naming a file that happens to mention it.
+  3. a Python concept question with no archive refuses honestly; once
+     /home/eclipse/Documents/showcase/python-docs is ingested it answers
+     FROM those documents with a citation, and a concept they do not cover
+     still refuses. There is no hardcoded concept bank: the same path
+     answers an arbitrary concept the documents define.
   4. code-generation steps in a plan (`show a Python example of ...`,
      `put the code in a fenced block ...`) complete instead of being
      repaired as unmatched record-tool operations.
@@ -110,37 +113,72 @@ text = ask(ctl, "explain this code:\n```python\ndef add(a, b):\n"
 gate("a fenced snippet is not fenced twice", text.count("```python") == 1,
      text)
 
-# ------------------------------------------------- 3. Python concept
-text = ask(ctl, "what is a mutable default argument in python")
-gate("mutable default is explained", "shared object" in text
-     and "def greet(names=[])" in text, text)
-gate("mutable default names the fix", "names=None" in text, text)
-gate("mutable default is not a file name",
-     text.strip() != "sample.py" and "sample.py" not in text, text)
-text = ask(ctl, "what is a python decorator")
-gate("a second known concept is explained", "Decorator" in text
-     and "@logged" in text, text)
+# ------------------------------- 3. Python concept: no bank, honest refusal
+r = ctl.handle("what is a mutable default argument in python")
+gate("a concept question with no archive abstains",
+     r.get("status") == "abstain", r)
+text = rebar_api.render(r)
+gate("a concept question with no archive recites no bank",
+     "shared object" not in text and "def greet(names=[])" not in text, text)
 
-# ------------------------------------------------- 4. code steps in a plan
-text = ask(ctl, "Show a Python example of reading a CSV file with the csv "
-                "module, in a fenced block tagged python")
-gate("csv example answers with code", "csv.reader" in text
-     and "```python" in text, text)
+# ------------------------------- 4. Python concept: answers from the archive
+_ORGAN = os.environ.get("REBAR_ORGAN_RS_BIN") or os.path.join(
+    ROOT, "organ-rs", "target", "release", "rebar-organ")
+if os.path.exists(_ORGAN):
+    os.environ["REBAR_ORGAN_RS_BIN"] = _ORGAN
+    PYTHON_DOCS = "/home/eclipse/Documents/showcase/python-docs"
+    ing = ctl._docs_ingest(PYTHON_DOCS)
+    gate("the Python documents ingest",
+         ing.get("status") == "done" and ing.get("files", 0) > 0, ing)
+    if ing.get("status") == "done":
+        text = ask(ctl, "what is a mutable default argument in python")
+        gate("a concept answers from the ingested document",
+             "function parameter" in text, text)
+        gate("a concept cites the document it came from",
+             "mutable-default-arguments.md" in text, text)
+        gate("a concept is not a fixed bank entry",
+             "**Mutable default argument** (Python)" not in text, text)
+        text = ask(ctl, "what is pathlib in python")
+        gate("a concept outside the old five answers from its own doc",
+             "pathlib.md" in text, text)
+        r = ctl.handle("what is a zorblax in python")
+        text = rebar_api.render(r)
+        gate("an unknown concept refuses", r.get("status") == "abstain", r)
+        gate("an unknown concept has no canned entry",
+             "Zorblax" not in text and "shared object" not in text, text)
+        import importlib.util
+        try:
+            _bank = importlib.util.find_spec("tools.py_notes")
+        except ModuleNotFoundError:
+            _bank = None    # no `tools` package here at all: even less a bank
+        gate("the concept bank module is gone", _bank is None)
+        text = ask(ctl, "show a Python example of a mutable default argument")
+        gate("a code example is lifted from the archive",
+             "```python" in text and "From " in text and ".md" in text,
+             text)
+        gate("a code example is not a fixed template",
+             "Here's a Python example" not in text, text)
+else:
+    print("SKIP document gates: no rebar-organ binary "
+          "(build organ-rs or set REBAR_ORGAN_RS_BIN)")
+
+# ------------------------------------------------- 5. code steps in a plan
+text = ask(ctl, "show a Python example of a mutable default argument")
+gate("a code example answers with code", "```python" in text, text)
 r = ctl.handle("schedule a meeting with Nina on friday at 2pm then show a "
-               "Python example of reading a CSV file with the csv module "
-               "in a fenced block tagged python")
+               "Python example of a mutable default argument")
 gate("a code step does not repair the plan",
      r.get("action") == "complete", r.get("question") or r.get("plan"))
 gate("the code step's answer is not swallowed",
-     "csv.reader" in rebar_api.render(r), rebar_api.render(r))
-r = ctl.handle("Show a Python example of reading a CSV file with the csv "
-               "module. Put the code in a fenced block tagged python")
+     "From " in rebar_api.render(r), rebar_api.render(r))
+r = ctl.handle("Show a Python example of a mutable default argument. "
+               "Put the code in a fenced block tagged python")
 gate("a fenced-block follow-up step completes",
      r.get("action") == "complete"
      and all("- done" in s for s in r.get("plan") or []),
      r.get("question") or r.get("plan"))
 
-# ------------------------------------------------- 5. harness tool shortlist
+# ------------------------------------------------- 6. harness tool shortlist
 import api_mcp_turn as amt  # noqa: E402
 import mcp_client as mc  # noqa: E402
 
@@ -191,24 +229,6 @@ try:
          (got, _called))
 finally:
     amt.MCP_TOOLS, mc.turn = _SAVED
-
-# ------------------------------------------------- 6. docs concept routing
-_ORGAN = os.environ.get("REBAR_ORGAN_RS_BIN") or os.path.join(
-    ROOT, "organ-rs", "target", "release", "rebar-organ")
-if os.path.exists(_ORGAN):
-    os.environ["REBAR_ORGAN_RS_BIN"] = _ORGAN
-    ing = ctl._docs_ingest(os.path.dirname(SAMPLE))
-    gate("documents ingest for the docs gates",
-         ing.get("status") == "done", ing)
-    if ing.get("status") == "done":
-        out = ctl._docs_code_example(
-            "what is a mutable default argument in python")
-        value = out[1] if out else ""
-        gate("a concept question is answered from the code lane",
-             "shared object" in value, value[:200])
-else:
-    print("SKIP docs gates: no rebar-organ binary "
-          "(build organ-rs or set REBAR_ORGAN_RS_BIN)")
 
 shutil.rmtree(TMP, ignore_errors=True)
 print("%d gate(s) failed" % fails)

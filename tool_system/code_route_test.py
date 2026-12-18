@@ -1,6 +1,10 @@
 """Code-intent routing: write/show code requests reach the code lane,
 never smalltalk, and honest abstention replaces shopping answers.
 
+The fixed snippet bank is gone, so a code request with no material in an
+archive abstains instead of returning a canned template; the routing
+contract (never the shopping tool) is what this suite pins.
+
 Run: .venv/bin/python tool_system/code_route_test.py
 Exit 0 = all gates pass.
 """
@@ -35,9 +39,11 @@ def rendered(ctl, text):
 
 ctl = tool_ctl.ToolCtl(user="code", data=TMP_DATA)
 
-# 1. write-shape with a stored snippet answers with fenced code
+# 1. write-shape with no stored snippet abstains honestly, never shops
 r, txt = rendered(ctl, "write a function that computes fibonacci in python")
-gate("write fib yields code", "```python" in txt and "def fib(n):" in txt,
+gate("write fib without material abstains", r.get("status") == "abstain",
+     json.dumps(r)[:120])
+gate("write fib invents no code", "```" not in txt and "def fib" not in txt,
      txt[:80].replace("\n", "\\n"))
 
 # 2. write-shape with an unknown task abstains honestly, never shops
