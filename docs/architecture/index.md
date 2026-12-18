@@ -45,6 +45,7 @@ The network has no trusted path. A proposal that fails any gate leaves the origi
 - [Harness caps](harness-caps.md): the document context window (distinct from the attention window), the memory-store and retrieval-cache caps, their defaults and validation, and the versioned in-process model API.
 - [Memory and records](memory.md): journals, facts, corrections as edges, the four memory systems, and the capture-to-training loop.
 - [Tools and policy](tools-and-policy.md): the validated registry contract, registration rollback, confirm gates, and the argument policy for foreign catalogues.
+- [Container argument binding](container-binding.md): JSON Schema on the tool record, the Rust binder for arrays, objects, tuples and `any`, and the split that keeps scalars in Python.
 - [Reasoning under tools](reasoning.md): the checked plan policy (done criteria, bounded retry on a different call, honest stops), the reasoning suite that A/B-tests it, and the research it comes from.
 - [Consumer and resolution](consumer.md): the question dispatcher, its handlers, the stem-presence and join gates, aggregate guards, and cross-source resolution.
 - [The Rust boundary](rust-boundary.md): crates, FFI and daemon transports with the exact operation list, freshness rules, and failure behaviour.

@@ -105,8 +105,12 @@ pub(super) fn type_ok(v: &Value, t: &str) -> bool {
         (Value::String(_), "string") => true,
         (Value::Bool(_), "boolean") => true,
         (Value::Object(_), "object") => true,
+        (Value::Object(_), "dict") => true,
         (Value::Array(_), "array") => true,
+        (Value::Array(_), "tuple") => true,
+        (_, "any") => true,
         (Value::Null, "null") => true,
+        (Value::Number(_), "float") => true,
         (Value::Number(n), "number") => true,
         (Value::Number(n), "integer") => {
             n.is_i64() || n.is_u64() || n.as_f64().map_or(false, |f| f.fract() == 0.0)

@@ -1382,6 +1382,26 @@ class ExtractionMixin:
         # the full binding pass: title spans fill what the named-entity copy
         # left empty.
         bind_missing(self, t, out, text)
+        # schema-guided containers: a tool that carries its original JSON
+        # Schema can declare arrays, objects, tuples and nested combinations
+        # the scalar field grammar cannot hold. The shared Rust binder fills
+        # exactly those properties. Its typed value wins over a scalar guess
+        # for the same property: the schema says the argument is a container,
+        # so a string bound there is a type error, not a better answer.
+        params = t.get("parameters")
+        if isinstance(params, dict) and params:
+            from core_py import schema_bind as _sb
+            want = set(_sb.container_props({"parameters": params}))
+            if want:
+                ir = _sb.bind_ir({"name": t.get("name") or tool,
+                                  "parameters": params}, text)
+                if ir:
+                    invalid = set(ir.get("invalid") or [])
+                    for key, meta in (ir.get("arguments") or {}).items():
+                        if key in want and key not in invalid \
+                                and isinstance(meta, dict) \
+                                and "value" in meta:
+                            out[key] = meta["value"]
         # learned nouns: an item this user CONFIRMED into an archive is a
         # nameable record of that tool from then on ("add bananas" ->
         # confirm -> "mark bananas as bought" resolves; the next add is
