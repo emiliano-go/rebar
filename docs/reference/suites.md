@@ -40,6 +40,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/business_workflows_test.py` | not recorded | Business workflows, end to end: the record tools as an assistant uses them. |
+| `tool_system/call_args_test.py` | not recorded | A call is one argument set: several arguments, one record. |
 | `tool_system/capabilities_test.py` | CAPABILITY-DONE | What a tool declares it may do, and that the policy holds it to that. |
 | `tool_system/capture_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): capture test: 0 fail | Capture journal test - the songe loop's recording half. |
 | `tool_system/chaos_chat_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): CHAOS-CHAT-DONE turns=174 fails=0 | Chaos chat: what people actually type, through the turn surface and render. |
@@ -340,7 +341,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-325 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 88 never recorded, 31 recorded by the sibling package.
+326 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 89 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
