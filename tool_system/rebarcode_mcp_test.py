@@ -175,6 +175,32 @@ try:
     gate("A2b two calls share one persistent server session",
          len([c for c in calls() if c["tool"] == "__start__"]) == 1, calls())
 
+    # A2c: scaffold names the tree its template lives in. The server resolves
+    # template names under its own repository otherwise, and an archive in a
+    # worktree (or anywhere outside that repository) then matches nothing.
+    rcc.answer("scaffold", text="scaffold app from tpl renaming a to b",
+               files=["/tree/tpl/a.py"], template_root="/tree")
+    last = [c for c in calls() if c["tool"] == "code_scaffold"][-1]
+    gate("A2c scaffold carries template_root",
+         last.get("arguments", {}).get("template_root") == "/tree", last)
+
+    # A2d: local_only keeps the compatible executor for a turn shape the
+    # external server does not implement. code_generate discovers shapes in a
+    # tree; it does not stamp one template file with a rename map, so an
+    # external call would answer another task (the fallback uses this for
+    # generate turns, and registry_test pins the turn itself).
+    called = []
+    out = rcc.code_mode(
+        "generate", "generate x from tpl.py renaming a to b",
+        files=["/tree/tpl.py"], local_only=True,
+        local=lambda: called.append(1) or {"status": "done",
+                                           "answer_source": "local"})
+    gate("A2d local_only uses the compatible executor",
+         out is not None and out.get("answer_source") == "local" and called,
+         out)
+    gate("A2d local_only makes no code_generate call",
+         not [c for c in calls() if c["tool"] == "code_generate"], calls())
+
     # A3: structuredContent becomes the existing answer shape
     set_env(**{K_CMD: "%s %s" % (sys.executable, FAKE),
                "FAKE_CODE_LOG": LOG, "FAKE_CODE_STRUCTURED": "2"})
