@@ -526,7 +526,7 @@ class RustOrgan:
         not a filesystem path."""
         return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
 
-    def context_package(self, query=None, k=20, doc_ids=None, budget=65536,
+    def context_package(self, query=None, k=20, doc_ids=None, budget=16384,
                         intent="answer", refs=None):
         """Typed context package from the Rust organ, or None if unavailable.
 

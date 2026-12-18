@@ -62,7 +62,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
 | `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/consumer/consumer_text.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
-| `REBAR_DOC_CONTEXT_WINDOW` | `16k` | `organ/consumer/consumer_text.py` | Document-context reach preset (16k or 32k; separate from the decoder's attention window). |
+| `REBAR_DOC_CONTEXT_WINDOW` | `-` | `core_py/harness_caps.py` | Document-context reach preset (16k or 32k; separate from the decoder's attention window). |
 | `REBAR_EDGE_TEST_DATA` | `-` | `tool_system/records_edge_test.py` | Scratch data root for the record-edge suite, so a run never touches a real archive. |
 | `REBAR_ELABORATION_VOCAB` | `-` | `core_py/elaboration.py` | Path to the elaboration phrase bank, so the suite can prove a phrase added to the artifact is the phrase that changes behaviour. |
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
@@ -82,7 +82,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_HOOKS` | `-` | `tool_system/rebartools/tool_ctl.py` | 'module:factory' whose return value (one hook or a sequence) is installed on the serving ToolCtl. Unset = no hooks. A factory that fails to load refuses to boot. |
 | `REBAR_HYBRID` | `1` | `core_py/fallback.py` | 0 disables hybrid slot repair (organ/hybrid.py): decoder proposals with a gate-failing slot value are re-picked as verbatim spans of the person's words before the copy gate. Default on. Hook-rewritten proposals are never hybrid-repaired. |
 | `REBAR_IMPRINT` | `-` | `core_py/memory_imprint.py` | 1 turns the memory-imprint pipeline on: recorded turns and ingested documents are distilled into durable owner-scoped memories (fact, preference, episode, procedure) with provenance, consolidation and decay, and the reasoning-context lane can retrieve them. Unset is off, so nothing is written automatically. |
-| `REBAR_IMPRINT_RETENTION_DAYS` | `-` | `core_py/memory_imprint.py` | How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days. |
+| `REBAR_IMPRINT_MAX_ENTRIES` | `-` | `core_py/harness_caps.py` | Active imprints kept per owner before capacity forgets the lowest-scored; default 2000. |
+| `REBAR_IMPRINT_MAX_PER_DOCUMENT` | `-` | `core_py/harness_caps.py` | Imprints one ingested document may contribute; default 40. |
+| `REBAR_IMPRINT_MAX_SCAN_CHARS` | `-` | `core_py/harness_caps.py` | Characters of one document the imprint scan reads; default 20000. |
+| `REBAR_IMPRINT_MAX_SEEN` | `-` | `core_py/harness_caps.py` | Dedupe keys the imprint store remembers so a claim is not written twice; default 2000. |
+| `REBAR_IMPRINT_RETENTION_DAYS` | `-` | `core_py/harness_caps.py` | How long a forgotten or superseded imprint is kept as a tombstone before pruning; default 180 days. |
 | `REBAR_IMPRINT_STORE` | `-` | `core_py/memory_imprint.py` | Path of the imprint store: a file shared by owners (each entry is owner-tagged and filtered on read) or a directory for one file per owner. Unset uses the owner's workspace under the data root, then the checkout's .rebar/imprint/. |
 | `REBAR_INTENT_CKPT` | `-` | `organ/decoder.py` | Checkpoint the intent decoder loads. |
 | `REBAR_JOURNAL_MAX` | `8 * 1024 * 1024` | `core_py/jsonl.py` | Journal cap in bytes; 0 disables rotation. |
@@ -143,17 +147,17 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
 | `REBAR_NARRATE_RUST` | `1` | `organ/narrate.py` | Use the Rust decoder for narration while the suite measures it, instead of the default backend. |
 | `REBAR_ORG` | `-` | `tools/learning.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
-| `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
-| `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Chunks the Rust organ's chunk cache holds; default 64. |
+| `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
+| `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Chunks the Rust organ's chunk cache holds; default 64. |
 | `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Number of context packages the organ adapter caches before eviction. |
-| `REBAR_ORGAN_DOC_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's document cache; default 8 MiB. |
-| `REBAR_ORGAN_FETCH_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's fetch cache; default 8 MiB. |
-| `REBAR_ORGAN_FETCH_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Fetched documents the Rust organ's fetch cache holds; default 128. |
-| `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Join results the Rust organ's join cache holds; default 64. |
+| `REBAR_ORGAN_DOC_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's document cache; default 8 MiB. |
+| `REBAR_ORGAN_FETCH_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Byte budget of the Rust organ's fetch cache; default 8 MiB. |
+| `REBAR_ORGAN_FETCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Fetched documents the Rust organ's fetch cache holds; default 128. |
+| `REBAR_ORGAN_JOIN_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Join results the Rust organ's join cache holds; default 64. |
 | `REBAR_ORGAN_RS` | `-` | `organ/consumer/rust_organ.py` | `1` wires the Rust organ into the Python consumer: ingest and retrieval serve from the Rust daemon, with abstention (never a Python index) on failure. |
 | `REBAR_ORGAN_RS_ARCHIVE` | `-` | `tool_system/qa_bench.py` | Rust organ archive directory. Unset uses `~/.local/share/rebar/organ`. |
 | `REBAR_ORGAN_RS_BIN` | `-` | `organ/consumer/ingest.py` | Path to the rebar-organ binary, when it is not in `organ-rs/target/release`. |
-| `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Searches the Rust organ's search cache holds; default 16. |
+| `REBAR_ORGAN_SEARCH_CACHE_ENTRIES` | `-` | `core_py/harness_caps.py` | Searches the Rust organ's search cache holds; default 16. |
 | `REBAR_PAIRS` | `-` | `tool_system/pair_scorer.py` | 1 enables the disjoint facts stage; without a checkpoint it is inert. |
 | `REBAR_PAIRS_CKPT` | `/data/ornith-byte/rebar8_pairs.pt` | `tool_system/pair_scorer.py` | Checkpoint the disjoint facts stage loads. |
 | `REBAR_POLICY` | `-` | `tool_system/api_views.py` | `module:factory` naming an access policy to import and call. |
@@ -182,6 +186,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_RERANKER` | `1` | `tool_system/mcp_client.py` | 0 disables the learned catalogue reranker. |
 | `REBAR_RERANKER_WEIGHTS` | `-` | `tool_system/mcp_client.py` | Path to reranker weights JSON (default tool_system/reranker_weights.json). |
 | `REBAR_RESOLVE` | `-` | `core_py/handle_core.py` | 1 enables context resolution (aliases/possessive chains) before split/route, expanding them from the user's own facts and record vocabulary; unresolved aliases stay untouched. |
+| `REBAR_RETRIEVAL_K` | `-` | `core_py/harness_caps.py` | Sections retrieval may return before the document context window trims them; default 20. |
 | `REBAR_ROUTE_DEBUG` | `-` | `core_py/route_rs.py` | 1 re-raises Rust route-core load failures instead of falling back silently. |
 | `REBAR_RS_F16` | `-` | `organ/decoder.py` | Rust loader precision switch, read once at load time; it is part of the model cache identity, so changing it reloads the model instead of reusing the old handle. |
 | `REBAR_RUST_BIND` | `1` | `tool_system/mcp_client.py` | 0 forces the Python argument extractor instead of the Rust binding kernel. |
@@ -193,8 +198,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_SEMANTIC_CKPT` | `-` | `organ/semantic_route.py` | Checkpoint the semantic router embeds text with; unset uses the built-in intent checkpoint. |
 | `REBAR_SEMANTIC_FALLBACK` | `-` | `core_py/handle_exec.py` | 1 lets the learned semantic router propose a tool:action route when the deterministic doorman abstains; off by default. Never overrides a deterministic route. |
 | `REBAR_SEMANTIC_HEAD` | `-` | `organ/semantic_autotrain.py` | Path to the learned semantic-router head artifact read by organ/semantic_route.py; unset uses organ/semantic_head.npz. |
+| `REBAR_SERVING_CACHE_BYTES` | `-` | `core_py/harness_caps.py` | Shared byte ceiling for the retrieval caches: their individual budgets are scaled down proportionally when their sum exceeds it. Unset or `auto` follows the machine (128 MiB, or 256 MiB at 16 GiB RAM). |
+| `REBAR_SESSION_MAX_SESSIONS` | `-` | `core_py/harness_caps.py` | Conversations kept in the session store before the oldest is evicted; default 512. |
+| `REBAR_SESSION_MAX_TURNS` | `-` | `core_py/harness_caps.py` | Turns kept per conversation in the session-context store; default 20. |
 | `REBAR_SESSION_STORE` | `-` | `tool_system/reason_context_bench.py` | Path of the durable session-context log; unset uses the checkout's .rebar/session_context.json. A suite or a split API/tool-server pair points both processes at one scratch file. |
-| `REBAR_SETTINGS_FILE` | `-` | `core_py/rebar_window.py` | Settings file read instead of the one under the data root. |
+| `REBAR_SETTINGS_FILE` | `-` | `core_py/harness_caps.py` | Settings file read instead of the one under the data root. |
 | `REBAR_SHOWCASE_DOC` | `-` | `tool_system/showcase_script_test.py` | Path to the showcase prompt script whose documented expected values the script-runner suite checks; unset uses the checkout's copy. |
 | `REBAR_SHOWCASE_TEST_DATA` | `-` | `tool_system/showcase_records_test.py` | Scratch data root for the showcase records suite, so the demo checks never touch a real archive. |
 | `REBAR_SINGLE_TAIL` | `1` | `tools/learn_cmd.py` | 0 disables the single-clause prefix repair; default 1 enables it. |
@@ -237,7 +245,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VENV` | `-` | `tool_system/sweep.py` | Interpreter `tool_system/sweep.py` uses to run the suites. |
 | `REBAR_VERBOSE_LOG` | `-` | `tool_system/api_text.py` | Verbose request logging. |
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
-| `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
+| `REBAR_WINDOW` | `-` | `core_py/harness_caps.py` | Attention window of the byte network, in tokens: how far back the model looks. A construction-time property of the weights (128 shipped default, 2k arms trained); raising it past the trained value is extrapolation. Not the document context window, which is REBAR_DOC_CONTEXT_WINDOW. |
 | `REBAR_XML_EXPANSION_FLOOR` | `-` | `tools/xml_bounds.py` | Text size below which the expansion ratio is not enforced (default 1 MiB). |
 | `REBAR_XML_MAX_BYTES` | `-` | `tools/xml_bounds.py` | Uploaded XML byte budget (default 200 MiB). |
 | `REBAR_XML_MAX_DEPTH` | `-` | `tools/xml_bounds.py` | Maximum XML element nesting depth (default 128). |
@@ -247,4 +255,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_XML_MAX_TEXT` | `-` | `tools/xml_bounds.py` | Maximum decoded XML text characters (default 1000 MiB). |
 | `REBAR_XML_TIME_BUDGET` | `-` | `tools/xml_bounds.py` | Seconds allowed for one XML document read (default 120). |
 
-238 variables.
+246 variables.

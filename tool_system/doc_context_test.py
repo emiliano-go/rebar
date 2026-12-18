@@ -200,7 +200,7 @@ b16 = doc_context_budget()
 os.environ["REBAR_DOC_CONTEXT_WINDOW"] = "32k"
 b32 = doc_context_budget()
 os.environ.pop("REBAR_DOC_CONTEXT_WINDOW")
-gate("document-context presets are 16k/32k reach budgets", (b16, b32) == (64 * 1024, 128 * 1024),
+gate("document-context presets are 16k/32k reach budgets", (b16, b32) == (16 * 1024, 32 * 1024),
      (b16, b32))
 os.environ["REBAR_DOC_CONTEXT_BUDGET"] = "4096"
 pkg4 = rust.context_package("maintenance log", k=20, doc_ids=ctx["rust_doc_ids"], budget=4096)

@@ -1,5 +1,5 @@
 {
- "interpreter": ".venv/bin/python",
+ "interpreter": "/home/eclipse/Documents/GitHub/rebar/.venv/bin/python",
  "recorded": "18/12/26",
  "suites": {
   "access_test": {
@@ -2996,6 +2996,17 @@
    "recorded": "16/12/26",
    "result": "FAILED: ingested corpus is the real text (megabytes, not stubs), en doc-find: integration by parts -> the Solutions Manual, en whatis: linear combination quotes a book that defines it, en: a character one byte can carry comes back as itself, en theorem whatis: MVT answered from the calculus book, proof request refuses (never fabricates)",
    "sha256": "596db0b13286ad47122bab4f13403a36b8d22743fbec60c63416e2a8b608df6e",
+   "status": "fail"
+  },
+  "mcp_client_env_test": {
+   "file": "tool_system/mcp_client_env_test.py",
+   "imports": {
+    "tool_system/mcp_client_env_test.py": "24027510b4a18ed369d93f2234278f3bc23d7d02b01e4757d1c72d8acb4d582f"
+   },
+   "rc": 1,
+   "recorded": "18/12/26",
+   "result": "1 case(s) failed",
+   "sha256": "24027510b4a18ed369d93f2234278f3bc23d7d02b01e4757d1c72d8acb4d582f",
    "status": "fail"
   },
   "mcp_client_test": {
