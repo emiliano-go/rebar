@@ -59,6 +59,7 @@ import rebartools.tool_ctl as tool_ctl  # noqa: E402
 import rebar_api  # noqa: E402
 import verify  # noqa: E402
 from rebartools.paths import BUNDLED  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 
 def _rss_mb():
@@ -206,7 +207,12 @@ def ctl_with_unseen_tool():
         {"id": "b2", "title": "bravo", "honey": 2.0, "inspected": "2026-05-08"},
         {"id": "b3", "title": "alpha", "honey": 3.0, "inspected": "2026-05-15"},
     ]
-    json.dump(rows, open(os.path.join(ctl.data, "bees.json"), "w"))
+    # Seed through the store the engine reads. The archive is SQLite now and a
+    # JSON <tool>.json file is migrated rather than read, so writing one here
+    # measured the fixture's format, not the engine's ability to answer a tool
+    # it was never written for - four cases failed with an empty archive while
+    # the declaration itself was read correctly.
+    sqlite_store.save_records(ctl.data, "bees", rows)
     return ctl
 
 
