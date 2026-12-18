@@ -61,7 +61,7 @@ def main():
          wrong["guarded"]["exact"] and not wrong["stateless"]["exact"]
          and wrong["stateless"]["constraint_violations"] > 0, wrong)
     dup = by_task(report, "duplicate_create")
-    gate("duplicate create: guard writes one, control writes two",
+    gate("duplicate create: guard keeps the goal, control applies both",
          dup["guarded"]["exact"] and not dup["stateless"]["exact"]
          and dup["stateless"]["fabricated"], dup)
     missing = by_task(report, "nonexistent_edit")

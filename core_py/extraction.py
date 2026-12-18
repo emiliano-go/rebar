@@ -568,7 +568,15 @@ class ExtractionMixin:
                 cv = currency_value(stripped)
                 if cv:
                     out[field] = cv[0]
-                    stripped = stripped[:cv[1]] + " " + stripped[cv[2]:]
+                    rest = stripped[:cv[1]] + " " + stripped[cv[2]:]
+                    # A word amount ("twenty five dollars") is only a money
+                    # reading while the currency word is still attached to
+                    # it; stripping first left "twenty five" and the amount
+                    # field parsed nothing. Keep the text when removing the
+                    # currency would destroy the only figure it has.
+                    if self.ex_money(rest) is not None \
+                            or RE_MONEY_BARE.search(rest):
+                        stripped = rest
                 continue
             if base != "value" or "unit" not in anchor.lower():
                 continue

@@ -312,14 +312,16 @@ class HandleExecMixin:
             # 4.4b a typo'd delete verb cannot be classified, but the
             #     "W X from Y" shape with W a near-miss of a delete verb
             #     is unmistakably a delete; the weak "list" noun must
-            #     not turn it into a false query success. Refuse - the
-            #     decoder owns the repair.
+            #     not turn it into a false query success. Classify it as
+            #     the delete it plainly is instead of refusing: the
+            #     confirm gate still asks before anything is removed,
+            #     and a refusal here left the request unanswered with
+            #     the store and the record both already identified.
             if action == "query" and " from " in scan:
                 w = scan.split(" ", 1)[0]
                 if not _verb_hit(w, QUERY_VERBS) and any(
                         self._edit_le(w, v, 2) for v in DELETE_VERBS):
-                    return {"status": "abstain", "reason": "no_action",
-                            "tool": tool}
+                    action = "delete"
             # destination frame: an unknown verb in front of a value and a
             # destination ("register milk to my shopping list") is a
             # create - the query reading comes only from the noun "list"

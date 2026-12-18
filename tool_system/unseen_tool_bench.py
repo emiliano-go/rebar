@@ -23,11 +23,12 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOOLS = os.path.join(os.path.dirname(ROOT), "rebar-mcp")
-for _p in (TOOLS, os.path.join(ROOT, "model")):
+for _p in (TOOLS, ROOT, os.path.join(ROOT, "model")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
 from rebartools import tool_ctl  # noqa: E402
+from core_py import sqlite_store  # noqa: E402
 
 SCRATCH = "/tmp/rebar_bench/unseen_tool"
 ROOTS = {}
@@ -86,11 +87,14 @@ def controller(label, with_cellar):
     if with_cellar:
         reg["tools"].append(cellar_entry())
     ctl = tool_ctl.ToolCtl(user="bench", data=root, registry=reg)
+    # SQLite is the archive backend: seeding empty JSON files beside it left
+    # every tool reading as absent (and the user directory did not exist, so
+    # the write crashed). An empty archive per registered tool is what a
+    # first-use workspace holds.
+    user_dir = os.path.join(root, "users", "bench")
+    os.makedirs(user_dir, exist_ok=True)
     for t in reg["tools"]:
-        p = os.path.join(root, "users", "bench", t["archive"])
-        if not os.path.exists(p):
-            with open(p, "w") as fh:
-                fh.write("[]")
+        sqlite_store.save_records(user_dir, t["name"], [])
     return ctl
 
 
@@ -104,7 +108,8 @@ ctl = controller("seen", True)
 check("an unseen entry loads", "cellar" in ctl.tools, sorted(ctl.tools)[-3:])
 check("no engine change was needed",
       "cellar" in ctl.tools and "cellar" not in open(
-          os.path.join(TOOLS, "rebartools", "tool_ctl.py")).read(),
+          os.path.join(ROOT, "tool_system", "rebartools",
+                       "tool_ctl.py")).read(),
       "tool_ctl.py does not contain the word")
 
 # --- 1b. a wrong entry is refused, and the refusal names the fault --------
@@ -114,10 +119,14 @@ check("no engine change was needed",
 wrong = cellar_entry()
 wrong["fields"] = {"wine": "keyword"}
 try:
+    # The controller is validated when it is used: in-process that is the
+    # constructor, over MCP the first call opens the session and the server's
+    # refusal comes back as the call's error. Both are the same contract.
     tool_ctl.ToolCtl(user="bench", data=SCRATCH,
-                     registry={"tools": entries() + [wrong]})
+                     registry={"tools": entries() + [wrong]}
+                     ).handle("hello")
     refused, why = False, "accepted a keyword field named wine"
-except ValueError as exc:
+except Exception as exc:
     refused, why = "wine" in str(exc), str(exc)[:80]
 check("a malformed entry is refused", refused, why)
 
@@ -130,13 +139,10 @@ created = ctl.handle("Add a rioja to the cellar with a vintage on 09/12/26")
 check("a record is created", created.get("status") == "done", said(created))
 
 rows = []
-p = os.path.join(ROOTS["seen"], "users", "bench", "cellar.json")
-if os.path.exists(p):
-    with open(p) as fh:
-        try:
-            rows = json.load(fh)
-        except ValueError:
-            rows = []
+_loaded = sqlite_store.load_records(
+    os.path.join(ROOTS["seen"], "users", "bench"), "cellar")
+if _loaded:
+    rows = _loaded[1]
 check("the record is in the archive the entry named", len(rows) == 1,
       json.dumps(rows[:1])[:80])
 
@@ -168,8 +174,10 @@ check("without the entry, no record is invented",
 
 # --- 6. a tool is not a licence to invent ---------------------------------
 other = ctl.handle("Is there a barolo in my cellar?")
+# `ask` echoes the question back, so it is not a claim: the answer fields are.
+_claim = {k: v for k, v in other.items() if k != "ask"}
 check("a wine that was never stored is not claimed",
-      "barolo" not in json.dumps(other).lower(), said(other))
+      "barolo" not in json.dumps(_claim).lower(), said(other))
 
 print("\nUNSEEN-TOOL-BENCH score %d/%d" % (ok, tot))
 sys.exit(0 if ok == tot else 1)
