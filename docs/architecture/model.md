@@ -23,12 +23,12 @@ A byte-level transformer, not a token-level one. Its vocabulary allocates 260 id
 |---|---|
 | Width | <!--m:model.width-->128<!--/m--> |
 | Layers | <!--m:model.layers-->8<!--/m--> |
-| Heads | <!--m:model.heads-->4<!--/m-->, over a <!--m:window.default_bytes-->128<!--/m-->-byte window |
+| Heads | <!--m:model.heads-->4<!--/m-->, over a <!--m:window.attention.default_bytes-->128<!--/m-->-byte window |
 | Feed-forward | SwiGLU, 4x, no biases |
 | Position | rotary, on the fly |
 | Memory | 4-level hierarchy with learned gates |
 | Experts | one shared 4-expert pool (top-2 routing, per-layer routers) |
-| Window | <!--m:window.default_bytes-->128<!--/m--> bytes, carried keys, per-tile causal mask |
+| Window | <!--m:window.attention.default_bytes-->128<!--/m--> bytes, carried keys, per-tile causal mask |
 
 ## What it does, and what it refuses to do
 

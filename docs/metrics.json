@@ -102,7 +102,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.default_bytes": {
+    "window.attention.default_bytes": {
       "value": 128,
       "unit": "bytes",
       "precision": 0,
@@ -111,7 +111,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.carry_keys": {
+    "window.attention.carry_keys": {
       "value": 128,
       "unit": "keys",
       "precision": 0,
@@ -120,7 +120,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.win_kv": {
+    "window.attention.win_kv": {
       "value": 128,
       "unit": "keys",
       "precision": 0,
@@ -129,7 +129,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.band_max_keys": {
+    "window.attention.band_max_keys": {
       "value": 193,
       "unit": "keys",
       "precision": 0,
@@ -138,7 +138,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.keep_keys": {
+    "window.attention.keep_keys": {
       "value": 200,
       "unit": "keys",
       "precision": 0,
@@ -147,7 +147,7 @@
       "date": "2026-12-17",
       "status": "measured"
     },
-    "window.w128.decode_ms": {
+    "window.cost.w128.decode_ms": {
       "value": 0.53,
       "unit": "ms per byte",
       "precision": 3,
@@ -157,7 +157,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w128.tok_s": {
+    "window.cost.w128.tok_s": {
       "value": 1887,
       "unit": "tok/s",
       "precision": 0,
@@ -167,7 +167,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w128.rss_mb": {
+    "window.cost.w128.rss_mb": {
       "value": 17.8,
       "unit": "MB",
       "precision": 1,
@@ -177,7 +177,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w1024.decode_ms": {
+    "window.cost.w1024.decode_ms": {
       "value": 0.994,
       "unit": "ms per byte",
       "precision": 3,
@@ -187,7 +187,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w1024.tok_s": {
+    "window.cost.w1024.tok_s": {
       "value": 1006,
       "unit": "tok/s",
       "precision": 0,
@@ -197,7 +197,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w1024.rss_mb": {
+    "window.cost.w1024.rss_mb": {
       "value": 24.3,
       "unit": "MB",
       "precision": 1,
@@ -207,7 +207,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w2048.decode_ms": {
+    "window.cost.w2048.decode_ms": {
       "value": 1.643,
       "unit": "ms per byte",
       "precision": 3,
@@ -217,7 +217,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w2048.tok_s": {
+    "window.cost.w2048.tok_s": {
       "value": 609,
       "unit": "tok/s",
       "precision": 0,
@@ -227,7 +227,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w2048.rss_mb": {
+    "window.cost.w2048.rss_mb": {
       "value": 32.6,
       "unit": "MB",
       "precision": 1,
@@ -237,7 +237,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w4096.decode_ms": {
+    "window.cost.w4096.decode_ms": {
       "value": 2.647,
       "unit": "ms per byte",
       "precision": 3,
@@ -247,7 +247,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w4096.tok_s": {
+    "window.cost.w4096.tok_s": {
       "value": 378,
       "unit": "tok/s",
       "precision": 0,
@@ -257,7 +257,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w4096.rss_mb": {
+    "window.cost.w4096.rss_mb": {
       "value": 48.4,
       "unit": "MB",
       "precision": 1,
@@ -267,7 +267,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w16384.decode_ms": {
+    "window.cost.w16384.decode_ms": {
       "value": 9.803,
       "unit": "ms per byte",
       "precision": 3,
@@ -277,7 +277,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w16384.tok_s": {
+    "window.cost.w16384.tok_s": {
       "value": 102,
       "unit": "tok/s",
       "precision": 0,
@@ -287,7 +287,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.w16384.rss_mb": {
+    "window.cost.w16384.rss_mb": {
       "value": 144.5,
       "unit": "MB",
       "precision": 1,
@@ -297,7 +297,7 @@
       "status": "recorded",
       "basis": "undated recorded table on tiers.md"
     },
-    "window.per_key_cost_us": {
+    "window.cost.per_key_us": {
       "value": 0.57,
       "unit": "us per key",
       "precision": 2,
@@ -1148,6 +1148,226 @@
       "test": "tool_system/throughput_test.py",
       "date": "2026-12-17",
       "status": "measured"
+    },
+    "window.attention.trained_bytes": {
+      "value": 2048,
+      "unit": "bytes",
+      "precision": 0,
+      "source": "owner clarification relayed 18/12/2026",
+      "test": "training sequence length of the intent arm",
+      "date": "2026-12-18",
+      "status": "recorded",
+      "basis": "2k was the attention window; 16k/32k is the document context window, never the attention window"
+    },
+    "document-context.window_floor_bytes": {
+      "value": 16384,
+      "unit": "bytes",
+      "precision": 0,
+      "source": "owner clarification relayed 18/12/2026",
+      "test": "document-context window work (other agents)",
+      "date": "2026-12-18",
+      "status": "recorded",
+      "basis": "the low end the owner named for the document context window; not an attention window"
+    },
+    "document-context.window_ceiling_bytes": {
+      "value": 32768,
+      "unit": "bytes",
+      "precision": 0,
+      "source": "owner clarification relayed 18/12/2026",
+      "test": "document-context window work (other agents)",
+      "date": "2026-12-18",
+      "status": "recorded",
+      "basis": "the high end the owner named for the document context window; not an attention window"
+    },
+    "document-context.window_default_bytes": {
+      "value": null,
+      "unit": "bytes",
+      "precision": 0,
+      "source": "owner clarification relayed 18/12/2026",
+      "test": "document-context window work (other agents)",
+      "date": null,
+      "status": "pending",
+      "basis": "owner says 16k/32k; the exact served default is being updated by other agents, so it is not claimed here"
+    },
+    "prefill.host_b.rust_33_tok_s": {
+      "value": 716,
+      "unit": "tok/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/throughput_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "prefill.host_b.rust_257_tok_s": {
+      "value": 737,
+      "unit": "tok/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/throughput_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "prefill.host_b.torch_33_tok_s": {
+      "value": 1364,
+      "unit": "tok/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/throughput_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "prefill.host_b.torch_257_tok_s": {
+      "value": 1797,
+      "unit": "tok/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/throughput_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "memory.host_b.torch_throughput_mb": {
+      "value": 267,
+      "unit": "MB",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/throughput_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "memory.libtorch_cpu_mb": {
+      "value": 48.1,
+      "unit": "MB",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "test": "torch wheel library sizes",
+      "date": "2026-12-17",
+      "status": "recorded"
+    },
+    "cold_start.host_b.torch_decode_ms_1": {
+      "value": 259,
+      "unit": "ms",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/footprint_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "cold_start.host_b.torch_decode_ms_2": {
+      "value": 372,
+      "unit": "ms",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/footprint_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "cold_start.host_b.torch_decode_ms_3": {
+      "value": 113,
+      "unit": "ms",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "tool_system/footprint_test.py on host B",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "decoder.gpu.launch_us": {
+      "value": 1.71,
+      "unit": "us",
+      "precision": 2,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.launch_graphed_us": {
+      "value": 0.67,
+      "unit": "us",
+      "precision": 2,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.readback_us": {
+      "value": 43.07,
+      "unit": "us",
+      "precision": 2,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.readback_gbs": {
+      "value": 287,
+      "unit": "GB/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.card_gbs": {
+      "value": 448,
+      "unit": "GB/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "RTX 3070 specification",
+      "date": "2026-12-15",
+      "status": "recorded"
+    },
+    "decoder.gpu.kernel_us_per_byte": {
+      "value": 85.0,
+      "unit": "us per byte",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.kernel_graphed_us_per_byte": {
+      "value": 78.3,
+      "unit": "us per byte",
+      "precision": 1,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.launch_share_pct": {
+      "value": 18,
+      "unit": "%",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.launch_share_graphed_pct": {
+      "value": 8,
+      "unit": "%",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "decoder-rs/gpu/probe.cu",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "recorded on an RTX 3070, not re-measured on 17/12/2026"
+    },
+    "decoder.gpu.graphed_tok_s": {
+      "value": 12772,
+      "unit": "tok/s",
+      "precision": 0,
+      "source": "docs/architecture/tiers.md",
+      "test": "derived from 78.3 us per byte",
+      "date": "2026-12-15",
+      "status": "recorded",
+      "basis": "the page's own arithmetic: one byte per 78.3 us"
     }
   }
 }

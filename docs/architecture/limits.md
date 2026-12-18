@@ -10,7 +10,7 @@ One row per part, its sharpest limit, and the page that owns the detail.
 
 | Part | Sharpest limit | Detail |
 |---|---|---|
-| The model | <!--m:model.parameters|M-->3.08M<!--/m--> parameters, byte level, a <!--m:window.default_bytes-->128<!--/m-->-byte trained window: it repairs phrasing, it does not reason about the world. | [The model](model.md) |
+| The model | <!--m:model.parameters|M-->3.08M<!--/m--> parameters, byte level, a <!--m:window.attention.default_bytes-->128<!--/m-->-byte trained window: it repairs phrasing, it does not reason about the world. | [The model](model.md) |
 | Routing | It is a vocabulary. A phrase it has no word for abstains rather than guesses. | [the-turn.md](../start-here/the-turn.md) |
 | The decoder | Optional, and it only proposes: every repair is replayed through the same gates. | [Architecture](index.md) |
 | Records | Every field is stated, never inferred from history. | [fields.md](../reference/fields.md) |

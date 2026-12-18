@@ -118,15 +118,15 @@ Measured on host A (AMD Ryzen 7 5800X):
 
 | window | decode per byte | tok/s | resident |
 |---|---|---|---|
-| 128 | <!--m:window.w128.decode_ms-->0.530<!--/m--> ms | <!--m:window.w128.tok_s-->1,887<!--/m--> | <!--m:window.w128.rss_mb-->17.8<!--/m--> MB |
-| 1,024 | <!--m:window.w1024.decode_ms-->0.994<!--/m--> ms | <!--m:window.w1024.tok_s-->1,006<!--/m--> | <!--m:window.w1024.rss_mb-->24.3<!--/m--> MB |
-| 2,048 | <!--m:window.w2048.decode_ms-->1.643<!--/m--> ms | <!--m:window.w2048.tok_s-->609<!--/m--> | <!--m:window.w2048.rss_mb-->32.6<!--/m--> MB |
-| 4,096 | <!--m:window.w4096.decode_ms-->2.647<!--/m--> ms | <!--m:window.w4096.tok_s-->378<!--/m--> | <!--m:window.w4096.rss_mb-->48.4<!--/m--> MB |
-| 16,384 | <!--m:window.w16384.decode_ms-->9.803<!--/m--> ms | <!--m:window.w16384.tok_s-->102<!--/m--> | <!--m:window.w16384.rss_mb-->144.5<!--/m--> MB |
+| 128 | <!--m:window.cost.w128.decode_ms-->0.530<!--/m--> ms | <!--m:window.cost.w128.tok_s-->1,887<!--/m--> | <!--m:window.cost.w128.rss_mb-->17.8<!--/m--> MB |
+| 1,024 | <!--m:window.cost.w1024.decode_ms-->0.994<!--/m--> ms | <!--m:window.cost.w1024.tok_s-->1,006<!--/m--> | <!--m:window.cost.w1024.rss_mb-->24.3<!--/m--> MB |
+| 2,048 | <!--m:window.cost.w2048.decode_ms-->1.643<!--/m--> ms | <!--m:window.cost.w2048.tok_s-->609<!--/m--> | <!--m:window.cost.w2048.rss_mb-->32.6<!--/m--> MB |
+| 4,096 | <!--m:window.cost.w4096.decode_ms-->2.647<!--/m--> ms | <!--m:window.cost.w4096.tok_s-->378<!--/m--> | <!--m:window.cost.w4096.rss_mb-->48.4<!--/m--> MB |
+| 16,384 | <!--m:window.cost.w16384.decode_ms-->9.803<!--/m--> ms | <!--m:window.cost.w16384.tok_s-->102<!--/m--> | <!--m:window.cost.w16384.rss_mb-->144.5<!--/m--> MB |
 
 `RB_WINDOW=16384 ./target/release/bench <dump.rs.bin> 16384 8` reproduces the last row here, and `rb_window()` lets a caller assert the window it got rather than assume agreement with what it set.
 
-Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about 0.57 us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a 145 MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
+Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about <!--m:window.cost.per_key_us-->0.57<!--/m--> us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a <!--m:window.cost.w16384.rss_mb|0-->144<!--/m--> MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
 
 ## What a GPU port has to beat
 
@@ -136,12 +136,12 @@ Recorded on host A's RTX 3070 (documented 15/12/26) and not re-measured on 17/12
 
 | what | measured on an RTX 3070 |
 |---|---|
-| one empty launch | 1.71 us, or 0.67 us inside a captured graph |
-| 12.37 MB read back | 43.07 us, 287 GB/s of the card's 448 |
-| nine dependent kernels over 12.37 MB | 85.0 us per byte, 78.3 when graphed |
-| launch share of that budget | 18 percent plain, 8 percent graphed |
+| one empty launch | <!--m:decoder.gpu.launch_us-->1.71<!--/m--> us, or <!--m:decoder.gpu.launch_graphed_us-->0.67<!--/m--> us inside a captured graph |
+| 12.37 MB read back | <!--m:decoder.gpu.readback_us-->43.07<!--/m--> us, <!--m:decoder.gpu.readback_gbs-->287<!--/m--> GB/s of the card's <!--m:decoder.gpu.card_gbs-->448<!--/m--> |
+| nine dependent kernels over 12.37 MB | <!--m:decoder.gpu.kernel_us_per_byte-->85.0<!--/m--> us per byte, <!--m:decoder.gpu.kernel_graphed_us_per_byte-->78.3<!--/m--> when graphed |
+| launch share of that budget | <!--m:decoder.gpu.launch_share_pct-->18<!--/m--> percent plain, <!--m:decoder.gpu.launch_share_graphed_pct-->8<!--/m--> percent graphed |
 
-In that recorded run the port is bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is 12,772 tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
+In that recorded run the port is bandwidth-bound and not launch-bound, which decides the design: a captured graph per byte rather than a cooperative kernel, since the graph already puts launches below a tenth of the budget and cooperative launch buys nothing on top of it. 78 us per byte is <!--m:decoder.gpu.graphed_tok_s-->12,772<!--/m--> tokens/s and fourteen times the CPU port at the same window, and the 43 us floor means what remains after the port exists is vectorised loads rather than plumbing.
 
 The recorded estimate is that the weights plus a 16k window need about 150 MB, so a 4 GB card has twenty-five times the room this needs and never becomes the constraint. Bandwidth is the axis that separates cards, not capacity.
 
@@ -167,18 +167,18 @@ The tables above are host A. The host B tables below were recorded on that lapto
 
 | tier | resident | p50 money / list / count / refusal / small talk |
 |---|---|---|
-| 0, the engine alone | 20 MB, 40 MB under the system interpreter | 1.4 / 2.4 / 3.1 / 0.3 / 0.1 ms |
-| 1, the Rust decoder | 52 MB, of which the weights are 11.8 MB | 3.0 ms per generated byte on a full window, 337 tok/s |
-| 1, `torch 2.15.0+cpu` | 269 MB, of which `libtorch_cpu` is 48.1 MB and the weights 11.8 MB | first decodes 259, 372, 113 ms |
+| 0, the engine alone | <!--m:memory.host_b.tier0_mb-->20<!--/m--> MB, 40 MB under the system interpreter | 1.4 / 2.4 / 3.1 / 0.3 / 0.1 ms |
+| 1, the Rust decoder | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB, of which the weights are <!--m:model.weights_mb-->11.8<!--/m--> MB | 3.0 ms per generated byte on a full window, <!--m:decode.host_b.rust_full_tok_s-->337<!--/m--> tok/s |
+| 1, `torch 2.15.0+cpu` | <!--m:memory.host_b.torch_mb-->269<!--/m--> MB, of which `libtorch_cpu` is <!--m:memory.libtorch_cpu_mb-->48.1<!--/m--> MB and the weights <!--m:model.weights_mb-->11.8<!--/m--> MB | first decodes <!--m:cold_start.host_b.torch_decode_ms_1-->259<!--/m-->, <!--m:cold_start.host_b.torch_decode_ms_2-->372<!--/m-->, <!--m:cold_start.host_b.torch_decode_ms_3-->113<!--/m--> ms |
 
 Throughput, by `tool_system/throughput_test.py` on the same copy of the tree. `prefill` is the prompt in one pass and `decode` is one pass per generated byte, measured on a window that is still short and on one that is full:
 
 | backend | window | prefill tk/s | decode tk/s | resident |
 |---|---|---|---|---|
-| the Rust decoder | 33 bytes | 716 | 561 | 52 MB |
-| the Rust decoder | 257 bytes | 737 | 337 | 52 MB |
-| `torch 2.15.0+cpu` | 33 bytes | 1,364 | 81 | 267 MB |
-| `torch 2.15.0+cpu` | 257 bytes | 1,797 | 65 | 267 MB |
+| the Rust decoder | 33 bytes | <!--m:prefill.host_b.rust_33_tok_s-->716<!--/m--> | <!--m:decode.host_b.rust_short_tok_s-->561<!--/m--> | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB |
+| the Rust decoder | 257 bytes | <!--m:prefill.host_b.rust_257_tok_s-->737<!--/m--> | <!--m:decode.host_b.rust_full_tok_s-->337<!--/m--> | <!--m:memory.host_b.rust_mb-->52<!--/m--> MB |
+| `torch 2.15.0+cpu` | 33 bytes | <!--m:prefill.host_b.torch_33_tok_s-->1,364<!--/m--> | <!--m:decode.host_b.torch_short_tok_s-->81<!--/m--> | <!--m:memory.host_b.torch_throughput_mb-->267<!--/m--> MB |
+| `torch 2.15.0+cpu` | 257 bytes | <!--m:prefill.host_b.torch_257_tok_s-->1,797<!--/m--> | <!--m:decode.host_b.torch_full_tok_s-->65<!--/m--> | <!--m:memory.host_b.torch_throughput_mb-->267<!--/m--> MB |
 
 The port decodes five to seven times faster here and holds a fifth of the resident set. Torch still prefills faster, by a factor of 1.9 to 2.4, because a prompt is one batched matmul while the port walks it a token at a time. Decode is the part a person waits on, since a proposal is a few dozen generated bytes after a prompt of similar length: at these figures a forty-byte proposal costs 56 ms of prefill and 71 ms of decode on the port, and 29 ms and 494 ms under torch.
 

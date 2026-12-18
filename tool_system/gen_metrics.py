@@ -53,6 +53,32 @@ BLOCK = re.compile(OPEN + r"(.*?)<!--/m-->", re.S)
 ANY_OPEN = re.compile(OPEN)
 CLOSE = "<!--/m-->"
 
+# The inventory ratchet: every numeric literal left in hand-written prose is
+# recorded in a ledger, so a new or changed number fails until someone either
+# migrates it to a marker or updates the ledger deliberately.
+INVENTORY_REL = os.path.join("docs", "_generated", "metrics_inventory.json")
+FENCE = re.compile(r"```.*?```|~~~.*?~~~", re.S)
+INLINE_CODE = re.compile(r"`[^`\n]*`")
+HTML_COMMENT = re.compile(r"<!--.*?-->", re.S)
+URL = re.compile(r"https?://\S+")
+LINK_TARGET = re.compile(r"\]\([^)\s]+\)")
+NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
+# Things that look like numbers but are identifiers, references or dates.
+NON_CLAIMS = (
+    (re.compile(r"\d{1,2}/\d{1,2}/\d{2,4}"), " "),   # 17/12/2026
+    (re.compile(r"\d{4}-\d{2}-\d{2}"), " "),          # 2026-12-17
+    (re.compile(r"\b20\d{2}\b"), " "),                # years
+    (re.compile(r"\bv\d+[0-9a-zA-Z.]*"), " "),        # v0.1.0, v3d
+    (re.compile(r"\b[0-9a-f]{7,}\b"), " "),           # commit hashes
+    (re.compile(r"\b\d{4}\.\d{4,5}\b"), " "),         # arXiv ids
+    (re.compile(r":\d+(?:-\d+)?\b"), " "),            # :670 line references
+    (re.compile(r"U\+[0-9A-Fa-f]{4}"), " "),          # code points
+)
+EXCLUDED_FILES = {"docs/changelog.md": "historical commit log, not a current claim"}
+EXCLUDED_DIRS = {"docs/reference": "generated from the code by gen_docs.py and gated there"}
+INVENTORY_REASON = ("not a migrated measurement: a count, identifier, config default or "
+                    "prose figure; listed so a new number fails instead of slipping in")
+
 
 class _DuplicateKeys(dict):
     """A dict that remembers the keys a JSON document repeated."""
@@ -250,7 +276,63 @@ def doc_files(root=REPO):
     return out
 
 
-def run(root=REPO, metrics_path=None, write=False):
+def _visible(text):
+    """The prose a reader sees: no code, no markers, no links, no dates or ids."""
+    text = FENCE.sub(" ", text)
+    text = BLOCK.sub(" ", text)
+    text = INLINE_CODE.sub(" ", text)
+    text = HTML_COMMENT.sub(" ", text)
+    text = URL.sub(" ", text)
+    text = LINK_TARGET.sub(" ", text)
+    for pattern, replacement in NON_CLAIMS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+def numeric_claims(text):
+    """Numeric literals left in the prose, as {normalized literal: count}."""
+    counts = {}
+    for token in NUMBER.findall(_visible(text)):
+        token = token.replace(",", "").rstrip(".")
+        if token:
+            counts[token] = counts.get(token, 0) + 1
+    return counts
+
+
+def inventory(root=REPO):
+    """Every un-migrated numeric literal per hand-written page."""
+    files = {}
+    for path in doc_files(root):
+        rel = os.path.relpath(path, root)
+        if rel in EXCLUDED_FILES or any(rel.startswith(d + os.sep) for d in EXCLUDED_DIRS):
+            continue
+        with open(path) as fh:
+            files[rel] = {"counts": numeric_claims(fh.read()),
+                          "reason": INVENTORY_REASON}
+    return {"about": ("Numeric literals still in hand-written prose, per page, after "
+                      "markers, code, links, dates and identifiers are removed. "
+                      "Regenerate with gen_metrics.py --inventory after migrating a "
+                      "number; --check fails when a literal appears, disappears or "
+                      "changes count without this ledger changing too."),
+            "excluded": dict(EXCLUDED_FILES, **EXCLUDED_DIRS),
+            "files": files}
+
+
+def inventory_diff(current, ledger):
+    """Per-file literal count changes between the live docs and the ledger."""
+    out = []
+    old = (ledger or {}).get("files") or {}
+    for rel in sorted(set(current["files"]) | set(old)):
+        have = (current["files"].get(rel) or {}).get("counts") or {}
+        want = (old.get(rel) or {}).get("counts") or {}
+        for token in sorted(set(have) | set(want)):
+            if have.get(token, 0) != want.get(token, 0):
+                out.append({"file": rel, "literal": token,
+                            "on_disk": have.get(token, 0), "ledger": want.get(token, 0)})
+    return out
+
+
+def run(root=REPO, metrics_path=None, write=False, update_inventory=False):
     """Check or rewrite every marked number. Returns a report dict with a code."""
     metrics_path = metrics_path or os.path.join(root, "docs", "metrics.json")
     data, problems = load_metrics(metrics_path)
@@ -276,16 +358,37 @@ def run(root=REPO, metrics_path=None, write=False):
                     with open(path, "w") as fh:
                         fh.write(new_text)
                     wrote += 1
+    inventory_drift, ledger_path = [], os.path.join(root, INVENTORY_REL)
+    current = inventory(root)
+    if update_inventory:
+        os.makedirs(os.path.dirname(ledger_path), exist_ok=True)
+        with open(ledger_path, "w") as fh:
+            json.dump(current, fh, indent=1, sort_keys=True)
+            fh.write("\n")
+    else:
+        try:
+            with open(ledger_path) as fh:
+                ledger = json.load(fh)
+        except FileNotFoundError:
+            problems.append("inventory ledger missing: run gen_metrics.py --inventory")
+        else:
+            inventory_drift = inventory_diff(current, ledger)
     report = {
         "schema": SCHEMA,
         "metrics": len(metrics),
         "files": files,
         "markers": markers,
         "drift": drift,
+        "inventory_files": len(current["files"]),
+        "inventory_literals": sum(sum(f["counts"].values()) for f in current["files"].values()),
+        "inventory_drift": inventory_drift,
         "problems": problems,
         "wrote": wrote,
     }
-    report["code"] = 0 if not (problems or (drift and not write)) else 1
+    if update_inventory:
+        report["code"] = 0 if not problems else 1
+    else:
+        report["code"] = 0 if not (problems or (drift and not write) or inventory_drift) else 1
     return report
 
 
@@ -294,10 +397,13 @@ def main(argv=None):
     group = ap.add_mutually_exclusive_group()
     group.add_argument("--check", action="store_true", help="report drift and write nothing (default)")
     group.add_argument("--write", action="store_true", help="update marked numbers in place")
+    group.add_argument("--inventory", action="store_true",
+                       help="regenerate the ledger of un-migrated numeric literals")
     ap.add_argument("--root", default=REPO, help="repository root (default: this checkout)")
     ap.add_argument("--metrics", default=None, help="path to metrics.json")
     args = ap.parse_args(argv)
-    report = run(root=args.root, metrics_path=args.metrics, write=args.write)
+    report = run(root=args.root, metrics_path=args.metrics, write=args.write,
+                 update_inventory=args.inventory)
     print(json.dumps(report, indent=2))
     return report["code"]
 
