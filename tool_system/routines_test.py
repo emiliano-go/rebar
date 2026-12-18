@@ -25,7 +25,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import rebartools.tool_ctl as tool_ctl
+# Engine rules, so open the engine in process: the proxy's strict surface
+# deliberately does not expose private helpers like _routines_path.
+import rebartools.tool_ctl as _proxy
+try:
+    import engine_inproc as tool_ctl
+except Exception:  # pragma: no cover - a checkout without the engine
+    tool_ctl = _proxy
 from core_py import sqlite_store
 
 ROOT = tempfile.mkdtemp(prefix="rebar_routines_")
