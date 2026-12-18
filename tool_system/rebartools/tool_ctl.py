@@ -159,7 +159,12 @@ class ToolCtl:
                 return self._call(name, args, kwargs)
             values[name] = method
             return method
-        values[name] = got.get("value")
+        # Values are NOT cached: pending, plan and the last record are state
+        # that changes as turns run, and a cached copy answered the state of
+        # the session as it was the first time anyone asked. The goal suite
+        # read `pending` once, confirmed it, and then still saw it armed,
+        # which is exactly the lost-pending confusion the cache created.
+        return got.get("value")
         return values[name]
 
     def __setattr__(self, name, value):
