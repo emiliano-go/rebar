@@ -196,7 +196,7 @@ noted, `REBAR_MCP_HOME` pointing at the rebar-mcp worktree):
 | suite | exit | result |
 |---|---|---|
 | `tool_system/test_reason_context.py` | 0 | 34 checks, 0 fail (was 23; paraphrase, two-hop, multi-passage, legacy-row and opt-in checks added) |
-| `tool_system/reason_context_bench.py` | 0 | 14/14 treatment, 2/14 baseline, no leak (was 10/10 vs 2/10, n=8) |
+| `tool_system/reason_context_bench.py` | 0 | <!--m:document-context.reason_context_pass-->14<!--/m-->/<!--m:document-context.reason_context_cases-->14<!--/m--> treatment, <!--m:document-context.reason_context_baseline_pass-->2<!--/m-->/<!--m:document-context.reason_context_cases-->14<!--/m--> baseline, no leak (was 10/10 vs 2/10, n=8) |
 | `tool_system/test_session_context.py` | 0 | PASS, 0 fail (was 2 fail: C11 tuple/list over the MCP wire, C13 read a different store) |
 | `tool_system/render_specs_test.py` | 0 | RENDER-SPECS-OK (was `FileNotFoundError` for `tool_system/rebartools/tools_registry.json`) |
 | `tool_system/gen_docs_test.py` | 0 | 46 docs checked, 0 fail (after regenerating the reference pages) |
