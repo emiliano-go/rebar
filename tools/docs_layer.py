@@ -527,6 +527,7 @@ def _avg_target(question, rows, fields):
     field uses that field.
     """
     q = re.sub(r"[_\-]+", " ", (question or "").lower())
+    q = re.sub(r"\b(?:averages|avgs|means)\b", "average", q)
     named = [(f, f.lower().replace("_", " ")) for f in fields]
     hits = [(f, label) for f, label in named
             if label and re.search(r"\b%s\b" % re.escape(label), q)
@@ -574,6 +575,14 @@ def _avg_target(question, rows, fields):
         return "order value (quantity x unit_price)", order_value
     numeric = [f for f in fields
                if any(_number(row.get(f)) is not None for row in rows)]
+    # an id is a number, not a measure: "average per country" over
+    # id, amount, country means the amount, not a refusal between two
+    if len(numeric) > 1:
+        measures = [f for f in numeric
+                    if f.lower() not in ("id", "rowid", "index")
+                    and not f.lower().endswith("_id")]
+        if measures:
+            numeric = measures
     if len(numeric) == 1:
         return (numeric[0].replace("_", " "),
                 lambda row, f=numeric[0]: _number(row.get(f)))
@@ -617,6 +626,9 @@ def _csv_records(path):
     import csv
     with open(path, newline="", encoding="utf-8", errors="replace") as fh:
         reader = csv.DictReader(fh)
+        # read the header while the file is open: after the with block an
+        # unread empty file would raise "I/O operation on closed file"
+        header = list(reader.fieldnames or [])
         rows = []
         for raw in reader:
             row = {}
@@ -626,7 +638,13 @@ def _csv_records(path):
                 row[str(k).strip()] = ("" if v is None else str(v)).strip()
             if row:
                 rows.append(row)
+    # the header is a field even when no record follows it: an empty table
+    # still has columns, and an export of it should say which
     fields = []
+    for key in header:
+        key = str(key or "").strip()
+        if key and key not in fields:
+            fields.append(key)
     for row in rows:
         for key in row:
             if key and key not in fields:
@@ -1061,17 +1079,28 @@ _EXPORT_FORMATS = (
     (("json",), "json"),
 )
 _EXPORT_METRIC_RE = re.compile(
-    r"\b(?:average|avg|mean|total|sum|count|how\s+many|number\s+of|"
-    r"min|max|minimum|maximum|lowest|highest|cheapest|most\s+expensive|"
-    r"top|best|group(?:ed)?\s+by|per|by)\b", re.I)
+    r"\b(?:averages?|avgs?|means?|totals?|sums?|counts?|how\s+many|"
+    r"number\s+of|min|max|minimum|maximum|lowest|highest|cheapest|"
+    r"most\s+expensive|top|best|group(?:ed)?\s+by|per|by)\b", re.I)
 _EXPORT_LABEL = {"xlsx": "an Excel spreadsheet (XLSX)", "csv": "a CSV file",
                  "pdf": "a PDF", "docx": "a Word document (DOCX)",
                  "md": "a Markdown document", "json": "a JSON file"}
 _EXPORT_MAX_ROWS = 50000
 
 
+# words that name a file rather than a format: "export all as a file" still
+# means the default spreadsheet, while "export all as tsv" is a format we do
+# not have and must not be answered with a quietly different one
+_EXPORT_GENERIC_FORMAT = {"file", "data", "table", "document", "attachment",
+                          "download", "sheet", "export"}
+
+
 def _export_format(body):
-    """-> (format, word said, mapped from pages/printable)."""
+    """-> (format, word said, mapped from pages/printable, content).
+
+    format is None when the sentence names a format this engine cannot
+    write; the caller refuses it by name instead of substituting XLSX.
+    """
     m_as = re.search(r"\s+as\s+(?:an?\s+)?([^,;]+?)\s*$", body, re.I)
     said = m_as.group(1) if m_as else body
     content = body[:m_as.start()] if m_as else body
@@ -1080,6 +1109,10 @@ def _export_format(body):
             if re.search(r"\b%s\b" % re.escape(w), said, re.I):
                 return fmt, w, w in ("pages", "paged", "printable"), \
                     content.strip(" .?!")
+    if m_as:
+        named = set(re.findall(r"[a-z0-9]+", said.lower()))
+        if named - _EXPORT_GENERIC_FORMAT:
+            return None, said.strip(), False, content.strip(" .?!")
     return "xlsx", "spreadsheet", False, content.strip(" .?!")
 
 
@@ -1101,6 +1134,11 @@ def _summary_part(rows, fields, part):
     field - never a value borrowed from the nearest column.
     """
     qn = re.sub(r"[_\-]+", " ", (part or "").lower())
+    # "export averages as csv" asks for the same table as "average": the
+    # metric test above accepts the plural, so the parser below must too
+    qn = re.sub(r"\b(?:averages|avgs|means)\b", "average", qn)
+    qn = re.sub(r"\b(?:totals|sums)\b", "total", qn)
+    qn = re.sub(r"\bcounts\b", "count", qn)
     cur = _field_name(fields, "currency", "curr")
     dim_word = ""
     m_dim = re.search(r"\b(?:per|by|for\s+each|group(?:ed)?\s+by)\s+"
@@ -1903,10 +1941,14 @@ class DocsMixin:
         if files:
             f = files[0]
             _root, record_tag, rows, fields = _data_records(f)
-            if rows:
+            # the newest upload is the subject even when it holds no rows:
+            # falling through here once replayed an older file's rows under a
+            # prompt that named the empty one
+            if fields:
                 return {"kind": "file", "label": os.path.basename(f),
                         "record_tag": record_tag, "fields": fields,
                         "rows": rows}
+            return {"kind": "empty-file", "label": os.path.basename(f)}
         # a raw "all" may replay the last list only when that list was raw
         # rows; a previous aggregate is never passed off as the full data
         if last and (summary or not last.get("summary")):
@@ -1926,6 +1968,12 @@ class DocsMixin:
             return None
         body = _EXPORT_RE.sub("", text, count=1).strip(" .?!")
         fmt, _word, mapped, content = _export_format(body)
+        if fmt is None:
+            return {"status": "abstain", "reason": "no_tool", "tool": "docs",
+                    "action": "query",
+                    "detail": "I don't write %s exports: the formats I can "
+                              "write are XLSX, CSV, PDF, DOCX, Markdown and "
+                              "JSON." % _word}
         summary = bool(_EXPORT_METRIC_RE.search(content or "")) and not \
             re.search(r"\b(?:all|everything)\b", content or "", re.I)
         try:
@@ -1934,6 +1982,11 @@ class DocsMixin:
             return {"status": "abstain", "reason": "no_tool", "tool": "docs",
                     "action": "query",
                     "detail": "the data could not be read for export: %s" % e}
+        if src and src.get("kind") == "empty-file":
+            return {"status": "abstain", "reason": "no_record", "tool": "docs",
+                    "action": "query",
+                    "detail": "%s holds no records or header to export"
+                              % src.get("label")}
         if src and src.get("kind") == "summary-only":
             return {"status": "abstain", "reason": "no_record", "tool": "docs",
                     "action": "query",
@@ -1971,6 +2024,11 @@ class DocsMixin:
         else:
             headers = src["fields"]
             rows = [[row.get(h, "") for h in headers] for row in src["rows"]]
+        # the row cap is a property of the export, not of the database source:
+        # a 60k-row file used to be written in full while a 60k-row table was cut
+        truncated = len(rows) > _EXPORT_MAX_ROWS
+        if truncated:
+            rows = rows[:_EXPORT_MAX_ROWS]
         if summary:
             title = "%s - summary: %s" % (src["label"], content)
         elif src["kind"] == "list":
@@ -1982,15 +2040,18 @@ class DocsMixin:
         self._last_export = payload
         self._last_list = payload
         made = self._write_export(fmt)
+        counted = ("a summary of %d row%s"
+                   % (len(rows), "" if len(rows) == 1 else "s")
+                   if summary else
+                   "%d record%s" % (len(rows), "" if len(rows) == 1 else "s"))
         value = ("Exported %s from %s as %s: %s."
-                 % ("a summary of %d rows" % len(rows) if summary
-                    else "%d records" % len(rows), src["label"],
+                 % (counted, src["label"],
                     _EXPORT_LABEL.get(fmt, fmt.upper()),
                     os.path.basename(made["path"])))
         if mapped:
             value += (" A .pages file is not produced; the paginated "
                       "document is a PDF.")
-        if src.get("truncated"):
+        if src.get("truncated") or truncated:
             value += (" Only the first %d records were written."
                       % _EXPORT_MAX_ROWS)
         if summary and any(str(r[2]).startswith("not available")

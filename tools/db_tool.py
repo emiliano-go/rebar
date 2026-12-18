@@ -847,8 +847,14 @@ class DatabaseLayer:
         return out
 
 
+# XML 1.0 cannot carry most C0 controls; one in a cell would make sheet1.xml
+# unparseable and the whole workbook unopenable.
+_XML_ILLEGAL = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufffe\uffff]")
+
+
 def _xml(s):
-    return (str(s).replace("&", "&amp;").replace("<", "&lt;")
+    return (_XML_ILLEGAL.sub("", str(s))
+            .replace("&", "&amp;").replace("<", "&lt;")
             .replace(">", "&gt;").replace('"', "&quot;"))
 
 
