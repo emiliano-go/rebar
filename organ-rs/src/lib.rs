@@ -46,6 +46,24 @@ const JOIN_OVERLAP: usize = 512;
 /// strict window, because a 400 KB log mentioning two words far apart is not
 /// evidence of a relationship.
 const JOIN_SECTION_MAX: usize = 64 * 1024;
+/// Sections verified for one multi-span join. A wanted stem that appears in
+/// every section must not make the join unbounded; the sections carrying the
+/// most wanted stems are kept first.
+const MULTI_JOIN_MAX_SECTIONS: usize = 512;
+/// Evidence spans returned for one multi-span join: a hop chain longer than
+/// this is reported as not joined rather than cited half-way.
+const MULTI_JOIN_MAX_SPANS: usize = 4;
+/// A bridge stem may link two spans only when it is selective: a word in
+/// every section connects everything and proves nothing.
+const MULTI_JOIN_MAX_BRIDGE_DF: usize = 4;
+/// Bytes read from one candidate section while looking for a multi-span join.
+/// The single-span join reads whole sections because it stops at the first
+/// hit; a multi-span join verifies many candidates, so each read is bounded.
+const MULTI_JOIN_SECTION_BYTES: u64 = 1024 * 1024;
+/// Whole-join read budget for candidate verification: a pathological query
+/// that puts hundreds of huge sections in every stem's set must not read
+/// hundreds of megabytes to refuse a join.
+const MULTI_JOIN_SCAN_BYTES: u64 = 16 * 1024 * 1024;
 const MANIFEST: &str = "manifest.tsv";
 const DOCS_DIR: &str = "documents";
 const INDEX_DIR: &str = "index";
@@ -231,6 +249,56 @@ pub struct Hit {
     pub source: SourceRef,
     pub score: f64,
     pub channels: Vec<String>,
+}
+
+/// One span of a multi-span join: a section that attests some of the wanted
+/// stems, plus the selective bridge stems that link it to the other spans.
+#[derive(Clone, Debug)]
+pub struct MultiJoinSpan {
+    pub source: SourceRef,
+    pub stems: Vec<String>,
+    pub bridges: Vec<String>,
+}
+
+/// Verdict of a cross-document, multi-span join. `joined` is true only when
+/// every wanted stem is attested AND the spans form one connected chain
+/// through selective bridge stems: a relationship spread over documents is
+/// on record, not merely each word somewhere.
+#[derive(Clone, Debug)]
+pub struct MultiJoin {
+    pub joined: bool,
+    pub spans: Vec<MultiJoinSpan>,
+    pub missing: Vec<String>,
+    pub disconnected: Vec<String>,
+    pub conflicts: Vec<String>,
+    pub scanned: usize,
+}
+
+impl MultiJoin {
+    fn verdict(joined: bool, spans: Vec<MultiJoinSpan>, missing: Vec<String>,
+               disconnected: Vec<String>, conflicts: Vec<String>, scanned: usize) -> Self {
+        MultiJoin { joined, spans, missing, disconnected, conflicts, scanned }
+    }
+
+    pub fn to_json(&self) -> String {
+        let stems: Vec<String> = self.missing.iter().map(|s| json_str(s)).collect();
+        let disc: Vec<String> = self.disconnected.iter().map(|s| json_str(s)).collect();
+        let conf: Vec<String> = self.conflicts.iter().map(|s| json_str(s)).collect();
+        let mut spans = Vec::new();
+        for sp in &self.spans {
+            let st: Vec<String> = sp.stems.iter().map(|s| json_str(s)).collect();
+            let br: Vec<String> = sp.bridges.iter().map(|s| json_str(s)).collect();
+            spans.push(format!(
+                "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"stems\":[{}],\"bridges\":[{}]}}",
+                json_str(&sp.source.doc_id), sp.source.version, sp.source.start,
+                sp.source.end, json_str(&sp.source.section),
+                st.join(","), br.join(",")));
+        }
+        format!(
+            "{{\"join\":{},\"scanned\":{},\"missing\":[{}],\"disconnected\":[{}],\"conflicts\":[{}],\"spans\":[{}]}}",
+            self.joined, self.scanned, stems.join(","), disc.join(","),
+            conf.join(","), spans.join(","))
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -912,6 +980,18 @@ impl Archive {
     }
     pub fn docs(&self) -> Vec<DocMeta> { self.latest_docs() }
 
+    /// Every stored version of one doc id, newest first. The retrieval index
+    /// holds the latest version only, so this is how a query finds out that an
+    /// older version is still on record.
+    pub fn versions_of(&self, id: &str) -> Vec<DocMeta> {
+        let mut v: Vec<DocMeta> = self.versions.iter()
+            .filter(|((doc, _), _)| doc == id)
+            .map(|(_, m)| m.clone())
+            .collect();
+        v.sort_unstable_by_key(|a| std::cmp::Reverse(a.version));
+        v
+    }
+
     fn expected_shard_docs(&self, si: usize) -> Vec<DocMeta> {
         self.latest_docs().into_iter().filter(|m| self.shard_of(&m.id) == si).collect()
     }
@@ -1565,6 +1645,271 @@ impl Archive {
             }
         }
         false
+    }
+
+    /// General cross-document join: every wanted stem must be attested, and
+    /// the attesting spans must form one connected chain through selective
+    /// bridge stems. Unlike `join_on_record`, the stems need not share one
+    /// span: "who owns the launch window for X" joins the owner brief
+    /// (owner, X) with the project page (launch, window, X) through X.
+    pub fn join_multi(&self, stems: &[String]) -> MultiJoin {
+        self.join_multi_spans(stems, None, None)
+    }
+
+    /// `join_multi` with the consumer's synthetic header lines and doc scope,
+    /// so the span text is exactly what the Python span scan would see.
+    pub fn join_multi_spans(&self, stems: &[String], headers: Option<&HashMap<String, String>>,
+                            scope: Option<&HashSet<String>>) -> MultiJoin {
+        let mut want: Vec<String> = stems.to_vec();
+        want.sort();
+        want.dedup();
+        if want.is_empty() {
+            return MultiJoin::verdict(true, Vec::new(), Vec::new(), Vec::new(), Vec::new(), 0);
+        }
+        let index = self.py_stem_index();
+        let mut per_stem: Vec<HashSet<u64>> = Vec::with_capacity(want.len());
+        for stem in &want {
+            let mut secs = self.stem_candidates(stem, index);
+            // A stem attested only in the synthetic `### file (kind)` header
+            // has no posting; the header is part of the span, so every
+            // section of that document is a candidate (same rule as the
+            // single-span join).
+            for (si, sh) in self.shards.iter().enumerate() {
+                for (sidx, sec) in sh.sections.iter().enumerate() {
+                    let d = &sh.docs[sec.doc];
+                    if d.kind != KIND_TEXT { continue; }
+                    if let Some(sc) = scope {
+                        if !sc.contains(&d.id) { continue; }
+                    }
+                    let header = match headers {
+                        Some(h) => h.get(&d.id).map(|s| s.as_str()).unwrap_or(""),
+                        None => "",
+                    };
+                    let line = if header.is_empty() {
+                        format!("### {} (text)", d.id)
+                    } else { header.to_string() };
+                    if window_joins(line.as_bytes(), &[stem.as_str()]) {
+                        secs.insert(((si as u64) << 32) | sidx as u64);
+                    }
+                }
+            }
+            per_stem.push(secs);
+        }
+        let mut counts: HashMap<u64, usize> = HashMap::new();
+        let mut missing: Vec<String> = Vec::new();
+        for (i, secs) in per_stem.iter().enumerate() {
+            if secs.is_empty() { missing.push(want[i].clone()); }
+            for &p in secs { *counts.entry(p).or_insert(0) += 1; }
+        }
+        if !missing.is_empty() {
+            return MultiJoin::verdict(false, Vec::new(), missing, Vec::new(),
+                                      Vec::new(), 0);
+        }
+        // Verify the sections carrying the most wanted stems first; a common
+        // stem can put thousands of sections in every set.
+        let mut ranked: Vec<(usize, u64)> =
+            counts.into_iter().map(|(p, c)| (c, p)).collect();
+        ranked.sort_unstable_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+        ranked.truncate(MULTI_JOIN_MAX_SECTIONS);
+        let want_ref: Vec<&str> = want.iter().map(|s| s.as_str()).collect();
+        let mut spans: Vec<MultiJoinSpan> = Vec::new();
+        let mut scanned_bytes = 0u64;
+        for (_, packed) in ranked {
+            if scanned_bytes >= MULTI_JOIN_SCAN_BYTES { break; }
+            let si = (packed >> 32) as usize;
+            let sec_idx = (packed & 0xFFFF_FFFF) as usize;
+            let sh = &self.shards[si];
+            let sec = &sh.sections[sec_idx];
+            let d = &sh.docs[sec.doc];
+            if let Some(sc) = scope {
+                if !sc.contains(&d.id) { continue; }
+            }
+            let end = sec.end.min(sec.start + MULTI_JOIN_SECTION_BYTES);
+            scanned_bytes += end.saturating_sub(sec.start);
+            let r = SourceRef { doc_id: d.id.clone(), version: d.version,
+                start: sec.start, end, section: sec.header.clone() };
+            let Ok(bytes) = self.fetch(&r) else { continue; };
+            let body = String::from_utf8_lossy(&bytes);
+            let text = match headers {
+                Some(h) => format!("{}{}", h.get(&d.id).map(|s| s.as_str()).unwrap_or(""), body),
+                None => format!("### {} (text)\n{}", d.id, body),
+            };
+            let (covered, keys) = scan_span(&text, &want_ref);
+            if !covered.iter().any(|c| *c) { continue; }
+            let mut attested = Vec::new();
+            for (i, c) in covered.iter().enumerate() {
+                if *c { attested.push(want[i].clone()); }
+            }
+            spans.push(MultiJoinSpan { source: r, stems: attested,
+                                       bridges: keys.into_iter().collect() });
+        }
+        // Keep only bridge stems that are selective across the verified
+        // spans: a word every span carries connects everything.
+        let mut df: HashMap<String, usize> = HashMap::new();
+        for sp in &spans {
+            for k in &sp.bridges { *df.entry(k.clone()).or_insert(0) += 1; }
+        }
+        for sp in &mut spans {
+            sp.bridges.retain(|k| {
+                let n = df.get(k).copied().unwrap_or(0);
+                (2..=MULTI_JOIN_MAX_BRIDGE_DF).contains(&n) && !is_bridge_stop(k)
+            });
+            sp.bridges.sort();
+            sp.bridges.dedup();
+        }
+        // Stem graph: an edge says two wanted stems are related because one
+        // span attests each and both spans share a selective bridge. The edge
+        // remembers its span pair, so the evidence is the chain itself.
+        let pos: HashMap<&str, usize> =
+            want.iter().enumerate().map(|(i, s)| (s.as_str(), i)).collect();
+        let mut by_bridge: HashMap<&str, Vec<usize>> = HashMap::new();
+        let mut adj: Vec<Vec<(usize, usize, usize)>> = vec![Vec::new(); want.len()];
+        // Two wanted stems attested by the SAME span are related without a
+        // bridge; record that edge too, or a span carrying both would only be
+        // reachable through an unrelated section pair.
+        for (i, sp) in spans.iter().enumerate() {
+            for (x, s) in sp.stems.iter().enumerate() {
+                let Some(&si) = pos.get(s.as_str()) else { continue };
+                for t in &sp.stems[x + 1..] {
+                    let Some(&tj) = pos.get(t.as_str()) else { continue };
+                    if adj[si].len() < 64 { adj[si].push((tj, i, i)); }
+                    if adj[tj].len() < 64 { adj[tj].push((si, i, i)); }
+                }
+            }
+        }
+        for (i, sp) in spans.iter().enumerate() {
+            for b in &sp.bridges { by_bridge.entry(b.as_str()).or_default().push(i); }
+        }
+        for holders in by_bridge.values() {
+            // A bridge attested by hundreds of spans is not a link; the
+            // document-frequency filter already bounds this, and the pair
+            // walk is capped again so the graph stays small.
+            let holders = &holders[..holders.len().min(8)];
+            for (x, &i) in holders.iter().enumerate() {
+                for &j in &holders[x + 1..] {
+                    for s in &spans[i].stems {
+                        let Some(&si) = pos.get(s.as_str()) else { continue };
+                        for t in &spans[j].stems {
+                            let Some(&tj) = pos.get(t.as_str()) else { continue };
+                            if si == tj { continue; }
+                            if adj[si].len() < 64 { adj[si].push((tj, i, j)); }
+                            if adj[tj].len() < 64 { adj[tj].push((si, j, i)); }
+                        }
+                    }
+                }
+            }
+        }
+        // Components of the stem graph: wanted stems no bridge chain relates
+        // are reported as separate groups, never silently joined.
+        let mut seen = vec![false; want.len()];
+        let mut comps: Vec<Vec<usize>> = Vec::new();
+        for s in 0..want.len() {
+            if seen[s] { continue; }
+            seen[s] = true;
+            let mut stack = vec![s];
+            let mut comp = Vec::new();
+            while let Some(x) = stack.pop() {
+                comp.push(x);
+                for &(t, _, _) in &adj[x] {
+                    if !seen[t] { seen[t] = true; stack.push(t); }
+                }
+            }
+            comp.sort_unstable();
+            comps.push(comp);
+        }
+        if comps.len() > 1 {
+            let mut disconnected: Vec<String> = comps.iter()
+                .map(|c| c.iter().map(|&i| want[i].clone())
+                     .collect::<Vec<_>>().join("+"))
+                .collect();
+            disconnected.sort();
+            return MultiJoin::verdict(false, Vec::new(), Vec::new(),
+                                      disconnected, Vec::new(), spans.len());
+        }
+        // Spanning tree over the stem graph from the first stem, keeping the
+        // span pair of every tree edge: that is the shortest citation chain.
+        let mut seen = vec![false; want.len()];
+        seen[0] = true;
+        let mut stack = vec![0usize];
+        let mut chosen: std::collections::BTreeSet<usize> = std::collections::BTreeSet::new();
+        while let Some(x) = stack.pop() {
+            for &(t, a, b) in &adj[x] {
+                if seen[t] { continue; }
+                seen[t] = true;
+                chosen.insert(a);
+                chosen.insert(b);
+                stack.push(t);
+            }
+        }
+        if chosen.is_empty() {
+            if let Some(i) = spans.iter().position(|sp| !sp.stems.is_empty()) {
+                chosen.insert(i);
+            }
+        }
+        // Prune spans the other chosen ones already cover AND still connect:
+        // a span that is the only holder of a stem's bridge is load-bearing
+        // even when another span repeats its words.
+        let mut chosen: Vec<usize> = chosen.into_iter().collect();
+        let mut pruned = true;
+        while pruned {
+            pruned = false;
+            for idx in 0..chosen.len() {
+                let rest: Vec<usize> = chosen.iter().copied()
+                    .filter(|&x| x != chosen[idx]).collect();
+                if want.iter().all(|w| rest.iter().any(|&i| spans[i].stems.contains(w)))
+                    && spans_connected(&spans, &rest) {
+                    chosen.remove(idx);
+                    pruned = true;
+                    break;
+                }
+            }
+        }
+        if chosen.len() > MULTI_JOIN_MAX_SPANS {
+            return MultiJoin::verdict(false, Vec::new(), Vec::new(),
+                vec![format!("join chain needs {} spans", chosen.len())],
+                Vec::new(), spans.len());
+        }
+        let ev: Vec<MultiJoinSpan> = chosen.iter().map(|&i| spans[i].clone()).collect();
+        let mut by_sec: BTreeMap<(String, String), Vec<u32>> = BTreeMap::new();
+        for sp in &ev {
+            if !sp.source.section.is_empty() {
+                by_sec.entry((sp.source.doc_id.clone(), sp.source.section.clone()))
+                    .or_default().push(sp.source.version);
+            }
+        }
+        let mut conflicts = Vec::new();
+        for ((doc, sec), mut versions) in by_sec {
+            versions.sort_unstable();
+            versions.dedup();
+            for i in 0..versions.len() {
+                for j in i + 1..versions.len() {
+                    conflicts.push(format!("{}#{} versions {} vs {}",
+                                           doc, sec, versions[i], versions[j]));
+                }
+            }
+        }
+        MultiJoin::verdict(true, ev, Vec::new(), Vec::new(), conflicts, spans.len())
+    }
+
+    /// Candidate sections for one stem: every section holding a term whose
+    /// Python stem is the stem or a trailing-e variant of it.
+    fn stem_candidates(&self, stem: &str, index: &FastMap<String, Vec<u32>>) -> HashSet<u64> {
+        let mut secs: HashSet<u64> = HashSet::new();
+        for variant in token::stem_variants(stem) {
+            if let Some(tids) = index.get(&variant) {
+                for (si, sh) in self.shards.iter().enumerate() {
+                    for tid in tids {
+                        if let Some(post) = sh.postings.get(tid) {
+                            for &ent in post {
+                                let sec = sh.segs[(ent & SID_MASK) as usize].section;
+                                secs.insert(((si as u64) << 32) | sec as u64);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        secs
     }
 
     /// Count sections whose words cover every wanted stem, under the Python
@@ -2832,6 +3177,126 @@ fn window_joins(win: &[u8], want: &[&str]) -> bool {
     false
 }
 
+/// `window_joins` for several wanted stems at once, marking every stem the
+/// window attests. One word scan instead of one per stem.
+fn window_cover(win: &[u8], want: &[&str], found: &mut [bool]) {
+    let mut left = found.iter().filter(|f| !**f).count();
+    let mut i = 0usize;
+    while i < win.len() && left > 0 {
+        if win[i].is_ascii_alphabetic() {
+            let s = i;
+            while i < win.len() && win[i].is_ascii_alphanumeric() { i += 1; }
+            if i - s >= 2 {
+                let w = std::str::from_utf8(&win[s..i]).unwrap_or("");
+                let t = token::py_token_stem(&w.to_ascii_lowercase());
+                for (j, stem) in want.iter().enumerate() {
+                    if !found[j] && token::stem_same(stem, &t) {
+                        found[j] = true;
+                        left -= 1;
+                    }
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// Collect the bridge candidates of one window: stems of letter-led runs that
+/// are capitalized or carry a digit. Such a run is an entity, a name or a
+/// code - the kind of term that can relate two spans - while an ordinary
+/// lowercase word is too weak a link without a document-frequency check.
+fn window_keys(win: &[u8], keys: &mut HashSet<String>) {
+    let mut i = 0usize;
+    while i < win.len() {
+        if win[i].is_ascii_alphabetic() {
+            let s = i;
+            while i < win.len() && win[i].is_ascii_alphanumeric() { i += 1; }
+            if i - s >= 3 {
+                let w = std::str::from_utf8(&win[s..i]).unwrap_or("");
+                let capital = w.as_bytes()[0].is_ascii_uppercase();
+                let code = w.bytes().any(|b| b.is_ascii_digit());
+                if capital || code {
+                    keys.insert(token::py_token_stem(&w.to_ascii_lowercase()));
+                }
+            }
+        } else {
+            i += 1;
+        }
+    }
+}
+
+/// Scan one span exactly like `windowed_join`, but report which wanted stems
+/// are attested in some window and the bridge candidates of windows that
+/// carry a wanted stem. A bridge is only kept when it shares a window with a
+/// wanted stem, so a long section cannot link two words it mentions pages
+/// apart.
+fn scan_span(text: &str, want: &[&str]) -> (Vec<bool>, HashSet<String>) {
+    let b = text.as_bytes();
+    let mut found = vec![false; want.len()];
+    let mut keys: HashSet<String> = HashSet::new();
+    if b.is_empty() { return (found, keys); }
+    let window = if b.len() <= JOIN_SECTION_MAX { b.len() } else { JOIN_WINDOW };
+    let step = window.saturating_sub(JOIN_OVERLAP).max(1);
+    let mut start = 0usize;
+    loop {
+        let end = (start + window).min(b.len());
+        let win = &b[start..end];
+        let mut local = vec![false; want.len()];
+        window_cover(win, want, &mut local);
+        if local.iter().any(|f| *f) {
+            for (i, f) in local.iter().enumerate() {
+                if *f { found[i] = true; }
+            }
+            window_keys(win, &mut keys);
+        }
+        if end == b.len() { break; }
+        start += step;
+    }
+    (found, keys)
+}
+
+/// True when every span in `set` is in one component of the span graph whose
+/// edges are shared bridge stems: the evidence is a chain, not a bag.
+fn spans_connected(spans: &[MultiJoinSpan], set: &[usize]) -> bool {
+    if set.len() <= 1 { return true; }
+    let mut seen = vec![false; set.len()];
+    seen[0] = true;
+    let mut stack = vec![0usize];
+    while let Some(x) = stack.pop() {
+        for y in 0..set.len() {
+            if seen[y] { continue; }
+            if spans[set[x]].bridges.iter().any(|k| spans[set[y]].bridges.contains(k)) {
+                seen[y] = true;
+                stack.push(y);
+            }
+        }
+    }
+    seen.iter().all(|s| *s)
+}
+
+/// Common words never bridge two spans, in the stem form `scan_span` sees.
+fn is_bridge_stop(stem: &str) -> bool {
+    static STOP: std::sync::OnceLock<HashSet<String>> = std::sync::OnceLock::new();
+    const WORDS: &[&str] = &[
+        "the", "and", "for", "with", "this", "that", "these", "those", "from",
+        "into", "onto", "over", "under", "between", "after", "before",
+        "during", "while", "when", "where", "which", "who", "whom", "whose",
+        "what", "why", "how", "is", "are", "was", "were", "be", "been",
+        "being", "has", "have", "had", "do", "does", "did", "done", "not",
+        "no", "yes", "but", "or", "if", "then", "than", "so", "such", "some",
+        "any", "all", "each", "every", "both", "more", "most", "other",
+        "another", "same", "own", "only", "also", "just", "very", "can",
+        "could", "may", "might", "must", "shall", "should", "will", "would",
+        "one", "two", "three", "first", "second", "next", "last", "new",
+        "old", "per", "via", "its", "it", "he", "she", "they", "them",
+        "their", "there", "here", "his", "her", "him", "we", "you", "your",
+        "our", "us", "i", "a", "an", "of", "in", "on", "at", "to", "by", "as",
+    ];
+    let set = STOP.get_or_init(|| WORDS.iter().map(|w| token::py_stem5(w)).collect());
+    set.contains(stem)
+}
+
 /// Call `f` with every ASCII letter run of two or more, lowercased and
 /// `py_stem5`-stemmed: the Python word rule shared by the join and the count.
 fn scan_words(buf: &[u8], mut f: impl FnMut(String)) {
@@ -3044,6 +3509,74 @@ mod tests {
         }
         n
     }
+    #[test]
+    fn join_multi_connects_documents_through_a_bridge() {
+        let base = tmpdir("multi-join");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "owner.md", "# Owner brief\nVega is the owner of Halcyon.\n");
+        put(&src, "project.md", "# Project page\nThe launch window for Halcyon is 14/03/27.\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("owner.md"), None).unwrap();
+        arch.ingest(&src.join("project.md"), None).unwrap();
+        let stems: Vec<String> = ["vega", "launch", "window"].iter()
+            .map(|w| token::py_token_stem(w)).collect();
+        let mj = arch.join_multi(&stems);
+        assert!(mj.joined, "{}", mj.to_json());
+        let docs: Vec<&str> = mj.spans.iter()
+            .map(|s| s.source.doc_id.as_str()).collect();
+        assert!(docs.contains(&"owner") && docs.contains(&"project"), "{docs:?}");
+        assert!(mj.spans.iter().all(|s| !s.stems.is_empty()));
+        assert!(mj.to_json().contains("\"join\":true"));
+    }
+
+    #[test]
+    fn join_multi_refuses_spans_without_a_bridge() {
+        let base = tmpdir("multi-nobridge");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "plumber.md", "# Job\nThe plumber fixed the sink.\n");
+        put(&src, "flight.md", "# Travel\nThe flight leaves at noon.\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("plumber.md"), None).unwrap();
+        arch.ingest(&src.join("flight.md"), None).unwrap();
+        let stems: Vec<String> = ["plumber", "flight"].iter()
+            .map(|w| token::py_token_stem(w)).collect();
+        let mj = arch.join_multi(&stems);
+        assert!(!mj.joined, "{}", mj.to_json());
+        assert!(mj.disconnected.len() >= 2, "{:?}", mj.disconnected);
+    }
+
+    #[test]
+    fn join_multi_reports_a_missing_stem() {
+        let base = tmpdir("multi-missing");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "note.md", "# Note\nharbour light\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        arch.ingest(&src.join("note.md"), None).unwrap();
+        let stems: Vec<String> = ["harbour", "quokka"].iter()
+            .map(|w| token::py_token_stem(w)).collect();
+        let mj = arch.join_multi(&stems);
+        assert!(!mj.joined);
+        assert!(mj.missing.contains(&token::py_token_stem("quokka")), "{:?}", mj.missing);
+    }
+
+    #[test]
+    fn join_multi_follows_a_three_document_chain() {
+        let base = tmpdir("multi-chain");
+        let src = base.join("src"); std::fs::create_dir_all(&src).unwrap();
+        put(&src, "a.md", "# People\nOkafor leads the Meridian programme.\n");
+        put(&src, "b.md", "# Programme\nThe Meridian programme uses the Halcyon vault.\n");
+        put(&src, "c.md", "# Vault\nThe Halcyon vault inspection is due 14/09/27.\n");
+        let mut arch = Archive::create(&base.join("archive")).unwrap();
+        for n in ["a.md", "b.md", "c.md"] { arch.ingest(&src.join(n), None).unwrap(); }
+        let stems: Vec<String> = ["okafor", "inspection", "vault"].iter()
+            .map(|w| token::py_token_stem(w)).collect();
+        let mj = arch.join_multi(&stems);
+        assert!(mj.joined, "{}", mj.to_json());
+        let docs: Vec<&str> = mj.spans.iter()
+            .map(|s| s.source.doc_id.as_str()).collect();
+        assert!(docs.contains(&"a") && docs.contains(&"c"), "{docs:?}");
+    }
+
     #[test]
     fn join_spans_sees_headers_scope_and_section_bounds() {
         let base = tmpdir("join-spans");

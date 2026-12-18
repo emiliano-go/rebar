@@ -401,6 +401,9 @@ impl Json {
     fn as_num(&self) -> Option<f64> {
         match self { Json::Num(n) => Some(*n), _ => None }
     }
+    fn as_bool(&self) -> Option<bool> {
+        match self { Json::Bool(b) => Some(*b), _ => None }
+    }
 }
 
 struct JsonParser<'a> { b: &'a [u8], i: usize }
@@ -634,13 +637,22 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                     scope_label = query_text.to_string();
                     hits = arch.search_query(&q, k);
                 }
-                let pkg = if hits.is_empty() {
+                let mut pkg = if hits.is_empty() {
                     rebar_organ::context::ContextPackage::abstain(intent, &scope_label)
                 } else {
                     rebar_organ::context::ContextPackage::build_focused(
                         arch, intent, &scope_label, &hits, budget,
                         budget.max(4096) as u64, Vec::new(), query_text)?
                 };
+                // Query-visible version discovery: the index holds the
+                // latest version, so a caller must ask for the older ones
+                // explicitly. Conflicts are reported either way; this adds
+                // their bytes, each under its own version.
+                if req.get("include_versions").and_then(|v| v.as_bool()).unwrap_or(false)
+                    && !pkg.evidence.is_empty() {
+                    let cap = ((budget as u64) / 8).clamp(1024, 4096);
+                    pkg.add_older_versions(arch, query_text, cap)?;
+                }
                 Ok(pkg.to_json())
             }
             "ingest" => {
@@ -742,6 +754,17 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 let scope = req_doc_scope(req);
                 Ok(format!("{{\"ok\":true,\"join\":{}}}",
                     arch.join_on_record_spans(&stems, &headers, scope.as_ref())))
+            }
+            // Cross-document multi-span join: every wanted stem attested and
+            // the spans connected through selective bridge stems. Returns the
+            // evidence spans, missing stems and disconnected groups, so the
+            // consumer can cite the chain or abstain honestly.
+            "join_multi" => {
+                let stems = req_strings(req, "stems");
+                let headers = req_headers(req);
+                let scope = req_doc_scope(req);
+                let hdr = if headers.is_empty() { None } else { Some(&headers) };
+                Ok(arch.join_multi_spans(&stems, hdr, scope.as_ref()).to_json())
             }
             "fetch" => {
                 let doc_id = req.get("doc_id").and_then(|v| v.as_str()).unwrap_or("").to_string();
