@@ -18,8 +18,14 @@ import rebartools.tool_ctl as tool_ctl
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-D = os.path.join(os.path.dirname(os.path.dirname(HERE)), "dbwarden-org", "dbwarden", "dbwarden", "cli")
-T = os.path.join(os.path.dirname(os.path.dirname(HERE)), "trustsight", "trustsight", "src", "trustsight")
+# The two fixture checkouts live beside the repository, which a linked
+# worktree does not have. REBAR_FIXTURES names the directory that holds them
+# so the suite still runs from a worktree; without it or without them the
+# fixture gates are skipped with the paths they looked for, never failed.
+FIXTURES = os.environ.get("REBAR_FIXTURES") or os.path.dirname(
+    os.path.dirname(HERE))
+D = os.path.join(FIXTURES, "dbwarden-org", "dbwarden", "dbwarden", "cli")
+T = os.path.join(FIXTURES, "trustsight", "trustsight", "src", "trustsight")
 
 PASS = []
 def gate(name, cond, detail=""):
@@ -33,6 +39,15 @@ ctl = tool_ctl.ToolCtl(user="skel", data=tmp)
 # S1: no archive loaded -> honest abstain with guidance
 r = ctl.handle("generate audit_cmd from check_cmd")
 gate("S1 no archive abstains", r["status"] == "abstain" and "archive" in str(r), r)
+
+if not (os.path.isdir(D) and os.path.isdir(T)):
+    print("SKIP fixture gates: %s or %s absent "
+          "(set REBAR_FIXTURES to the directory holding both checkouts)"
+          % (D, T))
+    shutil.rmtree(tmp, ignore_errors=True)
+    print("\n%d/%d gates pass" % (sum(PASS), len(PASS)))
+    print("SKEL-TEST-DONE (fixture gates skipped)")
+    sys.exit(0)
 
 # S2: dbwarden cli archive, auto-derived stem map check->audit
 r = ctl.handle("read the documents in %s" % D)
