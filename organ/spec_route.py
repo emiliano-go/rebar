@@ -44,10 +44,11 @@ from organ.semantic_route import (
     _text_too_short,
     normalize_text,
 )
+from organ.paths import REPO as _REPO, SHIPPED_INTENT_CKPT
+from organ.paths import registry_path as _registry_path
 
-_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_CKPT = os.path.join(_REPO, "models", "rebar-intent-v3d.pt")
-DEFAULT_REGISTRY = os.path.join(_REPO, "tool_system", "rebartools", "tools_registry.json")
+DEFAULT_CKPT = SHIPPED_INTENT_CKPT
+DEFAULT_REGISTRY = _registry_path()
 
 _CKPT_ENV = "REBAR_SPEC_ROUTE_CKPT"
 _REGISTRY_ENV = "REBAR_SPEC_ROUTE_REGISTRY"

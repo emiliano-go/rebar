@@ -59,12 +59,11 @@ import sys
 import threading
 from collections import OrderedDict
 
-_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DEFAULT_HEAD = os.path.join(_REPO, "organ", "semantic_head.npz")
-DEFAULT_CKPT = os.path.join(_REPO, "models", "rebar-intent-v3d.pt")
+from .paths import REPO as _REPO, SEMANTIC_HEAD as DEFAULT_HEAD
+from .paths import SHIPPED_INTENT_CKPT as DEFAULT_CKPT
+from .vocab import EOT, TOOL_PREFIX as _TOOL_PREFIX_BYTES
 
-EOT = 256
-TOOL_PREFIX = list(b"\ntool> ")
+TOOL_PREFIX = list(_TOOL_PREFIX_BYTES)
 SUFFIX_BYTES = len(bytes(TOOL_PREFIX))
 WINDOW_BYTES = 128
 # 1 EOT + text + 7-byte suffix must fit the decoder's carried window.
