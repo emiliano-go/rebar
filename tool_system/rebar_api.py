@@ -78,8 +78,13 @@ _USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
 
 def _valid_user(name):
     """Whether a claimed user name is one this engine could have made."""
+    # `org-<id>` is the shared workspace of an organisation, not a person.
+    # Allowing it here would let an asserted identity (a proxy header or an
+    # API key) read and write an organisation's workspace without ever being
+    # a member of it, so the namespace stays reserved.
     return (isinstance(name, str) and bool(_USER_NAME.match(name))
-            and name not in (".", ".."))
+            and name not in (".", "..")
+            and not name.startswith("org-"))
 
 
 def _parse_api_keys(raw):
@@ -760,7 +765,19 @@ class Handler(BaseHTTPRequestHandler):
                    "quota_exceeded": 409, "already_member": 409,
                    "invite_invalid": 404, "invite_expired": 410,
                    "invite_revoked": 410, "invite_used": 410,
-                   "owner_must_transfer": 409}
+                   "owner_must_transfer": 409, "org_exists": 409,
+                   "store_corrupt": 500}
+
+    @staticmethod
+    def _flag(value):
+        """A request flag, read strictly: the string "false" is not true."""
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, int):
+            return value == 1
+        if isinstance(value, str):
+            return value.strip().lower() in ("1", "true", "yes")
+        return False
 
     def _org_route(self, path):
         """(org, sub) for an organisation path, or None when it is not one."""
@@ -821,7 +838,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._org_reply(c.org_create(
                 body.get("name"), slug=body.get("slug")))
         if sub is None:
-            if body.get("delete"):
+            if self._flag(body.get("delete")):
                 return self._org_reply(c.org_delete(org))
             return self._org_reply(c.org_update(
                 org, name=body.get("name"), join_mode=body.get("join_mode")))
@@ -2456,8 +2473,15 @@ class Handler(BaseHTTPRequestHandler):
             # here and checked after the idempotency replay below, so a
             # retried turn is neither charged twice nor able to replay
             # another organisation's answer.
-            org = str(req.pop("org", "")
-                      or self.headers.get("X-Rebar-Org") or "").strip()
+            body_org = str(req.pop("org", "") or "").strip()
+            header_org = str(self.headers.get("X-Rebar-Org") or "").strip()
+            if body_org and header_org and body_org != header_org:
+                # Two scopes in one request: choosing one silently would run
+                # the turn somewhere the caller did not mean.
+                return self._json(400, {"error": {"message":
+                    "org in the body and X-Rebar-Org name different "
+                    "organisations"}})
+            org = body_org or header_org
             if org:
                 self._requested_org = org
             shape = _chat_shape_error(req)
