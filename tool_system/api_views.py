@@ -27,6 +27,39 @@ def _ctl(user=None):
     return _api().ctl(user) if user is not None else _api().ctl()
 
 
+def _served_root():
+    """The root the tool server actually serves, as ToolCtl resolves it.
+
+    REBAR_DATA_ROOT wins, then REBAR_TOOL_DATA (the tool server's own name for
+    the same root), then the checkout's tool_data. Reading only the first made
+    a deployment that configured the second get a policy rooted somewhere
+    else than its workspaces.
+    """
+    for name in ("REBAR_DATA_ROOT", "REBAR_TOOL_DATA"):
+        root = (os.environ.get(name) or "").strip()
+        if root:
+            return root
+    try:
+        from rebartools import tool_ctl as _tc
+        return _tc.DATA
+    except Exception:
+        return None
+
+
+def _workspace_root(controller):
+    """The data root a controller works in, even through the MCP proxy.
+
+    A proxied ToolCtl does not expose `root` on the strict surface (it is not
+    an allowlisted attribute), so the ownership policy used to see None and
+    conclude "one workspace" for a multi-user deployment. The deployment's
+    own root is the same value the controller was built from.
+    """
+    root = getattr(controller, "root", None)
+    if root:
+        return root
+    return _served_root()
+
+
 _COST_PATHS = ("harness", "engine", "decoder")
 COST = {name: {"turns": 0, "promptBytes": 0, "completionBytes": 0,
                "wallMs": 0.0, "proposedTurns": 0} for name in _COST_PATHS}
@@ -452,7 +485,7 @@ def _memory_payload(limit=60, full=False, history=False, user=None,
     # user tag the writers put on each row; a row with no tag is legacy and
     # memory_ownership decides it (hidden in multi-tenant, the one
     # workspace's in single-user), never "everybody's".
-    root = getattr(c, "root", None)
+    root = _workspace_root(c)
     policy = memory_ownership.legacy_policy(root=root)
     legacy = [h for h in hits if memory_ownership.owner_of(h) is None]
     hits = [h for h in hits if _memory_owned(h, c.user, root=root)]
@@ -809,7 +842,7 @@ def _recall(question, limit=6, as_of=None, user=None, controller=None):
         return out
     _c = c
     who = getattr(_c, "user", None) or user or "default"
-    root = getattr(_c, "root", None)
+    root = _workspace_root(_c)
     client, why_not = _memory_client(_c)
     if client is None:
         out["error"] = why_not
@@ -1085,12 +1118,15 @@ def _new_ctl(user):
     from rebartools import tool_ctl as _tc
     from core_py.hooks import load_hooks
     pol = _ra.load_policy()
-    if pol is None and getattr(_api(), "API_KEYS", None):
+    multi_user = bool(getattr(_api(), "API_KEYS", None)
+                      or getattr(_api(), "PROXY_TOKEN", "")
+                      or user != getattr(_api(), "CHAT_USER", "default"))
+    if pol is None and multi_user:
         # Multi-tenant mode (a token -> user map) with no policy file still
         # gets the workspace boundary: a path-bearing tool may touch this
         # user's own workspace and nothing else. An operator who wants wider
         # access writes a policy with explicit path roots.
-        root = os.environ.get("REBAR_DATA_ROOT") or _tc.DATA
+        root = _served_root() or _tc.DATA
         pol = _ra.RulePolicy({user: {"paths": [
             os.path.join(root, "users", user)]}})
     return _tc.ToolCtl(

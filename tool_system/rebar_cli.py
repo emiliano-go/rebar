@@ -49,6 +49,8 @@ def data_root():
     """
     if os.environ.get("REBAR_DATA_ROOT"):
         return os.environ["REBAR_DATA_ROOT"]
+    if os.environ.get("REBAR_TOOL_DATA"):
+        return os.environ["REBAR_TOOL_DATA"]
     try:
         return _engine().DATA
     except Exception:

@@ -72,6 +72,16 @@ def _export_name(raw):
     return name
 
 
+# Characters a workspace user name may contain: it becomes a directory name.
+_USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
+
+
+def _valid_user(name):
+    """Whether a claimed user name is one this engine could have made."""
+    return (isinstance(name, str) and bool(_USER_NAME.match(name))
+            and name not in (".", ".."))
+
+
 def _parse_api_keys(raw):
     """Parse REBAR_API_KEYS as JSON object {'token': 'user', ...} or
     comma-separated 'token1=user1,token2=user2'. Raises ValueError on
@@ -87,6 +97,9 @@ def _parse_api_keys(raw):
         for tok, user in parsed.items():
             if not isinstance(tok, str) or not tok.strip() or not isinstance(user, str) or not user.strip():
                 raise ValueError("REBAR_API_KEYS entries must map non-empty token to non-empty user")
+            if not _valid_user(user.strip()):
+                raise ValueError(
+                    "REBAR_API_KEYS user %r is not a workspace name" % (user,))
             out[tok.strip()] = user.strip()
         return out
     out = {}
@@ -100,6 +113,9 @@ def _parse_api_keys(raw):
         tok, user = tok.strip(), user.strip()
         if not tok or not user:
             raise ValueError("REBAR_API_KEYS entry has empty token or user: %r" % part)
+        if not _valid_user(user):
+            raise ValueError(
+                "REBAR_API_KEYS user %r is not a workspace name" % (user,))
         out[tok] = user
     return out
 
@@ -123,21 +139,12 @@ def _parse_users(raw):
 # proxy may assert a user identity for the request it forwards; without it only
 # Authorization headers and the loopback fallback identify a caller.
 PROXY_TOKEN = os.environ.get("REBAR_PROXY_TOKEN", "")
-# Characters a workspace user name may contain: it becomes a directory name.
-_USER_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._@-]{0,63}$")
-
 # One organisation route: /v1/rebar/orgs[/<org>[/<sub>]]. The id is validated
 # by the tool server before it becomes a path; this only splits the URL.
 _ORG_PATH_RE = re.compile(r"^/v1/rebar/orgs(?:/([^/]+))?(?:/([a-z_]+))?/?$")
 #: Sub-resources a member can read; the tool server decides who may see them.
 _ORG_SUBS = ("members", "invites", "settings", "audit", "activity", "quota",
              "secrets")
-
-
-def _valid_user(name):
-    """Whether a claimed user name is one this engine could have made."""
-    return (isinstance(name, str) and bool(_USER_NAME.match(name))
-            and name not in (".", ".."))
 
 # Ops knobs. The cap and the limit exist so one client cannot take the worker
 # pool or the RSS with it; both are far above what a person types and both are
@@ -1181,7 +1188,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._unauthorized()
             return self._json(200, harness_status.memory_usage(
                 user=self._auth_user(),
-                data_root=ctl(self._auth_user())._settings_path()))
+                data_root=ctl(self._auth_user()).data))
         if path in ("/v1/rebar/connections/feed",
                     "/v1/rebar/connections/feed/"):
             if not self._authorized():
@@ -2195,7 +2202,7 @@ class Handler(BaseHTTPRequestHandler):
             if body is None:
                 return
             values = body.get("caps") if isinstance(body.get("caps"), dict) else body
-            ok, out = harness_status.apply(values, ctl(self._auth_user())._settings_path())
+            ok, out = harness_status.apply(values, ctl(self._auth_user()).data)
             return self._json(200 if ok else 400, out)
         if path in ("/v1/rebar/harness/caps/reset",
                     "/v1/rebar/harness/caps/reset/"):
@@ -2205,7 +2212,7 @@ class Handler(BaseHTTPRequestHandler):
             names = body.get("names")
             if names is not None and not isinstance(names, list):
                 return self._json(400, {"error": "names must be a list"})
-            ok, out = harness_status.reset(names, ctl(self._auth_user())._settings_path())
+            ok, out = harness_status.reset(names, ctl(self._auth_user()).data)
             return self._json(200 if ok else 400, out)
         if path in ("/v1/rebar/proactive/approve",
                     "/v1/rebar/proactive/approve/"):
