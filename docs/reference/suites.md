@@ -197,7 +197,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/record_limits_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): RECORD-LIMITS-DONE: 0 | Record-engine limits: a create's own subject, and set-like quantities. |
 | `tool_system/records_edge_test.py` | changed since it was recorded (core_py/shared.py, tool_system/api_runtime.py): RECORDS-EDGE-TEST-DONE | Edge cases in record creation, extraction and display. |
 | `tool_system/refusal_quality_test.py` | not recorded | Refusal quality: a refusal is context aware, human, and still offers an exit. |
-| `tool_system/registry_api_test.py` | changed since it was recorded (core_py/shared.py, tool_system/api_runtime.py): REGISTRY-API-DONE fail=0 skip=0 | Registry API battery - the user-facing tool-creation controller. |
+| `tool_system/registry_api_test.py` | changed since it was recorded: REGISTRY-API-DONE fail=0 skip=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
 | `tool_system/registry_isolation_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): REGISTRY-ISOLATION-OK | Registry isolation: redirecting REBAR_REGISTRY_FILE after import must |
 | `tool_system/registry_test.py` | changed since it was recorded (core_py/shared.py, tool_system/api_runtime.py): REGISTRY-DONE 9 pass, 0 fail, 0 skip | registry_test - lever 1.3: measured rename-hazard warnings. |
@@ -230,7 +230,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/showcase_script_test.py` | not recorded | Showcase script suite: the documented fixture, the documented prompts. |
 | `tool_system/showcase_web_docs_test.py` | not recorded | Showcase regressions that live in the rebar repo. |
 | `tool_system/skeleton_test.py` | changed since it was recorded (core_py/shared.py, tool_system/rebartools/tool_ctl.py): SKEL-TEST-DONE | Skeleton layer gates: deterministic copy+rename code generation. |
-| `tool_system/slot_fill_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
+| `tool_system/slot_fill_test.py` | changed since it was recorded: SLOT-FILL-DONE fail=0 | Slot-fill regression tests. |
 | `tool_system/songe_loop_test.py` | changed since it was recorded: SONGE-LOOP-FAILED (1 failed) | The songe loop's forgetting-free half: a repaired phrasing stops costing. |
 | `tool_system/spanselect_test.py` | SPANSELECT-OK: 0 gate(s) failed | The selector's contract: a span of the source, its width, its count, its place. |
 | `tool_system/spec_evidence_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SPEC-EVIDENCE-OK | Spec-evidence gate for single-action tools. |
