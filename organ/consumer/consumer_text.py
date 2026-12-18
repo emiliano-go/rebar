@@ -214,12 +214,217 @@ def _arith_only(q):
     return all(t.isdigit() or t in _ARITH_OP or t in STOPQ or t in STRIP
                for t in toks)
 
+_ANCHOR_RX = re.compile(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}")
+
+_ANCHOR_LIB = None
+_ANCHOR_TRIED = False
+
+
+def _anchor_lib():
+    """librebar_organ loaded directly for the pure-text stem scan, or None.
+
+    The scan is not an archive operation: it takes text and returns positions,
+    so it runs in-process through ctypes instead of one daemon round trip per
+    span. The stem rule itself lives once, in organ-rs (token::py_token_stem);
+    this only marshals. Absent library or REBAR_FASTPATH=0 -> the Python rule
+    below, which the Rust rule is parity-tested against.
+    """
+    global _ANCHOR_LIB, _ANCHOR_TRIED
+    if _ANCHOR_TRIED:
+        return _ANCHOR_LIB
+    _ANCHOR_TRIED = True
+    if os.environ.get("REBAR_FASTPATH", "1") == "0":
+        return None
+    import ctypes
+    here = os.path.dirname(os.path.abspath(__file__))
+    root = os.path.dirname(os.path.dirname(here))
+    cands = [os.path.join(root, "organ-rs", "target", "release",
+                          "librebar_organ.so")]
+    # a deployment that points the organ binary elsewhere gets the library
+    # that was built beside it, without a second environment variable
+    bin_env = os.environ.get("REBAR_ORGAN_RS_BIN", "").strip()
+    if bin_env:
+        cands.insert(0, os.path.join(os.path.dirname(os.path.abspath(bin_env)),
+                                    "librebar_organ.so"))
+    for cand in cands:
+        if not cand or not os.path.exists(cand):
+            continue
+        try:
+            lib = ctypes.CDLL(cand)
+            lib.rb_anchor_scan.restype = ctypes.c_int
+            lib.rb_anchor_scan.argtypes = [
+                ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                ctypes.POINTER(ctypes.c_uint32), ctypes.POINTER(ctypes.c_uint32),
+                ctypes.c_size_t,
+                ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                ctypes.POINTER(ctypes.c_size_t)]
+            lib.rb_free_u32.restype = None
+            lib.rb_free_u32.argtypes = [ctypes.POINTER(ctypes.c_uint32),
+                                        ctypes.c_size_t]
+            many = getattr(lib, "rb_stem_hits_many", None)
+            if many is not None:
+                many.restype = ctypes.c_int
+                many.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint8), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32),
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32)),
+                    ctypes.POINTER(ctypes.c_size_t),
+                    ctypes.POINTER(ctypes.POINTER(ctypes.c_uint32))]
+            sel = getattr(lib, "rb_matches_near", None)
+            if sel is not None:
+                sel.restype = ctypes.c_int
+                sel.argtypes = [
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.c_uint32, ctypes.c_uint32,
+                    ctypes.POINTER(ctypes.c_uint32), ctypes.c_size_t,
+                    ctypes.POINTER(ctypes.c_size_t)]
+            _ANCHOR_LIB = lib
+            return lib
+        except Exception:
+            continue
+    return None
+
+
+def _rs_anchor_pairs(text, stems):
+    """[(char position, stem)] from the Rust scan, or None to use Python.
+
+    None means "not available here" (no library, bytes input, unencodable
+    text), never "no matches" - an empty list is a real empty result.
+    """
+    lib = _anchor_lib()
+    if lib is None or not stems or not isinstance(text, str):
+        return None
+    try:
+        import ctypes
+        from array import array
+        names = sorted(stems)
+        raw = text.encode("utf-8")
+        cp = array("I")
+        offs = [0]
+        for name in names:
+            a = array("I")
+            a.frombytes(str(name).encode("utf-32-le"))
+            cp.extend(a)
+            offs.append(len(cp))
+        text_arr = (ctypes.c_uint8 * max(1, len(raw))).from_buffer_copy(
+            raw or b"\0")
+        cp_arr = (ctypes.c_uint32 * max(1, len(cp)))(*(cp or [0]))
+        off_arr = (ctypes.c_uint32 * len(offs))(*offs)
+        ptr = ctypes.POINTER(ctypes.c_uint32)()
+        n = ctypes.c_size_t(0)
+        rc = lib.rb_anchor_scan(text_arr, len(raw), cp_arr, off_arr,
+                                len(offs) - 1, ctypes.byref(ptr),
+                                ctypes.byref(n))
+        if rc != 0:
+            return None
+        try:
+            buf = ctypes.cast(ptr, ctypes.POINTER(ctypes.c_uint32 * n.value))
+            flat = [buf.contents[i] for i in range(n.value)]
+        finally:
+            lib.rb_free_u32(ptr, n.value)
+        return [(flat[i], names[flat[i + 1]]) for i in range(0, len(flat), 2)]
+    except Exception:
+        return None
+
+
+def _rs_match_sel(positions, starts, radius, mode):
+    """near/closest selection over index arrays from Rust, or None.
+
+    mode 0 returns every start within radius of any position (start order);
+    mode 1 returns the nearest start per position (earliest on a tie).
+    """
+    lib = _anchor_lib()
+    if lib is None or getattr(lib, "rb_matches_near", None) is None:
+        return None
+    try:
+        import ctypes
+        positions, starts = list(positions), list(starts)
+        cap = len(starts) if mode == 0 else len(positions)
+        if cap == 0:
+            return []
+        parr = (ctypes.c_uint32 * max(1, len(positions)))(*positions)
+        sarr = (ctypes.c_uint32 * len(starts))(*starts)
+        out = (ctypes.c_uint32 * cap)()
+        n = ctypes.c_size_t(0)
+        rc = lib.rb_matches_near(parr, len(positions), sarr, len(starts),
+                                 int(radius), int(mode), out, cap,
+                                 ctypes.byref(n))
+        if rc != 0:
+            return None
+        return [out[i] for i in range(n.value)]
+    except Exception:
+        return None
+
+
+def _rs_stem_hits_many(texts, terms):
+    """Term-index sequence per text from Rust, or None.
+
+    Each entry is one int per token: the index of the token's stem in
+    `terms`, or -1. None is "unavailable here"; a list of empty lists is a
+    real result.
+    """
+    lib = _anchor_lib()
+    terms = list(terms)
+    if lib is None or not texts or not terms \
+            or getattr(lib, "rb_stem_hits_many", None) is None:
+        return None
+    try:
+        import ctypes
+        from array import array
+        enc = [str(t).encode("utf-8") for t in texts]
+        blob = b"".join(enc)
+        offs = [0]
+        for e in enc:
+            offs.append(offs[-1] + len(e))
+        tcp = array("I")
+        toffs = [0]
+        for term in terms:
+            a = array("I")
+            a.frombytes(str(term).encode("utf-32-le"))
+            tcp.extend(a)
+            toffs.append(len(tcp))
+        blob_arr = (ctypes.c_uint8 * max(1, len(blob))).from_buffer_copy(
+            blob or b"\0")
+        off_arr = (ctypes.c_uint32 * len(offs))(*offs)
+        tcp_arr = (ctypes.c_uint32 * max(1, len(tcp)))(*(tcp or [0]))
+        toff_arr = (ctypes.c_uint32 * len(toffs))(*toffs)
+        oi = ctypes.POINTER(ctypes.c_uint32)()
+        oil = ctypes.c_size_t(0)
+        oto = ctypes.POINTER(ctypes.c_uint32)()
+        rc = lib.rb_stem_hits_many(blob_arr, len(blob), off_arr, len(texts),
+                                   tcp_arr, toff_arr, len(terms),
+                                   ctypes.byref(oi), ctypes.byref(oil),
+                                   ctypes.byref(oto))
+        if rc != 0:
+            return None
+        try:
+            idx = ctypes.cast(
+                oi, ctypes.POINTER(ctypes.c_uint32 * oil.value)).contents \
+                if oil.value else ()
+            toff = ctypes.cast(
+                oto, ctypes.POINTER(ctypes.c_uint32 * (len(texts) + 1))).contents
+            return [[-1 if idx[j] == 0xFFFFFFFF else int(idx[j])
+                     for j in range(toff[i], toff[i + 1])]
+                    for i in range(len(texts))]
+        finally:
+            lib.rb_free_u32(oi, oil.value)
+            lib.rb_free_u32(oto, len(texts) + 1)
+    except Exception:
+        return None
+
+
 def anchor_matches(text, stems):
     """Which anchor stems this text actually carries (a set, not positions)."""
     got = set()
     if not stems:
         return got
-    for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", text):
+    pairs = _rs_anchor_pairs(text, stems)
+    if pairs is not None:
+        return {st for _, st in pairs}
+    for m in _ANCHOR_RX.finditer(text):
         st = token_stem(m.group(0))
         if st in stems:
             got.add(st)
@@ -234,9 +439,12 @@ def anchor_positions(text, stems):
     # bytes on the SQuAD/VirtualDoc path; latin-1 keeps offsets 1:1
     if isinstance(text, (bytes, bytearray, memoryview)):
         text = bytes(text).decode("latin-1")
-    return [m.start() for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*"
-                                          r"|[A-Za-z]{2,}", text)
+    pairs = _rs_anchor_pairs(text, stems)
+    if pairs is not None:
+        return [pos for pos, _ in pairs]
+    return [m.start() for m in _ANCHOR_RX.finditer(text)
             if token_stem(m.group(0)) in stems]
+
 
 def stemvocab(ctx):
     """Stems of every token in the archive, computed once per corpus and cached on ctx.
@@ -652,12 +860,16 @@ def anchor_line_scores(text, stems):
     if not stems:
         return []
     lines, df = {}, {}
-    for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", text):
-        st = token_stem(m.group(0))
-        if st not in stems:
-            continue
-        a = text.rfind("\n", 0, m.start()) + 1
-        b = text.find("\n", m.end())
+    pairs = _rs_anchor_pairs(text, stems)
+    if pairs is None:
+        pairs = []
+        for m in _ANCHOR_RX.finditer(text):
+            st = token_stem(m.group(0))
+            if st in stems:
+                pairs.append((m.start(), st))
+    for pos, st in pairs:
+        a = text.rfind("\n", 0, pos) + 1
+        b = text.find("\n", pos)
         b = len(text) if b < 0 else b
         lines.setdefault((a, b), set()).add(st)
         df[st] = df.get(st, 0) + 1

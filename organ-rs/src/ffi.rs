@@ -1,0 +1,238 @@
+//! C ABI over the pure-text kernels the organ already owns.
+//!
+//! These are not archive operations: they take text and return text
+//! positions, so they run in the caller's process through ctypes instead of
+//! one daemon round trip per span. The stem rule is `token::py_token_stem`,
+//! the same one the archive indexes with - there is exactly one copy, here.
+//!
+//! String buffers use the repository convention: UTF-32 codepoints plus an
+//! offsets array of `n + 1` entries. Every returned buffer is released with
+//! `rb_free_u32`, never with libc free.
+
+use crate::token;
+use std::collections::HashMap;
+
+fn split_cp(cp: &[u32], offs: &[u32]) -> Vec<String> {
+    offs.windows(2)
+        .map(|w| {
+            let (a, b) = (w[0] as usize, w[1] as usize);
+            cp[a..b].iter().map(|&c| char::from_u32(c).unwrap_or('\u{fffd}')).collect()
+        })
+        .collect()
+}
+
+fn leak_u32_n(v: Vec<u32>, out_buf: *mut *mut u32) -> usize {
+    let boxed = v.into_boxed_slice();
+    let len = boxed.len();
+    let ptr = Box::into_raw(boxed) as *mut u32;
+    unsafe {
+        *out_buf = ptr;
+    }
+    len
+}
+
+fn leak_u32(v: Vec<u32>, out_buf: *mut *mut u32, out_len: *mut usize) -> i32 {
+    let len = leak_u32_n(v, out_buf);
+    unsafe {
+        *out_len = len;
+    }
+    0
+}
+
+#[no_mangle]
+pub unsafe extern "C" fn rb_free_u32(ptr: *mut u32, len: usize) {
+    if ptr.is_null() {
+        return;
+    }
+    unsafe {
+        let _ = Box::from_raw(std::slice::from_raw_parts_mut(ptr, len));
+    }
+}
+
+/// Select match indices around anchor positions.
+///
+/// Pure index arithmetic over two arrays the caller already has: the regex
+/// scan that produced `starts` is C-speed in Python, while the double loop
+/// over positions and matches is not. `mode` 0 is `near` (every match within
+/// `radius` of any position, in match order); mode 1 is `closest` (for each
+/// position, the nearest match within the radius, earliest on a tie, one
+/// entry per position). Indices, not offsets, so the caller maps them back to
+/// the match objects (and their captured groups) it already holds.
+///
+/// Writes at most `out_cap` indices and the count to `out_n`; returns -2
+/// rather than truncating when the capacity is short. No allocation crosses
+/// the boundary.
+#[no_mangle]
+pub unsafe extern "C" fn rb_matches_near(
+    pos: *const u32,
+    n_pos: usize,
+    starts: *const u32,
+    n_starts: usize,
+    radius: u32,
+    mode: u32,
+    out: *mut u32,
+    out_cap: usize,
+    out_n: *mut usize,
+) -> i32 {
+    if out_n.is_null() || (n_pos > 0 && pos.is_null())
+        || (n_starts > 0 && starts.is_null()) || (out_cap > 0 && out.is_null())
+    {
+        return -1;
+    }
+    let pos: &[u32] = if n_pos == 0 { &[] } else { unsafe { std::slice::from_raw_parts(pos, n_pos) } };
+    let starts: &[u32] = if n_starts == 0 { &[] } else { unsafe { std::slice::from_raw_parts(starts, n_starts) } };
+    let out: &mut [u32] = if out_cap == 0 { &mut [] } else { unsafe { std::slice::from_raw_parts_mut(out, out_cap) } };
+    let r = radius as u64;
+    let mut k = 0usize;
+    if mode == 1 {
+        for &p in pos {
+            let mut best: Option<u32> = None;
+            let mut bd = u64::MAX;
+            for (j, &m) in starts.iter().enumerate() {
+                let d = (m as i64 - p as i64).unsigned_abs();
+                if d <= r && d < bd {
+                    bd = d;
+                    best = Some(j as u32);
+                }
+            }
+            if let Some(m) = best {
+                if k >= out.len() {
+                    return -2;
+                }
+                out[k] = m;
+                k += 1;
+            }
+        }
+    } else {
+        for (j, &m) in starts.iter().enumerate() {
+            if pos.iter().any(|&p| (m as i64 - p as i64).unsigned_abs() <= r) {
+                if k >= out.len() {
+                    return -2;
+                }
+                out[k] = j as u32;
+                k += 1;
+            }
+        }
+    }
+    unsafe { *out_n = k };
+    0
+}
+
+/// Batched term hits: the episodic matcher's stem sequence over many texts.
+///
+/// Per-call FFI loses on short sentences, and returning stem strings only to
+/// decode them in Python loses again, so one call returns, for every text,
+/// one index per token into the caller's `terms` (or `u32::MAX`). The Python
+/// side then builds its sequence from strings it already owns.
+///
+/// `text_blob` is the UTF-8 concatenation and `text_off` its `n_texts + 1`
+/// byte offsets; `terms` is a UTF-32 buffer with `n_terms + 1` offsets.
+/// Returned buffers, all released with `rb_free_u32`: `out_idx`/`out_idx_len`
+/// the term indices, and `out_text_off` the `n_texts + 1` indices where each
+/// text starts in `out_idx`.
+#[no_mangle]
+pub unsafe extern "C" fn rb_stem_hits_many(
+    text_blob: *const u8,
+    text_blob_len: usize,
+    text_off: *const u32,
+    n_texts: usize,
+    terms: *const u32,
+    term_off: *const u32,
+    n_terms: usize,
+    out_idx: *mut *mut u32,
+    out_idx_len: *mut usize,
+    out_text_off: *mut *mut u32,
+) -> i32 {
+    if text_blob.is_null() || text_off.is_null() || terms.is_null()
+        || term_off.is_null() || out_idx.is_null() || out_idx_len.is_null()
+        || out_text_off.is_null()
+    {
+        return -1;
+    }
+    let blob = unsafe { std::slice::from_raw_parts(text_blob, text_blob_len) };
+    let Ok(blob) = std::str::from_utf8(blob) else { return -2 };
+    let offs_in = unsafe { std::slice::from_raw_parts(text_off, n_texts + 1) };
+    let tcp = unsafe { std::slice::from_raw_parts(terms, term_off.add(n_terms).read() as usize) };
+    let toff = unsafe { std::slice::from_raw_parts(term_off, n_terms + 1) };
+    let wanted: HashMap<String, u32> = split_cp(tcp, toff)
+        .into_iter()
+        .enumerate()
+        .map(|(i, s)| (s, i as u32))
+        .collect();
+    let mut idx: Vec<u32> = Vec::new();
+    let mut text_idx_off: Vec<u32> = vec![0];
+    for i in 0..n_texts {
+        let (a, b) = (offs_in[i] as usize, offs_in[i + 1] as usize);
+        if a > b || b > blob.len() || !blob.is_char_boundary(a)
+            || !blob.is_char_boundary(b)
+        {
+            return -3;
+        }
+        let low = blob[a..b].to_lowercase();
+        let bs = low.as_bytes();
+        let mut k = 0usize;
+        while k < bs.len() {
+            if bs[k].is_ascii_lowercase() || bs[k].is_ascii_digit() || bs[k] == b'\'' {
+                let start = k;
+                while k < bs.len()
+                    && (bs[k].is_ascii_lowercase() || bs[k].is_ascii_digit()
+                        || bs[k] == b'\'')
+                {
+                    k += 1;
+                }
+                let st = token::py_token_stem(&low[start..k]);
+                idx.push(wanted.get(&st).copied().unwrap_or(u32::MAX));
+            } else {
+                k += 1;
+            }
+        }
+        text_idx_off.push(idx.len() as u32);
+    }
+    let r1 = leak_u32(idx, out_idx, out_idx_len);
+    let _ = leak_u32_n(text_idx_off, out_text_off);
+    r1
+}
+
+/// Anchor scan: the Python consumer's stem matching over one text.
+///
+/// Tokenizes exactly like `re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}")`,
+/// stems every token with `py_token_stem`, and emits `(char position,
+/// wanted-stem index)` for each token whose stem is one of the wanted ones.
+/// Positions are character offsets (what `re.Match.start()` returns on a
+/// `str`), not byte offsets.
+///
+/// `stems` is a UTF-32 buffer with `n_stems + 1` offsets. The returned pair
+/// buffer is released with `rb_free_u32(ptr, len)`.
+#[no_mangle]
+pub unsafe extern "C" fn rb_anchor_scan(
+    text: *const u8,
+    text_len: usize,
+    stems: *const u32,
+    stem_offs: *const u32,
+    n_stems: usize,
+    out_pairs: *mut *mut u32,
+    out_len: *mut usize,
+) -> i32 {
+    if text.is_null() || stems.is_null() || stem_offs.is_null()
+        || out_pairs.is_null() || out_len.is_null()
+    {
+        return -1;
+    }
+    let bytes = unsafe { std::slice::from_raw_parts(text, text_len) };
+    let Ok(text) = std::str::from_utf8(bytes) else { return -2 };
+    let cp = unsafe { std::slice::from_raw_parts(stems, stem_offs.add(n_stems).read() as usize) };
+    let offs = unsafe { std::slice::from_raw_parts(stem_offs, n_stems + 1) };
+    let wanted: HashMap<String, u32> = split_cp(cp, offs)
+        .into_iter()
+        .enumerate()
+        .map(|(i, s)| (s, i as u32))
+        .collect();
+    let mut pairs: Vec<u32> = Vec::new();
+    for (pos, tok) in token::anchor_tokens(text) {
+        if let Some(&idx) = wanted.get(&token::py_token_stem(tok)) {
+            pairs.push(pos as u32);
+            pairs.push(idx);
+        }
+    }
+    leak_u32(pairs, out_pairs, out_len)
+}
