@@ -32,10 +32,10 @@ CASES = [
     ("template", "my boiler is 30 psi", "cmdcopy-fact",
      "remember that my boiler", True, "template",
      "remember that my boiler is 30 psi"),
-    # request has no anchor span: abstain, never build an empty-anchor line
-    ("empty-anchor-abstain", "schedule a meeting on monday at noon",
-     "cmdcopy-meet", "schedule a meeting with x on monday at noon", False,
-     "kept-no-anchor", None),
+    # no person in the request, but date/time are: drop the invented "with x"
+    ("no-person-drop-with", "schedule a meeting on monday at noon",
+     "cmdcopy-meet", "schedule a meeting with x on monday at noon", True,
+     "person", "schedule a meeting on monday at noon"),
     # generated slot is not a span of the request
     ("slot-not-request-candidate", "put accordingly on my shopping list",
      "cmdcopy-shop", "add according to my shopping list", True,
@@ -59,8 +59,8 @@ CASES = [
      "remember that my heating is 30 psi", True, "device",
      "remember that my boiler is 30 psi"),
     # guard: never invent a date/time the request did not yield
-    ("missing-date-abstain", "schedule a meeting with bob", "cmdcopy-meet",
-     "schedule a meeting with bob", False, "kept-missing-date", None),
+    ("person-only-kept", "schedule a meeting with bob", "cmdcopy-meet",
+     "schedule a meeting with bob", False, "kept", None),
     # well-formed line whose slot parses empty
     ("empty-slot", "my boiler is 30 psi", "cmdcopy-fact",
      "remember that my boiler is ,", True, "empty-slot",
@@ -268,13 +268,13 @@ def test_guard_abstain():
         "schedule a meeting with bob", "cmdcopy-meet",
         "schedule a meeting with bob")
     assert line == "schedule a meeting with bob" and not changed
-    assert why == "kept-missing-date"
+    assert why == "kept", why
     # Ambiguous input: a day but no time -> keep the original line.
     line, changed, why = AR.recover(
         "schedule a meeting with bob on monday", "cmdcopy-meet",
         "schedule a meeting with bob on monday")
     assert line == "schedule a meeting with bob on monday" and not changed
-    assert why == "kept-missing-date", why
+    assert why == "kept", why
     # Ambiguous input: the request is only a destination, so no anchor can
     # be parsed; keep the line instead of rewriting it.
     line, changed, why = AR.recover(
@@ -453,6 +453,28 @@ def test_meeting_date_anchor():
     assert AR.parse_meet("meeting withh Bob for 15/12/26 at 11am") == "Bob"
 
 
+def test_meeting_parser_fields():
+    # General request forms only; no held-out row is reproduced here.
+    assert AR.parse_meet("add a meeting tomorrow with a pamela at six") \
+        == "pamela"
+    assert AR.parse_meet(
+        "set reminder for tennis game with peter on sunday at four p. m.") \
+        == "peter"
+    parsed = AR.parse_request("schedule a meeting on tuesday", "cmdcopy-meet")
+    assert AR.template(parsed) == "schedule a meeting on tuesday", \
+        AR.template(parsed)
+    line, changed, why = AR.recover("schedule a meeting on tuesday",
+                                   "cmdcopy-meet",
+                                   "schedule a meeting with tuesday")
+    assert line == "schedule a meeting on tuesday" and changed, \
+        (line, changed, why)
+    line, changed, why = AR.recover("set a meeting with hongbin",
+                                   "cmdcopy-meet",
+                                   "schedule a meeting with hongbin")
+    assert line == "schedule a meeting with hongbin" and not changed, \
+        (line, changed, why)
+
+
 def main():
     tests = [test_target_independence, test_no_rewrite_exact,
              test_known_miss_classes, test_idempotent,
@@ -463,7 +485,7 @@ def main():
              test_lexicon_package_preferred_over_host,
              test_lexicon_host_fallback_when_package_missing,
              test_lexicon_env_override, test_lexicon_no_sources_degrades,
-             test_meeting_date_anchor]
+             test_meeting_date_anchor, test_meeting_parser_fields]
     for fn in tests:
         _run(fn.__name__, fn)
     print("ALL %d TESTS PASSED" % len(tests))

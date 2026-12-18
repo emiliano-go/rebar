@@ -297,6 +297,8 @@ def main():
     test_each_rule()
     test_idempotence()
     test_family_of()
+    test_calendar_cues()
+    test_meeting_fields()
     if FAILS:
         print("FAILED %d/%d checks: %s"
               % (len(FAILS), CHECKS, ", ".join(FAILS)))
@@ -304,6 +306,41 @@ def main():
     print("PASS all %d checks" % CHECKS)
     print("OK")
     return 0
+
+
+
+def test_calendar_cues():
+    print("-- calendar cues")
+    for text in ("set an event for friday",
+                 "remind me after ten minutes",
+                 "add meeting reminder for sunday with my parents",
+                 "mark today as the start of my diet",
+                 "put it in my calendar first week of june"):
+        got = BR.family_of(text)
+        check("calendar cue %r" % text[:28], got == "cmdcopy-meet",
+              "got %r" % got)
+    # an explicit list destination keeps the list family
+    for text, fam in (("add event tickets to my reading list",
+                      "cmdcopy-read"),
+                      ("put party supplies on my shopping list",
+                       "cmdcopy-shop"),
+                      ("my boiler is 30 psi", "cmdcopy-fact")):
+        got = BR.family_of(text)
+        check("calendar guard %r" % text[:28], got == fam, "got %r" % got)
+
+
+def test_meeting_fields():
+    print("-- meeting fields")
+    check("req_day plural weekday", BR.req_day("meet on fridays") == "fridays",
+          BR.req_day("meet on fridays"))
+    check("req_day numeric", BR.req_day("lunch on 21/12/26") == "21/12/26",
+          BR.req_day("lunch on 21/12/26"))
+    check("req_time dotted pm", BR.req_time("call at two p. m.") == "two p. m.",
+          BR.req_time("call at two p. m."))
+    check("req_time word am", BR.req_time("call at ten am") == "ten am",
+          BR.req_time("call at ten am"))
+    check("req_time noon", BR.req_time("lunch at noon") == "noon",
+          BR.req_time("lunch at noon"))
 
 
 if __name__ == "__main__":
