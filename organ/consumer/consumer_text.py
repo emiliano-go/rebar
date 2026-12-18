@@ -332,13 +332,30 @@ def join_on_record(stems, ctx):
     rust = ctx.get("rust") if isinstance(ctx, dict) else None
     if rust is not None:
         try:
-            verdict = rust.join_on_record(stems)
-            if verdict:
+            if rust.join_on_record(stems):
                 return True
-            # a False verdict is exact-stem only: the trailing-e pair above
-            # is still checked against the Python span stems below.
         except Exception:
             pass
+        headers = ctx.get("rust_headers") if isinstance(ctx, dict) else None
+        if headers is not None and hasattr(rust, "join_on_record_spans"):
+            # The body-only verdict above is trusted when it fires (as it
+            # always was); a False is exact-stem only, so ask the span join,
+            # which applies this function's own rule (header line included,
+            # windows aligned to the span start) over the same scope. Its
+            # verdict is final: no Python re-scan, no cold stem build.
+            cache = ctx.setdefault("_join_spans_cache", {}) if isinstance(ctx, dict) else None
+            key = tuple(sorted(stems))
+            if cache is not None and key in cache:
+                return cache[key]
+            try:
+                verdict = rust.join_on_record_spans(stems, headers,
+                                                    ctx.get("rust_doc_ids"))
+            except Exception:
+                verdict = None
+            if verdict is not None:
+                if cache is not None:
+                    cache[key] = verdict
+                return verdict
     variants = [_stem_variants(s) for s in stems]
     return any(_stems_join_variants(variants, ss) for ss in spanstems(ctx))
 
