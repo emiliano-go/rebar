@@ -13,6 +13,28 @@ from collections import Counter
 from core_py.shared import NUM_WORDS, RE_FIGURE_SCI, number_value
 
 
+# What a person types between the entries of one list: punctuation (comma,
+# semicolon, bullet, newline) or the words that mean "and also". A hyphen only
+# separates when it stands alone between spaces, so "follow-up" and
+# "2026-12-18" stay whole.
+LIST_BREAK = re.compile(
+    r"\s*(?:[,;]|&|\+|\u2022|\n|\r|\band\b|\bplus\b|"
+    r"(?:^|(?<=\s))[-*]\s+)\s*", re.I)
+
+
+def list_chunks(text):
+    """The pieces of a list-shaped request, separators dropped.
+
+    "milk, eggs; bread" is three pieces and "2 kg of rice and 3 bottles of
+    milk" is two. A colon or a slash is never a separator here: they belong
+    to values ("10:30", "20/12") and to labels ("shopping list: milk").
+    Splitting is cheap and only the caller decides whether the pieces are
+    really separate entries, so a phrase like "peanut butter and jelly"
+    splits here and is put back when neither piece names a thing.
+    """
+    return [c.strip() for c in LIST_BREAK.split(text or "") if c.strip()]
+
+
 # One numeric lexer for every slot: scientific notation, "x 10^n",
 # magnitude words and grouped thousands. The lookbehind keeps a unit
 # exponent ("m/s^2") or a fraction ("1/2") from being read as a value of
