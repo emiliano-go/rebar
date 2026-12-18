@@ -8,14 +8,15 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 |---|---|---|---|
 | `access_denied` | `core_py/handle_core.py:695` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:414` | 6 | The tool exists but does not declare that action. |
-| `ambiguous` | `core_py/handle_exec.py:1792` | 4 | More than one record matches and none wins. |
+| `ambiguous` | `core_py/handle_exec.py:1798` | 4 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:526` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
 | `bad_structure` | `tool_system/rebar_plan.py:172` | 3 | The text was understood as a plan and failed validation (no end line, an empty body, or too many steps), so it is refused rather than repaired into a different query. |
+| `bad_target` | `tools/batch_create.py:128` | 1 | Not described yet. |
 | `comparison` | `core_py/shared_words.py:180` | 1 | The question asks for two figures at once, one thing against another. One sentence cannot carry two totals that have to stay apart, so it is refused rather than answered with a sum of both. |
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine.py:845` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
-| `empty` | `tools/batch_create.py:124` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
+| `empty` | `tools/batch_create.py:140` | 1 | A list entry had no text after its marker, so it was skipped instead of stored as an empty note. |
 | `failed` | `tools/crud.py:925` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `invalid_value` | `core_py/registry_api.py:265` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `no_action` | `core_py/handle_exec.py:257` | 3 | A tool was named but no verb said what to do with it. |
@@ -32,6 +33,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_tool` | `core_py/fallback.py:95` | 97 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:451` | 5 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec.py:1525` | 18 | The record the action points at is not in the archive. |
+| `not_a_string` | `tools/batch_create.py:124` | 1 | Not described yet. |
 | `nothing_pending` | `core_py/handle_gates.py:608` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:910` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
@@ -45,4 +47,6 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `unsupported_field` | `core_py/fallback.py:69` | 5 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-38 reasons.
+40 reasons.
+
+Reasons in the code with no entry in this page: `bad_target`, `not_a_string`

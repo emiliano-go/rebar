@@ -90,6 +90,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/documentary_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | changed since it was recorded: PASS | Documentary memory: an ingested document keeps its sections and anchors. |
 | `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
+| `tool_system/edge_fuzz_broad_test.py` | not recorded | Broad seeded edge and fuzz suite across the surfaces a person uses. |
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_consumer_test.py` | not recorded | Unit battery for the episodic consumer path (organ/consumer/consumer_episodic). |
@@ -222,7 +223,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
 | `tool_system/record_limits_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): RECORD-LIMITS-DONE: 0 | Record-engine limits: a create's own subject, and set-like quantities. |
-| `tool_system/records_edge_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): RECORDS-EDGE-TEST-DONE | Edge cases in record creation, extraction and display. |
+| `tool_system/records_edge_test.py` | changed since it was recorded: RECORDS-EDGE-TEST-DONE | Edge cases in record creation, extraction and display. |
 | `tool_system/refusal_quality_test.py` | not recorded | Refusal quality: a refusal is context aware, human, and still offers an exit. |
 | `tool_system/registry_api_test.py` | changed since it was recorded: REGISTRY-API-DONE fail=0 skip=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): 0 unexpected | The tool registry as a contract, and the router honouring it. |
@@ -350,7 +351,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-335 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 98 never recorded, 31 recorded by the sibling package.
+336 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 99 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
