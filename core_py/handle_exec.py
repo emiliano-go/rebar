@@ -230,13 +230,17 @@ class HandleExecMixin:
         # requirement is the relevance evidence: a stray verb alone, with
         # nothing of the tool's own name, never authorizes a call.
         if t.get("verbs"):
+            from core_py.spec_evidence import evidence as _spec_ev
             strong = [k for k in (t.get("strong_keywords") or [])
                       if "_" not in k]
+            _ev = _spec_ev(text, t)
             for aname, vlist in t["verbs"].items():
                 if aname in declared and _verb_hit(low, vlist) \
-                        and (not strong or all(
+                        and ((not strong or all(
                             re.search(r"\b%s" % re.escape(k), low)
-                            for k in strong)):
+                            for k in strong))
+                             or (_ev["name_hits"] >= 1
+                                 and _ev["hits"] >= 2)):
                     self._prov_mark("action", "declared_verb")
                     self._route_state = (tool, t, aname, text, low, _stmt)
                     return None

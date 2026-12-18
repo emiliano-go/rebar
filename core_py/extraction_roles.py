@@ -43,7 +43,7 @@ def role_value(anchor, text):
         if m:
             return (clean(m.group(2)), m.start(2), m.end(2))
     if toks & {"location", "place", "city", "address", "state",
-               "country", "region", "poi", "geographic"}:
+               "country", "region", "poi", "geographic", "habitat"}:
         m = re.search(r"\b(?:in|at|near)\s+" + cap, text)
         if m:
             return (clean(m.group(1)), m.start(1), m.end(1))
@@ -97,6 +97,11 @@ def role_value(anchor, text):
         m = re.search(r"\b\d{4}-\d{2}-\d{2}\b", text)
         if m:
             return (m.group(0), m.start(), m.end())
+    if toks & {"transportation", "transport", "transit", "mode"}:
+        m = re.search(r"\b(train|bus|car|plane|flight|subway|metro|bike"
+                      r"|walk|taxi|ferry|boat|ship)\b", text, re.I)
+        if m:
+            return (m.group(1).lower(), m.start(1), m.end(1))
     if toks & {"time", "start_time", "end_time", "time_from", "time_to"}:
         m = re.search(r"\b\d{1,2}(?::\d{2})?\s*(?:am|pm)\b", text, re.I)
         if m:
