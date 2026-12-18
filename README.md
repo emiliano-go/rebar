@@ -113,12 +113,12 @@ The organ and the model's active context are separate systems on purpose. Increa
 
 Measured on a bare-metal AMD Ryzen 7 5800X host: 8 cores / 16 threads, up to 4.85 GHz, 32 GB RAM, Linux 7.3.5-arch1-1 (x86_64), CPython 3.14.10. The figures use the processor only; no GPU runtime is linked. The second machine (Intel Core i5-4210U) and per-window tables are in [Inference tiers](https://rebar.emiliano-go.com/architecture/tiers/).
 
-| Corpus | Rust ingest | Python build | Rust search | Python search |
-|---|---|---|---|---|
-| 11 MB | 0.16 s | 0.99 s | 307 µs | 38,952 µs |
-| 114 MB | 0.68 s | 12.5 s | about 1.1 ms | 410,552 µs |
+| Corpus | Rust ingest | Rust search | Python search |
+|---|---|---|---|
+| 11 MB | <!--m:retrieval.11mb.rust_ingest_s|unit-->0.16 s<!--/m--> | <!--m:retrieval.11mb.rust_search_us|unit-->307 µs<!--/m--> | <!--m:retrieval.11mb.python_search_us|unit-->38,952 µs<!--/m--> |
+| 114 MB | <!--m:retrieval.114mb.rust_ingest_s|unit-->0.68 s<!--/m--> | about <!--m:retrieval.114mb.rust_search_ms|unit-->1.1 ms<!--/m--> | <!--m:retrieval.114mb.python_search_us|unit-->410,552 µs<!--/m--> |
 
-These are recorded figures from the organ and decoder measurement tables; the source tables and the commits behind them are in [Organ retrieval](https://rebar.emiliano-go.com/architecture/organ-retrieval/) and [Inference tiers](https://rebar.emiliano-go.com/architecture/tiers/). Decoder repair decode at the trained 128-byte window records about 857 tokens per second on the AMD Ryzen 7 5800X (Rust backend); full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://rebar.emiliano-go.com/architecture/tiers/).
+These are recorded figures from the organ and decoder measurement tables; the source tables and the commits behind them are in [Organ retrieval](https://rebar.emiliano-go.com/architecture/organ-retrieval/) and [Inference tiers](https://rebar.emiliano-go.com/architecture/tiers/). Decoder repair decode at the trained 128-byte window records <!--m:decode.rust.full_tok_s|unit-->2,033.9 tok/s<!--/m--> on the AMD Ryzen 7 5800X (Rust backend, full window; <!--m:decode.rust.short_tok_s|unit-->2,666.7 tok/s<!--/m--> at a short window), measured 17/12/2026 by `tool_system/throughput_test.py`. The earlier 857 tok/s claim had no recorded run behind it and is withdrawn. Full tables and the Intel Core i5-4210U figures are in the [Tiers page](https://rebar.emiliano-go.com/architecture/tiers/).
 
 ---
 

@@ -52,6 +52,7 @@ Every claim here is enforced by code that can fail, and the page names the gate 
 | The journal and its verdicts | `core_py/capture.py` |
 | How production runs | the systemd unit for `rebar-api` |
 | The last recorded suite numbers | `docs/_generated/measured.json` |
+| The documented measurements | `docs/metrics.json`, rendered and drift-checked by `tool_system/gen_metrics.py` |
 
 ## How these docs stay true
 

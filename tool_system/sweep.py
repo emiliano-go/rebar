@@ -43,6 +43,7 @@ SUITES = [
     ("tool_eval.py", HERE, {}, sys.executable),
     ("help_test.py", HERE, {}, sys.executable),
     ("docs_test.py", HERE, {}, sys.executable),
+    ("metrics_docs_test.py", HERE, {}, sys.executable),
     # the copy gate's two halves, which had no standing door at all until now:
     # mcp_client_test held the module's own cases and was never registered, and
     # copygate_refusal_test asks whether the substring tripwire can fire on a
