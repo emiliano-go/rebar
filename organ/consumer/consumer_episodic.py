@@ -32,12 +32,14 @@ try:
                                 ranked_spans, token_stem)
     from .consumer_aggregate import (aggregate_answer, archive_spans,
                                      aggregate_intent, demand)
+    from . import ledger as LED
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     import consumer_calendar as CAL
     from consumer_text import (DATE, _rs_stem_hits_many, content_words,
                                ranked_spans, token_stem)
     from consumer_aggregate import (aggregate_answer, archive_spans,
                                     aggregate_intent, demand)
+    import ledger as LED
 
 # ---------------------------------------------------------------- turns
 
@@ -2640,6 +2642,388 @@ def _subject_terms(q, terms, freq):
     return out
 
 
+# ------------------------------------------------------------- ledger
+#
+# The structured sidecar (ledger.py) is the archive read once at ingest
+# into typed statements: dated events, state changes, counts, sums,
+# preferences and attributes, each with its session, speaker and
+# supersession link. A question about a history asks a COMPUTATION over
+# those statements - a count, a total, the current value or the previous
+# one, an ordering, a span - and the turn reader would have to re-derive
+# that computation from a few retrieved windows on every question. These
+# arms run it on the whole sidecar. Each returns None when the sidecar
+# cannot support a confident answer, and the ordinary reader is then the
+# fallback, so a question the ledger does not understand is answered
+# exactly as it was before.
+
+_LED_STATE = ("attribute", "state", "preference")
+# Verbs that ask about a state rather than an action.
+_LED_STATE_VERBS = {"have", "has", "had", "own", "weigh", "cost", "like",
+                     "love", "prefer", "want", "need", "use", "live", "work",
+                     "feel", "drive", "keep"}
+
+
+def _led_stems(text):
+    """Content stems with singular/plural folded together.
+
+    The archive writes "wedding" once and the question says "weddings";
+    the stemmer strips one suffix, so both forms are added on both sides
+    instead of changing the shared stemmer for everyone.
+    """
+    out = set()
+    for w in re.findall(r"[a-z0-9']+", str(text).lower()):
+        if w in _STOP or len(w) < 2:
+            continue
+        out.add(token_stem(w))
+        # only words inflect: '13' and '13s' are different tokens (a model
+        # number versus a count), and folding them together made a date's
+        # day match the number in a device name.
+        if w.isalpha():
+            out.add(token_stem(w[:-1] if w.endswith("s") and len(w) > 3
+                               else w + "s"))
+    return out
+
+
+def _led_name_stems(text):
+    """Stems of the words in a name; a bare number is not a name.
+
+    "Dell XPS 13" must not match an entry that merely mentions 13, so the
+    numeric stems are dropped whenever the name has word stems to match on.
+    """
+    allst = _led_stems(text)
+    alpha = {s for s in allst if not s.isdigit()}
+    return alpha or allst
+
+
+def _led_text(e):
+    return " ".join(str(e.get(f) or "") for f in
+                    ("subject", "predicate", "value", "unit"))
+
+
+def _led_fmt(value, unit):
+    unit = (unit or "").lower()
+    if unit in ("dollars", "dollar", "usd"):
+        return ("$%d" % round(value) if abs(value - round(value)) < 0.005
+                else "$%.2f" % value)
+    if unit == "days":
+        return "%g days" % value
+    return "%g" % value
+
+
+def _led_order(q, led):
+    """Which of the named alternatives happened first (or last)."""
+    alts = _alternatives(q)
+    if len(alts) < 2:
+        return None
+    low = q.lower()
+    first = bool(re.search(r"\b(?:first|earlier|before|older)\b", low))
+    if not first and not re.search(r"\b(?:last|later|after|newer|"
+                                   r"most recent)\b", low):
+        return None
+    if _DUR_Q.search(q) or re.search(r"\bhow (?:many|much|long)\b", low):
+        return None  # a duration question asks for a span, not a pick
+    qst = _led_stems(q)
+    dated = []
+    for alt in alts:
+        want = _led_name_stems(alt)
+        if not want:
+            return None
+        cands = [e for e in led.entries if e["speaker"] in ("", "user")
+                 and LED.entry_date(e)
+                 and want & _led_name_stems(" ".join(
+                     (e["subject"], str(e["value"]))))]
+        if not cands:
+            return None
+        # the question's own verb/context says WHICH mention of the entity it
+        # means: "which device did I GOT first" is the acquisition, not an
+        # earlier turn that merely planned to bring the same device along.
+        best = max(len(_led_stems(_led_text(e)) & qst) for e in cands)
+        days = sorted(LED.entry_date(e) for e in cands
+                      if len(_led_stems(_led_text(e)) & qst) >= best)
+        dated.append((days[0] if first else days[-1], alt))
+    dated.sort()
+    if len({d for d, _ in dated}) < len(dated):
+        return None  # a tie is not an ordering
+    return dated[0][1] if first else dated[-1][1]
+
+
+def _led_ago(q, led, today):
+    """How many <unit> ago did I <event>: event date to the question date."""
+    m = re.search(r"\bhow (?:many|long)\s+(\w+)\s+ago\b", q, re.I)
+    if not m or not today:
+        return None
+    skip = _led_stems("how many much long ago did do have has had the a an "
+                      "of in on at to for i my me")
+    want = {s for s in _qterms(q) if s not in skip}
+    if not want:
+        return None
+    cands = [e for e in led.entries if LED.entry_date(e)
+             and want & _led_stems(_led_text(e))]
+    if not cands:
+        return None
+    past = _PAST_CUES.search(q) and not _NOW_CUES.search(q)
+    e = led.earliest(cands) if past else led.latest(cands)
+    d = LED.entry_date(e)
+    if not d:
+        return None
+    days = CAL.day_diff(d, today)
+    if days < 0:
+        return None
+    return _dur_text(days, q, d, today, ago=True, hint=m.group(1).lower())
+
+
+def _led_day(led, phrase):
+    """The day best supported for a phrase: most shared stems, then first.
+
+    A phrase from the question is not a document line, so it is matched
+    against the entry's whole statement and the best overlap wins; a tie
+    goes to the earlier day, because a memory question about a first
+    occurrence should not be answered by a later restatement.
+    """
+    want = _led_stems(phrase)
+    if not want:
+        return None
+    cands = []
+    for e in led.entries:
+        if not LED.entry_date(e):
+            continue
+        shared = want & _led_stems(_led_text(e))
+        # a phrase with several content words needs more than one shared word:
+        # "Walk for Hunger event" and "Coastal Cleanup event" both say "event"
+        if len(shared) < min(2, len(want)):
+            continue
+        cands.append(e)
+    if not cands:
+        return None
+    best = max(cands, key=lambda e: (
+        len(want & _led_stems(_led_text(e))),
+        tuple(-x for x in LED.entry_date(e))))
+    return LED.entry_date(best)
+
+
+def _led_interval(q, led, today):
+    """The span a duration question asks for, from the dated statements."""
+    got = _duration_anchors(q)
+    if not got:
+        return None
+    kind, a, b = got
+    if kind == "ago":
+        return _led_ago(q, led, today)
+    da = _led_day(led, a)
+    if not b:
+        # one activity: the span of its dated mentions ("how long did it take")
+        want = _led_stems(a)
+        cands = [e for e in led.entries if LED.entry_date(e)
+                 and want & _led_stems(_led_text(e))]
+        days = sorted(LED.entry_date(e) for e in cands)
+        if len(days) < 2:
+            return None
+        return _dur_text(CAL.day_diff(days[0], days[-1]), q, days[0], days[-1])
+    db = _led_day(led, b)
+    if not da or not db:
+        return None
+    if kind == "since":
+        # "how long had I been X when I Y": the start of X, not the day the
+        # archive happens to mention it - a statement "I've been doing X for
+        # two months" dates the start two months before it was said.
+        want = _led_stems(a)
+        cands = [e for e in led.entries if LED.entry_date(e)
+                 and want & _led_stems(_led_text(e))]
+        for e in sorted(cands, key=LED.entry_date):
+            day = LED.entry_date(e)
+            start = _stated_start((e.get("evidence_span") or {}).get("text")
+                                  or "", day)
+            if start and start != day:
+                da = start
+                break
+    return _dur_text(abs(CAL.day_diff(da, db)), q, min(da, db), max(da, db))
+
+
+def _led_state(q, led, qtype):
+    """The current - or explicitly previous - value of a named state."""
+    if not _state_question(q, qtype):
+        return None
+    # an aggregation question ("how many X do I have") is computed by the
+    # count arm; reading it as one state's value would answer a total with
+    # the last single statement.
+    if qtype in ("count", "money", "duration", "choice") or re.search(
+            r"\bhow (?:many|much)\b", q, re.I):
+        return None
+    # "what did I bake for the party" asks about an ACTION, not about a
+    # state: an attribute entry that merely shares the party words (the
+    # party "was a huge hit") is context, not the answer. Only a verb the
+    # state model actually reads keeps the arm open.
+    m = re.search(r"\b(?:did|do|does|have|had)\s+i\s+([a-z]+)\b", q, re.I)
+    if m and m.group(1).lower() not in _LED_STATE_VERBS:
+        return None
+    terms = set(_qterms(q))
+    if not terms:
+        return None
+    entries = [e for e in led.entries if e["kind"] in _LED_STATE
+               and terms & _led_stems(_led_text(e))]
+    if not entries:
+        return None
+    groups = {}
+    for e in entries:
+        groups.setdefault((e["subject"], e["predicate"]), []).append(e)
+
+    def score(group):
+        subj = _led_stems(group[0]["subject"])
+        return (len(subj & terms) * 3
+                + max(len(_led_stems(str(e["value"])) & terms) for e in group)
+                + (1 if any(e["supersedes"] for e in group) else 0))
+
+    key = max(groups, key=lambda k: (score(groups[k]),
+                                    max(LED.entry_date(e) or (0, 0, 0)
+                                        for e in groups[k])))
+    group = groups[key]
+    prev = bool(re.search(r"\b(?:previous|previously|used to|before|earlier|"
+                          r"former|formerly|last time)\b", q, re.I)) \
+        and not _NOW_CUES.search(q)
+    e = led.latest(group, offset=1 if prev else 0)
+    if not e or not e["value"] or e["value"].lower() in ("yes", "no"):
+        return None
+    if e["polarity"] < 0:
+        return None  # a negated state's value is not the value
+    val = e["value"]
+    if e["unit"] and e["unit"] != "count" and re.match(r"^-?\d", val):
+        val = "%s %s" % (val, e["unit"])
+    return val
+
+
+_ANCHOR_Q = re.compile(
+    r"\b(before|after|since|prior to|by the time)\b\s+(?:the\s+)?"
+    r"(.{2,70}?)(?:\s*[?.!]|$)", re.I)
+
+
+def _led_anchor(led, q):
+    """(date, side) for a before/after/since anchor the question names.
+
+    "How many charity events did I attend before the Run for the Cure"
+    is a count over a date window, and the window's edge is the anchor
+    event's own date - the filter_date operation of the ledger.
+    """
+    m = _ANCHOR_Q.search(q)
+    if not m:
+        return None, ""
+    raw = m.group(1).lower()
+    side = "before" if raw in ("before", "prior to", "by the time") else raw
+    return _led_day(led, m.group(2)), side
+
+
+def _led_count(q, led, head):
+    """Distinct events, or the total of stated counts, for "how many"."""
+    hst = _led_stems(head or "")
+    if not hst:
+        return None
+    anchor, side = _led_anchor(led, q)
+
+    def keep(e):
+        if not anchor:
+            return True
+        d = LED.entry_date(e)
+        if not d:
+            return False
+        if side == "before":
+            return d < anchor
+        if side == "after":
+            return d > anchor
+        return d <= anchor
+
+    counts = [e for e in led.entries
+              if e["kind"] == "count" and e["speaker"] in ("", "user")
+              and keep(e) and hst & _led_stems(e["subject"])]
+    if counts:
+        return "%d" % led.count(counts)
+    states = [e for e in led.entries
+              if e["kind"] == "state" and e["predicate"] == "have"
+              and e["speaker"] in ("", "user") and keep(e)
+              and hst & _led_stems(e["subject"])]
+    if states:
+        groups = {}
+        for e in states:
+            groups.setdefault(e["subject"], []).append(e)
+        total, found = 0.0, False
+        for group in groups.values():
+            e = led.latest(group)
+            n = CAL._num(e["value"]) if e and e["value"] else None
+            if n is not None:
+                total += n
+                found = True
+        if found:
+            return "%g" % total
+    evs = [e for e in led.entries
+           if e["kind"] in ("temporal", "event") and e["speaker"] in ("", "user")
+           and keep(e) and hst & _led_stems(e["subject"])]
+    if evs:
+        # restatements of one event share most of their subject words; a
+        # greedy Jaccard cluster counts "Rachel's wedding was beautiful"
+        # once with "attended Rachel's wedding"
+        clusters = []
+        for e in evs:
+            st = _led_stems(e["subject"])
+            for c in clusters:
+                if len(st & c) / float(max(1, len(st | c))) >= 0.5:
+                    c |= st
+                    break
+            else:
+                clusters.append(set(st))
+        if clusters:
+            return "%d" % len(clusters)
+    return None
+
+
+def _led_sum(q, led, terms, unit, op):
+    """The total of the typed amounts that match the question's topic."""
+    if op != "sum":
+        return None
+    entries = [e for e in led.entries
+               if e["kind"] == "sum" and e["speaker"] in ("", "user")
+               and set(terms) & _led_stems(_led_text(e))]
+    if len(led._distinct(entries)) < 2:
+        return None  # one statement is a lookup, not an aggregation
+    got = led.sum(entries, unit)
+    if not got:
+        return None
+    value, u = got
+    return _led_fmt(value, u)
+
+
+def ledger_answer(q, led, today=None):
+    """One answer computed from the structured sidecar, or None.
+
+    None is the contract: it means the ledger has no confident answer, not
+    that the question is unanswerable, and the caller keeps its ordinary
+    reader. The arms run from the most specific question shape to the most
+    general, because a count question can also look like a state question.
+    """
+    if not led:
+        return None
+    try:
+        led = LED.LedgerIndex.from_dict(led)
+    except Exception:
+        return None
+    if not led:
+        return None
+    today = today or CAL.today()
+    terms = set(_qterms(q))
+    if not terms:
+        return None
+    unit, op, head = demand(q)
+    qtype = _qtype(q)
+    for arm in (
+            lambda: _led_order(q, led),
+            lambda: _led_interval(q, led, today),
+            lambda: _led_count(q, led, head) if op == "count" else None,
+            lambda: _led_sum(q, led, terms, unit, op),
+            lambda: _led_state(q, led, qtype),
+    ):
+        got = arm()
+        if got:
+            return got
+    return None
+
+
 def answer_episodic(q, L, ctx, k=None):
     """Answer a conversational-memory question from the dated archive.
 
@@ -2675,6 +3059,15 @@ def answer_episodic(q, L, ctx, k=None):
         agg = aggregate_answer(q, _archive_turns(ctx) or turns)
         if agg:
             return ("answer", agg, ("", ""))
+    # The turn reader had nothing to say. The structured sidecar may still
+    # know: it holds every dated statement of the archive, not only the
+    # retrieved windows, so a count spread over sessions or a previous value
+    # whose update was never retrieved is exactly what it can settle.
+    led = (ctx or {}).get("ledger") if isinstance(ctx, dict) else None
+    if led:
+        la = ledger_answer(q, led)
+        if la:
+            return ("answer", la, ("", ""))
     return r
 
 
