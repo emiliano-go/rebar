@@ -165,6 +165,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/metrics_docs_test.py` | not recorded | The documented numbers come from one file, so this suite proves the file rules them. |
 | `tool_system/misspelled_qualifier_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): MISSPELLED-QUALIFIER-OK | A qualifier typed with a doubled letter is read, and said out loud. |
 | `tool_system/mixins_test.py` | changed since it was recorded: MIXINS-DONE fails=1 | The engine decomposition contract. |
+| `tool_system/multi_records_test.py` | not recorded | One request that names several things is several records, each its own. |
 | `tool_system/multiarg_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): MULTIARG-DONE | Multi-arg query filtering: conditions AND together, near-misses reported. |
 | `tool_system/multihop_test.py` | changed since it was recorded: multihop_test: all gates ok | Context-dependent sales queries resolved through the facts graph. |
 | `tool_system/multiturn_test.py` | changed since it was recorded: MULTITURN-TEST-DONE fails=0 | Multi-turn carry-over suite. |
@@ -335,7 +336,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-320 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 85 never recorded, 29 recorded by the sibling package.
+321 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 86 never recorded, 29 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
