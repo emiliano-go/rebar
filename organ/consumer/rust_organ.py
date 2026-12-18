@@ -47,6 +47,7 @@ _DOC_CACHE_BYTES = _env_int("REBAR_ORGAN_DOC_CACHE_BYTES", 8 << 20)
 _FETCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_FETCH_CACHE_ENTRIES", 128)
 _FETCH_CACHE_BYTES = _env_int("REBAR_ORGAN_FETCH_CACHE_BYTES", 8 << 20)
 _SEARCH_CACHE_ENTRIES = _env_int("REBAR_ORGAN_SEARCH_CACHE_ENTRIES", 16)
+_CONTEXT_CACHE_ENTRIES = _env_int("REBAR_ORGAN_CONTEXT_CACHE_ENTRIES", 16)
 _JOIN_CACHE_ENTRIES = _env_int("REBAR_ORGAN_JOIN_CACHE_ENTRIES", 64)
 
 
@@ -319,10 +320,15 @@ class RustOrgan:
         self._proc = None
         self._lock = threading.Lock()
         self._daemon_failed = False
+        # Ops the running binary advertised in its ping reply. None means
+        # "not asked yet"; an empty set means the binary is older than the
+        # capability field and callers must stay on the ops it always had.
+        self._caps = None
         # The archive is immutable per (doc, version, byte range), so these
         # caches stay valid across daemon restarts; close() releases them.
         self._fetch_cache = _LRU(_FETCH_CACHE_ENTRIES, _FETCH_CACHE_BYTES)
         self._search_cache = _LRU(_SEARCH_CACHE_ENTRIES)
+        self._context_cache = _LRU(_CONTEXT_CACHE_ENTRIES)
         self._join_cache = _LRU(_JOIN_CACHE_ENTRIES)
 
     @classmethod
@@ -345,8 +351,13 @@ class RustOrgan:
                                  text=True, bufsize=1)
             p.stdin.write(json.dumps({"op": "ping"}) + "\n")
             p.stdin.flush()
-            if "ok" not in p.stdout.readline():
+            hello = p.stdout.readline()
+            if "ok" not in hello:
                 raise RuntimeError("daemon ping failed")
+            try:
+                self._caps = frozenset(json.loads(hello).get("ops") or ())
+            except Exception:
+                self._caps = frozenset()
             self._proc = p
             return p
         except Exception:
@@ -387,6 +398,7 @@ class RustOrgan:
         # search/join verdicts depend on archive contents; pending ingests
         # make cached ones stale (fetch stays valid: it is versioned)
         self._search_cache.clear()
+        self._context_cache.clear()
         self._join_cache.clear()
 
     def ensure(self):
@@ -419,6 +431,70 @@ class RustOrgan:
         except the second element is the archive doc_id (the Rust slug),
         not a filesystem path."""
         return [(h["text"], h["doc_id"]) for h in self.search_hits(query, k=k, doc_ids=doc_ids)]
+
+    def context_package(self, query=None, k=20, doc_ids=None, budget=65536,
+                        intent="answer", refs=None):
+        """Typed context package from the Rust organ, or None if unavailable.
+
+        The package is assembled in Rust (exact section bytes, identity dedup,
+        byte budget, version-conflict detection, ref re-verification) and is
+        the same JSON the `context` CLI prints. `refs` assembles from spans a
+        caller already holds (dicts with doc_id/version/start/end/section/
+        score); otherwise `query` searches first under the optional doc scope.
+
+        Returns None when the binary predates the op, the daemon is gone and
+        the CLI fallback fails, or the request errors: callers keep their
+        existing Python/search path. A returned package may have no evidence
+        (`verification.abstained`): that is an answer, not an unavailable op.
+        """
+        if refs is None and query is None:
+            return None
+        if refs is not None:
+            key = ("refs", tuple((r.get("doc_id"), int(r.get("version", 1)),
+                                 int(r.get("start", 0)), int(r.get("end", 0)),
+                                 r.get("section", "")) for r in refs),
+                   int(budget), intent)
+        else:
+            key = ("q", query, int(k), tuple(doc_ids or ()), int(budget), intent)
+        cached = self._context_cache.get(key)
+        if cached is not None:
+            return cached
+        p = self._daemon()
+        if p is None or "context" not in (self._caps or ()):
+            return None
+        obj = {"op": "context", "intent": intent, "budget": int(budget)}
+        if refs is not None:
+            obj["refs"] = [{"doc_id": r.get("doc_id"),
+                            "version": int(r.get("version", 1)),
+                            "start": int(r.get("start", 0)),
+                            "end": int(r.get("end", 0)),
+                            "section": r.get("section", ""),
+                            "score": float(r.get("score", 0.0))} for r in refs]
+        else:
+            obj["query"] = query
+            obj["k"] = int(k)
+            if doc_ids:
+                obj["scope"] = {"doc_ids": list(doc_ids)}
+        resp = self._call(obj)
+        if resp is None:
+            # daemon died mid-request: the CLI answers the same question.
+            # Explicit refs have no CLI form (the CLI searches by query), so
+            # that path reports unavailable instead of a wrong empty package.
+            if refs is not None:
+                return None
+            cmd = [self.binary, "context", self.archive, intent, query]
+            cmd += ["--k", str(int(k)), "--budget", str(int(budget))]
+            for d in (doc_ids or []):
+                cmd += ["--doc", d]
+            try:
+                r = subprocess.run(cmd, check=True, capture_output=True, text=True)
+                resp = json.loads(r.stdout)
+            except Exception:
+                return None
+        if not isinstance(resp, dict) or "evidence" not in resp:
+            return None
+        self._context_cache.put(key, resp)
+        return resp
 
     def ingest(self, *paths):
         resp = self._call({"op": "ingest", "paths": [str(p) for p in paths]})
@@ -533,7 +609,8 @@ class RustOrgan:
                     proc.kill()
                 except Exception:
                     pass
-        for cache in (self._fetch_cache, self._search_cache, self._join_cache):
+        for cache in (self._fetch_cache, self._search_cache,
+                      self._context_cache, self._join_cache):
             try:
                 cache.clear()
             except Exception:
