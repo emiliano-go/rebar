@@ -104,7 +104,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/ffi_crashguard_test.py` | FFI-GUARD-OK | FFI crash-guard: adversarial sizes must not segfault the host process. |
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
+| `tool_system/fusion_holdout_test.py` | not recorded | Held-out fusion micro cases: the selector's joint rules on a fixed set. |
 | `tool_system/gen_docs_test.py` | 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
+| `tool_system/generalization_holdout_test.py` | not recorded | Held-out generalization suite for tool use, extraction and memory QA. |
 | `tool_system/grammar_dfa_test.py` | changed since it was recorded: grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/grounding_parity_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 14 checks, 0 failed | Parity test: copy gate, hybrid gate and contract share one grounding rule. |
@@ -174,7 +176,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/oov_edit_test.py` | OOVEDIT-FAIL: 1 gate(s) failed (exit 1) | The edit-frame copy control: its invariant, and an instrument that can fail. |
 | `tool_system/ops_test.py` | changed since it was recorded: 58 passed, 0 failed | Ops suite: the server survives being bashed. |
 | `tool_system/org_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ORG-TEST-DONE fails=0 | The organisation phrasing layer: what may cross from a person to a group. |
-| `tool_system/organ_model_fusion_test.py` | not recorded | Organ-model fusion: the switch, the two joint rules, and the default-off contract. |
+| `tool_system/organ_model_fusion_test.py` | not recorded | Organ-model fusion: the switch, the joint rules, and the default contract. |
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
@@ -322,7 +324,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-307 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 79 never recorded, 22 recorded by the sibling package.
+309 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 81 never recorded, 22 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
