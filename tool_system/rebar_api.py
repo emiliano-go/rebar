@@ -482,9 +482,16 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(404, {"error": {"message": "no such export"}})
             with open(fpath, "rb") as fh:
                 body = fh.read()
-            ctype = ("application/vnd.openxmlformats-officedocument."
-                     "spreadsheetml.sheet" if name.endswith(".xlsx")
-                     else "text/csv")
+            ctype = {
+                ".xlsx": "application/vnd.openxmlformats-officedocument."
+                         "spreadsheetml.sheet",
+                ".csv": "text/csv",
+                ".json": "application/json",
+                ".md": "text/markdown; charset=utf-8",
+                ".pdf": "application/pdf",
+                ".docx": "application/vnd.openxmlformats-officedocument."
+                         "wordprocessingml.document",
+            }.get(os.path.splitext(name)[1].lower(), "application/octet-stream")
             return self._raw(200, body, ctype, {
                 "Content-Disposition": 'attachment; filename="%s"' % name})
         if path in ("/healthz", "/health"):

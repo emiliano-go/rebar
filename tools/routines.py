@@ -86,8 +86,8 @@ JOBS_MAX_PER_USER = 25  # standing orders are cheap, not unbounded
 
 class RoutinesMixin:
     def _write_export(self, fmt):
-        """Materialise the last list answer as a downloadable file."""
-        import csv as _csv
+        """Materialise the last export payload as a downloadable file."""
+        from tools import export_files
         exp = self._last_export or {}
         slug = re.sub(r"[^a-z0-9]+", "-",
                       str(exp.get("title") or "export").lower()).strip("-")
@@ -95,17 +95,14 @@ class RoutinesMixin:
         edir = os.path.join(self.data, "exports")
         os.makedirs(edir, exist_ok=True)
         path = os.path.join(edir, "%s.%s" % (slug, fmt))
-        if fmt == "xlsx":
-            db_tool.write_xlsx(path, exp.get("headers") or [],
+        export_files.write_any(path, fmt, exp.get("title") or "",
+                               exp.get("headers") or [],
                                exp.get("rows") or [])
-        else:
-            with open(path, "w", newline="", encoding="utf-8") as fh:
-                w = _csv.writer(fh)
-                if exp.get("headers"):
-                    w.writerow(exp["headers"])
-                w.writerows(exp.get("rows") or [])
+        label = {"xlsx": "XLSX", "csv": "CSV", "pdf": "PDF",
+                 "docx": "DOCX", "md": "Markdown", "json": "JSON"}.get(
+                     fmt, fmt.upper())
         return {"format": fmt, "path": path,
-                "label": "Download %s" % fmt.upper()}
+                "label": "Download %s" % label}
 
     def _surface(self, name):
         """The declared surface, or {} when the registry does not describe it.

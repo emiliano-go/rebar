@@ -8,6 +8,7 @@ chat text for its branch, or None to fall through - the same contract
 the inline branches had. Imported back into rebar_api so
 `rebar_api._render_b*` paths are unchanged.
 """
+import os
 import random
 import re
 
@@ -974,7 +975,11 @@ def _render_docs(r, st):
             # the document it was read
             return "%s (read from %s)" % (
                 v, " > ".join(src.split(" > ")[1:]))
-        return "%s%s" % (v, " (source: %s)" % src if src else "")
+        # a source the answer already names is not repeated: the citation is
+        # part of the text exactly when the question asked for it
+        leaf = os.path.basename(str(src)) if isinstance(src, str) else ""
+        tail = (" (source: %s)" % src) if src and not (leaf and leaf in v) else ""
+        return "%s%s" % (v, tail)
     if act == "forget":
         mem = r.get("memory") or {}
         gone = mem.get("forgotten")

@@ -18,11 +18,11 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_dimension` | `tools/db_tool.py:680` | 3 | No connected table declares both a dimension and a measure the question names. The refusal lists the declared dimensions rather than mapping to the nearest column. |
 | `no_field` | `core_py/shared_words.py:165` | 6 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec.py:916` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
-| `no_record` | `core_py/handle_core.py:477` | 6 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:477` | 8 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:416` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:37` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:560` | 5 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `core_py/fallback.py:70` | 89 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_tool` | `core_py/fallback.py:70` | 90 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:362` | 4 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec.py:887` | 16 | The record the action points at is not in the archive. |
 | `nothing_pending` | `core_py/handle_gates.py:280` | 3 | Confirm arrived with no question outstanding. |

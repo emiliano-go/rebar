@@ -110,7 +110,11 @@ class DbMixin:
             got.setdefault("tool", "databases")
             exp = got.pop("export", None)
             if exp:
+                # a grouped database answer is a summary, not the raw rows:
+                # "export all" must not mistake it for the full data
+                exp["summary"] = True
                 self._last_export = exp
+                self._last_list = exp
                 fmt_req = re.search(r"\b(csv|xlsx)\b", low)
                 if fmt_req:
                     got["downloads"] = [self._write_export(fmt_req.group(1))]
