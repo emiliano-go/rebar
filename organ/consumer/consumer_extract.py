@@ -193,7 +193,12 @@ def answer(q, L, ctx, depth=False):
     _shape = qtype(q)
     _prose_owns = _shape in ("choice", "date", "diff", "expire", "verify",
                             "doc", "diagram")
-    if (ctx or {}).get("dialogue_turns", 0) >= 4 and not _prose_owns:
+    _dialogue = (ctx or {}).get("dialogue_turns", 0) >= 4
+    # Ordering and time questions on a transcript are episodic even though a
+    # prose archive answers the same shapes: the evidence is a dated turn,
+    # and the prose handlers read a section, not a turn.
+    _episodic_owns = _shape in ("choice", "date", "count")
+    if _dialogue and (_episodic_owns or not _prose_owns):
         ep = answer_episodic(q, L, ctx)
         if ep[0] == "answer":
             return ep
