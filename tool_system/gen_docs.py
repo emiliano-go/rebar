@@ -1230,6 +1230,9 @@ ENV_MEANING = {
                                "strict MCP session may open, beyond "
                                "REBAR_DATA_ROOT/REBAR_TOOL_DATA and the "
                                "server's own.",
+    "REBAR_MCP_FILE_ROOTS": "Directory roots MCP file arguments may read or "
+                            "write, os.pathsep-separated; when set, paths "
+                            "outside them are refused.",
     "REBAR_MCP_ALLOWED_USERS": "Comma-separated workspace users a strict MCP "
                                "server will serve; unset serves any plain "
                                "user name under an allowed root.",
