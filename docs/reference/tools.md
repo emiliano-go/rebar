@@ -37,7 +37,7 @@ Two lists decide what a request must say before a record can exist:
 | [messages](#messages) | `messages.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
 | [notes](#notes) | `notes.json` | `store` / `stored` / `record` | create, edit, query, delete | 3 | none |
 | [orders](#orders) | `orders.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
-| [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | `amount` |
+| [payments](#payments) | `payments.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `amount` |
 | [procedures](#procedures) | `procedures.json` | `store` / `stored` / `record` | create, edit, delete, query | 2 | none |
 | [projects](#projects) | `projects.json` | `store` / `stored` / `record` | create, edit, delete, query | 4 | none |
 | [quotes](#quotes) | `quotes.json` | `store` / `stored` / `record` | create, edit, delete, query | 5 | `amount` |
@@ -427,6 +427,7 @@ Generic nouns, which name the tool but not a record: `order`
 | `amount` | `money` | yes | no |
 | `date` | `date` | no | no |
 | `category` | `value` | no | no |
+| `payer` | `person` | no | no |
 
 Keywords that name this tool: `payment`*, `payments`*, `received`
 

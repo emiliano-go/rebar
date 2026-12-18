@@ -11,6 +11,7 @@ from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py import code_commands
+from core_py.ar import ar_command
 from core_py.rebar_access import AccessDenied
 from core_py.voice import choose as _voice_choose
 
@@ -899,6 +900,14 @@ class HandleGatesMixin:
         jc = self._jobs_command(text, low)
         if jc is not None:
             return jc
+
+        # 3.5c2 accounts receivable: overdue, outstanding, aging and payment
+        #     reconciliation are views over the invoices/payments rows, so
+        #     they are answered from the store before the generic subject
+        #     filter would read "overdue" as the name of a record.
+        ar = ar_command(self, text, low)
+        if ar is not None:
+            return ar
 
         # 3.5d learn model: direct teach ("tech team means the
         #     development department"), alias queries and forgets. The

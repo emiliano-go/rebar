@@ -28,6 +28,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/api_multitool_test.py` | not recorded | Multi-tool pipelines over the HTTP API, end to end. |
 | `tool_system/api_openai_compat_test.py` | not recorded | OpenAI-compatibility suite for the rebar HTTP API. |
 | `tool_system/api_policy_test.py` | not recorded | Management routes obey the access policy, and user URLs cannot SSRF. |
+| `tool_system/ar_test.py` | not recorded | Accounts receivable: overdue, outstanding, aging, reconciliation. |
 | `tool_system/arg_extraction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ARG-EXTRACTION-OK | Schema-aware argument extraction for call tools. |
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
 | `tool_system/aux_store_concurrency_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): AUX-STORE-CONCURRENCY-DONE fail=0 | Aux-store concurrency battery - learn/repairs/plan cross-process writes. |
@@ -360,7 +361,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-345 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 105 never recorded, 33 recorded by the sibling package.
+346 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 106 never recorded, 33 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
