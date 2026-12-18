@@ -260,6 +260,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/tile_retrieval_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
 | `tool_system/tool_layer_regression_test.py` | not recorded | Regressions the 2026-12-18 benchmark rerun found in the tool layer. |
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
+| `tool_system/tooluse_regression_test.py` | not recorded | Tool-use accuracy regressions: number reading, slot binding, naming. |
 | `tool_system/totem_containment_test.py` | changed since it was recorded (tool_system/totem_client.py): FAILS: 0 | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
 | `tool_system/totem_procedure_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROCEDURE-TEST-DONE | End-to-end test: a settled labelling rule becomes procedural memory. |
@@ -319,7 +320,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-304 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 76 never recorded, 22 recorded by the sibling package.
+305 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 77 never recorded, 22 recorded by the sibling package.
 
 4 of the 21 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
