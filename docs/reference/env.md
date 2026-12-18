@@ -43,7 +43,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_CONSTRAIN` | `1` | `organ/decoder.py` | 0 decodes free-form; anything else (default 1) decodes under the grammar templates: every byte masked to template-legal continuations (plain-target checkpoints only). Measured neutral on BFCL (10/12/26): identical ladder, guaranteed-parseable proposals. |
 | `REBAR_CONSTRAIN_SAMPLE` | `0` | `organ/decoder.py` | 1 applies the configured grammar inside sample_decode (vote path); default 0 keeps unconstrained sampling. |
 | `REBAR_CONSTRAIN_TAIL` | `0` | `organ/decoder.py` | 1 enables tail-only constrained decoding for trace arms: free derivation until the ' >> ' marker, then a byte-DFA constrained canonical tail (up to REBAR_MAX_CLAUSES clauses joined by ' and ', or 'none'). Default 0 preserves free decode. |
-| `REBAR_CONTEXT_PACKAGE` | `1` | `organ/consumer/consumer_text.py` | undescribed |
+| `REBAR_CONTEXT_PACKAGE` | `1` | `organ/consumer/consumer_text.py` | 0 makes ranked_spans use plain search hits instead of the Rust context package; unset uses the package when the organ advertises the op. |
 | `REBAR_COPYGATE` | `1` | `organ/decoder.py` | 0 disables the Rebar7 copy-gate mixed decode (default on for v7 checkpoints). |
 | `REBAR_CTL_CACHE` | `-` | `tool_system/api_views.py` | How many workspace controllers stay cached; an evicted idle controller is rebuilt on next use. |
 | `REBAR_DATA_DIR` | `-` | `tool_system/showcase_code_test.py` | Named in the showcase code suite's docstring for the hermetic scratch root its test uses. Not read by product code. |
@@ -60,8 +60,8 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_DECODE_CACHE` | `512` | `organ/decoder.py` | How many decodes are remembered in process. |
 | `REBAR_DECODE_TEMP` | `0` | `organ/decoder.py` | Sampling temperature for the intent decoder; 0 (the default) is greedy, >0 samples from the masked pick. |
 | `REBAR_DEVICE_CACHE` | `2` | `organ/decoder.py` | How many per-device model copies the batched decoder keeps; default 2. |
-| `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/consumer/consumer_text.py` | undescribed |
-| `REBAR_DOC_CONTEXT_WINDOW` | `16k` | `organ/consumer/consumer_text.py` | undescribed |
+| `REBAR_DOC_CONTEXT_BUDGET` | `-` | `organ/consumer/consumer_text.py` | Document-context evidence byte budget; overrides the reach preset derived from REBAR_DOC_CONTEXT_WINDOW. |
+| `REBAR_DOC_CONTEXT_WINDOW` | `16k` | `organ/consumer/consumer_text.py` | Document-context reach preset (16k or 32k; separate from the decoder's attention window). |
 | `REBAR_EDGE_TEST_DATA` | `-` | `tool_system/records_edge_test.py` | Scratch data root for the record-edge suite, so a run never touches a real archive. |
 | `REBAR_ELABORATION_VOCAB` | `-` | `core_py/elaboration.py` | Path to the elaboration phrase bank, so the suite can prove a phrase added to the artifact is the phrase that changes behaviour. |
 | `REBAR_ENGRAM_ENABLE` | `-` | `organ/consumer/engram_sidecar.py` | 1 lets the document-retrieval engram sidecar influence a ranking; unset leaves document scoring to BM25 and the other channels. |
@@ -144,7 +144,7 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_ORG` | `-` | `tools/learning.py` | Organisation name for the shared vocabulary layer; unset means there is no organisation half. |
 | `REBAR_ORGAN_CHUNK_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's chunk cache; default 8 MiB. |
 | `REBAR_ORGAN_CHUNK_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Chunks the Rust organ's chunk cache holds; default 64. |
-| `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | undescribed |
+| `REBAR_ORGAN_CONTEXT_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Number of context packages the organ adapter caches before eviction. |
 | `REBAR_ORGAN_DOC_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's document cache; default 8 MiB. |
 | `REBAR_ORGAN_FETCH_CACHE_BYTES` | `-` | `organ/consumer/rust_organ.py` | Byte budget of the Rust organ's fetch cache; default 8 MiB. |
 | `REBAR_ORGAN_FETCH_CACHE_ENTRIES` | `-` | `organ/consumer/rust_organ.py` | Fetched documents the Rust organ's fetch cache holds; default 128. |
