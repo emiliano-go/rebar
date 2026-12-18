@@ -1789,6 +1789,8 @@ def _render_done(r, st):
                               r.get("tool"))
         body = table if table is not None else "\n".join(out)
         return _head_body(head, body, tail_note)
+    if act == "undo":
+        return r.get("value") or "Undone."
     if act == "create":
         recs = r.get("records") or ([r["record"]] if r.get("record") else [])
         if r.get("duplicate"):

@@ -8,7 +8,7 @@ from core_py.shared import (CREATE_VERBS, DELETE_VERBS, EDIT_VERBS,
                      QUERY_VERBS, WEEK, ReadOnlyWrite)
 from core_py.shared import _noun_rx
 
-from core_py.shared_words import COND_STOP, COND_TAIL_RE
+from core_py.shared_words import COND_STOP, COND_TAIL_RE, DATE_WORDS
 from core_py.shared import RE_ISO, _one_edit, _one_slip
 from core_py.shared_words import _kw_rx
 from core_py.route_rs import RouteRsMixin, _PLAIN_KW, _name_forms_cached
@@ -240,6 +240,59 @@ class RoutingMixin(RouteRsMixin):
                 break
             mods.append(w)
         return " ".join(list(reversed(mods)) + [m.group(0)])
+
+    def _complement_label(self, text, tool, t, fields):
+        """The subject a create names after "for"/"on" when no noun does.
+
+        "create an invoice for Rent" was written as an invoice titled with
+        the tool's own generic noun ("invoice"), so the record could not be
+        told apart from any other invoice and a second one was refused as a
+        duplicate. "i spent 3 on tea" abstained with no_subject because "tea"
+        is a shopping noun, even though the spending verb and the amount had
+        already decided which tool the sentence is for.
+
+        The phrase after the preposition is what the record is about, and it
+        is read only after the noun scan found nothing: a registered noun
+        always wins, so this never renames an ordinary create. Words that
+        start another field, a date or a number end the phrase - "for Rent
+        amount 10 due 01/01/2027" is about Rent - and leading determiners are
+        dropped ("for the rent" is rent). Cross-tool ownership is not a veto
+        here: it says which tool a bare noun routes to, not that the noun
+        cannot be the subject of a sentence already routed elsewhere.
+        """
+        low = (text or "").lower()
+        stop = set(self.LABEL_STOP)
+        stop |= set(self.DETERMINERS)
+        for f in (t.get("fields") or {}):
+            stop.add(f)
+            stop.update(f.split("_"))
+        stop |= set(t.get("keywords") or [])
+        stop |= set(t.get("strong_keywords") or [])
+        stop |= set(WEEK) | set(self.NUMBER_WORDS)
+        stop |= set(CREATE_VERBS) | set(EDIT_VERBS) | set(DELETE_VERBS) \
+            | set(QUERY_VERBS)
+        # every preposition is a chance, earliest first: "on friday i spent
+        # 3 on tea" has a date after the first one and the item after the
+        # second, and stopping at the first would lose the item
+        for m in re.finditer(r"\b(?:for|on)\s+", low):
+            words = []
+            for w in re.findall(r"[^\W\d_]+(?:['\u2019-][^\W\d_]+)*",
+                                low[m.end():]):
+                if not words and w in self.DETERMINERS:
+                    continue
+                if w in stop or w.isdigit():
+                    break
+                words.append(w)
+                if len(words) >= 4:
+                    break
+            while words and words[-1] in self.LABEL_STOP:
+                words.pop()
+            if not any(w not in DATE_WORDS for w in words):
+                # "for tomorrow" / "on Friday" is a date, not a subject: a
+                # phrase made only of date words names when, not what.
+                continue
+            return " ".join(words)
+        return ""
 
     def _on_list(self, tool, name_f, word):
         """True when a record of this tool already carries exactly that name.
