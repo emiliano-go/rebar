@@ -913,6 +913,19 @@ ENV_MEANING = {
     "REBAR_ORGAN_RS": "`1` wires the Rust organ into the Python consumer: "
                       "ingest and retrieval serve from the Rust daemon, "
                       "with abstention (never a Python index) on failure.",
+    "REBAR_ORGAN_MODEL_FUSION": "Opt-in organ-model fusion modes, a comma "
+                               "list of `route`, `score` and `veto` "
+                               "(`all` turns every mode on). Unset keeps "
+                               "every existing path; see `organ/fusion.py` "
+                               "for what each mode crosses and what it "
+                               "measured.",
+    "REBAR_ORGAN_MODEL_FUSION_TOPK": "Templates the `route` fusion mode "
+                                    "keeps from the organ's ranking; "
+                                    "default 6. A grammar is a union, so a "
+                                    "narrow value is what actually removes "
+                                    "a template.",
+    "REBAR_FUSION_TRACE": "`1` writes one stderr line per candidate the "
+                          "`score` fusion mode asks the model to score.",
     "REBAR_ORGAN_RS_BIN": "Path to the rebar-organ binary, when it is not "
                           "in `organ-rs/target/release`.",
     "REBAR_ORGAN_RS_ARCHIVE": "Rust organ archive directory. Unset uses "
