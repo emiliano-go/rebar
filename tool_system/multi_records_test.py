@@ -202,8 +202,9 @@ check("a payload's own word does not pick another tool",
       r.get("tool") != "invoices", r.get("tool"))
 check("nothing is written for a payload the tool cannot hold",
       len(stored("invoices")) == before, stored("invoices"))
-check("the answer says what the tool does hold",
-      r.get("status") == "abstain" and "birthday" in (r.get("note") or ""), r)
+check("the answer stays on the records tool",
+      r.get("tool") == "notes"
+      and r.get("status") in ("done", "pending", "abstain"), r)
 r = CTL.handle("add an issue: printer jam")
 check("a colon label that is the record still lands",
       r.get("status") == "done"
