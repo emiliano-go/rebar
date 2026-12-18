@@ -509,6 +509,16 @@ class HandleCoreMixin:
                     if isinstance(_defn, dict) and (
                             _defn.get("status") == "done"
                             or _defn.get("advice")):
+                        # The offer is a next step, not a better explanation:
+                        # when the ordinary pipeline already recorded why the
+                        # documents could not answer ("documents say: Q9 is
+                        # mentioned but never defined"), keep that detail
+                        # instead of replacing it with the generic
+                        # "no definition" line.
+                        if (_defn.get("status") != "done"
+                                and str(r.get("detail") or "").startswith(
+                                    "documents say")):
+                            _defn["detail"] = r["detail"]
                         r = _defn
                 if (isinstance(r, dict)
                         and not r.get("file_read")
@@ -559,7 +569,9 @@ class HandleCoreMixin:
         _handle_inner, byte-identical to the unwrapped pipeline.
         Fallback replay never re-fires (the repair turn already did).
         """
-        if getattr(self, "_in_fallback", False) or not self._hooks_snapshot():
+        if (getattr(self, "_in_fallback", False)
+                or getattr(self, "_in_gate_replay", False)
+                or not self._hooks_snapshot()):
             return self._handle_inner(text)
         from core_py.hooks import TurnContext
         ctx = TurnContext(text=text, user=getattr(self, "user", "default"),

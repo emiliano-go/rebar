@@ -449,10 +449,17 @@ try:
          code == 503 and b"busy" in payload, "code=%s body=%r"
          % (code, payload[:90]))
 
-    # the cap must be a gate, not a leak: once the slots come back, so do turns
-    time.sleep(0.6)
-    code, _, _ = http(busy.port, "POST", "/v1/chat/completions",
-                      turn("add butter to my shopping list"), auth())
+    # the cap must be a gate, not a leak: once the slots come back, so do
+    # turns. Polled rather than slept on: the held turn is real work, and a
+    # fixed 0.6 s turned a slow machine into a phantom 503.
+    code = 0
+    deadline = time.time() + 20
+    while time.time() < deadline:
+        code, _, _ = http(busy.port, "POST", "/v1/chat/completions",
+                          turn("add butter to my shopping list"), auth())
+        if code == 200:
+            break
+        time.sleep(0.2)
     gate("G3 the slot is released afterwards", code == 200, "code=%s" % (code,))
 finally:
     busy.stop()
