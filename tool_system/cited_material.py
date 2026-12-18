@@ -120,6 +120,9 @@ def _cap_entry(entry):
            "passages": passages,
            "citations": citations,
            "ts": float(entry.get("ts") or time.time())}
+    evidence = [e for e in (entry.get("evidence") or []) if isinstance(e, dict)]
+    if evidence:
+        out["evidence"] = evidence[:MAX_PASSAGES]
     # hard entry cap: the per-field caps compose, and this keeps the total
     # bounded even if they change; the oldest-last passage is what goes
     while out["passages"] and len(json.dumps(out)) > MAX_ENTRY_CHARS:
@@ -127,7 +130,7 @@ def _cap_entry(entry):
     return out
 
 
-def record(user, query, tool, passages, citations):
+def record(user, query, tool, passages, citations, evidence=None):
     """Append one bounded snapshot for `user`; the oldest turn drops first.
 
     Callers pass only what the answer actually quoted or cited: a passage the
@@ -138,6 +141,7 @@ def record(user, query, tool, passages, citations):
     key = _key(user)
     entry = _cap_entry({"query": query, "tool": tool,
                         "passages": passages, "citations": citations,
+                        "evidence": evidence or [],
                         "ts": time.time()})
     if not entry["passages"] and not entry["citations"]:
         return None
@@ -192,7 +196,9 @@ def take_stash():
 def note_archive(query, spans, citations, answer_text=""):
     """Stash what one archive answer was built from.
 
-    spans: (text, file, section) triples as the archive returned them;
+    spans: (text, file, section) triples as the archive returned them, or
+    4-tuples whose fourth item is a citation-metadata dict
+    ({doc_id, version, start, end, section, text});
     citations: the citation strings the answer showed, in the same order
     (docs_layer._docs_source renders "file > section"). The section is read
     back out of the citation when the span did not carry one, so the stored
@@ -201,18 +207,34 @@ def note_archive(query, spans, citations, answer_text=""):
     cites = citations if isinstance(citations, list) else (
         [citations] if citations else [])
     passages = []
+    evidence = []
     for i, span in enumerate(spans or []):
         if not isinstance(span, (list, tuple)) or len(span) < 3:
             continue
         text, file, section = span[0], span[1], span[2]
+        meta = span[3] if len(span) > 3 and isinstance(span[3], dict) else {}
         cite = cites[i] if i < len(cites) else ""
         if not section and isinstance(cite, str) and ">" in cite:
             section = cite.split(">", 1)[1].strip()
-        passages.append({"kind": "archive", "file": file or "",
-                         "section": section or "",
-                         "text": text or answer_text})
+        if not section:
+            section = meta.get("section") or ""
+        passage = {"kind": "archive", "file": file or "",
+                   "section": section or "",
+                   "text": text or answer_text}
+        for field in ("doc_id", "version", "start", "end"):
+            if meta.get(field) is not None:
+                passage[field] = meta[field]
+        passages.append(passage)
+        ev = {k: meta.get(k) for k in
+              ("doc_id", "version", "start", "end", "section", "text")}
+        if ev.get("text") is None:
+            ev["text"] = passage["text"]
+        if ev.get("section") is None:
+            ev["section"] = passage["section"]
+        if ev.get("doc_id") is not None or ev.get("start") is not None:
+            evidence.append(ev)
     _stash({"tool": "docs", "query": query, "passages": passages,
-            "citations": cites})
+            "citations": cites, "evidence": evidence})
 
 
 def note_web(query, hits, citations):
@@ -254,4 +276,5 @@ def record_from_stash(user, text, result):
     if result.get("tool") != note.get("tool"):
         return None
     return record(user, note.get("query") or text, note["tool"],
-                  note.get("passages") or [], note.get("citations") or [])
+                  note.get("passages") or [], note.get("citations") or [],
+                  note.get("evidence") or [])

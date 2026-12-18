@@ -420,7 +420,16 @@ class HandleCoreMixin:
             # not leak its material into the next one.
             try:
                 import cited_material as _cited
-                _cited.record_from_stash(self.user, text, r)
+                _note = _cited.record_from_stash(self.user, text, r)
+                # the docs lane already attaches exact span evidence to its
+                # answer when it has it; this covers an in-process docs path
+                # that only stashed the material (never overrides the lane)
+                if isinstance(_note, dict) and isinstance(r, dict) \
+                        and r.get("tool") == "docs":
+                    _ev = _note.get("evidence") or []
+                    if _ev:
+                        r.setdefault("source_text", _ev[0].get("text"))
+                        r.setdefault("evidence", _ev)
             except Exception:
                 pass
             if isinstance(r, dict) and r.get("status") == "abstain":
