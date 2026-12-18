@@ -216,7 +216,9 @@ def named_fill(t, out, text, alias_stop):
     for f in list(fields):
         if not re.search(r"(?:^|_)id$", f, re.I):
             continue
-        m = re.search(r"\b(?:[A-Za-z]{1,6}[_-]?\d[\w.-]*|rs\d+)\b",
+        # one id shape, not a list of known prefixes: "rs12345", "DNA123",
+        # "ab-7" and "X9" are all a short letter run followed by digits
+        m = re.search(r"\b(?:[A-Za-z]{1,6}[_-]?\d[\w.-]*)\b",
                       text)
         if m:
             out[f] = m.group(0).strip(".")
