@@ -19,6 +19,7 @@ import urllib.parse
 import urllib.request
 
 import mcp_host
+import net_guard
 
 _LOCK = threading.RLock()
 _CLIENTS = {}
@@ -28,16 +29,6 @@ MAX_REPLY = int(os.environ.get("REBAR_MCP_MAX_REPLY",
 MAX_TOOL_PAGES = 100
 MAX_SERVERS = 32
 MAX_CONNECTIONS = 256
-
-
-class _NoRedirect(urllib.request.HTTPRedirectHandler):
-    """Refuse every redirect: a checked URL must not become an unchecked one."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        return None
-
-
-_OPENER = urllib.request.build_opener(_NoRedirect)
 
 
 def _http_allow():
@@ -369,7 +360,10 @@ class _HttpMcp:
         # configured, and DNS can answer differently later (rebinding).
         _check_http_url(self.url)
         try:
-            with _OPENER.open(req, timeout=self.timeout) as resp:
+            with net_guard.open_url(
+                    req, timeout=self.timeout, allow_private=False,
+                    allow_address=_allowed_address,
+                    follow_redirects=False) as resp:
                 sid = resp.headers.get("Mcp-Session-Id")
                 if sid:
                     self.session = sid

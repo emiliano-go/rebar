@@ -18,6 +18,8 @@ import urllib.parse
 import urllib.request
 from collections import Counter
 
+import net_guard
+
 try:  # imported as a package (tool_system.web_fetch)
     from .grounding_tiers import STOPWORDS, grounded
 except ImportError:  # imported flat: tool_system/ is on sys.path
@@ -100,7 +102,12 @@ def _fetch(query):
                             urllib.parse.urlencode({"q": query,
                                                     "format": "json"}))
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+    # the search proxy is operator configuration: allow exactly its host,
+    # not every private address, and pin the connection like any other fetch
+    host = urllib.parse.urlsplit(SEARX).hostname or ""
+    with net_guard.open_url(
+            req, timeout=TIMEOUT,
+            allow_address=lambda ip, name: name == host) as r:
         data = r.read(MAX_BYTES)
     return json.loads(data.decode("utf-8", "replace"))
 
