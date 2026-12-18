@@ -38,7 +38,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/bench_cost_test.py` | changed since it was recorded: FAILS: 0 | What the benchmark costs, per family, is measured rather than asserted. |
 | `tool_system/bench_discard_test.py` | changed since it was recorded: FAILS: 8 | A model call that answered nothing is a category, not a blank. |
 | `tool_system/bench_metrics_test.py` | BENCH-METRICS-OK | Shared benchmark arithmetic: intervals, conditional rungs, provenance. |
-| `tool_system/bfcl_run_test.py` | changed since it was recorded (tool_system/rebartools/tool_ctl.py): BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
+| `tool_system/bfcl_run_test.py` | changed since it was recorded: BFCL-RUN-TEST-OK | BFCL adapter gates: schema types map honestly, unsupported args are counted. |
 | `tool_system/bigrepo_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): BIGREPO-TEST-DONE | Big-repo battery: two large Python codebases through the docs layer. |
 | `tool_system/business_docs_test.py` | not recorded | Business documents workload: the questions a real business asks of files. |
 | `tool_system/business_workflows_test.py` | not recorded | Business workflows, end to end: the record tools as an assistant uses them. |
@@ -249,6 +249,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rust_features_test.py` | changed since it was recorded (model/copyfix2.py, model/v6.py): RUST-FEATURES-OK: 146 gate(s), 0 skipped, 0 failed | Feature parity gates for the Rust decoder's optional features. |
 | `tool_system/scaffold_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP scaffold fixtures absent (/tmp/fastapi, /tmp/vite) - clone them there to run | - |
 | `tool_system/schedule_migration_test.py` | 0 failure(s) | Hermetic tests for scripts/migrate_schedule_zones.py. |
+| `tool_system/schema_bind_test.py` | not recorded | Schema-guided container argument binding. |
 | `tool_system/semantic_autotrain_hookup_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-HOOKUP-SKIPPED | Gate suite for the opt-in auto-retrain hook on tool registration. |
 | `tool_system/semantic_autotrain_test.py` | changed since it was recorded (model/loader.py, organ/semantic_route.py): SEMANTIC-AUTOTRAIN-OK | Gate suite for organ/semantic_autotrain.py (gated background auto-retrain). |
 | `tool_system/semantic_contract_test.py` | changed since it was recorded: 22 checks, 0 failed | Regression tests for the deterministic semantic proposal contract. |
@@ -355,7 +356,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-340 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 102 never recorded, 31 recorded by the sibling package.
+341 files: 19 clean, 2 not clean, 0 skipped, 186 changed since recorded, 103 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 

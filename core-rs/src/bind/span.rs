@@ -225,6 +225,8 @@ re_accessor!(re_repoish, r"\b([\w.-]+/[\w.-]+)\b");
 re_accessor!(re_between, r"(?i)between\s+(-?\d+(?:\.\d+)?)\s+and\s+(-?\d+(?:\.\d+)?)");
 re_accessor!(re_expr, r"\d[\d\s+\-*/().]*\d|\d");
 re_accessor!(re_proper, r"\b[A-Z][a-z]+(?: [A-Z][a-z]+)?");
+re_accessor!(re_item_sep, r"(?i)\s*(?:,|;|\band\b|\bor\b)\s*");
+re_accessor!(re_paren_group, r"\(([^()]*)\)");
 
 pub(super) fn parse_time_str(t: &str) -> Option<String> {
     let t = ascii_lower(t.trim()).replace('.', "");

@@ -45,13 +45,16 @@ gate("integer/boolean/string/title keep typed anchors",
      and spec["fields"].get("flag") == "boolean@flag"
      and spec["fields"].get("label") == "value@label"
      and spec["fields"].get("title") == "keyword", spec["fields"])
-gate("container/any args are recorded as dropped, not silently mapped",
-     set(dropped) == {"tags", "options", "point", "data"}, dropped)
-gate("dropped args are absent from the field map",
-     not (set(dropped) & set(spec["fields"])), spec["fields"])
-gate("supported args keep their arg_map entries",
-     set(arg_map) == {"weight", "count", "flag", "label", "title"},
+gate("container/any args are declared fields, not dropped",
+     dropped == []
+     and {"tags", "options", "point", "data"} <= set(spec["fields"]),
+     (dropped, spec["fields"]))
+gate("every declared arg keeps its arg_map entry",
+     set(arg_map) == {"weight", "count", "flag", "label", "title",
+                      "tags", "options", "point", "data"},
      arg_map)
+gate("the function's own JSON Schema is carried into the tool spec",
+     spec.get("parameters") == fn["parameters"], spec.get("parameters"))
 gate("description is carried into the tool spec",
      spec.get("description") == "probe", spec.get("description"))
 gate("parameter metadata is carried into field_meta",
@@ -75,8 +78,22 @@ gold_req = {"id_1": [{"probe_tool": {"tags": ["x"]}}]}
 ok, unt, _miss = B._grade_call(
     "probe_tool", "id_1", "probe", {"record": {}}, arg_map, dropped,
     gold_req)
-gate("official grading counts a required dropped arg",
-     not ok and unt == 1, (ok, unt))
+gate("official grading counts a missing required container as an arg miss",
+     not ok and unt == 0, (ok, unt))
+
+gold_arr = {"id_2": [{"probe_tool": {"tags": [["a", "b"]]}}]}
+ok, unt, _miss = B._grade_call(
+    "probe_tool", "id_2", "probe",
+    {"record": {"tags": ["a", "b"]}}, arg_map, dropped, gold_arr)
+gate("official grading accepts an exact container value",
+     ok and unt == 0, (ok, unt))
+
+gold_obj = {"id_3": [{"probe_tool": {"options": [{"k": ["v"]}]}}]}
+ok, unt, _miss = B._grade_call(
+    "probe_tool", "id_3", "probe",
+    {"record": {"options": {"k": "v"}}}, arg_map, dropped, gold_obj)
+gate("official grading compares a dict gold leaf by leaf",
+     ok and unt == 0, (ok, unt))
 
 print("BFCL-RUN-TEST-%s" % ("OK" if not fails else "FAILED"))
 sys.exit(1 if fails else 0)
