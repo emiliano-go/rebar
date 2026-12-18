@@ -79,6 +79,12 @@ counts of what has been learned
 
 `--help` displays command help.
 
+## `rebar org`
+
+organisations, members, invites, settings
+
+`--help` displays command help.
+
 ## `rebar records`
 
 counts per tool
@@ -88,5 +94,11 @@ counts per tool
 ## `rebar serve`
 
 run the API in the foreground
+
+`--help` displays command help.
+
+## `rebar user`
+
+your profile and onboarding
 
 `--help` displays command help.
