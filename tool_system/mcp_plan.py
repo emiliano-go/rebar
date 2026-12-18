@@ -112,11 +112,25 @@ def _clear(ctl):
 #: Result texts that mean "the tool answered nothing", not "the tool
 #: answered". Case-folded and stripped before the comparison.
 _EMPTY_RESULTS = frozenset((
-    "", "none", "null", "nil", "[]", "{}", "()", "no results", "no result",
-    "not found", "no matches", "no match", "empty", "no data",
+    "", "none", "null", "nil", "[]", "{}", "()", "empty",
     # mcp_client._result_text's wording for a result with no body
     "the tool came back empty.",
 ))
+
+#: Result texts that are an explicit negative answer: the tool ran and
+#: found nothing. Case-folded and stripped before the comparison. For a
+#: search or query step that is an answer ("there are none"); for a step
+#: that reads one named thing it means the read failed.
+_NEGATIVE_RESULTS = frozenset((
+    "no results", "no result", "not found", "no matches", "no match",
+    "no data",
+))
+
+#: Steps whose job is to look something up, where "nothing matched" is a
+#: legitimate outcome rather than a failed read.
+_SEARCH_STEP_RE = re.compile(
+    r"\b(?:search|find|look\s*up|lookup|query|list|scan|grep|count|tally)\b",
+    re.I)
 
 #: A step whose words ask for a count or a measure needs a number in its
 #: result; anything else only needs a non-empty answer.
@@ -141,6 +155,9 @@ def _check_result(step, text):
     body = (text or "").strip()
     if body.lower() in _EMPTY_RESULTS:
         return False, "the result was empty"
+    if (body.lower() in _NEGATIVE_RESULTS
+            and not _SEARCH_STEP_RE.search(step.get("text") or "")):
+        return False, "the step reads one thing and the tool found nothing"
     needs = (step.get("expect") or {}).get("needs_number")
     if needs and not re.search(r"\d", body):
         return False, "the step asked for a number and the result has none"
