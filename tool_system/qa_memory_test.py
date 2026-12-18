@@ -78,6 +78,18 @@ hit4 = memory_span("How many pages of the book have I read so far?", pages)
 gate("a corrected count reads the newest statement",
      hit4 is not None and hit4[0] == "300", hit4)
 
+# --- a conversation archive writes each turn as a heading, not a "User:" line ---
+convo = ("### s000.md (text)\n"
+         "# Session s000 - 2023/05/01 (Mon) 10:00\n\n"
+         "## 00 User (2023/05/01 (Mon) 10:00)\n\n"
+         "I completed a degree in Business Administration at the state "
+         "university.\n\n"
+         "## 01 Assistant (2023/05/01 (Mon) 10:00)\n\n"
+         "Congratulations on finishing the degree!\n")
+hit5 = memory_span("What degree did I complete at the state university?", convo)
+gate("a turn-heading archive parses as dated turns",
+     hit5 is not None and hit5[0] == "Business Administration", hit5)
+
 employer = ("# 2022/03/01 (Tue) 10:00\n"
             "User: I work at Acme as a software engineer on the platform "
             "team.\n"

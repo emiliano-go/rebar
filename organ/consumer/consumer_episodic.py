@@ -27,8 +27,12 @@ import re
 
 try:
     from .consumer_text import (DATE, content_words, ranked_spans, token_stem)
+    from .consumer_aggregate import (aggregate_answer, archive_spans,
+                                     aggregate_intent, demand)
 except ImportError:  # loaded flat (script/test path inserts the package dir)
     from consumer_text import (DATE, content_words, ranked_spans, token_stem)
+    from consumer_aggregate import (aggregate_answer, archive_spans,
+                                    aggregate_intent, demand)
 
 # ---------------------------------------------------------------- turns
 
@@ -872,6 +876,18 @@ def answer_episodic(q, L, ctx, k=None):
     terms = _qterms(q)
     if not terms:
         return ("abstain", "question names no subject", None)
+    # Arithmetic over the log (a total, a difference, an average) is not a
+    # single-span act: run the aggregation mechanism first on the whole
+    # archive, and let it answer only when it actually computed a value.
+    # Counts are not in this arm - a count is also how an update question
+    # ("how many Korean restaurants have I tried") is phrased, and the
+    # ordinary reader is the better judge of a state count.
+    if aggregate_intent(q):
+        unit, op, _head = demand(q)
+        if unit != "count" and op in ("sum", "diff", "avg", "min", "max"):
+            agg = aggregate_answer(q, _archive_turns(ctx) or turns)
+            if agg:
+                return ("answer", agg, ("", ""))
     qtype = _qtype(q)
     ord_pick = _ordinal_pick(q, turns, terms)
     if ord_pick:
@@ -912,4 +928,14 @@ def answer_episodic(q, L, ctx, k=None):
         value = _extract(window, q, qtype, terms)
         if _plausible(value, qtype):
             return ("answer", value, (window, turn.get("file") or ""))
+    if aggregate_intent(q):
+        agg = aggregate_answer(q, _archive_turns(ctx) or turns)
+        if agg:
+            return ("answer", agg, ("", ""))
     return ("abstain", "no answer-shaped phrase in the retrieved turns", None)
+
+
+def _archive_turns(ctx):
+    """Dated turns of the whole archive, or None when the context has none."""
+    spans = archive_spans(ctx)
+    return _turns(spans) if spans else None
