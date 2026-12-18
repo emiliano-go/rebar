@@ -1179,6 +1179,7 @@ class HandleExecMixin:
         if not autoweb:
             # asking is not consent: with auto-web off the offer is the
             # answer until the person says "web" (or presses the button)
+            self._web_offer = subject
             return {"status": "abstain", "reason": "no_tool",
                     "detail": ("the archive has no definition of %s"
                                % subject),
@@ -1187,6 +1188,7 @@ class HandleExecMixin:
         if isinstance(w, dict) and w.get("status") == "done":
             w["definition"] = subject
             return w
+        self._web_offer = subject
         return {"status": "abstain", "reason": "no_tool",
                 "detail": ("the archive has no definition of %s and the web "
                            "found none either" % subject),

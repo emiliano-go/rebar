@@ -20,6 +20,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/answer_contract_test.py` | changed since it was recorded: ANSWER-CONTRACT-DONE | The manifest publishes the questions each tool answers, and the tool answers them. |
 | `tool_system/answer_quality_test.py` | not recorded | Answer quality: archive-first definitions and the assistant's name. |
 | `tool_system/answer_text_clean_test.py` | not recorded | Answer text must not carry the trace/ui scaffolding. |
+| `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
 | `tool_system/arg_extraction_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): ARG-EXTRACTION-OK | Schema-aware argument extraction for call tools. |
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
 | `tool_system/aux_store_concurrency_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): AUX-STORE-CONCURRENCY-DONE fail=0 | Aux-store concurrency battery - learn/repairs/plan cross-process writes. |
@@ -76,6 +77,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/docs_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): DOCS-TEST-DONE | Docs model end-to-end: a folder of files becomes durable context. |
 | `tool_system/documentary_answer_test.py` | DOCUMENTARY-ANSWER-DONE fails=0 | A document this install read can answer a question about itself. |
 | `tool_system/documentary_memory_test.py` | PASS | Documentary memory: an ingested document keeps its sections and anchors. |
+| `tool_system/edge_cases_test.py` | not recorded | Edge cases in documents, web, citations and elaboration follow-ups. |
 | `tool_system/elaboration_intent_test.py` | not recorded | Elaboration follow-up intent: recognise, bind, and never search. |
 | `tool_system/engram_sidecar_test.py` | not recorded | Engram sidecar measurement (plain script, repo suite convention). |
 | `tool_system/episodic_memory_test.py` | EPISODIC-DONE | Episodic memory: every mutation leaves one recallable event. |
@@ -103,7 +105,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/hallucination_test.py` | changed since it was recorded: FAILS: 0 | Zero hallucination, measured: an answer has to carry its own evidence. |
 | `tool_system/handle_exec_compare_test.py` | not recorded | A versus question answers two per-noun totals and their gap. |
 | `tool_system/hardening_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): HARDENING-DONE | Hardening suite: adversarial shapes for the copy+rename layers - |
-| `tool_system/help_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
+| `tool_system/help_test.py` | changed since it was recorded: HELP-TEST-DONE 32 pass, 0 fail | help/status model suite: onboarding phrases, non-hijack anchors, |
 | `tool_system/holes_test.py` | changed since it was recorded: HOLES: 17 probes, 0 unexpected | Adversarial hole-hunt for the tool layer. |
 | `tool_system/hooks_test.py` | changed since it was recorded: HOOKS-OK fails=0 | Turn hooks: observe or shape every decision (browser-use#1028 shape, |
 | `tool_system/hunt_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): HUNT-TEST-DONE | Hunt model gates: guard flags, pair flags, honest restraint, edges. |
@@ -155,7 +157,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/pair_battery.py` | trap 7/20 ok (recorded before digests were kept) | The PAIR battery: the frozen gate for the knowledge |
 | `tool_system/pair_join_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): PAIR-JOIN-TEST-DONE 8/11 gates pass | The stage-2 knowledge-join gates. |
 | `tool_system/paraphrase_battery.py` | 138/170 recall at tier 0 with precision 18/18, and 153/170 at tier 1 with the same precision; a score is quoted with its tier because the engine and the repairer are different instruments (recorded before digests were kept) | The paraphrase battery: the fixed target for the intent fallback decoder. |
-| `tool_system/personal_statement_test.py` | STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
+| `tool_system/personal_statement_test.py` | changed since it was recorded: STATEMENT-OK | A thing stated plainly is kept, and a sentence never leaves for the web. |
 | `tool_system/phase2_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): phase2: 16 passed, 0 failed | Phase 2 gates: precompiled routing, the decode cache, warm start, rotation. |
 | `tool_system/pipeline_pending_test.py` | not recorded | Acceptance suite for compound-turn pending confirmation semantics. |
 | `tool_system/pipeline_test.py` | changed since it was recorded: 0 fail(s) | Pipeline tests (roadmap Phase 5): recorder hook, build with data |
@@ -174,6 +176,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/rebarcode_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): REBARCODE-DONE 33 pass, 0 fail | rebar_code suite: shape, review layer, L5, CEGIS, LOO A/B. |
 | `tool_system/rebardev_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARDEV-DONE | rebar_dev round-3 suite: the measured-usage parts (tests, debug, |
 | `tool_system/rebarpr_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): REBARPR-TEST-DONE | rebar_pr + outline suite. |
+| `tool_system/records_edge_test.py` | not recorded | Edge cases in record creation, extraction and display. |
 | `tool_system/refusal_quality_test.py` | not recorded | Refusal quality: a refusal is context aware, human, and still offers an exit. |
 | `tool_system/registry_api_test.py` | changed since it was recorded: REGISTRY-API-DONE fail=0 | Registry API battery - the user-facing tool-creation controller. |
 | `tool_system/registry_contract_test.py` | changed since it was recorded: 0 unexpected | The tool registry as a contract, and the router honouring it. |
@@ -232,6 +235,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/totem_wiring_test.py` | changed since it was recorded: TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
 | `tool_system/trace_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): TRACE-TEST PASS | Decision-trace regression tests. |
 | `tool_system/unicode_span_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): UNICODE-SPAN-OK | Unicode/byte-offset safety through the Rust binder (rb_bind_arguments). |
+| `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |
 | `tool_system/uploaded_xml_test.py` | not recorded | Uploaded XML/CSV business flow: handle -> inbox -> read -> business answers. |
 | `tool_system/verify_test.py` | changed since it was recorded (core_py/extraction.py, core_py/fallback.py): VERIFY-OK | A stated figure can be checked by someone who does not trust the answer. |
 | `tool_system/vocab_drift_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): FAILS: 0 | Drift gate for the generated vocab artifact (Stage 2). |
@@ -254,9 +258,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `calc/sources_test.py` | SOURCES-DONE 19/19 | Which table the words are about, when there is more than one. |
 | `rebartools/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 
-239 files: 48 clean, 4 not clean, 0 skipped, 146 changed since recorded, 40 never recorded, 1 recorded by the sibling package.
+243 files: 47 clean, 4 not clean, 0 skipped, 147 changed since recorded, 44 never recorded, 1 recorded by the sibling package.
 
-4 of the 48 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 47 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 

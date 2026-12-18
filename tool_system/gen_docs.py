@@ -760,6 +760,8 @@ ENV_MEANING = {
     "REBAR_STORAGE": "Which storage the archives use. `sqlite` is the only "
                      "accepted value: `json` is refused rather than silently "
                      "serving a mirror the product no longer writes.",
+    "REBAR_EDGE_TEST_DATA": "Scratch data root for the record-edge suite, so "
+                            "a run never touches a real archive.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
