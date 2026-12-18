@@ -1157,6 +1157,14 @@ ENV_MEANING = {
                                   "refuses them so writes go through handle and "
                                   "its confirmation gate. The rebar proxy opts "
                                   "in for its own background writes.",
+    "REBAR_XML_MAX_BYTES": "Uploaded XML byte budget (default 200 MiB).",
+    "REBAR_XML_MAX_DEPTH": "Maximum XML element nesting depth (default 128).",
+    "REBAR_XML_MAX_ELEMENTS": "Maximum XML elements read (default 20,000,000).",
+    "REBAR_XML_MAX_TEXT": "Maximum decoded XML text characters (default 1000 MiB).",
+    "REBAR_XML_MAX_ENTITY_DECLS": "Maximum entity declarations allowed (default 256).",
+    "REBAR_XML_MAX_EXPANSION_RATIO": "Maximum text-to-byte expansion ratio (default 8.0).",
+    "REBAR_XML_EXPANSION_FLOOR": "Text size below which the expansion ratio is not enforced (default 1 MiB).",
+    "REBAR_XML_TIME_BUDGET": "Seconds allowed for one XML document read (default 120).",
     "REBAR_MCP_MAX_LINE": "Largest JSON-RPC line the MCP stdio server accepts, "
                           "in characters (default 16 MB); a longer line is "
                           "discarded and answered with an error.",

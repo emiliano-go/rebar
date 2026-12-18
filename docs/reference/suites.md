@@ -206,7 +206,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/renderer_test.py` | RENDERER-TEST-DONE 93/93 | Renderer tests: facts are copied, only the glue answers to temperature. |
 | `tool_system/report_test.py` | changed since it was recorded: REPORT-TEST-DONE 15/15 | Tests for the report layer: a multi-page document assembled from records. |
 | `tool_system/research_db_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): RESEARCH-DB-DONE fails=0 | Research reports and database questions, over fakes built here. |
-| `tool_system/research_loop_test.py` | RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
+| `tool_system/research_loop_test.py` | changed since it was recorded (tool_system/research_loop.py): RESEARCH-LOOP-TEST-DONE 19/19 | Tests for the recursive research loop, against a stub corpus. |
 | `tool_system/retrieval_battery.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Retrieval: does the store rank better than it merely matches? |
 | `tool_system/routines_test.py` | changed since it was recorded: routines: all pass | Phase B: a habit that answers which tool, and never what a field says. |
 | `tool_system/routing_names_test.py` | changed since it was recorded: ROUTING-NAMES-OK | A tool you name is the tool that answers, and its own name always reaches it. |
@@ -275,6 +275,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/web_rank_test.py` | not recorded | Host-preference regression tests for the web lookup condenser. |
 | `tool_system/web_snippet_quality_test.py` | not recorded | Source-quality regression tests for the web lookup condenser. |
 | `tool_system/websearch_test.py` | changed since it was recorded: WEBSEARCH-TEST-DONE fail=0 | Web lookup model regression tests. |
+| `tool_system/xml_bounds_test.py` | not recorded | Hostile XML is refused end to end, and ordinary XML still answers. |
 | `tool_system/zip_cap_test.py` | not recorded | A zip container is decompressed under a cap, not all at once. |
 | `model/ingest_test.py` | changed since it was recorded (organ/consumer/consumer_extract.py, organ/consumer/ingest.py): INGEST-TEST FAIL (17/18) | Ingest tests. Three evidence classes, per the anti-circularity rule: |
 | `model/kvcache_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): KV-CACHE-OK | The steppers must be exact where they are used and must refuse where they are not. |
@@ -305,10 +306,11 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_server_hardening.py` | recorded by the sibling package's own runner | The MCP stdio surface refuses hostile shapes instead of dying on them. |
 | `rebar-mcp/tests/test_showcase_fixture.py` | recorded by the sibling package's own runner | The showcase fixture is the documented baseline, and seeding is safe. |
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
+| `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-291 files: 32 clean, 1 not clean, 0 skipped, 170 changed since recorded, 68 never recorded, 20 recorded by the sibling package.
+293 files: 31 clean, 1 not clean, 0 skipped, 171 changed since recorded, 69 never recorded, 21 recorded by the sibling package.
 
-4 of the 32 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 31 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
