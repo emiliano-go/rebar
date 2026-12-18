@@ -807,6 +807,9 @@ ENV_MEANING = {
     "REBAR_SHOWCASE_DOC": "Path to the showcase prompt script whose documented "
                           "expected values the script-runner suite checks; "
                           "unset uses the checkout's copy.",
+    "REBAR_REASON_POLICY": "Plan verification policy: `checked` (default) "
+                           "checks each plan step's result before counting it "
+                           "done; `baseline` skips that check for A/B runs.",
     "REBAR_API_KEYS": "A JSON object mapping bearer token to user, for a "
                       "deployment that serves more than one person. Unset keeps "
                       "the single-user behaviour the loopback bind assumes.",
