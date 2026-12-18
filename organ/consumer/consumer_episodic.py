@@ -1609,8 +1609,18 @@ def answer_episodic(q, L, ctx, k=None):
             return ("answer", latest, ("", ""))
     for sc, window, turn in scored[:6]:
         value = _extract(window, q, qtype, terms)
-        if _plausible(value, qtype):
-            return ("answer", value, (window, turn.get("file") or ""))
+        if not _plausible(value, qtype):
+            continue
+        # Confidence: the sentence that answers must carry more of the
+        # question than a passing topical overlap. One shared word is a
+        # coincidence; two, or half the question, is evidence. Without this
+        # the best-looking sentence of a barely related archive is answered
+        # from, which turns "not on record" into a confident wrong value.
+        shared = set(_stem_seq(window)) & set(terms)
+        if len(terms) >= 2 and not (len(shared) >= 2
+                                   or len(shared) * 2 >= len(terms)):
+            continue
+        return ("answer", value, (window, turn.get("file") or ""))
     if aggregate_intent(q):
         agg = aggregate_answer(q, _archive_turns(ctx) or turns)
         if agg:
