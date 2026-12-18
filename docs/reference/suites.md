@@ -24,6 +24,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/answer_voice_test.py` | not recorded | The house voice: several ways to say one thing, never a changed fact. |
 | `tool_system/api_edge_test.py` | not recorded | API edge suite: request/response shapes, auth, streaming and concurrency. |
 | `tool_system/api_fuzz_test.py` | not recorded | API chaos suite: hostile request shapes the way a person (or a buggy client) sends them. |
+| `tool_system/api_openai_compat_test.py` | not recorded | OpenAI-compatibility suite for the rebar HTTP API. |
 | `tool_system/api_policy_test.py` | not recorded | Management routes obey the access policy, and user URLs cannot SSRF. |
 | `tool_system/arg_extraction_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): ARG-EXTRACTION-OK | Schema-aware argument extraction for call tools. |
 | `tool_system/args_battery.py` | precision 11/11 (recorded before digests were kept) | The ARGS battery: slot extraction, frozen BEFORE any |
@@ -343,7 +344,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-328 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 91 never recorded, 31 recorded by the sibling package.
+329 files: 19 clean, 2 not clean, 0 skipped, 185 changed since recorded, 92 never recorded, 31 recorded by the sibling package.
 
 4 of the 19 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
