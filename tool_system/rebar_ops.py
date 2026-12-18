@@ -40,6 +40,12 @@ def _labels(d):
 class Metrics:
     """Counters, gauges and histograms, rendered as Prometheus text."""
 
+    # A label value is attacker-influenced on the request path (a 404 path,
+    # a user id). Bounded series keep /metrics from becoming the leak it is
+    # supposed to report: past the cap, new label sets fold into one
+    # overflow series per metric instead of growing the dict forever.
+    MAX_SERIES = int(os.environ.get("REBAR_METRICS_MAX_SERIES", "2000"))
+
     def __init__(self):
         self._lock = threading.Lock()
         self._counters = {}
@@ -50,16 +56,25 @@ class Metrics:
     def inc(self, name, labels=None, by=1.0):
         key = (name, tuple(sorted((labels or {}).items())))
         with self._lock:
+            if key not in self._counters and \
+                    len(self._counters) >= self.MAX_SERIES:
+                key = (name, (("overflow", "1"),))
             self._counters[key] = self._counters.get(key, 0.0) + by
 
     def set(self, name, value, labels=None):
         key = (name, tuple(sorted((labels or {}).items())))
         with self._lock:
+            if key not in self._gauges and \
+                    len(self._gauges) >= self.MAX_SERIES:
+                key = (name, (("overflow", "1"),))
             self._gauges[key] = float(value)
 
     def observe(self, name, value, labels=None):
         key = (name, tuple(sorted((labels or {}).items())))
         with self._lock:
+            if key not in self._hists and \
+                    len(self._hists) >= self.MAX_SERIES:
+                key = (name, (("overflow", "1"),))
             hist = self._hists.get(key)
             if hist is None:
                 hist = [[0] * len(TURN_BUCKETS), 0.0, 0]
@@ -168,6 +183,11 @@ class Idempotency:
 
     def put(self, key, status, ctype, body):
         if not key:
+            return
+        # A replayed answer is held in memory: a handful of large ones would
+        # undo the point of the cap. Above this size the retry simply runs
+        # again, which is honest - the shield is for ordinary turns.
+        if body is not None and len(body) > 256 * 1024:
             return
         now = time.time()
         with self._lock:

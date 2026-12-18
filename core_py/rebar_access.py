@@ -184,9 +184,25 @@ class RulePolicy(AccessPolicy):
 PRIVILEGES = ("read", "local_write", "external_read", "external_write",
               "destructive", "administrative")
 
-_DESTRUCTIVE_ACTIONS = ("delete", "forget")
-_WRITE_ACTIONS = ("create", "edit", "ingest")
-_ADMIN_ACTIONS = ("register_tool", "unregister_tool")
+_DESTRUCTIVE_ACTIONS = ("delete", "forget", "drop", "purge", "truncate",
+                       "reset", "revoke")
+_WRITE_ACTIONS = ("create", "edit", "ingest", "save", "receive", "connect",
+                  "import", "export", "write", "move", "copy", "approve",
+                  "schedule", "run", "tick")
+_ADMIN_ACTIONS = ("register_tool", "unregister_tool", "register",
+                  "unregister")
+
+
+def _action_has(action, words):
+    """True when an action name is or contains one of these verbs.
+
+    Actions are named by the tool ("tasks_delete", "save", "forget"), so an
+    exact-match table missed every compound name and classified a deletion as
+    a read.
+    """
+    toks = [t for t in str(action or "").lower().replace("-", "_").split("_")
+            if t]
+    return any(w in toks or str(action or "").lower() == w for w in words)
 
 
 def required_privilege(req):
@@ -194,11 +210,12 @@ def required_privilege(req):
     if (req.get("kind") or "tool") == "admin":
         return "administrative"
     action = str(req.get("action") or "")
-    if action in _DESTRUCTIVE_ACTIONS:
+    if _action_has(action, _DESTRUCTIVE_ACTIONS):
         return "destructive"
-    if action in _ADMIN_ACTIONS:
+    if _action_has(action, _ADMIN_ACTIONS):
         return "administrative"
-    if action in _WRITE_ACTIONS:
+    if _action_has(action, _WRITE_ACTIONS) or (
+            req.get("mutation") and action):
         return "local_write"
     return "read"
 
@@ -487,3 +504,4 @@ def load_policy(env=None):
         raise ValueError("policy factory %s produced an object without "
                          "allowed()/visible()" % env)
     return p
+

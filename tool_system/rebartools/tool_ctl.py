@@ -172,13 +172,21 @@ class ToolCtl:
         return args
 
     # -- the turn surface --------------------------------------------------
+    def _invalidate(self):
+        """Drop cached attribute values after anything could have changed."""
+        values = object.__getattribute__(self, "_values")
+        values.clear()
+
     def handle(self, text, **kw):
         args = {"text": text, **self._session_args()}
         # only what the wire can carry: a callback (on_event, on_token) is a
         # local observer by nature and stays in this process
         args.update({k: _jsonable(v) for k, v in kw.items()
                      if _wireable(v)})
-        return mcp_client.client().call("rebar_handle", args)
+        try:
+            return mcp_client.client().call("rebar_handle", args)
+        finally:
+            self._invalidate()
 
     # -- everything else, over MCP ----------------------------------------
     def _call(self, method, args, kwargs):

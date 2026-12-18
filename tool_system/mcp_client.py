@@ -2292,7 +2292,8 @@ def _host_drive(ctl, res, tools, messages, allow=None, harmless=None,
         if getattr(ctl, "_mcp_plan", None) is not None:
             import mcp_plan as _mp
             res = _mp.plan_advance(ctl, executed, tools, messages,
-                                   allow=allow, harmless=harmless)
+                                   allow=allow, harmless=harmless,
+                                   permit=permit)
             continue
         if len(executed) == 1:
             return {"content": _result_text(executed[0]),
@@ -2351,7 +2352,8 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
         _backs = _mp.gather_results(ctl._mcp_plan, messages)
         if _backs:
             _res = _mp.plan_advance(ctl, _backs, tools, messages,
-                                    allow=allow, harmless=harmless)
+                                    allow=allow, harmless=harmless,
+                                    permit=permit)
             return _host_drive(ctl, _res, tools, messages, allow, harmless,
                                permit=permit)
     back = _last_tool_message(messages)
@@ -2372,7 +2374,11 @@ def turn(ctl, text, tools, messages, allow=None, harmless=None, permit=None):
     _host = _host_for(ctl)
     if _host is not None:
         _hspecs = _host.catalogue()
-        if permit is None and allow is not None:
+        if permit is None:
+            # No profile permit: the legacy allowlist still applies, and
+            # with no allowlist at all the read-only screen does. Adding
+            # host tools unfiltered made a configured host the one catalogue
+            # the default policy did not cover.
             _hspecs = allowed(_hspecs, allow, harmless)
         _have = {(_fn(t) or {}).get("name") for t in offered}
         offered = list(offered) + [

@@ -22,6 +22,7 @@ Env:
 """
 
 import datetime
+import hashlib
 import hmac
 import json
 import os
@@ -29,6 +30,7 @@ import random
 import re
 import signal
 import sys
+import tempfile
 import threading
 import time
 import urllib.parse
@@ -134,6 +136,32 @@ METRICS = rebar_ops.Metrics()
 RATE = rebar_ops.RateLimiter(RATE_PER_MIN, RATE_BURST)
 IDEM = rebar_ops.Idempotency()
 STARTED = time.time()
+
+# Management routes change what this process may do - spawn an MCP server,
+# fetch an arbitrary URL, install a profile, run a proactive task - so they
+# pass the same access policy as the engine's own admin choke points. The
+# default (no policy configured) stays open for single-user use; a deployment
+# that injects REBAR_POLICY/REBAR_POLICY_FILE gets these gated with
+# "admin:<tool>:<action>" like everything else.
+ADMIN_ROUTES = {
+    "/v1/rebar/canvas/connect": ("admin", "canvas_connect"),
+    "/v1/rebar/connections/discover": ("admin", "connections_discover"),
+    "/v1/rebar/connections/test": ("admin", "connections_test"),
+    "/v1/rebar/connections/save": ("admin", "connections_save"),
+    "/v1/rebar/connections/delete": ("admin", "connections_delete"),
+    "/v1/rebar/mcp/profile": ("admin", "mcp_profile"),
+    "/v1/rebar/proactive/settings": ("admin", "proactive_settings"),
+    "/v1/rebar/proactive/approve": ("admin", "proactive_approve"),
+    "/v1/rebar/proactive/schedule": ("admin", "proactive_schedule"),
+    "/v1/rebar/proactive/tick": ("admin", "proactive_tick"),
+    "/v1/rebar/proactive/tasks": ("admin", "proactive_tasks"),
+    "/v1/rebar/proactive/tasks/delete": ("admin", "proactive_tasks_delete"),
+    "/v1/rebar/proactive/tasks/approve": ("admin", "proactive_tasks_approve"),
+    "/v1/rebar/proactive/tasks/run": ("admin", "proactive_tasks_run"),
+    "/v1/rebar/proactive/feedback": ("admin", "proactive_feedback"),
+    "/v1/rebar/proactive/notifications/read": ("admin",
+                                               "proactive_notifications_read"),
+}
 
 # Two limits that exist because ThreadingMixIn spawns a thread per connection:
 # a client that opens sockets pays for them. REQUEST_TIMEOUT closes a silent
@@ -286,8 +314,86 @@ WHY_RE = re.compile(
 # ("verbatim read-only copy saved at <path>"); the model files those
 # copies into its searchable documents tree
 FILE_HANDLE_RE = re.compile(
-    r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-f]+\): '
+    r'\[File "([^"]+)" \((\d+) bytes, sha256:[0-9a-fA-F]+\): '
     r'verbatim read-only copy saved at "([^"]+)"\.[^\]]*\]')
+
+# A handle is text the model reads, and anybody can type its shape. The digest
+# it carries is therefore the capability: a file the sender cannot read is a
+# file whose sha256 they cannot state, so intake checks the copy against it
+# instead of trusting the path. The cap bounds the read even when a sender
+# declares a huge (real) size.
+UPLOAD_MAX_BYTES = int(os.environ.get("REBAR_MAX_UPLOAD",
+                                     str(64 * 1024 * 1024)))
+
+
+def _stage_upload(path, size, digest, dest_dir):
+    """Copy one handle's file into a private dir, hashing as it copies.
+
+    The check and the copy are one read of one open file, so a path swapped
+    between them cannot smuggle a different file in: the bytes that are kept
+    are exactly the bytes that were hashed. Returns (staged_path, why).
+    """
+    if not digest:
+        return None, "the handle carries no sha256"
+    try:
+        if not os.path.isfile(path):
+            return None, "no such file"
+        if size > UPLOAD_MAX_BYTES:
+            return None, ("larger than the %d byte upload cap"
+                          % UPLOAD_MAX_BYTES)
+        os.makedirs(dest_dir, mode=0o700, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix="upload-", dir=dest_dir)
+        h = hashlib.sha256()
+        total = 0
+        try:
+            with os.fdopen(fd, "wb") as out, open(path, "rb") as src:
+                for chunk in iter(lambda: src.read(1024 * 1024), b""):
+                    total += len(chunk)
+                    if total > UPLOAD_MAX_BYTES:
+                        raise ValueError(
+                            "larger than the %d byte upload cap"
+                            % UPLOAD_MAX_BYTES)
+                    h.update(chunk)
+                    out.write(chunk)
+            if total != size:
+                os.unlink(tmp)
+                return None, "size differs from the handle"
+            if h.hexdigest().lower() != digest.lower():
+                os.unlink(tmp)
+                return None, "sha256 differs from the handle"
+            os.chmod(tmp, 0o400)
+            return tmp, None
+        except BaseException:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+            raise
+    except (OSError, ValueError) as exc:
+        return None, str(exc)
+
+
+def verified_file_handles(text, dest_dir):
+    """(files, refused) parsed from handle text.
+
+    files is [(name, staged_path)] for copies whose bytes match the declared
+    digest; refused is [(name, why)] for handles that do not. A handle is
+    stripped from the ask whether or not it verifies, so the path is never
+    part of the question the engine reads. The staged copy is the caller's to
+    remove: it lives in a private directory and is not the named path.
+    """
+    files, refused, staged = [], [], []
+    for m in FILE_HANDLE_RE.finditer(text or ""):
+        name, size, path = m.group(1), int(m.group(2)), m.group(3)
+        digest = re.search(r"sha256:([0-9a-fA-F]{64})", m.group(0))
+        copy, why = _stage_upload(path, size,
+                                 digest.group(1) if digest else "", dest_dir)
+        if copy is None:
+            refused.append((name, why))
+        else:
+            files.append((name, copy))
+            staged.append(copy)
+    return files, refused, staged
 
 
 def _chat_shape_error(req):
@@ -582,6 +688,66 @@ class Handler(BaseHTTPRequestHandler):
         self._json(403, {"error": {"message": "admin user required"}})
         return False
 
+    def _admin_gate(self, tool, action):
+        """(ok, note) for one management capability, from the harness policy.
+
+        The policy is loaded here, in the API process, because it is the same
+        environment the tool server is given; no policy configured means the
+        documented default-open single-user behaviour. A policy that cannot
+        load denies: a configured guard must never silently disappear.
+        """
+        try:
+            import rebartools.rebar_access as _ra
+            pol = _ra.load_policy()
+        except Exception as exc:
+            return False, "the access policy could not be loaded (%s)" % (
+                type(exc).__name__,)
+        if pol is None:
+            return True, None
+        ok, note = _ra.SafePolicy(pol).allowed(self._auth_user(), {
+            "kind": "admin", "tool": tool, "action": action,
+            "mutation": True,
+            # This route *is* the administrative surface, so it declares
+            # that capability. Without it CapabilityPolicy would deny every
+            # management route even when RulePolicy explicitly allowed it.
+            "spec": {"capability": {"privileges": ["administrative"]}}})
+        return bool(ok), note
+
+    def _admin_refusal(self, tool, action):
+        """A 403 response when the policy denies, else None."""
+        ok, note = self._admin_gate(tool, action)
+        if ok:
+            return None
+        METRICS.inc("rebar_rejected_total", {"why": "policy"})
+        return self._json(403, {"error": {
+            "message": "the access policy denies %s:%s" % (tool, action),
+            "note": note}})
+
+    def _rate_limited(self):
+        """A 429 response when this principal is over its rate, else None.
+
+        One bucket per authenticated user, not per process: behind a tunnel
+        every request arrives from 127.0.0.1, so an address-keyed limiter was
+        one global bucket for every tenant. Applied before any route runs, so
+        a management route costs a token like a turn does.
+        """
+        ok, retry = RATE.take(self._auth_user())
+        if ok:
+            return None
+        METRICS.inc("rebar_rejected_total", {"why": "rate"})
+        body = json.dumps({"error": {"message":
+                                     "too many turns, retry in %ds"
+                                     % retry}}).encode()
+        self.send_response(429)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Retry-After", str(retry))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        self.wfile.write(body)
+        self.close_connection = True
+        return True
+
     def do_OPTIONS(self):
         origin = self.headers.get("Origin") or ""
         if not re.match(r"^http://(127\.0\.0\.1|localhost):\d+$", origin):
@@ -609,6 +775,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path.startswith("/v1/rebar/") or path in ("/metrics",
+                                                    "/ui/download"):
+            # The read routes are cheap per call but not free (a memory export
+            # walks the store): one principal gets one bucket, like a turn.
+            if not self._authorized():
+                return self._json(401, {"error": {"message": "bad key"}})
+            if self._rate_limited():
+                return
         if path == "/ui":
             return self._raw(200, UI_PAGE.encode("utf-8"),
                              "text/html; charset=utf-8")
@@ -904,6 +1078,12 @@ class Handler(BaseHTTPRequestHandler):
         can be in flight at all. A refusal with a sentence and a 503 is the
         honest answer when the alternative is unbounded threads.
         """
+        # Refuse an unauthenticated request before it can hold a turn slot:
+        # a client that never sends a body would otherwise park one of the
+        # bounded slots for the whole socket timeout, with no key at all.
+        if not self._authorized():
+            self.close_connection = True
+            return self._json(401, {"error": {"message": "bad key"}})
         if not _TURN_SLOTS.acquire(blocking=False):
             METRICS.inc("rebar_rejected_total", {"why": "busy"})
             self.close_connection = True      # the body was never read
@@ -1149,6 +1329,13 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return self._json(501, {"error": {"message":
                                               "unsupported transfer encoding"}})
+        if te and self.headers.get("Content-Length") is not None:
+            # Two framing headers are a request-smuggling shape: a proxy may
+            # believe the length while this process believes the chunks.
+            self.close_connection = True
+            return self._json(400, {"error": {"message":
+                                              "both transfer-encoding and "
+                                              "content-length"}})
         if "chunked" in te:
             try:
                 raw = self._read_chunked()
@@ -1170,6 +1357,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(400, {"error": {"message":
                                                   "bad request: %s" % e}})
         else:
+            lengths = {v.strip()
+                       for v in (self.headers.get_all("Content-Length") or [])}
+            if len(lengths) > 1:
+                self.close_connection = True
+                return self._json(400, {"error": {"message":
+                                                  "conflicting content lengths"}})
             try:
                 n = int(self.headers.get("Content-Length", "0"))
             except (TypeError, ValueError):
@@ -1223,6 +1416,7 @@ class Handler(BaseHTTPRequestHandler):
         events = None
         r = None
         t0 = time.time()
+        _user_data = ctl(self._auth_user()).data
         try:
             text = extract_user_text(req.get("messages"))
             # Session carry-over: DSH re-sends full history but the engine
@@ -1276,10 +1470,29 @@ class Handler(BaseHTTPRequestHandler):
                 ptok = len(text.encode("utf-8", "replace"))
                 _say("out", "<decision trace, %d chars>" % len(out))
             else:
-                files = [(m[0], m[2])
-                         for m in FILE_HANDLE_RE.findall(text)]
-                if files:
+                files, refused, staged_files = verified_file_handles(
+                    text, os.path.join(_user_data, ".uploads"))
+                if FILE_HANDLE_RE.search(text):
                     text = FILE_HANDLE_RE.sub("", text).strip()
+                if refused:
+                    why = "; ".join("%s: %s" % (n, w)
+                                    for n, w in refused[:3])
+                    for staged in staged_files:
+                        try:
+                            os.unlink(staged)
+                        except OSError:
+                            pass
+                    return {
+                        "early": self._mcp_reply(
+                            cid_holder[0], created_holder[0], model,
+                            {"content": "I can't take that attachment: %s."
+                                        % why,
+                             "tool_calls": None,
+                             "trace": "File intake refused: the handle's "
+                                      "path and sha256 did not agree."},
+                            sse, stream, len(text.encode("utf-8", "replace"))),
+                        "out": None, "r": None, "text": text, "ptok": 0,
+                        "t0": None}
                 t0 = time.time()
                 emit_reasoning("How I decided your last message:\n\n")
                 emit_event({"step": "you", "text": text, "ms": 0})
@@ -1300,8 +1513,15 @@ class Handler(BaseHTTPRequestHandler):
                         emit_event(ev)
 
                 c = ctl(self._auth_user())
-                r = c.handle(text, files=files, on_event=on_event,
-                             session_id=_sc_sid, on_token=on_token)
+                try:
+                    r = c.handle(text, files=files, on_event=on_event,
+                                 session_id=_sc_sid, on_token=on_token)
+                finally:
+                    for staged in staged_files:
+                        try:
+                            os.unlink(staged)
+                        except OSError:
+                            pass
                 routed, route_ms = (c.last_route_info()
                                     if hasattr(c, "last_route_info")
                                     else (None, 0))
@@ -1333,7 +1553,12 @@ class Handler(BaseHTTPRequestHandler):
                 # sub-millisecond local reply and report ~6.7M tok/s.
                 ptok = len(text.encode("utf-8", "replace"))
         except Exception as e:
-            out = "Internal error: %s" % e
+            # The detail goes to the log, not to the caller: an exception can
+            # carry another workspace's path or a fragment of stored data.
+            rebar_ops.log(rid=getattr(self, "_rid", ""), event="turn_error",
+                          error=type(e).__name__, detail=str(e)[:300])
+            out = ("Internal error: the turn could not be completed "
+                   "(request %s)." % (getattr(self, "_rid", "") or "-"))
         try:
             _sc.record_turn(
                 _sc_sid, original, out,
@@ -1515,6 +1740,13 @@ class Handler(BaseHTTPRequestHandler):
         if not self._authorized():
             METRICS.inc("rebar_rejected_total", {"why": "auth"})
             return self._json(401, {"error": {"message": "bad key"}})
+        if self._rate_limited():
+            return
+        need = ADMIN_ROUTES.get(path.rstrip("/"))
+        if need:
+            refused = self._admin_refusal(*need)
+            if refused is not None:
+                return refused
         # Configuring MCP servers (and so choosing the commands this install
         # runs) is an operator action, not something every dashboard visitor
         # may do. The proxy's identity assertion decides who the visitor is.
@@ -1769,21 +2001,6 @@ class Handler(BaseHTTPRequestHandler):
         if path in ("/v1/rebar/aliases/delete",
                     "/v1/rebar/aliases/delete/"):
             return self._aliases_route(create=False)
-        ok, retry = RATE.take(API_KEY or (self.client_address or ["-"])[0])
-        if not ok:
-            METRICS.inc("rebar_rejected_total", {"why": "rate"})
-            body = json.dumps({"error": {"message":
-                                         "too many turns, retry in %ds"
-                                         % retry}}).encode()
-            self.send_response(429)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Retry-After", str(retry))
-            self.send_header("Connection", "close")
-            self.end_headers()
-            self.wfile.write(body)
-            self.close_connection = True
-            return
         req = self._read_body()
         if req is None:
             return

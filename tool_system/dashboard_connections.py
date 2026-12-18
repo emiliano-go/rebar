@@ -9,6 +9,7 @@ import datetime
 import ipaddress
 import json
 import os
+import re
 import shlex
 import socket
 import threading
@@ -22,6 +23,11 @@ import mcp_host
 _LOCK = threading.RLock()
 _CLIENTS = {}
 _REFRESHING = set()
+MAX_REPLY = int(os.environ.get("REBAR_MCP_MAX_REPLY",
+                              str(8 * 1024 * 1024)))
+MAX_TOOL_PAGES = 100
+MAX_SERVERS = 32
+MAX_CONNECTIONS = 256
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -164,12 +170,88 @@ def _mask_server(server):
     return {
         "name": server.get("name", ""),
         "transport": server.get("transport", "stdio"),
-        "command": server.get("command", ""),
-        "args": server.get("args") or [],
-        "url": server.get("url", ""),
+        # A command line and a URL carry credentials as often as env does
+        # (`--token ...`, `?api_key=...`), so the same rule applies to them.
+        "command": _redact_text(server.get("command", "")),
+        "args": _redact_argv(server.get("args") or []),
+        "url": _redact_url(server.get("url", "")),
         "envKeys": sorted((server.get("env") or {}).keys()),
         "headerKeys": sorted((server.get("headers") or {}).keys()),
     }
+
+
+_SECRET_WORD = ("token", "key", "secret", "password", "passwd", "auth",
+                "credential", "cookie", "session")
+
+
+def _redact_argv(args):
+    """Redact an argument list, including the value AFTER a secret flag.
+
+    "--api-key xyz" is two list entries: redacting each on its own hides the
+    flag's name but leaves the value beside it in the clear.
+    """
+    out = []
+    hide_next = False
+    for arg in args:
+        text = str(arg)
+        if hide_next:
+            out.append("<redacted>")
+            hide_next = False
+            continue
+        red = _redact_text(text)
+        out.append(red)
+        if ("=" not in text and text.startswith("-")
+                and any(w in text.lower() for w in _SECRET_WORD)):
+            hide_next = True
+    return out
+
+
+def _redact_text(value):
+    """Hide a credential-shaped value while keeping the shape readable."""
+    text = str(value or "")
+    text = re.sub(
+        r"(?i)\b([\w-]*(?:token|key|secret|password|passwd|auth|credential)"
+        r"[\w-]*)(\s*[=:]\s*|\s+)([^\s&,;]+)",
+        lambda m: m.group(1) + m.group(2) + "<redacted>", text)
+    text = re.sub(r"\b(?:sk-|ghp_|github_pat_|xox[baprs]-)[A-Za-z0-9_-]{8,}",
+                  "<redacted>", text)
+    return text
+
+
+def _redact_url(value):
+    """Origin and path only: userinfo and query values are credentials."""
+    url = str(value or "")
+    if not url:
+        return ""
+    try:
+        parts = urllib.parse.urlsplit(url)
+        query = urllib.parse.parse_qsl(parts.query, keep_blank_values=True)
+        safe_q = "&".join("%s=<redacted>" % urllib.parse.quote(k)
+                         for k, _v in query)
+        netloc = parts.hostname or ""
+        if parts.port:
+            netloc += ":%d" % parts.port
+        return urllib.parse.urlunsplit(
+            (parts.scheme, netloc, parts.path, safe_q, ""))
+    except ValueError:
+        return _redact_text(url)
+
+
+def _redact_obj(obj):
+    """Mask values whose own key names a credential, recursively."""
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            if any(w in str(k).lower() for w in _SECRET_WORD):
+                out[str(k)] = "<redacted>"
+            else:
+                out[str(k)] = _redact_obj(v)
+        return out
+    if isinstance(obj, list):
+        return [_redact_obj(v) for v in obj]
+    if isinstance(obj, str):
+        return _redact_text(obj)
+    return obj
 
 
 def state(data_dir):
@@ -182,7 +264,7 @@ def state(data_dir):
             "title": c.get("title", ""),
             "server": c.get("server", ""),
             "tool": c.get("tool", ""),
-            "args": c.get("args") if isinstance(c.get("args"), dict) else {},
+            "args": _redact_obj(c.get("args")) if isinstance(c.get("args"), dict) else {},
             "widget": c.get("widget", "list"),
             "mapping": c.get("mapping") if isinstance(c.get("mapping"), dict) else {},
             "refreshSeconds": c.get("refreshSeconds", 300),
@@ -294,7 +376,11 @@ class _HttpMcp:
                 if notify:
                     return None
                 ctype = resp.headers.get("Content-Type", "")
-                body = resp.read().decode("utf-8", "replace")
+                raw = resp.read(MAX_REPLY + 1)
+                if len(raw) > MAX_REPLY:
+                    raise ValueError("MCP HTTP reply is larger than %d bytes"
+                                     % MAX_REPLY)
+                body = raw.decode("utf-8", "replace")
                 if "text/event-stream" in ctype:
                     for line in body.splitlines():
                         if line.startswith("data:"):
@@ -333,12 +419,17 @@ class _HttpMcp:
     def tools_list(self):
         tools = []
         cursor = None
-        while True:
+        for _page in range(MAX_TOOL_PAGES):
             result = self._post("tools/list", {} if cursor is None else {"cursor": cursor}) or {}
-            tools.extend(result.get("tools") or [])
+            batch = result.get("tools") or []
+            if not isinstance(batch, list):
+                raise ValueError("MCP HTTP server returned a non-list tools field")
+            tools.extend(batch)
             cursor = result.get("nextCursor")
             if not cursor:
                 return tools
+        raise ValueError("MCP HTTP server kept paginating tools/list past %d "
+                         "pages" % MAX_TOOL_PAGES)
 
     def call_tool(self, name, arguments):
         return self._post("tools/call", {
@@ -363,8 +454,17 @@ def _client_for(server):
         client.connect()
     else:
         client = _HttpMcp(server["url"], server.get("headers"), timeout=30)
+    old = None
     with _LOCK:
+        if len(_CLIENTS) >= MAX_SERVERS and key not in _CLIENTS:
+            old_key = next(iter(_CLIENTS))
+            old = _CLIENTS.pop(old_key)
         _CLIENTS[key] = client
+    if old is not None:
+        try:
+            old.close()
+        except Exception:
+            pass
     return client
 
 
@@ -373,6 +473,25 @@ def _drop_client(server):
     with _LOCK:
         client = _CLIENTS.pop(key, None)
     if client is not None:
+        try:
+            client.close()
+        except Exception:
+            pass
+
+
+def _prune_clients(store):
+    """Close MCP clients whose server is no longer saved.
+
+    Each client is a child process (stdio) or a session (HTTP). A dashboard
+    that kept one per configuration ever tried would leak a process per edit,
+    so a save/delete that drops a server also drops its client.
+    """
+    active = {json.dumps(s, sort_keys=True) for s in store.get("servers") or []}
+    with _LOCK:
+        gone = [(k, c) for k, c in _CLIENTS.items() if k not in active]
+        for k, _c in gone:
+            _CLIENTS.pop(k, None)
+    for _k, client in gone:
         try:
             client.close()
         except Exception:
@@ -552,6 +671,9 @@ def feed(data_dir, refresh=False):
     store = _load(data_dir)
     cache = _load_cache(data_dir)
     out = []
+    # One request must not serialise every connection's network timeout:
+    # refresh a few inline and let the rest arrive on the next poll.
+    budget = 4
     for connection in store["connections"]:
         key = connection.get("id", "")
         entry = cache.get(key) or {}
@@ -560,8 +682,12 @@ def feed(data_dir, refresh=False):
         age = time.time() - float(entry.get("fetchedAt") or 0)
         cached = entry.get("fetchedAt") is not None and age < ttl
         if refresh or entry.get("fetchedAt") is None:
-            entry = _refresh_one(data_dir, connection, refresh=True)
-            cached = False
+            if budget > 0:
+                budget -= 1
+                entry = _refresh_one(data_dir, connection, refresh=True)
+                cached = False
+            else:
+                _background_refresh(data_dir, connection)
         elif not cached:
             _background_refresh(data_dir, connection)
         out.append({
@@ -621,6 +747,9 @@ def save(data_dir, draft):
                 replaced = True
                 break
         if not replaced:
+            if len(store["servers"]) >= MAX_SERVERS:
+                raise ValueError("too many saved MCP servers (limit %d)"
+                                 % MAX_SERVERS)
             store["servers"].append(cfg)
     else:
         cfg = _server_config(data_dir, None, server_name)
@@ -662,9 +791,13 @@ def save(data_dir, draft):
             replaced = True
             break
     if not replaced:
+        if len(store["connections"]) >= MAX_CONNECTIONS:
+            raise ValueError("too many saved connections (limit %d)"
+                             % MAX_CONNECTIONS)
         store["connections"].append(connection)
     _prune_servers(store)
     _save(data_dir, store)
+    _prune_clients(store)
     # prime the cache right away
     _refresh_one(data_dir, connection, refresh=True)
     return {"connection": connection, "state": state(data_dir)}
@@ -676,6 +809,7 @@ def delete(data_dir, connection_id):
                             if c.get("id") != connection_id]
     _prune_servers(store)
     _save(data_dir, store)
+    _prune_clients(store)
     cache = _load_cache(data_dir)
     if connection_id in cache:
         cache.pop(connection_id, None)

@@ -374,8 +374,22 @@ def _final_report(plan, pol="baseline"):
     return "\n".join(lines)
 
 
+def _offered(tools, allow, harmless, permit):
+    """The tools a plan step may use, with the active profile applied.
+
+    The permit is the same one the first step was filtered by. Re-deriving
+    the list from the raw catalogue without it let a later plan step propose a
+    tool the profile had refused for the first one.
+    """
+    import mcp_client as mc
+    if permit is not None:
+        return [t for t in (tools or [])
+                if mc._fn(t) is not None and permit(mc._fn(t))]
+    return mc.allowed(tools, allow, harmless)
+
+
 def plan_advance(ctl, back, tools, messages, allow=None, harmless=None,
-                 policy=None):
+                 policy=None, permit=None):
     """Advance the active plan with one result or a whole batch of results."""
     import mcp_client as mc
     pol = resolve_policy(policy)
@@ -454,7 +468,7 @@ def plan_advance(ctl, back, tools, messages, allow=None, harmless=None,
             # retry also excludes the calls already tried, so the second
             # attempt is a different reading and not a replay.
             failed["attempts"] += 1
-            offered = mc.allowed(tools, allow, harmless)
+            offered = _offered(tools, allow, harmless, permit)
             prev = plan["results"] + [mc._result_text(failed_back)]
             tried = failed.setdefault("tried", [])
             tried.append(_signature(failed["call"]))
@@ -521,7 +535,7 @@ def plan_advance(ctl, back, tools, messages, allow=None, harmless=None,
         _clear(ctl)
         return {"content": report, "tool_calls": None,
                 "trace": "Plan finished; no step reported an error."}
-    offered = mc.allowed(tools, allow, harmless)
+    offered = _offered(tools, allow, harmless, permit)
     proposed, reason = _propose(ctl, nxt["text"], offered, plan["results"])
     if proposed is None:
         _clear(ctl)

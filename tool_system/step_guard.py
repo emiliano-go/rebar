@@ -150,7 +150,7 @@ def _match_journal(tail, action, values, target):
 
 def _archive_record(ctl, tool, target):
     try:
-        rows = ctl._load(tool)
+        rows = ctl._read(tool)
     except Exception:
         return None
     if not isinstance(rows, list):
@@ -163,7 +163,7 @@ def _archive_record(ctl, tool, target):
 
 def _archive_candidates(ctl, tool, values):
     try:
-        rows = ctl._load(tool)
+        rows = ctl._read(tool)
     except Exception:
         return None
     if not isinstance(rows, list):
