@@ -124,9 +124,11 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_MCP_TRACE` | `-` | `tool_system/api_mcp_turn.py` | 1 writes one stderr line per harness tool array offered, with the permitted subset, for debugging the MCP turn. |
 | `REBAR_MCP_TRACE_PATH` | `-` | `tool_system/mcp_trace_writer.py` | File the MCP trace writer appends one line per call to. Unset writes no trace, which is the serving default: the file is for diagnosing a client, not for reading in production. |
 | `REBAR_MCP_USER` | `-` | `tool_system/gen_docs.py` | Workspace the harness tool client acts as. |
+| `REBAR_MEMORY_LEGACY_OWNER` | `-` | `tool_system/memory_ownership.py` | Workspace that owns memory rows written before ownership tags existed; it is an explicit claim, and unset lets REBAR_MULTI_TENANT decide. |
 | `REBAR_META_CACHE` | `8` | `organ/decoder.py` | How many checkpoint metadata entries the decoder's metadata cache keeps; default 8. |
 | `REBAR_METRICS_MAX_SERIES` | `2000` | `tool_system/rebar_ops.py` | Distinct label sets one metric may hold before new ones fold into an overflow series. |
 | `REBAR_MODEL_DIR` | `-` | `core_py/shared.py` | Directory holding the model checkpoints. |
+| `REBAR_MULTI_TENANT` | `-` | `tool_system/memory_ownership.py` | 1 hides unowned legacy memory rows from every workspace, 0 gives them to the single workspace; unset infers multi-tenant from REBAR_API_KEYS or several workspaces under the data root. |
 | `REBAR_NAME` | `Rebar` | `tools/routines.py` | Display name the assistant introduces itself with in greetings; default Rebar. |
 | `REBAR_NARRATE` | `0` | `organ/decoder.py` | 1 records the last decoder decision trace (`trace`) on the turn result; unset or 0 omits it. |
 | `REBAR_NARRATE_RUST` | `1` | `organ/narrate.py` | Use the Rust decoder for narration while the suite measures it, instead of the default backend. |
@@ -225,4 +227,4 @@ Every `REBAR_*` variable either package reads, discovered from the source so the
 | `REBAR_VERIFY_PYTHON` | `-` | `tool_system/codegate.py` | Interpreter that has the target's dependencies, used to verify a proposed change. |
 | `REBAR_WINDOW` | `-` | `core_py/rebar_window.py` | Context window in bytes. |
 
-216 variables.
+218 variables.
