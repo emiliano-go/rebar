@@ -8,7 +8,8 @@ import re
 import threading
 
 from core_py.shared_words import (DOCS_NO, DOCS_YES,
-                                  _name_forms, corrected_statement)
+                                  _name_forms, _slip, _vocabulary,
+                                  corrected_statement)
 
 from core_py.shared import (CREATE_VERBS, DELETE_VERBS,
                            DESTRUCTIVE_ALL_RE, EDIT_VERBS, HOSTILE_RE,
@@ -34,6 +35,29 @@ _DEFN_SHAPE = re.compile(
     r"define)\b", re.I)
 
 _TURN_TLS = threading.local()
+
+
+def _store_could_hold(text, tools):
+    """Whether any declared tool knows a word this sentence used.
+
+    A refusal that says ``no_record`` claims the user's own records hold
+    nothing about the turn. That claim is only true when no store declares a
+    word the sentence used: "taxis" is one slip from the expenses noun "taxi",
+    so the honest reason for the unplaced turn is ``no_tool`` (nothing was
+    understood), not ``no_record`` (the store was searched and was empty).
+    Words are compared the way the qualifier reader compares them, so a
+    plural or a doubled letter is the word it nearly spells.
+    """
+    tokens = re.findall(r"[a-z][a-z']{2,29}", (text or "").lower())
+    if not tokens:
+        return False
+    for spec in (tools or {}).values():
+        vocab = _vocabulary(spec)
+        if any(tok == word or _slip(tok, word)
+               for tok in tokens for word in vocab):
+            return True
+    return False
+
 
 _NEGATION_BASE_VERBS = frozenset(
     set(CREATE_VERBS) | set(EDIT_VERBS) | set(DELETE_VERBS) | set(QUERY_VERBS)
@@ -564,6 +588,16 @@ class HandleCoreMixin:
                         and self._personal_ask(text)
                         and self._surface("web").get(
                             "may_answer_personal") is not True):
+                    if _store_could_hold(text, self.tools):
+                        # a store does declare something the sentence named,
+                        # so "nothing in your records mentions that" would be
+                        # a false claim about the records. Keep the routing
+                        # reason and only add the web rule as a note.
+                        kept = dict(r)
+                        kept.setdefault(
+                            "note", "asks about your own records, so it is "
+                                    "not answered from the web")
+                        return kept
                     # a personal question is never answered from the open
                     # internet. With nothing on record the honest reply is
                     # that nothing is on record, and the trace says so.
