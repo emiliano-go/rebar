@@ -783,7 +783,17 @@ class HandleGatesMixin:
             # The tool pipeline (and, on refusal, the intent decoder) owns
             # those, so a typo in a personal query can never be answered
             # with an irrelevant document citation.
-            if not re.search(r"\b(?:my|our)\b", low):
+            # A possessive question is normally a record question: "what is
+            # on my shopping list" is the user's own store, not the archive.
+            # But a transcript-shaped archive (a conversation log) IS the
+            # person's own words - a first-person question about it is a
+            # question about what they said, and refusing it because of the
+            # pronoun would make the archive unreadable for exactly the
+            # memories it holds. The genre is recorded at ingest, so the gate
+            # can tell the two archives apart instead of guessing.
+            _dialogue = bool(((self.docs or {}).get("ctx") or {})
+                             .get("dialogue_turns"))
+            if _dialogue or not re.search(r"\b(?:my|our)\b", low):
                 dg = self._docs_diagram(text)
                 if dg is not None:
                     return dg

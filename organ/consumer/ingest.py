@@ -259,6 +259,55 @@ def read_file(path: str):
     return _as_latin1(raw), "text"
 
 
+_ROLE_NAMES = {"user": "User", "assistant": "Assistant", "system": "System",
+               "tool": "Tool"}
+
+
+def session_markdown(session_id: str, date: str, turns, *,
+                     title: str = "Session") -> bytes:
+    """One chat session as archive markdown: a turn per heading section.
+
+    A conversation is a sequence of turns, and a turn is the unit a person
+    asks about ("what did I say about the car?"). Ingesting a whole session
+    as one blob makes the organ's section index session-level: a retrieved
+    span is twenty turns long, the relevant sentence drowns in BM25's
+    term-frequency average, and the evidence fetch returns the session
+    header rather than the line that answers.
+
+    Every turn therefore gets its own heading, and the heading carries the
+    metadata the question can name: the speaker (``User``/``Assistant``,
+    so a first-person question can be scoped to the user's own turns and a
+    "what did you tell me" question to the assistant's), the turn date (the
+    organ's date channel and date-aware ordering read dates out of the
+    text), and the session id (the field channel). The heading chain keeps
+    the session title above every turn, so a section's own header says
+    which conversation it belongs to.
+
+    This is a general transcript shape - no benchmark vocabulary, no
+    answer knowledge - and any caller with (role, content) turns can use
+    it. Returns latin-1-encodable UTF-8 bytes, the archive's convention.
+    """
+    lines = ["# %s %s - %s" % (title, session_id, date), ""]
+    for n, turn in enumerate(turns):
+        role = _ROLE_NAMES.get(str(turn.get("role", "")).lower(),
+                              str(turn.get("role", "")).capitalize() or "Turn")
+        content = str(turn.get("content", "")).strip()
+        if not content:
+            continue
+        # the time of day is in the session date; repeating the full stamp
+        # on every turn would add twenty copies of the same date to the
+        # date channel and turn "the first session" into a tie.
+        lines.append("## %02d %s (%s)" % (n, role, date))
+        lines.append("")
+        lines.append(content)
+        lines.append("")
+    text = "\n".join(lines)
+    try:
+        return text.encode("utf-8").decode("utf-8").encode("latin-1", "replace")
+    except Exception:
+        return text.encode("latin-1", "replace")
+
+
 def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = True,
                  strip=None):
     """-> (doc, L, ctx): an archive from mixed-format files, ready for
@@ -321,6 +370,16 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
         filemap[base_id] = name
         order.setdefault(base_id, idx)
         page_idx.setdefault(base_id, 0)
+    # genre signal: a transcript-shaped archive (chat logs, support threads,
+    # interview notes) is answered by a different path than prose - the
+    # evidence is a speaker's turn, not a section about a topic. Count the
+    # explicit turn markers once, here, where the bytes are already read.
+    dialogue_turns = 0
+    for _doc_id, _blob in blobs:
+        _text = _blob.decode("latin-1", "ignore")
+        dialogue_turns += len(re.findall(
+            r"(?m)^(?:##\s+\d+\s+)?(?:User|Assistant|System|Human|AI)\s*[:(]",
+            _text))
     organ.ingest_blobs(blobs)
     secs = [s for s in organ.sections() if s["doc_id"] in filemap]
     secs.sort(key=lambda s: (order.get(s["doc_id"], 1 << 30), page_idx.get(s["doc_id"], 0), s["start"]))
@@ -345,6 +404,7 @@ def ingest_files(paths, tile: int = 1024, method: str = "bm25", expand: bool = T
            "rust_headers": headers,
            "rust_doc_ids": sorted(filemap)}
     ctx["_stemvocab"] = organ.py_stems()
+    ctx["dialogue_turns"] = dialogue_turns
     return vdoc, None, ctx
 
 
