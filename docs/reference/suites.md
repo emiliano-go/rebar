@@ -104,7 +104,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/footprint_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FOOTPRINT-OK (0 failed) | What each runtime tier costs, on this machine, in memory and in latency. |
 | `tool_system/forget_target_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FORGET-TARGET-OK | A destructive sentence must name the record it means, not the nearest one. |
 | `tool_system/gen_docs_test.py` | 45 doc(s) checked, 0 fail(s) | The docs are a claim about the code, so they are tested like one. |
-| `tool_system/grammar_dfa_test.py` | grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
+| `tool_system/grammar_dfa_test.py` | changed since it was recorded: grammar_dfa_test: all gates ok | Unit gates for the byte DFA, TrieGrammar and TailGrammar (Track 1). |
 | `tool_system/grammar_utf8_test.py` | changed since it was recorded (organ/grammar.py): GRAMMAR-UTF8-DONE fail=0 | UTF-8 FSM regression tests for grammar.py. |
 | `tool_system/grounding_parity_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 14 checks, 0 failed | Parity test: copy gate, hybrid gate and contract share one grounding rule. |
 | `tool_system/grounding_tier_test.py` | not recorded | Two-tier grounding gate regression tests. |
@@ -151,7 +151,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/memory_asof_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-ASOF-OK | What did the store believe on a given day, and does it say why not? |
 | `tool_system/memory_contract_test.py` | changed since it was recorded: 0 unexpected | The memory contract: four systems declared, corrections kept as data. |
 | `tool_system/memory_import_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-IMPORT-OK | An exported memory can be put back, and comes back the same. |
-| `tool_system/memory_imprint_test.py` | changed since it was recorded (tool_system/session_context.py): MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
+| `tool_system/memory_imprint_test.py` | changed since it was recorded: MEMORY-IMPRINT-DONE | Memory imprint: what a conversation or document leaves behind, and what it must not. |
 | `tool_system/memory_ownership_test.py` | not recorded | Ownership policy for mirrored memories, and the legacy rows it decides. |
 | `tool_system/memory_paraphrase_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-PARAPHRASE-OK | A question that shares no word with a memory can still reach it, and says how. |
 | `tool_system/memory_recall_test.py` | changed since it was recorded (tool_system/api_mcp_turn.py, tool_system/api_runtime.py): MEMORY-RECALL-OK | How well the memory answers a question, as a number rather than a claim. |
@@ -190,7 +190,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/procedural_answer_test.py` | changed since it was recorded (tool_system/totem_client.py): PROCEDURAL-ANSWER-DONE fails=0 | - |
 | `tool_system/procedural_memory_test.py` | changed since it was recorded: FAILS: 0 | Procedural memory: a named set of steps, related to the tools it uses. |
 | `tool_system/provenance_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): PROVENANCE-OK | Opt-in Provenance tags on ToolCtl results. |
-| `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: every case is isolated in its own process and archive. |
+| `tool_system/qa_bench_test.py` | not recorded | qa_bench gates: scoring math, protocol rules, isolation, determinism. |
 | `tool_system/qa_memory_test.py` | QA-MEMORY-OK | Personal-memory span reader: grounded spans or abstention. |
 | `tool_system/qa_span_test.py` | QA-SPAN-OK | Minimal-span extractive answer mode: grounded spans or abstention. |
 | `tool_system/read_after_write_test.py` | not recorded | A turn sees every row written before it, from every write path. |
@@ -320,9 +320,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-305 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 77 never recorded, 22 recorded by the sibling package.
+305 files: 20 clean, 2 not clean, 0 skipped, 184 changed since recorded, 77 never recorded, 22 recorded by the sibling package.
 
-4 of the 21 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 20 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
