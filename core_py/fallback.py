@@ -153,19 +153,26 @@ class FallbackMixin:
                 return {"status": "abstain", "reason": "no_tool",
                         "detail": "no document archive loaded - say "
                                   "'read the documents in <folder>' first"}
+            _files = self.docs["files"]
             if skeleton.SCAF_RE.search(text):
                 # rebar-code: CEGIS repair - when the tree gate names a
                 # renamed token, drop the offending segment and re-verify
                 # (terminates: each pass removes >= 1 segment); then L5 -
                 # run the tree's own tests when it carries any
-                sk = rebar_code.scaffold_cegis(self.docs["files"], text)
-                if (isinstance(sk, dict) and sk.get("status") == "done"
-                        and isinstance(sk.get("gate"), dict)
-                        and not sk["gate"].get("error")):
-                    sk["gate"]["tests"] = rebar_code.verify_tests(
-                        sk.get("output") or {})
+                def _local_scaffold():
+                    sk = rebar_code.scaffold_cegis(_files, text)
+                    if (isinstance(sk, dict) and sk.get("status") == "done"
+                            and isinstance(sk.get("gate"), dict)
+                            and not sk["gate"].get("error")):
+                        sk["gate"]["tests"] = rebar_code.verify_tests(
+                            sk.get("output") or {})
+                    return sk
+                sk = self._code_mode("scaffold", text, files=_files,
+                                     local=_local_scaffold)
             else:
-                sk = skeleton.generate(self.docs["files"], text)
+                sk = self._code_mode(
+                    "generate", text, files=_files,
+                    local=lambda: skeleton.generate(_files, text))
             if sk is not None:
                 return sk
         # 3.5b-pr model (rebar-pr): PR assistance and maintainer triage over

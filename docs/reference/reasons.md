@@ -22,12 +22,12 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
 | `no_record` | `core_py/handle_core.py:485` | 11 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_rows` | `tools/db_tool.py:416` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
-| `no_stock` | `core_py/handle_gates.py:41` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
+| `no_stock` | `core_py/handle_gates.py:77` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
 | `no_subject` | `core_py/handle_exec.py:595` | 5 | A verb said what to do, but the thing to do it to was not stated. |
-| `no_tool` | `core_py/fallback.py:70` | 92 | No tool was named and no routine knew the word, so nothing was called. |
+| `no_tool` | `core_py/fallback.py:70` | 94 | No tool was named and no routine knew the word, so nothing was called. |
 | `no_value` | `core_py/handle_exec.py:362` | 4 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec.py:955` | 16 | The record the action points at is not in the archive. |
-| `nothing_pending` | `core_py/handle_gates.py:385` | 3 | Confirm arrived with no question outstanding. |
+| `nothing_pending` | `core_py/handle_gates.py:421` | 3 | Confirm arrived with no question outstanding. |
 | `off` | `tools/crud.py:756` | 1 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `read_only` | `tools/db_tool.py:687` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |

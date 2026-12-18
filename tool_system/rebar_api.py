@@ -170,6 +170,7 @@ from render_helpers import (
     _render_b16, _render_b17, _render_b18, _render_b19,
     _render_b20, _render_b21, _render_b22, _render_b23,
     _render_b24, _render_pr, _render_docs, _render_done, _render_parts,
+    _code_source_note,
 )  # noqa: E402,F401
 from ui_page import ALIASES_PAGE, UI_PAGE  # noqa: E402,F401
 import rebartools.rebar_access as rebar_access  # noqa: E402
@@ -286,6 +287,11 @@ def render(r):
     _parts_out = _render_parts(r)
     if _parts_out:
         return _parts_out
+    if (st == "done" and r.get("markdown")
+            and r.get("tool") not in ("outline", "review", "skeleton")):
+        # an external rebar-code answer (explain, status, ...) is already
+        # Markdown; the code-specific renderers below keep their own path
+        return r["markdown"] + _code_source_note(r)
     if  st == "smalltalk":
         return _render_b0(r, st)
     if  st == "declined":
