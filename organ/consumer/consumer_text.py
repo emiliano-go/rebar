@@ -451,6 +451,15 @@ _DOC_CONTEXT_PRESETS = {"16k": 64 * 1024, "32k": 128 * 1024}
 
 
 def doc_context_budget():
+    # One resolver for the environment, settings and the 16k/32k presets lives
+    # in core_py.window_profiles; this module keeps its own fallback so a
+    # consumer installed without the system layer still reads the env names it
+    # always did.
+    try:
+        from core_py import window_profiles
+        return int(window_profiles.document_profile()["bytes"])
+    except Exception:
+        pass
     raw = os.environ.get("REBAR_DOC_CONTEXT_BUDGET")
     if raw:
         try:

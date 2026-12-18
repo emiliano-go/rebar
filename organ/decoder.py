@@ -34,6 +34,13 @@ from contextlib import contextmanager
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PARENT = os.path.dirname(HERE)
+# The window profiles live in the system layer beside organ/, and this module is
+# also imported from worktrees where only the model directory was put on the
+# path. Add the repository root explicitly rather than assuming the caller ran
+# from it.
+if PARENT not in _sys.path:
+    _sys.path.insert(0, PARENT)
+from core_py import window_profiles as _window_profiles  # noqa: E402
 from constants import EOT  # noqa: E402  (model/constants.py, path set above)
 TOOL_PREFIX = b"\ntool> "
 def _max_text():
@@ -113,6 +120,10 @@ _LAST_TRACE = None
 _TRACE_CACHE = OrderedDict()
 _TRACE_MAX = int(os.environ.get("REBAR_TRACE_CACHE", "512") or 0)
 window_provider = None  # deployment hook: fn(trained_window) -> window
+# The profile record of the model currently loaded: window, trained flag,
+# checkpoint and dump. Health reads it so the number a caller set and the
+# number the decoder runs cannot drift apart in the report.
+_LAST_WINDOW_PROFILE = None
 _LOAD_LOCK = threading.Lock()
 _DECODE_LOCK = threading.RLock()   # an index checkpoint mutates per decode
 _TORCH_READY = False
@@ -231,15 +242,24 @@ def long_ckpt():
 
 
 def _ckpt():
-    """Env wins, then a promoted pointer, then the built in default.
+    """Env wins, then the selected window profile, then a promoted pointer.
 
     The env stays first so a test or a one off run can point anywhere without
-    writing state. The pointer is how a promotion takes effect at all, and it
-    is also why a rollback needs nothing but a second small write.
+    writing state. The profile comes next because selecting "2k attention" is
+    also selecting the arm that was trained at 2k: a window is a property of
+    the weights, so the two choices cannot be made separately. The pointer is
+    how a promotion takes effect at all, and it is also why a rollback needs
+    nothing but a second small write.
     """
     env = os.environ.get("REBAR_INTENT_CKPT", "").strip()
     if env:
         return env
+    try:
+        prof = _window_profiles.attention_profile(fallback=True)
+    except _window_profiles.WindowProfileError:
+        prof = None
+    if prof and prof.get("ckpt"):
+        return prof["ckpt"]
     pointed = _pointer_ckpt()
     if pointed:
         return pointed
@@ -354,7 +374,8 @@ def _meta_from_sidecar(ckpt):
         from . import decoder_rs
     except Exception:
         return None
-    meta = decoder_rs.describe(ckpt)
+    meta = decoder_rs.describe(
+        ckpt, os.environ.get("REBAR_DECODER_DUMP", "").strip() or None)
     if not isinstance(meta, dict):
         return None
     # The feature block is v3. An older sidecar can carry a partial one, and
@@ -478,6 +499,37 @@ def _remember_meta(ckpt, ck):
     # Overwrite: a failed earlier probe may have recorded an empty entry for
     # this identity, and this load is authoritative.
     _lru_put(_META_CACHE, key, _meta_from_checkpoint(ck), _META_MAX)
+
+
+def _window_profile():
+    """The resolved attention profile for the selected checkpoint.
+
+    The checkpoint's own arm record supplies the trained window; the profile
+    layer decides whether the deployment asked for that arm or another trained
+    one. `fallback` is on because this is also called while deciding whether a
+    dump is fresh: a profile whose arm is absent must resolve to the baseline
+    that is here, with its note, rather than raise inside backend selection.
+    """
+    trained = None
+    try:
+        arm = _ckpt_meta().get("arm") or {}
+        if arm.get("window") is not None:
+            trained = int(arm["window"])
+    except Exception:
+        trained = None
+    provided = (window_provider(trained)
+                if (window_provider and trained is not None) else None)
+    return _window_profiles.attention_profile(
+        trained=trained, requested=provided, fallback=True)
+
+
+def _window_key():
+    """The profile facts a cached decode or Rust handle must be keyed on."""
+    try:
+        prof = _window_profile()
+        return (int(prof["window"]), bool(prof["trained"]), prof.get("dump"))
+    except Exception:
+        return None
 
 
 def _arm_think():
@@ -613,7 +665,7 @@ def _load_key():
         "REBAR_RS_F16", "RB_WINDOW", "RB_POOL", "RB_GEMM", "RB_POOL_GROUP",
         "RB_NOEXP", "RB_PROFILE",
     ))
-    return (_ckpt_id(), _think_key(), _trace_env(), rust_env)
+    return (_ckpt_id(), _think_key(), _trace_env(), rust_env, _window_key())
 
 
 def _ckpt_arm_flags():
@@ -741,10 +793,12 @@ def backend():
     except Exception:
         return "torch"
     try:
+        prof = _window_profile()
+        dump = prof.get("dump") if prof.get("dump_present") else None
         if need & _RS_INDEX:
-            ok = decoder_rs.fresh(_ckpt(), allow_index=True)
+            ok = decoder_rs.fresh(_ckpt(), allow_index=True, dump=dump)
         else:
-            ok = decoder_rs.fresh(_ckpt())
+            ok = decoder_rs.fresh(_ckpt(), dump=dump)
         return "rust" if ok else "torch"
     except Exception:
         return "torch"
@@ -798,9 +852,21 @@ def _rust():
         from . import decoder_rs
         # allow_index: the handle's rb_features decides whether this library
         # can serve the index; load() refuses when it cannot.
-        _RS = decoder_rs.load(_ckpt(), allow_index=True) or False
+        prof = _window_profile()
+        dump = prof.get("dump") if prof.get("dump_present") else None
+        _RS = decoder_rs.load(_ckpt(), allow_index=True, dump=dump) or False
         if _RS:
             _apply_rust_config(_RS)
+            loaded = int(_RS.dec.window)
+            if loaded != int(prof["window"]) and not os.environ.get(
+                    "RB_WINDOW", "").strip():
+                # The dump's geometry and the selected profile are two records
+                # of one fact. A disagreement is a stale dump or a wrong
+                # profile; serving it would report one reach and run another.
+                _RS.dec.close()
+                raise RuntimeError(
+                    "the Rust dump carries window %d, not the selected %d (%s)"
+                    % (loaded, prof["window"], prof["profile"]))
     except Exception as e:
         sys.stderr.write("rebar decoder: no rust path (%s)\n" % e)
         _RS = False
@@ -1206,14 +1272,27 @@ def _load_now():
     _ix_state = _index_state_of(ck)
     use_ix = _ix_state is not None
     # The window is built in, not tuned later: it sizes the carried keys and
-    # the mask. An arm records what it was trained with in arm_kw; the user's
-    # setting may ask for more, which is extrapolation and is logged as such.
+    # the mask. An arm records what it was trained with in arm_kw, and that
+    # record is the authority: a profile may select a *different trained arm*,
+    # never relabel this one. The deployment hook is kept as an in-process
+    # override and goes through the same rules as the environment.
     arm_kw = ck.get("arm_kw") if isinstance(ck.get("arm_kw"), dict) else {}
     trained = int(arm_kw.get("window", 128))
-    # The deployment may inject a window provider (the shipped one wraps
-    # system.rebar_window.configured: env + user settings file); the organ
-    # itself only knows the trained default.
-    window = window_provider(trained) if window_provider else trained
+    provided = window_provider(trained) if window_provider else None
+    try:
+        _profile = _window_profiles.attention_profile(
+            trained=trained, requested=provided)
+    except _window_profiles.WindowProfileError as why:
+        raise RuntimeError("window profile: %s" % why)
+    window = int(_profile["window"])
+    global _LAST_WINDOW_PROFILE
+    _LAST_WINDOW_PROFILE = _profile
+    if _profile["extrapolated"]:
+        sys.stderr.write(
+            "rebar decoder: WARNING attention window %d is EXTRAPOLATED - "
+            "trained arm is %d (%s); quality is unmeasured\n"
+            % (window, trained,
+               _window_profiles.profile_name(trained) or trained))
     kw = dict(levels=4, gdn2=True, use_index=use_ix, exact_every=4,
               moe=True, zp=True, window=window)
     for _k in ("levels", "gdn2", "exact_every", "moe", "zp", "tile"):
@@ -1282,6 +1361,38 @@ def _load_now():
                 "rebar decoder: arm records %d summary slots but %s has no "
                 "summary_conv weights; the compressor starts cold\n"
                 % (_summary_tiles, ckpt))
+    # An arm written before geometry was recorded in arm_kw still states its
+    # window. The bank is then the window itself: keeping the model default
+    # (128) would build a mask that promises bytes the bank does not hold.
+    if not arm_kw.get("carry") and int(getattr(m, "carry", 0) or 0) < window:
+        m.carry = window
+    if not arm_kw.get("win_kv") and int(getattr(m, "win_kv", 0) or 0) < window:
+        m.win_kv = window
+    # The reach is what the mask can actually span: the carried bank plus what
+    # the summarised slots stand in for. Asking for more window than that is
+    # not a wider model, it is the same model with a mask promising bytes the
+    # bank does not hold. An explicitly allowed extrapolation widens the bank
+    # and stays labelled untrained; anything else is refused.
+    _reach = (int(getattr(m, "carry", window) or 0)
+              + int(getattr(m, "summary_tiles", 0) or 0)
+              * int(getattr(m, "summary_rate", 2) or 2))
+    if _reach < window:
+        if _profile["extrapolated"]:
+            m.carry = window
+            m.win_kv = window
+            _reach = window
+            sys.stderr.write(
+                "rebar decoder: WARNING widening the bank to %d for the "
+                "extrapolated window; the arm was trained at %d\n"
+                % (window, trained))
+        else:
+            raise RuntimeError(
+                "checkpoint %s records window %d but its bank reaches only %d "
+                "(carry %s + %s summary slots x rate %s); refusing to build a "
+                "mask that promises bytes it cannot hold"
+                % (ckpt, window, _reach, getattr(m, "carry", None),
+                   getattr(m, "summary_tiles", 0),
+                   getattr(m, "summary_rate", 2)))
     m.trace_format = bool(int(arm_kw.get("trace_format", 0) or 0)) \
         or _trace_env()
     if _engram_geo is not None:
@@ -2389,10 +2500,44 @@ def warm():
 
 
 def stats():
-    """Cache and load counters, for /metrics and for the doctor."""
-    return {"loaded": _M is not None or bool(_RS), "size": len(_CACHE),
-            "max": _CACHE_MAX, "hits": _STATS["hits"],
-            "misses": _STATS["misses"], "ckpt": _ckpt(),
-            "backend": backend(), "serving": _serving(),
-            "torch_allowed": _torch_allowed(),
-            "rust_loaded": bool(_RS)}
+    """Cache and load counters, for /metrics and for the doctor.
+
+    The window block is the point of the profile work: a deployment can set a
+    number, and only the loaded artifact can say which reach is really
+    running. `windowMatch` is stated here rather than left to a reader
+    comparing `windowProfile.window` with `loadedWindow`.
+    """
+    prof = _LAST_WINDOW_PROFILE
+    if prof is None:
+        try:
+            prof = _window_profiles.attention_profile(fallback=False)
+        except Exception:
+            prof = None
+    try:
+        doc = _window_profiles.document_profile()
+    except Exception:
+        doc = None
+    loaded = None
+    try:
+        if _RS:
+            loaded = int(_RS.dec.window)
+        else:
+            # _M is the loaded bundle (model, torch, index, index state), not
+            # the model itself; reading .window off the tuple reported 0.
+            model = _M[0] if isinstance(_M, tuple) else _M
+            if model is not None:
+                loaded = int(getattr(model, "window", 0) or 0)
+    except Exception:
+        loaded = None
+    out = {"loaded": _M is not None or bool(_RS), "size": len(_CACHE),
+           "max": _CACHE_MAX, "hits": _STATS["hits"],
+           "misses": _STATS["misses"], "ckpt": _ckpt(),
+           "backend": backend(), "serving": _serving(),
+           "torch_allowed": _torch_allowed(),
+           "rust_loaded": bool(_RS),
+           "windowProfile": prof,
+           "docWindow": doc,
+           "loadedWindow": loaded}
+    if prof is not None and loaded is not None:
+        out["windowMatch"] = loaded == int(prof["window"])
+    return out
