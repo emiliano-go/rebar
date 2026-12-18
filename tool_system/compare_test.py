@@ -95,6 +95,12 @@ gate("an unplaceable noun is named beside the real side",
      and (cmp3.get("missing") or "").startswith("parking"),
      json.dumps(r3)[:300])
 
+# --- a comparison over a period has no two sides to split ----------------
+r4 = ctl.handle("how much did i spend compared to last month")
+gate("a period comparison refuses as comparison",
+     r4.get("status") == "abstain" and r4.get("reason") == "comparison",
+     json.dumps(r4)[:300])
+
 shutil.rmtree(DATA, ignore_errors=True)
 print("%d gate(s) failed" % fails[0])
 sys.exit(1 if fails[0] else 0)

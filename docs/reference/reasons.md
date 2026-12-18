@@ -6,7 +6,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 
 | Reason | Raised at | Sites | Meaning |
 |---|---|---|---|
-| `access_denied` | `core_py/handle_core.py:639` | 17 | Policy forbids this tool, this argument, or this caller. |
+| `access_denied` | `core_py/handle_core.py:673` | 17 | Policy forbids this tool, this argument, or this caller. |
 | `action_not_allowed` | `core_py/handle_exec.py:389` | 6 | The tool exists but does not declare that action. |
 | `ambiguous` | `core_py/handle_exec.py:1326` | 4 | More than one record matches and none wins. |
 | `bad_expression` | `tools/calculator_cmd.py:526` | 1 | The sentence was arithmetic but the expression could not be read or evaluated: malformed syntax, a division by zero, an exponent past the calculator's bound, or a result too large to state. The refusal names which, and nothing was executed. |
@@ -22,7 +22,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_field` | `core_py/shared_words.py:165` | 7 | A grouping was asked for on a field this tool does not declare. The refusal names the fields that would work, because guessing which one was meant would file a breakdown under the wrong heading. |
 | `no_history` | `core_py/handle_exec.py:1139` | 1 | The question asks what something used to be, and the store holds one value that nothing has replaced, so there is no earlier value to report. |
 | `no_rate` | `tools/currency_cmd.py:165` | 2 | A currency conversion named a currency missing from the rate table, or did not say which currency the amount is in. The refusal names the known currencies rather than guessing a rate. |
-| `no_record` | `core_py/handle_core.py:567` | 13 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
+| `no_record` | `core_py/handle_core.py:601` | 13 | The turn asks about the user's own records, so the store is the only source and nothing in it answers. The web is never used for these. |
 | `no_relevant_memory` | `core_py/reason_context.py:534` | 4 | The reasoning context held nothing that shares a subject with the question, so no answer was guessed from nearby rows. |
 | `no_rows` | `tools/db_tool.py:459` | 2 | The database answered the question's shape but no rows match its period or filter, so there is nothing to total. |
 | `no_stock` | `core_py/handle_gates.py:192` | 2 | The question asks what the owner has on hand. Nothing here tracks stock, and a shopping list or a ledger answers a different question, so the answer names the gap instead of serving the nearest number. |
@@ -38,7 +38,7 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `secret_refused` | `core_py/handle_exec.py:398` | 1 | The request looked like it wanted a secret printed, so it was refused. |
 | `teach_refused` | `tools/learn_cmd.py:451` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:206` | 2 | More than one tool claims the request and none wins. |
-| `unsupported` | `core_py/handle_core.py:66` | 13 | The request asks for something the tool set has no tool for. |
+| `unsupported` | `core_py/handle_core.py:90` | 13 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:65` | 4 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 

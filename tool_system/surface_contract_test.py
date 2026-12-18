@@ -100,6 +100,16 @@ verdict("S4a", "personal ask abstains as no_record",
         json.dumps(out)[:100])
 verdict("S4b", "and the web was never consulted", called == [], str(called)[:80])
 
+# A sentence naming a thing a store declares keeps the routing reason: the
+# store does hold it, so "nothing in your records mentions that" would be a
+# claim about the records that is false.
+out = ctl.handle("how much have i blown on taxis")
+verdict("S4c", "a named store subject keeps no_tool",
+        out.get("status") == "abstain" and out.get("reason") == "no_tool",
+        json.dumps(out)[:100])
+verdict("S4d", "and the web was never consulted for it", called == [],
+        str(called)[:80])
+
 # --- S5 a general question still uses the declared external surface ----
 called.clear()
 out = ctl.handle("who won the world cup in 2022")
