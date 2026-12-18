@@ -499,6 +499,11 @@ def latency_family():
         with open(os.path.join(data, tool["archive"]), "w") as fh:
             json.dump([], fh)
     ctl = tool_ctl.ToolCtl(user="bench", data=data)
+    # The first call starts the MCP server child and loads the registry: that
+    # is process startup, not a turn, and timing it made the budget a measure
+    # of spawn cost (266 ms once, 15-40 ms per real turn). Warm the engine on
+    # a turn whose answer nothing asserts, then time the turns.
+    ctl.handle("what is my wifi")
     turns = [
         "remember that my wifi is net5",
         "what is my wifi",

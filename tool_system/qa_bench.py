@@ -88,6 +88,11 @@ def _case(job):
         row = {'qid': q['question_id'], 'type': q['question_type'],
                'abst': abst, 'status': st, 'pred': pred,
                'gold': q['answer'], 'ingest_ok': bool(ingest_ok),
+               # diagnostics, never scored: what the turn actually did, so a
+               # per-type miss can be read as "abstained on a tool it does
+               # not have" instead of only "pred was empty".
+               'tool': r.get('tool'), 'reason': r.get('reason'),
+               'n_records': len(r.get('records') or []),
                'ingest_status': (ingest or {}).get("status")
                if isinstance(ingest, dict) else str(ingest)}
         if abst:
@@ -115,6 +120,7 @@ def _summarise(rows):
     for row in rows:
         t = per_type.setdefault(row['type'],
                                 {'n': 0, 'em': 0, 'f1': 0.0, 'ans': 0,
+                                 'no_answer': 0, 'reasons': {},
                                  'abs_ok': 0, 'abs_n': 0})
         t['n'] += 1
         t['em'] += row['em']
@@ -124,6 +130,12 @@ def _summarise(rows):
             t['abs_ok'] += row['ok']
         elif row['pred']:
             t['ans'] += 1
+        else:
+            # answerable, and the turn produced nothing to grade: the reason
+            # is the useful part of that miss
+            t['no_answer'] += 1
+            why = str(row.get('reason') or row.get('status') or 'empty')
+            t['reasons'][why] = t['reasons'].get(why, 0) + 1
     ans = [r for r in rows if not r['abst']]
     abs_rows = [r for r in rows if r['abst']]
     return {
@@ -137,6 +149,9 @@ def _summarise(rows):
                          "em": v['em'] / max(v['n'] - v['abs_n'], 1),
                          "f1": v['f1'] / max(v['n'] - v['abs_n'], 1),
                          "answered": v['ans'],
+                         "no_answer": v['no_answer'],
+                         "no_answer_reasons": dict(sorted(
+                             v['reasons'].items())),
                          "abs_ok": [v['abs_ok'], v['abs_n']]}
                      for t, v in sorted(per_type.items())},
     }
