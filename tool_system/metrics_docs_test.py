@@ -143,7 +143,12 @@ def main():
         shutil.rmtree(root)
 
     # I1/I2 on a copy: a number added after the ledger was written must fail.
-    prose = "the decoder records <!--m:decode.rust.full_tok_s-->2,033.9<!--/m--> tok/s\n"
+    data_now = base_data()
+    rendered = gen_metrics.render(
+        "decode.rust.full_tok_s",
+        data_now["metrics"]["decode.rust.full_tok_s"])
+    prose = ("the decoder records <!--m:decode.rust.full_tok_s-->%s<!--/m--> tok/s\n"
+             % rendered)
     root = temp_repo(base_data(), prose)
     try:
         os.makedirs(os.path.join(root, "docs", "_generated"))
