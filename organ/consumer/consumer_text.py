@@ -277,6 +277,24 @@ def spanstems(ctx):
         ctx["_spanstems"] = ss
     return ss
 
+def _stem_same(a, b):
+    """Two stems name the same word when they differ only by a trailing e.
+
+    stem5 truncates to five bytes after one suffix strip, and the strip is
+    asymmetric on a word whose base ends in e: 'leaves' loses 'es' ('leav')
+    while 'leave' is already five bytes and keeps its e. Both sides are the
+    same word, so a JOIN must not fail on that difference alone.
+    """
+    if a == b:
+        return True
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    return len(short) >= 4 and long_ == short + "e"
+
+
+def _stems_join(stems, ss):
+    return all(any(_stem_same(s, t) for t in ss) for s in stems)
+
+
 def join_on_record(stems, ctx):
     """True if the subject stems co-occur in at least ONE span anywhere in the archive.
 
@@ -297,11 +315,13 @@ def join_on_record(stems, ctx):
     if rust is not None:
         try:
             verdict = rust.join_on_record(stems)
-            if verdict is not None:
-                return verdict
+            if verdict:
+                return True
+            # a False verdict is exact-stem only: the trailing-e pair above
+            # is still checked against the Python span stems below.
         except Exception:
             pass
-    return any(stems <= ss for ss in spanstems(ctx))
+    return any(_stems_join(stems, ss) for ss in spanstems(ctx))
 
 # The install's language, loaded once at import. A code that is not shipped raises
 # here rather than answering in English, so a mistyped setting fails where it is read.
