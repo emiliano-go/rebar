@@ -111,9 +111,18 @@ out = ctl._web_definition("what is my average expense", "my average expense")
 gate("personal definition is not answered from the web",
      not calls and out.get("tool") != "web", (calls, out))
 if network_available():
+    # the switch lives on the engine, which is behind the MCP wire: setting
+    # ctl._auto_web here only set an attribute on the client wrapper. The
+    # settings command is the supported way to turn it on for the server.
+    ctl.handle("autoweb on")
     out = ctl._web_definition("what is a quokka", "quokka")
-    gate("non-personal definition still reaches the web",
-         out.get("tool") == "web", out)
+    # a found answer names the web tool; a failed lookup that DID run says
+    # "the web found none either" - both prove the path was reached, which
+    # is the gate. The autoweb-off offer says neither.
+    reached = out.get("tool") == "web" \
+        or "web found none" in str(out.get("detail") or "")
+    gate("non-personal definition still reaches the web", reached, out)
+    ctl.handle("autoweb off")
 else:
     print("SKIP non-personal definition still reaches the web "
           "(no network here: the real web backend cannot be reached)")
