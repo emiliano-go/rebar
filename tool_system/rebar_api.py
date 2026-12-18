@@ -805,7 +805,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                owner=self._auth_user())
         except Exception:
             pass
         return finish_turn(req, stream, model, sse, live_parts,
@@ -1229,7 +1230,8 @@ class Handler(BaseHTTPRequestHandler):
             _sc.record_turn(
                 _sc_sid, original, out,
                 tool=(r.get("tool") if isinstance(r, dict) else None),
-                subject=_sc.subject_from_result(r, original))
+                subject=_sc.subject_from_result(r, original),
+                owner=self._auth_user())
         except Exception:
             pass
         return {"early": None, "out": out, "r": r, "events": events,

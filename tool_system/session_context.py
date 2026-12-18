@@ -22,8 +22,12 @@ import re
 import threading
 import time
 
-STORE = os.path.join(os.path.dirname(os.path.dirname(
-    os.path.abspath(__file__))), ".rebar", "session_context.json")
+# REBAR_SESSION_STORE points the durable log somewhere else: a suite gets a
+# scratch file instead of the checkout's .rebar, and the API process and the
+# tool server can share one store even when they run from different roots.
+STORE = (os.environ.get("REBAR_SESSION_STORE")
+         or os.path.join(os.path.dirname(os.path.dirname(
+             os.path.abspath(__file__))), ".rebar", "session_context.json"))
 MAX_TURNS = 20
 
 ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
@@ -321,12 +325,14 @@ def subject_from_result(result, user_text=""):
 
 
 def record_turn(session_id, user_text, assistant_text, tool=None,
-                subject=None):
+                subject=None, owner=None):
     """Append one turn durably; keep the last MAX_TURNS per session.
 
-    Each row is (turn text, tool, subject/entity, timestamp). Memory here
-    only resolves what the person referred to; it never answers a question
-    about the archive's contents.
+    Each row is (turn text, tool, subject/entity, timestamp, owner). `owner`
+    is the user the turn belongs to, so a reader can refuse a row that was
+    written into a shared store by someone else. Memory here only resolves
+    what the person referred to; it never answers a question about the
+    archive's contents.
     """
     if not session_id:
         return
@@ -339,6 +345,8 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
             row["tool"] = str(tool)[:40]
         if subject:
             row["subject"] = _clean(subject)[:80]
+        if owner:
+            row["owner"] = str(owner)[:64]
         rows.append(row)
         data[session_id] = rows[-MAX_TURNS:]
         _save(data)
@@ -347,6 +355,39 @@ def record_turn(session_id, user_text, assistant_text, tool=None,
 def recent_rows(session_id, limit=MAX_TURNS):
     """The last `limit` stored rows (dicts) for one session."""
     return list((_load().get(session_id) or [])[-limit:])
+
+
+def indexed_rows(session_id, limit=MAX_TURNS):
+    """(absolute index, row) for the last `limit` rows of one session.
+
+    The index is the row's position in the stored session, not in the
+    returned window: a source id built from it still names the same row
+    after more turns are appended.
+    """
+    rows = _load().get(session_id) or []
+    start = max(0, len(rows) - limit)
+    return [(index, row) for index, row in enumerate(rows[start:], start)
+            if isinstance(row, dict)]
+
+
+def rows_by_session(owner=None):
+    """Every session's rows, optionally only rows written by `owner`.
+
+    A caller that wants memories from earlier conversations must say whose
+    they are: rows with no owner are legacy and are returned only when no
+    owner filter was asked for, never handed to a named user.
+    """
+    data = _load()
+    out = {}
+    for sid, rows in data.items():
+        if not isinstance(rows, list):
+            continue
+        kept = [r for r in rows
+                if isinstance(r, dict)
+                and (owner is None or r.get("owner") == owner)]
+        if kept:
+            out[str(sid)] = kept
+    return out
 
 
 def merge_turns(rows, preamble, limit=MAX_TURNS):
