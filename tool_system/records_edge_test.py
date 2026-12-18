@@ -107,6 +107,21 @@ gate("an apostrophe does not split a name",
      r.get("status") == "pending_confirm" and item == "o'brien's sauce",
      (r.get("status"), item))
 
+# a figure with more than two decimals is read whole, not cut at two
+before_sum = ctl.handle("how much did i spend").get("sum") or 0
+r = ctl.handle("i spent 12.999 on lunch")
+got = [x for x in ctl._load("expenses") if x.get("item") == "lunch"]
+gate("a three-decimal amount is stored whole",
+     got and got[-1].get("amount") == 12.999, got[-1:])
+after_sum = ctl.handle("how much did i spend").get("sum") or 0
+gate("and the total is not rounded to cents",
+     abs((after_sum - before_sum) - 12.999) < 1e-9,
+     (before_sum, after_sum))
+r = ctl.handle("schedule a meeting on 2026-12-20 at midnight")
+got = [x for x in ctl._load("meetings")
+       if x.get("date") == "2026-12-20" and x.get("time") == "00:00"]
+gate("midnight is a clock time", got, ctl._load("meetings")[-1:])
+
 print("%d fail(s)" % FAILS)
 print("RECORDS-EDGE-TEST-DONE")
 sys.exit(1 if FAILS else 0)

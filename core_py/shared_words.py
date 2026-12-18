@@ -564,16 +564,57 @@ _CORRECTION_NO_MINE = re.compile(
     r"^\s*(?:no|nope)\s+(?=(?:my|our)\b)", re.IGNORECASE)
 
 
+# A correction can also trail the sentence it corrects ("i spent 5 on
+# coffee, actually 6"). Only a marker that introduces a bare figure rewrites
+# the sentence: "no, add milk instead" is a new request and "actually 2
+# coffees" changes how many, not how much, so both stay whole for routing.
+_CORRECTION_TAIL = re.compile(
+    r"[,;]\s*(?:actually|correction|sorry|no|nope)\b[,\s]*",
+    re.IGNORECASE)
+_TAIL_FIGURE = re.compile(
+    r"([-+]?\d[\d.,/:]*)(\s*(?:dollars?|bucks|euros?|pounds?|yen|reais?"
+    r"|pesos?))?\s*$", re.IGNORECASE)
+_FIGURE_TOKEN = re.compile(r"(?<![\w.])[-+]?\d[\d.,/:]*(?![\w])")
+
+
+def _apply_tail_correction(text):
+    """Replace the last figure with the figure a trailing correction states.
+
+    "i spent 5 on coffee, actually 6" is one statement with one corrected
+    number; reading it as two requests stored a second coffee at the OLD
+    price. The rewrite is deliberately narrow: the tail must be a figure
+    (with at most a currency word), so a correction that introduces a new
+    subject or a new request is left for the router.
+    """
+    last = None
+    for last in _CORRECTION_TAIL.finditer(text):
+        pass
+    if last is None:
+        return text
+    prefix, tail = text[:last.start()], text[last.end():].strip()
+    m = _TAIL_FIGURE.match(tail)
+    if not m or not prefix.strip():
+        return text
+    figures = list(_FIGURE_TOKEN.finditer(prefix))
+    if not figures:
+        return text
+    old = figures[-1]
+    return (prefix[:old.start()] + m.group(1) + (m.group(2) or "")
+            + prefix[old.end():])
+
+
 def corrected_statement(text):
     """The sentence a correction is about, with the marker announcing it gone.
 
     Only the marker goes, and only when something is behind it. A bare "no" is a
     decline or an answer to a question rather than a statement, and "no thanks"
     is neither, so both come back unchanged and every path downstream behaves
-    exactly as it did before.
+    exactly as it did before. A trailing marker is handled the other way
+    round: the figure it states replaces the one it corrects.
     """
     if not text:
         return text
+    text = _apply_tail_correction(text)
     for rx in (_CORRECTION_SOFT, _CORRECTION_NO, _CORRECTION_NO_MINE):
         m = rx.match(text)
         if not m:
