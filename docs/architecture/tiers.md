@@ -137,6 +137,8 @@ The profile benchmark (`perf/bench_window_profiles.py`, 18/12/2026, RTX 3070 hos
 
 The two exact columns are each arm on its own val file (intent val for 128, reason_long_v6 val for 2k), four rows each: they say an arm still answers at its reach, not that one arm beats the other. The carried KV is the ring the window implies (window x 128 x 8 layers x k+v x f32), and it is the number that grows with the reach: 16x from 128 to 2k.
 
+The paired comparison that table cannot make - both arms on the same rows - is in [the attention quality report](../../research/results/2k_attention_quality_20261218.md). On the canonical command it scores the wider arm more exact on both validation sets (<!--m:window.2k.intent_exact_pct-->95.0<!--/m--> and <!--m:window.2k.reason_exact_pct-->88.5<!--/m--> percent), and on natural rows past a kilobyte it holds while the shipped arm does not. On the Rust serving loop, the path that deploys, a full-window decode costs <!--m:window.2k.rust_decode_ms-->1.23<!--/m--> ms per byte and <!--m:window.2k.rust_rss_mb-->47.6<!--/m--> MB resident.
+
 Three things follow. Up to about a thousand keys the window is nearly free, because the carried keys still fit a cache. Past that each key costs about <!--m:window.cost.per_key_us-->0.57<!--/m--> us, which is memory rather than arithmetic, and the cost stays linear all the way to 16,384. At 16k, 128 decode bytes after the window is full cost roughly 1.25 seconds, eighteen times the same 128 bytes at a 128-key window, with a <!--m:window.cost.w16384.rss_mb|0-->144<!--/m--> MB resident set. None of it is paid unless the window is widened; the first row is the shipped default.
 
 ## What a GPU port has to beat

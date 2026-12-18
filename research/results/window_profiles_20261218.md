@@ -147,3 +147,6 @@ command surface, and Rust/torch pick parity at 2k on a 378-byte prompt).
   known.
 - The 2k arm's own `arm_kw` records `trace_format: 1`; the Rust path served it
   in the parity test, but trace hand-off remains a torch-only serving feature.
+  **Superseded 18/12/2026 by `2k_attention_quality_20261218.md`:** the served
+  Rust loop now applies the hand-off through `_trace_handoff`, and a trace arm
+  serves on Rust with byte-identical output on a paired battery.
