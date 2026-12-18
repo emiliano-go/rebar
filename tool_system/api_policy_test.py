@@ -152,6 +152,22 @@ try:
     gate("a loopback URL is refused by the outbound guard",
          code == 400 and (b"refusing" in body or b"private" in body),
          (code, body[:200]))
+    exports = os.path.join(open_srv.root, "users", "default", "exports")
+    os.makedirs(exports, exist_ok=True)
+    secret = os.path.join(TMP, "download_secret.txt")
+    with open(secret, "w") as fh:
+        fh.write("SECRET-DOWNLOAD\n")
+    os.symlink(secret, os.path.join(exports, "evil.csv"))
+    with open(os.path.join(exports, "good.csv"), "w") as fh:
+        fh.write("a,b\n1,2\n")
+    code, body, _ = http(open_srv.port, "GET",
+                         "/ui/download?file=evil.csv")
+    gate("a symlinked export is not downloadable",
+         code == 404 and b"SECRET" not in body, (code, body[:120]))
+    code, body, _ = http(open_srv.port, "GET",
+                         "/ui/download?file=good.csv")
+    gate("a real export is downloadable", code == 200 and b"1,2" in body,
+         (code, body[:120]))
 finally:
     open_srv.stop()
 
