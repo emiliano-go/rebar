@@ -81,6 +81,7 @@ CASES = [
 ]
 
 fails = 0
+skips = 0
 for label, text, allow, expect in CASES:
     got = mc.turn(ctl, text, TOOLS, [{"role": "user", "content": text}],
                   allow=allow)
@@ -165,7 +166,7 @@ if declared != ["clock", "notes_index"]:
 print("%-4s %-42s -> %s" % ("ok" if declared == ["clock", "notes_index"]
                             else "FAIL", "a declared harmless gets in", declared))
 
-print("\n%d case(s) failed" % fails)
+print("\n-- turn and catalogue cases --")
 
 # the tool-result turn must report, not re-decide
 back = [{"role": "user", "content": "read the file /etc/hostname"},
@@ -181,8 +182,18 @@ print("%-42s -> content=%r calls=%r" % ("tool result turn", got["content"],
 
 # --- catalogue discovery (Phase 1): token splits, schema cache deltas,
 # adaptive depth, schema-parameter matching, fuzzy typos, abstention ---
-def _cat_check(label, cond, seen=""):
-    global fails
+_RUST_BIND = (mc._core_lib() is not None
+              and getattr(mc._core_lib(), "rb_bind_arguments", None) is not None)
+
+
+def _cat_check(label, cond, seen="", needs_rust=False):
+    global fails, skips
+    if needs_rust and not _RUST_BIND:
+        skips += 1
+        print("%-4s %-42s -> %s" % ("SKIP", label,
+                                   "rust binder unavailable (build core-rs "
+                                   "or set REBAR_FASTPATH_LIB)"))
+        return
     if not cond:
         fails += 1
     print("%-4s %-42s -> %s" % ("ok" if cond else "FAIL", label, seen))
@@ -328,12 +339,12 @@ _ir = mc.bind_arguments(
          "to": {"type": "string", "description": "Recipient contact name"},
          "body": {"type": "string", "description": "Message body text"}},
                     "required": ["to", "body"]}})
-_cat_check("rust bind: message to/body with provenance",
+_cat_check(needs_rust=True, label="rust bind: message to/body with provenance", cond=
            bool(_ir and _ir["schema_valid"]
                 and "Marco" in _ir["arguments"]["to"]["value"]
                 and "meeting moved" in _ir["arguments"]["body"]["value"]
                 and _ir["arguments"]["to"]["source"] == "user_text"),
-           _ir)
+           seen=_ir)
 _ir = mc.bind_arguments(
     ctl, "send Ana a message saying lunch is ready",
     {"name": "send_message", "description": "Send a message",
@@ -341,9 +352,9 @@ _ir = mc.bind_arguments(
          "to": {"type": "string", "description": "Recipient contact name"},
          "body": {"type": "string", "description": "Message body text"}},
                     "required": ["to", "body"]}})
-_cat_check("rust bind: proper-name recipient",
+_cat_check(needs_rust=True, label="rust bind: proper-name recipient", cond=
            bool(_ir and _ir["arguments"].get("to", {}).get("value") == "Ana"),
-           _ir)
+           seen=_ir)
 _ir = mc.bind_arguments(
     ctl, "calculate 12 * 7",
     {"name": "calculate", "description": "Evaluate an arithmetic expression",
@@ -351,19 +362,19 @@ _ir = mc.bind_arguments(
          "expression": {"type": "string",
                         "description": "Arithmetic expression"}},
                     "required": ["expression"]}})
-_cat_check("rust bind: expression span",
+_cat_check(needs_rust=True, label="rust bind: expression span", cond=
            bool(_ir and _ir["arguments"].get("expression", {}).get("value") == "12 * 7"),
-           _ir)
+           seen=_ir)
 _ir = mc.bind_arguments(
     ctl, "what is the code",
     {"name": "lookup", "description": "Look up a code",
      "parameters": {"type": "object", "properties": {
          "code": {"type": "string"}}, "required": ["code"]}},
     previous_results=["result code: ZX42"])
-_cat_check("rust bind: previous_result provenance",
+_cat_check(needs_rust=True, label="rust bind: previous_result provenance", cond=
            bool(_ir and _ir["arguments"].get("code", {}).get("value") == "ZX42"
                 and _ir["arguments"]["code"]["source"] == "previous_result"),
-           _ir)
+           seen=_ir)
 
 _ir = mc.bind_arguments(
     ctl, "nothing here",
@@ -372,10 +383,10 @@ _ir = mc.bind_arguments(
          "x": {"type": "string", "default": "fallback"}},
                     "required": ["x"]}},
     allow_defaults=True)
-_cat_check("rust bind: approved default source",
+_cat_check(needs_rust=True, label="rust bind: approved default source", cond=
            bool(_ir and _ir["arguments"].get("x", {}).get("value") == "fallback"
                 and _ir["arguments"]["x"]["source"] == "approved_default"),
-           _ir)
+           seen=_ir)
 _ir = mc.bind_arguments(
     ctl, "x" * 300000,
     {"name": "d", "description": "d",
@@ -396,11 +407,11 @@ _msgs = [{"role": "tool", "content": "result code: ZX42"},
          {"role": "user", "content": "now fetch the code"}]
 _got = mc.turn(ctl, "now fetch the code", _prev_tools, _msgs, allow=["*"])
 _calls = (_got or {}).get("tool_calls") or []
-_cat_check("turn: previous_result argument proposed",
-           bool(_calls)
+_cat_check("turn: previous_result argument proposed", needs_rust=True,
+           cond=bool(_calls)
            and "ZX42" in _calls[0]["function"]["arguments"]
            and "previous tool result" in ((_got or {}).get("trace") or ""),
-           _got)
+           seen=_got)
 
 os.environ["REBAR_MCP_CATALOGUE"] = "0"
 _got = mc.turn(ctl, "schedule a meeting with Ana on friday at 3pm", TOOLS,
@@ -504,4 +515,5 @@ try:
 finally:
     os.environ.pop("REBAR_MCP_PARALLEL", None)
 
-print("\n%d case(s) failed" % fails)
+print("\n%d case(s) failed, %d skipped" % (fails, skips))
+sys.exit(1 if fails else 0)
