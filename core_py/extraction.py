@@ -723,7 +723,12 @@ class ExtractionMixin:
             m = RE_MONEY_BARE.search(stripped)
             if m is None:
                 # amounts trail the thing they price ("invoice Acme 400"), and
-                # by now every date and time has already been claimed above
+                # by now every date and time has already been claimed above.
+                # The scan keeps a decimal together: a bare \b(\d+)\b read
+                # "amount 2.5" as two hits and the last one won - an invoice
+                # for 2.5 was stored as 5 (and 12.75 as 75). _AMOUNT is this
+                # module's one number pattern, so a figure with its fraction
+                # is one amount here as it is everywhere else.
                 hits = list(_AMOUNT.finditer(stripped))
                 m = hits[-1] if hits else None
             if m is not None:

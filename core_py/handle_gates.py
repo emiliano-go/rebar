@@ -6,7 +6,8 @@ import re
 from core_py.shared_words import DOCS_NO, DOCS_YES, PLAN_CMD
 from core_py.shared import (CREATE_TOOL_RE, DSH_TIME_RE, DSH_TITLE_RE, HELP_RE,
                      NO_STOCK_ADVICE, REMOVE_TOOL_RE, STATUS_RE, WEB_RE,
-                     _ABSENT, _depth_followup, _now_iso, pure_confirm,
+                     CREATE_VERBS, DELETE_VERBS, EDIT_VERBS, QUERY_VERBS,
+                     _ABSENT, _depth_followup, _now_iso, _verb_hit, pure_confirm,
                      pure_decline, session_title, stock_statement)
 from core_py.shared_words import asks_on_hand, declares_stock
 from core_py.voice import choose as _voice_choose
@@ -16,6 +17,17 @@ _REBAR_PR = None
 
 _PICK_ORDINALS = {"first": 1, "second": 2, "third": 3, "fourth": 4,
                   "fifth": 5}
+
+# A pick answers "Which one do you mean" - it is a short choice ("the second
+# one", "the one with Ana"), never a new request. Without this guard any
+# sentence that merely contained a candidate's word counted as a pick:
+# "what invoices do i have" was read as choosing the invoice named
+# "invoice", which armed a delete confirmation for the record the question
+# was asking about, and the next "yes" would have removed it.
+_PICK_REQUEST_RE = re.compile(
+    r"^\s*(?:what|which|who|whom|whose|when|where|why|how|do|does|did|"
+    r"is|are|was|were|can|could|would|should|will|list|show|tell|find|"
+    r"give|search|export)\b", re.I)
 
 # "explain this python code: <snippet>" -> the snippet itself, so the
 # external code_explain tool receives code rather than the whole phrase.
@@ -172,6 +184,13 @@ class HandleGatesMixin:
         """
         cands = p.get("candidates") or []
         low = (text or "").lower()
+        if "?" in low or _PICK_REQUEST_RE.search(low) \
+                or _verb_hit(low, CREATE_VERBS + EDIT_VERBS + DELETE_VERBS
+                             + QUERY_VERBS):
+            # a question or a new command is not an answer to "Which one":
+            # it is answered normally by the ordinary pending rules instead
+            # of being turned into a write.
+            return None
         m = re.search(r"\b(?:the\s+)?(first|second|third|fourth|fifth|"
                       r"\d+(?:st|nd|rd|th)?)\b", low)
         if m:
