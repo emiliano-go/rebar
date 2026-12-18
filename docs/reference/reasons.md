@@ -15,7 +15,8 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `condition_unknown` | `tools/plan_layer.py:445` | 3 | A condition attached to the request could not be evaluated. |
 | `conflicting_sources` | `core_py/reason_context.py:655` | 3 | Two or more stored sources answer the same key with different values and none is stamped newer, so no value is chosen. |
 | `cross_user_denied` | `rebar_mcp_server/engine.py:833` | 1 | A cross-user aggregation was refused in a restricted MCP session. |
-| `failed` | `tools/crud.py:905` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
+| `empty` | `tools/batch_create.py:124` | 1 | Not described yet. |
+| `failed` | `tools/crud.py:925` | 5 | An internal step could not finish, for example mirroring a document into memory. The result says so instead of reporting a success it cannot stand behind. |
 | `invalid_value` | `core_py/registry_api.py:265` | 1 | A settings value was outside the declared range, so nothing was saved and the range is named in the refusal. |
 | `no_action` | `core_py/handle_exec.py:234` | 3 | A tool was named but no verb said what to do with it. |
 | `no_database` | `tools/db_cmd.py:45` | 4 | The turn asks about a database and none is connected, so there is nothing to ask: the refusal names the connect command rather than guessing at an empty store. |
@@ -32,15 +33,18 @@ An abstain is the organ saying what stopped it, never that refused. Every reason
 | `no_value` | `core_py/handle_exec.py:428` | 5 | The field the verb needs was not given a value. |
 | `nonexistent` | `core_py/handle_exec.py:1122` | 17 | The record the action points at is not in the archive. |
 | `nothing_pending` | `core_py/handle_gates.py:567` | 3 | Confirm arrived with no question outstanding. |
-| `off` | `tools/crud.py:890` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
+| `off` | `tools/crud.py:910` | 2 | The optional memory mirror is switched off in this deployment, so the answer carries no memory and nothing was written or forgotten. It is said explicitly because a count of zero over a store nobody consulted would read as an empty memory rather than as a missing one. |
 | `plan_active` | `tools/plan_layer.py:222` | 1 | A multi step plan is waiting, so this turn is answered as a step of it. |
 | `read_only` | `tools/db_tool.py:732` | 1 | Databases are read-only here: a write verb against a connected database is refused before parsing, and the connection itself cannot write. |
 | `reconcile_failed` | `tools/goal_layer.py:178` | 1 | A goal-reconciliation plan could not be applied to the store, so the goal was refused before verification and nothing was reported as done. |
 | `secret_refused` | `core_py/handle_exec.py:400` | 1 | The request looked like it wanted a secret printed, so it was refused. |
+| `separator` | `tools/item_list.py:211` | 1 | Not described yet. |
 | `teach_refused` | `tools/learn_cmd.py:460` | 4 | A suggestion to teach a new word was declined, so nothing was learned. |
 | `tool_ambiguous` | `core_py/handle_exec.py:206` | 2 | More than one tool claims the request and none wins. |
 | `unsupported` | `core_py/handle_core.py:90` | 13 | The request asks for something the tool set has no tool for. |
 | `unsupported_field` | `core_py/fallback.py:65` | 4 | A field was named that this tool does not declare. |
 | `verify_failed` | `tools/goal_layer.py:184` | 2 | The answer was re-read from the store and could not be reproduced, so it was refused rather than shipped with a citation for something it could not stand behind. |
 
-36 reasons.
+38 reasons.
+
+Reasons in the code with no entry in this page: `empty`, `separator`
