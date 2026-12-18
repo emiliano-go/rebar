@@ -463,6 +463,23 @@ class RoutingMixin(RouteRsMixin):
         self._turn_titles = {}
         return self._route_finish(
             toks, self._route_core_hits(score_low, _core), score_low)
+
+    def _route_is_dominant(self):
+        """True when one tool clearly outscored every other in this turn.
+
+        Dominance is a ratio, not a raw weight: keyword weights differ per
+        tool, so only the gap between first and second place says whether
+        the reading was decisive. A tie or a near-tie is not dominant,
+        which is exactly the case where a personal-history question may
+        belong to the archive instead.
+        """
+        scores = getattr(self, "_route_scores", ()) or ()
+        if not scores:
+            return False
+        top = float(scores[0])
+        second = float(scores[1]) if len(scores) > 1 else 0.0
+        return top > 0 and (second <= 0 or top >= 2.0 * second)
+
     def _route_core_hits(self, low, core):
         """Sparse hits assembly over rb_route_core candidates: the
         Rust core already applied the exact/fuzzy/distinctive/
@@ -497,6 +514,10 @@ class RoutingMixin(RouteRsMixin):
 
     def _route_finish(self, toks, hits, low):
         self._route_spec_override = False
+        # the two best scores of this reading, kept for _route_is_dominant:
+        # a turn that shares one incidental word with a store is not the
+        # same as a turn that speaks the store's own vocabulary
+        self._route_scores = ()
         _spec_mode = os.environ.get("REBAR_SPEC_ROUTE",
                                     "described").strip().lower()
         _spec_pick = None
@@ -583,6 +604,8 @@ class RoutingMixin(RouteRsMixin):
         # about. When that verb belongs to exactly one registered tool, that
         # tool is the one being asked even if another tool shares a keyword
         # ("play my playlist" is play_music, not add_to_playlist).
+        _ranked = sorted(hits.values(), reverse=True)
+        self._route_scores = tuple(_ranked[:2])
         owners = self._verb_owners()
         lead = None
         for w in toks:
