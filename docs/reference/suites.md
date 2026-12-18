@@ -244,6 +244,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/totem_store_test.py` | store checks: ok | Where REBAR's memory lives, and that it belongs to nobody else. |
 | `tool_system/totem_test.py` | TOTEMTEST-DONE | Totem client round-trip test on an isolated project. |
 | `tool_system/totem_wiring_test.py` | changed since it was recorded: TOTEMWIRE-DONE | End-to-end test: the facts layer wired to dsh-totem (isolated project). |
+| `tool_system/trace_schema_test.py` | not recorded | Trace-document regression tests: the user-facing reasoning trace. |
 | `tool_system/trace_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): TRACE-TEST PASS | Decision-trace regression tests. |
 | `tool_system/unicode_span_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): UNICODE-SPAN-OK | Unicode/byte-offset safety through the Rust binder (rb_bind_arguments). |
 | `tool_system/uploaded_data_edge_test.py` | not recorded | Uploaded XML/CSV edge cases: the shapes real exports arrive in. |

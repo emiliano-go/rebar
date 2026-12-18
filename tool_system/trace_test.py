@@ -10,6 +10,13 @@ gates - and it must be inspectable:
    "why" - in the harness, thinking is visible, not hidden.
 The decoder is monkeypatched: no checkpoint, no network, fully
 deterministic.
+
+The engine runs in this process (engine_inproc), not through the MCP
+proxy: this suite monkeypatches the doorman's typo snap and the intent
+decoder, and a proxy would leave those patches in the test process while
+the server child kept the shipped behaviour. With the snap still on,
+"mlik" was repaired at Tier0 and the decoder repair path this suite is
+about never ran, so fallback_trace was empty.
 """
 import os
 import shutil
@@ -20,7 +27,9 @@ sys.path.insert(0, HERE)
 os.environ["REBAR_TOTEM"] = "0"
 os.environ["REBAR_DECODER"] = "1"
 
-import rebartools.tool_ctl as tool_ctl
+# the engine in this process: the suite patches its doorman and decoder,
+# which the MCP proxy cannot carry into the server child (see engine_inproc)
+import engine_inproc as tool_ctl  # noqa: E402
 import intent_decoder
 import rebar_api
 
@@ -69,11 +78,13 @@ ctl._fuzzy_unique = lambda w, ns: None
 # 1. repair path: doorman refuses the typo, decoder proposes, gates pass
 intent_decoder.available = lambda: True
 intent_decoder.decode = lambda t: "add milk to my shopping list"
-r = ctl.handle("add mlik to my shopping list")
+seen = []
+r = ctl.handle("add mlik to my shopping list", on_event=seen.append)
 tr = r.get("fallback_trace") or []
 steps = [e.get("step") for e in tr]
 chk("repair carries a trace", r.get("status") in ("done", "pending_confirm")
     and len(tr) == 5)
+chk("live observer saw the same trace", seen == tr)
 chk("trace steps in pipeline order",
     steps == ["doorman", "intent decoder", "contract", "copy gate", "replay"])
 chk("doorman refusal recorded with reason",
