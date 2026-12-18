@@ -487,7 +487,14 @@ def percent_adjust(v, rest, meta):
     if not m or not isinstance(v, (int, float)):
         return v, 0
     desc = str((meta or {}).get("description") or "").lower()
-    if re.search(r"\b(?:decimal|fraction)\b", desc):
+    # A rate, ratio, yield or probability is a fraction of one in every
+    # ordinary API: "5%" is 0.05 there. A description that says decimal or
+    # fraction makes that explicit; one that says percent(age) keeps the
+    # percentage number the sentence wrote.
+    if re.search(r"\b(?:decimal|fraction)\b", desc) or (
+            re.search(r"\b(?:rate|ratio|yield|growth|interest|discount"
+                      r"|probability|odds|percent(?:age)?)\b", desc)
+            and not re.search(r"\bpercent", desc)):
         v = float(v) / 100.0
     return v, m.end()
 
@@ -537,23 +544,38 @@ def date_value_fill(engine, t, out, text):
             fields.append((f, m))
     if not fields:
         return text
-    parts = [text]
-    if len(fields) >= 2 and re.search(r"\b(?:from|between)\b", text, re.I):
-        parts = re.split(r"\b(?:to|and)\b", text, maxsplit=1, flags=re.I)
-    dates = []
-    for part in parts:
-        d = engine.ex_date(part)
-        if dates and not re.search(r"\b(?:19|20)\d{2}\b", part):
-            # "April 4th to April 8th": the second date means the year the
-            # first one named, not the current year
-            year = dates[0][:4]
-            d2 = engine.ex_date(part + " " + year)
-            if d2:
-                d = d2
-        if d:
-            dates.append(d)
+    dates = engine.ex_dates_all(text)
     for (f, m), d in zip(fields, dates):
         out[f] = format_date(d, date_style(m)) if date_style(m) else d
+    # one date plus a stated duration is still a range: "3 nights starting
+    # from 1st June 2022" ends on 4 June. Only the end slot takes it.
+    rest = [(f, m) for f, m in fields if f not in out]
+    if len(dates) == 1 and rest:
+        dm = re.search(r"\b(\d+|%s)\s*(night|day|week|month|year)s?\b"
+                       % "|".join(NUM_WORDS), text, re.I)
+        endish = re.search(r"end|until|return|checkout|check_out|to_date",
+                           rest[0][0] + " " + str(
+                               (rest[0][1] or {}).get("description") or ""),
+                           re.I)
+        if dm and endish:
+            n = NUM_WORDS.get(dm.group(1).lower())
+            n = int(dm.group(1)) if n is None and dm.group(1).isdigit() else n
+            if n:
+                import datetime as _dt
+                unit = dm.group(2).lower()
+                days = {"night": 1, "day": 1, "week": 7}.get(unit)
+                base = _dt.date.fromisoformat(dates[0])
+                if days:
+                    end = base + _dt.timedelta(days=n * days)
+                elif unit in ("month", "year"):
+                    months = n * (12 if unit == "year" else 1)
+                    y, mo = divmod(base.month - 1 + months, 12)
+                    end = base.replace(year=base.year + y, month=mo + 1)
+                else:
+                    end = base
+                f, m = rest[0]
+                e = end.isoformat()
+                out[f] = format_date(e, date_style(m)) if date_style(m) else e
     if dates:
         # the dates are consumed: the named-entity fill must not read
         # "March.11, 2022" as a company name

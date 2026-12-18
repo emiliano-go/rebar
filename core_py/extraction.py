@@ -214,9 +214,16 @@ class ExtractionMixin:
         text = re.sub(r"(?<=\d),(?=\s*\d{4}\b)", "", text or "")
         out = []
         for chunk in list_chunks(text):
-            d = self.ex_date(chunk)
-            if d and d not in out:
-                out.append(d)
+            # "from July 10 to July 20" is two dates in one breath: "to"
+            # separates the ends of a range, not only list items
+            for part in re.split(r"\bto\b", chunk):
+                d = self.ex_date(part)
+                if d and not re.search(r"\b(?:19|20)\d{2}\b", part) \
+                        and out:
+                    # a range's second end inherits the first one's year
+                    d = self.ex_date(part + " " + out[-1][:4]) or d
+                if d and d not in out:
+                    out.append(d)
         return out
 
     def ex_times_all(self, text):
@@ -539,6 +546,14 @@ class ExtractionMixin:
             s = s.strip()
             if s and s not in out:
                 out.append(s)
+        # an unquoted example is still a declared value: "e.g. PC, Xbox",
+        # "like Sushi", "such as sculpture"
+        for m in re.finditer(
+                r"(?:e\.g\.,?|such as|for example|like)\s+"
+                r"([a-z][a-z0-9 /_+-]{1,30})", desc):
+            s = re.split(r"[,.;)]|\bor\b", m.group(1))[0].strip()
+            if s and s not in out:
+                out.append(s)
         return out
 
     @staticmethod
@@ -615,6 +630,11 @@ class ExtractionMixin:
                     # decides whether it is stored as 25 or 0.25
                     v, pct = percent_adjust(v, text[end:], meta)
                     end += pct
+                    # "2 pi" is two times pi, not the integer two
+                    _pim = re.match(r"\s*\u03c0|\s*\bpi\b", text[end:])
+                    if _pim and isinstance(v, (int, float)):
+                        v = v * math.pi
+                        end += _pim.end()
                     # a unit suffix is part of the value: "100µF" is a
                     # capacitance in farads, "5ft 10in" is a height. Only
                     # when the field's description names the unit, so a
@@ -672,6 +692,16 @@ class ExtractionMixin:
                 continue
             v = vm.group(0).strip()
             if not v or not re.search(r"[A-Za-z0-9]", v):
+                continue
+            # the field's own label is not its value: "genotype frequency"
+            # names the argument, and the value follows ("of AA")
+            labels = set(re.findall(r"[a-z]+", anchor.replace("_", " ")))
+            if isinstance(meta, dict):
+                labels |= set(re.findall(
+                    r"[a-z]+", str(meta.get("description") or "").lower()))
+            if v.lower() in labels and re.match(
+                    r"\s+(?:of|in|at|for|to|is|are|by|with)\b",
+                    lstripped[len(vm.group(0)):]):
                 continue
             if v[:1].isupper():
                 # a capitalized name keeps its connectors: "A Twist in the
@@ -799,7 +829,8 @@ class ExtractionMixin:
             for cand in self._meta_candidates(meta):
                 if len(cand) < 2:
                     continue
-                if re.search(r"(?<!\w)%s(?!\w)" % re.escape(cand),
+                stem = cand[:-1] if cand.endswith("s") else cand
+                if re.search(r"(?<!\w)%s(?:s|es)?(?!\w)" % re.escape(stem),
                              stripped, re.I):
                     out[field] = cand
                     break
@@ -908,6 +939,53 @@ class ExtractionMixin:
         for field, rv in sorted(role_assign, key=lambda x: -x[1][1]):
             out[field] = rv[0]
             stripped = stripped[:rv[1]] + " " + stripped[rv[2]:]
+        # A value whose shape names its own slot: a path is a path, a
+        # chemical formula is a formula, a *DB name is a database.
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype:
+                continue
+            base, _anchor = ftype.split("@", 1)
+            if base != "value":
+                continue
+            fmeta = ((t.get("field_meta") or {}).get(field) or {})
+            key = (field + " " + str(fmeta.get("description") or "")).lower()
+            if re.search(r"\b(?:path|file|filename|directory|url|uri)\b", key):
+                m = re.search(
+                    r"(?:[A-Za-z]:[\\/][^\s,;'\"]+"
+                    r"|(?:\.{0,2}/)?(?:[\w.-]+/)+[\w.-]+"
+                    r"|[\w.-]+\.(?:csv|json|txt|tsv|xlsx?|xml|pdf))",
+                    stripped)
+                if m:
+                    out[field] = m.group(0).strip(".,;")
+                    continue
+            if re.search(r"\b(?:formula|compound|chemical|molecule)\b", key):
+                m = re.search(r"\b(?:[A-Z][a-z]?\d*){2,}\b", stripped)
+                if m and re.search(r"\d", m.group(0)):
+                    out[field] = m.group(0)
+                    continue
+            if re.search(r"\b(?:database|db)\b", key):
+                m = re.search(r"\b([A-Za-z_][\w-]*DB)\b", stripped)
+                if m:
+                    out[field] = m.group(0)
+        # Compounding frequency is a period name: "compounded quarterly"
+        # is four times a year, "monthly" twelve.
+        _freq = (("semi-annually", 2), ("quarterly", 4), ("monthly", 12),
+                 ("weekly", 52), ("daily", 365), ("annually", 1),
+                 ("yearly", 1))
+        for field, ftype in t["fields"].items():
+            if field in out or "@" not in ftype \
+                    or ftype.split("@", 1)[0] != "number":
+                continue
+            hint = (field + " " + str(
+                ((t.get("field_meta") or {}).get(field) or {})
+                .get("description") or "")).lower()
+            if not re.search(r"compound|periods?\s+per", hint):
+                continue
+            for w, n in _freq:
+                if re.search(r"\b%s\b" % w.replace("-", r"[- ]?"),
+                             stripped, re.I):
+                    out[field] = n
+                    break
         # named entities the sentence states but no anchor repeated
         named_fill(t, out, stripped, _ALIAS_STOP)
         # numeric fields the name anchor missed can be bound by a unique
@@ -1160,10 +1238,11 @@ class ExtractionMixin:
             # The prose description is what the caller reads, so a default
             # it states outranks the schema's machine field when the two
             # disagree (the BFCL-style spec often carries only the prose).
-            dm = re.search(
-                r"\bdefaults?\s+(?:is|to|of)?\s*['\"]?"
-                r"([A-Za-z0-9_.\-/\u00b3]+)",
-                str(meta.get("description") or ""), re.I)
+            dtext = str(meta.get("description") or "")
+            dm = re.search(r"\bdefaults?\s+(?:is|to|of)?\s*['\"]([^'\"]+)['\"]",
+                           dtext, re.I) or re.search(
+                r"\bdefaults?\s+(?:is|to|of)?\s*"
+                r"([A-Za-z0-9_.\-/\u00b3]+)", dtext, re.I)
             raw = dm.group(1).rstrip(".") if dm else meta.get("default")
             if raw is None or raw == "":
                 continue
