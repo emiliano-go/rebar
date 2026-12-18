@@ -9,16 +9,15 @@ Every field in the registry carries one type. The set is closed by the code, not
 | Type | What it holds | Used by |
 |---|---|---|
 | `keyword` | Short name or label. Matched against keywords and against the names of existing records. | `assets.title`, `books.title`, `campaigns.title`, `contacts.title`, `contracts.title`, `crm.title`, `employees.title`, `expenses.item`, `facts.title`, `goals.title`, `inventory.item`, `invoices.title`, `issues.title`, `jobs.title`, `leave.title`, `meds.title`, `meetings.title`, `messages.title`, `notes.title`, `orders.title`, `payments.title`, `procedures.title`, `projects.title`, `quotes.title`, `shipments.title`, `shopping.item`, `subscriptions.title`, `travel.title` |
-| `date` | A calendar date, normalised to YYYY-MM-DD. | `books.due`, `campaigns.date`, `contacts.birthday`, `contracts.due`, `employees.start`, `expenses.date`, `goals.due`, `invoices.due`, `issues.due`, `jobs.applied`, `leave.date`, `meetings.date`, `orders.due`, `payments.date`, `projects.due`, `quotes.due`, `shipments.date`, `subscriptions.renewal`, `travel.date` |
+| `date` | A calendar date, normalised to YYYY-MM-DD. | `books.due`, `campaigns.date`, `contacts.birthday`, `contracts.due`, `employees.start`, `expenses.date`, `goals.due`, `invoices.due`, `issues.due`, `jobs.applied`, `leave.date`, `meds.date`, `meetings.date`, `orders.due`, `payments.date`, `projects.due`, `quotes.due`, `shipments.date`, `subscriptions.renewal`, `travel.date` |
 | `boolean` | Yes or no. | `assets.done`, `books.done`, `campaigns.done`, `contracts.done`, `goals.done`, `invoices.done`, `issues.done`, `jobs.done`, `leave.done`, `meds.done`, `messages.done`, `orders.done`, `projects.done`, `quotes.done`, `shipments.done`, `shopping.bought` |
 | `person` | A person the record is about. | `contracts.party`, `crm.contact`, `goals.owner`, `issues.assignee`, `meetings.who`, `messages.recipient`, `notes.contact`, `projects.owner`, `quotes.contact` |
 | `money` | An amount of money, stored as a number. | `contracts.amount`, `crm.value`, `expenses.amount`, `invoices.amount`, `orders.amount`, `payments.amount`, `quotes.amount`, `subscriptions.amount` |
 | `value` | A generic value with no type specific parsing. | `campaigns.audience`, `employees.role`, `facts.value`, `notes.body`, `payments.category`, `procedures.value`, `shipments.carrier` |
 | `place` | A location. | `assets.location`, `contacts.city`, `employees.city`, `inventory.location`, `meetings.location`, `travel.city` |
 | `number` | A count or quantity. | `assets.qty`, `inventory.qty`, `leave.days`, `shopping.qty` |
-| `value@currency` | Not described yet. | `expenses.currency`, `invoices.currency`, `subscriptions.currency` |
+| `value@currency` | A currency code read from the amount's own currency word. | `expenses.currency`, `invoices.currency`, `subscriptions.currency` |
 | `time` | A clock time, normalised to 24 hour form. | `meds.time`, `meetings.time` |
-| `value@unit` | Not described yet. | `inventory.unit`, `shopping.unit` |
+| `value@unit` | A measurement unit read from the amount's own unit word. | `inventory.unit`, `shopping.unit` |
 | `source` | Where a fact came from. | `facts.source` |
-
-Undescribed types in the code: `value@currency`, `value@unit`
+| `value@category` | A category label read after the word 'category'. | `expenses.category` |

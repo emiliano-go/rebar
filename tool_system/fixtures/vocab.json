@@ -73,12 +73,27 @@
     "expenses": [
       "amount"
     ],
+    "invoices": [
+      "amount"
+    ],
     "meds": [
       "time"
     ],
     "meetings": [
       "date",
       "time"
+    ],
+    "orders": [
+      "amount"
+    ],
+    "payments": [
+      "amount"
+    ],
+    "quotes": [
+      "amount"
+    ],
+    "subscriptions": [
+      "amount"
     ]
   },
   "tools": {
@@ -480,6 +495,9 @@
           "wayne"
         ]
       },
+      "req_fields": [
+        "amount"
+      ],
       "strong": [
         "invoice",
         "invoices",
@@ -748,6 +766,9 @@
           "monitor"
         ]
       },
+      "req_fields": [
+        "amount"
+      ],
       "strong": [
         "order",
         "orders"
@@ -769,6 +790,9 @@
           "retainer"
         ]
       },
+      "req_fields": [
+        "amount"
+      ],
       "strong": [
         "payment",
         "payments"
@@ -845,6 +869,9 @@
           "roof"
         ]
       },
+      "req_fields": [
+        "amount"
+      ],
       "strong": [
         "quote",
         "quotes",
@@ -952,6 +979,9 @@
           "spotify"
         ]
       },
+      "req_fields": [
+        "amount"
+      ],
       "strong": [
         "subscription",
         "subscriptions",
