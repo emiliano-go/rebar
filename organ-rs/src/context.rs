@@ -13,6 +13,24 @@
 use crate::{Archive, Hit, Query, QueryScope, SourceRef};
 use std::collections::{BTreeMap, HashSet};
 
+/// How many hits share the budget before any one of them may take it all.
+/// A package is a working set, not a single document: with 20 hits and a
+/// 16 KiB budget, letting the first hit read 16 KiB leaves nothing for the
+/// doc that actually carries the other half of a multi-hop answer.
+const FAIR_SHARE: u64 = 2048;
+/// Bytes read per fetch while looking for the matching region of a long
+/// section. Bounded so scanning a 5 MB section never allocates 5 MB.
+const SCAN_CHUNK: u64 = 256 * 1024;
+/// A single section's match scan is bounded: past this the excerpt falls
+/// back to the section prefix (still marked truncated), rather than paying
+/// an unbounded read for one hit.
+const SCAN_CAP_PER_SECTION: u64 = 32 * 1024 * 1024;
+/// Whole-package scan budget, so twenty huge hits cannot each scan 32 MB.
+const SCAN_CAP_PER_PACKAGE: u64 = 64 * 1024 * 1024;
+/// Recorded matching lines per section; beyond this the earliest lines win
+/// and the scan stops (a pathological query matching everywhere).
+const MAX_MATCH_LINES: usize = 8192;
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum EvidenceRole {
     Input,
@@ -32,8 +50,13 @@ pub struct EvidenceItem {
     pub excerpt: String,
     pub role: EvidenceRole,
     pub score: f64,
-    /// The excerpt is a prefix of the section (the section is longer than the
-    /// per-item read cap). `source` still names the whole section, and
+    /// Offset of `excerpt` inside `source` (0 for a prefix). The source ref
+    /// still names the whole section, so a citation stays exact even when the
+    /// excerpt is a window around the matching region rather than the head.
+    pub excerpt_start: u64,
+    /// The excerpt is only part of the section (the section is longer than the
+    /// per-item read cap). `source` still names the whole section,
+    /// `excerpt_start` says where the excerpt begins inside it, and
     /// `excerpt.len()` bytes were read.
     pub truncated: bool,
 }
@@ -71,6 +94,132 @@ fn latin1(bytes: &[u8]) -> String {
     bytes.iter().map(|&b| b as char).collect()
 }
 
+/// Content stems of the query, for centring an excerpt inside a long section.
+/// Function words are dropped: they match every line and would make the
+/// densest window the one with the most filler rather than the most answer.
+fn focus_stems(focus: &str) -> Vec<String> {
+    const STOP: &[&str] = &[
+        "a", "an", "and", "are", "as", "at", "be", "been", "but", "by", "can",
+        "did", "do", "does", "ever", "for", "from", "had", "has", "have", "how",
+        "i", "if", "in", "into", "is", "it", "its", "me", "much", "many", "my",
+        "of", "on", "or", "please", "say", "said", "she", "so", "that", "the",
+        "their", "them", "then", "there", "these", "they", "this", "to", "was",
+        "we", "were", "what", "when", "where", "which", "who", "why", "will",
+        "with", "you", "your",
+    ];
+    let mut out: Vec<String> = crate::token::tokenize(focus)
+        .into_iter()
+        .filter(|t| !STOP.contains(&t.as_str()))
+        .map(|t| crate::token::stem(&t))
+        .filter(|t| t.chars().count() >= 2)
+        .collect();
+    out.sort();
+    out.dedup();
+    out
+}
+
+/// Absolute range of the excerpt to read for one hit.
+///
+/// A section shorter than the cap is read whole. A longer one is scanned for
+/// lines carrying query stems, and the window is placed over the densest
+/// stretch of them: a needle at 90% of a 5 MB section is unreachable from a
+/// prefix, and that is the difference between "the archive has it" and "the
+/// answer can cite it". Stems are weighted by how many scanned lines carry
+/// them, so a ubiquitous word cannot outvote a rare one. When no stem matches,
+/// or the scan budget is gone, the prefix is returned unchanged.
+fn excerpt_range(arch: &Archive, src: &SourceRef, cap: u64, stems: &[String],
+                 scan_left: &mut u64) -> Result<(u64, u64), crate::Error> {
+    let section_len = src.end - src.start;
+    if stems.is_empty() || cap >= section_len || *scan_left == 0 {
+        return Ok((src.start, src.start + section_len.min(cap)));
+    }
+    let scan_end = src.end.min(
+        src.start + SCAN_CAP_PER_SECTION.min(*scan_left));
+    // (line start, indices of focus stems on that line)
+    let mut lines: Vec<(u64, Vec<u16>)> = Vec::new();
+    let mut carry: Vec<u8> = Vec::new();
+    let mut carry_at = src.start;
+    let mut at = src.start;
+    while at < scan_end && lines.len() < MAX_MATCH_LINES {
+        let end = scan_end.min(at + SCAN_CHUNK);
+        let chunk = arch.fetch(&SourceRef {
+            doc_id: src.doc_id.clone(), version: src.version,
+            start: at, end, section: String::new(),
+        })?;
+        let mut blob = std::mem::take(&mut carry);
+        blob.extend_from_slice(&chunk);
+        let mut pos = 0usize;
+        while pos < blob.len() && lines.len() < MAX_MATCH_LINES {
+            let nl = match blob[pos..].iter().position(|&b| b == b'\n') {
+                Some(i) => pos + i + 1,
+                None => {
+                    // No newline in the whole chunk: a single huge line. Emit
+                    // it instead of carrying it forward, so the carry can
+                    // never grow to the section's size.
+                    if blob.len() - pos >= SCAN_CHUNK as usize {
+                        record_line(&blob[pos..], carry_at + pos as u64, stems, &mut lines);
+                        pos = blob.len();
+                    }
+                    break;
+                }
+            };
+            record_line(&blob[pos..nl], carry_at + pos as u64, stems, &mut lines);
+            pos = nl;
+        }
+        carry = blob[pos..].to_vec();
+        carry_at += pos as u64;
+        at = end;
+    }
+    if !carry.is_empty() && lines.len() < MAX_MATCH_LINES {
+        record_line(&carry, carry_at, stems, &mut lines);
+    }
+    *scan_left = scan_left.saturating_sub(at - src.start);
+    if lines.is_empty() {
+        return Ok((src.start, src.start + cap));
+    }
+    // Weight each stem by inverse line frequency across the scan.
+    let n = stems.len();
+    let mut df = vec![0u32; n];
+    for (_, hits) in &lines { for &s in hits { df[s as usize] += 1; } }
+    let weight: Vec<f64> = df.iter()
+        .map(|&d| 1.0 / (1.0 + (d as f64).ln()))
+        .collect();
+    let mut weights: Vec<f64> = Vec::with_capacity(lines.len());
+    for (_, hits) in &lines {
+        weights.push(hits.iter().map(|&s| weight[s as usize]).sum());
+    }
+    // Sliding window: the optimal window starts at some matching line, so
+    // trying every matching line as the start is exact.
+    let mut best = (0usize, -1.0f64);
+    let mut sum = 0.0f64;
+    let mut j = 0usize;
+    for i in 0..lines.len() {
+        while j < lines.len() && lines[j].0 < lines[i].0 + cap {
+            sum += weights[j];
+            j += 1;
+        }
+        if sum > best.1 { best = (i, sum); }
+        sum -= weights[i];
+    }
+    let start = lines[best.0].0;
+    Ok((start, (start + cap).min(src.end)))
+}
+
+/// Append one line's focus-stem indices when it carries any.
+fn record_line(line: &[u8], at: u64, stems: &[String], out: &mut Vec<(u64, Vec<u16>)>) {
+    let text = String::from_utf8_lossy(line);
+    let mut hits: Vec<u16> = crate::token::tokenize(&text).iter()
+        .filter_map(|t| {
+            let st = crate::token::stem(t);
+            stems.iter().position(|s| *s == st).map(|i| i as u16)
+        })
+        .collect();
+    if hits.is_empty() { return; }
+    hits.sort();
+    hits.dedup();
+    out.push((at, hits));
+}
+
 impl ContextPackage {
     /// Assemble a package for one query under a scope, the same way the
     /// `context` CLI and daemon op do: search, then build over the hits.
@@ -81,7 +230,8 @@ impl ContextPackage {
         if hits.is_empty() {
             return Ok(Self::abstain(intent, query));
         }
-        Self::build(arch, intent, query, &hits, budget_bytes, Vec::new())
+        Self::build_focused(arch, intent, query, &hits, budget_bytes,
+                            budget_bytes.max(4096) as u64, Vec::new(), query)
     }
 
     pub fn build(arch: &Archive, intent: &str, scope: &str, hits: &[Hit],
@@ -94,25 +244,56 @@ impl ContextPackage {
                           budget_bytes.max(4096) as u64, computed)
     }
 
+    /// `build` with the query text kept, so an excerpt from a section longer
+    /// than the cap is a window around the matching region instead of a
+    /// prefix. Callers that only have refs (no query) keep `build`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn build_focused(arch: &Archive, intent: &str, scope: &str, hits: &[Hit],
+                         budget_bytes: usize, max_item_bytes: u64,
+                         computed: Vec<ComputedValue>, focus: &str) -> Result<Self, crate::Error> {
+        Self::assemble(arch, intent, scope, hits, budget_bytes, max_item_bytes,
+                       computed, &focus_stems(focus))
+    }
+
     /// `build` with an explicit per-item read cap: at most `max_item_bytes` of
     /// each section are fetched, and the item is marked `truncated` when the
     /// section continues past it.
     pub fn build_capped(arch: &Archive, intent: &str, scope: &str, hits: &[Hit],
                         budget_bytes: usize, max_item_bytes: u64,
                         computed: Vec<ComputedValue>) -> Result<Self, crate::Error> {
+        Self::assemble(arch, intent, scope, hits, budget_bytes, max_item_bytes,
+                       computed, &[])
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn assemble(arch: &Archive, intent: &str, scope: &str, hits: &[Hit],
+                budget_bytes: usize, max_item_bytes: u64,
+                computed: Vec<ComputedValue>, stems: &[String]) -> Result<Self, crate::Error> {
         let mut evidence: Vec<EvidenceItem> = Vec::new();
         let mut used = 0usize;
         let mut dropped = 0usize;
+        // Fair share first; whatever the small hits leave unspent is then
+        // handed back to the truncated ones in score order (below).
+        // A fixed first-pass share, not budget/slots: a larger budget must
+        // never admit FEWER hits than a smaller one (32 KiB once kept 9 hits
+        // while 16 KiB kept 14, and a multi-hop source fell out at the larger
+        // budget). The leftover is redistributed evenly afterwards.
+        let share = (budget_bytes as u64).clamp(1, FAIR_SHARE);
+        let item_cap = max_item_bytes.min(share).max(1);
+        let mut scan_left = SCAN_CAP_PER_PACKAGE;
         // Identity dedup in a set: the same span can arrive from two channels,
         // and a linear `seen.contains` turns a k-hit package quadratic.
         let mut seen: HashSet<(String, u32, u64, u64)> = HashSet::new();
         for h in hits {
             let key = (h.source.doc_id.clone(), h.source.version, h.source.start, h.source.end);
             if !seen.insert(key) { continue; }
-            let mut read_ref = h.source.clone();
-            read_ref.end = h.source.start
-                + (h.source.end - h.source.start).min(max_item_bytes.max(1));
-            let truncated = read_ref.end < h.source.end;
+            let (read_start, read_end) =
+                excerpt_range(arch, &h.source, item_cap, stems, &mut scan_left)?;
+            let read_ref = SourceRef {
+                doc_id: h.source.doc_id.clone(), version: h.source.version,
+                start: read_start, end: read_end, section: h.source.section.clone(),
+            };
+            let truncated = read_start > h.source.start || read_end < h.source.end;
             let bytes = arch.fetch(&read_ref)?;
             // Budget with a floor: the first item is always admitted, so an
             // oversized only hit still yields a package whose drop is visible.
@@ -126,8 +307,41 @@ impl ContextPackage {
                 excerpt: latin1(&bytes),
                 role: EvidenceRole::Evidence,
                 score: h.score,
+                excerpt_start: read_start - h.source.start,
                 truncated,
             });
+        }
+        // Hand the unspent budget back to truncated items, evenly: the fixed
+        // share protects the tail, and equal growth keeps the head from
+        // swallowing the leftover (one 1 MB excerpt is worse evidence than
+        // twenty balanced ones, measured as first-match answer bias).
+        loop {
+            if used >= budget_bytes { break; }
+            let tails = evidence.iter().filter(|e| e.truncated).count();
+            if tails == 0 { break; }
+            let slice = (((budget_bytes - used) / tails) as u64).max(1);
+            let mut grew = false;
+            for ev in evidence.iter_mut() {
+                if !ev.truncated || used >= budget_bytes { continue; }
+                let read_end = ev.source.start + ev.excerpt_start
+                    + ev.excerpt.len() as u64;
+                let held = ev.excerpt.len() as u64;
+                let extra = slice
+                    .min(max_item_bytes.saturating_sub(held))
+                    .min(ev.source.end.saturating_sub(read_end))
+                    .min((budget_bytes - used) as u64);
+                if extra == 0 { continue; }
+                let more = arch.fetch(&SourceRef {
+                    doc_id: ev.source.doc_id.clone(), version: ev.source.version,
+                    start: read_end, end: read_end + extra,
+                    section: ev.source.section.clone(),
+                })?;
+                used += more.len();
+                ev.excerpt.push_str(&latin1(&more));
+                ev.truncated = read_end + (more.len() as u64) < ev.source.end;
+                grew = true;
+            }
+            if !grew { break; }
         }
         // Conflicts: same document + same section heading from different
         // versions. Collected per section and reported in sorted order, so the
@@ -208,11 +422,11 @@ impl ContextPackage {
         for (i, ev) in self.evidence.iter().enumerate() {
             if i > 0 { o.push(','); }
             o.push_str(&format!(
-                "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"role\":{},\"score\":{:.6},\"excerpt\":{},\"truncated\":{}}}",
+                "{{\"doc_id\":{},\"version\":{},\"start\":{},\"end\":{},\"section\":{},\"role\":{},\"score\":{:.6},\"excerpt_start\":{},\"excerpt\":{},\"truncated\":{}}}",
                 crate::json_str(&ev.source.doc_id), ev.source.version, ev.source.start, ev.source.end,
                 crate::json_str(&ev.source.section),
                 crate::json_str(match ev.role { EvidenceRole::Input => "input", EvidenceRole::Output => "output", EvidenceRole::Evidence => "evidence" }),
-                ev.score, crate::json_str(&ev.excerpt), ev.truncated));
+                ev.score, ev.excerpt_start, crate::json_str(&ev.excerpt), ev.truncated));
         }
         o.push_str("],\"computed\":[");
         for (i, c) in self.computed.iter().enumerate() {
@@ -394,6 +608,71 @@ mod tests {
         // a section shorter than the cap is not marked truncated
         let pkg2 = ContextPackage::build(&arch, "q", "s", &hits, 1 << 20, vec![]).unwrap();
         assert!(pkg2.evidence.iter().all(|e| !e.truncated));
+    }
+
+    fn scratch(name: &str) -> PathBuf {
+        let base = std::env::temp_dir().join(format!(
+            "rebar-ctx-{}-{}-{}", name, std::process::id(),
+            std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)
+                .unwrap().subsec_nanos()));
+        std::fs::create_dir_all(base.join("src")).unwrap();
+        base
+    }
+
+    /// A long single-section document: no headings, so the whole file is one
+    /// section and the only way to reach its tail is a window.
+    #[test]
+    fn long_section_window_reaches_the_tail() {
+        let base = scratch("tail");
+        let src = base.join("src");
+        let mut body = String::new();
+        for i in 0..3000 {
+            body.push_str(&format!("log line {} records ordinary maintenance about the site\n", i));
+        }
+        body.push_str("the launch token is ORBITAL-77\n");
+        std::fs::write(src.join("big.md"), &body).unwrap();
+        let mut arch = A::create(&base.join("arch")).unwrap();
+        arch.ingest(&src.join("big.md"), None).unwrap();
+        let hits = arch.search("ORBITAL-77 launch token", 5);
+        assert!(!hits.is_empty());
+        assert!(hits[0].source.end > 16 * 1024, "section is not long");
+        let pkg = ContextPackage::build_focused(
+            &arch, "q", "s", &hits, 16 * 1024, 16 * 1024, vec![],
+            "ORBITAL-77 launch token").unwrap();
+        let ev = pkg.evidence.iter().find(|e| e.excerpt.contains("ORBITAL-77"))
+            .expect("tail is inside some excerpt");
+        assert!(ev.truncated);
+        assert!(ev.excerpt_start > 0, "window must not be the prefix");
+        assert!(ev.excerpt_start + ev.excerpt.len() as u64 <= ev.source.end);
+        // the ref still names the whole section, not the window
+        assert_eq!(ev.source.end, hits[0].source.end);
+    }
+
+    /// With more hits than budget slots, the fair share admits many instead of
+    /// letting the first section consume the whole budget.
+    #[test]
+    fn fair_share_admits_more_than_the_first_hit() {
+        let base = scratch("fair");
+        let src = base.join("src");
+        for i in 0..8 {
+            let mut body = format!("# Topic {}\n", i);
+            for j in 0..120 {
+                body.push_str(&format!(
+                    "shared paragraph {} of topic {} with ordinary filler words\n", j, i));
+            }
+            std::fs::write(src.join(format!("t{}.md", i)), &body).unwrap();
+        }
+        let mut arch = A::create(&base.join("arch")).unwrap();
+        for i in 0..8 {
+            arch.ingest(&src.join(format!("t{}.md", i)), None).unwrap();
+        }
+        let hits = arch.search("shared", 20);
+        assert!(hits.len() >= 8);
+        let pkg = ContextPackage::build(
+            &arch, "q", "s", &hits, 16 * 1024, vec![]).unwrap();
+        assert!(pkg.evidence.len() >= 6,
+                "only {} hits admitted", pkg.evidence.len());
+        assert!(pkg.verification.dropped_by_budget + pkg.evidence.len() >= 8);
     }
 
     #[test]

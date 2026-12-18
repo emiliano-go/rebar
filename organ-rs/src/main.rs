@@ -624,21 +624,22 @@ fn handle_serve_request(arch: &mut Archive, req: &Json) -> String {
                 }
                 let mut scope_label = req.get("scope_label").and_then(|v| v.as_str())
                     .unwrap_or("refs").to_string();
+                let query_text = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                 if hits.is_empty() {
-                    let query = req.get("query").and_then(|v| v.as_str()).unwrap_or("");
                     let k = req.get("k").and_then(|v| v.as_usize()).unwrap_or(10);
-                    let mut q = Query::parse(query);
+                    let mut q = Query::parse(query_text);
                     if let Some(scope) = req.get("scope") {
                         apply_scope(scope, &mut q);
                     }
-                    scope_label = query.to_string();
+                    scope_label = query_text.to_string();
                     hits = arch.search_query(&q, k);
                 }
                 let pkg = if hits.is_empty() {
                     rebar_organ::context::ContextPackage::abstain(intent, &scope_label)
                 } else {
-                    rebar_organ::context::ContextPackage::build(
-                        arch, intent, &scope_label, &hits, budget, Vec::new())?
+                    rebar_organ::context::ContextPackage::build_focused(
+                        arch, intent, &scope_label, &hits, budget,
+                        budget.max(4096) as u64, Vec::new(), query_text)?
                 };
                 Ok(pkg.to_json())
             }

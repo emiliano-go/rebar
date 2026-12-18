@@ -214,6 +214,18 @@ def _arith_only(q):
     return all(t.isdigit() or t in _ARITH_OP or t in STOPQ or t in STRIP
                for t in toks)
 
+def anchor_matches(text, stems):
+    """Which anchor stems this text actually carries (a set, not positions)."""
+    got = set()
+    if not stems:
+        return got
+    for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", text):
+        st = token_stem(m.group(0))
+        if st in stems:
+            got.add(st)
+    return got
+
+
 def anchor_positions(text, stems):
     """Byte positions of the tokens whose stem is one of the anchor stems."""
     if not stems:
@@ -345,8 +357,9 @@ def qtype(q):
 # below the harness and may not import it (see the layering gate). So the
 # budget arrives as data: the caller puts it on ctx, the deployment may set
 # the environment, and the default below is the smallest honest fallback.
-# 16k bytes = 16k tokens in this byte-level model, the small-machine default.
-DOCUMENT_CONTEXT_DEFAULT = 16384
+# 32k bytes = 32k tokens in this byte-level model, the shipping default;
+# 16k stays selectable explicitly for low-memory machines.
+DOCUMENT_CONTEXT_DEFAULT = 32768
 
 
 def _env_number(name, default):
@@ -368,7 +381,7 @@ def _document_budget(ctx=None):
     """Bytes of document evidence this turn may carry.
 
     ctx wins (the harness resolved the setting for this workspace), then
-    REBAR_DOC_CONTEXT_WINDOW, then the 16k fallback.
+    REBAR_DOC_CONTEXT_WINDOW, then the 32k fallback.
     """
     if isinstance(ctx, dict):
         for key in ("document_context_budget", "doc_context_window"):
@@ -563,6 +576,42 @@ def best_line(tx, pos):
             return ln
     return cand[0]
 
+def anchor_line_scores(text, stems):
+    """Lines carrying anchor stems, best first: (weight, distinct, -start, line).
+
+    `best_line` answers "which line for these positions", and its caller
+    passes the positions of EVERY anchor, so on a whole long document the
+    first line that matches any anchor wins - a question about project B
+    was answered with the first sentence about project A. Weight is
+    inverse document frequency inside the span: a rare subject word
+    outranks a word the span repeats everywhere.
+    """
+    if not stems:
+        return []
+    lines, df = {}, {}
+    for m in re.finditer(r"[A-Za-z]+[0-9][A-Za-z0-9]*|[A-Za-z]{2,}", text):
+        st = token_stem(m.group(0))
+        if st not in stems:
+            continue
+        a = text.rfind("\n", 0, m.start()) + 1
+        b = text.find("\n", m.end())
+        b = len(text) if b < 0 else b
+        lines.setdefault((a, b), set()).add(st)
+        df[st] = df.get(st, 0) + 1
+    out = []
+    for (a, b), got in lines.items():
+        weight = sum(1.0 / df[s] for s in got)
+        out.append((weight, len(got), -a, text[a:b]))
+    out.sort(reverse=True)
+    return out
+
+
+def best_anchor_line(text, stems):
+    """The single best-scoring anchor line, or None."""
+    ranked = anchor_line_scores(text, stems)
+    return ranked[0][3] if ranked else None
+
+
 def _whatis_section(tx, ln):
     """The heading's section: lines after ln until the next heading at the
     same or higher level - a section ends where the next one begins."""
@@ -642,4 +691,4 @@ def _explain_prose(section):
 
 
 
-__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_positions', 'anchor_stems', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']
+__all__ = ['DATE', 'DUR', 'EXPIRY', 'FILLER', 'HERE', 'MONEY', 'NAME', 'NUM', 'STOPQ', 'STRIP', 'TILE', 'TIME', 'YEARCTX', '_ARITH_OP', '_ID_TOKEN_RE', '_L', '_TOCLINE', '_TOCPAGE', '_arith_only', '_explain_prose', '_file_header', '_fold', '_has', '_match', '_search', '_section_text', '_toc_line', '_whatis_section', '_wordtrim', 'anchor_line_scores', 'anchor_matches', 'anchor_positions', 'anchor_stems', 'best_anchor_line', 'best_line', 'body_of', 'content_words', 'extra_ok', 'join_on_record', 'line_at', 'md_clean', 'md_prose', 'qtype', 'ranked_spans', 'stem5', 'stemvocab', 'subject_words', 'title_beyond', 'token_stem']

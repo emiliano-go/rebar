@@ -48,7 +48,7 @@ ATTENTION_DEFAULT = 128
 # independent of the small attention window. A caller that wants an exact byte
 # budget uses REBAR_DOC_CONTEXT_BUDGET, and the profile reports it as "custom".
 DOCUMENT_CHOICES = {16 * 1024: "16k", 32 * 1024: "32k"}
-DOCUMENT_DEFAULT = 16 * 1024
+DOCUMENT_DEFAULT = 32 * 1024
 
 ATTENTION_SETTING = "attention_window"
 DOCUMENT_SETTING = "doc_window"
@@ -71,8 +71,6 @@ ATTENTION_BYTES_PER_POSITION = 2 * 128 * 8 * 4
 # spans held rather than with a dense attention matrix. The one measured
 # anchor (training/read_path.py: 5.28 GB for a 32 KB page at batch 1) is kept
 # in the docs for the reader that consumes it, not extrapolated here.
-DOCUMENT_MIN_MEMORY = {16 * 1024: 2 * 1024 ** 3, 32 * 1024: 8 * 1024 ** 3}
-
 # Checkpoints that carry each trained attention window, in preference order.
 # The environment (REBAR_CKPT_<NAME>) and settings.json window_profiles win;
 # these are the local defaults so a fresh install still finds the trained arm
@@ -455,15 +453,11 @@ def document_profile(data_root=None, requirement=None, hardware=None):
     requested, source = _requested_document(data_root)
     parsed = parse_document(requested)
     if parsed is None:
-        want = max(0, int(requirement or 0))
-        have = hardware.get("effective_bytes")
-        choices = sorted(DOCUMENT_CHOICES)
-        fitting = [c for c in choices
-                   if have is None
-                   or DOCUMENT_MIN_MEMORY.get(c, 0) <= int(have)]
-        pool = fitting or [min(choices)]
-        size = next((c for c in pool if c >= want), max(pool))
-        source = "auto" if requirement is not None else "default"
+        # 32k is the only default document window (owner decision,
+        # 18/12/26): 16k stays an explicit override for low-memory
+        # machines, but nothing selects it automatically.
+        size = DOCUMENT_DEFAULT
+        source = "default"
     else:
         # An exact budget is a legitimate document setting (the consumer has
         # always accepted REBAR_DOC_CONTEXT_BUDGET), so it is served and named

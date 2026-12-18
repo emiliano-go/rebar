@@ -10,7 +10,7 @@ RTX 3070 8 GB. Torch measurements used
 | concept | what it is | trained values | where it lives |
 |---|---|---|---|
 | attention window | local attention reach in bytes; sizes the carried keys and the mask | 128 (shipped baseline), 2048 (2k arm) | `arm_kw.window/carry/win_kv` in the checkpoint, geometry in the Rust dump |
-| document context window | how much document a reader may be handed; retrieval/context budget | 16k (64 KiB), 32k (128 KiB) choices | deployment settings, not a model property |
+| document context window | how much document a reader may be handed; retrieval/context budget | 32k default, 16k explicit override (64/128 KiB of archive text) | deployment settings, not a model property |
 
 They are separate records end to end: `core_py/window_profiles.py`
 (`attention_profile()` vs `document_profile()`), separate settings keys
@@ -53,8 +53,23 @@ nothing in the UI or health payload calls these "trained attention 16k/32k".
 The document window is a budget, so it needs no separate checkpoint. The
 16k/32k choices are `core_py/window_profiles.DOCUMENT_CHOICES`: 64 KiB and
 128 KiB of archive text, the consumer's existing presets, which assume the
-corpus's usual ~4 bytes per token. `REBAR_DOC_CONTEXT_BUDGET` still sets an
-exact byte budget and is reported as a custom profile. A long-document
+corpus's usual ~4 bytes per token. 32k is the only default
+(`DOCUMENT_DEFAULT`, and `harness_caps` returns it for every machine); 16k is
+an explicit override for low-memory hardware and nothing selects it
+automatically. `REBAR_DOC_CONTEXT_BUDGET` still sets an exact byte budget and
+is reported as a custom profile.
+
+Quality at the two budgets is now measured rather than assumed:
+`perf/bench_doc_context_quality.py` builds deterministic long-document,
+multi-document, table, XML, EPUB, PDF, DOCX, conflict and aggregation
+corpora and records reach, answer accuracy, citation, latency, memory and
+drops at 16k/32k/1m. On master, a needle at 90% of a 400 KB single-section
+document was unreachable at both budgets (0/6 reach at 16k, 1/6 at 32k); the
+branch's match-window and fair-share context assembly takes long-document
+reach/answer to 6/6 and multi-document citation to 7/7 at both budgets, and
+`doc_context_test` gates that 32k never admits fewer sources than 16k. The before/after table and the remaining
+gaps (cross-document multi-hop join, query-visible version conflicts) live in
+`perf/README.md`. A long-document
 reader can be pointed at any long arm with `REBAR_LONG_CKPT` (default
 `xctx/s2r8k5/s2r8k5-w8192-step3500.pt`); the measured cost of a 32 KB page at
 batch 1 is 5.28 GB, recorded in `training/read_path.py`'s `--doc-budget` help,
@@ -137,7 +152,9 @@ command surface, and Rust/torch pick parity at 2k on a 378-byte prompt).
 - The 2k dump is not committed (checkpoints and dumps are not repository
   content); the profile points at it by path, and a deployment without it
   serves the 2k arm on torch and reports `dump_present: false`.
-- 16k/32k document quality was not measured; only the reader's memory cost is
-  known.
+- 16k/32k document quality is measured by `perf/bench_doc_context_quality.py`
+  (see `perf/README.md`); the remaining gaps are cross-document multi-hop joins
+  and query-visible version conflicts. The 32k reader's memory cost is still
+  the 5.28 GB page figure above, unchanged by retrieval quality.
 - The 2k arm's own `arm_kw` records `trace_format: 1`; the Rust path served it
   in the parity test, but trace hand-off remains a torch-only serving feature.

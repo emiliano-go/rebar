@@ -34,6 +34,66 @@ The before column is `master` at f1c3883; the after column is branch
 0.08-0.12 ms by intersecting candidate section sets instead of verifying only
 the smallest stem's list.
 
+## `bench_doc_context_quality.py` - document context at the shipping budgets
+
+`bench_doc_context.py` measures one small corpus at 64k/128k. This probe is
+the shipping question: at 16 KiB and 32 KiB (and a 1 MiB control), across
+document sizes and formats, how much planted evidence is reachable, how often
+the consumer answers it, and whether the citation names the right document -
+plus latency, memory and budget drops. Corpora are generated deterministically
+(no checked-in answer key) and every question is phrased from topic words only,
+so the gold value never appears in the question. Formats: Markdown (single
+400 KB and 2 MB documents), multi-document Markdown, CSV table, XML feed, EPUB,
+PDF, DOCX, a two-version conflict and a cross-document aggregation.
+
+```bash
+TMPDIR=/data/agent-work/tmp .venv/bin/python perf/bench_doc_context_quality.py \
+    --json-out /data/agent-work/tmp/doc_quality.json
+# one corpus, one budget: --only long-md-400k --budgets 16k
+```
+
+Measured 18/12/2026 on the RTX 3070 host (AMD Ryzen 7 5800X, 32 GB), repeats=1,
+Rust organ from source. `master` (5d2dc79) vs branch `docwindow-quality`;
+cells are `passes/total -> passes/total`, reach = gold inside retrieved text,
+answer = consumer value carries the gold, cite = required source documents in
+the package provenance:
+
+| corpus | budget | reach | answer | cite |
+|---|---|---:|---:|---:|
+| long-md-400k | 16k | 0/6 -> 6/6 | 0/6 -> 6/6 | 6/6 -> 6/6 |
+| long-md-400k | 32k | 1/6 -> 6/6 | 0/6 -> 6/6 | 6/6 -> 6/6 |
+| long-md-2m | 16k | 0/6 -> 6/6 | 1/6 -> 6/6 | 6/6 -> 6/6 |
+| long-md-2m | 32k | 0/6 -> 6/6 | 1/6 -> 6/6 | 6/6 -> 6/6 |
+| multi-doc | 16k | 0/7 -> 7/7 | 0/7 -> 1/7 | 0/7 -> 7/7 |
+| multi-doc | 32k | 3/7 -> 7/7 | 0/7 -> 1/7 | 3/7 -> 7/7 |
+| table-csv | 16k | 0/1 -> 1/1 | 0/1 -> 1/1 | 1/1 -> 1/1 |
+| table-csv | 32k | 1/1 -> 1/1 | 0/1 -> 1/1 | 1/1 -> 1/1 |
+| epub / pdf / docx | 16k | 0/1 -> 1/1 each | 1/1 -> 1/1 each | 1/1 -> 1/1 each |
+| conflict (two versions) | 16k/32k | 1/1 -> 1/1 | 0/1 -> 1/1 | 1/1 -> 1/1 |
+| aggregate (12 invoices) | 16k | 0/1 -> 0/1 | 0/1 -> 0/1 (partial) | - |
+| aggregate (12 invoices) | 32k | 0/1 -> 0/1 | 1/1 -> 1/1 | - |
+
+Reading it: the prefix excerpt was the whole 16k/32k story - a needle at 90% of
+a long document was unreachable at both budgets (0/6), and the consumer then
+answered with the first matching sentence it saw. Both are fixed by the match
+window plus ranked anchor lines. Multi-document citation is fixed by the fair
+budget share (0/7 -> 7/7 at 16 KiB, 3/7 -> 7/7 at 32 KiB). Two rows stay
+open on purpose, and the probe reports them instead of hiding them: a
+cross-document multi-hop question is still refused by the one-span join gate
+(1/7 answer), and a query serves only the latest version, so the package
+reports no conflict (`conflicts: 0`) even when the document has two versions -
+the conflict row passes only because the latest text still carries both
+numbers. Version conflicts are detected for explicit refs, which
+`doc_context_test` covers.
+Aggregation at 16 KiB is partial by construction: 8 of 12 invoices fit, and
+the row is marked partial; at 32 KiB all 12 fit and the total is exact.
+
+Latency moved with the work: a 2 MB single-section query scans the section to
+place the window, 5.45 -> 76.16 ms at 16 KiB (before: one run; after: median
+of 3 with the package cache cleared, so it is retrieval and not a dict
+lookup). The 400 KB document went 1.09 -> 13.84 ms. Small documents stayed at
+or below a few ms.
+
 ## `bench_autotrain.py` - the semantic-head retrain cost
 
 `organ.semantic_autotrain.retrain` re-fits the small linear routing head after

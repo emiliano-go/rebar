@@ -92,8 +92,8 @@ gate("schema: the two windows are separate caps",
 # ---------------------------------------------------------------------------
 small = harness_caps.effective("doc_context_window", memory_bytes=4 * GIB)
 big = harness_caps.effective("doc_context_window", memory_bytes=32 * GIB)
-gate("auto: 16k document window on a small machine", small["value"] == 16384,
-     small)
+gate("auto: 32k document window is the only default (4 GiB machine)",
+     small["value"] == 32768, small)
 gate("auto: 32k document window on a 32 GiB machine", big["value"] == 32768,
      big)
 gate("auto: source says it was a default",

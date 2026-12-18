@@ -46,7 +46,7 @@ Rebar configures through environment variables, not files. There is no config fi
 | `REBAR_TORCH_PARITY` | off | `1` allows torch in a serving process, for an offline parity run only. |
 | `REBAR_WINDOW_PROFILE` | the arm's trained window | `128` or `2k`: a trained attention profile, which also selects the arm that carries it. A number no arm was trained at is refused unless `REBAR_ALLOW_EXTRAPOLATED_WINDOW=1`, and is then labelled extrapolated everywhere, never trained. |
 | `REBAR_ATTENTION_WINDOW` / `REBAR_WINDOW` | unset | A specific attention window instead of a profile name; the same trained-set rule applies. |
-| `REBAR_DOC_CONTEXT_WINDOW` / `REBAR_DOC_CONTEXT_BUDGET` | `16k` | The document-context preset (`16k` or `32k`) or an exact byte budget for retrieval evidence. This is **not** an attention reach and no report calls it one. |
+| `REBAR_DOC_CONTEXT_WINDOW` / `REBAR_DOC_CONTEXT_BUDGET` | `32k` | The document-context preset (`16k` or `32k`) or an exact byte budget for retrieval evidence. `32k` is the only default; `16k` is an explicit override for low-memory machines. This is **not** an attention reach and no report calls it one. |
 | `REBAR_CKPT_2K` / `REBAR_DUMP_2K` | profile defaults | The 2k arm, or its Rust dump, lives outside the recorded location. |
 | `REBAR_DECODER_DUMP` | `<ckpt>.rs.bin` | The Rust dump for the selected arm is kept somewhere else. |
 | `REBAR_DECODER_RS_LIB` | repo build output | The Rust decoder library lives elsewhere. |
