@@ -59,7 +59,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/connections_mask_test.py` | not recorded | Saved MCP server details are redacted before the browser sees them. |
 | `tool_system/contacts_test.py` | changed since it was recorded (core_py/shared.py, core_py/shared_words.py): contacts scenario: 14 pass, 0 fail | Contacts tool - the fourth-tool proof. |
 | `tool_system/contract_actions_test.py` | not recorded | The command family of a registry template is read from its shape, not its nouns. |
-| `tool_system/controller_state_bench_test.py` | controller_state_bench_test: all gates ok | Gates for the explicit controller-state/verifier benchmark. |
+| `tool_system/controller_state_bench_test.py` | changed since it was recorded: controller_state_bench_test: all gates ok | Gates for the explicit controller-state/verifier benchmark. |
 | `tool_system/copygate_refusal_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): COPYGATE-OK: 14 gate(s), 0 failed | The copy gate as a tripwire, and whether a drop can be audited. |
 | `tool_system/copygate_test.py` | changed since it was recorded (core_py/rebar_window.py, model/v6.py): 0 fail(s) | Rebar7 streaming copy gate wiring (A1): ByteIndex ambiguity guard, |
 | `tool_system/corpus_click_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): SKIP corpus_click_test.py: no verify interpreter at /tmp/rebarboot/bin/python (set REBAR_VERIFY_PYTHON) | corpus_click_test - lever 1.2, second corpus: the click repository. |
@@ -256,6 +256,7 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `tool_system/test_session_context.py` | not recorded | Session-context carry-over suite. |
 | `tool_system/throughput_test.py` | changed since it was recorded (organ/decoder.py): THROUGHPUT-OK | Prefill, decode, cold first byte and resident memory, per backend. |
 | `tool_system/tile_retrieval_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): 0 fail(s) | TileIndex retrieval channel (A2): BM25+trigram RRF fusion in |
+| `tool_system/tool_layer_regression_test.py` | not recorded | Regressions the 2026-12-18 benchmark rerun found in the tool layer. |
 | `tool_system/tooling_audit_test.py` | changed since it was recorded: 52 checks, 0 failed | Regression tests for the tooling audit fixes. |
 | `tool_system/totem_containment_test.py` | changed since it was recorded (tool_system/totem_client.py): FAILS: 0 | Starting the memory store does not write into the caller's world. |
 | `tool_system/totem_docs_forget_test.py` | changed since it was recorded (core_py/__init__.py, core_py/extraction.py): FAILS: 0 | Forgetting the document archive forgets what the archive wrote into memory. |
@@ -315,9 +316,9 @@ These results are written by the runner that measured them (`python3 run_suites.
 | `rebar-mcp/tests/test_tools_only.py` | recorded by the sibling package's own runner | The tools-only contract: this repo declares tools, it runs none. |
 | `rebar-mcp/tests/test_xml_bounds.py` | recorded by the sibling package's own runner | Bounded XML intake: valid documents read the same, hostile ones stop. |
 
-300 files: 22 clean, 2 not clean, 0 skipped, 182 changed since recorded, 72 never recorded, 22 recorded by the sibling package.
+301 files: 21 clean, 2 not clean, 0 skipped, 183 changed since recorded, 73 never recorded, 22 recorded by the sibling package.
 
-4 of the 22 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
+4 of the 21 clean records guard only the file they ran, having been written before a record carried the modules its suite exercises; re-running the suite replaces the line with one that vouches for them.
 
 Reading the result column:
 
