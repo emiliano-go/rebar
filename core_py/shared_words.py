@@ -391,16 +391,33 @@ def _slip(a, b):
     """
     if a == b:
         return True
-    if abs(len(a) - len(b)) > 2:
+    la, lb = len(a), len(b)
+    if abs(la - lb) > 2:
         return False
-    prev = list(range(len(b) + 1))
+    limit = 1 if lb < 6 else 2
+    # Banded, early-abandoning Levenshtein: only cells within `limit` of the
+    # diagonal can end under the threshold, and a row whose minimum already
+    # exceeds it can never come back down (each row's values are bounded below
+    # by the previous row's minimum). The full table was paid per candidate
+    # word on every turn; a transposition is still checked, since it is
+    # accepted independently of the edit distance.
+    prev = list(range(lb + 1))
     for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1,
-                           prev[j - 1] + (ca != cb)))
+        lo = max(1, i - limit)
+        hi = min(lb, i + limit)
+        cur = [limit + 1] * (lb + 1)
+        cur[0] = i
+        best = i
+        for j in range(lo, hi + 1):
+            v = min(prev[j] + 1, cur[j - 1] + 1,
+                    prev[j - 1] + (ca != b[j - 1]))
+            cur[j] = v
+            if v < best:
+                best = v
+        if best > limit:
+            return transposed(a, b)
         prev = cur
-    return prev[-1] <= (1 if len(b) < 6 else 2) or transposed(a, b)
+    return prev[lb] <= limit or transposed(a, b)
 
 
 def store_forms(tool, spec):
