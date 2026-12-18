@@ -29,6 +29,7 @@ import os
 import random
 import re
 import signal
+import stat
 import sys
 import tempfile
 import threading
@@ -818,14 +819,26 @@ class Handler(BaseHTTPRequestHandler):
             name = _export_name((qs.get("file") or [""])[0])
             if name is None:
                 return self._json(400, {"error": {"message": "bad export name"}})
-            fpath = os.path.join(ctl(self._auth_user()).data, "exports", name)
+            exports = os.path.join(ctl(self._auth_user()).data, "exports")
+            fpath = os.path.join(exports, name)
             try:
-                found = bool(name) and os.path.isfile(fpath)
+                # A link planted at the export's name would make the download
+                # read its target. Resolve, require the exports dir, then open
+                # with O_NOFOLLOW so a swap between the two cannot win.
+                if os.path.commonpath([os.path.realpath(fpath),
+                                       os.path.realpath(exports)]) \
+                        != os.path.realpath(exports):
+                    raise OSError("outside exports")
+                fd = os.open(fpath, os.O_RDONLY
+                             | getattr(os, "O_NOFOLLOW", 0))
             except (OSError, ValueError):
-                found = False
-            if not found:
-                return self._json(404, {"error": {"message": "no such export"}})
-            with open(fpath, "rb") as fh:
+                return self._json(404, {"error": {"message":
+                                                  "no such export"}})
+            if not stat.S_ISREG(os.fstat(fd).st_mode):
+                os.close(fd)
+                return self._json(404, {"error": {"message":
+                                                  "no such export"}})
+            with os.fdopen(fd, "rb") as fh:
                 body = fh.read()
             ctype = {
                 ".xlsx": "application/vnd.openxmlformats-officedocument."
