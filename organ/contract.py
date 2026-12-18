@@ -355,12 +355,23 @@ def _close(a, b):
 
 
 def _grounded(value, source_tokens, source_numbers):
-    toks = _tokens(value)
-    if not toks:
-        return False
     # Every token in the slot must come from the source, with the same typo
     # tolerance the copy gate uses. Multiplicities are checked too, so
     # "milk milk" cannot pass for a source that said "milk" once.
+    return _grounded_claims(value, source_tokens, source_numbers) is not None
+
+
+def _grounded_claims(value, source_tokens, source_numbers):
+    """The source tokens one slot claims, or None when it is ungrounded.
+
+    Each claimed entry is the source token the proposal token was read as:
+    the token itself, the nearest source spelling inside the typo tolerance,
+    or the source's own spelling of an equal number. The caller counts these
+    across slots, so a value read out of another slot's words is visible.
+    """
+    toks = _tokens(value)
+    if not toks:
+        return None
     used = []
     for tok in toks:
         if tok in source_tokens:
@@ -368,17 +379,20 @@ def _grounded(value, source_tokens, source_numbers):
             continue
         num = _norm_number(tok)
         if num is not None and num in source_numbers:
-            used.append(tok)
+            # Claim the source's own spelling of the number, so "2" against
+            # "two" is one claim on one token rather than two different ones.
+            used.append(next((o for o in source_tokens
+                              if _norm_number(o) == num), tok))
             continue
         near = [o for o in source_tokens if _close(tok, o)]
         if near:
             used.append(near[0])
             continue
-        return False
+        return None
     for tok in set(used):
         if used.count(tok) > source_tokens.count(tok):
-            return False
-    return True
+            return None
+    return used
 
 
 def check_slots(source, proposal, template):
@@ -400,12 +414,15 @@ def check_slots(source, proposal, template):
     for n in src_numbers:
         if n not in _numeric_tokens(proposal):
             return False, "source number/digit changed or dropped", []
+    claims = []
     for slot, value in zip(slots, values):
         value = str(value).strip()
         if not value:
             return False, "empty slot %s" % slot, []
-        if not _grounded(value, src_tokens, src_numbers):
+        used = _grounded_claims(value, src_tokens, src_numbers)
+        if used is None:
             return False, "ungrounded slot %s" % slot, []
+        claims.extend(used)
         # Time/date-like slots must preserve token order as well as presence.
         if slot in {"t", "time", "d", "date"}:
             vt = _tokens(value)
@@ -413,6 +430,20 @@ def check_slots(source, proposal, template):
             if not all(any(tok == x or grounding.close_within(tok, x)
                            for x in it) for tok in vt):
                 return False, "slot %s reordered or altered" % slot, []
+    # Joint budget (organ/fusion.py): each slot alone is grounded, but two
+    # slots may be reading the same word. "my wifi" has one "wifi", so
+    # "wifi is wifi" spends it twice - the fields disagree and neither the
+    # per-slot check above nor the copy gate can see it. A word the source
+    # really repeated ("my a is a") has the budget for both.
+    from . import fusion as _fusion
+    if _fusion.on("budget"):
+        spent = {}
+        for tok in claims:
+            spent[tok] = spent.get(tok, 0) + 1
+        for tok, n in spent.items():
+            if n > 1 and n > src_tokens.count(tok):
+                return False, ("slots share %r but the source says it once"
+                               % tok), []
     return True, None, []
 
 
